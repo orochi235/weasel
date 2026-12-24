@@ -8,6 +8,7 @@
   "packages/react/src/useClaim.ts",
   "packages/react/src/useCommittedElement.ts",
   "packages/react/src/useElapsed.ts",
+  "packages/react/src/useElementTracking.ts",
   "packages/react/src/useKitSetting.ts",
   "packages/react/src/useLatest.ts",
   "packages/react/src/useLatestOnly.ts",
@@ -133,6 +134,61 @@
    "at": "2026-12-22T16:20:15.536Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3814344,
+   "minutes": 1.9673,
+   "at": "2026-12-23T04:06:41.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3744929,
+   "minutes": 1.7734166666666669,
+   "at": "2026-12-23T04:08:57.403Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.31228829999999996,
+   "minutes": 1.4028333333333334,
+   "at": "2026-12-23T04:10:29.729Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.32554700000000003,
+   "minutes": 1.2516166666666666,
+   "at": "2026-12-23T04:11:48.218Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.35014429999999996,
+   "minutes": 1.47535,
+   "at": "2026-12-23T04:13:18.376Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -420,12 +476,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    7
+    7,
+    11
    ],
    "sources": {
     "codex": [
      2,
-     7
+     7,
+     11
     ]
    }
   },
@@ -1196,13 +1254,15 @@
    "sightings": [
     8,
     9,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
      8,
      9,
-     10
+     10,
+     11
     ]
    }
   },
@@ -1386,6 +1446,425 @@
      10
     ]
    }
+  },
+  {
+   "id": "D57",
+   "claim": "A held frame can hang actSettled when the test awaits it",
+   "where": "packages/react/src/testing/renderSettled.tsx:27 (actSettled)",
+   "severity": "medium",
+   "scenario": "A test passes an async callback that awaits a promise resolved by requestAnimationFrame to step a frame before asserting. The wrapper queues the resolver until release, but release waits for act and act waits for the promise. The test times out instead of stepping the frame.",
+   "size": "design",
+   "cause": "release depends on completion of code whose frames are held",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A reentrant media change can swallow the notification for a second list",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:79 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Two lists for the same reduced-motion query start false. In the first list's true listener, a test immediately restores false. The second list's active entry still says false during the nested call, and the outer iteration then reads the restored false too. The second subscriber sees neither event even though both lists' matches changed.",
+   "size": "function",
+   "cause": "dispatch interleaved with evaluation of one media update",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Held-frame wrappers can retain every callback and cancellation from a settled render",
+   "where": "packages/react/src/testing/renderSettled.tsx:48 (holdFrames)",
+   "severity": "medium",
+   "scenario": "A mounted useVisibleRaf loop schedules a frame while renderSettled holds frames. Its scheduler retains the overridden cancel function in cancelRef, including after the frame has run. Restoring the globals leaves the captured wrapper and its closed-over queues live. The due array can keep callbacks for other loops from the same render reachable even after those loops unmount.",
+   "size": "function",
+   "cause": "release restores globals without clearing the retained batch",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A focused shadow descendant marks its host as directly focused",
+   "where": "packages/react/src/useCanvasFocus.ts:81 (useCanvasFocus)",
+   "severity": "medium",
+   "scenario": "Spread focusProps onto a focusable host with a shadow-root input and tab into that input from outside. The focus event seen at the host retargets to the host, and the outer document's activeElement is also the host. The hook reports focused and shows canvas chrome even though the focused node is the input. The focusProps contract says to ignore focus on a child.",
+   "size": "function",
+   "cause": "DOM shadow retargeting treated as direct focus",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A frame uses the visibility of an element the loop no longer targets",
+   "where": "packages/react/src/useVisibleRaf.ts:102 (useVisibleRafOnClock)",
+   "severity": "medium",
+   "scenario": "A running loop targets a visible child and has a frame pending. A child-only commit replaces the ref with an offscreen child without rendering the hook owner. There is no mutation tracker while the loop is running, so the scheduled frame reads the previous child's true intersection flag and runs before its request for the next frame synchronizes the observer. The opposite stale answer can also make isVisible report false for a replacement already in view.",
+   "fix": [
+    "packages/react/src/visibleRafTarget.ts",
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "function",
+   "cause": "visibility check does not synchronize target identity",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A queued intersection for an earlier observation can suspend a newly selected target",
+   "where": "packages/react/src/visibleRafTarget.ts:77 (useRafTarget)",
+   "severity": "low",
+   "scenario": "Reuse one observer while switching a target from A to B and back to A in the same document before delivery. A queued report from A's first observation says it is offscreen, but layout has since moved A onscreen and the last sync provisionally sees it in view. The old report still matches the current node and closes the gate until a fresh report arrives.",
+   "size": "function",
+   "cause": "queued entries checked by node identity alone",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A fully clipped element can keep an obsolete viewport answer after the root changes size",
+   "where": "packages/react/src/useNearViewport.ts:20 (observeNear)",
+   "severity": "low",
+   "scenario": "A browser with classic scrollbars gains a vertical document scrollbar after content grows, without a window resize or a scroll. A box inside an overflow clip sits entirely inside the old right edge but outside the new right edge with a 0px margin. The intersection stays zero, so there need be no new entry, and the slow check still compares against the old root bounds. The hook keeps reporting near.",
+   "size": "function",
+   "cause": "slow check reuses an unrefreshed root rectangle",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "An error in a released frame can replace the test's original failure",
+   "where": "packages/react/src/testing/renderSettled.tsx:33 (actSettled)",
+   "severity": "low",
+   "scenario": "An async test schedules a frame that throws, waits long enough for its callback to enter the held queue, then fails an assertion. The finally block releases the frame and throws its error, replacing the rejected assertion with the frame error. Vitest loses the original failure and its location.",
+   "size": "function",
+   "cause": "throwing cleanup overrides the original rejection",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A reentrant media setter can fire the same change twice",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:81 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Two lists match the same breakpoint. The first list's change listener reapplies the new test viewport through the setter. The inner pass updates and dispatches the second list. The outer pass still holds that list's pre-change answer in its copied entries and dispatches the second list again. Each list should report the transition once.",
+   "size": "function",
+   "cause": "stale answers captured before synchronous callbacks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Media lists returned by the stub omit the legacy listener API",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:24 (mediaList)",
+   "severity": "medium",
+   "scenario": "A compatibility test uses the stub and registers an ordinary MediaQueryList listener with addListener. This method is still on the browser's declared MediaQueryList and is supported by helpers such as watchDevicePixelRatio. The stub throws when the test calls it and likewise lacks removeListener.",
+   "size": "function",
+   "cause": "incomplete MediaQueryList interface",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A Suspense hide invalidates tickets for a component that stays mounted",
+   "where": "packages/react/src/useLatestOnly.ts:10 (useLatestOnly)",
+   "severity": "medium",
+   "scenario": "A consumer starts an async request using take(), and a Suspense boundary temporarily hides its already-mounted content during an urgent update. React disconnects layout effects for that hide. The cleanup drops the outstanding ticket, so its answer is discarded even after reveal, although the component still owns the request. PatternPicker and useAsyncOptions use the hook to guard async answers.",
+   "size": "design",
+   "cause": "layout effect teardown conflates hiding with unmounting",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A thin element can shrink without a movement report",
+   "where": "packages/react/src/watchElementMove.ts:242 (watchElementMove)",
+   "severity": "medium",
+   "scenario": "Watch a fully visible vertical rule measuring 3 by 100 pixels, then shrink its width to 2 pixels at the same position. The outer observer still holds the entire rule. The inner frame only insets the height, so its overlap as a fraction of the rule is unchanged too. Slow checking is disabled because the inner observer exists. The callback never hears about the box change.",
+   "size": "line",
+   "cause": "any inner observation is assumed to cover both dimensions",
+   "confidence": "sure",
+   "recurs": "D55",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A scaled clipping root enlarges the movement blind zone beyond a viewport pixel",
+   "where": "packages/react/src/watchElementMove.ts:47 (marginAround)",
+   "severity": "medium",
+   "scenario": "Put a 40 by 40 CSS-pixel target at a fractional local offset inside a 4x-scaled overflow container. A half-CSS-pixel translation can fit inside the rounded outer margin and keep the inner frame fully covered, leaving both ratios unchanged and slow checking disabled. The overlay then misses a two-viewport-pixel move. The accepted subpixel blind zone does not cover this case because the rounding is in the clipping root's local coordinates.",
+   "size": "function",
+   "cause": "local-pixel rounding scales with the clipping root",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A Suspense hide can permanently stop an elapsed clock",
+   "where": "packages/react/src/useVisibleRaf.ts:158 (useVisibleRafOnClock)",
+   "severity": "medium",
+   "scenario": "A mounted useElapsed clock requests its next frame, then an urgent Suspense fallback hides the already-shown content and disconnects its layout effects. The RAF cleanup cancels the schedule and clears pendingRef. When the content is shown again, layout setup runs but finds no request to re-arm. The existing passive effect in useElapsed can remain connected through the hide, so it never issues its initial request again and the displayed time stays frozen.",
+   "fix": [
+    "packages/react/src/useElapsed.ts"
+   ],
+   "size": "function",
+   "cause": "layout cleanup discards a live component's request",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A clip outside a shadow root is skipped when watching element movement",
+   "where": "packages/react/src/watchElementMove.ts:27 (clipRootOf)",
+   "severity": "medium",
+   "scenario": "A shadow host sits inside an overflow-hidden scroller, and the watched anchor inside the shadow root is fully clipped. The search stops at the shadow root because its top-level child has a null parentElement. The document-root observer still sees the scroller's clip and the ratio can stay zero across a scroll, so an anchored overlay only hears about the movement at the slow layout check. Finding the scroller would frame the anchor in that root and watch the scroller independently.",
+   "size": "function",
+   "cause": "ancestor search stops at the shadow boundary",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "An update that suspends a paint loop can still cause it to paint",
+   "where": "packages/react/src/useVisibleRaf.ts:127 (syncGate)",
+   "severity": "medium",
+   "scenario": "A pending paint frame on the shared clock first passes its visibility check and then drains due updates. An update uses flushSync to point that paint loop at an offscreen element. The paint loop's layout effect suspends it and cancels its frame, deliberately keeping the request pending. The in-flight paint callback then consumes that request and paints anyway because it only checks pending after updates. It also has no request left to service on resume.",
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "function",
+   "cause": "frame eligibility checked before update callbacks that can invalidate it",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A clipped target inside a shadow tree misses the scroll recheck, so its near-viewport answer goes stale",
+   "where": "packages/react/src/useNearViewport.ts:31 (observeNear)",
+   "severity": "low",
+   "scenario": "An element sits inside an overflow-hidden scroller in a shadow root and starts below the viewport margin. Programmatically scroll that scroller enough to put the element's box inside the margin while it remains fully clipped. It can retain a zero intersection, and the shadow scroller's non-composed scroll event never reaches the document listener. The hook can keep reporting false until its slow poll even though this scroll should trigger a fresh observation.",
+   "size": "function",
+   "cause": "scroll capture only installed outside the shadow root",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Settled act stops holding frames if the outer call finishes before an overlapping call",
+   "where": "packages/react/src/testing/renderSettled.tsx:45 (holdFrames)",
+   "severity": "low",
+   "scenario": "A test starts two async actSettled calls while waiting on independent deferred work. The second receives a no-op release. Once the first completes, frame requests during the still-running second call bypass the hold and can keep queuing React updates during its async act. The hold should cover the full in-flight interval or the helper should reject unsupported overlapping calls.",
+   "size": "design",
+   "cause": "single global hold with no overlapping ownership",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A clipped viewport watcher ignores the observer available in its target window",
+   "where": "packages/react/src/useNearViewport.ts:91 (useNearViewport)",
+   "severity": "low",
+   "scenario": "A same-origin preview window provides IntersectionObserver, while the window hosting the React hook lacks it, as when a preview supplies its own polyfill. A target far below the preview's viewport always reads true. The constructor selection already supports the target window, but the ambient-only guard prevents it from running and the ambient-only fallback overrides the result.",
+   "size": "function",
+   "cause": "capability detection uses a different window from observation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1418,15 +1897,31 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "24267f500e7d76012c05a69c968d752b85e7d809",
    "changed": false
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "changed": false
   }
  ],
- "reviewAt": "807cd06803f896593ec8b841a561dc002e43c49f",
+ "reviewAt": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
  "fixMoves": [
   {
    "run": 748,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "846bda0f8e9f23d3d890c6eac38388d58c147444",
+   "changed": true
+  },
+  {
+   "run": 1029,
+   "after": 10,
+   "from": "807cd06803f896593ec8b841a561dc002e43c49f",
+   "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "changed": true
   }
  ],
@@ -1437,6 +1932,12 @@
    "to": "807cd06803f896593ec8b841a561dc002e43c49f",
    "kept": 0.916,
    "gained": 4
+  },
+  {
+   "after": 10,
+   "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "to": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+   "kept": 1
   }
  ]
 }
