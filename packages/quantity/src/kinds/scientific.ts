@@ -47,11 +47,41 @@ function split(value: number, d: ScientificDisplay, locale: string): Split {
 
 const zeroParts = (locale: string): Part[] => [{ type: 'number', value: (0).toLocaleString(locale) }];
 
-/** `× 10^n`, `x10^n`, `*10^n`, and the superscript form, rewritten as the `e` form `parseNumber` reads. */
+/** `text` before the run of characters passing `test` that it ends with, and the run. */
+function takeRun(text: string, test: (c: string) => boolean): [before: string, run: string] {
+  let at = text.length;
+  while (at > 0 && test(text[at - 1]!)) at--;
+  return [text.slice(0, at), text.slice(at)];
+}
+
+/** `text` before the exponent it ends with, `³` or `^3`, and the exponent as `Number` reads it. */
+function takeExponent(text: string): [before: string, exponent: string] | undefined {
+  const [base, raised] = takeRun(text, (c) => SUPERSCRIPT.includes(c));
+  if (raised !== '') {
+    const digits = [...raised].map((c) => SUPERSCRIPT.indexOf(c)).join('');
+    return base.endsWith('⁻') ? [base.slice(0, -1), `-${digits}`] : [base, digits];
+  }
+  const [head, digits] = takeRun(text, (c) => c >= '0' && c <= '9');
+  if (digits === '') return undefined;
+  const sign = /[-−+]$/.exec(head)?.[0] ?? '';
+  const caret = head.slice(0, head.length - sign.length).trimEnd();
+  return caret.endsWith('^') ? [caret.slice(0, -1), `${sign}${digits}`] : undefined;
+}
+
+/**
+ * `× 10^n`, `x10^n`, `*10^n`, and the superscript form, rewritten as the `e` form `parseNumber` reads. Taken apart from
+ * the end, leaving whatever precedes the multiplication sign for the number reader to judge.
+ */
 function asENotation(text: string): string {
-  const raised = text.trim().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+$/, (s) => `^${[...s].map((c) => (c === '⁻' ? '-' : SUPERSCRIPT.indexOf(c))).join('')}`);
-  const m = /^(?:(.*\d)\s*[×xX*·]\s*|([-−+]?))10\s*\^\s*([-−+]?\d+)$/.exec(raised.trim());
-  return m ? `${m[1] ?? `${m[2]}1`}e${m[3]!}` : text;
+  const power = takeExponent(text.trim());
+  if (power === undefined) return text;
+  const [rest, exponent] = power;
+  const base = rest.trimEnd();
+  if (!base.endsWith('10')) return text;
+  const before = base.slice(0, -2);
+  if (/^[-−+]?$/.test(before)) return `${before}1e${exponent}`;
+  const times = before.trimEnd();
+  return /[×xX*·]$/.test(times) ? `${times.slice(0, -1).trimEnd()}e${exponent}` : text;
 }
 
 /** The built-in `scientific` kind, to spread into a `registerDisplayKind` replacement. */
