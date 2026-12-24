@@ -5,6 +5,7 @@
   "packages/guides/src/grid/axes.ts",
   "packages/guides/src/grid/cellHighlight.ts",
   "packages/guides/src/grid/fit.ts",
+  "packages/guides/src/grid/gridColors.ts",
   "packages/guides/src/grid/index.ts",
   "packages/guides/src/grid/lattice.ts",
   "packages/guides/src/grid/layer.ts",
@@ -80,6 +81,62 @@
    "at": "2026-12-03T01:41:27.870Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.14782119999999999,
+   "minutes": 0.11941666666666667,
+   "at": "2026-12-24T00:24:21.997Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3274486,
+   "minutes": 1.6420666666666668,
+   "at": "2026-12-24T00:26:03.636Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2652042,
+   "minutes": 1.0612833333333334,
+   "at": "2026-12-24T00:27:08.895Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2787518,
+   "minutes": 1.2685666666666666,
+   "at": "2026-12-24T00:28:38.928Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.25108549999999996,
+   "minutes": 1.04075,
+   "at": "2026-12-24T00:29:49.547Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -258,6 +315,322 @@
      6
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "A highlighted edge cell inside a grid region is not clipped to the region's outline, so the highlight spills onto canvas where that grid does not draw",
+   "where": "packages/guides/src/grid/pointToGridCell.ts (cellIn); packages/guides/src/grid/cellHighlight.ts (createCellHighlightLayer)",
+   "severity": "medium",
+   "scenario": "Hovering within a region whose edge falls partway through a cell shades adjacent canvas where that grid does not draw",
+   "fix": [
+    "packages/guides/src/grid/pointToGridCell.ts",
+    "packages/guides/src/grid/cellHighlight.ts",
+    "packages/guides/src/grid/useGridCellHover.ts"
+   ],
+   "cause": "The region outline is not carried through to the highlight, which fills the full cell rectangle unclipped",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "size": "design"
+  },
+  {
+   "id": "D9",
+   "claim": "linesIn given a reversed interval can return a periodic grid line instead of none",
+   "where": "packages/guides/src/grid/axes.ts:128 (linesIn)",
+   "severity": "low",
+   "scenario": "Ask for periodic lines from 10.000000001 to 10 at pitch 10 and offset 0. The two endpoint tolerances admit the line at 10 even though the intersection is empty. An empty interval should return no lines regardless of pitch.",
+   "fix": [
+    "packages/guides/src/grid/axes.ts"
+   ],
+   "size": "line",
+   "cause": "tolerance applied before checking interval order",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Rotated and skewed regions can draw grid lines beyond their explicit bounds",
+   "where": "packages/guides/src/grid/layer.ts:198 (regionLattice)",
+   "severity": "medium",
+   "scenario": "Draw a rotated region crossing the edge of a page supplied by bounds, with canvas space visible beyond the page. The inverse-transformed page bounding box includes points outside the page, and the emitted world clip uses only the region outline. Lines show on the visible area outside the page where the bounds should stop them.",
+   "fix": [
+    "packages/guides/src/grid/layer.ts"
+   ],
+   "size": "function",
+   "cause": "conservative local bounds used without a world-space bounds clip",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Where sibling regions overlap, both siblings' grids are drawn although hit testing selects only the later one",
+   "where": "packages/guides/src/grid/layer.ts:102 (createGridLayer)",
+   "severity": "medium",
+   "scenario": "Two overlapping siblings use pitches of 20 and 30. The overlap displays lines from both grids while regionAt selects the later sibling. If the later sibling explicitly uses null spacing, the overlap still displays the earlier grid even though the selected region has no grid.",
+   "fix": [
+    "packages/guides/src/grid/layer.ts"
+   ],
+   "size": "design",
+   "cause": "sibling paint order lacks exclusion clips",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A child region spanning a concave notch in its parent leaves the outer grid drawn underneath it",
+   "where": "packages/guides/src/grid/layer.ts:153 (holesIn)",
+   "severity": "medium",
+   "scenario": "Give a U-shaped parent a rectangular child that bridges the notch with all four corners inside the arms. The child draws and wins hit testing across the notch, but the root still draws there because holesIn tests only child vertices. The root should be cut out beneath the child's entire outline.",
+   "fix": [
+    "packages/guides/src/grid/layer.ts"
+   ],
+   "size": "function",
+   "cause": "vertex containment treated as polygon containment",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Pointer capture keeps the grid cell hover active while the pointer is outside the element",
+   "where": "packages/guides/src/grid/useGridCellHover.ts:95 (useGridCellHover)",
+   "severity": "medium",
+   "scenario": "Attach the hook to an editor canvas that captures the pointer during a drag. Move the captured pointer outside the canvas. Pointer moves still reach the canvas and pointerleave is suppressed during capture. Client-to-canvas conversion returns out-of-bounds coordinates and an unbounded grid reports a cell, even though the hook promises null outside the element.",
+   "fix": [
+    "packages/guides/src/grid/useGridCellHover.ts"
+   ],
+   "size": "function",
+   "cause": "event delivery treated as proof of containment",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A touch ending can clear a hover that belongs to the mouse",
+   "where": "packages/guides/src/grid/useGridCellHover.ts:141 (listen)",
+   "severity": "low",
+   "scenario": "Park a mouse over a grid on a touchscreen laptop, then tap the same canvas with a finger. The touch pointerleave after the tap clears the shared cell and last mouse position. The mouse remains inside the canvas, but the highlight stays cleared until it moves again.",
+   "fix": [
+    "packages/guides/src/grid/useGridCellHover.ts"
+   ],
+   "size": "function",
+   "cause": "leave and cancel ignore which pointer owns the hover",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The presence of a distant region changes how the root grid is clipped at its bounds",
+   "where": "packages/guides/src/grid/layer.ts:94 (createGridLayer)",
+   "severity": "low",
+   "scenario": "Use page bounds with a grid line centered on the page's left edge and the page fully visible. Without regions the stroke extends half its width beyond the page. Add one region elsewhere and the page outline clip trims the same stroke. The page bounds should clip consistently in both cases.",
+   "fix": [
+    "packages/guides/src/grid/layer.ts"
+   ],
+   "size": "function",
+   "cause": "bounds clip applied only when regions exist",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A single-line range leaves snapping active on an axis that is entirely invisible",
+   "where": "packages/guides/src/grid/lattice.ts:50 (lattice)",
+   "severity": "medium",
+   "scenario": "Pass { x: { pitch: 20, from: 40, to: 40 }, y: 20 } to createGridPreset. The horizontal family receives a zero-width extent from the vertical rule and vanishes at every zoom, while the paired snap source still moves subjects onto its invisible horizontal lines. The preset should agree with its layer about whether that family exists.",
+   "fix": [
+    "packages/guides/src/grid/lattice.ts",
+    "packages/guides/src/sources/grid.ts"
+   ],
+   "size": "design",
+   "cause": "an axis's position limits also terminate the perpendicular family",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "linesInChain accepts an empty scope chain and then dereferences its missing root",
+   "where": "packages/guides/src/grid/reading.ts:48 (linesInChain)",
+   "severity": "low",
+   "scenario": "A consumer supplies GridScopes.root and passes an initially empty array of nested scopes as the optional chain to gridLines, or stores it on a GridRegion. The declared readonly UnitScope[] accepts that array, but reading even spacing 20 throws while accessing system on undefined. The contract should require a rooted nonempty chain or treat the empty chain as the root alone.",
+   "fix": [
+    "packages/guides/src/grid/reading.ts",
+    "packages/guides/src/grid/regions.ts"
+   ],
+   "size": "design",
+   "cause": "array type permits a missing root",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Fractional accent and subdivision counts draw lines between their intended grid positions",
+   "where": "packages/guides/src/grid/lattice.ts:72 (lattice)",
+   "severity": "low",
+   "scenario": "With pitch 20 and accentEvery 2.5, a numeric settings field can produce an accent at 50, which is between cell lines at 40 and 60 and cannot be snapped to. A subdivisions value of 2.5 likewise draws minor lines at 8, 16, and 24, dividing successive cells differently. The options accept these values even though they describe counts of cells or divisions.",
+   "fix": [
+    "packages/guides/src/grid/layer.ts",
+    "packages/guides/src/grid/lattice.ts"
+   ],
+   "size": "design",
+   "cause": "unvalidated counts used as lattice pitch ratios",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Hover can keep highlighting a cell after the canvas moves away from a stationary pointer",
+   "where": "packages/guides/src/grid/useGridCellHover.ts:95 (useGridCellHover)",
+   "severity": "low",
+   "scenario": "Hover a canvas in a scrollable page, then scroll it away from the pointer and redraw before a leave event is delivered. getCell reprojects the saved client point even when it is outside the element's new rectangle. On an unbounded grid this returns another cell, and the hook can report a hovered cell outside the element.",
+   "size": "function",
+   "cause": "reprojection omits an element bounds check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Panning changes which explicit grid lines survive thinning",
+   "where": "packages/guides/src/grid/lattice.ts:87 (lattice)",
+   "severity": "low",
+   "scenario": "At unit zoom with explicit x lines at 0, 3, 6, 9 and a viewport starting at 0, the 4px spacing rule keeps 0 and 6. Pan the viewport origin to 2 so the padded viewport excludes 0. The same spacing rule now keeps 3 and 9, dropping 6 even though it remains visible at the same zoom. An uneven grid's retained lines should stay anchored when panning.",
+   "size": "function",
+   "cause": "thinning starts at the first viewport candidate",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 996,
@@ -280,5 +653,23 @@
    "changed": true
   }
  ],
- "reviewAt": "51409c7aaec723e0cd379683acaf24684198cddb"
+ "reviewAt": "4a563bc89601aa4ed8ab39eab0b53d60c7018f42",
+ "fixMoves": [
+  {
+   "run": 754,
+   "after": 6,
+   "from": "51409c7aaec723e0cd379683acaf24684198cddb",
+   "to": "3040fa5412fbb9179ff39c1349a25bf08735e04e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "3040fa5412fbb9179ff39c1349a25bf08735e04e",
+   "to": "4a563bc89601aa4ed8ab39eab0b53d60c7018f42",
+   "kept": 0.968,
+   "gained": 1
+  }
+ ]
 }

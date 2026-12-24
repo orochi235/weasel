@@ -5,6 +5,7 @@
   "packages/labkit/src/state/Persistence.tsx",
   "packages/labkit/src/state/SingletonExperiment.tsx",
   "packages/labkit/src/state/bindLabStore.ts",
+  "packages/labkit/src/state/cloneTrialState.ts",
   "packages/labkit/src/state/context.tsx",
   "packages/labkit/src/state/document.ts",
   "packages/labkit/src/state/helpers.ts",
@@ -84,6 +85,61 @@
    "at": "2026-12-05T22:48:05.099Z",
    "matcher": "gpt-6.2-sol",
    "findings": 17
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.327329,
+   "minutes": 1.1164333333333334,
+   "at": "2026-12-24T00:12:26.097Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3473739,
+   "minutes": 1.4547333333333334,
+   "at": "2026-12-24T00:13:56.009Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3860644,
+   "minutes": 1.7680833333333332,
+   "at": "2026-12-24T00:15:54.434Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4001224,
+   "minutes": 1.71115,
+   "at": "2026-12-24T00:17:46.232Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3800116,
+   "minutes": 1.6295166666666665,
+   "at": "2026-12-24T00:19:30.533Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1001,6 +1057,370 @@
      6
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "Labs sharing a cache ignore each other's edits",
+   "where": "packages/labkit/src/state/bindLabStore.ts:79 (bindLabStore)",
+   "severity": "medium",
+   "scenario": "Open the same lab twice with the same adapter on one page, then add a trial in the first store. Both opens share a record cache, which emits the write as local. The second store ignores it and can keep rendering stale trials indefinitely.",
+   "fix": [
+    "packages/labkit/src/state/labStorage.ts",
+    "packages/labkit/src/state/openLabStore.ts"
+   ],
+   "size": "design",
+   "cause": "cache-wide origin used as writer identity",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Migration rewrites can overwrite edits made during late hydration",
+   "where": "packages/labkit/src/state/bindLabStore.ts:125 (writeAtBinding)",
+   "severity": "medium",
+   "scenario": "Storage recovers with a version-4 record set. A store subscriber sees the restored trial and changes its title. Binding writes that edit via the since diff, then queues the pre-edit migration copy under the same key. Reload restores the old title even though the current store shows the new one.",
+   "fix": [
+    "packages/labkit/src/state/openLabStore.ts",
+    "packages/labkit/src/state/bindLabStore.ts"
+   ],
+   "size": "function",
+   "cause": "stale rewrite runs after the subscriber diff",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Reopening during the last close can load stale records",
+   "where": "packages/labkit/src/state/labStorage.ts:54 (holdRecords)",
+   "severity": "medium",
+   "scenario": "After editing a trial, unmount the lab and immediately mount the same key with an asynchronous adapter whose write is still pending. The last holder removes the shared entry before its close finishes flushing. The new holder can read the previous record. On adapters that only notify other adapter instances, the old cache's eventual write does not repair the newly opened store.",
+   "size": "function",
+   "cause": "shared entry removed before final flush settles",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/labStorage.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Closing during a failed initial read reports success while dropping trial edits",
+   "where": "packages/labkit/src/state/openLabStore.ts:99 (bindOpened)",
+   "severity": "medium",
+   "scenario": "The adapter's initial list fails temporarily. The caller adds a trial to the returned store and closes before a retry succeeds. The store has never bound its writes, so the empty record queue can report a successful close even though the trial was never queued or stored.",
+   "size": "function",
+   "cause": "close checks the record queue but misses edits in the unbound store",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Encoded lab keys can claim another lab's legacy layout",
+   "where": "packages/labkit/src/state/labRecords.ts:36 (labPrefix)",
+   "severity": "medium",
+   "scenario": "An older installation stored a layout for the literal lab key `Lab%20A` at `lk:Lab%20A:layout`. Open a new lab named `Lab A` on the same adapter. Its encoded prefix loads that legacy key and the no-meta recovery path treats the foreign layout as its own. Once it stamps meta, opening `Lab%20A` skips the old layout as another lab's live record.",
+   "fix": [
+    "packages/labkit/src/state/readLab.ts",
+    "packages/labkit/src/state/document.ts",
+    "packages/labkit/src/state/helpers.ts"
+   ],
+   "size": "design",
+   "cause": "encoded record namespace overlaps raw legacy bucket keys",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A remote trial with a missing order can jump on reload",
+   "where": "packages/labkit/src/state/labRecordReads.ts:42 (remoteTrial)",
+   "severity": "low",
+   "scenario": "Another writer updates an existing trial record without an order, as a legacy record can be shaped. The live reader preserves that trial's previous position. Opening the same records from scratch sorts the missing order after all finite orders. Both readers should agree on the resulting order.",
+   "fix": [
+    "packages/labkit/src/state/labRecords.ts"
+   ],
+   "size": "function",
+   "cause": "different order fallback for live and initial reads",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Singleton widgets can overwrite their saved values before the first read succeeds",
+   "where": "packages/labkit/src/state/SingletonExperiment.tsx:61 (SingletonExperimentProvider)",
+   "severity": "medium",
+   "scenario": "A singleton has a saved counter of 10, the first storage read fails temporarily, and its child increments a usePersistedState counter initialized to 0. The singleton mounts the child against the unread cache, so the updater queues 1 and can overwrite 10 when storage recovers. The documented hook loads the saved value before first render, as the standalone Persistence provider already enforces.",
+   "fix": [
+    "packages/labkit/src/state/Persistence.tsx"
+   ],
+   "size": "function",
+   "cause": "singleton exposes unread cache to children",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Reset loses a trial's seeded settings after a config field rename",
+   "where": "packages/labkit/src/state/hydrate.ts:118 (hydrateTrials)",
+   "severity": "medium",
+   "scenario": "A trial opens with a seed of { width: 40 }. An instrument upgrade renames width to size and migrates the active config. Reopening shows size 40, but Reset uses the unmigrated configSeed via resetTrial in trial/trialOps.ts and restores the default size. The persisted seed should keep the opening setting under its new name. Live instrument replacement also leaves the seed untouched.",
+   "fix": [
+    "packages/labkit/src/trial/trialOps.ts"
+   ],
+   "size": "design",
+   "cause": "config migration omits the reset seed",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A late replacement can keep undo steps from the trial it replaced",
+   "where": "packages/labkit/src/state/openLabStore.ts:149 (mergeLate)",
+   "severity": "medium",
+   "scenario": "During a temporary read failure, a caller opens a trial with a stable id and makes edits through its instrument's own history. The late read supplies an existing trial with that id and no saved instrument history. mergeLate sets the stored trial but leaves the mounted own history intact. useHeldOwnHistory skips restoration when the saved history is absent, so an undo can act on edits from the trial built during the outage. The replacement should clear that history as the remote binding does.",
+   "fix": [
+    "packages/labkit/src/state/bindLabStore.ts"
+   ],
+   "size": "function",
+   "cause": "late merge bypasses own-history cleanup",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A remote history update can be replaced by the history from before it",
+   "where": "packages/labkit/src/state/bindLabStore.ts:68 (bindLabStore)",
+   "severity": "medium",
+   "scenario": "Unmount a trial's instrument history so ownUndo parks it. An update from a second tab replaces the trial and includes a newer own history. The parked history survives because clearing only runs when the replacement has no own history. If the first tab edits the trial title before remounting the instrument, writeTrial uses the parked history in preference to the replacement's undo and writes the older history back.",
+   "fix": [
+    "packages/labkit/src/state/ownUndo.ts"
+   ],
+   "size": "function",
+   "cause": "remote replacement leaves a stale parked history",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "An instrument swap decodes a trial after its config migration has already failed",
+   "where": "packages/labkit/src/state/hydrate.ts:200 (rehydratedTrial)",
+   "severity": "medium",
+   "scenario": "Replace an instrument with a version whose config migration rejects an old config, but whose deserializer can decode the state independently of config. Opening that trial cold leaves its record alone and reports it as unreadable. On a live swap, rehydrated returns the old trial and rehydratedTrial continues decoding, creating a replacement with the new state and the rejected config. Binding then writes that mixed-version record back.",
+   "size": "function",
+   "cause": "unchanged trial also signals failed config migration",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Remounting a fallback accumulates callbacks on a shared unread cache",
+   "where": "packages/labkit/src/state/Persistence.tsx:41 (useRead)",
+   "severity": "low",
+   "scenario": "Keep one Persistence provider mounted while storage is unavailable and repeatedly mount and unmount another provider with the same adapter and key. The first holder keeps the cache alive. Every mount adds a callback to its pending whenRead promise. Cleanup only flips a flag, leaving each closure attached until storage recovers, which may never happen.",
+   "fix": [
+    "packages/storage/src/firstRead.ts"
+   ],
+   "size": "design",
+   "cause": "pending read observers cannot unsubscribe",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Instrument replacement leaves saved undo encoded with the previous codec",
+   "where": "packages/labkit/src/state/hydrate.ts:200 (rehydratedTrial)",
+   "severity": "medium",
+   "scenario": "Change an instrument's state encoding from an object to an array while a trial has stored undo that has not been restored. The top-level state moves through the old serializer and new deserializer, but stored undo receives only config migration. Restoring undo uses the new deserializer on the old objects and can fail, even though the trial itself loaded.",
+   "fix": [
+    "packages/labkit/src/state/savedUndo.ts"
+   ],
+   "size": "function",
+   "cause": "codec migration covers current state but skips saved edit states",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "An unread shared cache retains each closed lab until storage recovers",
+   "where": "packages/labkit/src/state/openLabStore.ts:75 (bindOpened)",
+   "severity": "low",
+   "scenario": "Keep one holder open while an adapter's list keeps failing. Repeatedly open a second lab over the same adapter and key, build a trial, then close it. Each opening attaches a callback to the same pending `whenRead` promise. Closing only sets a flag, so the pending callbacks retain the closed stores and their trials for the duration of the outage, with no bound as more labs open and close.",
+   "fix": [
+    "packages/storage/src/firstRead.ts",
+    "packages/storage/src/records.ts"
+   ],
+   "size": "design",
+   "cause": "uncancellable readiness callback retains closed store",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A released cache handle can still persist writes while another holder keeps the cache open",
+   "where": "packages/labkit/src/state/labStorage.ts:51 (holdRecords)",
+   "severity": "medium",
+   "scenario": "Open two holders of one cache and close the first. Its records still report writable, and a retained reference can set or delete a value that the live holder sees and flushes to storage. When the same holder is alone, post-close writes are never sent, as the RecordCache contract specifies.",
+   "size": "design",
+   "cause": "release only decrements a counter while all write methods still use the shared cache",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1019,7 +1439,8 @@
     "at": "2026-11-26T05:12:19.932Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2877
  },
  "lines": 1581,
  "firstArea": "labkit.state_1",
@@ -1032,7 +1453,52 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f3347154ffa77c6b21eacb6baa26b9b9057133c4",
+   "to": "3046bc7ee00699d04fb5b55db2311b08c0a1b6db",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3046bc7ee00699d04fb5b55db2311b08c0a1b6db",
+   "to": "3046bc7ee00699d04fb5b55db2311b08c0a1b6db",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3046bc7ee00699d04fb5b55db2311b08c0a1b6db",
+   "to": "3046bc7ee00699d04fb5b55db2311b08c0a1b6db",
+   "changed": false
   }
  ],
- "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
+ "reviewAt": "4b19ffdd37d56631bb4b2ae795d76d34b55d8e60",
+ "fixMoves": [
+  {
+   "run": 354,
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f3347154ffa77c6b21eacb6baa26b9b9057133c4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "3046bc7ee00699d04fb5b55db2311b08c0a1b6db",
+   "to": "4b19ffdd37d56631bb4b2ae795d76d34b55d8e60",
+   "kept": 0.994,
+   "gained": 1
+  }
+ ]
 }

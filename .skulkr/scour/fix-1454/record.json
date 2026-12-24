@@ -1,0 +1,325 @@
+{
+ "run": 1454,
+ "areas": [
+  {
+   "area": "diagram.outlines",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a8f4af1ece0b01a252866951c21912f3fba58519",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/bodyFit.ts",
+        "packages/diagram/src/outlines/flowchart.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/body.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/bodyFit.ts",
+        "packages/diagram/src/body.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/symbolFlow.ts",
+        "packages/diagram/src/outline.ts",
+        "packages/diagram/src/outlines/table.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/outlines/table.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/outlines/fromD.ts",
+        "packages/diagram/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/outlines/modeling.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/outlines/participants.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/outlines/storage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] stadium content drops at square (scour): fixed 49948c7aaa",
+       "sha": "49948c7aaa"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] tall authored stadium loses its rows (scour): fixed 49948c7aaa",
+       "sha": "49948c7aaa"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] tall state bar puts its label below the node (scour): fixed 1bf0e18287",
+       "sha": "1bf0e18287"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] a registration can intercept a turned name (scour): fixed 2aca0705fb. `registerOutline` now throws on the `~turned:` prefix, so its changeset is `major` and tagged `breaking`.",
+       "sha": "2aca0705fb"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] missing turned outline falls back differently (scour): fixed 2aca0705fb",
+       "sha": "2aca0705fb"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] empty geometry passes the drawing check (scour): fixed 4da8d338c0. The opcode test is replaced by a per-segment geometric one, which also covers the earlier move-only and move-and-close cases.",
+       "sha": "4da8d338c0"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] narrow component gives rows zero width (scour): fixed 8c300ddd18",
+       "sha": "8c300ddd18"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] entity's circle floats above its baseline (scour): fixed 613ac4d0bd",
+       "sha": "613ac4d0bd"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] folder tab loses its top edge (scour): fixed 303ae9dd3b",
+       "sha": "303ae9dd3b"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1454-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 55,
+       "total": 55
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.6204936736842104,
+     "minutes": 11.582526315789476
+    }
+   ]
+  },
+  {
+   "area": "diagram.clusters",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a8f4af1ece0b01a252866951c21912f3fba58519",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/chainRoutes.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/chainRoutes.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/chainRoutes.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/chainClusters.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/chainClusters.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/cluster.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/cluster.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/reorder.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/reorder.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/reorderModel.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] authored side routes consume tracks (scour): fixed 621a5802e8",
+       "sha": "621a5802e8"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] side tracks shared by overlapping runs (scour): fixed 5e645c72f8. Opposite-turning runs that only touch at a shared port still share a track, so existing two-sided fans keep their gaps.",
+       "sha": "5e645c72f8"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] tracks for a shared port follow declaration order (scour): fixed 5e645c72f8",
+       "sha": "5e645c72f8"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] a branch in a skipped column stays in the cluster box (scour): fixed 0919a4f447",
+       "sha": "0919a4f447"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] nested clusters can't clear each other (scour): fixed 0919a4f447",
+       "sha": "0919a4f447"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] links to nested clusters ignored for entries and exits (scour): fixed 6db5145afa. `expandClusterEdges` moved to `clusterEdges.ts`; its public export is unchanged.",
+       "sha": "6db5145afa"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] stand-in edge ids collide with real ones (scour): fixed 85d94e80e5",
+       "sha": "85d94e80e5"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] pressing the top member drags another (scour): fixed 7dbae0d735. Adds `ReorderSlots.picked`.",
+       "sha": "7dbae0d735"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] old sibling list reported against a new parent (scour): fixed 7dbae0d735. Adds `ReorderSlots.sequence`, `ReorderMove.sequence`, and `ReorderOptions.stands`.",
+       "sha": "7dbae0d735"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] an excluded title accepted as a reorder operand (scour): fixed 4871cfcb26",
+       "sha": "4871cfcb26"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1454-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 55,
+       "total": 55
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.8005485263157892,
+     "minutes": 12.869473684210528
+    }
+   ]
+  }
+ ],
+ "commit": "a8f4af1ece0b01a252866951c21912f3fba58519",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T07:09:51.463Z",
+ "landing": "main merged 6e7d866a55 by hand",
+ "landedAt": "2026-12-24T10:02:39.000Z"
+}

@@ -1,0 +1,570 @@
+{
+ "run": 1411,
+ "areas": [
+  {
+   "area": "svg.smil",
+   "ledgerCommit": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "01104cc2716f6c2cfc17d6d75c1bf9f9e4176cf8",
+     "defects": [
+      {
+       "id": "D263",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/parse.ts"
+       ]
+      },
+      {
+       "id": "D254",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readClips.ts"
+       ]
+      },
+      {
+       "id": "D229",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/parse.ts",
+        "packages/svg/src/smilDisplay.ts"
+       ]
+      },
+      {
+       "id": "D244",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/parse.ts"
+       ]
+      },
+      {
+       "id": "D257",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/parse.ts"
+       ]
+      },
+      {
+       "id": "D239",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readClips.ts"
+       ]
+      },
+      {
+       "id": "D248",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smilBinder.ts",
+        "packages/svg/src/parse.ts",
+        "packages/svg/src/readClips.ts"
+       ]
+      },
+      {
+       "id": "D236",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/propertyText.ts"
+       ]
+      },
+      {
+       "id": "D231",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/propertyText.ts",
+        "packages/svg/src/shorthands.ts"
+       ]
+      },
+      {
+       "id": "D232",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/shorthands.ts"
+       ]
+      },
+      {
+       "id": "D249",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/shorthands.ts"
+       ]
+      },
+      {
+       "id": "D235",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/use.ts"
+       ]
+      },
+      {
+       "id": "D238",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/use.ts"
+       ]
+      },
+      {
+       "id": "D264",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D253",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D256",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/commandLeaves.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D263",
+       "verdict": "fixed",
+       "line": "[D263] scene metadata keeps its own prefix whatever namespaces a parse is given (scour): fixed 3df81b3ff1",
+       "sha": "3df81b3ff1"
+      },
+      {
+       "id": "D254",
+       "verdict": "fixed",
+       "line": "[D254] a long chain of clips naming clips no longer overflows the stack (scour): fixed c4200c728c",
+       "sha": "c4200c728c"
+      },
+      {
+       "id": "D229",
+       "verdict": "fixed",
+       "line": "[D229] an element hidden until its `display` is animated is kept and shown (scour): fixed 6588455d6c, 33ab46b6da, dacf9c7297",
+       "sha": "6588455d6c"
+      },
+      {
+       "id": "D244",
+       "verdict": "fixed",
+       "line": "[D244] a nested viewport's gradient is kept apart from its group's (scour): fixed c273c449b3",
+       "sha": "c273c449b3"
+      },
+      {
+       "id": "D257",
+       "verdict": "fixed",
+       "line": "[D257] a nested `<svg>` that starts singular grows its paths back (scour): fixed e5ae4b767b",
+       "sha": "e5ae4b767b"
+      },
+      {
+       "id": "D239",
+       "verdict": "fixed",
+       "line": "[D239] elements the walk passes over stay out of text (scour): fixed df42a327e7",
+       "sha": "df42a327e7"
+      },
+      {
+       "id": "D248",
+       "verdict": "fixed",
+       "line": "[D248] same rule (scour): fixed e5ae4b767b",
+       "sha": "e5ae4b767b"
+      },
+      {
+       "id": "D236",
+       "verdict": "fixed",
+       "line": "[D236] conflicting or repeated `font-variant` words are dropped (scour): fixed 724fab50cd",
+       "sha": "724fab50cd"
+      },
+      {
+       "id": "D231",
+       "verdict": "fixed",
+       "line": "[D231] `font-variant` with a word CSS lacks is dropped (scour): fixed 724fab50cd",
+       "sha": "724fab50cd"
+      },
+      {
+       "id": "D232",
+       "verdict": "fixed",
+       "line": "[D232] the `font` shorthand is read by tokens (scour): fixed d9971649a5",
+       "sha": "d9971649a5"
+      },
+      {
+       "id": "D249",
+       "verdict": "fixed",
+       "line": "[D249] each `font` shorthand part is taken once, and only caps words set small caps (scour): fixed d9971649a5",
+       "sha": "d9971649a5"
+      },
+      {
+       "id": "D235",
+       "verdict": "fixed",
+       "line": "[D235] an animated transform moves everything its element draws (scour): fixed e5ae4b767b",
+       "sha": "e5ae4b767b"
+      },
+      {
+       "id": "D238",
+       "verdict": "fixed",
+       "line": "[D238] same rule (scour): fixed e5ae4b767b",
+       "sha": "e5ae4b767b"
+      },
+      {
+       "id": "D264",
+       "verdict": "fixed",
+       "line": "[D264] the same for clips, markers, and patterns (scour): fixed df42a327e7",
+       "sha": "df42a327e7"
+      },
+      {
+       "id": "D253",
+       "verdict": "fixed",
+       "line": "[D253] a `<tspan>`'s stroke is pinned by its own `vector-effect` alone (scour): fixed d9f80db7e6",
+       "sha": "d9f80db7e6"
+      },
+      {
+       "id": "D256",
+       "verdict": "fixed",
+       "line": "[D256] a painter's world-space text gradient goes back through its frame (scour): fixed 5433ec4709",
+       "sha": "5433ec4709"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1411-svg.smil-b1",
+     "verify": {
+      "ok": true,
+      "files": 153,
+      "testFiles": {
+       "failed": 0,
+       "passed": 515,
+       "total": 515
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 10.459043799999996,
+     "minutes": 43.023583333333335
+    },
+    {
+     "n": 2,
+     "on": "ebd0aaa2440d5b5f260c932b975aa24419c58f07",
+     "defects": [
+      {
+       "id": "D266",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serializeBounds.ts"
+       ]
+      },
+      {
+       "id": "D261",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serializeBounds.ts"
+       ]
+      },
+      {
+       "id": "D241",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smil.ts"
+       ]
+      },
+      {
+       "id": "D243",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smil.ts"
+       ]
+      },
+      {
+       "id": "D259",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paintThroughMatrix.ts"
+       ]
+      },
+      {
+       "id": "D250",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/rootElement.ts"
+       ]
+      },
+      {
+       "id": "D228",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/parseLeaf.ts"
+       ]
+      },
+      {
+       "id": "D237",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/patterns.ts"
+       ]
+      },
+      {
+       "id": "D242",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/prettyXml.ts"
+       ]
+      },
+      {
+       "id": "D233",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/properties.ts"
+       ]
+      },
+      {
+       "id": "D251",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/propertyLengths.ts"
+       ]
+      },
+      {
+       "id": "D265",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readImage.ts"
+       ]
+      },
+      {
+       "id": "D240",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readMarkers.ts"
+       ]
+      },
+      {
+       "id": "D246",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readMeta.ts"
+       ]
+      },
+      {
+       "id": "D234",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readPaint.ts"
+       ]
+      },
+      {
+       "id": "D230",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/sceneMetaCorners.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D266",
+       "verdict": "fixed",
+       "line": "[D266] sized marker head on a non-scaling stroke cropped by the inferred view box (scour): fixed 39baac3694",
+       "sha": "39baac3694"
+      },
+      {
+       "id": "D261",
+       "verdict": "fixed",
+       "line": "[D261] trimmed stroke-only path framed by its whole path (scour): fixed 39baac3694. A path that draws nothing keeps its own box, as the existing tests expect.",
+       "sha": "39baac3694"
+      },
+      {
+       "id": "D241",
+       "verdict": "fixed",
+       "line": "[D241] one-value paced animation rejected for keyTimes it ignores (scour): fixed b2c2c8406b",
+       "sha": "b2c2c8406b"
+      },
+      {
+       "id": "D243",
+       "verdict": "fixed",
+       "line": "[D243] spline animation without keySplines played linear (scour): fixed b2c2c8406b",
+       "sha": "b2c2c8406b"
+      },
+      {
+       "id": "D259",
+       "verdict": "fixed",
+       "line": "[D259] user-space mesh gradient left behind by a transform (scour): fixed caf26a90be, for import, inherited group fills, meshes sized to their shape, and custom painters.",
+       "sha": "caf26a90be"
+      },
+      {
+       "id": "D250",
+       "verdict": "not a defect",
+       "line": "[D250] CSS opacity animation on the root has no target (scour): not a defect (no longer applies). `wrapRoot` now makes a group carrying the root's id when the root is animated. `smilBinder.standing.test.ts` covers an animated root, using a transform rather than opacity; I did not run the opacity case itself.",
+       "sha": null
+      },
+      {
+       "id": "D228",
+       "verdict": "not a defect",
+       "line": "[D228] text and image transform animations have no binder record (scour): not a defect (no longer applies). `underTransform` now records every element kind in `readChild`, and `smilBinder.standing.test.ts` covers text and image, each with and without a clip.",
+       "sha": null
+      },
+      {
+       "id": "D237",
+       "verdict": "fixed",
+       "line": "[D237] image pattern ignores its ancestors' visibility (scour): fixed 4d5acd1596",
+       "sha": "4d5acd1596"
+      },
+      {
+       "id": "D242",
+       "verdict": "fixed",
+       "line": "[D242] pretty printing adds spaces inside prefixed text (scour): fixed 368642f8d4. `<foreignObject>` broke the same rule and is fixed with it.",
+       "sha": "368642f8d4"
+      },
+      {
+       "id": "D233",
+       "verdict": "fixed",
+       "line": "[D233] `inherit` applied by the reader but refused by `@supports` (scour): fixed 85015ecd17. The hand-kept list is gone, and a test covers every non-inherited property the parser reads.",
+       "sha": "85015ecd17"
+      },
+      {
+       "id": "D251",
+       "verdict": "fixed",
+       "line": "[D251] blank dash attribute cancels inherited dashes (scour): fixed 49ffca2b74",
+       "sha": "49ffca2b74"
+      },
+      {
+       "id": "D265",
+       "verdict": "fixed",
+       "line": "[D265] cropped image recognizer ignores edits to the picture's rectangle (scour): fixed 127e244f14. An edited picture is now read as an ordinary group; the nested `viewBox` is still not modeled, and that is warned about.",
+       "sha": "127e244f14"
+      },
+      {
+       "id": "D240",
+       "verdict": "fixed",
+       "line": "[D240] imported marker escapes its viewport clip (scour): fixed d35e3c0c5c. An outlined shape reaching past the viewport is drawn whole, with a warning. `opacity`, `clip-path`, `filter`, and `mask` on a `<marker>` itself are now reported as lost. Both calls are in `docs/unruled.md`.",
+       "sha": "d35e3c0c5c"
+      },
+      {
+       "id": "D246",
+       "verdict": "fixed",
+       "line": "[D246] metadata list copied for each sibling (scour): fixed 74b265e586. Parsing 32,000 siblings went from 2.2 s to 0.36 s, one local run each. The same copying in `smilInherits.ts` is fixed too.",
+       "sha": "74b265e586"
+      },
+      {
+       "id": "D234",
+       "verdict": "not a defect",
+       "line": "[D234] unknown stroke color function imports as a black outline (scour): not a defect (no longer applies). The cascade now reads a `fill`, `stroke`, or `color` it cannot read as `unset`, with a warning, so no outline is drawn. I confirmed this with a throwaway test against the unmodified reader.",
+       "sha": null
+      },
+      {
+       "id": "D230",
+       "verdict": "fixed",
+       "line": "[D230] stale corner metadata reverts an edited path (scour): fixed 51e3f03714. This departs from the ruling in one way: I compare what the returned path draws, not the expanded corners mapped through the matrix, because the scene redraws corners from a mean radius when stretched. An unevenly stretched path written by weasel keeps its corners; one stretched by an outside transform keeps its look and loses editability.",
+       "sha": "51e3f03714"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1411-svg.smil-b2",
+     "verify": {
+      "ok": true,
+      "files": 153,
+      "testFiles": {
+       "failed": 0,
+       "passed": 515,
+       "total": 515
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 6.8857538,
+     "minutes": 32.11355
+    },
+    {
+     "n": 3,
+     "on": "f0132cad323ce9d284edeed167b657c0e6151e92",
+     "defects": [
+      {
+       "id": "D262",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serialize.ts"
+       ]
+      },
+      {
+       "id": "D260",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D258",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serializeText.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D262",
+       "verdict": "fixed",
+       "line": "[D262] The animated SVG writers fitted the default frame to the drawing at rest (scour): fixed f5f8c8b8d6. With no `viewBox`, the frame now holds the drawing at rest and at every key, plus what an easing overshoots to. It covers `d`, the stroke tracks, font size, letter spacing, and a hidden node a `display` track shows. `serializeSvg`'s own default is unchanged, and the options docs now say decoration is not measured. Two departures from the ruling's direction:",
+       "sha": "f5f8c8b8d6"
+      },
+      {
+       "id": "D260",
+       "verdict": "fixed",
+       "line": "[D260] An id named only the path, not the elements drawing its stroke (scour): fixed 0967181680. The path and those elements are now one `<g>` holding the id, `display`, opacity, fill, and decoration. The animated writers skip a stroke track on such a path, with a warning. A `#id { stroke }` rule still misses the outline. Recorded in `docs/unruled.md`, as is D262.",
+       "sha": "0967181680"
+      },
+      {
+       "id": "D258",
+       "verdict": "fixed",
+       "line": "[D258] A run's stroke did not reset the text's markers (scour): fixed 578d0fdb2b. Resets now come from the attributes actually written, not a hand-kept list.",
+       "sha": "578d0fdb2b"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1411-svg.smil-b3-v",
+     "verify": {
+      "ok": true,
+      "files": 153,
+      "testFiles": {
+       "failed": 0,
+       "passed": 515,
+       "total": 515
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.8952356000000012,
+     "minutes": 14.193033333333334
+    }
+   ]
+  }
+ ],
+ "commit": "01104cc2716f6c2cfc17d6d75c1bf9f9e4176cf8",
+ "on": "main",
+ "started": "2026-12-24T05:29:16.686Z",
+ "landing": "main merged d77025a48c by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 3,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 155,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3238,
+     "total": 3238
+    },
+    "gui": true
+   },
+   "costUsd": 0.41235700000000003,
+   "at": "2026-12-24T08:59:29.471Z"
+  }
+ ],
+ "finished": "2026-12-24T09:47:29.692Z",
+ "stopped": true,
+ "landedAt": "2026-12-24T08:03:32.000Z"
+}

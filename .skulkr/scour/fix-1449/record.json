@@ -1,0 +1,219 @@
+{
+ "run": 1449,
+ "areas": [
+  {
+   "area": "core.core.viewport",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e6a16ba4193d1f11e2752b20b456f418d7a1084f",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/clientToWorld.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/clientToWorld.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/createVelocityTracker.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/createVelocityTracker.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/fitViewToBounds.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/fitViewToBounds.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useDecayLoop.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useDecayLoop.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useViewAnimation.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useViewAnimation.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/sceneNodeClientRect.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/wheelHandler.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] `clientToWorld` docs give the bounding rect as a canvas's origin (scour): fixed 9c9b356e2b",
+       "sha": "9c9b356e2b"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] The documented viewport-node origin adds an unscaled offset (scour): fixed 9c9b356e2b. A test runs the documented recipe on a bordered canvas under a 2x scale.",
+       "sha": "9c9b356e2b"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] A 1 ms later release can launch a throw after the drag stopped (scour): fixed 3f2cc77ada",
+       "sha": "3f2cc77ada"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] A short second move discards the measured throw velocity (scour): fixed 3f2cc77ada",
+       "sha": "3f2cc77ada"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] Fit treats a backward rect as empty or a line (scour): fixed 48bdbeebd0. The call is recorded in `docs/unruled.md`.",
+       "sha": "48bdbeebd0"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] Fit with `zoom: 'out'` shrinks an axis that already fits (scour): fixed 57db4a90e5. As ruled, the scenario's own {4, 3} view still becomes {2, 2}, because the box does not fit at that scale.",
+       "sha": "57db4a90e5"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] A coast started from a cancel callback is overwritten without cleanup (scour): fixed 431411f16b. Under the ruled order, two coasts that each restart on `'cancel'` replace each other without end. That is documented on `onEnd` and recorded in `docs/unruled.md`.",
+       "sha": "431411f16b"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] An unmount callback can start a coast that outlives the hook (scour): fixed 431411f16b, with its test tightened in f2742b9652",
+       "sha": "431411f16b"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] `useNodeOverlayFrame` throws in a server render (scour): fixed 59c003318c",
+       "sha": "59c003318c"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] An overlay falls back to an old camera once its node is gone (scour): fixed 59c003318c",
+       "sha": "59c003318c"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] Switching animators can block a camera move while an additive animation runs (scour): fixed a966ad09b7. It uses a new `animator.canMove(target)`, added in 80da23362e. The call is recorded in `docs/unruled.md`.",
+       "sha": "a966ad09b7"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] A refused camera tween changes the pending destination (scour): fixed a966ad09b7",
+       "sha": "a966ad09b7"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] The `getWorldBounds` example passes a pose where a path is required (scour): fixed 85bcae7f92",
+       "sha": "85bcae7f92"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] The documented wheel anchor drifts under an ancestor scale (scour): fixed 9c9b356e2b. The `forEachCoalesced` docs are fixed in the same commit.",
+       "sha": "9c9b356e2b"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1449-core.core.viewport-b1",
+     "verify": {
+      "ok": false,
+      "why": "Post \"https://teitou.local:7423/v1/sync\": lookup teitou.local: no such host",
+      "unrun": true,
+      "files": 33,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.4780204,
+     "minutes": 32.5953
+    }
+   ]
+  }
+ ],
+ "commit": "e6a16ba4193d1f11e2752b20b456f418d7a1084f",
+ "on": "main",
+ "started": "2026-12-24T06:59:04.437Z",
+ "landing": "main merged ee838fcd74 by hand",
+ "landedAt": "2026-12-24T08:47:25.000Z"
+}

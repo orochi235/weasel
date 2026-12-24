@@ -1,0 +1,225 @@
+{
+ "run": 1435,
+ "areas": [
+  {
+   "area": "guides.grid",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c9f4427d5778db97962ec6b04e0c5e1ae994ec93",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/lattice.ts",
+        "packages/guides/src/sources/grid.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/layer.ts",
+        "packages/guides/src/grid/lattice.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/lattice.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/layer.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/layer.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/layer.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/layer.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/guides/src/grid/pointToGridCell.ts",
+        "packages/guides/src/grid/cellHighlight.ts",
+        "packages/guides/src/grid/useGridCellHover.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/useGridCellHover.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/useGridCellHover.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/useGridCellHover.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/axes.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/guides/src/grid/reading.ts",
+        "packages/guides/src/grid/regions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] single-line range leaves invisible snapping lines (scour): fixed 228fe11bcb. Choice recorded in `docs/unruled.md`.",
+       "sha": "228fe11bcb"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] fractional accent and subdivision counts draw off the lattice (scour): fixed 87613b18af. Both round down; recorded in `docs/unruled.md`.",
+       "sha": "87613b18af"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] panning changes which explicit lines survive thinning (scour): fixed c731e26c2b.",
+       "sha": "c731e26c2b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] root grid clipped at its bounds only when regions exist (scour): fixed 0f3d5b4303. Recorded in `docs/unruled.md`.",
+       "sha": "0f3d5b4303"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] both overlapping siblings' grids draw (scour): fixed e286e3f3a0. Recorded in `docs/unruled.md`.",
+       "sha": "e286e3f3a0"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] outer grid draws under a child bridging a concave notch (scour): fixed e286e3f3a0.",
+       "sha": "e286e3f3a0"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] turned regions draw past the bounds (scour): fixed 0f3d5b4303, by the same clip as D15.",
+       "sha": "0f3d5b4303"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] highlighted cell spills past its region's outline (scour): fixed e286e3f3a0.",
+       "sha": "e286e3f3a0"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] captured pointer outside the element keeps a cell (scour): fixed 8aaf7c9b7c.",
+       "sha": "8aaf7c9b7c"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] cell stays after the canvas scrolls away from a still pointer (scour): fixed 8aaf7c9b7c.",
+       "sha": "8aaf7c9b7c"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] a touch ending clears the mouse's hover (scour): fixed d9bfd72dc9.",
+       "sha": "d9bfd72dc9"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] `linesIn` answers a line for a reversed interval (scour): fixed 8f471c07bd. Checked with a throwaway test that failed before the fix and passed after; it is a degenerate input, so no permanent test.",
+       "sha": "8f471c07bd"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] empty scope chain throws (scour): fixed b5953bd809. Recorded in `docs/unruled.md`.",
+       "sha": "b5953bd809"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1435-guides.grid-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 707,
+       "total": 707
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.4688264,
+     "minutes": 18.821766666666665
+    }
+   ]
+  }
+ ],
+ "commit": "c9f4427d5778db97962ec6b04e0c5e1ae994ec93",
+ "on": "main",
+ "started": "2026-12-24T06:26:12.096Z",
+ "landing": "main merged be5fba7913 by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 0,
+   "ok": false,
+   "why": "its last gate names no failure of its own",
+   "at": "2026-12-24T07:19:03.520Z"
+  }
+ ],
+ "finished": "2026-12-24T07:19:03.845Z",
+ "landedAt": "2026-12-24T07:09:38.000Z"
+}

@@ -4,6 +4,7 @@
  "files": [
   "packages/diagram/src/chainClusters.ts",
   "packages/diagram/src/chainRoutes.ts",
+  "packages/diagram/src/chromeColors.ts",
   "packages/diagram/src/cluster.ts",
   "packages/diagram/src/clusterBox.ts",
   "packages/diagram/src/clusterFixture.ts",
@@ -23,6 +24,39 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3001911,
+   "minutes": 1.2248166666666669,
+   "at": "2026-12-24T02:23:51.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3406435,
+   "minutes": 1.65865,
+   "at": "2026-12-24T02:25:39.172Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3089383,
+   "minutes": 1.3490166666666665,
+   "at": "2026-12-24T02:27:04.254Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -72,6 +106,237 @@
      4
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "A cluster on the line prevents its nested clusters from clearing each other's members",
+   "where": "packages/diagram/src/chainClusters.ts:112 (clearColumns)",
+   "severity": "medium",
+   "scenario": "Put line node L and two nested clusters A and B in a parent cluster. Give A and B a direct side edge each from L to one member, so both hang at level 1 in L's column. The parent puts both members in kept. Neither child can move the other's member and clearing the parent moves neither. The two nodes stay side by side, so their cluster boxes overlap when the node gap is smaller than the sum of their side insets, for example with nodeGap 8 and default insets.",
+   "size": "function",
+   "cause": "all members of an enclosing line cluster are fixed during child packing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Side tracks cross when two ports feed the same pair of nodes in reverse order",
+   "where": "packages/diagram/src/chainRoutes.ts:76 (turning)",
+   "severity": "medium",
+   "scenario": "Connect the left and right bottom ports of a line node to the right and left top ports of one hanger, respectively. inPortOrder can only move whole hangers. The two edges land in opposite turn sets and share the same track even though their horizontal runs overlap. The layout produces overlapping or crossing routes where the side track API promises separate tracks for a fan.",
+   "size": "design",
+   "cause": "track sharing assumes whole-node ordering also orders individual edge endpoints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/chainRoutes.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Internal links to nested clusters are ignored when choosing a parent's entry and exit members",
+   "where": "packages/diagram/src/cluster.ts:360 (expandClusterEdges)",
+   "severity": "medium",
+   "scenario": "Parent P contains node A and child cluster C, which contains B. An internal edge goes from A to C and an external edge goes from P to X. The internal edge expands to A → B, but exit discovery sees the endpoint C absent from P's flattened member set and marks both A and B as exits. The layout also ranks A → X even though only B is an exit.",
+   "size": "design",
+   "cause": "entry and exit discovery only recognizes original leaf-to-leaf edges",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/cluster.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Expanded cluster edge IDs can collide with real edge IDs",
+   "where": "packages/diagram/src/cluster.ts:395 (expandClusterEdges)",
+   "severity": "medium",
+   "scenario": "An edge named link goes from a one-member cluster to X, and an ordinary edge is named link#0. The expanded graph has two edges named link#0. Layout logic that keys routes or back edges by ID conflates the two connections. Both source IDs are ordinary distinct string IDs.",
+   "size": "function",
+   "cause": "stand-in suffixes share the input edge ID namespace",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/cluster.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A reorder drag can report an old sibling list against a new parent",
+   "where": "packages/diagram/src/clusterReorder.ts:121 (clusterReorderOptions)",
+   "severity": "medium",
+   "scenario": "Start dragging A among siblings in one reorderable container, then a host update moves A to another reorderable container before release. Commit resolves A's current parent but forwards the order computed from the drag's original slots. The host receives an order containing the old container's siblings for the new container.",
+   "size": "design",
+   "cause": "commit resolves parent against live scene but uses captured slots",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/reorder.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Authored side routes still consume automatic tracks",
+   "where": "packages/diagram/src/chainRoutes.ts:46 (sidesOf)",
+   "severity": "medium",
+   "scenario": "Give a chain node and its first-level hanger facing ports at different rank coordinates, and give their connecting edge authored waypoints. Chain counts the edge as a turn, allocates a track for it and emits replacement waypoints in its plan. With nodeGap 12, even this one authored edge increases the side gap to 24, although the GraphEdge contract says authored routes reserve no layout room.",
+   "size": "line",
+   "cause": "side-edge eligibility ignores authored",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Pressing the visible member in an overlap can drag a different sibling",
+   "where": "packages/diagram/src/clusterReorder.ts:52 (clusterReorderSlots)",
+   "severity": "medium",
+   "scenario": "In a reorderable cluster, place two members with overlapping bounds and paint the later member on top. Press the overlapping part of the top member. nodeAtPoint identifies it, but clusterReorderSlots discards the picked member and supplies both sibling rectangles. The reorder action takes the first matching rectangle in axis order, so it can pick up the lower member instead.",
+   "fix": [
+    "packages/diagram/src/reorder.ts"
+   ],
+   "size": "design",
+   "cause": "the resolved hit target is lost before slot picking",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Side tracks for edges sharing a port are ordered by edge declaration, so they can cross",
+   "where": "packages/diagram/src/chainRoutes.ts:80 (turning)",
+   "severity": "medium",
+   "scenario": "Two wires leave the same chain port and go toward increasing rank to two hung nodes, with the nearer destination's edge declared first. Both sort keys are equal, so the near wire turns on track 1 and the far wire on track 2. The far wire's sideways run crosses the near wire's final approach. For example, use port ranks 0, 100 and 200 and a 36-unit cross gap. Giving the far wire track 1 and the near wire track 2 avoids that crossing.",
+   "size": "line",
+   "cause": "no destination tie-break for shared source ports",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Reorder accepts an excluded container title as a keyboard operand",
+   "where": "packages/diagram/src/clusterReorder.ts:72 (stepPlan)",
+   "severity": "low",
+   "scenario": "Select the title child of a horizontal reorderable container with two ordinary children and press Alt+Right. The title can resolve to the container as its target, but the title is absent from its reorderable member list. Index -1 makes nudgeGap return gap 1, then moveItems ignores the invalid index and the action reports the unchanged member order. The action should be disabled for the excluded title.",
+   "size": "line",
+   "cause": "missing membership check before computing the nudge",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/reorderModel.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A branch in a skipped chain column remains inside the cluster box",
+   "where": "packages/diagram/src/chainClusters.ts:110 (clearColumns)",
+   "severity": "medium",
+   "scenario": "Lay out the explicit chain [A, B, C], with A and C in a cluster and two-step branches from A and C also in that cluster. Attach an unrelated one-step branch D to B. The cluster's box spans A to C and reaches past level 1. B is deliberately kept in the signal order, but D also lands inside the box because the cleanup visits only clusters with a member in D's column. D can move outward without changing the signal order.",
+   "size": "design",
+   "cause": "column clearing ignores gaps in a cluster's column span",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/chainClusters.ts"
+   ]
   }
  ],
  "target": 1600,
@@ -189,8 +454,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 5392
  },
  "lines": 1301,
- "firstArea": "diagram.part1_2"
+ "firstArea": "diagram.part1_2",
+ "reviewAt": "e7cd3d4194beae67d11eb4dd2000345fbaad95fd",
+ "fixMoves": [
+  {
+   "run": 605,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "to": "e7cd3d4194beae67d11eb4dd2000345fbaad95fd",
+   "kept": 0.975,
+   "gained": 1
+  }
+ ]
 }

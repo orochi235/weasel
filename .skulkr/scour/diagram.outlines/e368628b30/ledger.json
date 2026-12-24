@@ -12,6 +12,7 @@
   "packages/diagram/src/outlines/states.ts",
   "packages/diagram/src/outlines/storage.ts",
   "packages/diagram/src/outlines/table.ts",
+  "packages/diagram/src/outlines/transpose.ts",
   "packages/diagram/src/outlines/types.ts"
  ],
  "occasions": [
@@ -102,6 +103,61 @@
    "at": "2026-12-05T19:26:13.262Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3855526,
+   "minutes": 1.8364,
+   "at": "2026-12-24T00:14:06.968Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.327211,
+   "minutes": 1.1777833333333334,
+   "at": "2026-12-24T00:15:22.681Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.31627299999999997,
+   "minutes": 1.2722333333333333,
+   "at": "2026-12-24T00:16:44.315Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3616297,
+   "minutes": 1.3511166666666665,
+   "at": "2026-12-24T00:18:07.910Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.31441339999999995,
+   "minutes": 1.18525,
+   "at": "2026-12-24T00:19:32.278Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -429,6 +485,239 @@
      8
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Stadium content width drops abruptly when the box becomes square",
+   "where": "packages/diagram/src/outlines/flowchart.ts:107 (stadium.content)",
+   "severity": "medium",
+   "scenario": "Widen a 99 × 100 terminator to 100 × 100. The usable width drops from about 92.8 to 35.4 as the long axis switches, despite the physical silhouette getting wider. This also defeats growToFit for a 95 × 5 slot with zero padding in an authored 100 × 101 stadium. Its floor is 100 × 5, and the first width correction crosses the orientation switch, worsening the width shortfall so growToFit stops.",
+   "fix": [
+    "packages/diagram/src/bodyFit.ts",
+    "packages/diagram/src/outlines/flowchart.ts"
+   ],
+   "size": "function",
+   "cause": "axis switch selects incompatible content rectangles on either side of square",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An authored tall state bar places its label below the node after fitting",
+   "where": "packages/diagram/src/outlines/states.ts:54 (bar.boxForContent)",
+   "severity": "medium",
+   "scenario": "Build a state bar with an edited label that needs 50 × 20 and an authored height of 100. Its computed floor is 50 × 26. Even with diagramScene's default 64px minimum width, the bar stays vertical and returns a zero-height content box at its bottom. growToFit tries adding height, makes no progress, and row layout starts below the node. A labeled vertical bar needs a label region or sizing that chooses the horizontal form.",
+   "fix": [
+    "packages/diagram/src/bodyFit.ts",
+    "packages/diagram/src/body.ts"
+   ],
+   "size": "design",
+   "cause": "tall bar has no label strip and height-only growth cannot create one",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The folder tab loses its top edge at ordinary narrow dimensions",
+   "where": "packages/diagram/src/outlines/storage.ts:95 (tabOf)",
+   "severity": "low",
+   "scenario": "Resize a folder to 30 × 80. The tab depth clamps to 15 and the tab width becomes zero, so two consecutive path vertices coincide and the folder has a triangular point where its tab's flat top belongs.",
+   "size": "line",
+   "cause": "tab-depth cap consumes the full width reserved for tab and shoulder",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A missing turned outline uses a different fallback from other missing names",
+   "where": "packages/diagram/src/outlines/table.ts:60 (resolveOutline)",
+   "severity": "low",
+   "scenario": "Register a non-symmetric replacement for rect, such as the trapezoid definition, then render a saved downward branch whose custom outline registration is absent. The warning says it paints as rect, but resolution wraps the rect fallback in a transpose. An ordinary missing outline uses the actual registered rect definition.",
+   "size": "function",
+   "cause": "recursive fallback applies the requested transform before confirming a base registration",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A registered outline can intercept another outline's turned form",
+   "where": "packages/diagram/src/outlines/table.ts:58 (resolveOutline)",
+   "severity": "low",
+   "scenario": "A downward demux uses the generated name ~turned:trapezoid. Register a separate outline under that accepted string, for example when restoring custom outline names from a saved diagram. The demux now uses the unrelated path and content sizing instead of the mirror of trapezoid, even though neither its symbol nor its base outline registration changed.",
+   "fix": [
+    "packages/diagram/src/effect/symbolFlow.ts",
+    "packages/diagram/src/outline.ts",
+    "packages/diagram/src/outlines/table.ts"
+   ],
+   "size": "design",
+   "cause": "generated transform names share the unrestricted user registration namespace",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Empty SVG geometry can pass the outline factory's drawing check",
+   "where": "packages/diagram/src/outlines/fromD.ts:13 (parseUnitD)",
+   "severity": "low",
+   "scenario": "A custom outline author passes `M0.5 0.5L0.5 0.5Z`, for example after collapsing a segment while editing exported SVG. The closed subpath has no area or stroke length, but the line opcode lets it pass and `outlineFromD` returns a definition that paints no silhouette. The factory promises to reject data that draws nothing.",
+   "fix": [
+    "packages/diagram/src/outlines/fromD.ts",
+    "packages/diagram/src/marks.ts"
+   ],
+   "size": "function",
+   "cause": "drawing detection checks opcodes without examining segment geometry",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A tall authored stadium can lose its rows after automatic body sizing",
+   "where": "packages/diagram/src/outlines/flowchart.ts:114 (stadium.boxForContent)",
+   "severity": "medium",
+   "scenario": "Give a stadium a body that needs 60×40 and an authored pose of 80×101. The outline returns a 100×40 floor, which growToBody combines with the pose to make 100×101. The tall branch provides only about 35.9px of usable content height, short of the measured 40px. Automatic body sizing should preserve room for the measured rows.",
+   "fix": [
+    "packages/diagram/src/body.ts"
+   ],
+   "size": "design",
+   "cause": "a wide-orientation floor applied independently to each dimension",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A narrow UML component gives rows zero width even below its glyph",
+   "where": "packages/diagram/src/outlines/modeling.ts:35 (component.content)",
+   "severity": "medium",
+   "scenario": "Resize a component to 28×100. The glyph scale becomes 28/29 and the reserved side consumes all 28 px across the entire content height. The glyph itself ends about 17.4 px from the top, leaving over 80 px of empty body where a short centered label could fit. The returned zero-width box leaves even that label no layout room.",
+   "size": "design",
+   "cause": "top-right glyph reservation runs the full height",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The sequence entity's circle floats above its baseline",
+   "where": "packages/diagram/src/outlines/participants.ts:24 (entity)",
+   "severity": "low",
+   "scenario": "A sequence participant with outline `entity` draws its circle down to 0.87 of the figure height, but the rule is at 0.97. A 48 px figure leaves a 4.8 px gap between the circle and the line it is meant to rest on.",
+   "size": "line",
+   "cause": "baseline coordinate differs from the circle's bottom",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Component content remains off-center after there is room for equal margins",
+   "where": "packages/diagram/src/outlines/modeling.ts:37 (component.content)",
+   "severity": "low",
+   "scenario": "A 70×40 UML component has room for two 29px margins and a 12px centered content region. Its row region instead starts at x+12 and ends at x+41, so a centered label lands at x+26.5 instead of x+35 despite the documented centering rule.",
+   "size": "line",
+   "cause": "left clearance ramps up after the equal-margin threshold",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 1074,
@@ -440,7 +729,34 @@
    "after": 5,
    "from": "e368628b3040756c18b348d5f430643e730b71cb",
    "to": "1d827a72fad005c1e3e1924afedd19fb10791db1"
+  },
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "0fc6b2d5d9817b5b374664ec92092fc52419a184",
+   "to": "efc3b55d8366438535fbdbf5c1a847d825b96915",
+   "changed": false
   }
  ],
- "reviewAt": "1d827a72fad005c1e3e1924afedd19fb10791db1"
+ "reviewAt": "4b19ffdd37d56631bb4b2ae795d76d34b55d8e60",
+ "fixMoves": [
+  {
+   "run": 729,
+   "after": 8,
+   "from": "1d827a72fad005c1e3e1924afedd19fb10791db1",
+   "to": "0fc6b2d5d9817b5b374664ec92092fc52419a184",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "efc3b55d8366438535fbdbf5c1a847d825b96915",
+   "to": "4b19ffdd37d56631bb4b2ae795d76d34b55d8e60",
+   "kept": 0.956,
+   "gained": 1
+  }
+ ]
 }

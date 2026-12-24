@@ -1,11 +1,11 @@
 # labkit.state.records: saturation
 
-Repeated blind reviews of the area `labkit.state.records` (14 files, 1581 lines) at the frozen commit
+Repeated blind reviews of the area `labkit.state.records` (15 files, 1581 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D3 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.08. `skulkr scour report labkit.state.records` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.33, or 40 occasions have run.
+Stopped: D39 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report labkit.state.records` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |       16 |   6 |       31 |  17 |   8 |       44.5 |   13.5 |    25.4% | $0.27 |    $0.03 |     2.3 |
 |   5 | codex  |       16 |   4 |       35 |  18 |   7 |       53.5 |   18.5 |    22.5% | $0.31 |    $0.03 |     2.4 |
 |   6 | codex  |       17 |   3 |       38 |  18 |   7 |       57.3 |   19.3 |    18.5% | $0.32 |    $0.04 |     2.3 |
+|   7 | codex  |        6 |   6 |       44 |  24 |   7 |       79.3 |   35.3 |    24.3% | $0.33 |    $0.04 |     1.1 |
+|   8 | codex  |        6 |   3 |       47 |  24 |  10 |       72.2 |   25.2 |    22.3% | $0.35 |    $0.05 |     1.5 |
+|   9 | codex  |        6 |   3 |       50 |  26 |   9 |       83.4 |   33.4 |    23.5% | $0.39 |    $0.05 |     1.8 |
+|  10 | codex  |        8 |   2 |       52 |  25 |  11 |       77.6 |   25.6 |    20.7% | $0.40 |    $0.06 |     1.7 |
+|  11 | codex  |        6 |   1 |       53 |  26 |   9 |       87.1 |   34.1 |    21.0% | $0.38 |    $0.06 |     1.6 |
 
 ## Estimates
 
@@ -29,7 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         7 |       38 |        6.0 |   19.8 |    19.0% |       – |
+| codex       | Chao2     |         5 |       15 |       27.8 |   12.8 |    22.2% |       – |
+| all sources | Chao2     |        12 |       53 |       11.0 |   34.4 |    21.1% |       – |
 
 ## Defects
 
@@ -75,3 +81,18 @@ Each source's column counts the occasions that found the defect.
 | D36 | Rewriting an orderless trial can change its position only in other tabs.                         | packages/labkit/src/state/labRecordReads.ts:36 (remoteTrial)                       |     6 |     1 | low      |
 | D37 | If the first metadata write fails, reopening hides trial records that were written successfully. | packages/labkit/src/state/openLabStore.ts:167 (readLab)                            |     6 |     1 | medium   |
 | D38 | Closing a singleton's trial leaves its children mounted without a trial.                         | packages/labkit/src/state/SingletonExperiment.tsx:61 (SingletonExperimentProvider) |     6 |     1 | medium   |
+| D39 | Labs sharing a cache ignore each other's edits                                                   | packages/labkit/src/state/bindLabStore.ts:79 (bindLabStore)                        |     7 |     5 | medium   |
+| D40 | Migration rewrites can overwrite edits made during late hydration                                | packages/labkit/src/state/bindLabStore.ts:125 (writeAtBinding)                     |     7 |     5 | medium   |
+| D41 | Reopening during the last close can load stale records                                           | packages/labkit/src/state/labStorage.ts:54 (holdRecords)                           |     7 |     4 | medium   |
+| D42 | Closing during a failed initial read reports success while dropping trial edits                  | packages/labkit/src/state/openLabStore.ts:99 (bindOpened)                          |     7 |     1 | medium   |
+| D43 | Encoded lab keys can claim another lab's legacy layout                                           | packages/labkit/src/state/labRecords.ts:36 (labPrefix)                             |     7 |     3 | medium   |
+| D44 | A remote trial with a missing order can jump on reload                                           | packages/labkit/src/state/labRecordReads.ts:42 (remoteTrial)                       |     7 |     1 | low      |
+| D45 | Singleton widgets can overwrite their saved values before the first read succeeds                | packages/labkit/src/state/SingletonExperiment.tsx:61 (SingletonExperimentProvider) |     8 |     3 | medium   |
+| D46 | Reset loses a trial's seeded settings after a config field rename                                | packages/labkit/src/state/hydrate.ts:118 (hydrateTrials)                           |     8 |     1 | medium   |
+| D47 | A late replacement can keep undo steps from the trial it replaced                                | packages/labkit/src/state/openLabStore.ts:149 (mergeLate)                          |     8 |     1 | medium   |
+| D48 | A remote history update can be replaced by the history from before it                            | packages/labkit/src/state/bindLabStore.ts:68 (bindLabStore)                        |     9 |     2 | medium   |
+| D49 | An instrument swap decodes a trial after its config migration has already failed                 | packages/labkit/src/state/hydrate.ts:200 (rehydratedTrial)                         |     9 |     2 | medium   |
+| D50 | Remounting a fallback accumulates callbacks on a shared unread cache                             | packages/labkit/src/state/Persistence.tsx:41 (useRead)                             |     9 |     1 | low      |
+| D51 | Instrument replacement leaves saved undo encoded with the previous codec                         | packages/labkit/src/state/hydrate.ts:200 (rehydratedTrial)                         |    10 |     1 | medium   |
+| D52 | An unread shared cache retains each closed lab until storage recovers                            | packages/labkit/src/state/openLabStore.ts:75 (bindOpened)                          |    10 |     1 | low      |
+| D53 | A released cache handle can still persist writes while another holder keeps the cache open       | packages/labkit/src/state/labStorage.ts:51 (holdRecords)                           |    11 |     1 | medium   |

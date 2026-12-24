@@ -268,6 +268,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.3134595,
+   "minutes": 1.11515,
+   "at": "2026-12-24T00:21:27.442Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.38262060000000003,
+   "minutes": 1.5357166666666666,
+   "at": "2026-12-24T00:23:03.421Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.2917206,
+   "minutes": 0.9335166666666667,
+   "at": "2026-12-24T00:24:03.697Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.4156168,
+   "minutes": 1.643,
+   "at": "2026-12-24T00:25:44.456Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.3325908,
+   "minutes": 1.15995,
+   "at": "2026-12-24T00:26:56.699Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -873,6 +928,328 @@
      24
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "Zoom-out fitting shrinks an axis that already fits",
+   "where": "packages/core/src/core/viewport/fitViewToBounds.ts:119 (fitViewToBounds)",
+   "severity": "medium",
+   "scenario": "Fit a 100 × 50 selection into 200 × 200 with zero padding and current scale {x: 4, y: 3}, using zoom 'out' and default contain mode → x needs to drop to 2, but y is also reduced to 2 even though the full height already fits at 3. The documented 'out' policy preserves the current scale where the bounds fit.",
+   "size": "function",
+   "cause": "uniform fit scale applied as a cap before testing whether the existing scale fits",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/fitViewToBounds.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "The documented canvas origin offsets coordinates on a bordered canvas",
+   "where": "packages/core/src/core/viewport/clientToWorld.ts:9 (clientToWorld)",
+   "severity": "low",
+   "scenario": "Follow the parameter documentation and pass the bounding rect of a canvas with a 4 px border and identity view → the first pixel of drawn content maps to (4, 4) instead of (0, 0). The routing inverse uses the content-box origin even when there is no ancestor transform.",
+   "size": "line",
+   "cause": "documentation identifies the border box as the drawing origin",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     29
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/clientToWorld.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A coast started by a cancellation callback loses its cleanup",
+   "where": "packages/core/src/core/viewport/useDecayLoop.ts:189 (useDecayLoop start)",
+   "severity": "medium",
+   "scenario": "Start coast A with an onEnd callback that starts a follow-up coast C when interrupted, then call start for coast B → cancel clears A and invokes its callback synchronously, C installs its mix and schedules a frame, and the outer start overwrites C with B. C's mix never receives close and its own onEnd never receives 'cancel', though a new start is documented to cancel the previous coast.",
+   "size": "function",
+   "cause": "start installs state after running a callback that can start another coast",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/useDecayLoop.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Shift wheel suppresses scrolling on a vertical-only viewport",
+   "where": "packages/core/src/core/viewport/wheelHandler.ts:64 (wheelPan)",
+   "severity": "low",
+   "scenario": "Send a mouse wheel sample with deltaX 0 and deltaY 40 while holding Shift to a viewport whose pan axis is 'y' → the swap zeros screenY, and the lock discards screenX, so nothing moves. With the documented axis-lock precedence, the y-locked viewport should consume the original vertical delta.",
+   "size": "line",
+   "cause": "swap applied before the vertical axis lock",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The documented wheel anchor drifts under an ancestor scale",
+   "where": "packages/core/src/core/viewport/wheelHandler.ts:27 (WheelInput)",
+   "severity": "low",
+   "scenario": "Use viewAfterWheel in a canvas shown at 2× by an ancestor transform and follow the docs by subtracting the client rect's left from a pointer 100 client pixels inside → the reducer holds the world point at canvas pixel 100 instead of 50. From unit zoom, a 1.1× step moves the originally pointed-at world position 10 client pixels away from the pointer.",
+   "size": "line",
+   "cause": "anchor documentation omits the content inset and client-to-layout scale",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A 1 ms release delay can launch a throw after the drag has stopped",
+   "where": "packages/core/src/core/viewport/createVelocityTracker.ts:34 (getVelocity)",
+   "severity": "medium",
+   "scenario": "The viewportDragPan action records moves ending at 0, 50, and 100 ms. The last two deltas are 40 px and 0 px as the pointer comes to rest horizontally. Release at 150 ms averages the 0 px final delta over 100 ms. Release at 151 ms instead pulls in the 40 px delta and reports 40/151 px/ms, enough to start a coast. Waiting longer at rest should not recover older movement and launch a fling.",
+   "size": "function",
+   "cause": "moving the sample window forward switches to a longer history when only one sample remains",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An overlay forgets the last valid mapping while the camera moves between renders",
+   "where": "packages/core/src/core/viewport/useNodeOverlayFrame.ts:96 (mapping)",
+   "severity": "low",
+   "scenario": "Use the documented uncontrolled camera getter. Commit an overlay at x=0, pan the live camera to x=100, and briefly remove the node before the overlay projects again. A retained projection callback falls back to the x=0 mapping even though x=100 was the last valid camera while the node existed. An overlay needs a valid snapshot at the point it promises to preserve, or the contract should describe the fallback as the last sampled mapping.",
+   "size": "design",
+   "cause": "fallback snapshots update only at commit or projection",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Fit treats a backward (negative-size) rectangle as empty or line-shaped",
+   "where": "packages/core/src/core/viewport/fitViewToBounds.ts:74 (fitViewToBounds)",
+   "severity": "medium",
+   "scenario": "Fit a region defined by a drag from (200, 150) to (100, 50), using the kit's signed-extent marquee convention documented in core/geometry/regionHit.ts. The bounds {x: 200, y: 150, width: -100, height: -100} return null, so the caller may reset the camera. The same drawn rectangle with positive extents fits normally. Giving the backward rectangle a nonzero rotation also sends it through an AABB that restores its extents.",
+   "size": "line",
+   "cause": "extent normalization only runs on the framed path",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The documented client-to-world instructions misplace points in nested viewports when an ancestor applies CSS scaling",
+   "where": "packages/core/src/core/viewport/clientToWorld.ts:10 (clientToWorld)",
+   "severity": "low",
+   "scenario": "Follow the viewport-node instructions with a canvas whose client left is 100, whose ancestor scales it by 2, and whose viewport starts at canvas-local x=50. Adding the viewport rect's x to the canvas rect gives origin 150. Passing that origin and scale 2 maps the client point at the viewport's left edge (200) to local x=25 at identity view. The offset must be scaled before adding it to the client origin. The whole-canvas instructions also need the content origin for a canvas with border or padding.",
+   "size": "line",
+   "cause": "documentation mixes client and canvas-local offsets",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The callout bounds example in the getWorldBounds doc passes a pose where a path is required",
+   "where": "packages/core/src/core/viewport/sceneNodeClientRect.ts:14 (SceneNodeClientRectOptions.getWorldBounds)",
+   "severity": "low",
+   "scenario": "Adapt a rect-pose resolver as shown by returning boundsOfPath(p). A normal RectPose has no Path discriminator or path commands, so the example fails type checking. Returning the rect pose directly uses the helper's existing rotation and transform projection.",
+   "size": "line",
+   "cause": "example conflates a pose with path geometry",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A refused camera tween changes the pending destination of the previous tween",
+   "where": "packages/core/src/core/viewport/useViewAnimation.ts:183 (createViewAnimation.animate)",
+   "severity": "medium",
+   "scenario": "Animate toward x=100, then request x=200 with a custom interpolator factory that throws when set up for that target. The animator builds the path before interrupting the prior keyed tween, so it leaves the x=100 tween running. The viewport runner has already stored x=200 in targetRef, so target() reports x=200 and the next relative animation compounds from the refused request.",
+   "size": "function",
+   "cause": "destination published before the animator accepts the tween",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Switching animators can block a camera move while an additive animation runs",
+   "where": "packages/core/src/core/viewport/useViewAnimation.ts:181 (createViewAnimation.animate)",
+   "severity": "low",
+   "scenario": "Use viewTarget to run a shake on animator A, rerender the hook with animator B, and call animate while the shake is active. The stable API reuses the same target, still owned by A, and B rejects the tween because the target belongs to another animator. Canceling the runner's own key leaves the shake attached as documented.",
+   "size": "design",
+   "cause": "stable target still owned by the previous animator",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "useNodeOverlayFrame throws during server rendering before it can return null",
+   "where": "packages/core/src/core/viewport/useNodeOverlayFrame.ts:77 (useNodeOverlayFrame)",
+   "severity": "medium",
+   "scenario": "Server-render a component using the hook, such as SceneGradientHandles with a normal container ref and no selected node. The scene subscription calls useSyncExternalStore without getServerSnapshot. React throws before the hook can return null for the unmeasured container, or forces a client-render fallback under a boundary.",
+   "size": "line",
+   "cause": "missing server snapshot for the scene subscription",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A second move can discard nearly the entire measured throw velocity",
+   "where": "packages/core/src/core/viewport/createVelocityTracker.ts:34 (createVelocityTracker.getVelocity)",
+   "severity": "medium",
+   "scenario": "Record a starting sample at 0 ms, a 90 px delta at 90 ms and a 1 px delta at 101 ms, then release at 101 ms. Almost all 91 px of movement occurred in the last 100 ms, but the two samples in that window make the tracker discard the 90 px delta and return only 1/11 px/ms. Immediately before the last sample the same motion reports 1 px/ms. The window should account for the part of the first interval inside it.",
+   "fix": [
+    "packages/core/src/core/viewport/createVelocityTracker.ts"
+   ],
+   "size": "function",
+   "cause": "sample-count-dependent interval selection",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An unmount callback can start a coast after teardown has cleared the current one, leaving it running after unmount",
+   "where": "packages/core/src/core/viewport/useDecayLoop.ts:213 (useDecayLoop)",
+   "severity": "low",
+   "scenario": "A coast's onEnd starts another coast as it would after a normal cancel. Unmount invokes that same callback after closing and clearing the previous mix. The callback creates a new mix during cleanup, with no further cleanup to close it or deliver its cancellation.",
+   "fix": [
+    "packages/core/src/core/viewport/useDecayLoop.ts"
+   ],
+   "size": "function",
+   "cause": "start remains enabled during unmount cancellation",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
   }
  ],
  "spotFixes": [
@@ -917,6 +1294,23 @@
    "to": "884994ed93b6599345a342c882095dec1ea60d70"
   }
  ],
- "reviewAt": "884994ed93b6599345a342c882095dec1ea60d70",
- "lines": 1520
+ "reviewAt": "ef05c0e64c279a1f7d2de013293a3f92d666081b",
+ "lines": 1520,
+ "fixMoves": [
+  {
+   "run": 490,
+   "after": 24,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "791b84386010a5931f510e727d7f54746e5385ca",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 24,
+   "from": "791b84386010a5931f510e727d7f54746e5385ca",
+   "to": "ef05c0e64c279a1f7d2de013293a3f92d666081b",
+   "kept": 0.984
+  }
+ ]
 }

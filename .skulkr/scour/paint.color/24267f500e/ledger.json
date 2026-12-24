@@ -1,0 +1,559 @@
+{
+ "area": "paint.color",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/paint/src/alignedStrokeRect.ts",
+  "packages/paint/src/chromaCurve.ts",
+  "packages/paint/src/color.ts",
+  "packages/paint/src/colorSpaces.ts",
+  "packages/paint/src/commandPaint.ts",
+  "packages/paint/src/contrast.ts",
+  "packages/paint/src/cssColor.ts",
+  "packages/paint/src/gradient.ts",
+  "packages/paint/src/hex.ts",
+  "packages/paint/src/hexAlpha.ts",
+  "packages/paint/src/hsl.ts",
+  "packages/paint/src/hue.ts",
+  "packages/paint/src/index.ts",
+  "packages/paint/src/isPaint.ts",
+  "packages/paint/src/lerpPaint.ts",
+  "packages/paint/src/markerRef.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14294120000000002,
+   "minutes": 0.09295,
+   "at": "2026-12-23T23:53:21.992Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2985588,
+   "minutes": 1.0683666666666667,
+   "at": "2026-12-23T23:54:27.374Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3213967,
+   "minutes": 1.2387166666666665,
+   "at": "2026-12-23T23:55:42.852Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3014852,
+   "minutes": 1.0654666666666666,
+   "at": "2026-12-23T23:56:51.044Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3640863,
+   "minutes": 1.54715,
+   "at": "2026-12-23T23:58:25.506Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3505204,
+   "minutes": 1.52115,
+   "at": "2026-12-24T00:00:03.532Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "withAlpha01 validates hex by prefix and length only, turning malformed input like #abcdefzz into a valid color",
+   "where": "packages/paint/src/hexAlpha.ts:30 (withAlpha01)",
+   "severity": "low",
+   "scenario": "withAlpha01('#abcdefzz', 0.5) returns '#abcdef80' though toHex8 passes the malformed input through; mergeAlphaFromPrev reaches this path after the picked color fails validation",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "paint",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Alpha editing admits malformed eight-digit hex strings by prefix and length only and replaces their last two characters, silently turning an invalid color into a valid one",
+   "where": "packages/paint/src/hexAlpha.ts:27",
+   "severity": "low",
+   "scenario": "An eight-digit hex string whose invalid characters are confined to the alpha suffix is given an alpha edit; it silently becomes a valid color instead of passing through unchanged",
+   "cause": "hex validated by prefix and length only after toHex8 passes malformed input through",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The paint guard accepts a texture paint that has no handle",
+   "where": "packages/paint/src/isPaint.ts:13 (BUILTIN_SHAPES)",
+   "severity": "medium",
+   "scenario": "A stored paint preference containing {\"kind\":\"texture\"} passes isPaint, so prefs-schema/src/repair.ts retains it instead of restoring the default. The built-in texture variant requires a handle with a string id and cannot be drawn from this stored value.",
+   "fix": [
+    "packages/paint/src/isPaint.ts"
+   ],
+   "size": "line",
+   "cause": "built-in texture falls through the extension-kind path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Uppercase CSS variable references (e.g. VAR(...)) bypass color validation",
+   "where": "packages/paint/src/cssColor.ts:20 (parsesAsColor)",
+   "severity": "low",
+   "scenario": "A browser caller validating \"VAR(--brand)\" or \"rgb(VAR(--rgb))\" gets true from CSS.supports, although this helper explicitly excludes variable references. The same input with lowercase \"var\" is rejected.",
+   "fix": [
+    "packages/paint/src/cssColor.ts"
+   ],
+   "size": "line",
+   "cause": "case-sensitive variable filter",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The non-browser color validator accepts color functions with malformed bodies",
+   "where": "packages/paint/src/cssColor.ts:47 (isColorFunction)",
+   "severity": "medium",
+   "scenario": "parsesAsColor(\"hwb(red)\", null) returns true because the function name and closing parenthesis match. A browser rejects it because HWB requires hue, whiteness and blackness channels. A mistyped CSS color can pass validation outside the browser.",
+   "fix": [
+    "packages/paint/src/cssColor.ts"
+   ],
+   "size": "function",
+   "cause": "unparsed function bodies validated by parentheses alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Legacy rgb() parsing accepts mixed percentages and numbers that CSS rejects",
+   "where": "packages/paint/src/color.ts:222 (parseRgbFunction)",
+   "severity": "medium",
+   "scenario": "\"rgb(100%, 0, 0)\" is accepted as opaque red by parseColor and the non-browser parsesAsColor fallback. In comma syntax the three channels must all be numbers or all percentages, so browser validation rejects the same color. Mixed units are valid in the space-separated form.",
+   "fix": [
+    "packages/paint/src/color.ts"
+   ],
+   "size": "function",
+   "cause": "per-channel unit parsing omits the legacy uniform-unit rule",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Translucent OKLCh gradients advance hue at a different rate from CSS color mixes",
+   "where": "packages/paint/src/gradient.ts:75 (lerpPremultiplied)",
+   "severity": "medium",
+   "scenario": "Halfway from opaque red to blue at 25% opacity, an OKLCh gradient passes 0.2 as the interpolation fraction for hue, lightness and chroma. CSS uses 0.5 for hue and 0.2 for the other channels. The package's float mix path already keeps hue at the original fraction, so these two paths give visibly different hues for the same stops and weights.",
+   "fix": [
+    "packages/paint/src/gradient.ts",
+    "packages/paint/src/colorSpaces.ts"
+   ],
+   "size": "function",
+   "cause": "alpha-adjusted weight applied to polar hue",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "CSS number parsing accepts a trailing decimal point, which CSS rejects",
+   "where": "packages/paint/src/color.ts:192 (cssNumber)",
+   "severity": "low",
+   "scenario": "A pasted \"rgb(255. 0 0)\" is recognized as red by parseColor and by non-browser parsesAsColor. CSS tokenization requires a digit after the decimal point, so the browser rejects the color.",
+   "fix": [
+    "packages/paint/src/color.ts"
+   ],
+   "size": "line",
+   "cause": "decimal subpattern allows zero fractional digits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Bounds-mode gradient construction returns unnormalized geometry",
+   "where": "packages/paint/src/gradient.ts:176 (gradientForBounds)",
+   "severity": "medium",
+   "scenario": "Construct a linear gradient over `{x: 40, y: 20, width: 100, height: 50}` with `units: 'bounds'`. The helper emits endpoints `(40,45)` and `(140,45)`; the renderer reads these as fractions of the node's box, placing the entire ramp past the right edge. The corresponding fractional endpoints are `(0,0.5)` and `(1,0.5)`. The built-in seeds avoid the issue by passing a unit box.",
+   "size": "function",
+   "cause": "unit flag changes without changing geometry coordinates",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The paint guard asserts that an unchecked custom color is a string",
+   "where": "packages/paint/src/isPaint.ts:29 (isPaint)",
+   "severity": "medium",
+   "scenario": "A registered paint uses `{kind: 'thermal', color: [1, 0, 0]}` as its own schema. After `isPaint(value)`, `value.color?.toUpperCase()` typechecks and throws. The guard accepts arbitrary schemas for registered kinds, so its result type must preserve the uncertainty of their color field.",
+   "size": "design",
+   "cause": "custom-kind acceptance exceeds the predicate type",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/paint/src/isPaint.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Gradient fills pop in halfway through an animation from no fill",
+   "where": "packages/paint/src/lerpPaint.ts:133 (lerpFill)",
+   "severity": "medium",
+   "scenario": "Interpolating from null to a linear-gradient fill gives an empty fill at 0.49 and the fully opaque gradient at 0.5. The fill API promises a transparent copy of the incoming paint on the missing side. Only parseable solids get such a copy.",
+   "size": "function",
+   "cause": "missing-side fade is implemented only for solids",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/paint/src/lerpPaint.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A tapered stroke keeps its explicit anchor widths while appearing from nothing",
+   "where": "packages/paint/src/lerpPaint.ts:177 (lerpStroke)",
+   "severity": "medium",
+   "scenario": "Animate null to a solid stroke with width 8 and `vertexWidths: [4, 8]`. At one quarter the nominal width is 2, but the path still uses widths 4 and 8 at the anchors because the array is copied wholesale. The visible stroke fades in at full anchor thickness instead of also thinning from zero as documented.",
+   "size": "function",
+   "cause": "missing-side zero width does not reach anchor widths",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A command stroke can carry unresolved paint inside its marker drawing",
+   "where": "packages/paint/src/commandPaint.ts:44 (CommandStroke)",
+   "severity": "medium",
+   "scenario": "A caller can put an image paint with a source URL in `markerEnd.drawing.fill` on a direct draw command. The command type narrows the line paint but leaves the marker's fill and outline typed as full node paints, despite draw commands having no decoder or node bounds to resolve those paints. The command type should require resolved marker paints as well.",
+   "fix": [
+    "packages/paint/src/markerRef.ts"
+   ],
+   "size": "design",
+   "cause": "command paint narrowing stops at the outer stroke",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Blue gamut clipping can stop before a more saturated in-gamut color",
+   "where": "packages/paint/src/colorSpaces.ts:93 (clipToGamut)",
+   "severity": "medium",
+   "scenario": "Extend the chroma of the OKLCh coordinates from `hexToOklchDeg('#0000ff')` to 0.32 at the same hue and lightness, then convert back with `oklchDegToHex`. Along this ray the red linear channel dips below zero before returning to zero at the original blue. The binary search excludes the blue boundary and settles for a lower-chroma, lighter-looking blue even though the original blue lies closer to the request at the same lightness and hue.",
+   "fix": [
+    "packages/paint/src/colorSpaces.ts"
+   ],
+   "size": "function",
+   "cause": "binary search assumes the in-gamut portion of the chroma ray is contiguous",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Hex normalization and alpha preservation disagree on trailing whitespace",
+   "where": "packages/paint/src/hexAlpha.ts:19 (hexAlpha)",
+   "severity": "low",
+   "scenario": "A picker merges its new `#00ff00` with a previous `#f008 ` copied into a color field. `toHex8` accepts the previous color as `#ff000088`, but `hexAlpha` rejects the raw length and the merge makes the result fully opaque.",
+   "fix": [
+    "packages/paint/src/hexAlpha.ts"
+   ],
+   "size": "function",
+   "cause": "raw length is checked before normalization",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An inset rectangle with round joins leaves holes at the original corners",
+   "where": "packages/paint/src/alignedStrokeRect.ts:8 (alignedStrokeRectHolds)",
+   "severity": "medium",
+   "scenario": "A 40 by 30 rectangle with an 8-unit inner stroke and round joins passes the shortcut in `packages/stroke/src/tessellate/stroke.ts`. The centerline corner is inset by 4 on both axes, so its radius-4 outward arc misses the original corner. Clipping an inner stroke to the original rectangle reaches that corner.",
+   "fix": [
+    "packages/stroke/src/tessellate/stroke.ts"
+   ],
+   "size": "function",
+   "cause": "shifted rectangle assumes square outside corners",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A fixed-size marker remains visible at the absent end of a stroke tween",
+   "where": "packages/paint/src/lerpPaint.ts:177 (lerpStroke)",
+   "severity": "medium",
+   "scenario": "Tween from no stroke to a stroke with markerEnd { key: 'arrow', size: 10, drawing: { d: 'M0 0L-1 1L-1 -1Z', fill: { color: 'red' } } } and solid red line paint. At t=0 the output has width and line paint opacity zero but still carries the fixed-size head, which renders at full color through the fade. The absent stroke end should have no visible decoration.",
+   "size": "function",
+   "cause": "marker references and their independent paints are copied unchanged from the present stroke",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Changing a gradient's interpolation space makes the tween jump halfway",
+   "where": "packages/paint/src/lerpPaint.ts:100 (lerpGradient)",
+   "severity": "low",
+   "scenario": "Tween between otherwise identical opaque black-to-white gradients with interpolate 'rgb' and 'oklab'. Every stop and geometric field stays constant but the rendered ramp midpoint abruptly switches from about #808080 to #636363 at t=0.5 because the interpolation space is taken wholesale from the nearer side.",
+   "size": "design",
+   "cause": "stop tweening cannot continuously represent a change of interpolation space",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "paint",
+ "carried": {
+  "area": "paint",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.16677840000000002,
+    "minutes": 0.14915,
+    "at": "2026-11-26T05:15:20.935Z",
+    "findings": 2
+   }
+  ],
+  "lines": 3169
+ },
+ "firstArea": "paint_1",
+ "reviewAt": "8b8d0467676a438292799c9f820ae900aa2e79fc",
+ "fixMoves": [
+  {
+   "run": 766,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "to": "8b8d0467676a438292799c9f820ae900aa2e79fc",
+   "kept": 0.968,
+   "gained": 1
+  }
+ ],
+ "lines": 1654
+}
