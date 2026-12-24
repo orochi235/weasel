@@ -495,6 +495,23 @@ describe('setInstruments', () => {
     warn.mockRestore();
   });
 
+  it('keeps a trial as it was when its config will not migrate, though its state would decode', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = createLabStore({ instruments: [small] });
+    store.getState().addTrial(trial('a', 'Grid', { size: 4 }));
+    const before = store.getState().trials[0];
+    const picky: Instrument = {
+      ...small,
+      migrateConfig: () => {
+        throw new Error('no path from this shape');
+      },
+      deserialize: () => ({ decoded: true }),
+    };
+    store.getState().setInstruments([picky]);
+    expect(store.getState().trials[0]).toBe(before);
+    warn.mockRestore();
+  });
+
   it('keeps a migration that changes only an entry of a Map in the config', () => {
     const keyed: Instrument = {
       ...small,

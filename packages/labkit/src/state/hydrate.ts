@@ -177,10 +177,19 @@ export function rehydrated<T extends { id: string; instrumentName: string; confi
   held: T,
   hydration: ConfigHydration,
 ): T {
+  return broughtUpToDate(what, held, hydration) ?? held;
+}
+
+/** {@link rehydrated}, or null where the migration throws. */
+function broughtUpToDate<T extends { id: string; instrumentName: string; config: unknown }>(
+  what: string,
+  held: T,
+  hydration: ConfigHydration,
+): T | null {
   const [moved] = hydrated(what, held, () => [
     { config: migratedConfig(hydration, held.instrumentName, held.config) },
   ]);
-  if (!moved) return held;
+  if (!moved) return null;
   const config = filledConfig(hydration, held.instrumentName, moved.config);
   // A new object for an unchanged config would rewrite the record.
   return cloneEqualNow(config, held.config) ? held : { ...held, config };
@@ -189,15 +198,17 @@ export function rehydrated<T extends { id: string; instrumentName: string; confi
 /**
  * A held trial carried across to an instrument set after it was loaded, as a reload under it would read it:
  * its config brought up to date as {@link rehydrated} does, and its state put through the old instrument's
- * `serialize` (none: as it is) and then the new one's `deserialize` against that config. One the new
- * instrument cannot decode comes back as it was.
+ * `serialize` (none: as it is) and then the new one's `deserialize` against that config. One whose config will
+ * not migrate, or whose state the new instrument cannot decode, comes back as it was.
  */
 export function rehydratedTrial(
   held: TrialRecord,
   before: InstrumentSerializers,
   after: ConfigHydration & { serializers: InstrumentSerializers },
 ): TrialRecord {
-  const configured = withRehydratedUndo(rehydrated('trial', held, after), held, after);
+  const current = broughtUpToDate('trial', held, after);
+  if (!current) return held;
+  const configured = withRehydratedUndo(current, held, after);
   const was = ownAt(before, held.instrumentName);
   const now = ownAt(after.serializers, held.instrumentName);
   if (!was?.serialize && !now?.deserialize) return configured;
