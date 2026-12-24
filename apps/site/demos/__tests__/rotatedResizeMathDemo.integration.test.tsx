@@ -180,6 +180,26 @@ describe('RotatedResizeMathDemo', () => {
     expect(Number(greenRect.getAttribute('width'))).not.toBeCloseTo(INITIAL_GREEN.width, 0);
   });
 
+  it('recovers green\'s size and rotation in the median after a second resize, not only the first', () => {
+    const { container, green } = renderGreen();
+    const anchor = { x: 'min', y: 'min' } as const;
+    let pose = INITIAL_GREEN;
+    for (let round = 0; round < 2; round++) {
+      // The bottom-right handle, which pins the top-left corner.
+      const at = rotatePoint(pose.x + pose.width, pose.y + pose.height, pose.x + pose.width / 2, pose.y + pose.height / 2, pose.rotation);
+      fireEvent.pointerDown(green, { clientX: at.x, clientY: at.y, pointerId: 1, buttons: 1 });
+      fireEvent.pointerMove(green, { clientX: at.x + 40, clientY: at.y, pointerId: 1, buttons: 1 });
+      fireEvent.pointerUp(green, { clientX: at.x + 40, clientY: at.y, pointerId: 1 });
+      pose = runResize(PROJECTIONS.green, pose, anchor, 40, 0);
+    }
+    const median = [...container.querySelectorAll('.rrmd-panel')]
+      .find((p) => p.textContent!.includes('Median'))!.querySelector('rect')!;
+    expect(Number(median.getAttribute('width'))).toBeCloseTo(pose.width, 1);
+    expect(Number(median.getAttribute('height'))).toBeCloseTo(pose.height, 1);
+    const degrees = Number(median.getAttribute('transform')!.match(/rotate\((-?[\d.e-]+)/)![1]);
+    expect(degrees).toBeCloseTo((pose.rotation * 180) / Math.PI, 3);
+  });
+
   it('says what the median panel recovers', () => {
     const { container } = render(<RotatedResizeMathDemo />);
     expect(container.textContent).toContain('recovers size and rotation');

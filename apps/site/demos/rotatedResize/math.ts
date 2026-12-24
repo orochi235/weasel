@@ -23,8 +23,23 @@ export const INITIAL_ORANGE: Rect = { ...INITIAL_GREEN, color: '#d4a574' };
 export const INITIAL_PURPLE: Rect = { ...INITIAL_GREEN, color: '#a48bd4' };
 export const INITIAL_TEAL: Rect = { ...INITIAL_GREEN, color: '#5b9aa0' };
 
-/** The kit's rect descriptor, which reads `rotation`: the correct panel. */
-const RECT = RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<Rect>;
+const KIT_RECT = RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<Rect>;
+
+/** The kit's rect descriptor, which reads `rotation`: the correct panel. An axis with no extent has no scale to
+ *  remap by, so it takes the proposed box's, as the kit's resize poses a flat target afresh and lets it reopen. */
+const RECT: PoseDescriptor<Rect> = {
+  ...KIT_RECT,
+  remapBounds: (origin, originBounds, newBounds) => {
+    const base = KIT_RECT.remapBounds(origin, originBounds, newBounds);
+    const flatX = originBounds.width === 0 && newBounds.width !== 0;
+    const flatY = originBounds.height === 0 && newBounds.height !== 0;
+    return {
+      ...base,
+      ...(flatX ? { x: newBounds.x, width: newBounds.width } : {}),
+      ...(flatY ? { y: newBounds.y, height: newBounds.height } : {}),
+    };
+  },
+};
 
 
 /** Subverted descriptor: pose carries rotation, but `getRotation` lies and

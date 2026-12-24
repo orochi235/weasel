@@ -49,6 +49,16 @@ describe('forceGraph overrides', () => {
     expect(scene.overrides.get('a' as never)!.pose).toBe(first);
   });
 
+  it('publishes a frame once, with every node already in place', () => {
+    const { scene, nodes } = setup();
+    nodes[0].x = 30;
+    nodes[1].x = 40;
+    const seen: unknown[] = [];
+    scene.overrides.subscribe(() => seen.push(['a', 'b'].map((id) => scene.overrides.get(id as never)?.pose?.x)));
+    syncGraphPoses(scene, nodes, R);
+    expect(seen).toEqual([[30 - R, 40 - R]]);
+  });
+
   it('moves the rendered pose', () => {
     const { scene, nodes } = setup();
     nodes[0].x = 120;

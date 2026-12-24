@@ -28,7 +28,7 @@ export interface Readout {
 
 const same = (a: Shown | null, b: Shown | null) => a === b || (!!a && !!b
   && a.triangles === b.triangles && a.inverted === b.inverted && a.invertedOnOutline === b.invertedOnOutline
-  && a.index === b.index && a.steps.length === b.steps.length && a.steps.every((st, i) => st.stage === b.steps[i].stage));
+  && a.index === b.index && a.steps.length === b.steps.length && a.steps.every((st, i) => st.stage === b.steps[i].stage && st.round === b.steps[i].round));
 
 /** What the mesh layer last painted. The layer reports from inside a paint,
  *  so listeners hear of a change on the next microtask. */
@@ -68,7 +68,12 @@ const STAGES: Record<ArapStage, { name: (round: number) => string; says: string 
     name: (round) => `Untangling round ${round}`,
     says: 'Runs only when a triangle is still turned over. With the pins held exactly, each round lowers an untangling energy '
       + '(Garanzha et al., 2021) whose softening shrinks as the turned triangles right themselves; once none is left, no round '
-      + 'may flatten one. The count can rise before it falls. The last round is the result.',
+      + 'may flatten one. The count can rise before it falls. Where the pass finishes untangled, its last round is the result.',
+  },
+  fallback: {
+    name: () => 'Out of rounds',
+    says: 'The untangling pass ran out of rounds with a piece still turned over. Each such piece goes back to its '
+      + 'local/global result, folds and all; other pieces keep their untangled one. This is the result.',
   },
 };
 

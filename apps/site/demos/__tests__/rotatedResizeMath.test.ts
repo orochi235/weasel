@@ -44,4 +44,19 @@ describe('rotated resize math', () => {
       expect(hitCornerAnchor(pose, { x: h.cx, y: h.cy })).toEqual(h.anchor);
     }
   });
+
+  it.each([
+    ['width', 40, 0],
+    ['height', 0, 30],
+  ] as const)('reopens a rect collapsed to zero %s on the next drag, its fixed corner pinned', (axis, lx, ly) => {
+    const corner = { x: 'min', y: 'min' } as const;
+    const flat = { ...INITIAL_GREEN, [axis]: 0 };
+    // The drag in the rect's own frame, turned into world space by its rotation.
+    const c = Math.cos(flat.rotation), s = Math.sin(flat.rotation);
+    const reopened = runResize(PROJECTIONS.green, flat, corner, c * lx - s * ly, s * lx + c * ly);
+    expect(reopened[axis]).toBeCloseTo(axis === 'width' ? lx : ly, 6);
+    const before = fixedCornerWorld(flat, corner), after = fixedCornerWorld(reopened, corner);
+    expect(after.x).toBeCloseTo(before.x, 6);
+    expect(after.y).toBeCloseTo(before.y, 6);
+  });
 });

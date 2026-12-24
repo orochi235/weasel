@@ -45,8 +45,8 @@ export function createPathLabScene(d: string | Path, style?: LabPathStyle) {
 /**
  * The scene, selection and path-edit host of a trial that opens with {@link LAB_PATH_ID} selected
  * and its anchors up for editing. `d` and `style` are read once, as the trial's first scene is
- * made; the host is the trial's for its life, and a Reset reopens {@link LAB_PATH_ID} in it with
- * no anchors selected.
+ * made; the host is the trial's for its life, and a Reset selects {@link LAB_PATH_ID} again and
+ * reopens it in the host with no anchors selected.
  */
 export function usePathEditTrial<TC>(ctx: RenderContext<PathLabState, TC>, d: string | Path, style?: LabPathStyle) {
   const scene = useTrialScene(ctx, () => createPathLabScene(d, style));

@@ -2,11 +2,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-6);
-  width: 560px;
+  width: 100%;
+  max-width: 560px;
 }
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--wzl-space-4);
 }
@@ -17,6 +19,8 @@
 
 .drawing {
   display: block;
+  max-width: 100%;
+  height: auto;
 }
 
 .box {
@@ -38,6 +42,7 @@
 
 .dom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--wzl-space-6);
 }

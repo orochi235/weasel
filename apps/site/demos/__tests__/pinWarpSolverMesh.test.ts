@@ -61,14 +61,15 @@ describe('the pin warp solver lab mesh', () => {
     const disc = modelOf('disc', TWO_STEP);
     expect(colorsOf(meshCommands(disc, 'wire', 1))).toEqual([INVERTED]);
     expect(meshCommands(disc, 'off', 1)).toEqual([]);
+    expect(backwardCommands(disc, 'off', 1)).toEqual([]);
   });
 
   it('rings every turned-over triangle, and draws the outline stretch only of one on the outline', () => {
     const disc = modelOf('disc', TWO_STEP), bar = modelOf('bar-s', TWO_STEP);
-    const discMarks = backwardCommands(disc, 1);
+    const discMarks = backwardCommands(disc, 'area', 1);
     expect(discMarks).toHaveLength(disc.inverted + 1);
     for (const mark of discMarks) expect(mark.kind === 'path' && mark.stroke?.paint).toMatchObject({ color: INVERTED });
-    expect(backwardCommands(bar, 1)).toHaveLength(bar.inverted + (bar.invertedOnOutline > 0 ? 1 : 0));
-    expect(backwardCommands(modelOf('disc'), 1)).toEqual([]);
+    expect(backwardCommands(bar, 'wire', 1)).toHaveLength(bar.inverted + (bar.invertedOnOutline > 0 ? 1 : 0));
+    expect(backwardCommands(modelOf('disc'), 'area', 1)).toEqual([]);
   });
 });

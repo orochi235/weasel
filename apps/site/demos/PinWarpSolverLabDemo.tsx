@@ -69,15 +69,17 @@ function SolverTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   }, [scene, step, mesh, readout]);
   return (
     <div className={s.trial}>
-      <TrialSceneCanvas
-        features={FEATURES}
-        scene={scene}
-        selection={selection}
-        trial={ctx.trial}
-        tools={{ pin }}
-        layers={layers}
-      />
-      <SolverPanel readout={readout} caption={PRESETS[preset].caption} onPick={setStep} />
+      <div className={s.layout}>
+        <TrialSceneCanvas
+          features={FEATURES}
+          scene={scene}
+          selection={selection}
+          trial={ctx.trial}
+          tools={{ pin }}
+          layers={layers}
+        />
+        <SolverPanel readout={readout} caption={PRESETS[preset].caption} onPick={setStep} />
+      </div>
     </div>
   );
 }

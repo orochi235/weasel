@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { expandVars } from '@weasel-js/theme';
 import { useTints } from '@weasel-js/theme/react';
 import { measureButton, UNBOUNDED, type ButtonSize, type FontSpec, type MeasureEnv } from '@weasel-js/ui-logic';
-import { Button } from '@weasel-js/ui/components/Button';
+import { Button, buttonFaceOf } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Field } from '@weasel-js/ui/components/Field';
 import { Icon } from '@weasel-js/ui/components/Icon';
@@ -53,8 +53,9 @@ export function UiLogicDemo() {
   const [loading, setLoading] = useState(false);
   const [maxWidth, setMaxWidth] = useState(240);
 
-  const face = { label, size, leadingIcon: leading ? 'star' : undefined, loading };
-  const { width, height, layout } = measureButton(face, { ...UNBOUNDED, maxWidth }, env);
+  // The face the DOM button reads from these props, so an empty label is no label in both.
+  const button = { size, loading, leadingIcon: leading ? <Icon name={STAR} size={14} /> : undefined, children: label };
+  const { width, height, layout } = measureButton(buttonFaceOf(button), { ...UNBOUNDED, maxWidth }, env);
 
   return (
     <div className={s.demo}>
@@ -84,9 +85,7 @@ export function UiLogicDemo() {
         ))}
       </svg>
       <div className={s.dom}>
-        <Button size={size} loading={loading} leadingIcon={leading ? <Icon name={STAR} size={14} /> : undefined}>
-          {label}
-        </Button>
+        <Button {...button} style={{ maxWidth, boxSizing: 'border-box' }} />
         <span className={s.readout}>measureButton: {width.toFixed(1)} × {height.toFixed(1)}</span>
       </div>
     </div>

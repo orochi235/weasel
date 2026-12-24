@@ -25,17 +25,18 @@ export interface ArapMesh {
 /**
  * A stage of a solve: `similarity` is the first linear step, `rigid` the
  * second, `local-global` each round after them, and `injective` each round
- * of the pass that runs when those leave a triangle turned over. That pass's
- * last step is the result: its pins set exactly, or the local/global result
- * again when the pins cannot be set without a fold.
+ * of the pass that runs when those leave a triangle turned over, its pins set
+ * exactly. `fallback`, one step after a pass that ran out of rounds with a
+ * piece still turned over, puts each such piece back at its local/global
+ * result; other pieces keep their untangled one.
  */
-export type ArapStage = 'similarity' | 'rigid' | 'local-global' | 'injective';
+export type ArapStage = 'similarity' | 'rigid' | 'local-global' | 'injective' | 'fallback';
 
 /** A solve's state after one stage: every vertex's position, interleaved `x, y`. */
 export interface ArapStep {
   stage: ArapStage;
-  /** Which round of its stage, from 1. A pass that runs out of rounds still
-   *  tangled reports its result under its last round again. */
+  /** Which round of its stage, from 1. No two steps of one solve share a
+   *  stage and round. */
   round: number;
   vertices: Float64Array;
 }
@@ -217,7 +218,7 @@ export function createArapSolver(mesh: ArapMesh, pinned: readonly number[]): Ara
           placePiece(piece, pos[k], out);
           fell = true;
         });
-        if (fell) report('injective', r - 1);
+        if (fell) report('fallback', 1);
       }
       return out;
     },

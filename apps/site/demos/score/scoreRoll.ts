@@ -8,7 +8,8 @@ export const ROLL_PITCHES = { low: 20, high: 112 };
 const NOTE = '#7fb069';
 const BEAT = '#4a3c2e';
 const GAP = 2;
-const ROW = 5;
+/** How much of its pitch's row a bar fills, so a semitone apart leaves space between two bars. */
+const BAR = 0.6;
 
 const midiOf = (note: PatternNote): number => 69 + 12 * Math.log2(toFrequency(note.pitch) / 440);
 
@@ -19,7 +20,9 @@ export function scoreRoll(
   size: { width: number; height: number },
 ): DrawCommand[] {
   const stepWidth = size.width / SCORE_BAR_STEPS;
-  const span = ROLL_PITCHES.high - ROLL_PITCHES.low;
+  // One row per pitch, both ends included.
+  const row = size.height / (ROLL_PITCHES.high - ROLL_PITCHES.low + 1);
+  const bar = row * BAR;
   const loudest = Math.max(0, maxOf(notes, (n) => n.gain ?? 1));
   const commands: DrawCommand[] = [];
   for (let step = 4; step < SCORE_BAR_STEPS; step += 4) {
@@ -41,9 +44,9 @@ export function scoreRoll(
       path: {
         kind: 'rect',
         x: note.step * stepWidth,
-        y: (1 - (midiOf(note) - ROLL_PITCHES.low) / span) * (size.height - ROW),
+        y: (ROLL_PITCHES.high - midiOf(note)) * row + (row - bar) / 2,
         width: Math.max(0, (note.length ?? 1) * stepWidth - GAP),
-        height: ROW,
+        height: bar,
       },
       fill: { paint: { color: NOTE, opacity: 0.35 + 0.65 * level } },
     });

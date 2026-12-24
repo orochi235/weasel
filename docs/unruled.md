@@ -7764,3 +7764,18 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a recording carries the mode it began in and the node it was on, and replays
   in it. One this build lacks, one whose node the recorded drawing lacks, or one only an edit opens (text-edit) plays
   in normal mode with a console warning, as an unknown tool does (apps.draw.src.replay D47).
+## Audit scour fix 1672 (2026-12-24): the site's demos
+
+- 2026-12-24 (the ruling's direction): an ARAP solve whose untangling pass runs out of rounds with a piece still
+  turned over reports the result as a step of its own, `ArapStage` `'fallback'`, round 1, rather than as the last
+  untangling round again. Inferring the fallback in the pin warp lab from a repeated round was the alternative
+  (apps.site.demos_19 D21, D23).
+- 2026-12-24 (the ruling's direction; the frame's height is the fixer's call): the pin warp solver lab's panel never
+  lies over the canvas. It takes a column beside the canvas where the trial is 640px wide or more, by a container query
+  on the trial's own width, and goes below a 340px canvas row where it is narrower. The lab's frame stays 460px tall and
+  the trial scrolls to the panel, since no CSS rule on the frame can read the trial's width; growing the frame with it
+  was the alternative (apps.site.demos_19 D17).
+- 2026-12-24 (the ruling's direction): every corner drag in the rotated resize demo starts all four panels from green's
+  committed pose, each in its own color, so a broken panel snaps back to green's pose at the next corner press, and
+  the median recovers size and rotation on every resize. A body drag still moves each panel from its own pose.
+  Rewording the median's caption to claim the first resize only was the alternative (apps.site.demos_19 D19).
