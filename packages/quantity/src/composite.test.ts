@@ -69,10 +69,10 @@ describe('presentRange', () => {
     expect(range.text).toBe('2m–5m');
   });
 
-  it('keeps both units where two catalog units share a symbol', () => {
+  it('keeps both units where two catalog units were given the same symbol', () => {
     const release = registerUnit({ name: 'survey-foot', symbol: 'ft' });
     try {
-      expect(presentRange(tag(2, unit('foot')), tag(5, unit('survey-foot'))).text).toBe('2ft–5ft');
+      expect(presentRange(tag(2, unit('foot')), tag(5, unit('survey-foot'))).text).toBe('2′–5ft');
     } finally {
       release();
     }

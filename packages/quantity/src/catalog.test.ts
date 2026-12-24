@@ -3,7 +3,7 @@ import { catalogUnit, catalogUnits, registerUnit, unitRegistry, unitSpellings, u
 import { CSS_LENGTH_UNITS } from './cssUnits';
 import { speakUnit, unit } from './kinds/measure';
 import { parseNumber } from './localized';
-import { present } from './present';
+import { parseAs, present } from './present';
 
 describe('unit catalog lookup', () => {
   it('finds a unit by its name, its symbol, its compact form, or an alias', () => {
@@ -145,6 +145,32 @@ describe('registerUnit', () => {
     } finally {
       for (const release of releases) release();
     }
+  });
+
+  it('writes a unit only as text that still finds it, and as before once the text is released', () => {
+    const written = (compact = false) => {
+      const display = unit('foot', { compact });
+      const { text } = present(5, display, { locale: 'en-US' });
+      expect(parseAs(text, display, { locale: 'en-US' }), text).toBe(5);
+      return text;
+    };
+    const releases = [registerUnit({ name: 'survey-foot', symbol: 'ft' })];
+    try {
+      expect(written()).toBe('5′');
+      expect(unitSpellings('foot')).toEqual(['′', "'", '’']);
+      expect(present(5, unit('ft')).text).toBe('5ft');
+      releases.push(registerUnit({ name: 'arcminute', symbol: '′' }));
+      expect(written()).toBe('5foot');
+      expect(unitSymbol('foot')).toEqual({ text: 'foot', attaches: false, raised: false, aliases: [] });
+      releases.push(registerUnit({ name: 'pace', symbol: { text: 'pace', aliases: ['foot'] } }));
+      expect(unitSymbol("'").text).toBe("'");
+      releases.shift()!();
+      expect(unitSymbol("'", { compact: true }).text).toBe('ft');
+    } finally {
+      for (const release of releases) release();
+    }
+    expect(written()).toBe('5ft');
+    expect(written(true)).toBe('5′');
   });
 
   it('keeps a name its place while any registration of it is live, and lists it last once all were released', () => {

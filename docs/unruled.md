@@ -33,6 +33,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   registration of its name was released at the end, since a name's place goes with its last release. Keeping the
   place would hold every name ever registered for the life of the page.
 
+- 2026-12-23 (the ruling's direction, scour fix 1376): a unit whose symbol another registration has taken is written
+  as its other form, else its canonical name, else the text it was asked for by, the last two unattached. The text
+  always reads back as the same unit, where writing the taken symbol would name the other one.
+
 ## Geometry (2026-12-22)
 
 - 2026-12-23 (the fixer's call, scour fix 1132): under symmetries, an anchor or handle that is the image of several

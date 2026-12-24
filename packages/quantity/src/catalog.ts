@@ -178,29 +178,41 @@ export interface UnitSymbolOptions {
   compact?: boolean;
 }
 
+/** Whether `text` finds `u` itself, rather than a unit registered over it at that text. */
+const finds = (text: string, u: CatalogUnit): boolean => catalogUnit(text) === u;
+
 /**
  * How the unit `text` names is written: its compact form when asked for and
  * there is one, else the form `text` is the text or an alias of, else its
- * symbol. Text the catalog does not know is written as given, and does not attach.
+ * symbol. A form whose text now finds another unit gives way to the unit's
+ * other form, then to its name, then to `text`, so what is written always
+ * reads back as the same unit. Text the catalog does not know is written as
+ * given, and neither it nor a name attaches.
  */
 export function unitSymbol(text: string, options: UnitSymbolOptions = {}): UnitForm {
   const u = catalogUnit(text);
-  if (u === undefined) return { text, attaches: false, raised: false, aliases: [] };
-  if (u.compact && (options.compact || u.compact.text === text || u.compact.aliases.includes(text))) return u.compact;
-  return u.symbol;
+  if (u === undefined) return formOf(text);
+  const { symbol, compact } = u;
+  const compactFirst = compact !== undefined && (options.compact || compact.text === text || compact.aliases.includes(text));
+  const [first, second] = compactFirst ? [compact, symbol] : [symbol, compact];
+  if (finds(first.text, u)) return first;
+  if (second !== undefined && finds(second.text, u)) return second;
+  return formOf(finds(u.name, u) ? u.name : text);
 }
 
-/** Every text that is written for the unit `text` names, its name aside: each form and its aliases. Just `text` for a unit the catalog does not know. */
+/** Every text that is written for the unit `text` names, its name aside: each form and its aliases, less any that now
+ *  finds another unit. Just what {@link unitSymbol} writes for a unit with none left, or one the catalog does not know. */
 export function unitSpellings(text: string): readonly string[] {
   const u = catalogUnit(text);
-  return u === undefined ? [text] : spellingsOf(u);
+  const own = u === undefined ? [] : spellingsOf(u).filter((spelling) => finds(spelling, u));
+  return own.length > 0 ? own : [unitSymbol(text).text];
 }
 
 /** Every text that finds the unit `text` names, its name included (`foot`, `ft`, `′`, …). Just `text` for a unit
  *  the catalog does not know. */
 export function unitTexts(text: string): readonly string[] {
   const u = catalogUnit(text);
-  return u === undefined ? [text] : [...new Set([text, ...keysOf(u).filter((key) => catalogUnit(key) === u)])];
+  return u === undefined ? [text] : [...new Set([text, ...keysOf(u).filter((key) => finds(key, u))])];
 }
 
 /** Number text followed by the unit `text` names, as {@link unitSymbol} writes it: spaced when asked, unless the form attaches. */

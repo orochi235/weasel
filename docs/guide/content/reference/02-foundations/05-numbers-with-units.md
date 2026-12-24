@@ -231,8 +231,8 @@ the aliases that read as it, its spoken names, and whether its glyph attaches to
 | `registerUnit(def)` | Adds a unit, or replaces one: every name, symbol, and alias it gives now finds it. Returns a function that takes it back out. |
 | `catalogUnit(text)` | The `CatalogUnit` that text names, by name, a form's text, or an alias. Case counts: `m` is not `M`. |
 | `catalogUnits()` | Every unit, the built-ins in their order and then the rest as first registered. |
-| `unitSymbol(text, options?)` | How the unit is written, as a `UnitForm`: `text`, `attaches`, `raised`, and `aliases`. `compact` asks for the short form. Unknown text is written as given and does not attach. |
-| `unitSpellings(text)` | Every text written for the unit, its name aside. |
+| `unitSymbol(text, options?)` | How the unit is written, as a `UnitForm`: `text`, `attaches`, `raised`, and `aliases`. `compact` asks for the short form. A form whose text now finds another unit gives way to the unit's other form, then its name. Unknown text is written as given and does not attach. |
+| `unitSpellings(text)` | Every text written for the unit, its name aside, less any that now finds another unit. |
 | `withUnit(number, text, options?)` | Number text followed by the unit, spaced when asked unless the form attaches. |
 | `speakUnit(value, name, locale, options?)` | A value in a unit read aloud: through `Intl` where the catalog gives an `Intl` name, else the number and the unit's singular or plural name, else its symbol. |
 | `unitRegistry` | The catalog's `Reflection`, keyed by every text a unit is found by. |
