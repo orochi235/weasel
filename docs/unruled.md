@@ -7488,3 +7488,6 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): `lerpPaint` between gradients of one kind that blend in different spaces answers extra
   stops, 24 steps to a span, blended in sRGB, so nothing jumps halfway. Taking the nearer side's space, or holding each
   whole until halfway, were the alternatives (`paint.color` D18).
+- 2026-12-24 (the fixer's call): an inner or outer stroke on a rect with a round, bevel, or limited miter join is cut
+  from a centered ribbon twice as wide, as on any other path, so an outer round corner is an arc of the full width about
+  the rect's own corner. Shifting the rect, which rounded a corner of its own, was the alternative (`paint.color` D16).

@@ -204,7 +204,8 @@ rasterizer, or decoder, so those are resolved before one is built. The types say
 | `vertexColors` | | Per-anchor RGBA, flat, 0..1, interpolated by arc length. `paint` is still required. |
 
 `alignedStrokeRect(rect, align, width = 1)` inflates or deflates a rect so that its centered stroke
-coincides with the aligned stroke of the original. `alignedStrokeRectHolds` is false for an inner stroke
+coincides with the aligned stroke of the original, for a stroke with mitered corners: the shift does
+not stand for a round or bevel join. `alignedStrokeRectHolds` is false for an inner stroke
 at least as wide as the rect's narrower side, where the shifted rect would turn inside out.
 
 ### Dash
