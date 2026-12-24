@@ -4,6 +4,8 @@ import type { StoatData } from './drawBox';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import type { StoatLayer } from './Stoat';
 
+const BORDER = { paint: { color: '#8a94a6' }, width: 1 };
+
 function rowScene() {
   const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });
   const boxes = () => scene.renderOrderNodes().flatMap((n) => (n.data.role === 'label' ? [n.data.text] : []));
@@ -14,7 +16,7 @@ it('deletes the newest box and refills its slot, though grouping has painted an 
   const { scene, boxes } = rowScene();
   addBox(scene);
   addBox(scene);
-  const group = scene.add({ kind: 'group', layer: 'boxes', pose: { x: 0, y: 0, width: 600, height: 300 }, data: { role: 'group' } });
+  const group = scene.add({ kind: 'group', layer: 'boxes', pose: { x: 0, y: 0, width: 600, height: 300 }, data: { role: 'group', border: BORDER } });
   scene.move(asNodeId('row-0'), group);
   expect(boxes()).toEqual(['Box 2', 'Box 1']);
   deleteBox(scene);
@@ -34,7 +36,7 @@ function stoatScene() {
     id: START, kind: 'mark', layer: 'boxes', pose: { x: 40, y: 40, width: 120, height: 80 },
     data: { role: 'box', fill: { paint: { color: '#9ecae1' } }, stroke: { paint: { color: '#3182bd' }, width: 2 } },
   });
-  scene.add({ id: GROUP, kind: 'group', layer: 'boxes', pose: { x: 210, y: 30, width: 320, height: 100 }, data: { role: 'group' } });
+  scene.add({ id: GROUP, kind: 'group', layer: 'boxes', pose: { x: 210, y: 30, width: 320, height: 100 }, data: { role: 'group', border: BORDER } });
   addBox(scene);
   return scene;
 }

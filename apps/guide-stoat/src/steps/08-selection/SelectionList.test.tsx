@@ -8,12 +8,13 @@ import type { StoatLayer } from './Stoat';
 
 type StoatScene = Scene<StoatData, StoatLayer, RectPose>;
 const box = { role: 'box', fill: { paint: { color: '#000' } }, stroke: { paint: { color: '#000' }, width: 1 } } as const;
+const BORDER = { paint: { color: '#8a94a6' }, width: 1 };
 const pose = { x: 0, y: 0, width: 10, height: 10 };
 
 function sceneOf() {
   const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });
   for (const id of ['start', 'locked', 'hidden']) scene.add({ id: asNodeId(id), kind: 'mark', layer: 'boxes', pose, data: box });
-  const group = scene.add({ id: asNodeId('group'), kind: 'group', layer: 'boxes', pose, data: { role: 'group' } });
+  const group = scene.add({ id: asNodeId('group'), kind: 'group', layer: 'boxes', pose, data: { role: 'group', border: BORDER } });
   scene.add({ id: asNodeId('member'), parent: group, kind: 'mark', layer: 'boxes', pose, data: box });
   scene.setLocked(asNodeId('locked'), true);
   scene.setLocked(group, true);

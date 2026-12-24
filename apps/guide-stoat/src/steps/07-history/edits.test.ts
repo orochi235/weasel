@@ -4,6 +4,7 @@ import type { StoatData } from './drawBox';
 import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import type { StoatLayer } from './Stoat';
 
+const BORDER = { paint: { color: '#8a94a6' }, width: 1 };
 const START = asNodeId('start');
 const GROUP = asNodeId('group');
 
@@ -14,7 +15,7 @@ function stoatScene() {
     id: START, kind: 'mark', layer: 'boxes', pose: { x: 40, y: 40, width: 120, height: 80 },
     data: { role: 'box', fill: { paint: { color: '#9ecae1' } }, stroke: { paint: { color: '#3182bd' }, width: 2 } },
   });
-  scene.add({ id: GROUP, kind: 'group', layer: 'boxes', pose: { x: 210, y: 30, width: 320, height: 100 }, data: { role: 'group' } });
+  scene.add({ id: GROUP, kind: 'group', layer: 'boxes', pose: { x: 210, y: 30, width: 320, height: 100 }, data: { role: 'group', border: BORDER } });
   addBox(scene);
   return scene;
 }
