@@ -64,13 +64,20 @@
 
 .action > svg {
   display: block;
+  flex: none;
 }
 
-/* A form's or a popover's row: its icon and label once, across the row, its label hidden or not. */
+/* A form's or a popover's row: its icon and label once, across the row, its label hidden or not. A label wider than
+   the row wraps, and the row grows to hold it. */
 .row {
   inline-size: 100%;
+  height: auto;
+  min-height: var(--wzl-field-h, var(--wzl-tb-height));
   padding: 0 var(--wzl-space-3);
   justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border: 1px solid var(--wzl-border);
   background: var(--wzl-surface);
 }
