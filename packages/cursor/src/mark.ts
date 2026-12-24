@@ -21,10 +21,12 @@ export function placeCursorPath(d: string, k: number, dx: number, dy: number): s
       out.push(`${cmd} ${pts.join(' ')}`);
       continue;
     }
+    // A negative scale is a half turn, which leaves a radius and the sweep as they are.
+    const size = Math.abs(k);
     const arcs: string[] = [];
     for (let i = 0; i + 7 <= nums.length; i += 7) {
       const [rx, ry, rot, large, sweep, x, y] = nums.slice(i, i + 7) as [number, number, number, number, number, number, number];
-      arcs.push(`${r2(rx * k)} ${r2(ry * k)} ${rot} ${large} ${sweep} ${r2(x * k + dx)} ${r2(y * k + dy)}`);
+      arcs.push(`${r2(rx * size)} ${r2(ry * size)} ${rot} ${large} ${sweep} ${r2(x * k + dx)} ${r2(y * k + dy)}`);
     }
     out.push(`A ${arcs.join(' ')}`);
   }

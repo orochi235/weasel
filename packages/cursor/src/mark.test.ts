@@ -19,6 +19,10 @@ describe('placeCursorPath', () => {
     expect(placeCursorPath('M 0 0 A 3 3 0 1 0 6 0', 2, 1, 1)).toBe('M 1 1 A 6 6 0 1 0 13 1');
   });
 
+  it('turns an arc half way round for a negative scale, its radii still positive', () => {
+    expect(placeCursorPath('M 6 12 A 6 6 0 0 1 18 12', -1, 24, 24)).toBe('M 18 12 A 6 6 0 0 1 6 12');
+  });
+
   it('refuses a command it would misplace', () => {
     expect(() => placeCursorPath('M 0 0 l 1 1', 1, 0, 0)).toThrow(/'l'/);
   });
