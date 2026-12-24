@@ -81,7 +81,8 @@ const config = {
   partition: {
     roots: ['packages/*/src', 'apps/*'],
     extensions: ['ts', 'tsx', 'mts', 'mjs', 'js', 'jsx', 'css', 'less'],
-    exclude: [/\.test\.[^/]+$/, /\.pbt\.fixture\.ts$/, /\.d\.ts$/, /(^|\/)(fixtures|vendor|__tests__)\//],
+    // `generated/` is build output (theme's token emitter): a reviewer finds nothing to fix at its source.
+    exclude: [/\.test\.[^/]+$/, /\.pbt\.fixture\.ts$/, /\.d\.ts$/, /(^|\/)(fixtures|vendor|__tests__|generated)\//],
     maxFiles: 50,
     minFiles: 10,
     // `packages/core/src/canvas` → `core.canvas`; `apps/draw/src` → `apps.draw.src`.
