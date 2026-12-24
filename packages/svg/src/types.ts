@@ -221,8 +221,11 @@ export interface SvgTextNode {
   /** Node-wide typography. */
   style?: TextStyle;
   /** Where the laid-out text sits inside the box — `kit:text`'s
-   *  `data.verticalAlign`. SVG text has no box to align in, so this rides in
-   *  `data-weasel-vertical-align` and other readers draw the text top-aligned. */
+   *  `data.verticalAlign`. SVG text has no box to align in, so weasel's reader
+   *  takes this from `data-weasel-vertical-align`. Given a `textLayout`, the
+   *  serializer writes the lines where the alignment puts them, for every
+   *  reader; without one, other readers draw the text top-aligned, with a
+   *  warning. */
   verticalAlign?: TextVerticalAlign;
   /** `kit:text`'s `data.fit`. `serializeSvg` writes the text at the size it
    *  resolves to, which is what is read back. */
