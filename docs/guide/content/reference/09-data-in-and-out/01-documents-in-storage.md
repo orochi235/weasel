@@ -153,8 +153,8 @@ function openSessionRecords(options: OpenSessionOptions): Promise<RecordCache | 
 ```
 
 Opens a record cache over `storage` (IndexedDB, say) for `useSessionPersistence`'s `records`, and resolves once its
-records can be read. A session found in `fallback` that is newer is moved across, and removed from `fallback` once it
-has landed or lost.
+records can be read. A session found in `fallback` that is newer is moved across, and removed from `fallback` once all
+of it has landed, or once it has lost.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -168,11 +168,16 @@ has landed or lost.
 - **The stamps decide.** The later stamp wins, a stamped copy beats an unstamped one, and the copy in `storage` wins
   a tie or when neither is stamped.
 - **Resolves `undefined`**, leaving the session in `fallback`, where `storage` will not open or cannot be written,
-  a failed move of the newer session included. An app given `undefined` passes no `records`, and the session
-  stays in `localStorage`.
+  and where the newer session could not be read or moved whole. An app given `undefined` passes no `records`, and the
+  session stays in `localStorage`.
 - **The move is whole.** Dependents in `storage` that `fallback` does not have are removed in the same write, so an
   old stack never loads beside the moved scene. Dependents in `fallback` with no scene beside them are deleted, not
-  moved.
+  moved. When the scene lands and a dependent does not, `fallback` keeps the whole session, and the next open finishes
+  the move: the same scene in both places, with a dependent missing from `storage`, is an unfinished one.
+- **`fallback` is cleared only of what was read.** After a key that could not be read, nothing is moved or removed.
+  Before removing anything, every key is read again, and all of them stay if one has changed. A write another tab
+  lands between that read and the delete can still be lost, since `StorageAdapter` has no conditional delete.
+- **`fallback` may be `storage` itself**, with no `prefix`: there is nothing to move, and nothing is removed.
 
 ## Reviving a snapshot
 
