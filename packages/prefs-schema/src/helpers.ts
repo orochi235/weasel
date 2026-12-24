@@ -332,11 +332,12 @@ export function nestPrefValues(values: Readonly<Record<string, unknown>> | undef
   return tree;
 }
 
-/** Each of `schema`'s leaves that `tree` holds a value for, as a path and
+/** Each of `schema`'s leaves that can hold a value and has one in `tree`, as a path and
  *  that value — the inverse of building a tree from per-leaf records. */
 export function flattenPrefValues(schema: PrefGroup, tree: unknown): [string, unknown][] {
   const out: [string, unknown][] = [];
-  for (const path of prefLeaves(schema).keys()) {
+  for (const [path, leaf] of prefLeaves(schema)) {
+    if (!prefHoldsValue(leaf)) continue;
     const value = prefValueAt(tree, path);
     if (value !== undefined) out.push([path, value]);
   }

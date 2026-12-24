@@ -405,6 +405,11 @@ describe('flattenPrefValues', () => {
       ['g.o', { x: 3 }],
     ]);
   });
+
+  it('skips a value left at the path of a leaf that holds none', () => {
+    const schema: PrefGroup = { name: 'T', children: { grid: { kind: 'alias', name: '', description: '', default: undefined, of: 'view.grid' } } };
+    expect(flattenPrefValues(schema, { grid: true })).toEqual([]);
+  });
 });
 
 describe('paths through names every object inherits', () => {
