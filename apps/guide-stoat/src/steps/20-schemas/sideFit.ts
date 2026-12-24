@@ -28,7 +28,7 @@ export function useSideFit(preferred: number, content: number): SideFit {
   const [chrome, setChrome] = useState(0);
   useLayoutEffect(() => {
     const panels = body.current?.querySelector<HTMLElement>('.stoat-side');
-    if (panels) setChrome(panels.offsetWidth - panels.clientWidth);
+    if (panels && bodyWidth > 0) setChrome(panels.offsetWidth - panels.clientWidth);
   }, [bodyWidth]);
   const min = Math.max(SIDE.min, content + chrome);
   const room = bodyWidth - LEAST_STAGE - SEAM;

@@ -229,15 +229,17 @@ select of three spacings to a field that reads any absolute length. The preferen
 `PrefsBar.tsx` are the kit's, each bound to its leaf by hand; Chapter 21 draws the same schema as a preferences
 dialog, with no controls written by hand.
 
-The panels' width, React state since Chapter 5, is the leaf `panels.width`, whose range is the range of the seam
-that drags it. A drag reports a width for every pointer move, and a store write for each would be wasteful, so
+The panels' width, React state since Chapter 5, is the leaf `panels.width`, and the seam that drags it keeps within
+the leaf's range. A drag reports a width for every pointer move, and a store write for each would be wasteful, so
 the drag is held in state and the leaf is written once, when the drag ends:
 
 ```ts
 --8<-- "stoat/src/steps/20-schemas/prefs.ts:use-side-width"
 ```
 
-`Stoat` spreads the result onto the kit's `ResizeHandle` and reads `value` for the sidebar's width.
+`Stoat` spreads the result onto the kit's `ResizeHandle`. A frame may be too narrow for the width a person chose, so
+`useSideFit`, in `sideFit.ts`, holds the width that is shown, and the seam's `min` and `max`, to what the frame leaves
+beside the canvas. The record keeps the preference, and a wider frame shows it again.
 
 ## Testing the step
 
