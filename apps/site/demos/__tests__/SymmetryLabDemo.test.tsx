@@ -196,7 +196,8 @@ describe('SymmetryLabDemo', () => {
 
   it('names the wallpaper group the scene holds, after an undo and after an edit of its fields', async () => {
     await mount();
-    const pattern = () => screen.getByRole('button', { name: /Wallpaper group$/ });
+    // Not the field's reset button, which shows once it is off its default.
+    const pattern = () => screen.getByRole('button', { name: /^(?!Reset ).*Wallpaper group$/ });
     const pick = (name: string) => {
       act(() => { fireEvent.click(pattern()); });
       act(() => { fireEvent.click(screen.getByRole('option', { name })); });
