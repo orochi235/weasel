@@ -7480,3 +7480,11 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+
+## Audit scour fix 1466 (2026-12-24): labkit's stored records
+
+- 2026-12-24 (the ruling's direction): a write made through a lab's or a `<Persistence>`'s records after it closed is
+  refused, and a later `flush` or `close` answers false. It does not change the memory another holder of the same key
+  still reads, as a closed cache's own late write does, since that holder would show a value that is never stored.
+- 2026-12-24 (the fixer's call): two labs on one key in a page hear each other's writes in a microtask, as copies, the
+  way two tabs do. Edits both make to one trial in the same task do not merge: the last one written stands in both.

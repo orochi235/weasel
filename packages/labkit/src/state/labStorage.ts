@@ -6,6 +6,7 @@ import {
   openRecords,
   type StorageAdapter,
 } from '@weasel-js/storage';
+import { type SharedRecords, shareRecords } from './sharedRecords';
 
 /** IndexedDB under labkit's own database, where every lab before
  *  `@weasel-js/storage` existed kept its records. */
@@ -19,42 +20,46 @@ export const defaultStorage: () => Promise<StorageAdapter> = fallback.defaultSto
 export const resetDefaultStorage: () => void = fallback.resetDefaultStorage;
 
 interface Shared {
-  opening: Promise<OwnedRecordCache>;
+  opening: Promise<SharedRecords>;
   holders: number;
 }
 
-/** The record caches open now on a storage, by prefix. */
+/** The record caches open now on a storage by prefix. */
 const sharedOn = createPart((_storage: StorageAdapter) => new Map<string, Shared>());
 
 /**
  * The records under `prefix` on `storage`, in one cache every holder on the page shares — a lab and a
- * `<Persistence>` given its key — so each sees what the others write: an adapter reports only other
- * adapters' writes. Each holder's `close` sends what is queued; the last one's closes the cache.
+ * `<Persistence>` given its key — so each sees what the others write, as another tab's writes: an adapter reports
+ * only other adapters' writes. Each holder's `close` sends what is queued and ends that holder; the last one's closes
+ * the cache.
  */
 export async function holdRecords(
   storage: StorageAdapter,
   prefix: string,
 ): Promise<OwnedRecordCache> {
   const byPrefix = sharedOn(storage);
-  const entry = byPrefix.get(prefix) ?? { opening: openRecords({ storage, prefix }), holders: 0 };
+  const entry = byPrefix.get(prefix) ?? {
+    opening: openRecords({ storage, prefix }).then(shareRecords),
+    holders: 0,
+  };
   byPrefix.set(prefix, entry);
+  const forget = (): void => {
+    if (byPrefix.get(prefix) === entry) byPrefix.delete(prefix);
+  };
   entry.holders += 1;
-  let cache: OwnedRecordCache;
+  let shared: SharedRecords;
   try {
-    cache = await entry.opening;
+    shared = await entry.opening;
   } catch (error) {
     entry.holders -= 1;
-    if (entry.holders === 0 && byPrefix.get(prefix) === entry) byPrefix.delete(prefix);
+    if (entry.holders === 0) forget();
     throw error;
   }
-  let released = false;
-  const close = async (): Promise<boolean> => {
-    if (!released) {
-      released = true;
-      entry.holders -= 1;
-      if (entry.holders === 0 && byPrefix.get(prefix) === entry) byPrefix.delete(prefix);
-    }
-    return entry.holders === 0 ? cache.close() : cache.flush();
-  };
-  return Object.create(cache, { close: { value: close } }) as OwnedRecordCache;
+  const { cache, hold } = shared;
+  return hold(() => {
+    entry.holders -= 1;
+    if (entry.holders > 0) return cache.flush();
+    forget();
+    return cache.close();
+  });
 }

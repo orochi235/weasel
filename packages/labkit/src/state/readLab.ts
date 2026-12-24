@@ -22,6 +22,7 @@ import {
   recordsOfDocument,
 } from './labRecords';
 import type { OpenLabStoreOptions } from './openLabStore';
+import { ownCopy } from './sharedRecords';
 import type { LabDocument, LabMode } from './types';
 
 /** A stored lab as opening reads it: its document, and each trial's stored order. */
@@ -48,9 +49,14 @@ export async function readLab(
   const mode = options.initialMode ?? 'auto';
   if (!records.writable) return emptyLab(mode);
 
-  const joined = documentOfRecords(records.entries());
+  const joined = documentOfRecords(ownEntries(records));
   if (!joined) return foldOldStorage(options, records);
   return labOfJoined(joined, mode, records);
+}
+
+/** The records as this lab's own copies: another lab open on them holds the cache's. */
+function ownEntries(records: OwnedRecordCache): [string, unknown][] {
+  return records.entries().map(([name, value]) => [name, ownCopy(value)]);
 }
 
 /** The lab records joined into `joined` hold, migrated; empty, with writing stopped, when they will not migrate. */
@@ -84,7 +90,7 @@ function labWithoutMeta(records: OwnedRecordCache, mode: LabMode): ReadLab {
     META_RECORD,
     { version: CURRENT_DOCUMENT_VERSION, mode } satisfies LabMeta,
   ];
-  const joined = held ? documentOfRecords([...records.entries(), meta]) : null;
+  const joined = held ? documentOfRecords([...ownEntries(records), meta]) : null;
   if (!joined) return emptyLab(mode);
   return { ...labOfJoined(joined, mode, records), rewrite: [meta] };
 }
@@ -197,12 +203,21 @@ async function foldedElsewhere(
   mode: LabMode,
 ): Promise<ReadLab | null> {
   const { prefix } = records;
+  // A lab sharing these records holds edits storage may not have yet.
+  const shared = (): ReadLab | null => {
+    const held = documentOfRecords(ownEntries(records));
+    return held && labOfJoined(held, mode, records);
+  };
   try {
-    if ((await storage.get(prefix + META_RECORD)) === undefined) return null;
+    const meta = await storage.get(prefix + META_RECORD);
+    const folded = shared();
+    if (folded || meta === undefined) return folded;
     const entries = (await storage.list(prefix)).map(([key, value]): [string, unknown] => [
       key.slice(prefix.length),
       value,
     ]);
+    const since = shared();
+    if (since) return since;
     const joined = documentOfRecords(entries);
     if (!joined) return null;
     records.seed(entries);
