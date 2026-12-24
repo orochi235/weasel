@@ -8,8 +8,8 @@ import { isPrefCoreLeaf, PREF_CORE_KINDS, type PrefCustom, type PrefLeaf } from 
 /** The leaf a kind is declared with: its interface in {@link PrefHostKinds}, else any leaf. */
 export type PrefLeafOfKind<K extends string> = K extends keyof PrefHostKinds ? PrefHostKinds[K] : PrefCustom;
 
-/** What a kind says about itself. Every field is optional: a kind registered with none is known, and otherwise read as
- *  an app-defined one is. */
+/** What a kind says about itself. Every field is optional; a kind that registers none takes any stored value and has nothing a
+ *  condition may compare it against. */
 export interface PrefKindDef<L = PrefCustom> {
   /** What a stored value reads as: the value to read, or `undefined` for one that is not the kind's, which reads as the
    *  default. Unset, every stored value is taken. */

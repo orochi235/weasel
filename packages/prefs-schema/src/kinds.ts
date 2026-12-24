@@ -79,6 +79,7 @@ registerPrefKind('quantity', {
   needs: { units: (held) => typeof held === 'object' && held !== null },
   opaque: true,
   compares: 'number',
+  // A condition compares the base unit, so 1 cm is above 5 mm.
   scalar: (held, leaf) => quantityInBase(leaf, held),
   several: true,
 });

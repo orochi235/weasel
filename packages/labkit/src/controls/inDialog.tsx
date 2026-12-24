@@ -56,6 +56,14 @@ export function numberText(leaf: PrefNumber, value: number): string | undefined 
   return Number.isFinite(value) && typeof unit === 'string' ? withUnit(text, unit) : text;
 }
 
+/** A quantity as its field writes it: its number, and the unit it is held in. */
+function quantityText(leaf: PrefLeaf, value: unknown): string | undefined {
+  const field = prefFieldProps(leaf, { value, setValue: () => {} });
+  if (field?.kind !== 'quantity' || typeof field.value !== 'number') return undefined;
+  const text = qty(field.value, field.display ?? defaultDisplay({ step: field.step })).text;
+  return field.unit === undefined ? text : withUnit(text, field.unit);
+}
+
 /** The fields that describe `value`: an object's own, or the variant's of a union. */
 function objectOf(leaf: PrefLeaf, value: Record<string, unknown>): PrefObject | undefined {
   if (leaf.kind === 'union') return prefVariantOf(leaf as PrefUnion, value)?.[1];
@@ -86,6 +94,7 @@ const shownEntry = (item: PrefLeaf, entry: unknown): unknown =>
 function shownValue(leaf: PrefLeaf, value: unknown): unknown {
   if (leaf.kind === 'number')
     return typeof value === 'number' ? (numberText(leaf as PrefNumber, value) ?? value) : value;
+  if (leaf.kind === 'quantity') return quantityText(leaf, value) ?? value;
   if (leaf.kind === 'list') {
     const { item } = leaf as PrefList;
     return Array.isArray(value) ? value.map((entry) => shownEntry(item, entry)) : value;

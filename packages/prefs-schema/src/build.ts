@@ -48,7 +48,7 @@ function ramp(name: string, def: string, ramps: Ramps, rest?: object): PrefEnumB
  */
 export const pref: typeof plain & {
   color: typeof color;
-  /** A number with its unit, kept in whichever of `units` it was entered in: `pref.quantity('Margin', { value: 12, unit: 'mm' }, METRIC_MM)`. */
+  /** A number with its unit, kept in whichever of `units` it was given in: `pref.quantity('Margin', { value: 12, unit: 'mm' }, METRIC_MM)`. */
   quantity: typeof quantity;
   /**
    * A choice among color ramps, each drawn as a swatch beside its name: an enum whose value is a key of `ramps`. A ramp

@@ -76,6 +76,7 @@ const FIELDS: Record<PropertyFieldKind, (layout: PropertyRowLayout) => ReactNode
       <PropertyField layout={layout} kind="paint" control="inline" label="Fill" value={{ color: '#cc8844' }} onChange={noop} />
     </>
   ),
+  quantity: (layout) => <PropertyField layout={layout} kind="quantity" label="Gutter" value={12} unit="mm" units={['mm', 'cm']} onChange={noop} onUnitChange={noop} />,
   'font-family': (layout) => <PropertyField layout={layout} kind="font-family" label="Face" value="Inter" onChange={noop} />,
   'font-weight': (layout) => <PropertyField layout={layout} kind="font-weight" label="Weight" value={400} onChange={noop} />,
 };

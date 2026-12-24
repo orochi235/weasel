@@ -14,4 +14,4 @@ export * from '@weasel-js/prefs-kernel';
 export { pref } from './build';
 export { prefUnit, resolvePrefUnit, type ResolvedPrefUnit } from './unit';
 export { isBuiltinPref, PREF_KINDS, type BuiltinPref, type PrefColor, type PrefKind, type PrefPaint } from './kinds';
-export { prefQuantityIn, type PrefQuantity } from './quantity';
+export { prefQuantityIn, prefQuantityShown, prefQuantityWith, type PrefQuantity, type PrefQuantityShown } from './quantity';
