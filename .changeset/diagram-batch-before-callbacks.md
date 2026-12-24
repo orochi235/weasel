@@ -2,6 +2,6 @@
 '@weasel-js/diagram': patch
 ---
 
-`DiagramView`'s `onEdit` still hears an edit when `onMove` or `onEditContainer` synchronously swaps it for another, and hears nothing once either has closed the view.
+`DiagramView` batches an edit for the `onEdit` it was made under, whatever `onMove` or `onEditContainer` does when it hears it.
 
 <!-- entry: fix -->

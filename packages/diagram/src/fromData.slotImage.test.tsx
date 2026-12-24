@@ -20,7 +20,7 @@ describe('a slot row with an image', () => {
   it('is drawn as that image in the slot\'s box, with no id needed', () => {
     const specs = diagramScene({ nodes: [node([{ kind: 'slot', height: 48, width: 48, image: { src: SRC, opacity: 0.5 } }])], edges: [] }, { layout: 'none' });
     const [slot] = childrenOf(specs);
-    expect(slot!.data).toEqual({ image: { src: SRC, opacity: 0.5 } });
+    expect(slot!.data).toEqual({ image: { src: SRC, opacity: 0.5 }, bodyRow: 0 });
     expect(slot!.pose).toMatchObject({ x: 8 + (84 - 48) / 2, y: 8, width: 48, height: 48 });
     expect(slot!.pickable).toBe(false);
   });
