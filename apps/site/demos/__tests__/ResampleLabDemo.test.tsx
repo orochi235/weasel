@@ -48,15 +48,16 @@ describe('ResampleLabDemo', () => {
   it('grays out Resample while no path is selected', async () => {
     const { container } = await renderSettled(<StrictMode><ResampleLabDemo /></StrictMode>, { wrapper: withIcons });
     const canvas = sceneCanvas(container);
-    const resample = () => screen.getByRole('button', { name: 'Resample' });
-    expect(resample()).toBeEnabled();
+    // A disabled kit button stays focusable, so it says so through aria-disabled.
+    const disabled = () => screen.getByRole('button', { name: 'Resample' }).getAttribute('aria-disabled') === 'true';
+    expect(disabled()).toBe(false);
     giveKeys(canvas);
     press('Escape', 'Escape');
     click(canvas, 720, 40);
     expect(window.__weaselTest!.getSelection()).toEqual([]);
-    expect(resample()).toBeDisabled();
+    expect(disabled()).toBe(true);
     click(canvas, 660, 200);
     expect(window.__weaselTest!.getSelection()).toEqual([LAB_PATH_ID]);
-    expect(resample()).toBeEnabled();
+    expect(disabled()).toBe(false);
   });
 });
