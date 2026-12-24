@@ -1,7 +1,8 @@
-import { contrastLineColor, type RenderLayer, type SnapSource } from '@weasel-js/core';
+import { contrastLineColor, type PlacedPage, type RenderLayer, type SnapSource } from '@weasel-js/core';
 import { createGridLayer, gridSnapSource } from '@weasel-js/guides';
 import { pref, type PrefValuesOf } from '@weasel-js/prefs';
 import { useMemo } from 'react';
+import { pageSnappedOn } from './pageLattice';
 import type { PageSize } from './paperLayer';
 
 /** A page grid's settings as a prefs group: mount it in an app's schema and pass its values to `usePageGrid`. */
@@ -26,6 +27,10 @@ export type PageGridSettings = PrefValuesOf<typeof pageGridSchema>;
 export interface PageGridOptions extends PageGridSettings {
   /** The page the grid covers; its lines start at the page's corner, default world `(0, 0)`. */
   page: PageSize & { x?: number; y?: number };
+  /** Every page of the document (`usePages`' `placed`). With them, a shape snaps to the grid of the page it lands on,
+   *  whose lines start at that page's corner; the drawn grid still covers `page` alone. Without them, or off every
+   *  page, it snaps to `page`'s. */
+  pages?: readonly PlacedPage[];
   /** The page's fill; line colors are derived from it for contrast. */
   background: string;
 }
@@ -35,7 +40,7 @@ export interface PageGridOptions extends PageGridSettings {
  * canvas while `snap` is on. Both keep their identity until their inputs change.
  */
 export function usePageGrid(opts: PageGridOptions): { layer: RenderLayer<unknown> | undefined; source: SnapSource | undefined } {
-  const { page, spacing, background, accentEvery, visible, snap } = opts;
+  const { page, pages, spacing, background, accentEvery, visible, snap } = opts;
   const x = page.x ?? 0;
   const y = page.y ?? 0;
 
@@ -49,7 +54,13 @@ export function usePageGrid(opts: PageGridOptions): { layer: RenderLayer<unknown
     },
   }), [spacing, x, y, page.width, page.height, background, accentEvery]);
 
-  const source = useMemo(() => gridSnapSource({ spacing, origin: { x, y } }), [spacing, x, y]);
+  const source = useMemo(() => gridSnapSource({
+    spacing,
+    origin: pages === undefined ? { x, y } : (q) => {
+      const on = pageSnappedOn(q, pages);
+      return on === null ? { x, y } : { x: on.x, y: on.y };
+    },
+  }), [spacing, x, y, pages]);
 
   return { layer: visible ? layer : undefined, source: snap ? source : undefined };
 }

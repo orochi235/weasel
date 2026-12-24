@@ -112,7 +112,7 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const shownRef = useLatest(pages.shown);
   const recenter = useCallback(() => fitTo(shownRef.current?.id ?? null), [fitTo, shownRef]);
   const paperLayer = usePaperLayer(pages.placed, theme.page);
-  const { gridLayer, snap, features } = useChartSnap(pages.shown ?? FALLBACK_PAGE, theme.page);
+  const { gridLayer, snap, features } = useChartSnap(pages.shown ?? FALLBACK_PAGE, pages.placed, theme.page);
   const layers = useMemo(() => ({
     paper: { layer: paperLayer, before: 'grid' },
     ...(gridLayer ? { grid: { layer: gridLayer } } : {}),

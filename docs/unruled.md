@@ -7628,3 +7628,7 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a layout of a paged scene lays out each page's shapes as a graph of their own,
   anchored where they are, with those off every page as another. An edge between pages keeps its route, and a live run
   does the same. Laying out only the page in view was the alternative (apps.chart.src.workspace D6).
+- 2026-12-24 (the ruling's direction; which page is the fixer's call): with `usePageGrid`'s `pages`, a move snaps to the
+  grid of the page a release there would put it on, a resize or a point edit to its node's own page, and a new shape to
+  the page holding the middle of what is drawn so far. A selection spread over pages snaps as one, by its joint box
+  (apps.chart.src.workspace D9).

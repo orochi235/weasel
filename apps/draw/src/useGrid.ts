@@ -6,16 +6,16 @@ import { usePref, usePrefGroup } from './prefs';
 export type GridCommand = 'gridVisible' | 'toggleGrid' | 'snapToGrid' | 'toggleSnap' | 'snapping' | 'toggleSnapping';
 
 /**
- * The grid over `page`, driven by the View preferences' Grid group: the layer to draw while
+ * The grid over `page`, and snapping to the grid of the one of `pages` a shape is on, driven by the View preferences' Grid group: the layer to draw while
  * it is shown, the snap source to hand the canvas while snapping to it is on, whether anything
  * snaps, and the toggles the command bar fires.
  */
 // --8<-- [start:use-grid]
-export function useGrid(page: PageGridOptions['page'], backgroundColor: string) {
+export function useGrid(page: PageGridOptions['page'], pages: NonNullable<PageGridOptions['pages']>, backgroundColor: string) {
   const [grid, setGrid] = usePrefGroup('view.grid');
   const [snapping, setSnapping] = usePref('view.snapping');
 
-  const { layer, source } = usePageGrid({ ...grid, page, background: backgroundColor });
+  const { layer, source } = usePageGrid({ ...grid, page, pages, background: backgroundColor });
 
   const commands: Pick<AppCommands, GridCommand> = {
     gridVisible: grid.visible,

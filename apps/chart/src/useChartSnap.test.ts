@@ -13,13 +13,14 @@ afterEach(() => {
 });
 
 const PAGE = { x: 0, y: 0, width: 1056, height: 816 };
+const PAGES = [{ ...PAGE, id: 'page-1', index: 0 }];
 
 const presetOf = (features: readonly FeaturePreset[]) => features.find((f) => f !== presets.draw && f !== textTools.textTools);
 const sourceIds = (preset: FeaturePreset | undefined) => (preset?.snapSources ?? []).map((s) => s.id).sort();
 
 describe('useChartSnap', () => {
   it('starts with no grid, no grid snap, and alignment and spacing snaps on', () => {
-    const { result } = renderHook(() => useChartSnap(PAGE, '#ffffff'));
+    const { result } = renderHook(() => useChartSnap(PAGE, PAGES, '#ffffff'));
     expect(result.current.gridLayer).toBeUndefined();
     expect(result.current.snap.sources ?? []).toEqual([]);
     expect(result.current.features.slice(0, 2)).toEqual([presets.draw, textTools.textTools]);
@@ -27,7 +28,7 @@ describe('useChartSnap', () => {
   });
 
   it('draws the grid and snaps to it while their prefs are on', () => {
-    const { result } = renderHook(() => useChartSnap(PAGE, '#ffffff'));
+    const { result } = renderHook(() => useChartSnap(PAGE, PAGES, '#ffffff'));
     act(() => { chartPrefs().set('view.gridVisible', true); });
     expect(result.current.gridLayer).toBeDefined();
     expect(result.current.snap.sources ?? []).toEqual([]);
@@ -36,7 +37,7 @@ describe('useChartSnap', () => {
   });
 
   it('keeps alignment without spacing and its readout, and drops the preset with both off', () => {
-    const { result } = renderHook(() => useChartSnap(PAGE, '#ffffff'));
+    const { result } = renderHook(() => useChartSnap(PAGE, PAGES, '#ffffff'));
     act(() => { chartPrefs().set('view.spacingSnap', false); });
     expect(sourceIds(presetOf(result.current.features))).toEqual(['alignment']);
     expect(presetOf(result.current.features)?.contributions ?? []).toEqual([]);
@@ -49,7 +50,7 @@ describe('useChartSnap', () => {
       chartPrefs().set('view.gridVisible', true);
       chartPrefs().set('view.snapToGrid', true);
     });
-    const { result, rerender } = renderHook(() => useChartSnap(PAGE, '#ffffff'));
+    const { result, rerender } = renderHook(() => useChartSnap(PAGE, PAGES, '#ffffff'));
     const first = result.current;
     rerender();
     expect(result.current.gridLayer).toBe(first.gridLayer);

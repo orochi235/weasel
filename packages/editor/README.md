@@ -169,7 +169,7 @@ plus the page and its fill:
 const SCHEMA = pref.group('Preferences', { view: pref.group('View', { grid: pageGridSchema }) });
 
 const [grid] = usePrefGroup(store, 'view.grid');
-const { layer, source } = usePageGrid({ ...grid, page, background });
+const { layer, source } = usePageGrid({ ...grid, page, pages: pages.placed, background });
 ```
 
 Whether content may sit off every page, on a **pasteboard**, is the page run's

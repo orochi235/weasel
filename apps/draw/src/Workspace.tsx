@@ -83,7 +83,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
   const page = props.shownPage;
 
   const paperLayer = usePaperLayer(props.pages.placed, backgroundColor);
-  const grid = useGrid(page, backgroundColor);
+  const grid = useGrid(page, props.pages.placed, backgroundColor);
   const rulers = useRulers();
   const bounds = useViewBounds(props.pages.placed);
   const spacingHints = useSpacingHints();

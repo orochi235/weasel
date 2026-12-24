@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import {
+  asNodeId, createPageRun, createScene, layoutPages, type PlacedPage, type RectPose,
+} from '@weasel-js/core';
+import { createSnapSession2dForTests } from '@weasel-js/core/test-seams';
 import { usePageGrid } from './usePageGrid';
 
 const base = { page: { width: 100, height: 80 }, spacing: 10, background: '#ffffff', accentEvery: 5 };
@@ -28,6 +32,43 @@ describe('usePageGrid', () => {
     rerender(20);
     expect(result.current.layer).not.toBe(first.layer);
     expect(result.current.source).not.toBe(first.source);
+  });
+
+  describe('over several pages', () => {
+    /** Two 100-wide pages, the second from x 105: off the first one's 10-unit lattice. */
+    const PAGES = layoutPages([{ id: 'p1', width: 100, height: 80 }, { id: 'p2', width: 100, height: 80 }], { gap: 5 });
+    function moved(page: 'p1' | 'p2', by: { x: number; y: number }, pages: readonly PlacedPage[] | undefined = PAGES) {
+      const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      createPageRun(scene, [{ id: 'p1', width: 100, height: 80 }, { id: 'p2', width: 100, height: 80 }], { gap: 5 });
+      scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'main', parent: asNodeId(page), pose: { x: 60, y: 20, width: 20, height: 20 }, data: {} });
+      const { result } = renderHook(() => usePageGrid({ ...base, page: PAGES[0]!, ...(pages ? { pages } : {}), visible: false, snap: true }));
+      const press = { x: (page === 'p1' ? 0 : 105) + 70, y: 30 };
+      const session = createSnapSession2dForTests({
+        scene: scene as never, view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, sources: [result.current.source!], gesture: 'move', press, ids: ['a'],
+      });
+      const { point } = session.at({ x: press.x + by.x, y: press.y + by.y }, { suspend: false, constrain: false });
+      return point.x - 10;
+    }
+
+    it('snaps a shape to the grid of the page it is on, whichever page is shown', () => {
+      expect(moved('p1', { x: 4, y: 0 })).toBeCloseTo(60, 6);
+      expect(moved('p2', { x: 4, y: 0 })).toBeCloseTo(165, 6);
+      expect(moved('p2', { x: 4, y: 0 }, undefined)).not.toBeCloseTo(165, 6);
+    });
+
+    it('snaps one dragged to another page to the grid of the page it would land on', () => {
+      expect(moved('p1', { x: 72, y: 0 })).toBeCloseTo(135, 6);
+      expect(moved('p2', { x: -112, y: 0 })).toBeCloseTo(50, 6);
+    });
+
+    it('snaps what is drawn to the grid of the page holding its middle', () => {
+      const { result } = renderHook(() => usePageGrid({ ...base, page: PAGES[0]!, pages: PAGES, visible: false, snap: true }));
+      const session = createSnapSession2dForTests({
+        scene: createScene({ systemLayers: [{ id: 'main' }] }) as never, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+        sources: [result.current.source!], gesture: 'point', press: { x: 0, y: 0 },
+      });
+      expect(session.at({ x: 143, y: 22 }, { suspend: false, constrain: false }).point).toEqual({ x: 145, y: 20 });
+    });
   });
 
   it('starts its snap lines at the page corner', () => {

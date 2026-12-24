@@ -86,6 +86,9 @@ export interface SnapCollect<P = Point> extends SnapReach<P>, SnapDetail {
   /** The unsnapped move from the press. A probe at `at` here lands at
    *  `at - delta0 + delta` for the resolved `delta` a function mark gets. */
   delta0: P;
+  /** Where the pointer is, unsnapped, in the plane the probes are in. Absent
+   *  in a host that does not say. */
+  pointer?: P;
   /** The subject's drawn box, stroke included, where the unsnapped gesture
    *  puts it: a move's union of boxes, or the box a resize drags. Absent for
    *  other gestures. */
