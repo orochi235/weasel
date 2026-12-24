@@ -116,6 +116,8 @@ export class GradientRampAtlas {
     const ramp = buildGradientRamp(stops, space);
     const row = this.claimRow();
     this.writeRow(row, ramp);
+    // Only once written: a write that throws leaves every row with the ramp it had.
+    if (this.rowByKey.size === this.rows) this.rowByKey.delete(this.leastRecent()[0]);
     this.rowByKey.set(key, row);
     return row;
   }
@@ -181,9 +183,11 @@ export class GradientRampAtlas {
       this.resize(this.rows === 0 ? INITIAL_ROWS : this.rows * 2);
       return this.rowByKey.size;
     }
-    const [lruKey, lruRow] = this.rowByKey.entries().next().value as [string, number];
-    this.rowByKey.delete(lruKey);
-    return lruRow;
+    return this.leastRecent()[1];
+  }
+
+  private leastRecent(): [key: string, row: number] {
+    return this.rowByKey.entries().next().value as [string, number];
   }
 
   /** Grow to `rows`, keeping every row at the index it already had — a row
@@ -204,7 +208,7 @@ export class GradientRampAtlas {
   }
 
   private writeRow(row: number, ramp: Uint8ClampedArray): void {
-    this.pixels.set(ramp, row * RAMP_WIDTH * 4);
     this.gpu.writeSubTexture(this.texture!, 0, row, RAMP_WIDTH, 1, ramp);
+    this.pixels.set(ramp, row * RAMP_WIDTH * 4);
   }
 }

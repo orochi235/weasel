@@ -3,6 +3,7 @@ import {
   type FloatingPanelProps,
   type FloatingPlacement,
 } from '@weasel-js/ui/components/FloatingPanel';
+import { useMemo } from 'react';
 import { DEFAULT_ANCHOR } from 'windease';
 import { usePersistedState } from '../state/usePersistedState';
 
@@ -21,7 +22,9 @@ export function PersistedFloatingPanel({
   anchor = DEFAULT_ANCHOR,
   ...rest
 }: PersistedFloatingPanelProps) {
-  // Null until the first drag, so the panel rests in the current `anchor` until then, as FloatingPanel does.
+  // Null until the first drag, so the panel rests in the current `anchor` until then.
   const [place, setPlace] = usePersistedState<FloatingPlacement | null>(persist, null);
-  return <FloatingPanel {...rest} anchor={anchor} value={place ?? undefined} onChange={setPlace} />;
+  // Always given a value: left to hold its own, the panel would keep a drag made under another name.
+  const resting = useMemo<FloatingPlacement>(() => ({ x: 0, y: 0, anchor }), [anchor]);
+  return <FloatingPanel {...rest} value={place ?? resting} onChange={setPlace} />;
 }

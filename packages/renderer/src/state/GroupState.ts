@@ -2,7 +2,8 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 import { composeColorMatrix } from './colorMatrix';
 import { NO_PICK_ID } from '../shaders/idOutput';
 
-/** Row-major 4×5 color matrix identity. */
+/** Row-major 4×5 color matrix identity, shared by every renderer: the package exports a copy
+ *  (`identityColorMatrix.ts`). */
 export const IDENTITY_COLOR_MATRIX = new Float32Array([
   1, 0, 0, 0, 0,
   0, 1, 0, 0, 0,

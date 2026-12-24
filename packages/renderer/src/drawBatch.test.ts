@@ -1032,7 +1032,7 @@ describe('renderer — text in the batch', () => {
 });
 
 it('keeps batch uploads pending across a draw from another buffer', () => {
-  const { ctx, calls, gl } = createRecorderCtx();
+  const { ctx, gl } = createRecorderCtx();
   const vertices = new Float32Array([1, 2, 3, 4, 5, 6]);
   const batch = gl.createVertexArray();
   gl.bindVertexArray(batch);
@@ -1051,5 +1051,5 @@ it('keeps batch uploads pending across a draw from another buffer', () => {
   gl.useProgram(glProgramHandle(ctx.batchFill));
   gl.enableVertexAttribArray(0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  expect(stagedVertices(ctx, calls)).toEqual(vertices);
+  expect(stagedVertices(ctx)).toEqual(vertices);
 });

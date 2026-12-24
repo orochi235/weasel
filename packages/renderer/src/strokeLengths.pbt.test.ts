@@ -17,8 +17,8 @@ describe('resolveStrokeLengths, property', () => {
       const c = Math.cos(turn) * s, n = Math.sin(turn) * s;
       const m = mat3.fromAffine([c, n, -n, c, 17, -4]);
       const cmd = { kind: 'path', path: PATH, stroke: { paint: PAINT, width: { px: w } } } as StrokedPathCommand;
-      const snapped = resolveStrokeLengths(m, cmd).cmd.stroke.width as number;
-      const exact = resolveStrokeLengths(m, cmd, { quantize: false }).cmd.stroke.width as number;
+      const snapped = resolveStrokeLengths(m, cmd).cmd.stroke.width!;
+      const exact = resolveStrokeLengths(m, cmd, { quantize: false }).cmd.stroke.width!;
       t.count(snapped === exact ? 'on the grid' : 'snapped');
       expect(Math.abs(snapped * s - w), `${snapped} at ${s}`).toBeLessThanOrEqual(1 / 8 + 1e-9 * w);
       expect(Math.abs(exact * s - w)).toBeLessThanOrEqual(1e-9 * w);

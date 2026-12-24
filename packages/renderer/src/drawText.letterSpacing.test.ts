@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests, _resetDynamicFontsForTests } from '@weasel-js/font/test-seams';
-import type { createGLRecorder } from './testing/glRecorder';
 import { dispatch, type DrawContext } from './draw';
 import { FLOATS_PER_VERTEX } from './drawBatch';
 import { createRecorderCtx, stagedVertices } from './testing/recorderCtx';
@@ -31,8 +30,8 @@ describe('drawText — letterSpacing reaches the GPU', () => {
   });
 
   /** x of each staged quad's first corner. */
-  function quadX0s(ctx: DrawContext, calls: ReturnType<typeof createGLRecorder>['calls']): number[] {
-    const data = stagedVertices(ctx, calls);
+  function quadX0s(ctx: DrawContext): number[] {
+    const data = stagedVertices(ctx);
     if (data.length === 0) throw new Error('no text vertex upload recorded');
     const out: number[] = [];
     for (let i = 0; i < data.length; i += 4 * FLOATS_PER_VERTEX) out.push(data[i]);
@@ -40,7 +39,7 @@ describe('drawText — letterSpacing reaches the GPU', () => {
   }
 
   function drawTracked(letterSpacing: number): number[] {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, {
       kind: 'text', x: 0, y: 0,
       runs: [{
@@ -51,7 +50,7 @@ describe('drawText — letterSpacing reaches the GPU', () => {
       }],
       maxWidth: Infinity, align: 'left', style: {},
     });
-    return quadX0s(ctx, calls);
+    return quadX0s(ctx);
   }
 
   it('shifts uploaded glyph x-coordinates by N * letterSpacing', () => {

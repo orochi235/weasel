@@ -22,7 +22,7 @@ import { type RefObject, useContext, useId, useInsertionEffect, useMemo, useRef 
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { LabContextMenusContext } from '../lab/labContextMenus';
 import { as2DView, normalize2DView } from '../state/view';
-import { useCameraWheelSlot } from './CameraWheelContext';
+import { useCameraWheel } from './CameraWheelContext';
 import { useCameraActions } from './cameraActions';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures } from './cameraGestures';
@@ -264,9 +264,9 @@ function CameraDispatch({
   usePublishCamera(camera);
 
   // Input that lands outside the camera's element — an annotation target's
-  // box, portalled into the surface — reaches the active camera's dispatcher
+  // box, portalled into the surface — reaches this camera's dispatcher
   // through here.
-  useCameraWheelSlot(hostRef, registry);
+  useCameraWheel(hostRef);
 
   return null;
 }

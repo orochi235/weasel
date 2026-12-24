@@ -16,7 +16,12 @@ import { LabSurface } from './LabSurface';
 import type { LabChromeAll } from './labChromeAll';
 import type { LabBaseProps } from './labProps';
 import { nebulaStyle } from './nebula';
-import { createPanelHostRegistry, PanelHostContext } from './panelHost';
+import {
+  createPanelHostRegistry,
+  createShownPanels,
+  PanelHostContext,
+  ShownPanelsContext,
+} from './panelHost';
 import { labClassName, type useLabPresentation } from './presentation';
 import { StaleNotice } from './StaleNotice';
 import { UnreadableRecords } from './UnreadableRecords';
@@ -194,6 +199,7 @@ function LabContent({
   // One registry for the lab's lifetime: a panel host is a DOM node the workspace owns and the
   // trial portals into, so it must outlive both ends of a dock/undock without being rebuilt.
   const [panelHosts] = useState(createPanelHostRegistry);
+  const [shownPanels] = useState(createShownPanels);
   return (
     <>
       <UnreadableRecords />
@@ -202,20 +208,22 @@ function LabContent({
       <ContextMenuHost />
       {shortcuts && <LabShortcutSheet tools={chromeAll.tools} />}
       <PanelHostContext.Provider value={panelHosts}>
-        <LabSurface bodyRef={bodyRef} contributions={chromeAll.all}>
-          <AnnotationOptions tools={chromeAll.tools} />
-          {panes ? (
-            <LabPanes contributions={chromeAll.all}>
-              <LabPalette contributions={chromeAll.all} />
-              {children}
-            </LabPanes>
-          ) : (
-            <>
-              <LabPalette contributions={chromeAll.all} />
-              {children}
-            </>
-          )}
-        </LabSurface>
+        <ShownPanelsContext.Provider value={shownPanels}>
+          <LabSurface bodyRef={bodyRef} contributions={chromeAll.all}>
+            <AnnotationOptions tools={chromeAll.tools} />
+            {panes ? (
+              <LabPanes contributions={chromeAll.all}>
+                <LabPalette contributions={chromeAll.all} />
+                {children}
+              </LabPanes>
+            ) : (
+              <>
+                <LabPalette contributions={chromeAll.all} />
+                {children}
+              </>
+            )}
+          </LabSurface>
+        </ShownPanelsContext.Provider>
       </PanelHostContext.Provider>
     </>
   );

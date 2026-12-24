@@ -18,18 +18,19 @@ export type InstrumentCamera =
 
 /** Which camera `instrument` declares. `canvas` wins over `stage`, whose DOM it
  *  then lays over its layers; `orbit` combines with neither, and throws. So does
- *  `dragDrop` without `canvas`, whose drops only a canvas receives. */
+ *  `dragDrop` without `canvas`, whose drops only a canvas receives. The types refuse both; these throws are for an
+ *  instrument that reached here past them. */
 export function cameraOf(instrument: Instrument): InstrumentCamera {
-  const { canvas, stage, orbit } = instrument;
-  if (instrument.dragDrop && !canvas) {
+  const { name, canvas, stage, orbit, dragDrop } = instrument;
+  if (dragDrop && !canvas) {
     throw new Error(
-      `[labkit] instrument "${instrument.name}" declares \`dragDrop\` without \`canvas\`; only a canvas takes a drop`,
+      `[labkit] instrument "${name}" declares \`dragDrop\` without \`canvas\`; only a canvas takes a drop`,
     );
   }
   if (orbit) {
     if (canvas || stage) {
       throw new Error(
-        `[labkit] instrument "${instrument.name}" declares \`orbit\` beside \`${canvas ? 'canvas' : 'stage'}\`; a trial has one camera`,
+        `[labkit] instrument "${name}" declares \`orbit\` beside \`${canvas ? 'canvas' : 'stage'}\`; a trial has one camera`,
       );
     }
     return { kind: 'orbit', capability: orbit };

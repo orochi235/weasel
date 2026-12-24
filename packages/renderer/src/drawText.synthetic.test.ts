@@ -8,8 +8,8 @@ import { createRecorderCtx, stagedVertices } from './testing/recorderCtx';
 describe('drawText synthetic-bold', () => {
   /** The threshold shift each staged vertex carries, in `a_post` beside the
    *  corner a quad grown for area coverage adds (`shaders/glyphCell.ts`). */
-  const boldValues = (ctx: DrawContext, calls: readonly { name: string; args: readonly unknown[] }[]): number[] => {
-    const v = stagedVertices(ctx, calls);
+  const boldValues = (ctx: DrawContext): number[] => {
+    const v = stagedVertices(ctx);
     const out: number[] = [];
     for (let i = 0; i < v.length; i += FLOATS_PER_VERTEX) out.push(v[i + 8] - 2 * Math.floor(v[i + 8] / 2));
     return out;
@@ -35,7 +35,7 @@ describe('drawText synthetic-bold', () => {
     _resetFontRegistryForTests();
     // Register only the regular weight; request bold via a run → synthetic.bold=true
     await registerFont('inter', { weight: 400, style: 'normal' }, '/fonts/inter/inter.json', '/fonts/inter/inter.png');
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, {
       kind: 'text', x: 0, y: 0,
       runs: [{
@@ -46,7 +46,7 @@ describe('drawText synthetic-bold', () => {
       }],
       maxWidth: Infinity, align: 'left', style: {},
     });
-    const sent = boldValues(ctx, calls);
+    const sent = boldValues(ctx);
     expect(sent).toHaveLength(4);
     expect(sent.every((v) => Math.abs(v - 0.08) < 1e-6)).toBe(true);
   });
@@ -54,7 +54,7 @@ describe('drawText synthetic-bold', () => {
   it('leaves the threshold alone for an exact-match variant', async () => {
     _resetFontRegistryForTests();
     await registerFont('inter', { weight: 700, style: 'normal' }, '/fonts/inter/inter.json', '/fonts/inter/inter.png');
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, {
       kind: 'text', x: 0, y: 0,
       runs: [{
@@ -65,7 +65,7 @@ describe('drawText synthetic-bold', () => {
       }],
       maxWidth: Infinity, align: 'left', style: {},
     });
-    expect(boldValues(ctx, calls)).toEqual([0, 0, 0, 0]);
+    expect(boldValues(ctx)).toEqual([0, 0, 0, 0]);
   });
 });
 
@@ -79,8 +79,8 @@ describe('drawText synthetic-italic', () => {
    * the quad's height times the tangent whatever the baseline is. Corners wind
    * top-left, top-right, bottom-right, bottom-left.
    */
-  const leanPerHeight = (ctx: DrawContext, calls: readonly { name: string; args: readonly unknown[] }[]): number => {
-    const v = stagedVertices(ctx, calls);
+  const leanPerHeight = (ctx: DrawContext): number => {
+    const v = stagedVertices(ctx);
     const topLeftX = v[0], topLeftY = v[1];
     const bottomLeftX = v[3 * FLOATS_PER_VERTEX], bottomLeftY = v[3 * FLOATS_PER_VERTEX + 1];
     return (topLeftX - bottomLeftX) / (bottomLeftY - topLeftY);
@@ -105,7 +105,7 @@ describe('drawText synthetic-italic', () => {
   it('leans a glyph by tan(12°) when a group has synthetic.italic=true', async () => {
     _resetFontRegistryForTests();
     await registerFont('inter', { weight: 400, style: 'normal' }, '/fonts/inter/inter.json', '/fonts/inter/inter.png');
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, {
       kind: 'text', x: 0, y: 0,
       runs: [{
@@ -116,13 +116,13 @@ describe('drawText synthetic-italic', () => {
       }],
       maxWidth: Infinity, align: 'left', style: {},
     });
-    expect(leanPerHeight(ctx, calls)).toBeCloseTo(Math.tan(0.2094), 4);
+    expect(leanPerHeight(ctx)).toBeCloseTo(Math.tan(0.2094), 4);
   });
 
   it('leaves an exact-match italic variant upright, the face doing the leaning', async () => {
     _resetFontRegistryForTests();
     await registerFont('inter', { weight: 400, style: 'italic' }, '/fonts/inter/inter.json', '/fonts/inter/inter.png');
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, {
       kind: 'text', x: 0, y: 0,
       runs: [{
@@ -133,6 +133,6 @@ describe('drawText synthetic-italic', () => {
       }],
       maxWidth: Infinity, align: 'left', style: {},
     });
-    expect(leanPerHeight(ctx, calls)).toBe(0);
+    expect(leanPerHeight(ctx)).toBe(0);
   });
 });

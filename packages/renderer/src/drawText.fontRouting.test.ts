@@ -36,8 +36,8 @@ describe('drawText — canvas-dynamic routing', () => {
       maxWidth: Infinity, align: 'left', style: {},
     } as DrawCommand;
     dispatch(ctx, cmd);
-    expect(paintModes(ctx, calls)).toContain(GLYPH_MODE_R8);
-    expect(paintModes(ctx, calls)).not.toContain(GLYPH_MODE_MSDF);
+    expect(paintModes(ctx)).toContain(GLYPH_MODE_R8);
+    expect(paintModes(ctx)).not.toContain(GLYPH_MODE_MSDF);
     // Full page upload happened (texImage2D — the recorder can't see the R8 format args).
     expect(calls.some((c) => c.name === 'texImage2D')).toBe(true);
   });
@@ -98,8 +98,8 @@ describe('drawText — substituted family reaches the GPU', () => {
     const { ctx, calls } = createRecorderCtx();
     dispatch(ctx, ghostText());
     // 1 glyph → 4 corners, and the substituted atlas is what it samples.
-    expect(stagedVertices(ctx, calls)).toHaveLength(4 * FLOATS_PER_VERTEX);
-    expect(paintModes(ctx, calls)).toEqual(new Set([GLYPH_MODE_MSDF]));
+    expect(stagedVertices(ctx)).toHaveLength(4 * FLOATS_PER_VERTEX);
+    expect(paintModes(ctx)).toEqual(new Set([GLYPH_MODE_MSDF]));
     expect(calls.filter((c) => c.name === 'drawElements')).toHaveLength(1);
   });
 

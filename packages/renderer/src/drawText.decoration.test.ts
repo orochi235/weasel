@@ -5,7 +5,6 @@ import {
 import {
   _resetFontRegistryForTests, _resetDynamicFontsForTests, __setGlyphRasterizerForTests,
 } from '@weasel-js/font/test-seams';
-import type { createGLRecorder } from './testing/glRecorder';
 import type { DrawCommand } from './DrawCommand';
 import { drawGroup, dispatch, type DrawContext } from './draw';
 import { FLOATS_PER_VERTEX, TEX_SLOT_OFFSET } from './drawBatch';
@@ -56,10 +55,9 @@ describe('drawText — decoration reaches the GPU', () => {
    */
   function quadsOfMode(
     ctx: DrawContext,
-    calls: ReturnType<typeof createGLRecorder>['calls'],
     mode: number,
   ): Array<{ corners: number[]; rgba: number[] }> {
-    const v = stagedVertices(ctx, calls);
+    const v = stagedVertices(ctx);
     const out: Array<{ corners: number[]; rgba: number[] }> = [];
     for (let i = 0; i < v.length; i += 4 * FLOATS_PER_VERTEX) {
       if (paintModeOf(v[i + TEX_SLOT_OFFSET]) !== mode) continue;
@@ -89,7 +87,7 @@ describe('drawText — decoration reaches the GPU', () => {
       maxWidth: Infinity, align: 'left', style: {},
     } as DrawCommand);
 
-    const rules = quadsOfMode(ctx, calls, 0);
+    const rules = quadsOfMode(ctx, 0);
     expect(rules).toHaveLength(1);
     // Corners wind top-left, top-right, bottom-right, bottom-left.
     expectVertices(rules[0].corners, [0, 32.2, 23, 32.2, 23, 33.8, 0, 33.8]);
@@ -98,25 +96,25 @@ describe('drawText — decoration reaches the GPU', () => {
   });
 
   it('stages no rule when decoration is off', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, {
       kind: 'text', x: 0, y: 0,
       runs: [decoratedRun({})],
       maxWidth: Infinity, align: 'left', style: {},
     } as DrawCommand);
     // No rule staged — the glyph is the only thing in the run.
-    expect(positionsOfMode(ctx, calls, 0)).toHaveLength(0);
-    expect(positionsOfMode(ctx, calls, GLYPH_MODE_MSDF)).toHaveLength(8);
+    expect(positionsOfMode(ctx, 0)).toHaveLength(0);
+    expect(positionsOfMode(ctx, GLYPH_MODE_MSDF)).toHaveLength(8);
   });
 
   it('emits the strikethrough rect above the baseline', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, {
       kind: 'text', x: 0, y: 0,
       runs: [decoratedRun({ strikethrough: true })],
       maxWidth: Infinity, align: 'left', style: {},
     } as DrawCommand);
-    const rules = quadsOfMode(ctx, calls, 0);
+    const rules = quadsOfMode(ctx, 0);
     expect(rules).toHaveLength(1);
     // Top = 29 - 0.30*32 = 19.4, bottom = 21.
     expectVertices(rules[0].corners, [0, 19.4, 23, 19.4, 23, 21, 0, 21]);
@@ -129,7 +127,7 @@ describe('drawText — decoration reaches the GPU', () => {
       runs: [decoratedRun({ underline: true, strikethrough: true })],
       maxWidth: Infinity, align: 'left', style: {},
     } as DrawCommand);
-    expect(quadsOfMode(ctx, calls, 0)).toHaveLength(2);
+    expect(quadsOfMode(ctx, 0)).toHaveLength(2);
     // One glyph and two rules: 3 quads, 18 indices, one draw.
     const draws = calls.filter((c) => c.name === 'drawElements');
     expect(draws).toHaveLength(1);
@@ -148,34 +146,34 @@ describe('drawText — decoration reaches the GPU', () => {
     } as DrawCommand);
     // The color rides the vertices, so two colors are one draw — where the
     // rule used to be a `u_color` uniform and a second color cost a draw.
-    expect(quadsOfMode(ctx, calls, 0).map((q) => q.rgba)).toEqual([[0, 0, 0, 1], [1, 0, 0, 1]]);
+    expect(quadsOfMode(ctx, 0).map((q) => q.rgba)).toEqual([[0, 0, 0, 1], [1, 0, 0, 1]]);
     expect(calls.filter((c) => c.name === 'drawElements')).toHaveLength(1);
   });
 
   it('takes a solid fill\'s opacity into the glyphs\' alpha and the rule\'s', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, {
       kind: 'text', x: 0, y: 0,
       runs: [decoratedRun({ underline: true, fill: { paint: { kind: 'solid', color: '#ff0000', opacity: 0.25 } } })],
       maxWidth: Infinity, align: 'left', style: {},
     } as DrawCommand);
-    expect(quadsOfMode(ctx, calls, 0).map((q) => q.rgba)).toEqual([[1, 0, 0, 0.25]]);
-    expect(quadsOfMode(ctx, calls, GLYPH_MODE_MSDF).map((q) => q.rgba)).toEqual([[1, 0, 0, 0.25]]);
+    expect(quadsOfMode(ctx, 0).map((q) => q.rgba)).toEqual([[1, 0, 0, 0.25]]);
+    expect(quadsOfMode(ctx, GLYPH_MODE_MSDF).map((q) => q.rgba)).toEqual([[1, 0, 0, 0.25]]);
   });
 
   it('shifts the rule by the verticalAlign offset, with the glyphs', () => {
     const runs = [decoratedRun({ underline: true })];
     const cmd = { kind: 'text', x: 0, y: 0, runs, maxWidth: Infinity, align: 'left', style: {} };
 
-    const { ctx: ctxA, calls: callsA } = createRecorderCtx();
+    const { ctx: ctxA } = createRecorderCtx();
     dispatch(ctxA, cmd as DrawCommand);
-    const { ctx: ctxB, calls: callsB } = createRecorderCtx();
+    const { ctx: ctxB } = createRecorderCtx();
     dispatch(ctxB, { ...cmd, height: 100, verticalAlign: 'center' } as DrawCommand);
 
-    const yA = positionsOfMode(ctxA, callsA, 0)[1];
-    const yB = positionsOfMode(ctxB, callsB, 0)[1];
-    const glyphYA = positionsOfMode(ctxA, callsA, GLYPH_MODE_MSDF)[1];
-    const glyphYB = positionsOfMode(ctxB, callsB, GLYPH_MODE_MSDF)[1];
+    const yA = positionsOfMode(ctxA, 0)[1];
+    const yB = positionsOfMode(ctxB, 0)[1];
+    const glyphYA = positionsOfMode(ctxA, GLYPH_MODE_MSDF)[1];
+    const glyphYB = positionsOfMode(ctxB, GLYPH_MODE_MSDF)[1];
     expect(yB - yA).not.toBe(0);
     // The rule must move by exactly what the glyphs moved by, or it detaches.
     expect(yB - yA).toBeCloseTo(glyphYB - glyphYA, 6);
@@ -197,15 +195,15 @@ describe('drawText — decoration reaches the GPU', () => {
     registerCanvasFont('Dyn');
     resetBakeBudget(0);
     try {
-      const { ctx, calls } = createRecorderCtx();
+      const { ctx } = createRecorderCtx();
       dispatch(ctx, {
         kind: 'text', x: 0, y: 0,
         runs: [decoratedRun({ fontFamily: 'Dyn', underline: true })],
         maxWidth: Infinity, align: 'left', style: {},
       } as DrawCommand);
-      expect(paintModes(ctx, calls)).toEqual(new Set([0]));
+      expect(paintModes(ctx)).toEqual(new Set([0]));
       // One rule, four corners, and no glyph to sit under.
-      expect(positionsOfMode(ctx, calls, 0)).toHaveLength(8);
+      expect(positionsOfMode(ctx, 0)).toHaveLength(8);
     } finally {
       resetBakeBudget();
       _resetDynamicFontsForTests();
@@ -266,7 +264,7 @@ describe('drawText — decoration reaches the GPU', () => {
     } as DrawCommand);
     // The glyph quad and its rule: red swapped to green and faded by the
     // group, on every vertex, so the rule is tinted and faded like the glyph.
-    const v = stagedVertices(ctx, calls);
+    const v = stagedVertices(ctx);
     expect(v).toHaveLength(2 * 4 * FLOATS_PER_VERTEX);
     for (let i = 0; i < v.length; i += FLOATS_PER_VERTEX) {
       expect(Array.from(v.slice(i + 2, i + 6))).toEqual([0, 1, 0, 0.5]);

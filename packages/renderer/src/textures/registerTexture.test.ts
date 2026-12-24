@@ -78,6 +78,18 @@ describe('an owned texture id', () => {
     release();
   });
 
+  it('draws the entry its owner answers with once it has touched or revived the id', () => {
+    const own = { source: makeImageStub(), weak: true };
+    let moved = false;
+    const move = (id: string): void => { unregisterTexture({ id }); moved = true; };
+    const release = ownTextureIds('owned-d:', { revive: move, touched: move, entry: () => (moved ? own : undefined) });
+    registerTextureAs('owned-d:1', makeImageStub());
+    expect(getTexture('owned-d:1')).toBe(own);
+    moved = false;
+    expect(getTexture('owned-d:2')).toBe(own);
+    release();
+  });
+
   it('tells its owner about every lookup that finds it', () => {
     const touched: string[] = [];
     const release = ownTextureIds('owned-c:', { revive: () => {}, touched: (id) => touched.push(id) });

@@ -8,6 +8,7 @@ import type {
   SidebarSlotContext,
   TrialChromeContext,
 } from '../types';
+import { isDocked } from './docked';
 import { inLayoutOrder, inRegion } from './groupsOf';
 import { Section, type SidebarRegionProps, sectionProps, undockButton } from './SidebarRegion';
 
@@ -168,7 +169,7 @@ export function SidebarPanes<TCtx extends SidebarSlotContext = TrialChromeContex
   const [bar, barRef] = useBarHeight();
 
   const shown = inLayoutOrder(inRegion(contributions, region)).filter(
-    (c: RegionContribution<TCtx>) => c.render || (c.item && !ctx.undockedPanels?.includes(c.id)),
+    (c: RegionContribution<TCtx>) => isDocked(c, ctx.undockedPanels),
   );
   if (shown.length === 0) return null;
   const folded = (c: RegionContribution<TCtx>) =>

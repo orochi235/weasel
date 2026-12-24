@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { registerFont, warmFonts, FIXTURE_FONT } from '@weasel-js/font';
+import { loadFontOutlines, registerFont, registerFontOutlines, warmFonts, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { mat3 } from '@weasel-js/geom';
 import type { TextDrawCommand } from './DrawCommand';
@@ -41,6 +41,21 @@ describe('textBox', () => {
     const ruleEnd = last.x + last.step;
     expect(last.step - last.advance).toBe(32);
     expect(textBox(cmd, mat3.identity())!.maxX).toBeGreaterThanOrEqual(ruleEnd);
+  });
+
+  it('grows a layer\'s kept box to an outline once its face loads, without asking for the load', async () => {
+    const parser = vi.fn(() => ({
+      unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => 'M0 0L4 0L4 -1Z',
+    }));
+    await registerFont('swash', { weight: 400, style: 'normal' }, '/fonts/inter/inter.json', '/fonts/inter/inter.png');
+    registerFontOutlines('swash', {}, new ArrayBuffer(4), { parser });
+    const text = underlined(0);
+    const cmd = { kind: 'text-layer' as const, texts: [{ ...text, runs: text.runs.map((r) => ({ ...r, fontFamily: 'swash' })) }] };
+    const before = textLayerBox(cmd, mat3.identity())!;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(parser).not.toHaveBeenCalled();
+    await loadFontOutlines('swash');
+    expect(textLayerBox(cmd, mat3.identity())!.maxX).toBeGreaterThan(before.maxX + 16);
   });
 });
 

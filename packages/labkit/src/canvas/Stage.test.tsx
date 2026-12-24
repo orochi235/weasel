@@ -8,7 +8,7 @@ import type { ViewTransform2D } from '../instrument/types';
 import { Lab } from '../lab/Lab';
 import { SurfaceContext } from '../surface/SurfaceContext';
 import type { SurfaceHandle } from '../surface/useTiledSurface';
-import { CameraWheelContext, type CameraWheelSlot } from './CameraWheelContext';
+import { CameraWheelContext, createCameraWheels } from './CameraWheelContext';
 import { fitStage, Stage } from './Stage';
 
 beforeAll(() => {
@@ -88,11 +88,11 @@ describe('<Stage>', () => {
   it('zooms on a wheel handed to its camera from outside the stage', async () => {
     // What an annotation target's input box does: it is portalled out of the
     // stage, so its wheel never bubbles here.
-    const slot: CameraWheelSlot = { current: null };
+    const cameras = createCameraWheels();
     function Host() {
       const [view, setView] = useState<ViewTransform2D>({ zoom: 1, pan: { x: 0, y: 0 } });
       return (
-        <CameraWheelContext.Provider value={slot}>
+        <CameraWheelContext.Provider value={cameras}>
           <Stage size={{ width: 100, height: 100 }} view={view} onViewChange={setView}>
             <div />
           </Stage>
@@ -102,7 +102,7 @@ describe('<Stage>', () => {
     const { container } = await renderSettled(<Host />, { wrapper: withIcons });
     const original = new WheelEvent('wheel', { deltaY: -200, cancelable: true });
     await act(async () => {
-      slot.current?.(original);
+      cameras.forward(original, content(container));
     });
     expect(zoomOf(content(container))).toBeGreaterThan(1);
     // The camera took it, so the page must not scroll or pinch-zoom as well.

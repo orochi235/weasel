@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createGLRecorder } from '../testing/glRecorder';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import {
@@ -357,4 +357,18 @@ describe('the interpolation space is part of a row identity', () => {
     const atlas = new GradientRampAtlas(webglDevice(gl));
     expect(atlas.upload(RED_BLUE)).toBe(atlas.upload(RED_BLUE, 'rgb'));
   });
+});
+
+it('keeps every row with its own ramp when a full atlas fails to write a new one', () => {
+  const gpu = webglDevice(createGLRecorder().gl);
+  const atlas = new GradientRampAtlas(gpu);
+  const ramp = (i: number): GradStop[] => [{ offset: 0, color: `#${i.toString(16).padStart(6, '0')}` }];
+  for (let i = 0; i < RAMP_ATLAS_MAX_ROWS; i++) atlas.upload(ramp(i));
+  const write = vi.spyOn(gpu, 'writeSubTexture').mockImplementationOnce(() => { throw new Error('lost'); });
+  expect(() => atlas.upload(ramp(RAMP_ATLAS_MAX_ROWS))).toThrow('lost');
+  write.mockRestore();
+  // The oldest row is the one recycled, and the newest still its own.
+  expect(atlas.upload(ramp(RAMP_ATLAS_MAX_ROWS))).toBe(0);
+  expect(atlas.upload(ramp(RAMP_ATLAS_MAX_ROWS - 1))).toBe(RAMP_ATLAS_MAX_ROWS - 1);
+  expect(atlas.upload(ramp(1))).toBe(1);
 });

@@ -1,4 +1,7 @@
 import { Icon } from '@weasel-js/ui/components/Icon';
+import { Popover } from '@weasel-js/ui/components/Popover';
+import { useRef, useState } from 'react';
+import { Dialog as RACDialog } from 'react-aria-components';
 import { icon } from '../icons.gen';
 import type { JobHandle } from '../job/types';
 
@@ -21,19 +24,25 @@ export function JobProgress({ job, className }: JobProgressProps) {
 
   // A failed item is one the job has got through: `total` counts it, `done` does not.
   const handled = done + failures.length;
-  const determinate = total !== null && total > 0;
+  // A total of zero is as known as any other: the job had nothing to get through.
+  const determinate = total !== null;
   // A total revised below what the job has got through widens the range to the
   // count, so the fill, the progressbar's value and the count's sizer agree.
   const range = determinate ? Math.max(total, handled) : 0;
   // Only a running job sweeps: one that ended without a total says how it ended.
   const sweeping = !determinate && status === 'running';
-  const fraction = determinate ? handled / range : status === 'done' ? 1 : 0;
-  // One that ended without a total reports its full or empty bar as a fraction of 1, and how it ended.
+  const fraction = range > 0 ? handled / range : determinate || status === 'done' ? 1 : 0;
+  const outcome = status === 'running' ? null : status === 'done' ? 'Done' : 'Failed';
+  const counted = determinate ? `${handled} of ${range}` : null;
+  // One that ended without a total reports its full or empty bar as a fraction of 1.
   const value = determinate
-    ? { now: handled, max: range, text: undefined }
+    ? { now: handled, max: range }
     : sweeping
       ? null
-      : { now: fraction, max: 1, text: status === 'done' ? 'Done' : 'Failed' };
+      : { now: fraction, max: 1 };
+  // A running job reads as its percentage, which an empty range has none of.
+  const valueText =
+    outcome || range === 0 ? [outcome, counted].filter(Boolean).join(', ') || undefined : undefined;
   const cls = ['lk-job', `lk-job--${status}`, className].filter(Boolean).join(' ');
 
   return (
@@ -45,7 +54,7 @@ export function JobProgress({ job, className }: JobProgressProps) {
         aria-valuenow={value?.now}
         aria-valuemin={value ? 0 : undefined}
         aria-valuemax={value?.max}
-        aria-valuetext={value?.text}
+        aria-valuetext={valueText}
       >
         {/* Scaling a full-width bar keeps the fill off the layout path, so
             progress updates never reflow the status bar. */}
@@ -70,17 +79,21 @@ export function JobProgress({ job, className }: JobProgressProps) {
       </span>
 
       {failures.length > 0 && (
-        <span className="lk-job__failures" title={failures.map((f) => f.error).join('\n')}>
-          <Icon name={icon('ui:warning')} size={14} />
-          {failures.length} failed
-        </span>
+        <Reasons
+          kind="failures"
+          label={`${failures.length} failed`}
+          title="Failed items"
+          reasons={failures.map((f) => f.error || 'No reason given')}
+        />
       )}
 
-      {error && (
-        <span className="lk-job__error" title={error}>
-          <Icon name={icon('ui:error')} size={14} />
-          {error}
-        </span>
+      {status === 'error' && (
+        <Reasons
+          kind="error"
+          label={error || 'Failed'}
+          title="Job error"
+          reasons={[error || 'No reason given']}
+        />
       )}
 
       {status === 'running' && (
@@ -89,5 +102,56 @@ export function JobProgress({ job, className }: JobProgressProps) {
         </button>
       )}
     </div>
+  );
+}
+
+/** What went wrong, short enough for the strip, and a press away from the whole of it. */
+function Reasons({
+  kind,
+  label,
+  title,
+  reasons,
+}: {
+  kind: 'failures' | 'error';
+  label: string;
+  title: string;
+  reasons: readonly string[];
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={`lk-job__${kind}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
+      >
+        <Icon name={icon(kind === 'error' ? 'ui:error' : 'ui:warning')} size={14} />
+        <span className="lk-job__reason">{label}</span>
+      </button>
+      <Popover
+        triggerRef={trigger}
+        open={open}
+        onOpenChange={setOpen}
+        // A press on the trigger is its own to answer; closing here as well would reopen it on the click.
+        shouldCloseOnInteractOutside={(el) => !trigger.current?.contains(el)}
+        placement="top"
+        offset={4}
+        className="lk-job-reasons"
+        data-weasel-overlay=""
+      >
+        <RACDialog className="lk-job-reasons__body" aria-label={title}>
+          <ul>
+            {reasons.map((reason, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: reasons repeat, and are only ever appended.
+              <li key={i}>{reason}</li>
+            ))}
+          </ul>
+        </RACDialog>
+      </Popover>
+    </>
   );
 }

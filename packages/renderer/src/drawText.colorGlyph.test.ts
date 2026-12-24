@@ -57,9 +57,9 @@ beforeEach(async () => {
 
 describe('drawText — an emoji', () => {
   it('stages one quad sampled as an image, in its own colors whatever the text color', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, textCommand('👍🏽', '#ff0000'));
-    const quad = verticesOf(stagedVertices(ctx, calls), PAINT_MODE_IMAGE);
+    const quad = verticesOf(stagedVertices(ctx), PAINT_MODE_IMAGE);
     expect(quad).toHaveLength(4);
     for (const v of quad) expect(v).toMatchObject({ rgba: [1, 1, 1, 1], post: 1 });
     expect(quad[2].uv[0] - quad[0].uv[0]).toBeCloseTo(SIDE / 1024);
@@ -67,24 +67,24 @@ describe('drawText — an emoji', () => {
   });
 
   it('fades with the text color', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, textCommand('👍', '#ff000080'));
-    const quad = verticesOf(stagedVertices(ctx, calls), PAINT_MODE_IMAGE);
+    const quad = verticesOf(stagedVertices(ctx), PAINT_MODE_IMAGE);
     expect(quad).toHaveLength(4);
     for (const v of quad) expect(v.post).toBeCloseTo(128 / 255);
   });
 
   it('fades with the fill\'s opacity, as the letters beside it do', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     const command = textCommand('👍', '#ff0000');
     command.runs[0]!.fill = { paint: { kind: 'solid', color: '#ff0000', opacity: 0.25 } } as never;
     dispatch(ctx, command);
-    const quad = verticesOf(stagedVertices(ctx, calls), PAINT_MODE_IMAGE);
+    const quad = verticesOf(stagedVertices(ctx), PAINT_MODE_IMAGE);
     for (const v of quad) expect(v.post).toBeCloseTo(0.25);
   });
 
   it('fades with a gradient fill\'s opacity', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     const command = textCommand('👍', '#ff0000');
     command.runs[0]!.fill = {
       paint: {
@@ -93,7 +93,7 @@ describe('drawText — an emoji', () => {
       },
     } as never;
     dispatch(ctx, command);
-    const quad = verticesOf(stagedVertices(ctx, calls), PAINT_MODE_IMAGE);
+    const quad = verticesOf(stagedVertices(ctx), PAINT_MODE_IMAGE);
     expect(quad).toHaveLength(4);
     for (const v of quad) expect(v.post).toBeCloseTo(0.5);
   });
@@ -101,7 +101,7 @@ describe('drawText — an emoji', () => {
   it('samples the color page it uploaded', () => {
     const { ctx, calls, gl } = createRecorderCtx();
     dispatch(ctx, textCommand('👍', '#000'));
-    stagedVertices(ctx, calls);
+    stagedVertices(ctx);
     const upload = calls.find((c) => c.name === 'texImage2D' && c.args[3] === 1024 && c.args[2] === gl.RGBA)!;
     expect(upload.args.slice(2, 8)).toEqual([gl.RGBA, 1024, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE]);
     expect(ctx.textureCache.has(colorPageTextureId(0))).toBe(true);
@@ -115,7 +115,7 @@ describe('drawText — an emoji', () => {
   it('shares a draw with the text around it', () => {
     const { ctx, calls } = createRecorderCtx();
     dispatch(ctx, textCommand('A👍B', '#000'));
-    const verts = stagedVertices(ctx, calls);
+    const verts = stagedVertices(ctx);
     expect(verticesOf(verts, GLYPH_MODE_MSDF)).toHaveLength(8);
     expect(verticesOf(verts, PAINT_MODE_IMAGE)).toHaveLength(4);
     expect(calls.filter((c) => c.name === 'drawElements')).toHaveLength(1);
@@ -149,8 +149,8 @@ describe('drawText — an emoji', () => {
       };
     }
 
-    function imageQuad(ctx: Parameters<typeof dispatch>[0], calls: Parameters<typeof stagedVertices>[1]) {
-      const verts = stagedVertices(ctx, calls);
+    function imageQuad(ctx: Parameters<typeof dispatch>[0]) {
+      const verts = stagedVertices(ctx);
       const out: { uv: number[] }[] = [];
       const pos: number[][] = [];
       for (let i = 0; i < verts.length; i += FLOATS_PER_VERTEX) {
@@ -164,9 +164,9 @@ describe('drawText — an emoji', () => {
     it('samples a bake at the power of two above its on-screen size, over the same box', () => {
       scalingRasterizer();
       // 32px text at 4x is 128 device px of a 48px bake: 2.67 device px a texel, so the 192px bake.
-      const { ctx, calls } = createRecorderCtx();
+      const { ctx } = createRecorderCtx();
       dispatch(ctx, scaled(4));
-      const sharper = imageQuad(ctx, calls);
+      const sharper = imageQuad(ctx);
       expect(ctx.textureCache.has(sharpColorPageTextureId(0))).toBe(true);
       expect(sharper.uv).toBeCloseTo((SIDE * 4) / 1024);
       // The base bake's box: SIDE texels at 32/48 world units each, from 6 texels left of the pen.
@@ -176,9 +176,9 @@ describe('drawText — an emoji', () => {
 
     it('keeps the base bake at its own size', () => {
       scalingRasterizer();
-      const { ctx, calls } = createRecorderCtx();
+      const { ctx } = createRecorderCtx();
       dispatch(ctx, scaled(1));
-      expect(imageQuad(ctx, calls).uv).toBeCloseTo(SIDE / 1024);
+      expect(imageQuad(ctx).uv).toBeCloseTo(SIDE / 1024);
       expect(ctx.textureCache.has(sharpColorPageTextureId(0))).toBe(false);
     });
   });

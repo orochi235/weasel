@@ -1,4 +1,5 @@
 import { CLIP_CUT, CLIP_OPEN, CLIP_WHOLE, type ClipRibbon, type ClipWindow } from '@weasel-js/stroke';
+import type { ConvexPolygon } from './coverageEdges';
 
 interface Point { x: number; y: number; length: number }
 
@@ -15,9 +16,9 @@ function clipAt(points: Point[], bound: number, keepAbove: boolean): Point[] {
   return result;
 }
 
-export function trimRibbonEdges(
-  ribbon: ClipRibbon, ranges: ClipWindow['ranges'], push: (x: number, y: number) => void,
-): void {
+/** What `ranges` shows of each of the ribbon's triangles, in world. */
+export function trimRibbonPolygons(ribbon: ClipRibbon, ranges: ClipWindow['ranges']): ConvexPolygon[] {
+  const out: ConvexPolygon[] = [];
   const { mesh, trim } = ribbon;
   const ox = mesh.origin?.x ?? 0, oy = mesh.origin?.y ?? 0;
   const point = (i: number) => ({ x: mesh.vertices[i * 2] + ox, y: mesh.vertices[i * 2 + 1] + oy, length: trim[i * 3] });
@@ -31,11 +32,8 @@ export function trimRibbonEdges(
       const visible = kind === CLIP_OPEN || kind === CLIP_CUT
         ? clipAt(clipAt(triangle, from, true), to, false)
         : triangle;
-      for (let k = 0; k < visible.length; k++) {
-        const p = visible[k], q = visible[(k + 1) % visible.length];
-        push(p.x, p.y);
-        push(q.x, q.y);
-      }
+      if (visible.length > 2) out.push(visible.flatMap((p) => [p.x, p.y]));
     }
   }
+  return out;
 }

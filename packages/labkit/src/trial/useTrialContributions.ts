@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { withMarks } from '../annotations/labMarks';
 import { builtinContributions, TRANSIENT_BUILTINS } from '../chrome/builtins';
 import { mergeContributions, suppressContributions } from '../chrome/merge';
+import { isDocked } from '../chrome/regions/docked';
 import type { TrialChromeContext, TrialContribution, TrialSidebar } from '../chrome/types';
 import type { LeafRenderer } from '../config/types';
 import type { Instrument } from '../instrument/types';
@@ -72,13 +73,9 @@ export function useTrialContributions({
     );
     const drawn = suppressContributions(kept, hide ?? [], TRANSIENT_BUILTINS, 'hide');
     // Nothing the float panel would hold, nothing to open: every section hidden or torn out.
-    if (drawn.some((c) => isFloated(c, ctx))) return { offered: kept, shown: drawn };
+    if (drawn.some((c) => c.region === 'sidebar' && isDocked(c, ctx.undockedPanels)))
+      return { offered: kept, shown: drawn };
     const toggleless = (list: TrialContribution[]) => list.filter((c) => c.id !== FLOAT_TOGGLE_ID);
     return { offered: toggleless(kept), shown: toggleless(drawn) };
   }, [floating, instrument, ctx, trialChrome, chrome, suppress, hide, renderers, marks]);
-}
-
-/** Whether the float panel holds `c`: a sidebar contribution not torn out into the workspace. */
-function isFloated(c: TrialContribution, ctx: TrialChromeContext): boolean {
-  return c.region === 'sidebar' && (c.render !== undefined || !ctx.undockedPanels.includes(c.id));
 }

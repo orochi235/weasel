@@ -179,6 +179,25 @@ void main() { gl_Position = vec4(a_position + u_offsets[0], 0.0, 1.0); }
       .toEqual([1, 2, 3, 4, 5, 6, ...new Float32Array(18)]);
   });
 
+  it('leaves no slot an earlier draw filled, for a lone number or for nothing', () => {
+    const h = registerProgram('arr-lone', { glsl: { frag: frag('uniform float u_f[4];') } });
+    r.registerProgram(h);
+    /** What the array holds after drawing each of `values` in turn. */
+    const held = (...values: Record<string, ShaderUniform>[]): number[] => {
+      mark();
+      for (const v of values) r.render([shader(h, v)]);
+      const slots = [NaN, NaN, NaN, NaN];
+      for (const c of rec.calls.slice(since)) {
+        if (c.args[0] !== locationOf(rec, 'u_f[0]')) continue;
+        if (c.name === 'uniform1fv') Array.from(c.args[1] as Float32Array).forEach((x, i) => { slots[i] = x; });
+        else if (c.name === 'uniform1f') slots[0] = c.args[1] as number;
+      }
+      return slots;
+    };
+    expect(held({ u_f: 5 }, { u_f: [1, 2, 3, 4] }, {})).toEqual([0, 0, 0, 0]);
+    expect(held({ u_f: [1, 2, 3, 4] }, { u_f: 5 })).toEqual([5, 0, 0, 0]);
+  });
+
   it('truncates extra elements and rejects partial elements', () => {
     const h = registerProgram('arr-bad', { glsl: { frag: frag('uniform vec3 u_ripples[8];') } });
     r.registerProgram(h);

@@ -10,7 +10,7 @@
 import { act, render } from '@testing-library/react';
 import { StrictMode, useRef } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CameraWheelContext, type CameraWheelSlot } from '../canvas/CameraWheelContext';
+import { CameraWheelContext } from '../canvas/CameraWheelContext';
 import { TrialIdProvider } from '../state/context';
 import { SurfaceCanvasContext, SurfaceContext } from '../surface/SurfaceContext';
 import type { SurfaceClear, SurfaceHandle } from '../surface/useTiledSurface';
@@ -116,10 +116,9 @@ describe('<AnnotationTargets>', () => {
   it('hands a wheel over a target to the trial camera', () => {
     // The input box is portalled into the surface container, so the wheel
     // would otherwise bubble past the stage the picture sits on.
-    const wheel = vi.fn();
-    const slot: CameraWheelSlot = { current: wheel };
-    const { container } = render(
-      <CameraWheelContext.Provider value={slot}>
+    const forward = vi.fn();
+    const { container, getByTestId } = render(
+      <CameraWheelContext.Provider value={{ add: () => () => {}, forward }}>
         <Harness />
       </CameraWheelContext.Provider>,
       { wrapper: StrictMode },
@@ -129,7 +128,9 @@ describe('<AnnotationTargets>', () => {
     });
     const box = container.querySelector('.lk-annotate__input');
     box?.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true }));
-    expect(wheel).toHaveBeenCalledTimes(1);
+    expect(forward).toHaveBeenCalledTimes(1);
+    const id = box?.getAttribute('data-annotation-target')?.replace('pane:', '') ?? '';
+    expect(forward.mock.calls[0][1]).toBe(getByTestId(id));
   });
 
   it('registers a clear for each tile, so a moved mark leaves nothing behind', () => {
