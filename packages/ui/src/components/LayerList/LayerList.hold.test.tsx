@@ -74,6 +74,7 @@ describe('LayerList held', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Show Beta' }).getAttribute('aria-readonly')).toBe('true');
     expect(screen.getByRole('button', { name: 'Remove Beta' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Lock Beta' }).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('nested scopes: the nearest reason wins and disabled={false} adds nothing', () => {

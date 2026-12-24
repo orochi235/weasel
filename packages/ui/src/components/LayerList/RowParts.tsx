@@ -83,7 +83,7 @@ function RenameField({ item, props, close }: { item: LayerListItem; props: Layer
 
 /** The lock toggle on a layer that is not fixed, when the list has `onLockChange`. */
 export function LockToggle({ item, props }: { item: LayerListItem; props: LayerListProps }) {
-  const hold = useNativeHold({}, { readonlyRole: false });
+  const hold = useNativeHold({}, { readonlyRole: false, changes: true });
   const { onLockChange } = hold.callbacks({ onLockChange: props.onLockChange });
   if (!onLockChange) return null;
   if (item.fixed) return <span className={s.lockToggle} />;
