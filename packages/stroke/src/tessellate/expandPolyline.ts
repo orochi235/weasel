@@ -2,6 +2,7 @@ import type { Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { emitCap, emitJoin, type JoinRim, makeSeg, type Seg, stepAt, taperForcesBevel } from './ribbon';
 import { meetInnerEdges } from './innerJoins';
+import { emitQuads } from './quads';
 import { dotRing, ribbonRings } from './ribbonRings';
 
 /** How a ribbon is drawn around its polyline. */
@@ -96,13 +97,17 @@ export function expandPolyline(
     anchorA.push(plA[endSrc]); anchorB.push(plB[endSrc]); anchorT.push(plT[endSrc]);
     verts.push(seg.bx - nx * seg.negB, seg.by - ny * seg.negB);
     anchorA.push(plA[endSrc]); anchorB.push(plB[endSrc]); anchorT.push(plT[endSrc]);
-    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
   }
 
   // Joins between consecutive segments.
   const joinCount = pl.closed ? segs.length : segs.length - 1;
   const inner = style.meet === false ? new Array<number>(joinCount).fill(-1) : meetInnerEdges(segs, segBaseIdx, pl.closed, verts);
   if (at && out.lengths) projectQuads(segs, segBaseIdx, segSrcIdx, at, verts, out.lengths);
+  emitQuads(segs, segBaseIdx, joinCount, inner, out, (j) => {
+    const src = segSrcIdx[(j + 1) % segs.length];
+    anchorA.push(plA[src]); anchorB.push(plB[src]); anchorT.push(plT[src]);
+    if (at && out.lengths) out.lengths[verts.length / 2 - 1] = at[src];
+  });
   const joins: (JoinRim | null)[] = [];
   for (let j = 0; j < joinCount; j++) {
     const mark = markOf(out);

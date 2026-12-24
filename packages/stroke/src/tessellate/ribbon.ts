@@ -74,13 +74,9 @@ export function emitCap(
   }
 
   if (cap === 'round') {
-    // Pivot vertex at the endpoint center; fan from L through the outward
-    // 180° arc to R.
-    const pivotIdx = verts.length / 2;
-    verts.push(cx, cy);
-    anchorA.push(endA); anchorB.push(endB); anchorT.push(endT);
-
-    // Starting angle: direction from pivot to L (= +n direction).
+    // The half disc is fanned from L rather than from its center: a vertex partway along the segment's end
+    // edge, where the segment has none, cracks from it once the rasterizer snaps both.
+    // Starting angle: direction from the center to L (= +n direction).
     const startAngle = Math.atan2(ny, nx);
     // Sweep 180° toward the outward direction. The outward unit is (dx, dy);
     // we rotate from +n to -n the "outward" way. The dot product of (dx, dy)
@@ -99,13 +95,15 @@ export function emitCap(
       const newIdx = verts.length / 2;
       verts.push(fx, fy);
       anchorA.push(endA); anchorB.push(endB); anchorT.push(endT);
-      if (atEnd) idx.push(prevIdx, newIdx, pivotIdx);
-      else       idx.push(prevIdx, pivotIdx, newIdx);
+      if (prevIdx !== leftIdx) {
+        if (atEnd) idx.push(prevIdx, newIdx, leftIdx);
+        else       idx.push(prevIdx, leftIdx, newIdx);
+      }
       rim.push(newIdx);
       prevIdx = newIdx;
     }
-    if (atEnd) idx.push(prevIdx, rightIdx, pivotIdx);
-    else       idx.push(prevIdx, pivotIdx, rightIdx);
+    if (atEnd) idx.push(prevIdx, rightIdx, leftIdx);
+    else       idx.push(prevIdx, leftIdx, rightIdx);
     return rim;
   }
   return [];
@@ -134,7 +132,7 @@ export function makeSeg(
 
 /** Which edge is outside the turn from `a` to `b`: the −n side, turning toward +n (true), or the +n side
  *  (false); null going straight on. */
-function outsideOf(a: Seg, b: Seg): boolean | null {
+export function outsideOf(a: Seg, b: Seg): boolean | null {
   const adx = a.bx - a.ax, ady = a.by - a.ay;
   const bdx = b.bx - b.ax, bdy = b.by - b.ay;
   const cross = adx * bdy - ady * bdx;
