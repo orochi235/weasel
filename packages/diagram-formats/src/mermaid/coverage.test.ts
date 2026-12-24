@@ -86,7 +86,7 @@ describe('each Mermaid graph writer does what its tables say', () => {
       node: { base: rounded.base, samples: { ...rounded.samples, outline: { changes: rounded.samples.outline.changes.filter((o) => o !== 'rect'), same: ['rect'] }, style: { changes: ['muted', 'warning'], same: ['accent', 'default'] } } },
       edgeStyle: { samples: { markerEnd: { changes: ['circle', null], same: ['arrow'], given: { markerStart: 'arrow' } } } },
       rows: { label: { samples: {
-        style: { ...ROW_SAMPLES.label.samples.style, changes: [{ fontSize: 20 }, { fontFamily: 'Courier' }, { italic: true }, { bold: true }, { fontSize: 10 }] },
+        style: { ...ROW_SAMPLES.label.samples.style, changes: [{ fontSize: 20 }, { fontFamily: 'Courier' }, { italic: true }, { fontSize: 10 }], same: [{}, { bold: true }] },
       } } },
       edge: { samples: { fromPort: { changes: ['n'], given: { toPort: 's' } }, toPort: { changes: ['w'], given: { fromPort: 'e' } } } },
     })).toEqual([]);

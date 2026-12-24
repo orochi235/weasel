@@ -3,7 +3,7 @@ import type { GraphCoverage } from '../../graphWrite';
 import { rowLines } from '../../rowLines';
 import { NO_HEADER_ROW } from '../../textGraphCoverage';
 import { MERMAID_CLUSTER, MERMAID_CONTAINER, MERMAID_EDGE_STYLE, MERMAID_LANE, MERMAID_NODE_COLORS, MERMAID_ROWS, mermaidEdge, mermaidNode, mermaidPage, runsOneWay, titleAlone } from '../common/coverage';
-import { ELEMENT_WIDTH, elementParts, isElementFace, roleOf } from './kinds';
+import { ELEMENT_WIDTH, elementParts, roleOf } from './kinds';
 
 const BORDER = { lost: 'Mermaid C4 elements and boundaries have no border width or dash; they were dropped.' };
 
@@ -17,8 +17,8 @@ export const C4_COVERAGE: GraphCoverage = {
   plainRole: (n) => roleOf(elementParts(rowLines(n, () => {}), n.outline, n.style, () => {}).kind),
   rows: {
     header: { ...MERMAID_ROWS.header, text: 'kept', aside: 'kept' },
-    // The faces an element's kind, name, and technology are drawn in are its own.
-    label: { ...MERMAID_ROWS.label, text: 'kept', style: { lost: MERMAID_ROWS.label.style.lost, unless: (v) => MERMAID_ROWS.label.style.unless(v) || isElementFace(v) } },
+    // An element's kind, name, and technology read back in faces of their own, so which part a row is says what it loses.
+    label: { ...MERMAID_ROWS.label, text: 'kept', style: 'warned' },
     field: { ...MERMAID_ROWS.field, label: 'kept', value: 'kept' },
     ports: MERMAID_ROWS.ports, slot: MERMAID_ROWS.slot, divider: MERMAID_ROWS.divider,
   },

@@ -3,7 +3,6 @@
  * its outline, theme role, and the `<<kind>>` row that names it again on write.
  */
 import type { Outline, Row, RowTextStyle } from '@weasel-js/diagram';
-import { deepEqual } from '@weasel-js/registry';
 import { wrapped } from '../common/text';
 
 /** An element: what it is, whether it is a store or a queue of that, and whether it is outside the system. */
@@ -59,10 +58,6 @@ export const ELEMENT_WIDTH = 200;
 const SMALL: RowTextStyle = { fontSize: 10 };
 const BOLD: RowTextStyle = { bold: true };
 
-/** Whether `style` is one {@link elementRows} sets a row in. */
-export const isElementFace = (style: RowTextStyle): boolean =>
-  [SMALL, BOLD].some((face) => deepEqual(style, face, { undefinedAsAbsent: true }));
-
 /** An element's rows: its `<<kind>>`, its name in bold, its `[technology]`, and its description, wrapped. */
 export function elementRows(kind: C4Kind, name: string, technology: string | undefined, description: string | undefined): Row[] {
   return [
@@ -91,8 +86,13 @@ export function elementParts(lines: readonly string[], outline: Outline | undefi
     ...(outline === 'cylinder' ? { variant: 'db' as const } : outline === 'queue' ? { variant: 'queue' as const } : {}),
   };
   const tech = small === undefined || small[lines.length - rest.length + 1] === true ? /^\[(.*)\]$/s.exec(rest[1] ?? '') : null;
+  const first = lines.length - rest.length;
+  const faceAt = (i: number): RowTextStyle | undefined =>
+    (i < first ? SMALL : i === first ? BOLD : i === first + 1 && tech !== null && hasTechnology(kind) ? SMALL : undefined);
   return {
     kind, name: rest[0] ?? '', technology: tech?.[1],
     description: rest.slice(tech !== null ? 2 : 1).join(' '),
+    /** The face {@link elementRows} sets each line's part in when it is read back, unset for none. */
+    faces: lines.map((_, i) => faceAt(i)),
   };
 }
