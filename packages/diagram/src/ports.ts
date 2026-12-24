@@ -162,8 +162,16 @@ function placerOf<TPose>(
     return (poly === null ? null : rayHit(poly, from, anchored)) ?? anchored;
   };
 
+  // Cast from past the far side, so the last crossing is the outline's own edge on the port's side even
+  // where the shape does not reach the middle. A row beside the shape, in a label strip, keeps its port at the bounds.
+  const castAcross = (at: PortAnchor): Vec2 => {
+    const edge = { x: bounds.x + at.u * bounds.width, y: bounds.y + at.v * bounds.height };
+    const far = { x: at.u < 0.5 ? edge.x + 2 * bounds.width : edge.x - 2 * bounds.width, y: edge.y };
+    return (poly === null ? null : rayHit(poly, far, edge)) ?? edge;
+  };
+
   const place = (spec: PortSpec, at: PortAnchor, given: Vec2 | null | undefined): Port => {
-    const flat = castOut(at);
+    const flat = spec.row !== undefined && at === spec.at ? castAcross(at) : castOut(at);
     const normal = given === undefined ? normalOf(at) : given;
     if (rotation === 0) {
       return { id: spec.id, nodeId: node.id, point: flat, normal, ...extrasOf(spec) };
