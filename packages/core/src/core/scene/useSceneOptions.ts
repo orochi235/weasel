@@ -25,14 +25,17 @@ export type UseSceneOptions<TData, TLayer extends string, TPose = RectPose> =
  * are.
  */
 export type FoldsRigidly<TPose> = [TPose] extends [RectPose]
-  ? [Takes<TPose, 'x', number>, Takes<TPose, 'y', number>, Takes<TPose, 'rotation', number>, MayDrop<TPose, 'transform'>,
-    Takes<TPose, 'transform', [number, number, number, number]>] extends [true, true, true, true, true] ? true : false
+  ? [
+    'x' extends keyof TPose ? ([number] extends [TPose['x' & keyof TPose]] ? true : false) : false,
+    'y' extends keyof TPose ? ([number] extends [TPose['y' & keyof TPose]] ? true : false) : false,
+    'rotation' extends keyof TPose ? ([number] extends [NonNullable<TPose['rotation' & keyof TPose]>] ? true : false) : true,
+    'transform' extends keyof TPose
+      ? (Partial<Pick<TPose, 'transform' & keyof TPose>> extends Pick<TPose, 'transform' & keyof TPose>
+        ? ([[number, number, number, number]] extends [NonNullable<TPose['transform' & keyof TPose]>] ? true : false)
+        : false)
+      : true,
+  ] extends [true, true, true, true] ? true : false
   : false;
-
-/** Whether `T`'s `K`, where `T` declares one, takes every `V`. */
-type Takes<T, K extends string, V> = K extends keyof T ? ([V] extends [NonNullable<T[K]>] ? true : false) : true;
-/** Whether `T`'s `K`, where `T` declares one, may be absent. */
-type MayDrop<T, K extends string> = K extends keyof T ? (Partial<Pick<T, K>> extends Pick<T, K> ? true : false) : true;
 
 /** Everything `useScene` takes, with `composition` optional. */
 export interface SceneOptions<TData, TLayer extends string, TPose = RectPose> {
