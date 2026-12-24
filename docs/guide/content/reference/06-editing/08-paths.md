@@ -309,7 +309,7 @@ answers its `JoinPlan` (`keep`, `drop`, `path`, `anchorData`) or null.
 | Action | Key | Group | What it does |
 |---|---|---|---|
 | `createOutlines` ("Create Outlines") | Mod+Enter | `text` | Replaces each operand that has an outline (a text node's glyphs) with path nodes carrying it: one path per paint it wears. |
-| `outlineStroke` ("Outline Stroke") | none | `pathfinder` | Replaces each stroked path, or stroked outline, with the region its stroke covers, filled in the stroke's paint; a filled node keeps its fill as a path of its own underneath. The view's scale goes with it. |
+| `outlineStroke` ("Outline Stroke") | none | `pathfinder` | Replaces each stroked path, or stroked outline, with the region its stroke covers, filled in the stroke's paint; a filled node keeps its fill as a path of its own underneath, and a marker head with a paint of its own becomes paths in it on top. The view's scale goes with it. |
 
 - **The replacement takes the node's slot**, so stacking is unchanged; several paths from one source go in a container
   when the adapter's `createContainerNode` mints one, else flat in that slot. What replaced the operands is selected.
