@@ -42,6 +42,15 @@ function insetOf(el: Element | null): number {
 const contentWidth = (el: Element): number | null =>
   el.clientWidth > 0 ? Math.max(0, el.clientWidth - paddingOf(el)) : null;
 
+/** The content width `entries` report, or null where the element has no box (`display: none` or `contents`): that
+ *  reports zero too, and says nothing about the room a collapsed box has. */
+function reportedWidth(entries: readonly ResizeObserverEntry[]): number | null | undefined {
+  const entry = entries[0];
+  if (!entry) return undefined;
+  const { width } = entry.contentRect;
+  return width > 0 || entry.target.getClientRects().length > 0 ? width : null;
+}
+
 /** The zone's content width, capped by what the element it fills leaves it, where either is known. */
 function allottedWidth(
   zone: number | null,
@@ -79,11 +88,11 @@ export function useZoneWidth(
     if (fixed !== undefined || !els) return;
     const { parent, zone } = els;
     const offParent = watchResize(parent, (entries) => {
-      const width = entries[0]?.contentRect.width;
+      const width = reportedWidth(entries);
       if (width !== undefined) setParentWidth(width);
     });
     const offZone = watchResize(zone, (entries) => {
-      const width = entries[0]?.contentRect.width;
+      const width = reportedWidth(entries);
       if (width !== undefined) setZoneWidth(width);
       setZoneInset(insetOf(zone));
     });

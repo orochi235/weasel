@@ -72,12 +72,27 @@ it('first measures a bordered host as its observer will', async () => {
   expect(width()).toBe(290);
 });
 
-it('takes a zero an observer reports as a width', async () => {
+/** jsdom lays nothing out, so says of no element that it has a box. */
+const giveBoxes = (count: number) =>
+  vi
+    .spyOn(Element.prototype, 'getClientRects')
+    .mockReturnValue(Array.from({ length: count }, () => new DOMRect()) as unknown as DOMRectList);
+
+it('takes a zero an observer reports of a box as a width', async () => {
+  giveBoxes(1);
   const { host, zone, width } = mount({ host: 500, zone: 500 }, {});
   await report(zone, 500);
   await report(host, 0);
   expect(width()).toBe(0);
   expect(splitFloors(0, true, 140, 160)).toEqual({ sidebar: 0, content: 0 });
+});
+
+it('takes a zero an observer reports of an element with no box as no measurement', async () => {
+  giveBoxes(0);
+  const { host, zone, width } = mount({ host: 500, zone: 500 }, {});
+  await report(zone, 0);
+  await report(host, 0);
+  expect(width()).toBeNull();
 });
 
 it('widens with the zone when its padding goes and its host stays as it was', async () => {
