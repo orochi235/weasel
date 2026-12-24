@@ -38,7 +38,7 @@ const sequenceEntries = (c: SequenceCoverage): Entry[] => ([
 
 /** The faults of one table. A writer may state a default, so a `same` value may change the text, and must not add a warning. */
 function sweep(name: string, table: Coverage<object>, base: object, samples: Samples<object>, write: (item: object) => Swept): string[] {
-  const faults = sweepCoverage({ base, table, samples, write }).filter((f) => !f.endsWith('means unset, and changed the output.'));
+  const faults = sweepCoverage({ base, table, samples, write }).filter((f) => !/ means unset, and changed the (?:output|warnings)\.$/.test(f));
   for (const [field, sample] of Object.entries(samples) as [string, Samples<{ x: unknown }>['x']][]) {
     const item = { ...base, ...sample.given };
     const { warnings } = write(item);
