@@ -95,8 +95,10 @@ export function meshCommands(model: MeshModel, show: MeshShow, px: number): Draw
 /**
  * Drawn over the shape: a ring around each turned-over triangle, and heavy
  * over each stretch of outline one owns, where the refit outline doubles back.
+ * They annotate the mesh's triangles, so `show` 'off' hides them with it.
  */
-export function backwardCommands(model: MeshModel, px: number): DrawCommand[] {
+export function backwardCommands(model: MeshModel, show: MeshShow, px: number): DrawCommand[] {
+  if (show === 'off') return [];
   const { triangles: T, world, ratio } = model;
   const out: DrawCommand[] = [];
   const r = RING_PX * px;
@@ -158,7 +160,7 @@ export function createMeshLayers(src: MeshLayerSource): { mesh: RenderLayer<unkn
       label: 'Backward outline',
       draw: (envelope, view) => {
         const model = modelFor(envelope);
-        return model ? backwardCommands(model, px(view)) : [];
+        return model ? backwardCommands(model, src.display().show, px(view)) : [];
       },
     },
   };
