@@ -1,6 +1,9 @@
 // apps/site/demos/__tests__/platformerSkin.test.ts
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { View } from '@weasel-js/core';
+import { FIXTURE_FONT, registerFont } from '@weasel-js/font';
+import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import { measureTextBounds, type TextStyle } from '@weasel-js/text';
 import { BANDS, backdropBand, drawEnding, drawSky } from '../platformer/skin';
 
 const DIMS = { width: 640, height: 360, dpr: 1 };
@@ -94,6 +97,38 @@ describe('drawEnding', () => {
     };
     expect(read('lost')).toBe('YOU DIED');
     expect(read('won')).not.toBe('YOU DIED');
+  });
+
+  it('shrinks each title to a narrow stage, and leaves it full size on the opening one', async () => {
+    const title = (o: 'won' | 'lost', width: number) => {
+      const [, group] = drawEnding(o, 5, { ...DIMS, width }) as unknown as {
+        children: { runs: { text: string }[]; style: TextStyle & { fontFamily: string } }[];
+      }[];
+      const { runs, style } = group.children[0];
+      return { text: runs[0].text, style };
+    };
+    // A face with every letter of the titles, each as wide as the fixture's A.
+    const [glyph] = FIXTURE_FONT.chars;
+    const chars = [...new Set('GOAL REACHED YOU DIED')].map((c) => ({ ...glyph, id: c.codePointAt(0)! }));
+    vi.stubGlobal('fetch', async (url: string) => (url.endsWith('.json')
+      ? { ok: true, json: async () => ({ ...FIXTURE_FONT, chars, kernings: [] }) }
+      : { ok: true, blob: async () => new Blob(['PNG']) }));
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 512, height: 512, close() {} }));
+    try {
+      _resetFontRegistryForTests();
+      await registerFont(title('won', 720).style.fontFamily, {}, '/f.json', '/f.png');
+      expect(title('won', 720).style.fontSize).toBe(46);
+      expect(title('lost', 720).style.fontSize).toBe(60);
+      for (const o of ['won', 'lost'] as const) {
+        const { text, style } = title(o, 120);
+        const { width } = measureTextBounds(text, style);
+        expect(width).toBeGreaterThan(90);
+        expect(width).toBeLessThan(120);
+      }
+    } finally {
+      _resetFontRegistryForTests();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('centres the lettering in the viewport with tracking', () => {
