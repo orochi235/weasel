@@ -63,7 +63,9 @@ example makes its engine inside the Sound button's press, where the browser lets
 
 The engine also listens on `window` for presses and keys while its context is not running, and unlocks on the
 first, so an engine made earlier starts on the reader's first click anywhere. The example waits for its own button
-so the page says plainly why it is silent and how to start it. A second press disposes of the engine, which stops
+so the page says plainly why it is silent and how to start it. A browser may refuse the resume, which rejects
+`unlock()`; the example keeps the engine, whose listeners try again on each later press, and says so in the status.
+A second press disposes of the engine, which stops
 every voice, ends the timer's Worker, and closes the context it made.
 
 The volume slider sets every bus's fader with `bus(name).setGain(value, rampMs)`, ramped over 50 ms so a drag does

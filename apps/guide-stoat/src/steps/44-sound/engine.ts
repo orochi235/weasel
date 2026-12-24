@@ -25,10 +25,13 @@ const noSubscribe = () => () => {};
 
 /**
  * The example's audio engine: none until `toggle` is called from a press, which makes one, and gone again on the
- * next press. Answers the engine, its context's state (`null` while there is none), and the toggle.
+ * next press. Answers the engine, its context's state (`null` while there is none), whether the browser refused
+ * to start it, and the toggle.
  */
 export function useSoundEngine(volume: number) {
   const [engine, setEngine] = useState<AudioEngine | null>(null);
+  // The engine whose context would not resume, so a refusal that arrives late says nothing of the engine after it.
+  const [refused, setRefused] = useState<AudioEngine | null>(null);
   // Disposing stops every voice and the scheduler, ends the timer worker, and closes the context the engine made.
   useEffect(() => (engine ? () => engine.dispose() : undefined), [engine]);
   useEffect(() => {
@@ -40,6 +43,9 @@ export function useSoundEngine(volume: number) {
     return () => engine.context.removeEventListener('statechange', changed);
   }, [engine]);
   const state = useSyncExternalStore(subscribe, () => engine?.state() ?? null);
+  useEffect(() => {
+    if (state === null || state === 'running') setRefused(null);
+  }, [state]);
   // --8<-- [start:toggle-engine]
   const toggle = () => {
     if (engine) {
@@ -49,9 +55,19 @@ export function useSoundEngine(volume: number) {
     // Made inside the press, so the browser lets its context run; `unlock` resumes it if it opened suspended.
     const made = createAudioEngine({ buses: BUSES });
     setVolume(made, volume);
-    void made.unlock();
+    // Kept if the browser refuses: the engine tries again on each later press or key until its context runs.
+    made.unlock().catch(() => setRefused(made));
     setEngine(made);
   };
   // --8<-- [end:toggle-engine]
-  return { engine, state, toggle };
+  return { engine, state, refused: engine !== null && refused === engine, toggle };
+}
+
+/** What the toolbar says of the engine. */
+export function statusOf({ state, refused }: { state: AudioContextState | null; refused: boolean }): string {
+  if (state === 'running') return 'On';
+  if (state === 'interrupted') return 'Interrupted by the system';
+  if (refused) return 'Could not start: press anywhere to try again';
+  if (state === 'suspended') return 'Waiting for a press';
+  return 'Off: press Sound to start';
 }

@@ -21,7 +21,7 @@ import { stoatPreset } from '../40-export/preset';
 import { stoatTheme } from '../40-export/theme';
 import { BookingLog } from './BookingLog';
 import { useBookings } from './bookings';
-import { SoundContext, useSoundEngine } from './engine';
+import { SoundContext, statusOf, useSoundEngine } from './engine';
 import { PatternLab } from './PatternLab';
 import { SnapClick } from './SnapClick';
 import './Sound.css';
@@ -49,13 +49,6 @@ const FEATURES: FeaturePreset[] = [presets.draw, stoatPreset, ALIGNMENT];
 const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
 // --8<-- [end:alignment]
-
-/** What the toolbar says of the engine. */
-function statusOf(state: AudioContextState | null): string {
-  if (state === 'running') return 'On';
-  if (state === 'suspended') return 'Waiting for a press';
-  return 'Off: press Sound to start';
-}
 
 /** Stoat's theme, followed in the system's color mode, and the kit's providers with Stoat's glyphs, above the app. */
 export function Sound() {
@@ -102,7 +95,7 @@ function SoundApp() {
         <Bar.Spacer />
         {/* Last: its words change as the engine starts and stops. */}
         <Bar.Readout muted>
-          <output aria-label="Sound status">{statusOf(sound.state)}</output>
+          <output aria-label="Sound status">{statusOf(sound)}</output>
         </Bar.Readout>
       </Bar>
       <div ref={row} className="sound-top" style={{ '--sound-log-width': `${width}px`, '--sound-canvas-height': `${height}px` } as CSSProperties}>
