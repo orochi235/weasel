@@ -4,6 +4,14 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Second session's guided rounds (2026-12-24, msb account): 1665 and 1666
+
+Mike, word for word: "push. start running guided fix rounds. note that the other account is also running them; make sure you
+don't overlap". Pushed `main` at c8b3a17fdb. This session (the msb account) holds guided 1665 (ui.components.Badge.effects_1, _2) and
+1666 (apps.draw.src_2, .document, .pages); the other account holds 1657 and 1658 and the batch in section 3 below. Pick with
+`hybrid.mjs --open`, which skips held areas; never touch the other's runs or batch. Land ours by hand in our own `batch/<date>-msb`.
+The windease 3 upgrade is landed and pushed (labkit and ui take `^3.0.0`).
+
 ## Failing tests and guided rounds (2026-12-24, from about 09:45 EST): start here
 
 Mike, word for word, in order: "fix the failing tests"; "it also looks like we have some orphaned guided fixes. keep driving
