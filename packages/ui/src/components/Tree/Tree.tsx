@@ -58,7 +58,10 @@ const HELD_PASSES = {
  * Cmd/Ctrl+A selects every visible row. Typing moves to the next row whose text
  * starts with what was typed. With `onMove`, Alt+Up/Down move the focused node
  * (or the selection holding it) among its siblings, and Alt+Left/Right outdent
- * it and indent it under the sibling above; each goes through `canDrop`.
+ * it and indent it under the sibling above; each goes through `canDrop`. A
+ * focused node beneath a selected one travels with it, as in a drag. Selected
+ * nodes under different parents do not move together: only the focused one, or
+ * the one holding it, does.
  *
  * **Activating** a row — click, Enter, Space — toggles it if it is a branch
  * (unless `pressFolds` is false), selects it under `selectionMode`, and calls `onAction`. Clicking the twisty
