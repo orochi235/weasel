@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { solid, solidStroke } from '@weasel-js/paint';
 import { SceneCanvas, WeaselProvider, asNodeId, boundsOfPath, hexToRgba, pathFromD, pathToAnchors, polylineFromPoints, pressureToWidth, regularPolygonPath, rgbaToHex, useActionsRegistry, vertexHalfWidths, useScene, type InsertNodeFactories, type InvokeParams, type Paint, type GradientPaint, type Path, type Scene, type Stroke, type View, type Fill, pathNode } from '@weasel-js/core';
+import { asPolygonPath } from '@weasel-js/geom';
 import { usePencilTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
@@ -204,7 +205,7 @@ function PaintPanel({
   const data = node?.data;
   const stroke = data?.stroke;
   const width = typeof stroke?.width === 'number' ? stroke.width : 1;
-  const anchors = data ? pathToAnchors(data.path).anchors.reduce((n, sub) => n + sub.length, 0) : 0;
+  const anchors = data ? pathToAnchors(asPolygonPath(data.path)).anchors.reduce((n, sub) => n + sub.length, 0) : 0;
   // Width moves only what follows the stroke's own width; the ribbon's and a pencil stroke's anchors all set theirs.
   const showWidth = stroke ? followsWidth(stroke, anchors) : false;
   // The ribbon's taper: its inner anchors' width, which anchor edits keep one entry each.
