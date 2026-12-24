@@ -2,6 +2,8 @@
 "@weasel-js/pdf": patch
 ---
 
-A PDF export reports a picture, paint kind, or marker missing from the pages it writes even when the painter that needs it was registered while the export loaded.
+A PDF export reports every picture, paint kind, and marker its final pages draw without.
+
+That includes one only a painter registered while the export was loading asks for.
 
 <!-- entry: fix -->
