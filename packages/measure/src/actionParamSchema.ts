@@ -9,5 +9,7 @@ declare module '@weasel-js/routing' {
     measure: { angleStep?: number };
     'measure.pickAt': Pick<ImmediateParams, 'press'>;
     'measure.pick': Pick<ImmediateParams, 'affordance'>;
+    /** The measurement to delete, hidden or not, in place of the current one. */
+    'measure.delete': { id?: string };
   }
 }

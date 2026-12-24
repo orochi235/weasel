@@ -9,7 +9,7 @@ import { paintChipColor } from '@weasel-js/paint';
 import { decimal, qty } from '@weasel-js/quantity';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useContextMenu } from '@weasel-js/ui/components/Menu';
-import { useSceneLayerList } from '@weasel-js/ui-canvas/components/SceneLayerList';
+import { ANNOTATION_LAYER_ROW, useSceneLayerList } from '@weasel-js/ui-canvas/components/SceneLayerList';
 import { LayerList, type LayerListItem } from '@weasel-js/ui/components/LayerList';
 import { type CSSProperties, type MouseEvent, type ReactElement, useSyncExternalStore } from 'react';
 import type { DrawScene, WeaselDrawData } from './drawDocument';
@@ -110,11 +110,16 @@ export function LayersContent(props: LayersContentProps): ReactElement {
   };
   const selectedIds = docSelected ? [backgroundId] : base.selectedIds;
   const { ref, onContextMenu: openRowMenu } = useContextMenu('draw.layerRow');
+  const { onContextMenu: openMeasureMenu } = useContextMenu('draw.measureRow');
   const items = [...base.items, backgroundRow];
+  // A row's menu acts on what the row stands for: a measurement's on that measurement, never on the content
+  // selection its pick leaves alone; the annotation layer's row, which is no node, has none.
   const onRowContextMenu = (id: string, e: MouseEvent): void => {
-    if (isFixedRow(items, id)) return;
+    if (isFixedRow(items, id) || id.startsWith(ANNOTATION_LAYER_ROW)) return;
     if (!selectedIds.includes(id)) onSelect([id]);
-    openRowMenu(e);
+    const node = scene.get(id as never);
+    if (node?.layer === ms.layer && measurementOf(node) !== null) openMeasureMenu(e, { id });
+    else openRowMenu(e);
   };
 
   return (

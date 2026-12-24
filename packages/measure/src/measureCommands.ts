@@ -2,7 +2,7 @@ import type { Action, ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { type AnyScene, commitOps, type NodeId, reachesLocked, requiresOperands } from '@weasel-js/core';
 import { measurementOf, type Measurement } from './measurement';
-import { currentMeasureId, shownMeasureIds, type Measurements } from './measurements';
+import { currentMeasureId, isMeasureOf, shownMeasureIds, type Measurements } from './measurements';
 import { deleteMeasureOps, MEASURE_LABELS } from './measureEdits';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import { selectionTransformAnswer, type SelectionTransform, transformSelection } from '@weasel-js/editing';
@@ -78,6 +78,15 @@ function rotateBy(ms: Measurements): Action {
 const removesLocked = (deps: ActionDeps | undefined, ids: readonly NodeId[]): boolean =>
   reachesLocked(deps?.scene as never, ids);
 
+/** The measurement a delete removes: the one its `id` param names, while that is one of `ms`'s, hidden or not;
+ *  with no `id`, the current one. */
+function deleted(deps: ActionDeps | undefined, ms: Measurements, params: Readonly<Record<string, unknown>> | undefined): NodeId | null {
+  const id = params?.['id'];
+  if (id === undefined) return current(deps, ms)?.id ?? null;
+  const scene = deps?.scene as AnyScene | undefined;
+  return typeof id === 'string' && scene && isMeasureOf(scene, ms, id as NodeId) ? id as NodeId : null;
+}
+
 function remove(ms: Measurements): Action {
   return {
     id: MEASURE_ACTION_IDS.delete,
@@ -85,18 +94,18 @@ function remove(ms: Measurements): Action {
     group: 'measure',
     requires: ['scene', 'applyOps', 'operands'],
     // Declining with nothing measured leaves Delete to the ambient `delete`.
-    enabled: (deps) => {
-      const c = current(deps, ms);
-      if (!c) return ActionDisabledReason.NotApplicable;
-      return removesLocked(deps, [c.id]) ? ActionDisabledReason.Locked : true;
+    enabled: (deps, _at, _carried, params) => {
+      const id = deleted(deps, ms, params);
+      if (id === null) return ActionDisabledReason.NotApplicable;
+      return removesLocked(deps, [id]) ? ActionDisabledReason.Locked : true;
     },
     invoker: {
       timing: 'immediate',
-      run: (deps) => {
-        const c = current(deps, ms);
-        if (!c || removesLocked(deps, [c.id])) return;
-        commitOps(deps, deleteMeasureOps(deps.scene as AnyScene, [c.id], MEASURE_LABELS.delete), MEASURE_LABELS.delete);
-        if (ms.picked.get() === c.id) ms.picked.set(null);
+      run: (deps, params) => {
+        const id = deleted(deps, ms, params);
+        if (id === null || removesLocked(deps, [id])) return;
+        commitOps(deps, deleteMeasureOps(deps.scene as AnyScene, [id], MEASURE_LABELS.delete), MEASURE_LABELS.delete);
+        if (ms.picked.get() === id) ms.picked.set(null);
       },
     },
   };
@@ -147,7 +156,7 @@ function unpick(ms: Measurements): Action {
  * The commands over a scene's measurements: move the content selection by
  * the current measurement's offset, or turn it about its center by the
  * measured angle — each one undo step Transform Again can repeat — delete the
- * current measurement, clear them all, and drop the pick. The current
+ * current measurement, or the one an `id` param names, clear them all, and drop the pick. The current
  * measurement is the picked one, else the newest. All but the pick's are in
  * the `measure` group.
  */

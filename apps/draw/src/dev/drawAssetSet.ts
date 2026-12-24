@@ -19,6 +19,7 @@ const MENU_LABELS: Record<string, string> = {
   'editor.selection': 'Selection',
   'editor.canvas': 'Canvas',
   'draw.layerRow': 'Layer row',
+  'draw.measureRow': 'Measurement row',
 };
 
 const drawnAs = (root: PrefGroup, as: PrefGroupAs | undefined, name: string): PrefGroup =>

@@ -58,7 +58,7 @@ export function setup() {
     return handle;
   };
   const measure = (from: Pt, to: Pt, opts: Parameters<typeof drag>[3] = {}) => drag(MEASURE_ACTION_IDS.measure, from, to, opts);
-  const enabled = (id: string) => checkEnabled(action(id), deps as never);
+  const enabled = (id: string, params?: Record<string, unknown>) => checkEnabled(action(id), deps as never, undefined, params);
   const run = (id: string, params?: Record<string, unknown>) =>
     (action(id).invoker as ImmediateInvoker).run(deps as never, params);
   const ids = () => measureIds(scene as unknown as AnyScene, ms);
