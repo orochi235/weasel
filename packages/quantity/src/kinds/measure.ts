@@ -1,6 +1,7 @@
 import { intlParts, numberPart, plural, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
 import { catalogUnit, unitSymbol } from '../catalog';
 import { roundToPlaces } from '../places';
+import { remembered } from '../memo';
 import { secondsPer } from './time';
 import { decimalOf, escapeClass, finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn, type UnitTable } from '../number';
 
@@ -99,25 +100,49 @@ function currencyOptions(d: CurrencyDisplay): Intl.NumberFormatOptions {
   return options;
 }
 
-function parseCurrency(text: string, code: string, locale: string): number {
+/** A mark a currency amount may carry, and whether it matches in any case: the ISO code does, a symbol does not. */
+interface CurrencyMarker {
+  text: string;
+  anyCase: boolean;
+}
+
+const markerSets = new Map<string, readonly CurrencyMarker[]>();
+
+/** What may mark an amount in `code`: its ISO code and its symbol in `locale` and in en-US, longest first. */
+function currencyMarkers(code: string, locale: string): readonly CurrencyMarker[] {
+  return remembered(markerSets, `${locale} ${code}`, () => {
+    const iso = code.toUpperCase();
+    const markers: CurrencyMarker[] = [{ text: iso, anyCase: true }];
+    for (const tag of [locale, 'en-US']) {
+      const parts = new Intl.NumberFormat(tag, { style: 'currency', currency: code }).formatToParts(1);
+      const symbol = latinDigits(parts.find((part) => part.type === 'currency')?.value ?? '', locale).trim();
+      if (symbol !== '' && !markers.some((m) => m.text === symbol)) markers.push({ text: symbol, anyCase: false });
+    }
+    // Longest first, so `A$` is matched whole before its `$` is.
+    return markers.sort((a, b) => b.text.length - a.text.length);
+  });
+}
+
+const marks = (text: string, at: number, m: CurrencyMarker): boolean => {
+  if (at < 0) return false;
+  const piece = text.slice(at, at + m.text.length);
+  return piece.length === m.text.length && (m.anyCase ? piece.toUpperCase() === m.text : piece === m.text);
+};
+
+function parseCurrency(text: string, d: CurrencyDisplay, locale: string): number {
   const amount = latinDigits(text, locale).trim();
-  const markers = new Set([code.toUpperCase()]);
-  for (const tag of [locale, 'en-US']) {
-    const parts = new Intl.NumberFormat(tag, { style: 'currency', currency: code }).formatToParts(1);
-    const marker = parts.find((part) => part.type === 'currency');
-    if (marker) markers.add(latinDigits(marker.value, locale).trim());
-  }
+  const read = (number: string) => parseNumberIn(number, undefined, locale, currencyOptions(d));
   const sign = /^[+−-]/u.exec(amount)?.[0] ?? '';
   const unsigned = amount.slice(sign.length).trimStart();
-  for (const marker of markers) {
-    if (unsigned.startsWith(marker)) {
-      const number = unsigned.slice(marker.length).trimStart();
+  for (const marker of currencyMarkers(d.currency, locale)) {
+    if (marks(unsigned, 0, marker)) {
+      const number = unsigned.slice(marker.text.length).trimStart();
       if (sign && /^[+−-]/u.test(number)) return Number.NaN;
-      return parseNumberIn(sign + number, undefined, locale);
+      return read(sign + number);
     }
-    if (amount.endsWith(marker)) return parseNumberIn(amount.slice(0, -marker.length), undefined, locale);
+    if (marks(amount, amount.length - marker.text.length, marker)) return read(amount.slice(0, -marker.text.length));
   }
-  return parseNumberIn(amount, undefined, locale);
+  return read(amount);
 }
 
 /** The built-in `currency` kind, to spread into a `registerDisplayKind` replacement. */
@@ -126,7 +151,7 @@ export const currencyKind: DisplayKind<CurrencyDisplay> = {
   format: (value, d, ctx) => intlParts(value, ctx.locale, currencyOptions(d)),
   speak: (value, d, ctx) =>
     spokenSign(textOf(intlParts(value, ctx.locale, { ...currencyOptions(d), currencyDisplay: 'name' })), ctx.locale),
-  parse: (text, d, ctx) => parseCurrency(text, d.currency, ctx.locale),
+  parse: (text, d, ctx) => parseCurrency(text, d, ctx.locale),
 };
 
 /**

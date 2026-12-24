@@ -87,8 +87,20 @@ export function belowCompact(value: number, places: number): boolean {
   return Math.abs(roundToPlaces(value, places)) < 1000;
 }
 
-/** {@link parseNumber} in a given locale. */
-export function parseNumberIn(text: string, units: Readonly<UnitTable> | undefined, locale: string): number {
+/**
+ * {@link parseNumber} in a given locale. Given `format`, a number reads first in the separators `locale` writes under
+ * it (a Swiss franc amount in `fr-CH` groups and marks its decimal unlike a plain number), then as a plain number.
+ */
+export function parseNumberIn(
+  text: string,
+  units: Readonly<UnitTable> | undefined,
+  locale: string,
+  format?: Intl.NumberFormatOptions,
+): number {
+  if (format !== undefined) {
+    const n = readNumber(delocalized(text, locale, format), units);
+    if (!Number.isNaN(n)) return n;
+  }
   const n = readNumber(delocalized(text, locale), units);
   return Number.isNaN(n) && locale !== 'en-US' ? readNumber(delocalized(latinDigits(text, locale), 'en-US'), units) : n;
 }
@@ -136,13 +148,18 @@ interface NumberShape {
 
 const shapes = new Map<string, NumberShape>();
 
-/** How `locale` writes a number, read off `Intl`: its separators and group sizes (`12,34,567` in `en-IN`). */
-function shapeOf(locale: string): NumberShape {
-  return remembered(shapes, locale, () => readShape(locale));
+/**
+ * How `locale` writes a number, read off `Intl`: its separators and group sizes (`12,34,567` in `en-IN`). Given
+ * `format`, those it writes under it, such as a currency's.
+ */
+function shapeOf(locale: string, format?: Intl.NumberFormatOptions): NumberShape {
+  return remembered(shapes, format === undefined ? locale : `${locale} ${JSON.stringify(format)}`, () => readShape(locale, format));
 }
 
-function readShape(locale: string): NumberShape {
-  const parts = new Intl.NumberFormat(locale).formatToParts(123_456_789.5);
+function readShape(locale: string, format?: Intl.NumberFormatOptions): NumberShape {
+  // One decimal always, so a currency written without one (`JPY`) still names its mark.
+  const options = format === undefined ? undefined : { ...format, minimumFractionDigits: 1, maximumFractionDigits: 1 };
+  const parts = new Intl.NumberFormat(locale, options).formatToParts(123_456_789.5);
   // Counted in code points: a digit outside the BMP (`𝟏` in `-u-nu-mathbold`) is two code units.
   const sizes = parts.filter((p) => p.type === 'integer').map((p) => [...p.value].length);
   const primary = sizes.at(-1)!;
@@ -169,8 +186,8 @@ function readShape(locale: string): NumberShape {
 export const escapeClass = (c: string) => c.replace(/[\\\]^-]/g, '\\$&');
 
 /** `text` with each number in `locale`'s form rewritten ungrouped with a `.` decimal, and the rest untouched. */
-function delocalized(text: string, locale: string): string {
-  const shape = shapeOf(locale);
+function delocalized(text: string, locale: string, format?: Intl.NumberFormatOptions): string {
+  const shape = shapeOf(locale, format);
   return latinDigits(text, locale).replace(shape.run, (run) =>
     shape.whole.test(run) ? run.replace(shape.group, '').replace(shape.decimal, '.') : run,
   );
