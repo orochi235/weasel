@@ -233,3 +233,35 @@ it.each([
 ])('reads the escapes of %j as CSS does', (fallback) => {
   expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
 });
+
+describe('math in a fallback', () => {
+  const taken = (fallback: string): boolean => {
+    try {
+      return bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`);
+    } catch (e) {
+      expect(e).toBeInstanceOf(RangeError);
+      return false;
+    }
+  };
+
+  it.each([
+    ['calc(2 + 3)', true], ['calc(2 +3)', false], ['calc(2/**/+/**/3)', false], ['calc(2*3)', true],
+    ['calc(1x)', false], ['calc(4x / 2x)', true], ['calc(4 / 2x)', false], ['calc(pi)', true], ['calc()', false],
+    ['calc(1, 2)', false], ['clamp(1, 2, 3)', true], ['clamp(1, 2)', false], ['min(1, 2, 3)', true], ['pow(2)', false],
+    ['round(up, 2.5)', true], ['round(up 2.5)', false], ['mod(5, 2x)', false], ['sin(45deg)', true], ['asin(1)', false],
+    ['sin(asin(1))', true], ['sign(-2px)', true], ['(2)', false], ['2px', false],
+  ])('takes a hotspot of %s: %s', (x, ok) => {
+    expect(taken(`url(cursor.png) ${x} 4, crosshair`)).toBe(ok);
+    expect(taken(`url(cursor.png) 4 ${x}, crosshair`)).toBe(ok);
+  });
+
+  it.each([
+    ['calc(1x + 1)', false], ['calc(1x + 1dppx)', true], ['calc(2 * 1x)', true], ['calc(1x * 1x)', false],
+    ['calc(2x / 2)', true], ['calc(2x / 2x)', false], ['calc(1dppx +)', false], ['max(1x, 96dpi)', true],
+    ['max(1x, 2)', false], ['round(1.5x)', false], ['round(1.5x, 1x)', true], ['-1x', false], ['2', false], ['calc(2)', false],
+  ])('takes an image-set resolution of %s: %s', (resolution, ok) => {
+    for (const option of [resolution, `${resolution} type("image/png")`, `type("image/png") ${resolution}`]) {
+      expect(taken(`image-set(url("a.png") ${option}), crosshair`)).toBe(ok);
+    }
+  });
+});
