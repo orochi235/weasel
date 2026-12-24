@@ -463,8 +463,7 @@ scrolling twice; and Stoat's Box glyph, which could be read as a "remove" badge.
   in a mode that allows editing anchors. A devtools `click` on the page's chapter picker once chose the list's first chapter; not checked
   with a real pointer.
 - In other repos: lbx-editor's `CLAUDE.md` says weasel is pinned at 1.11.0 (it is 2.1.0); skulkr's `dashboard/README.md` and `main.tsx` call
-  features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead, its lab passes `labChrome={[labLoupe]}`
-  without `loupe={false}` (possibly two loupes, unchecked), and it uses geom's pin warp without listing `earcut`.
+  features unreleased that 2.1.0 carries.
 
 ## Landed, calls not yet acknowledged: scour's runtime checks against the types (2026-12-08)
 
@@ -506,7 +505,6 @@ skulkr's weasel briefs say this as of skulkr `5aeb40f`.
   naming its container rather than sitting in `members`; format version 3 (v2 still opens, cross-page connector
   points now measured from the `from` page); a nested plot or sequence imports into a group of its own
   (`<embed id>/group`). `type`/`embeds` changesets are `minor`.
-- astv's `kernel3dIconNames.ts` workaround can go: weasel 2.1.0 carries the `IconName` types it stands in for.
 - **Left open, no entry yet:** a container sized to its members doesn't count an embed, so a nested plot can
   reopen outside it; the atlas decode doesn't set `colorSpaceConversion: 'none'`.
 
