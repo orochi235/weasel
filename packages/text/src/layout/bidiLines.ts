@@ -118,10 +118,18 @@ export function restoreRemoved(
   for (const p of order) {
     const after = following.get(p) ?? [];
     const before = p === firstKept ? leading : [];
-    if (rtl(p)) out.push(...[...after].reverse(), p, ...[...before].reverse());
-    else out.push(...before, p, ...after);
+    const flip = rtl(p);
+    append(out, flip ? after : before, flip);
+    out.push(p);
+    append(out, flip ? before : after, flip);
   }
   return out;
+}
+
+/** Push `items` onto `out`, last first when `reversed`. One at a time: a spread of an unbounded run passes the
+ *  engine's limit on arguments. */
+function append(out: number[], items: readonly number[], reversed: boolean): void {
+  for (let i = 0; i < items.length; i++) out.push(items[reversed ? items.length - 1 - i : i]);
 }
 
 /** One line's visual order. */
