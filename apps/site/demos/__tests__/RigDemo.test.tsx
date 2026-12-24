@@ -125,6 +125,16 @@ describe('RigDemo', () => {
     expect(screen.getByText(/track u/).textContent).toBe('track u 0.00');
   });
 
+  it('starts a replayed track\'s readout at zero, not where the last run stopped', () => {
+    mount();
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'play track' })); });
+    frame();
+    frame(1400);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'stop track' })); });
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'play track' })); });
+    expect(screen.getByText(/track u/).textContent).toBe('track u 0.00');
+  });
+
   it('hides the joint labels and nothing else when its checkbox is cleared', () => {
     const scene = mount();
     act(() => { fireEvent.click(screen.getByRole('checkbox', { name: 'joint labels' })); });

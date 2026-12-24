@@ -120,7 +120,7 @@ export function Panel({
   return (
     <div
       onPointerDownCapture={onPointerDown}
-      className="rrmd-panel"
+      className={onPointerDown ? 'rrmd-panel rrmd-panel--drag' : 'rrmd-panel'}
     >
       <SceneCanvas
         width={W}

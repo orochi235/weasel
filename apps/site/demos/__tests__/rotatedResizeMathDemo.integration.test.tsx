@@ -1,6 +1,7 @@
 import { render, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import { rotatePoint } from '@weasel-js/core';
+import { cornerResizeHandles, rotatePoint } from '@weasel-js/core';
+import { INITIAL_GREEN, PROJECTIONS, runResize, type Rect } from '../rotatedResize/math';
 import { RotatedResizeMathDemo } from '../RotatedResizeMathDemo';
 
 /** Parse "(x, y)" out of a panel's "fixed corner: (x, y)" ledger caption. */
@@ -10,7 +11,39 @@ function captionCoords(panel: Element): { x: number; y: number } {
   return { x: parseFloat(m[1]), y: parseFloat(m[2]) };
 }
 
+/** The demo's first panel (green), with its canvas given a real 320x240 box. */
+function renderGreen() {
+  const view = render(<RotatedResizeMathDemo />);
+  const green = view.container.querySelector('.rrmd-panel')!;
+  green.querySelector('canvas')!.getBoundingClientRect = () => ({
+    left: 0, top: 0, x: 0, y: 0, width: 320, height: 240,
+    right: 320, bottom: 240, toJSON: () => ({}),
+  }) as DOMRect;
+  return { ...view, green };
+}
+
 describe('RotatedResizeMathDemo', () => {
+  it('commits the release point when it differs from the last move', () => {
+    const { green } = renderGreen();
+    const before = captionCoords(green);
+    fireEvent.pointerDown(green, { clientX: 160, clientY: 120, pointerId: 1, buttons: 1 });
+    fireEvent.pointerMove(green, { clientX: 180, clientY: 130, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(green, { clientX: 210, clientY: 150, pointerId: 1 });
+    const after = captionCoords(green);
+    expect(after.x).toBeCloseTo(before.x + 50, 1);
+    expect(after.y).toBeCloseTo(before.y + 30, 1);
+  });
+
+  it('commits a release at a new point with no move before it', () => {
+    const { green } = renderGreen();
+    const before = captionCoords(green);
+    fireEvent.pointerDown(green, { clientX: 160, clientY: 120, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(green, { clientX: 210, clientY: 150, pointerId: 1 });
+    const after = captionCoords(green);
+    expect(after.x).toBeCloseTo(before.x + 50, 1);
+    expect(after.y).toBeCloseTo(before.y + 30, 1);
+  });
+
   it('commits the drag to the scene on pointerup (pose survives gesture end)', () => {
     const { container } = render(<RotatedResizeMathDemo />);
     const green = container.querySelector('.rrmd-panel')!;
@@ -63,6 +96,31 @@ describe('RotatedResizeMathDemo', () => {
     expect(after.y).toBeCloseTo(bottomRight.y, 1);
   });
 
+  it('keeps the last committed corner in the ledger after a canceled resize', () => {
+    const { green } = renderGreen();
+    const topLeft = rotatePoint(80, 70, 160, 120, Math.PI / 6);
+    fireEvent.pointerDown(green, { clientX: topLeft.x, clientY: topLeft.y, pointerId: 1, buttons: 1 });
+    fireEvent.pointerMove(green, { clientX: topLeft.x + 30, clientY: topLeft.y + 20, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(green, { clientX: topLeft.x + 30, clientY: topLeft.y + 20, pointerId: 1 });
+    const committed = captionCoords(green);
+
+    // The ledger reads the pinned bottom-right corner; grab its handle, which pins the top-left, then cancel.
+    const bottomRight = committed;
+    fireEvent.pointerDown(green, { clientX: bottomRight.x, clientY: bottomRight.y, pointerId: 2, buttons: 1 });
+    fireEvent.pointerMove(green, { clientX: bottomRight.x + 15, clientY: bottomRight.y + 10, pointerId: 2, buttons: 1 });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    const afterCancel = captionCoords(green);
+    expect(afterCancel.x).toBeCloseTo(committed.x, 1);
+    expect(afterCancel.y).toBeCloseTo(committed.y, 1);
+
+    // A click on the handle without moving changes nothing either.
+    fireEvent.pointerDown(green, { clientX: bottomRight.x, clientY: bottomRight.y, pointerId: 3, buttons: 1 });
+    fireEvent.pointerUp(green, { clientX: bottomRight.x, clientY: bottomRight.y, pointerId: 3 });
+    const afterClick = captionCoords(green);
+    expect(afterClick.x).toBeCloseTo(committed.x, 1);
+    expect(afterClick.y).toBeCloseTo(committed.y, 1);
+  });
+
   it('shows no drag preview for a secondary press on a handle', () => {
     const { container } = render(<RotatedResizeMathDemo />);
     const green = container.querySelector('.rrmd-panel')!;
@@ -95,6 +153,31 @@ describe('RotatedResizeMathDemo', () => {
       expect(Number(r.getAttribute('height'))).toBeGreaterThanOrEqual(0);
     }
     fireEvent.pointerUp(green, { clientX: past.x, clientY: past.y, pointerId: 1 });
+  });
+
+  it('recovers green\'s size in the median panel across successive resizes', () => {
+    const { container, green } = renderGreen();
+    /** World position of `pose`'s bottom-right handle, and the anchor that handle drags. */
+    const bottomRight = (pose: Rect) => {
+      const h = cornerResizeHandles(pose).find((c) => c.cx === pose.x + pose.width && c.cy === pose.y + pose.height)!;
+      const at = rotatePoint(h.cx, h.cy, pose.x + pose.width / 2, pose.y + pose.height / 2, pose.rotation);
+      return { at, anchor: h.anchor };
+    };
+    const drag = (from: { x: number; y: number }, id: number) => {
+      fireEvent.pointerDown(green, { clientX: from.x, clientY: from.y, pointerId: id, buttons: 1 });
+      fireEvent.pointerMove(green, { clientX: from.x + 40, clientY: from.y, pointerId: id, buttons: 1 });
+      fireEvent.pointerUp(green, { clientX: from.x + 40, clientY: from.y, pointerId: id });
+    };
+    const first = bottomRight(INITIAL_GREEN);
+    drag(first.at, 1);
+    drag(bottomRight(runResize(PROJECTIONS.green, INITIAL_GREEN, first.anchor, 40, 0)).at, 2);
+
+    const svgs = container.querySelectorAll('.rrmd-overlay-svg');
+    const greenRect = [...svgs[0].querySelectorAll('rect')].at(-1)!;
+    const medianRect = svgs[1].querySelector('rect')!;
+    expect(Number(medianRect.getAttribute('width'))).toBeCloseTo(Number(greenRect.getAttribute('width')), 3);
+    expect(Number(medianRect.getAttribute('height'))).toBeCloseTo(Number(greenRect.getAttribute('height')), 3);
+    expect(Number(greenRect.getAttribute('width'))).not.toBeCloseTo(INITIAL_GREEN.width, 0);
   });
 
   it('says what the median panel recovers', () => {

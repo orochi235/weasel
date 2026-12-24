@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, createScene, PathBuilder, type PolygonPath, type RectPose, pathNode } from '@weasel-js/core';
+import { type ActionTunings, asNodeId, createScene, PathBuilder, type PolygonPath, type RectPose, pathNode } from '@weasel-js/core';
 import { DEFAULT_BRIDGE_TENSION, usePenTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -36,8 +36,8 @@ function openPath(id: string, path: PolygonPath, color: string) {
 /** The two paths the lab opens on, both selected, their facing ends apart. */
 const BRIDGE_SEED = ['arc', 'hook'] as const;
 
-const createLabScene = () =>
-  createScene<unknown, 'default', RectPose>({
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [
       openPath('arc', new PathBuilder().moveTo(60, 300).curveTo(60, 160, 200, 120, 260, 180).build(), '#4a7fd4'),
@@ -45,6 +45,9 @@ const createLabScene = () =>
       openPath('wire', new PathBuilder().moveTo(120, 400).curveTo(200, 360, 260, 440, 340, 400).build(), '#a48bd4'),
     ],
   });
+  scene.setSelection(BRIDGE_SEED.map(asNodeId));
+  return scene;
+};
 
 function BridgeTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const pen = usePenTool();
@@ -54,7 +57,7 @@ function BridgeTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
     bridgePaths: { params: { tension } },
     bridgeAnchors: { params: { tension } },
   }), [tension]);
-  const selectionOptions = useMemo(() => ({ mode: 'multiple' as const, initial: BRIDGE_SEED }), []);
+  const selectionOptions = useMemo(() => ({ mode: 'multiple' as const }), []);
 
   return (
     <PathLabStage bar={<><ActionBar group={groups.path} /><ActionBar group={groups.anchors} /></>}>

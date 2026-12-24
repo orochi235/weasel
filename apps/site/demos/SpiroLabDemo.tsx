@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { type ActionTunings, asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
 import { SPIRO_KINDS, type SpiroContour, type SpiroKind } from '@weasel-js/geom';
 import { spiroNodeData, useSpiroTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
@@ -42,8 +42,10 @@ function spiroNode(id: string, contour: SpiroContour, color: string) {
   });
 }
 
-const createLabScene = () =>
-  createScene<unknown, 'default', RectPose>({
+// The scene selects the wave itself, so a Reset reopens it in path edit as a fresh trial does: path edit opens
+// only on a selected path.
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [
       spiroNode(SEEDED_SPIRO, {
@@ -68,12 +70,14 @@ const createLabScene = () =>
       }, '#d4a574'),
     ],
   });
+  scene.setSelection([asNodeId(SEEDED_SPIRO)]);
+  return scene;
+};
 
 function SpiroTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
   const { pointKind } = ctx.config;
   const tune = useMemo<ActionTunings>(() => ({ 'spiro.placePoint': { params: { kind: pointKind } } }), [pointKind]);
-  const selectionOptions = useMemo(() => ({ initial: [SEEDED_SPIRO] }), []);
   const spiro = useSpiroTool();
   const tools = useMemo(() => ({ spiro }), [spiro]);
 
@@ -86,7 +90,6 @@ function SpiroTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         trial={ctx.trial}
         tune={tune}
         defaultPathEdit={OPENING}
-        selection={selectionOptions}
       />
       <FloatingPanel anchor="top-right">
         <ActionBar group="spiro" />

@@ -12,13 +12,11 @@ import {
   rotatedRectContainsPoint,
   rotatePoint,
   useScene,
-  cornerResizeHandles,
-  hitCornerHandle,
   asNodeId,
 } from '@weasel-js/core';
 import type { ResizeAnchor } from '@weasel-js/core';
 import {
-  fixedCornerWorld, HANDLE, INITIAL_GREEN, INITIAL_ORANGE, INITIAL_PURPLE, INITIAL_TEAL,
+  fixedCornerWorld, hitCornerAnchor, INITIAL_GREEN, INITIAL_ORANGE, INITIAL_PURPLE, INITIAL_TEAL,
   PANEL_IDS, PROJECTIONS, runResize, type PanelId, type Rect,
 } from './rotatedResize/math';
 import { MedianPanel, Panel, StackedOverlayPanel } from './rotatedResize/panels';
@@ -28,6 +26,20 @@ interface DragState {
   anchor: ResizeAnchor | null;  // null = body-translate
   startPt: { x: number; y: number };
   startPoses: Record<PanelId, Rect>;
+}
+
+/** Every panel's pose with the pointer at `pt`: the preview and the commit both read this. */
+function posesAt(drag: DragState, pt: HandleDragPoint): Record<PanelId, Rect> {
+  const dx = pt.x - drag.startPt.x;
+  const dy = pt.y - drag.startPt.y;
+  const next = { ...drag.startPoses };
+  for (const panel of PANEL_IDS) {
+    const p = drag.startPoses[panel];
+    next[panel] = drag.anchor
+      ? runResize(PROJECTIONS[panel], p, drag.anchor, dx, dy)
+      : { ...p, x: p.x + dx, y: p.y + dy };
+  }
+  return next;
 }
 
 export function RotatedResizeMathDemo() {
@@ -44,19 +56,13 @@ export function RotatedResizeMathDemo() {
   // the current value rather than the render they were created in.
   const dragRef = useRef<DragState | null>(null);
 
-  // In React state so panels + overlays re-render on each move, and mirrored into a ref so the
-  // commit reads the CURRENT value.
+  // The preview of the gesture in flight; the commit recomputes from the release point instead.
   const [live, setLive] = useState<Record<PanelId, Rect> | null>(null);
-  const liveRef = useRef<Record<PanelId, Rect> | null>(null);
-  const updateLive = useCallback((v: Record<PanelId, Rect> | null) => {
-    liveRef.current = v;
-    setLive(v);
-  }, []);
   const [activePanel, setActivePanel] = useState<PanelId | null>(null);
   const [originFixed, setOriginFixed] = useState<{ x: number; y: number } | null>(null);
   const [activeAnchor, setActiveAnchor] = useState<ResizeAnchor | null>(null);
-  // The corner the last resize pinned. Outlives the gesture so the ledger
-  // still reads that corner after release, instead of switching to another.
+  // The corner the last committed resize pinned. Outlives the gesture so the ledger still reads that
+  // corner after release; a canceled or unmoved press leaves it alone.
   const [ledgerAnchor, setLedgerAnchor] = useState<ResizeAnchor>({ x: 'min', y: 'min' });
 
   const COLORS: Record<PanelId, string> = {
@@ -85,41 +91,26 @@ export function RotatedResizeMathDemo() {
 
   const handleMove = useCallback((pt: HandleDragPoint) => {
     const drag = dragRef.current;
-    if (!drag) return;
-    const dx = pt.x - drag.startPt.x;
-    const dy = pt.y - drag.startPt.y;
-    const next: Record<PanelId, Rect> = { ...drag.startPoses };
-    if (drag.anchor) {
-      for (const panel of PANEL_IDS) {
-        next[panel] = runResize(PROJECTIONS[panel], drag.startPoses[panel], drag.anchor, dx, dy);
-      }
-    } else {
-      for (const panel of PANEL_IDS) {
-        const p = drag.startPoses[panel];
-        next[panel] = { ...p, x: p.x + dx, y: p.y + dy };
-      }
-    }
-    updateLive(next);
-  }, [updateLive]);
+    if (drag) setLive(posesAt(drag, pt));
+  }, []);
 
   const clearDrag = useCallback(() => {
     dragRef.current = null;
     setActivePanel(null);
     setOriginFixed(null);
     setActiveAnchor(null);
-    updateLive(null);
-  }, [updateLive]);
+    setLive(null);
+  }, []);
 
-  const handleEnd = useCallback(({ moved }: HandleDragEnd) => {
-    // Read through the ref, not the `live` state: this closure predates every move of the
-    // gesture.
-    const finalPoses = liveRef.current;
-    if (moved && finalPoses) {
+  const handleEnd = useCallback(({ moved, point }: HandleDragEnd) => {
+    const drag = dragRef.current;
+    if (moved && drag) {
+      if (drag.anchor) setLedgerAnchor(drag.anchor);
+      const finalPoses = posesAt(drag, point);
       for (const panel of PANEL_IDS) {
         const scene = scenes[panel];
-        const finalPose = finalPoses[panel];
         scene.batch('Resize', () => {
-          scene.setPose(asNodeId('a'), finalPose);
+          scene.setPose(asNodeId('a'), finalPoses[panel]);
         });
       }
     }
@@ -142,8 +133,8 @@ export function RotatedResizeMathDemo() {
     const wrapper = e.currentTarget;
     const pt = pressCoords(e, wrapper);
     if (!pt) return;
-    // Hit-test handles against the GREEN canonical pose: the four panels start with the same
-    // pose, and the drag is broadcast to all four scenes whichever one started it.
+    // Hit-test handles against the GREEN canonical pose: the drag is broadcast to all four scenes
+    // whichever one started it.
     const ref = greenScene.get(asNodeId('a'));
     if (!ref) return;
     const refPose = ref.pose as Rect;
@@ -154,21 +145,19 @@ export function RotatedResizeMathDemo() {
     e.stopPropagation();
     e.preventDefault();
 
-    const handles = cornerResizeHandles(refPose);
-    let hitAnchor: ResizeAnchor | null = null;
-    for (const h of handles) {
-      if (hitCornerHandle(h, local.x, local.y, HANDLE)) {
-        hitAnchor = h.anchor;
-        break;
-      }
-    }
+    const hitAnchor = hitCornerAnchor(refPose, local);
 
-    const startPoses: Record<PanelId, Rect> = {
-      green: greenScene.get(asNodeId('a'))!.pose as Rect,
-      orange: orangeScene.get(asNodeId('a'))!.pose as Rect,
-      purple: purpleScene.get(asNodeId('a'))!.pose as Rect,
-      teal: tealScene.get(asNodeId('a'))!.pose as Rect,
+    const own = (scene: typeof greenScene): Rect => scene.get(asNodeId('a'))!.pose as Rect;
+    const ownPoses: Record<PanelId, Rect> = {
+      green: refPose, orange: own(orangeScene), purple: own(purpleScene), teal: own(tealScene),
     };
+    // A resize starts every panel from green's committed rect, so each one compares the four
+    // descriptors on the same rectangle rather than compounding its own earlier error. A body drag
+    // changes no size, so it moves each panel from where it is and keeps the last comparison visible.
+    const startPoses = { ...ownPoses };
+    if (hitAnchor) {
+      for (const panel of PANEL_IDS) startPoses[panel] = { ...refPose, color: ownPoses[panel].color };
+    }
 
     if (!hitAnchor) {
       // Body-translate only from green (canonical) panel.
@@ -183,13 +172,12 @@ export function RotatedResizeMathDemo() {
       dragRef.current = { anchor: hitAnchor, startPt: pt, startPoses };
       setActivePanel(panel);
       if (hitAnchor) setActiveAnchor(hitAnchor);
-      if (hitAnchor) setLedgerAnchor(hitAnchor);
       if (hitAnchor) setOriginFixed(fixedCornerWorld(refPose, hitAnchor));
-      updateLive(startPoses);
+      setLive(startPoses);
     };
     handleDrag.onPointerDown(e);
     begin.current = null;
-  }, [greenScene, orangeScene, purpleScene, tealScene, handleDrag, updateLive]);
+  }, [greenScene, orangeScene, purpleScene, tealScene, handleDrag]);
 
   const livePose = (panel: PanelId): Rect | null => live?.[panel] ?? null;
   const displayedPose = (panel: PanelId): Rect => live?.[panel]
@@ -205,7 +193,7 @@ export function RotatedResizeMathDemo() {
         ghostColor={ghostColorFor('green')}
         fixedOrigin={originFixed}
         anchor={activeAnchor}
-        ledgerAnchor={ledgerAnchor}
+        ledgerAnchor={activeAnchor ?? ledgerAnchor}
         onPointerDown={(e) => handlePointerDown('green', e)}
       />
       <Panel
@@ -216,7 +204,7 @@ export function RotatedResizeMathDemo() {
         ghostColor={ghostColorFor('orange')}
         fixedOrigin={originFixed}
         anchor={activeAnchor}
-        ledgerAnchor={ledgerAnchor}
+        ledgerAnchor={activeAnchor ?? ledgerAnchor}
       />
       <Panel
         title="No correction — anchor drifts"
@@ -226,7 +214,7 @@ export function RotatedResizeMathDemo() {
         ghostColor={ghostColorFor('purple')}
         fixedOrigin={originFixed}
         anchor={activeAnchor}
-        ledgerAnchor={ledgerAnchor}
+        ledgerAnchor={activeAnchor ?? ledgerAnchor}
       />
       <Panel
         title="Coupled rotation — pivot follows size"
@@ -236,7 +224,7 @@ export function RotatedResizeMathDemo() {
         ghostColor={ghostColorFor('teal')}
         fixedOrigin={originFixed}
         anchor={activeAnchor}
-        ledgerAnchor={ledgerAnchor}
+        ledgerAnchor={activeAnchor ?? ledgerAnchor}
       />
       <StackedOverlayPanel
         poses={{

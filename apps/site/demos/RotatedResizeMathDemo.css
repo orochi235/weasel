@@ -1,6 +1,10 @@
-.rrmd-panel { position: relative; touch-action: none; }
-.rrmd-ghost { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
-.rrmd-overlay-svg { display: block; pointer-events: none; overflow: visible; }
+.rrmd-panel { position: relative; }
+/* Only the draggable panel holds touches; a swipe over a read-only one scrolls the page. */
+.rrmd-panel--drag { touch-action: none; }
+.rrmd-panel:not(.rrmd-panel--drag) .ckd-canvas { touch-action: auto; }
+/* Clipped to the stage, so what is painted is what a press can reach. */
+.rrmd-ghost { position: absolute; top: 0; left: 0; pointer-events: none; overflow: hidden; }
+.rrmd-overlay-svg { display: block; pointer-events: none; overflow: hidden; }
 .rrmd-caption {
   position: absolute; left: 6px; bottom: 6px;
   padding: var(--wzl-space-2) var(--wzl-space-3); font-size: 11px;
@@ -9,4 +13,8 @@
 }
 .rrmd-caption-title { font-weight: 600; }
 .rrmd-caption-body { opacity: 0.85; }
-.rrmd-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--wzl-space-6); }
+/* Full width: the grid sits in a flex column that would size it to its content and collapse auto-fit. */
+.rrmd-grid {
+  display: grid; width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--wzl-space-6);
+}

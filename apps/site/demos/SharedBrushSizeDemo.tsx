@@ -15,7 +15,7 @@ import * as coreOps from '@weasel-js/core/ops';
 type Point = { x: number; y: number };
 const DOT = '#5b7bd5';
 
-type Act = (ctx: InvocationCtx<BrushParams>, at: Point[], radius: number) => void;
+type Act = (ctx: InvocationCtx<BrushParams>, at: readonly Point[], radius: number) => void;
 /** A brush's params: its radius in screen px. */
 type BrushParams = { radiusPx?: number };
 
@@ -35,13 +35,15 @@ function brushTool(id: string, label: string, act: Act, share?: ToolOptionShare)
       timing: 'ongoing',
       start(ctx, opts) {
         const radiusPx = radiusOf(resolveParams(opts?.params));
-        const trail: Point[] = [ctx.world];
+        // The dispatcher's trail, from the press; on the release it ends where the pointer lifted.
+        let trail: readonly Point[] = [ctx.world];
         return {
           cursor: () => brushRing(radiusPx),
           overlay: () => ({ kind: 'brush', points: trail, radiusPx }),
-          onMove: (move: InvocationCtx) => { trail.push(move.world); },
-          onEnd: (_end: InvocationCtx, reason: 'commit' | 'cancel') => {
-            if (reason === 'commit') act(ctx, trail, pxReach(radiusPx, ctx.deps.view?.get().scale ?? { x: 1, y: 1 }));
+          onMove: (move: InvocationCtx) => { trail = move.drag?.points ?? trail; },
+          onEnd: (end: InvocationCtx, reason: 'commit' | 'cancel') => {
+            if (reason !== 'commit') return;
+            act(ctx, end.drag?.points ?? trail, pxReach(radiusPx, ctx.deps.view?.get().scale ?? { x: 1, y: 1 }));
           },
         };
       },

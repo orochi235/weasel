@@ -217,7 +217,6 @@ export function RigDemo() {
   useEffect(() => {
     if (!playing) {
       trackRig.pose(POSE_A);
-      trackBlend.current = 0;
       return;
     }
     const a = POSE_A.torso!.rotation!;
@@ -239,6 +238,15 @@ export function RigDemo() {
 
   useEffect(() => scene.setLayerVisible('labels', labels), [scene, labels]);
 
+  // A stopped track puts its figure back at A, so its readout goes back with it, and a replay starts there.
+  const toggleTrack = () => {
+    if (playing) {
+      trackBlend.current = 0;
+      setShownTrackBlend(0);
+    }
+    setPlaying(!playing);
+  };
+
   return (
     <div className="ckd-demo">
       <div className="ckd-toolbar">
@@ -254,12 +262,11 @@ export function RigDemo() {
             value={reach} onChange={(e) => setReach(Number(e.target.value))}
           />
         </Field>
-        <Button onClick={() => setPlaying((p) => !p)}>
+        <Button onClick={toggleTrack}>
           {playing ? 'stop track' : 'play track'}
         </Button>
         <Checkbox isSelected={labels} onChange={setLabels}>joint labels</Checkbox>
-        {/* A stopped track puts its figure back at A, so its readout goes back with it. */}
-        <span className={`ckd-readout ${num.numeric}`}>track u {(playing ? shownTrackBlend : 0).toFixed(2)}</span>
+        <span className={`ckd-readout ${num.numeric}`}>track u {shownTrackBlend.toFixed(2)}</span>
       </div>
       <DemoStage width={W} height={H}>
         <SceneCanvas

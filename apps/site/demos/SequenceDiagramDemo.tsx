@@ -20,12 +20,17 @@ const DATA: SequenceData = {
         { label: 'card accepted', steps: [
           { kind: 'message', id: 'insert', from: 'api', to: 'db', text: 'insert', line: 'solid', head: 'arrow' },
           { kind: 'message', id: 'ok', from: 'db', to: 'api', text: 'ok', line: 'dashed', head: 'arrow' },
+          { kind: 'message', id: 'done', from: 'web', to: 'shopper', text: 'Confirmation', line: 'dashed', head: 'arrow' },
         ] },
-        { label: 'declined', steps: [{ kind: 'message', id: 'declined', from: 'api', to: 'web', text: '402', line: 'dashed', head: 'cross' }] },
+        { label: 'declined', steps: [
+          { kind: 'message', id: 'declined', from: 'api', to: 'web', text: '402', line: 'dashed', head: 'cross' },
+          { kind: 'message', id: 'refused', from: 'web', to: 'shopper', text: 'Card declined', line: 'dashed', head: 'arrow' },
+        ] },
       ],
     },
     { kind: 'note', id: 'retry', over: ['web', 'api'], text: 'retries twice' },
-    { kind: 'message', id: 'done', from: 'web', to: 'shopper', text: 'Confirmation', line: 'dashed', head: 'arrow', deactivate: 'from' },
+    // Closed once after the fragment: its sections lay out in sequence, so a flag in each would find the second one shut.
+    { kind: 'deactivate', participant: 'web' },
   ],
   autonumber: 1,
 };

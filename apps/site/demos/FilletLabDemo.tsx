@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, createScene, pathFromD, type PolygonPath, type RectPose, withCorner, pathNode } from '@weasel-js/core';
+import { asNodeId, type ActionTunings, createScene, pathFromD, type PolygonPath, type RectPose, withCorner, pathNode } from '@weasel-js/core';
 import {
   type ConfigOf,
   defineInstrument,
@@ -12,7 +12,7 @@ import {
 } from '@weasel-js/labkit';
 import { createPathEditHost, FILLET_CONTROLS, usePenTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { FilletPanel } from './FilletPanel';
 import s from './FilletLabDemo.module.css';
 import '@weasel-js/labkit/styles.css';
@@ -40,8 +40,8 @@ const tile = [
   [4, { shape: 'scoop', radius: 20 }],
 ] as const;
 
-const createLabScene = () =>
-  createScene<unknown, 'default', RectPose>({
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [
       filledNode(FIRST, tile.reduce<PolygonPath>(
@@ -58,6 +58,9 @@ const createLabScene = () =>
       ), '#ffffff', [1, 0.3, 0.3, 1, 0.3, 0.6, 1, 1, 0.4, 0.9, 0.4, 1]),
     ],
   });
+  scene.setSelection([asNodeId(FIRST)]);
+  return scene;
+};
 
 const FEATURES = [draw, pathTools.paths, pathTools.fillet] as const;
 const TUNE: ActionTunings = { cycleFillet: { bindings: [{ kind: 'key', key: 'k' }] } };
@@ -67,7 +70,6 @@ function FilletsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
   // Held beside the trial so the lab opens on one corner and its panel can read it.
   const [host] = useState(() => createPathEditHost({ id: FIRST, anchors: FIRST_ANCHORS }));
-  const selectionOptions = useMemo(() => ({ initial: [FIRST] }), []);
   return (
     <div className={s.frame}>
       <TrialSceneCanvas
@@ -76,7 +78,6 @@ function FilletsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         scene={scene}
         trial={ctx.trial}
         pathEdit={host}
-        selection={selectionOptions}
         tune={TUNE}
       />
       <FilletPanel scene={scene} selection={host} />

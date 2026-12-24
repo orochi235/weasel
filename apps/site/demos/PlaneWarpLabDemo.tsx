@@ -45,20 +45,23 @@ function checkerboard(x: number, y: number, cell: number): PolygonPath {
   return { ...b.build(), fillRule: 'evenodd' };
 }
 
-const createLabScene = () =>
-  createScene<unknown, 'default', RectPose>({
+const createLabScene = () => {
+  const scene = createScene<unknown, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
     initial: [
       pathLeaf('board', checkerboard(80, 80, 40), '#5b7fa8'),
       pathLeaf('disc', ellipsePath({ x: 340, y: 100, width: 120, height: 120 }) as PolygonPath, '#d4a574'),
     ],
   });
+  scene.setSelection(SELECTED);
+  return scene;
+};
 
 const SELECTED = [asNodeId('board'), asNodeId('disc')];
 
 function PlaneWarpTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ scene, mode: 'multiple', initial: SELECTED });
+  const selection = useSelection({ scene, mode: 'multiple' });
   const { mode, tolerance } = ctx.config;
   const settings = useMemo(() => ({ mode, tolerance }), [mode, tolerance]);
   useHeldWarpSettings('plane');
