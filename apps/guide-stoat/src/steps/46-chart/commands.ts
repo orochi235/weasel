@@ -62,20 +62,22 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     (warn) => exportBoxes(scene, format, chosen, warn),
     { warningsId: 'stoat.export', failure: 'Boxes could not export' },
   );
+  // The page in view. With the view off every page, `shown` is still the last one that was.
+  const inView = pages.current === null ? null : pages.shown;
+  const hasPageInView = () => inView !== null || 'No page is in view';
   // SVG and PNG hold one page, the one in view; a PDF holds every page.
-  const shown = () => pages.shown !== null || 'No page is in view';
   useCommand('stoat.export.svg', 'Page as SVG', () => {
-    if (pages.shown) download('svg', [pages.shown]);
-  }, { enabled: shown });
+    if (inView) download('svg', [inView]);
+  }, { enabled: hasPageInView });
   useCommand('stoat.export.png', 'Page as PNG', () => {
-    if (pages.shown) download('png', [pages.shown]);
-  }, { enabled: shown });
+    if (inView) download('png', [inView]);
+  }, { enabled: hasPageInView });
   useCommand('stoat.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
   // --8<-- [start:add-chart-command]
   // A chart in the middle of the page in view: its root, holding the spec, and the marks under it, in one entry.
   useCommand('stoat.addChart', 'Add chart', () => {
-    if (pages.shown) addChart(scene, pages.shown);
-  }, { enabled: shown });
+    if (inView) addChart(scene, inView);
+  }, { enabled: hasPageInView });
   // --8<-- [end:add-chart-command]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (

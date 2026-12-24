@@ -198,8 +198,9 @@ File gains an Export submenu, a run of its own between Save and Preferences:
 --8<-- "stoat/src/steps/40-export/menus.ts:file-menu"
 ```
 
-Each command is a `useCommand` (Chapter 28). SVG and PNG write the page in view, `pages.shown` from Chapter 32, and
-refuse while there is none; PDF writes every page:
+Each command is a `useCommand` (Chapter 28). SVG and PNG write `pages.shown` from Chapter 32: the page in
+view, or the last one that was when the view is off every page. They refuse in a document with no pages; PDF writes
+every page:
 
 ```ts
 --8<-- "stoat/src/steps/40-export/commands.ts:download"
