@@ -4,10 +4,11 @@ import { createHud } from './hud';
 import { createLayerDraw } from './layerDraw';
 import { createLayerDeps } from './layerDeps';
 
-let faces = 0;
+// Hoisted with the mock: modules imported at load read the generation.
+const gen = vi.hoisted(() => ({ faces: 0 }));
 vi.mock('@weasel-js/font', async (original) => ({
   ...(await original<typeof import('@weasel-js/font')>()),
-  faceGeneration: () => faces,
+  faceGeneration: () => gen.faces,
 }));
 
 const tokens = resolveTheme(weaselTheme);
@@ -27,7 +28,7 @@ describe('the HUD layer and a face landing', () => {
     draw(null, VIEW, DIMS);
     expect(drawWin).toHaveBeenCalledTimes(1);
     expect(drawButton).toHaveBeenCalledTimes(1);
-    faces++;
+    gen.faces++;
     draw(null, VIEW, DIMS);
     expect(drawWin).toHaveBeenCalledTimes(2);
     expect(drawButton).toHaveBeenCalledTimes(2);
@@ -40,7 +41,7 @@ describe('the HUD layer and a face landing', () => {
     const ctx = { dims: DIMS, defaultFont: 'sans-serif', tokens, color: () => undefined };
     const first = deps(ctx);
     expect(deps(ctx)).toBe(first);
-    faces++;
+    gen.faces++;
     expect(deps(ctx)).not.toBe(first);
   });
 });
