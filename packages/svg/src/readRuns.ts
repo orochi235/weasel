@@ -7,7 +7,7 @@ import { breaksOf } from './hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
 import { type Piece, placeTspanRun, readList, TextShifts } from './glyphShifts';
 import { type Moves, movesOf, NO_MOVES, raiseRuns, risesOver, TextMoves } from './glyphRises';
-import { collapseRunWhitespace, preservedRun, preservesSpace } from './textWhitespace';
+import { collapseRunWhitespace, droppedEmptied, holdsGlyphs, preservedRun, preservesSpace } from './textWhitespace';
 import { fontSizeOf } from './fontSize';
 import { ownLang } from './textLang';
 import type { GradientTable } from './readGradients';
@@ -82,7 +82,7 @@ export function readRuns(
       for (let n: Element | null = e; n && n !== el; n = n.parentElement) chain.unshift(n);
       return fontSizeOf(styled.style(chain));
     };
-    const pieces = (nested(onWarn, () => Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
+    const read = (nested(onWarn, () => Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
       if (child.nodeType === 1 && leftOutOfText(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
         return tspanStretches(child as Element, onWarn, sizeOf).map(({ at, chain, text, flat }) => {
@@ -97,8 +97,14 @@ export function readRuns(
       const flat = child.nodeType === 1 ? (child as Element) : undefined;
       return t ? [{ tspan: null, run: spaced(flat ?? el, { ...(flat ? styled.run([], t, flat) : { text: t }), ...inheritedShift }), hidden: hiddenFlat(leafStyle, flat) }] : [];
     })) ?? []).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));
+    const shown = droppedEmptied(read.map((p) => p.run));
+    const pieces = read.map(({ tspan }, i) => ({ tspan, run: shown[i]! }));
     const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces, fontSize));
     for (const { tspan: sp, run } of pieces) {
+      if (run.text === '' && !(sp && statesLines(sp))) {
+        runLines[runLines.length - 1].push(run);
+        continue;
+      }
       if (!sp) {
         lead += shifts.place(run, runLines, textStyle);
         raise(run.text, NO_MOVES, moves.take(glyphCount(run.text)), false);
@@ -107,7 +113,7 @@ export function readRuns(
       }
       const x = moves.placesNext;
       const inherited = moves.take(glyphCount(run.text));
-      const afterText = runLines.some((line) => line.some((r) => r.text.trim() !== ''));
+      const afterText = runLines.some((line) => line.some((r) => holdsGlyphs(r.text)));
       const lines = tracker.startsLine(sp, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, run.text !== '');
       // A tspan opening the text steps down from nothing, so it breaks no
       // line unless it says how many it stepped.
@@ -152,7 +158,7 @@ function lineOpenings(el: Element, pieces: readonly Piece[], fontSize: number): 
     if (tspan) tracker.startsLine(tspan, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, glyphs.length > 0);
     const opens = tracker.baseline !== from;
     risesOver(glyphs, tspan ? movesOf(tspan, quiet) : NO_MOVES, inherited, tracker, tspan !== null);
-    if (run.text.trim() !== '') afterText = true;
+    if (holdsGlyphs(run.text)) afterText = true;
     return opens;
   });
 }

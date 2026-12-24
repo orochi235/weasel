@@ -9,6 +9,7 @@ import { readFirstLength } from './lengths';
 import { trimNumber } from './transform';
 import { escapeText } from '@weasel-js/registry';
 import { breaksAttrs, splitAtBreaks } from './hardBreaks';
+import { holdsGlyphs } from './textWhitespace';
 
 /**
  * How many lines a line-opening `<tspan>` steps down. A browser skips the
@@ -151,10 +152,10 @@ export class LineTracker {
   move(y: number | undefined, dy: number): void { this.at = (y ?? this.at) + dy; }
 
   /** Say that `glyph` sits at the pen. The first glyph that is not white
-   *  space settles the first line where it sits, wherever the text's `y` was:
+   *  space SVG folds settles the first line where it sits, wherever the text's `y` was:
    *  a line is placed by its glyphs. */
   land(glyph: string): void {
-    if (this.first !== undefined || /^\s$/u.test(glyph)) return;
+    if (this.first !== undefined || !holdsGlyphs(glyph)) return;
     if (!this.keepsTop) this.lineY = this.at;
     this.first = this.lineY;
   }

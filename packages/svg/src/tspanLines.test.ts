@@ -242,3 +242,34 @@ describe('a nested tspan whose xml:space differs from the text\'s', () => {
     expect(shifts(node)?.at(-1)).toEqual(['b', -0.3]);
   });
 });
+
+describe('white space around the glyphs that place a line', () => {
+  const shifts = (node: SvgTextNode) => node.runs?.map((r) => [r.text, r.baselineShift]);
+
+  it('takes a no-break space as the glyph that settles the first baseline', () => {
+    const { node, warnings } = text('<text x="0" y="20" dy="10 15" font-size="10">&#160;A</text>');
+    expect(warnings).toEqual([]);
+    expect(node.y).toBeCloseTo(20);
+    expect(shifts(node)).toEqual([['\u00a0', undefined], ['A', -1.5]]);
+  });
+
+  it('opens a line after a no-break space alone in a tspan', () => {
+    const { node } = text('<text font-size="10"><tspan x="0" y="10">&#160;</tspan><tspan x="0" y="30">A</tspan></text>');
+    expect(node.text).toBe('\u00a0\nA');
+    expect(node.style?.lineHeight).toBeCloseTo(2);
+  });
+
+  it('moves nothing by a tspan whose white space is all collapsed away', () => {
+    const opening = text('<text y="10" font-size="10"><tspan x="50" dy="30" dx="5"> </tspan>A</text>').node;
+    expect([opening.text, opening.x, opening.y]).toEqual(['A', 0, 0]);
+    const inside = text('<text y="10" font-size="10">A <tspan x="0" dy="30"> </tspan>B</text>').node;
+    expect([inside.text, inside.runs]).toEqual(['A B', undefined]);
+    const ending = text('<text y="10" font-size="10">A<tspan x="0" dy="30"> </tspan></text>').node;
+    expect([ending.text, ending.style?.lineHeight]).toEqual(['A', undefined]);
+  });
+
+  it('gives the text\'s own dx and dy to the first glyph kept, not to white space dropped before it', () => {
+    const { node } = text('<text y="10" dx="5" dy="4" font-size="10"> <tspan dx="7" dy="2">A</tspan></text>');
+    expect([node.x, node.y]).toEqual([7, 2]);
+  });
+});
