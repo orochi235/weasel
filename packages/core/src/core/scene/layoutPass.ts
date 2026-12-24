@@ -324,5 +324,7 @@ export function runLayoutPass<TPose>(
     const left = n === 1 ? departures.get(containerId) : undefined;
     if (!arrangeTurn(layout, joined, left, () => frameOf(containerId), (at, result) => apply(containerId, at, result))) return null;
   }
+  // A node a later turn put back where it was stored is not moved.
+  for (const [id, pose] of out) if (samePoseValue(pose, documentPose(source, source.get(id)!))) out.delete(id);
   return out;
 }
