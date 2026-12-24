@@ -1,0 +1,168 @@
+{
+ "run": 1692,
+ "areas": [
+  {
+   "area": "plot.xychart",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "85a6abf493e229cceec160913370314d750104e6",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/schema.ts",
+        "packages/plot/src/xychart/structure.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/schema.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/structure.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/radar/structure.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/sankey/compile.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/compile.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/edit.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/summary.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/bins.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed e17bb14a92 (guided)",
+       "sha": "e17bb14a92"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 9324a5ceae (guided)",
+       "sha": "9324a5ceae"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed fdaee013e6 (guided)",
+       "sha": "fdaee013e6"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed e17bb14a92 (guided)",
+       "sha": "e17bb14a92"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 1cccee5e43 (guided)",
+       "sha": "1cccee5e43"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 1cccee5e43 (guided)",
+       "sha": "1cccee5e43"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 2032720f60 (guided)",
+       "sha": "2032720f60"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 1e8b6505d3 (guided)",
+       "sha": "1e8b6505d3"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 1e8b6505d3 (guided)",
+       "sha": "1e8b6505d3"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1692-plot.xychart-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 2,
+       "passed": 239,
+       "total": 241
+      },
+      "gui": true,
+      "baseline": [
+       "scripts/core-inventory.test.ts",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "tip": "1be74b3cfd6fa5f2186f186217728d3838b35f5f"
+     },
+     "repairs": 0,
+     "costUsd": 7.589596400000002,
+     "minutes": 51.3024,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "85a6abf493e229cceec160913370314d750104e6",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T20:40:02.437Z",
+ "verifyRefused": "2026-12-24T21:27:49.725Z",
+ "relanded": "2026-12-24T21:31:33.193Z"
+}
