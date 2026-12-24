@@ -7479,3 +7479,7 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): a grid layer clips everything it draws to `bounds`, so a line on their edge shows its inner
   half with or without regions. It overhung by half its width where there were no regions, and was cut where there were;
   letting it overhang in both was the alternative (`guides.grid~b1` D10, D15).
+- 2026-12-24 (the fixer's call): where sibling grid regions overlap, only the later one's lattice draws, and none does where
+  it has no grid, since `regionAt` answers that region. Drawing both grids over each other was the alternative.
+  `GridCell` gained `outline` and `holes`, in world units, so a highlighted cell is cut as its lattice is, on the root
+  too (`guides.grid~b1` D8, D11, D12).

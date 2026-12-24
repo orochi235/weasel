@@ -14,6 +14,7 @@ import {
   type ViewTransform,
   type PlaneUnits,
 } from '@weasel-js/core';
+import type { Point } from '@weasel-js/geom';
 import type { GridSpacing } from './axes';
 import { pointToGridCell, type GridCell } from './pointToGridCell';
 import type { GridRegion } from './regions';
@@ -62,7 +63,15 @@ function cellsEqual(
   if (a === null || b === null) return false;
   return a.col === b.col && a.row === b.row
     && a.box.x === b.box.x && a.box.y === b.box.y && a.box.width === b.box.width && a.box.height === b.box.height
-    && (a.frame === b.frame || (!!a.frame && !!b.frame && a.frame.every((v, i) => v === b.frame![i])));
+    && (a.frame === b.frame || (!!a.frame && !!b.frame && a.frame.every((v, i) => v === b.frame![i])))
+    && outlinesEqual(a.outline ? [a.outline] : [], b.outline ? [b.outline] : []) && outlinesEqual(a.holes ?? [], b.holes ?? []);
+}
+
+function outlinesEqual(a: readonly (readonly Point[])[], b: readonly (readonly Point[])[]): boolean {
+  return a.length === b.length && a.every((ps, i) => {
+    const qs = b[i]!;
+    return ps === qs || (ps.length === qs.length && ps.every((p, j) => p.x === qs[j]!.x && p.y === qs[j]!.y));
+  });
 }
 
 /** Track which grid cell the pointer is over; pairs with `createCellHighlightLayer`.

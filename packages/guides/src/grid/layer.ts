@@ -19,11 +19,12 @@ import {
   type Dims,
   type View,
 } from '@weasel-js/core';
-import { transformPoint, invert, mat3, polygonContainsPoint, PATH_L, PATH_M, PATH_Z, type PolygonPath, type Point, type Rect } from '@weasel-js/geom';
+import { transformPoint, invert, mat3, type Point, type Rect } from '@weasel-js/geom';
 import { mapLines, type GridLines, type GridSpacing } from './axes';
+import { clipOf, rectOutline, withHoles } from './clip';
 import { GRID_COLORS } from './gridColors';
 import { hasArea, intersect, lattice, outlineBox, type LatticeStyles } from './lattice';
-import type { GridRegion } from './regions';
+import { holesOver, paintOrder, type GridRegion } from './regions';
 import { containerLines, gridLines, type GridScopes } from './reading';
 
 /** Options for `createGridLayer`. */
@@ -41,8 +42,8 @@ export interface GridLayerOptions {
    *  system outside every region, and each region's own scope inside it. */
   scopes?: GridScopes;
   /** The containers drawing a lattice of their own, read every paint, each
-   *  cut out of the lattice around it and drawn in its own `frame`:
-   *  `sceneGridRegions` builds them from a scene. */
+   *  drawn in its own `frame` and cut out of every lattice it paints over
+   *  (`regionAt`): `sceneGridRegions` builds them from a scene. */
   regions?: () => readonly GridRegion[];
   /**
    * The area to cover, in world units, read every paint with that paint's
@@ -96,19 +97,16 @@ export function createGridLayer(opts: GridLayerOptions): RenderLayer<unknown> {
       const within = (children: DrawCommand[]): DrawCommand[] =>
         (bounds && children.length ? [{ kind: 'group', clip: clipOf([rectOutline(b)]), children }] : children);
       const root = lattice(b, placed(gridLines(opts.spacing, opts.unitSystem, opts.scopes), anchor), opts, view, styles);
-      const regions = opts.regions?.() ?? [];
-      if (regions.length === 0) return within(root);
-
-      const children: DrawCommand[] = [withHoles(rectOutline(b), holesIn(regions), root)];
-      const visit = (r: GridRegion): void => {
+      const order = paintOrder(opts.regions?.(), b);
+      const holes = holesOver(order, -1, b);
+      const children = holes.length ? [withHoles(rectOutline(b), holes, root)] : root;
+      order.forEach(({ region: r, box }, i) => {
         const own = containerLines(r.spacing, opts.spacing, opts.unitSystem, opts.scopes, r.chain);
         const lines = own
-          ? regionLattice(r, b, (box, frame) => lattice(box, placed(own, frame ? { x: 0, y: 0 } : anchor), opts, view, styles, frame))
+          ? regionLattice(r, b, (at, frame) => lattice(at, placed(own, frame ? { x: 0, y: 0 } : anchor), opts, view, styles, frame))
           : [];
-        if (lines.length) children.push(withHoles(r.outline, holesIn(r.regions ?? []), lines));
-        for (const inner of r.regions ?? []) visit(inner);
-      };
-      for (const r of regions) visit(r);
+        if (lines.length) children.push(withHoles(r.outline, holesOver(order, i, intersect(box, b)), lines));
+      });
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
       return within(children);
     },
@@ -126,61 +124,6 @@ function padded(r: Rect, view: View): Rect {
 /** `lines` moved to run from `anchor`. */
 function placed(lines: GridLines, anchor: Point): GridLines {
   return { x: lines.x && mapLines(lines.x, 1, anchor.x), y: lines.y && mapLines(lines.y, 1, anchor.y) };
-}
-
-function rectOutline(r: Rect): Point[] {
-  return [
-    { x: r.x, y: r.y },
-    { x: r.x + r.width, y: r.y },
-    { x: r.x + r.width, y: r.y + r.height },
-    { x: r.x, y: r.y + r.height },
-  ];
-}
-
-/** `children` drawn inside `outline` with each of `holes` cut out of it. The renderer clips by parity, so two holes
- *  in one clip would put back where they overlap, and a hole past the outline would add its overhang: each hole
- *  gets its own clip, the outline XOR that hole, and nested clips intersect; one more on the outline alone cuts what
- *  the holes add past it. */
-function withHoles(outline: readonly Point[], holes: readonly GridRegion[], children: DrawCommand[]): DrawCommand {
-  const [first, ...rest] = holes;
-  if (!first) return { kind: 'group', clip: clipOf([outline]), children };
-  let inner: DrawCommand[] = [{ kind: 'group', clip: clipOf([outline]), children }];
-  for (const h of rest) inner = [{ kind: 'group', clip: clipOf([outline, h.outline]), children: inner }];
-  return { kind: 'group', clip: clipOf([outline, first.outline]), children: inner };
-}
-
-/** What a lattice is cut around: `regions`, and every region deeper in them that pokes out of its parent, since
- *  its lattice draws in that overhang too. */
-function holesIn(regions: readonly GridRegion[]): GridRegion[] {
-  const out = [...regions];
-  const walk = (parent: GridRegion): void => {
-    const flat = parent.outline.flatMap((p) => [p.x, p.y]);
-    for (const r of parent.regions ?? []) {
-      if (r.outline.some((p) => !polygonContainsPoint(flat, p.x, p.y))) out.push(r);
-      walk(r);
-    }
-  };
-  for (const r of regions) walk(r);
-  return out;
-}
-
-/** `contours` as one even-odd clip. */
-function clipOf(contours: readonly (readonly Point[])[]): PolygonPath {
-  const commands: number[] = [];
-  const coords: number[] = [];
-  // Measured from the outline's first corner, so a clip far from world zero keeps its fraction in float32.
-  const origin = contours[0]?.[0] ?? { x: 0, y: 0 };
-  for (const contour of contours) {
-    contour.forEach((p, i) => {
-      commands.push(i === 0 ? PATH_M : PATH_L);
-      coords.push(p.x - origin.x, p.y - origin.y);
-    });
-    commands.push(PATH_Z);
-  }
-  return {
-    kind: 'polygon', commands: new Uint8Array(commands), coords: new Float32Array(coords), fillRule: 'evenodd',
-    origin: { x: origin.x, y: origin.y },
-  };
 }
 
 /**

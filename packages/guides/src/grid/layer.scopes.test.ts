@@ -56,6 +56,10 @@ const inBounds = (tree: readonly DrawCommand[]): DrawCommand[] => {
 const contours = (g: DrawCommand): number =>
   Array.from(((g as GroupDrawCommand).clip as { commands: Uint8Array }).commands).filter((c) => c === PATH_Z).length;
 
+/** The contours in each clip nested around what `g` draws, outermost first. */
+const clipsOf = (g: DrawCommand): number[] =>
+  (g.kind === 'group' && (g as GroupDrawCommand).clip ? [contours(g), ...clipsOf((g as GroupDrawCommand).children[0]!)] : []);
+
 describe('createGridLayer — unit scopes', () => {
   const region: GridRegion = { outline: square(20, 20, 40), chain: [ROOT, HALF] };
 
@@ -84,9 +88,7 @@ describe('createGridLayer — unit scopes', () => {
     const [root] = inBounds(layer.draw(undefined, VIEW, DIMS));
     // Even-odd over one clip would count the overlap and the overhang inside twice and put them back;
     // each clip here holds the outline and at most one hole, and they intersect.
-    const clips: number[] = [];
-    for (let g: DrawCommand | undefined = root; g?.kind === 'group'; g = (g as GroupDrawCommand).children[0]) clips.push(contours(g));
-    expect(clips).toEqual([2, 2, 1]);
+    expect(clipsOf(root!)).toEqual([2, 2, 1]);
   });
 
   it('takes the later of two overlapping regions at a point, as it paints on top', () => {
@@ -104,10 +106,28 @@ describe('createGridLayer — unit scopes', () => {
       bounds: () => ({ x: 0, y: 0, width: 100, height: 100 }),
     });
     const [root] = inBounds(layer.draw(undefined, VIEW, DIMS));
-    const clips: number[] = [];
-    for (let g: DrawCommand | undefined = root; g?.kind === 'group'; g = (g as GroupDrawCommand).children[0]) clips.push(contours(g));
-    expect(clips).toEqual([2, 2, 1]);
+    expect(clipsOf(root!)).toEqual([2, 2, 1]);
     expect(regionAt([{ ...region, regions: [child] }], { x: 65, y: 35 })).toBe(child);
+  });
+
+  it('cuts a later sibling out of an earlier one it overlaps, and only there', () => {
+    const [root, first, last] = createGridLayer({
+      spacing: 10,
+      regions: () => [{ outline: square(0, 0, 40) }, { outline: square(50, 50, 40) }, { outline: square(20, 20, 40) }],
+    }).draw(undefined, VIEW, DIMS);
+    expect(clipsOf(root!)).toEqual([2, 2, 2, 1]);
+    expect(clipsOf(first!)).toEqual([2, 1]);
+    expect(clipsOf(last!)).toEqual([2, 1]);
+  });
+
+  it('cuts a child bridging its parent\'s notch out of the root, and one the parent holds out of the parent alone', () => {
+    const u = [[0, 0], [20, 0], [20, 60], [60, 60], [60, 0], [80, 0], [80, 80], [0, 80]].map(([x, y]) => ({ x: x!, y: y! }));
+    const bridge = [{ x: 5, y: 10 }, { x: 75, y: 10 }, { x: 75, y: 30 }, { x: 5, y: 30 }];
+    const clipsWith = (inner: { x: number; y: number }[]) =>
+      createGridLayer({ spacing: 10, regions: () => [{ outline: u, regions: [{ outline: inner }] }] })
+        .draw(undefined, VIEW, DIMS).map(clipsOf);
+    expect(clipsWith(bridge)).toEqual([[2, 2, 1], [2, 1], [1]]);
+    expect(clipsWith(square(2, 2, 15))).toEqual([[2, 1], [2, 1], [1]]);
   });
 
   it('cuts a nested region out of the one around it', () => {
@@ -175,7 +195,7 @@ describe('a hovered cell in a scoped grid', () => {
 
   it('is on the lattice of the region under it, at its size', () => {
     expect(pointToGridCell({ x: 31, y: 26 }, 10, undefined, undefined, { scopes: { root: ROOT }, regions }))
-      .toEqual({ col: 6, row: 5, box: { x: 30, y: 25, width: 5, height: 5 } });
+      .toEqual({ col: 6, row: 5, box: { x: 30, y: 25, width: 5, height: 5 }, outline: regions[0]!.outline });
     expect(pointToGridCell({ x: 71, y: 26 }, 10, undefined, undefined, { scopes: { root: ROOT }, regions }))
       .toEqual({ col: 7, row: 2, box: { x: 70, y: 20, width: 10, height: 10 } });
   });
@@ -264,6 +284,24 @@ describe('sceneGridRegions — frames', () => {
   });
 });
 
+describe('the highlight of a cell its lattice shows only part of', () => {
+  const triangle = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 0, y: 60 }];
+  const highlight = (x: number, y: number, regions: GridRegion[]) => {
+    const cell = pointToGridCell({ x, y }, 20, undefined, undefined, { regions });
+    return createCellHighlightLayer({ getCell: () => cell }).draw(undefined, VIEW, DIMS)[0]!;
+  };
+
+  it('is clipped to its region\'s outline', () => {
+    const lit = highlight(25, 25, [{ outline: triangle }]);
+    expect(worldCoords((lit as GroupDrawCommand).clip)).toEqual([0, 0, 60, 0, 0, 60]);
+  });
+
+  it('is cut around a region painting over part of it, on the root too', () => {
+    expect(clipsOf(highlight(38, 38, [{ outline: triangle }]))).toEqual([2, 1]);
+    expect(highlight(70, 70, [{ outline: triangle }]).kind).toBe('path');
+  });
+});
+
 describe('a hovered cell in a turned region', () => {
   const frame = multiply(rotateAboutPoint(40, 40, TURN), translate(20, 20));
   const regions: GridRegion[] = [{ outline: squareIn(frame, 0, 0, 40), chain: [ROOT, HALF], frame }];
@@ -271,7 +309,7 @@ describe('a hovered cell in a turned region', () => {
   it('is counted in the region\'s frame, and carries it', () => {
     const [x, y] = transformPoint(frame, 12, 7);
     expect(pointToGridCell({ x, y }, 10, undefined, undefined, { scopes: { root: ROOT }, regions }))
-      .toEqual({ col: 2, row: 1, box: { x: 10, y: 5, width: 5, height: 5 }, frame });
+      .toEqual({ col: 2, row: 1, box: { x: 10, y: 5, width: 5, height: 5 }, frame, outline: regions[0]!.outline });
   });
 
   it('is highlighted in its frame', () => {

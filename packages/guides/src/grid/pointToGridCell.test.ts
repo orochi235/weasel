@@ -26,15 +26,15 @@ describe('pointToGridCell', () => {
   it('runs a region with no frame through the origin, as the root does', () => {
     const outline = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
     const regions = [{ outline, spacing: 20 }];
-    expect(pointToGridCell({ x: 7, y: 7 }, 10, undefined, { x: 5, y: 5 }, { regions })).toEqual(cell(0, 0, 5, 5, 20, 20));
+    expect(pointToGridCell({ x: 7, y: 7 }, 10, undefined, { x: 5, y: 5 }, { regions })).toEqual({ ...cell(0, 0, 5, 5, 20, 20), outline });
   });
 
   it('cuts a region\'s cell to the region where the region ends between lines', () => {
     const outline = [{ x: 5, y: 0 }, { x: 37, y: 0 }, { x: 37, y: 100 }, { x: 5, y: 100 }];
     expect(pointToGridCell({ x: 36, y: 15 }, 10, undefined, undefined, { regions: [{ outline }] }))
-      .toEqual(cell(3, 1, 30, 10, 7, 10));
+      .toEqual({ ...cell(3, 1, 30, 10, 7, 10), outline });
     expect(pointToGridCell({ x: 6, y: 15 }, 10, undefined, undefined, { regions: [{ outline }] }))
-      .toEqual(cell(0, 1, 5, 10, 5, 10));
+      .toEqual({ ...cell(0, 1, 5, 10, 5, 10), outline });
   });
 
   it('throws when a tagged spacing is given without a unit system', () => {
