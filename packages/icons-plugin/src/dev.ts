@@ -3,7 +3,7 @@ import { basename, dirname, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import type { ViteDevServer } from 'vite';
 import { tablesFrom, type iconCatalog } from './catalog.ts';
-import { declaredTables, packageDirFinder, reachableTables, readJson, tableFileBeside, type Unreadable } from './tables.ts';
+import { declaredTables, nearestExisting, packageDirFinder, reachableTables, readJson, tableFileBeside, type Unreadable } from './tables.ts';
 import { variantOf } from './virtual.ts';
 
 const TABLE = 'icons.table.json';
@@ -38,8 +38,7 @@ function followTables(server: ViteDevServer): (files: Iterable<string>) => void 
   /** Each file, and how far up its watch may climb. */
   const tops = new Map<string, string>();
   const aim = (file: string, top: string) => {
-    let at = file;
-    while (!existsSync(at) && at !== top) at = dirname(at);
+    const at = nearestExisting(file, top);
     if (existsSync(at)) server.watcher.add(at);
   };
   server.watcher.on('unlink', (file) => {

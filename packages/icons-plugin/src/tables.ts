@@ -31,6 +31,13 @@ function read(file: string, unreadable?: Unreadable): TableFile | undefined {
   return table && { file, table };
 }
 
+/** `path`, or while it is missing the nearest directory above it, no farther up than `top`. */
+export function nearestExisting(path: string, top?: string): string {
+  let at = path;
+  while (!existsSync(at) && at !== top && dirname(at) !== at) at = dirname(at);
+  return at;
+}
+
 /** Where the table beside a generated icons.gen module sits. */
 export const tableFileBeside = (genFile: string) => join(dirname(genFile), 'icons.table.json');
 

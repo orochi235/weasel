@@ -301,9 +301,10 @@ owner. At the end of the build it settles, in module-id order, and fails on:
 - a ref that is not `namespace:name`, a namespace no table provides, or a name missing from its
   namespace's table, each naming the module that wrote it.
 
-A watch build watches every table file and `package.json` it read, and the table a package declares before
-it is built, so a regenerated table reruns it (rolldown's watcher passes over a file that does not exist
-yet). A module is transformed again when the namespace its `icons.gen` module declares changes.
+A watch build watches every table file and `package.json` it read, so a regenerated table reruns it, a build that
+failed on a missing glyph included. It also watches for the table a package declares and has not built yet,
+through the nearest directory there is in that package, so until then any change in that directory reruns it. A build that writes its
+output into that directory would start itself again, so there the directory is not watched. A module is transformed again when the namespace its `icons.gen` module declares changes.
 
 | Import | Holds |
 |---|---|

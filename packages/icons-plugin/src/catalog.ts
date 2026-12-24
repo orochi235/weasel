@@ -106,10 +106,10 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       for (const id of uses.keys()) if (!live.has(id)) uses.delete(id);
     },
     /**
-     * Read every table afresh from the recorded uses, and fail on a ref no table holds. Gives the files
-     * the tables came from or could, for a watch build to watch.
+     * Read every table afresh from the recorded uses, and fail on a ref no table holds. `watch` hears first, so that
+     * a failed build is watched too, each file the tables come from or could, with its package for a declared table.
      */
-    settle(ctx: object): string[] {
+    settle(ctx: object, watch: (file: string, pkg?: string) => void = () => {}): void {
       layers.clear();
       tables.clear();
       refs.clear();
@@ -118,6 +118,13 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       const packageDir = packageDirFinder();
       const pkgs = new Set(all.flatMap((u) => packageDir(u.file) ?? []));
       const gens = new Set(all.flatMap((u) => u.gens));
+      for (const g of gens) watch(tableFileBeside(g));
+      for (const p of pkgs) {
+        watch(join(p, 'package.json'));
+        const { built, files } = declaredTables(p);
+        if (built) watch(built, p);
+        for (const f of files) watch(f);
+      }
       for (const t of tablesFrom(gens, pkgs)) add(ctx, t);
       for (const u of all) for (const ref of u.refs) if (!refs.has(ref)) refs.set(ref, u.file);
       for (const [ref, from] of refs) {
@@ -127,11 +134,6 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
         if (!table) fail(ctx, `no package in this build provides the icon namespace "${parts.namespace}" (named in ${from})`);
         if (!Object.hasOwn(table.icons, parts.name)) fail(ctx, `icon "${ref}" is not in ${table.owner}'s table (named in ${from})`);
       }
-      const declared = [...pkgs].flatMap((p) => {
-        const { built, files } = declaredTables(p);
-        return [join(p, 'package.json'), ...(built ? [built] : []), ...files];
-      });
-      return [...new Set([...[...gens].map(tableFileBeside), ...declared])];
     },
     /** The tables a variant holds; in dev the used variant holds every table. */
     variant(ctx: object, variant: string, dev: boolean): IconTable[] {

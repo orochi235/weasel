@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { watch as rolldownWatch } from 'rolldown';
 import { watch as rollupWatch } from 'rollup';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { weaselIcons } from './index';
 
 const undo: (() => unknown)[] = [];
@@ -36,9 +36,15 @@ function builds(watcher: Watcher) {
 
 const gen = (ns: string) => `const scopedIcon = (ns) => (n) => ns + ':' + n;\nexport const icon = scopedIcon('${ns}');\n`;
 
+/** Lets a watcher finish its first look at a directory, before which it reports nothing that appears there. */
+const settled = () => new Promise((r) => setTimeout(r, 300));
+
+type Mode = 'library' | 'app';
+const aside = { chokidar: { useFsEvents: false } };
 describe.each([
-  ['rollup', (input: string, mode: 'library') => rollupWatch({ input, plugins: [weaselIcons.rollup({ mode })], output: { file: join(input, '../out/a.js') } }) as Watcher],
-  ['rolldown', (input: string, mode: 'library') => rolldownWatch({ input, plugins: [weaselIcons.rolldown({ mode })], output: { file: join(input, '../out/a.js'), minify: false } }) as unknown as Watcher],
+  // chokidar without fsevents, as on Linux, says nothing of a path that does not exist; with it, macOS's does.
+  ['rollup', (input: string, mode: Mode, out = '../out') => rollupWatch({ input, plugins: [weaselIcons.rollup({ mode })], watch: aside, output: { dir: join(input, out), entryFileNames: 'a.js' } }) as Watcher],
+  ['rolldown', (input: string, mode: Mode, out = '../out') => rolldownWatch({ input, plugins: [weaselIcons.rolldown({ mode })], output: { dir: join(input, out), entryFileNames: 'a.js', minify: false } }) as unknown as Watcher],
 ])('a %s watch build', (_name, start) => {
   it('qualifies a call again when the namespace its icons.gen declares changes', async () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'weasel-icons-watch-')));
@@ -52,5 +58,56 @@ describe.each([
     writeFileSync(join(root, 'icons.gen.js'), gen('new'));
     await next();
     expect(readFileSync(join(root, 'out/a.js'), 'utf8')).toMatch(/['"]new:a['"]/);
+  });
+
+  /** An app beside a linked package that declares a table it has not built, with a source one to fall back on. */
+  const declared = () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'weasel-icons-watch-')));
+    undo.push(() => rmSync(root, { recursive: true, force: true }));
+    const table = (body: string) => JSON.stringify({ namespace: 'pkg', owner: 'pkg', icons: { a: { body, group: 'G', tags: [] } } });
+    mkdirSync(join(root, 'pkg/src'), { recursive: true });
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app' }));
+    writeFileSync(join(root, 'pkg/package.json'), JSON.stringify({ name: 'pkg', weaselIcons: { table: './dist/t.json' } }));
+    writeFileSync(join(root, 'pkg/src/icons.gen.js'), gen('pkg'));
+    writeFileSync(join(root, 'pkg/src/icons.table.json'), table('from-source'));
+    writeFileSync(join(root, 'pkg/index.js'), `export const a = /* @icon */ 'pkg:a';\n`);
+    writeFileSync(join(root, 'main.js'), `export { a } from './pkg/index.js';\nexport { default } from 'virtual:weasel-icons';\n`);
+    const build = () => {
+      mkdirSync(join(root, 'pkg/dist'), { recursive: true });
+      writeFileSync(join(root, 'pkg/dist/t.json'), table('from-dist'));
+    };
+    return { root, build, read: (out: string) => readFileSync(join(root, out, 'a.js'), 'utf8') };
+  };
+
+  it('reruns when the table a package declares is built, with its directory', async () => {
+    const { root, build, read } = declared();
+    const next = builds(start(join(root, 'main.js'), 'app'));
+    await next();
+    expect(read('out')).toContain('from-source');
+    await settled();
+    build();
+    await vi.waitFor(() => expect(read('out')).toContain('from-dist'), { timeout: 5000, interval: 50 });
+  });
+
+  it('does not rerun on its own output, written into that package', async () => {
+    const { root } = declared();
+    const watcher = start(join(root, 'main.js'), 'app', '../pkg/out');
+    let ended = 0;
+    watcher.on('event', (e) => void (e.code === 'BUNDLE_END' && ended++));
+    await builds(watcher)();
+    await new Promise((r) => setTimeout(r, 1000));
+    // A watcher can report the files just written before it started once.
+    expect(ended).toBeLessThan(3);
+  });
+
+  it('reruns a build that failed on a glyph its table lacked', async () => {
+    const { root, read } = declared();
+    writeFileSync(join(root, 'pkg/src/icons.table.json'), JSON.stringify({ namespace: 'pkg', owner: 'pkg', icons: {} }));
+    const next = builds(start(join(root, 'main.js'), 'app'));
+    await expect(next()).rejects.toThrow(/pkg:a/);
+    await settled();
+    const icons = { a: { body: 'added', group: 'G', tags: [] } };
+    writeFileSync(join(root, 'pkg/src/icons.table.json'), JSON.stringify({ namespace: 'pkg', owner: 'pkg', icons }));
+    await vi.waitFor(() => expect(read('out')).toContain('added'), { timeout: 5000, interval: 50 });
   });
 });

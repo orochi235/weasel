@@ -7,6 +7,7 @@ import { createDevTables, unreadableBy } from './dev.ts';
 import { refsIn } from './collect.ts';
 import { SOURCE, genFiles, readGens } from './gens.ts';
 import { buildLoaders, type PluginBuild } from './loaders.ts';
+import { buildOutputs } from './outputs.ts';
 import { rewriteIconCalls } from './rewrite.ts';
 import { namespaceIn } from './namespace.ts';
 import { markedVariant, resolvedId, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
@@ -47,6 +48,12 @@ function liveModules(ctx: object): Set<string> | undefined {
   return new Set(ctx.getModuleIds() as Iterable<string>);
 }
 
+/** `error` naming the files to watch for its fix, which rollup reads off an error thrown once every module has loaded. */
+function watchedError(ctx: object, error: unknown): unknown {
+  if (!(error instanceof Error) || !('getWatchFiles' in ctx) || typeof ctx.getWatchFiles !== 'function') return error;
+  return Object.assign(error, { watchFiles: ctx.getWatchFiles() as string[] });
+}
+
 type Ctx = UnpluginBuildContext & UnpluginContext;
 
 /**
@@ -79,6 +86,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
   const library = libraryAnnotations();
   const marker = variantMarker();
   const loaders = buildLoaders();
+  const outputs = buildOutputs();
   let dev = false;
 
   // Runs after every module is transformed, so `refs` and `tables` are complete.
@@ -152,9 +160,19 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
           library.keep(live);
         }
         // A watch build reruns when a table changes, though no module in its graph did.
-        if (app) for (const file of catalog.settle(this)) this.addWatchFile(file);
+        if (!app) return;
+        try {
+          catalog.settle(this, (file, pkg) => {
+            this.addWatchFile(file);
+            const dir = pkg && outputs.dirFor(file, pkg);
+            if (dir) this.addWatchFile(dir);
+          });
+        } catch (error) {
+          throw watchedError(this, error);
+        }
       },
       vite: {
+        outputOptions: outputs.outputOptions,
         configResolved(config) {
           dev = config.command === 'serve';
           const unreadable = unreadableBy((message) => config.logger.warn(`weasel-icons: ${message}`));
@@ -167,8 +185,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         generateBundle,
       },
       esbuild: { ...loaders.options, setup: (build) => (app ? undefined : guardEsbuild(build)) },
-      rollup: { renderChunk: lastRenderChunk, generateBundle },
-      rolldown: { renderChunk: lastRenderChunk, generateBundle },
+      rollup: { options: outputs.options, renderChunk: lastRenderChunk, generateBundle },
+      rolldown: { outputOptions: outputs.outputOptions, renderChunk: lastRenderChunk, generateBundle },
     },
     // Under esbuild no plugin compiles a module to JS first, and a pass here would hand every asset a JS loader.
     ...(meta.framework === 'esbuild' ? [] : [compiledPlugin(transform)]),
