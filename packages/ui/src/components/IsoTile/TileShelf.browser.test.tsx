@@ -13,8 +13,9 @@ const shelf = (labels: string[]) => (
 /** Each label's drawn left and right edges, in the shelf's units, and the shelf's width. */
 function drawn(root: HTMLElement) {
   const labels = [...root.querySelectorAll('text')].map((el) => {
-    const box = el.getBBox();
-    return { left: box.x, right: box.x + box.width };
+    // Not `getBBox`, whose box Linux grows to whole units on either side.
+    const last = el.getNumberOfChars() - 1;
+    return { left: el.getStartPositionOfChar(0).x, right: el.getEndPositionOfChar(last).x };
   });
   return { labels, width: root.querySelector('svg')!.viewBox.baseVal.width };
 }

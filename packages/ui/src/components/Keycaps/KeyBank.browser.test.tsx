@@ -107,7 +107,7 @@ test('a two-line legend breaks only where it is written to', async () => {
 
 test('an explicit font size is the size a bank shrinks a key from', async () => {
   const tree = (fontSize: number | string, width = 42, height?: number) => (
-    <div style={{ fontSize: 20 }}><KeyBank><KeyCap label="Page Up" style={{ width, height, fontSize }} /></KeyBank></div>
+    <div style={{ fontSize: 20 }}><KeyBank minScale={0.1}><KeyCap label="Page Up" style={{ width, height, fontSize }} /></KeyBank></div>
   );
   const { container, rerender } = render(tree(18));
   await document.fonts.ready;
@@ -199,4 +199,17 @@ test('a bank settles on a scale that fits a legend spaced in ems', async () => {
   expect(kbd.scrollWidth).toBeLessThanOrEqual(kbd.clientWidth);
   window.removeEventListener('error', onError);
   expect(loops).toEqual([]);
+});
+
+test("the type probe's size holds still at every scale", async () => {
+  const { container } = render(<KeyBank><KeyCap label="Home" style={{ width: 60, padding: 0 }} /></KeyBank>);
+  await document.fonts.ready;
+  const bank = container.querySelector('kbd')!.parentElement!;
+  const probe = container.querySelector('[data-legend]')!;
+  const widths = new Set<string>();
+  for (let k = 600; k <= 1000; k++) {
+    bank.style.setProperty('--key-legend-scale', String(k / 1000));
+    widths.add(getComputedStyle(probe).width);
+  }
+  expect([...widths]).toHaveLength(1);
 });
