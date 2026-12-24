@@ -119,22 +119,23 @@ describe('a palette drag hovering', () => {
     for (const d of judged) expect(d?.feedback?.ok).toBe((d?.screenPos.x ?? 0) - 100 < WALL);
   });
 
-  it('follows the pointer off the canvas, with no verdict there', () => {
+  it('follows the pointer off the canvas on the next frame, with no verdict there', () => {
     const { last } = dragging();
     move(250);
     frame();
     move(20, 30);
+    expect(last()).toMatchObject({ screenPos: { x: 250, y: 300 }, feedback: { ok: true } });
     frame();
     expect(last()).toMatchObject({ screenPos: { x: 20, y: 30 }, feedback: null });
   });
 
-  it('asks once per frame, however often the pointer and the view move in it', () => {
+  it('asks once per frame, for where the pointer and the view end up in it', () => {
     const { setView } = dragging();
     move(250);
-    move(260);
-    setView({ zoom: 1, pan: { x: 5, y: 0 } });
     move(270);
+    setView({ zoom: 1, pan: { x: 5, y: 0 } });
     frame();
     expect(onDragOver).toHaveBeenCalledTimes(1);
+    expect(onDragOver.mock.lastCall?.[0]).toMatchObject({ x: 165 });
   });
 });
