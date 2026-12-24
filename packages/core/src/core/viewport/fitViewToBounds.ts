@@ -1,7 +1,7 @@
 import type { View } from './view';
 import { clampZoom, DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from './zoomBounds';
 
-import { type FramedRect as Bounds, poseFrameOf } from '@weasel-js/geom';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { createWarnOnce } from '@weasel-js/registry';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
 export type { Bounds };
@@ -51,7 +51,8 @@ export interface FitViewToBoundsOptions {
 /**
  * Compute the target {@link View} that fits `bounds` (world space) inside
  * `viewportDims` (CSS px). Bounds carrying a `rotation` or `transform` are
- * fitted by the box they are drawn in. The bounds are centered in the viewport with
+ * fitted by the box they are drawn in, and a negative width or height spans the
+ * box on the other side of the origin. The bounds are centered in the viewport with
  * uniform padding on all sides; the resulting scale is clamped to the
  * configured min/max. Bounds with no width or no height, a lone line, are
  * fitted along the axis they have, at that axis's scale.
@@ -71,9 +72,8 @@ export function fitViewToBounds(
 ): View | null {
   const { padding = 16, maxScale = DEFAULT_MAX_ZOOM, minScale = DEFAULT_MIN_ZOOM } = opts;
 
-  const framed = poseFrameOf(bounds) ? axisAlignedBounds(bounds) : bounds;
-  if (!hasExtent(framed)) return null;
-  bounds = framed;
+  bounds = axisAlignedBounds(bounds);
+  if (!hasExtent(bounds)) return null;
   const { width: vw, height: vh } = viewportDims;
   if (!(vw > 0 && vh > 0 && Number.isFinite(vw) && Number.isFinite(vh))) {
     warnOnce(
@@ -83,8 +83,7 @@ export function fitViewToBounds(
     return currentView;
   }
 
-  const width = Math.max(0, bounds.width);
-  const height = Math.max(0, bounds.height);
+  const { width, height } = bounds;
   const availW = Math.max(1, viewportDims.width - padding * 2);
   const availH = Math.max(1, viewportDims.height - padding * 2);
   // An axis with no extent takes the other's scale.

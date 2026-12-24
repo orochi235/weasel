@@ -7480,3 +7480,8 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+
+## Audit scour fix 1449 (2026-12-24): core's viewport
+
+- 2026-12-24 (the ruling's direction): `fitViewToBounds` fits a rect with a negative width or height as the box it
+  spans, as region hits and path bounds read one. Answering `null`, as for bounds with no extent, was the alternative.

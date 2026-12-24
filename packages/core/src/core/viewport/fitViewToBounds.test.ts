@@ -134,10 +134,17 @@ describe('fitViewToBounds', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const dims = { width: 200, height: 200 };
     expect(fitOrNull({ x: 5, y: 5, width: 0, height: 0 }, dims, CURRENT)).toBeNull();
-    expect(fitOrNull({ x: 5, y: 5, width: -3, height: -4 }, dims, CURRENT)).toBeNull();
     expect(fitOrNull({ x: NaN, y: 5, width: 10, height: 10 }, dims, CURRENT)).toBeNull();
     expect(fitOrNull({ x: 0, y: 0, width: Infinity, height: 10 }, dims, CURRENT)).toBeNull();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('fits a backward rect as the box it spans', () => {
+    const dims = { width: 200, height: 200 };
+    expect(fitViewToBounds({ x: 5, y: 5, width: -3, height: -4 }, dims, CURRENT))
+      .toEqual(fitViewToBounds({ x: 2, y: 1, width: 3, height: 4 }, dims, CURRENT));
+    expect(fitViewToBounds({ x: 5, y: 5, width: -3, height: 0 }, dims, CURRENT))
+      .toEqual(fitViewToBounds({ x: 2, y: 5, width: 3, height: 0 }, dims, CURRENT));
   });
 
   it('returns currentView and warns for zero-area viewport', () => {
