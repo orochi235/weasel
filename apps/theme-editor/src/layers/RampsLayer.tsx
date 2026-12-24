@@ -200,7 +200,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
   return (
     <div ref={ref} className={styles.ramps}>
       {ramps.map(([name, entry]) => {
-        const view = rampView(name, entry, derived.primary.result, derived.primary.resolved, chain);
+        const view = rampView(name, entry, derived.primary.result, derived.primary.resolved, chain, derived.primary.selection);
         const lit = (token: string) => highlight.includes(token);
         const issues = issuesOf(name);
         const authored = view.steps.some((s) => getOwn(derived.primary.result.provenance, s.token)?.layer === 'pins');

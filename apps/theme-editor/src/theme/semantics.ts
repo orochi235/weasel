@@ -1,8 +1,9 @@
 import { getOwn } from '@weasel-js/registry';
 import { isByAxis, type AxisChoice, type ThemeDefinition, type Varying } from '@weasel-js/theme';
-import { alwaysDeclaredSteps, contrast, refTarget, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
+import { contrast, refTarget, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
 import { leafAt, pinApplies, ruleSummary, stepOf } from './model';
+import { stepsWhere } from './ramps';
 
 export type RuleKind = 'step' | 'offset' | 'contrast' | 'ref' | 'literal';
 
@@ -24,20 +25,9 @@ export function ruleKind(rule: SemanticRule): RuleKind {
 
 type Ramps = Readonly<Record<string, readonly string[]>>;
 
-/**
- * Each ramp's steps wherever `where` holds (axis to value): the steps it declares at every selection that agrees with
- * `where`, so a rule there can name any of them. An axis `where` names that `chain` lacks narrows nothing.
- */
+/** Each ramp's steps wherever `where` holds (axis to value), so a rule there can name any of them ({@link stepsWhere}). */
 export function rampStepsWhere(chain: ThemeDefinition, where: Readonly<Record<string, string>>): Ramps {
-  const axes = Object.fromEntries(
-    Object.entries(chain.axes ?? {}).map(([axis, def]) => {
-      const value = getOwn(where, axis);
-      const kept = value === undefined ? undefined : getOwn(def.values, value);
-      return [axis, kept === undefined ? def : { default: value!, values: Object.fromEntries([[value!, kept]]) }];
-    }),
-  );
-  const scope = { ...chain, axes };
-  return Object.fromEntries(Object.entries(chain.ramps ?? {}).map(([name, entry]) => [name, alwaysDeclaredSteps(entry, scope)]));
+  return Object.fromEntries(Object.entries(chain.ramps ?? {}).map(([name, entry]) => [name, stepsWhere(entry, chain, where)]));
 }
 
 /** The first ramp with a step to take, and its steps. */

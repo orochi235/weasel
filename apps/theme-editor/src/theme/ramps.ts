@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
-import { isByAxis, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
-import { declaredSteps, solidHex, toLch, type DeriveResult, type LightnessRampDef, type RampDef } from '@weasel-js/theme/engine';
+import { isByAxis, type AxisChoice, type ResolvedTheme, type ThemeDefinition } from '@weasel-js/theme';
+import { alwaysDeclaredSteps, solidHex, toLch, type DeriveResult, type LightnessRampDef, type RampDef } from '@weasel-js/theme/engine';
 import { maxOf, minOf } from '@weasel-js/geom';
 
 export interface StepView {
@@ -42,13 +42,32 @@ function spreadOf(ds: readonly number[]): number | null {
   return max === 0 ? null : min === 0 ? Number.POSITIVE_INFINITY : max / min;
 }
 
-export function rampView(name: string, entry: RampDef, result: DeriveResult, resolved: ResolvedTheme, merged: ThemeDefinition): RampView {
+/**
+ * A ramp or scale entry's steps wherever `where` holds (axis to value), in order: the steps it declares at every selection
+ * that agrees with `where`. An axis `where` names that `chain` lacks narrows nothing; at a full selection these are the
+ * steps `derive` gives there, in its order.
+ */
+export function stepsWhere(entry: unknown, chain: ThemeDefinition, where: Readonly<Record<string, string>>): string[] {
+  const axes = Object.fromEntries(
+    Object.entries(chain.axes ?? {}).map(([axis, def]) => {
+      const value = getOwn(where, axis);
+      const kept = value === undefined ? undefined : getOwn(def.values, value);
+      return [axis, kept === undefined ? def : { default: value!, values: Object.fromEntries([[value!, kept]]) }];
+    }),
+  );
+  return alwaysDeclaredSteps(entry, { ...chain, axes });
+}
+
+/** The ramp as `selection` shows it: its steps there, in that order, each a token the ramp (or a pin over it) produced. */
+export function rampView(name: string, entry: RampDef, result: DeriveResult, resolved: ResolvedTheme, merged: ThemeDefinition, selection: AxisChoice): RampView {
   const final = resolved as Readonly<Record<string, string>>;
-  const steps = declaredSteps(entry, merged).flatMap((step): StepView[] => {
+  const steps = stepsWhere(entry, merged, selection).flatMap((step): StepView[] => {
     const token = `${name}-${step}`;
     const derived = getOwn(result.tokens, token);
     if (!derived) return [];
     const p = getOwn(result.provenance, token);
+    // A semantic, component or scale of the same name replaced the step: it is not part of this ramp.
+    if (p?.layer !== 'ramps' && p?.layer !== 'pins') return [];
     const hex = final[`--wzl-${token}`] ?? String(derived.value);
     const generated = p?.pinned && typeof p.generated?.value === 'string' ? p.generated.value : undefined;
     return [{ step, token, hex, L: lightnessOf(hex), pinned: p?.pinned ?? false, generated }];
