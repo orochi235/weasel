@@ -5,7 +5,7 @@ import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehi
 import { applyOffset, isZeroOffset, offsetBetween, offsetUnder, scaleOffsetBy, zeroOffset } from './offsetMath';
 import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
-import { velocityFor } from './carried';
+import { showingOfMove, velocityFor } from './carried';
 
 const any = (a: readonly number[]): boolean => a.some((x) => x !== 0);
 
@@ -65,16 +65,6 @@ function restWaits(
   };
 }
 
-/** How much of the move of `b`, an animation on `s`, shows on each axis: what its holds leave of
- *  it, and what a hold released over it kept. */
-function showingOfMove(s: TargetState, b: Behind): number[] {
-  const h = s.holds;
-  const n = s.axes.count;
-  const out = new Array<number>(n);
-  for (let i = 0; i < n; i++) out[i] = (1 - (h ? h.store.cover[h.row * n + i]! : 0)) * (b.kept ? b.kept[i]! : 1);
-  return out;
-}
-
 /** The voices a spring or a coast starts with: `move` behind the target's holds, all of its
  *  voice the move, and the rest of `start`, with `velocity`, on top. With `replaces`, the rest is
  *  cued first and takes over the key's voices on the target, the move not among them. */
@@ -82,7 +72,7 @@ function startVoices(
   ctx: AnimationContext, s: TargetState, o: Omit<SpringVoicesOptions, 'behind'>,
   move: Along, start: Along, velocity: Along, coast: boolean, replaces: string | undefined,
 ): { voices: SpringVoices; behind: Behind } {
-  const behind = goBehind(s, () => voices.moved(), () => voices.moved(), new Array<number>(move.length).fill(1));
+  const behind = goBehind(s, () => voices.moved(), () => voices.moved(), new Array<number>(move.length).fill(1), () => voices.moveVelocity(), o.tag);
   const voices = createSpringVoices(ctx.codec, s, { ...o, behind });
   const top = offsetUnder(s.axes, start, move);
   const moves = !isZeroOffset(s.axes, move);

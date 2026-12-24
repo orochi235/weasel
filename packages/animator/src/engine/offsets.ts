@@ -80,12 +80,14 @@ export function absorb<T>(s: TargetState<T>, delta: readonly number[]): void {
 }
 
 /** Puts an animation with a destination on `s`. `own` answers its voices' sum, `left` what is
- *  left of its move, and `share` how much of its voices' each axis that move is. */
+ *  left of its move, `share` how much of its voices' each axis that move is, and `velocity` how
+ *  fast the move goes. */
 export function goBehind<T>(
   s: TargetState<T>, own: () => readonly number[], left: () => readonly number[], share: readonly number[],
+  velocity: () => readonly number[], tag?: string,
 ): Behind {
   const b: Behind = {
-    own, left, share, kept: null, slot: null, adjust: null,
+    own, left, share, velocity, ...(tag === undefined ? {} : { tag }), kept: null, slot: null, adjust: null,
     move: s.row ? s.row.table.move(s.row.index, share) : null,
   };
   s.behind.push(b);

@@ -173,6 +173,13 @@ function angular(blocks: Int32Array, q: readonly number[], v: readonly number[])
   return out;
 }
 
+/** `velocity` taken at `ws` axis by axis, a rotation's by its first axis's. */
+export function scaleVelocityBy(axes: TargetAxes<unknown>, velocity: readonly number[], ws: readonly number[]): number[] {
+  const out = velocity.map((x, i) => x * ws[i]!);
+  for (const at of rotationBlocks(axes) ?? []) for (let i = at; i < at + 4; i++) out[i] = velocity[i]! * ws[at]!;
+  return out;
+}
+
 /**
  * The velocities in `vs` together, at the target's value `q`. Plain axes add. A rotation's
  * velocity is a quaternion's rate of change, and two of those don't add, so each is turned into

@@ -161,6 +161,10 @@ export interface Behind {
   adjust: number[] | null;
   /** Its place in its table's moves, for a row of one. */
   move: RowMove | null;
+  /** How fast its move goes, as of the last frame. */
+  velocity(): readonly number[];
+  /** The `cancelKey` its voices are tagged with. */
+  tag?: string;
 }
 
 /** A run handed to the browser's compositor, as the target it moves reaches it. */

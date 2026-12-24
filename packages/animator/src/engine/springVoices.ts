@@ -1,7 +1,7 @@
 import type { Behind, TargetState } from '../target';
 import type { Codec, Own } from './codec';
 import { bump, bumpOn, runsOn, seat } from './offsets';
-import { composeOffsets, composeVelocities, rotationBlocks, scaleOffsetBy, velocityUnder, zeroOffset } from './offsetMath';
+import { composeOffsets, composeVelocities, scaleOffsetBy, scaleVelocityBy, velocityUnder, zeroOffset } from './offsetMath';
 
 /** What {@link createSpringVoices} takes. */
 export interface SpringVoicesOptions {
@@ -28,8 +28,9 @@ export interface SpringVoicesOptions {
 export interface SpringVoices {
   /** Both voices summed: the animation's whole offset, and its velocity. */
   own(): Own;
-  /** What is left of the move. */
+  /** What is left of the move, and how fast it goes. */
   moved(): number[];
+  moveVelocity(): number[];
   /** Adds `delta` to the move: a destination has moved the committed value by that much. */
   move(delta: readonly number[]): void;
   /** Stops the move's voice, where the committed value has taken what was left of it. */
@@ -99,13 +100,6 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     adjust(v, from, 1);
   };
 
-  /** `velocity` taken at `ws` axis by axis, a rotation's by its first axis's. */
-  const scaled = (velocity: readonly number[], ws: readonly number[]): number[] => {
-    const out = velocity.map((x, i) => x * ws[i]!);
-    for (const at of rotationBlocks(ax) ?? []) for (let i = at; i < at + 4; i++) out[i] = velocity[i]! * ws[at]!;
-    return out;
-  };
-
   const drop = (v: { id: number }): void => {
     if (v.id < 0) return;
     const own = codec.own(v.id);
@@ -121,6 +115,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
       return { value: composeOffsets(ax, a.value, b.value), velocity: composeVelocities(ax, a.value, a.velocity, b.value, b.velocity) };
     },
     moved: () => of(moving).value,
+    moveVelocity: () => of(moving).velocity,
     move(delta) {
       const m = of(moving);
       cue(moving, composeOffsets(ax, delta, m.value), m.velocity, rest());
@@ -129,12 +124,12 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     scaleMove(ws) {
       if (moving.id < 0) return;
       const m = of(moving);
-      cue(moving, scaleOffsetBy(ax, m.value, ws), scaled(m.velocity, ws), rest());
+      cue(moving, scaleOffsetBy(ax, m.value, ws), scaleVelocityBy(ax, m.velocity, ws), rest());
     },
     velocityShowing(ws) {
       const a = of(moving);
       const b = of(resting);
-      return composeVelocities(ax, scaleOffsetBy(ax, a.value, ws), scaled(a.velocity, ws), b.value, b.velocity);
+      return composeVelocities(ax, scaleOffsetBy(ax, a.value, ws), scaleVelocityBy(ax, a.velocity, ws), b.value, b.velocity);
     },
     rest(from, velocity, coast, replaces) {
       coasting = coast;

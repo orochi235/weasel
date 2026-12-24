@@ -52,7 +52,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   /** The move its destination made in the committed value, behind the holds; the rest of its
    *  offset shows on top of them. */
   const move = offsetBetween(ax, committed, dest);
-  const behind = goBehind(s, () => voices.moved(), () => voices.moved(), new Array<number>(ax.count).fill(1));
+  const behind = goBehind(s, () => voices.moved(), () => voices.moved(), new Array<number>(ax.count).fill(1), () => voices.moveVelocity(), o.cancelKey);
   const voices = createTweenVoices(codec, s as never, {
     id, nextId: ctx.nextId, ms, ease: easing, atEnd, behind, move, first, at: path && ((u) => withoutOffset(ax, path.at(u), dest)), tag: o.cancelKey,
   });
