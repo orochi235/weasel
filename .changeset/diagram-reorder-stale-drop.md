@@ -2,7 +2,7 @@
 '@weasel-js/diagram': minor
 ---
 
-A reorder drag whose member changed parent, or whose siblings were added or removed mid-drag, changes nothing on release and drops its preview.
+A reorder drag changes nothing on release if its member changed parent, or a sibling was added or removed, during the drag.
 
 `ReorderOptions.stands` makes that check for any reorder, and `ReorderSlots.sequence` is handed back in `ReorderMove.sequence`.
 
