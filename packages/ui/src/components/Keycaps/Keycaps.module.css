@@ -158,13 +158,14 @@
 
 /* The key's legend at its unshrunk size, unseen, for a KeyBank to watch: its box changes with the type the key
    inherits and not with the bank's scale. Generated content stays out of copied text, and scaling the box to nothing
-   leaves no overflow to scroll to while its own size stays observable. */
+   leaves no overflow to scroll to while its own size stays observable. The size is rounded because dividing the scale
+   back out misses by a float's error at some scales, and the probe then resizes with the bank's scale after all. */
 .typeProbe {
   position: absolute;
   top: 0;
   left: 0;
   visibility: hidden;
-  font-size: calc(100% / var(--key-legend-scale, 1));
+  font-size: round(100% / var(--key-legend-scale, 1), 0.01px);
   line-height: 1;
   white-space: pre;
   transform: scale(0);
