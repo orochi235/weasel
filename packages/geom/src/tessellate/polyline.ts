@@ -52,6 +52,30 @@ export interface Polyline {
    *  distance less the left's. Set alongside `widths` only when the two sides
    *  differ somewhere; undefined means centered. */
   offsets?: Float32Array;
+  /** Per point, 1 where a stroke's join there bevels for the taper of the segments meeting at it, 0 where it does
+   *  not: decided once on the whole line, so a piece cut from it, whose segments taper less, keeps each join's
+   *  shape. Carried through every cut, a new cut end taking 0, as it has no join. Undefined where no join bevels for
+   *  its taper. */
+  bevels?: Uint8Array;
+}
+
+/** A polyline's three anchor arrays. */
+export interface PolylineAnchors {
+  anchorA: Uint32Array;
+  anchorB: Uint32Array;
+  anchorT: Float32Array;
+}
+
+/** `pl`'s anchor arrays, each that is absent read as {@link Polyline} says: every point its own anchor, so A and B
+ *  are its index and t is 0. The arrays present are `pl`'s own, not copies. */
+export function polylineAnchors(pl: Polyline): PolylineAnchors {
+  const n = pl.points.length / 2;
+  const own = (): Uint32Array => Uint32Array.from({ length: n }, (_, i) => i);
+  return {
+    anchorA: pl.anchorA ?? own(),
+    anchorB: pl.anchorB ?? own(),
+    anchorT: pl.anchorT ?? new Float32Array(n),
+  };
 }
 
 /** Options for `extractPolylines`. */

@@ -1,23 +1,13 @@
-import { maxOf, minOf, boundsOfPath, lerp, type GlMat3, mat3, type Path } from '@weasel-js/geom';
-import {
-  type CommandPaint,
-  type CommandPaintUnits,
-  gradientGeometry,
-  isGradientPaint,
-  type ResolvedGradientStop,
-  resolveGradientStops,
-  sampleResolvedStops,
-} from '@weasel-js/paint';
-import { colorFor, type Rgba } from './color';
+import { maxOf, minOf, boundsOfPath, type GlMat3, mat3, type Path } from '@weasel-js/geom';
+import { type CommandPaint, type CommandPaintUnits, gradientGeometry, isGradientPaint } from '@weasel-js/paint';
+import type { Rgba } from './color';
 import type { DrawState, PageCtx } from './drawCommands';
+import { type Gradient, type RampPiece, rampPieces } from './gradientRamp';
 import { latin1Bytes } from './latin1';
 import { num } from './num';
 import { name, type PdfDict, PdfReal, type PdfRef, type PdfValue } from './objects';
 
-type Gradient = Extract<CommandPaint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>;
 type Box = { x0: number; y0: number; x1: number; y1: number };
-type Stop = { offset: number; rgba: Rgba };
-type Segment = { lo: number; hi: number; c0: Rgba; c1: Rgba };
 
 /** What a gradient fill needs in the content stream once its clip is set. */
 export interface PaintShading {
@@ -29,10 +19,6 @@ export interface PaintShading {
   matrix: GlMat3 | null;
 }
 
-/** A non-rgb `interpolate` is sampled into this many stops, which PDF then blends in RGB. */
-const SAMPLED_STOPS = 64;
-/** A span between stops of different nonzero alphas is sampled into this many pieces. */
-const ALPHA_SPAN_SAMPLES = 16;
 const CONIC_WEDGES = 360;
 
 /**
@@ -47,22 +33,26 @@ export function paintShading(ctx: PageCtx, paint: CommandPaint, state: DrawState
   // Checked now: the opacity goes into the shading's functions, which are written after the page.
   num(paint.opacity ?? 1);
   const box = paintBox(path, toPaint);
-  let segments = rampSegments(stopsOf(paint, state));
+  let pieces = rampPieces(paint, state.colorMatrix);
   // Paint space is drawn through `toFrame`, so its numbers are as fine as a coordinate there.
   const places = ctx.out.places(isIdentity(toFrame) ? undefined : mat3.toAffine(toFrame));
-  const geometry = geometryOf(paint, box, places);
-  if (geometry.degenerate) segments = [{ lo: 0, hi: 1, c0: segments[0].c0, c1: segments[0].c0 }];
+  // A zero-length segment paints the ramp's start everywhere, as the renderer does.
+  if (paint.kind === 'linear-gradient' && paint.from.x === paint.to.x && paint.from.y === paint.to.y) {
+    const start = pieces[0].c0;
+    pieces = [{ lo: 0, hi: 1, c0: start, c1: start }];
+  }
+  const geometry = geometryOf(paint, box, places, domainOf(pieces));
 
   let alpha = state.alpha;
-  const a0 = segments[0].c0[3];
-  const uniform = segments.every((s) => s.c0[3] === a0 && s.c1[3] === a0);
+  const a0 = pieces[0].c0[3];
+  const uniform = pieces.every((s) => s.c0[3] === a0 && s.c1[3] === a0);
   let softMask: string | null = null;
   if (uniform) alpha *= a0;
   else {
-    const mask = writeShading(ctx, geometry, rampFunction(segments, (c) => [c[3]]), 'DeviceGray');
+    const mask = writeShading(ctx, geometry, rampFunction(pieces, (c) => [c[3]]), 'DeviceGray');
     softMask = ctx.resources.softMask(writeMaskGroup(ctx, mask, box, places));
   }
-  const color = writeShading(ctx, geometry, rampFunction(segments, (c) => [c[0], c[1], c[2]]), 'DeviceRGB');
+  const color = writeShading(ctx, geometry, rampFunction(pieces, (c) => [c[0], c[1], c[2]]), 'DeviceRGB');
   return { shading: ctx.resources.shading(color), softMask, alpha, matrix: isIdentity(toFrame) ? null : toFrame };
 }
 
@@ -92,118 +82,63 @@ function paintBox(path: Path, toPaint: GlMat3): Box {
   return { x0: minOf(xs) - 1, y0: minOf(ys) - 1, x1: maxOf(xs) + 1, y1: maxOf(ys) + 1 };
 }
 
-/**
- * The ramp as stops PDF can blend piecewise in straight RGB with alpha in its own mask.
- * Stops blend premultiplied (`sampleResolvedStops`), whose color is linear only where both
- * ends share an alpha or one is transparent, so other spans are sampled.
- */
-function stopsOf(paint: Gradient, state: DrawState): Stop[] {
-  const resolved = resolveGradientStops(paint.stops);
-  const space = paint.interpolate ?? 'rgb';
-  const opacity = paint.opacity ?? 1;
-  if (resolved.length === 0) return [{ offset: 0, rgba: colorFor([0, 0, 0, 0], state, opacity) }];
-  const ramp = space === 'rgb'
-    ? sampleAlphaSpans(resolved)
-    : Array.from({ length: SAMPLED_STOPS }, (_, i) => {
-      const t = i / (SAMPLED_STOPS - 1);
-      return { offset: t, rgba: sampleResolvedStops(resolved, t, space) };
-    });
-  return lendTransparentStops(ramp.map((s) => ({ offset: s.offset, rgba: colorFor(s.rgba, state, opacity) })));
+/** The stretch of ramp positions `pieces` cover. */
+function domainOf(pieces: readonly RampPiece[]): readonly [number, number] {
+  return [pieces[0].lo, pieces[pieces.length - 1].hi];
 }
 
-function sampleAlphaSpans(stops: readonly ResolvedGradientStop[]): ResolvedGradientStop[] {
-  const out: ResolvedGradientStop[] = [stops[0]];
-  for (let i = 1; i < stops.length; i++) {
-    const lo = stops[i - 1];
-    const hi = stops[i];
-    const [a0, a1] = [lo.rgba[3], hi.rgba[3]];
-    if (a0 !== a1 && a0 > 0 && a1 > 0 && hi.offset > lo.offset) {
-      for (let k = 1; k < ALPHA_SPAN_SAMPLES; k++) {
-        const t = lerp(lo.offset, hi.offset, k / ALPHA_SPAN_SAMPLES);
-        out.push({ offset: t, rgba: sampleResolvedStops(stops, t) });
-      }
-    }
-    out.push(hi);
-  }
-  return out;
+/** The fewest decimals, four or more, that keep `edges` rising as written, read at single precision. */
+function boundPlaces(edges: readonly number[]): number {
+  const apart = (places: number) => {
+    const written = edges.map((e) => Math.fround(Number(num(e, places))));
+    return written.every((w, i) => i === 0 || w > written[i - 1]);
+  };
+  let places = 4;
+  while (places < 100 && !apart(places)) places++;
+  return places;
 }
 
-/**
- * A transparent stop lends no color, so each side of it wears its neighbor's: split at its
- * offset, the left half in the previous stop's color and the right in the next's.
- */
-function lendTransparentStops(stops: Stop[]): Stop[] {
-  if (stops.length < 2) return stops;
-  return stops.flatMap((s, i) => {
-    if (s.rgba[3] !== 0) return [s];
-    const prev = stops[i - 1] ?? stops[i + 1];
-    const next = stops[i + 1] ?? stops[i - 1];
-    const left: Stop = { offset: s.offset, rgba: [prev.rgba[0], prev.rgba[1], prev.rgba[2], 0] };
-    const right: Stop = { offset: s.offset, rgba: [next.rgba[0], next.rgba[1], next.rgba[2], 0] };
-    return prev === next ? [left] : [left, right];
-  });
-}
-
-const lerpRgba = (a: Rgba, b: Rgba, f: number): Rgba => a.map((v, i) => lerp(v, b[i], f)) as Rgba;
-
-/** The ramp over 0..1 as linear pieces, flat past either end stop, with no piece of zero width. */
-function rampSegments(stops: Stop[]): Segment[] {
-  const first = stops[0];
-  const last = stops[stops.length - 1];
-  const raw: Segment[] = [];
-  if (first.offset > 0) raw.push({ lo: Math.min(0, first.offset), hi: first.offset, c0: first.rgba, c1: first.rgba });
-  for (let i = 0; i < stops.length - 1; i++) {
-    const a = stops[i];
-    const b = stops[i + 1];
-    raw.push({ lo: a.offset, hi: b.offset, c0: a.rgba, c1: b.rgba });
-  }
-  if (last.offset < 1) raw.push({ lo: last.offset, hi: Math.max(1, last.offset), c0: last.rgba, c1: last.rgba });
-  const out: Segment[] = [];
-  for (const s of raw) {
-    const lo = Math.max(s.lo, 0);
-    const hi = Math.min(s.hi, 1);
-    if (hi <= lo) continue;
-    const span = s.hi - s.lo;
-    out.push({ lo, hi, c0: lerpRgba(s.c0, s.c1, (lo - s.lo) / span), c1: lerpRgba(s.c0, s.c1, (hi - s.lo) / span) });
-  }
-  // Every stop sits outside 0..1 on one side, so one color covers the whole ramp.
-  if (out.length === 0) {
-    const c = first.offset >= 1 ? first.rgba : last.rgba;
-    out.push({ lo: 0, hi: 1, c0: c, c1: c });
-  }
-  return out;
-}
-
-function rampFunction(segments: Segment[], channels: (c: Rgba) => number[]): PdfDict {
-  const pieces = segments.map(
-    (s): PdfDict => ({ FunctionType: 2, Domain: [0, 1], C0: channels(s.c0), C1: channels(s.c1), N: 1 }),
+function rampFunction(pieces: readonly RampPiece[], channels: (c: Rgba) => number[]): PdfDict {
+  const functions = pieces.map(
+    (p): PdfDict => ({ FunctionType: 2, Domain: [0, 1], C0: channels(p.c0), C1: channels(p.c1), N: 1 }),
   );
-  if (pieces.length === 1) return pieces[0];
+  if (functions.length === 1) return functions[0];
+  const domain = domainOf(pieces);
+  const bounds = pieces.slice(0, -1).map((p) => p.hi);
+  const places = boundPlaces([domain[0], ...bounds, domain[1]]);
   return {
     FunctionType: 3,
-    Domain: [0, 1],
-    Functions: pieces,
-    Bounds: segments.slice(0, -1).map((s) => s.hi),
-    Encode: segments.flatMap(() => [0, 1]),
+    Domain: domain,
+    Functions: functions,
+    Bounds: bounds.map((b) => new PdfReal(b, places)),
+    Encode: pieces.flatMap(() => [0, 1]),
   };
 }
 
-type Geometry = { dict: PdfDict; data?: Uint8Array; degenerate?: boolean };
+type Geometry = { dict: PdfDict; data?: Uint8Array };
 
-function geometryOf(paint: Gradient, box: Box, places: number): Geometry {
-  const fine = (vs: number[]) => vs.map((v) => new PdfReal(v, places));
-  const extend = [true, true];
+/** The shading's geometry, reaching from ramp position `t0` to `t1`. */
+function geometryOf(paint: Gradient, box: Box, places: number, [t0, t1]: readonly [number, number]): Geometry {
+  // At least three digits of `size`, so a ramp finer than a coordinate keeps an extent PDF can draw across.
+  const fine = (vs: number[], size: number) => {
+    const decimals = size > 0 ? Math.max(places, 3 - Math.floor(Math.log10(size))) : places;
+    return vs.map((v) => new PdfReal(v, decimals));
+  };
+  const ends = { Domain: t0 === 0 && t1 === 1 ? undefined : [t0, t1], Extend: [true, true] };
   if (paint.kind === 'linear-gradient') {
     const { from, to } = paint;
-    // A zero-length segment paints the ramp's start everywhere, as the renderer does.
-    const degenerate = from.x === to.x && from.y === to.y;
-    const coords = degenerate ? [from.x, from.y, from.x + 1, from.y] : [from.x, from.y, to.x, to.y];
-    return { dict: { ShadingType: 2, Coords: fine(coords), Extend: extend }, degenerate };
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const at = (t: number) => (t === 1 ? [to.x, to.y] : [from.x + t * dx, from.y + t * dy]);
+    // An axis of no length paints nothing, and a ramp on one is a single color.
+    const end = dx === 0 && dy === 0 ? [from.x + 1, from.y] : at(t1);
+    return { dict: { ShadingType: 2, Coords: fine([...at(t0), ...end], Math.hypot(dx, dy)), ...ends } };
   }
   const { center, radius, angle } = gradientGeometry(paint);
   if (paint.kind === 'radial-gradient') {
-    const r = Math.max(radius, 1e-4);
-    return { dict: { ShadingType: 3, Coords: fine([center.x, center.y, 0, center.x, center.y, r]), Extend: extend } };
+    num(radius);
+    // The renderer's fallback, and its test.
+    const r = radius > 0 ? radius : 1e-4;
+    return { dict: { ShadingType: 3, Coords: fine([center.x, center.y, 0, center.x, center.y, r * t1], r), ...ends } };
   }
   const reach = maxOf([box.x0, box.x1].flatMap((x) => [box.y0, box.y1].map((y) => Math.hypot(x - center.x, y - center.y))));
   return conicMesh(center, angle, reach * 1.01 + 1, places);

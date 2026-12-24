@@ -16,18 +16,31 @@ Mike, word for word, in order:
   associated with color instead of directly to color) and add a todo if so"
 - "blits can release but it's going to be a minor. fresh agent per task. also let's hand off first" (his go on the plan)
 
-**Plan:** `docs/superpowers/plans/2026-12-24-ramps.md`, six tasks, with the design decisions in it. Nothing is built, and no
-branch or worktree exists yet.
+**Plan:** `docs/superpowers/plans/2026-12-24-ramps.md`, six tasks, with the design decisions in it. It is run with
+superpowers:subagent-driven-development, a fresh agent per task and a fresh reviewer after each. **The ledger is the record:**
+`.worktrees/ramps/.superpowers/sdd/2026-12-24-ramps/progress.md` holds the pre-flight table, the rulings, and each task's state.
+Read it before dispatching anything; the next task is the first one it has no "complete" line for.
 
-- **Next:** Task 1, `Ramp<T>` and `sampler` in blits, in a worktree there. Then run the rest with
-  superpowers:subagent-driven-development, a fresh agent per task and a fresh reviewer after each.
+- **Branch `ramps`, worktree `.worktrees/ramps`** (blits' `ramps` is merged and released). Its install comes from
+  `node scripts/link-workspaces.mjs`, never `npm ci`, and it is already done.
+- **Task 1 is done and on npm in blits 3.1.0**, with everything on blits' `main` and the companion packages on it. The type is
+  called `Ease`, which blits already had, not the plan's `RampEase`. The DevTools extension's build in `~/src/blits` still needs
+  redoing for 3.1.0 (`npm run build -w @blits/devtools`): the release ran in a clone, whose copy nobody loads.
+- **blits 3.1.0 copies a plain object that goes through `last()`,** so `scene.overrides.read` answered a new pose and path each
+  time, and caches keyed on them missed. Fixed on the branch (6e2bdf2400) by giving those channels a `copy` of their own.
+  **The published 2.1.0 packages have this fault with 3.1.0,** since their peer range admits it, until weasel's next release.
+- **weasel passes against blits' `main` as of f8f3bd1f2 with that fix**: typecheck, all of core, and the editing, kernel3d,
+  renderer, ui, diagram, and rig tests. The site, draw, forge, and browser projects have not run against it.
 - **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp, and OKLab and
   OKLCH gradients may shift slightly, since the byte rounding goes.
-- **blits 3.1.0 carries everything on its `main`** (Mike, 2026-12-24: "everything on main", choosing it over a ramp-only branch
-  from `v3.0.0`, and told that main's unreleased breaking changes go out in a minor). So once Task 1 is on blits' `main` and its
-  suite is green: `npm run release -- 3.1.0 --dry`, read it, then the same without `--dry`. blits' `CHANGELOG.md` opens by saying a
-  breaking change bumps the major, so give the 3.1.0 section a line saying it holds breaking changes. Tasks 1 to 5 don't wait on
-  the release; merging weasel does, and weasel has to pass against all of 3.1.0, not only the ramp.
+- **Next:** move the branch to blits 3.1.0 (peers `^3.1.0` where paint's new code needs it, dev pins exact, the lockfile by
+  `npm install --package-lock-only --ignore-scripts`), then Task 2. `~/src/blits`, which weasel is subscribed to, had a `dist`
+  from 2026-12-18 with no `sampler`, so a local test that needs it wants 3.1.0 unpacked into
+  `.worktrees/ramps/node_modules/@msb235/blits` and `CI=1`.
+- **Another session edits `~/src/blits` directly** ("Handoff status check"). Leave that tree alone; it was told to merge
+  `origin/main` after the release.
+- **To check after the merge:** `ColorRamp`'s `colors` becomes `stops`, so any project subscribed to weasel's checkout that writes
+  one (skulkr) breaks when `main` moves. Fix it in the same pass.
 - **skulkr:** done, a P2 in its `docs/TODO.md` (`ab62cc53`): size classes apart from their colors, which can be done now, and heat
   schemes as `ColorRamp`s once weasel ships them.
 - kouhai: t-1450 #build-the-ramps is this arc. Settle it when it lands.

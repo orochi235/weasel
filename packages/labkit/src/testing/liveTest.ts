@@ -41,6 +41,7 @@ export const it = base.extend<{ live: Live }>({
           },
           (error: unknown) => {
             waiting.delete(at);
+            check();
             throw error;
           },
         ) as unknown as typeof result;

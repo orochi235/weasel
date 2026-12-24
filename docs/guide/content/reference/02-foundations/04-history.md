@@ -183,6 +183,7 @@ dropping it. Undo and redo still walk one line, the current branch.
 | `branches()` | The futures that fork from the current entry, oldest first, as `HistoryBranch[]`: `id` (the id of the branch's first entry), `label`, `timestamp`, `length`, and `current` (whether `redo()` would follow it). |
 | `switchBranch(id)` | Makes that branch the redo future, keeping the one it replaces. Applies nothing. Throws when no branch of that id forks from the current entry. |
 | `dropBranch(id)` | Evicts entry `id` of a kept branch, those after it, and every branch forking from them. A branch goes by its first entry's id, so that evicts it whole. |
+| `heldEntryIds()` | The id of every entry on either stack or in any kept branch, those `serialize()` leaves out included. For letting go of what you keep beside each entry once the history no longer holds it. |
 
 An entry evicted by `historyLimit` or `prune` takes along the branches forking from the state before it,
 which nothing can return to.

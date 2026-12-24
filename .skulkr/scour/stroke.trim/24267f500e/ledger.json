@@ -69,6 +69,61 @@
    "at": "2026-12-06T01:42:15.573Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3490548,
+   "minutes": 1.5936166666666667,
+   "at": "2026-12-24T04:28:17.459Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3337795,
+   "minutes": 1.4314500000000001,
+   "at": "2026-12-24T04:29:50.553Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.33873770000000003,
+   "minutes": 1.60175,
+   "at": "2026-12-24T04:31:32.079Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.410454,
+   "minutes": 2.0252833333333333,
+   "at": "2026-12-24T04:33:51.540Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3537471,
+   "minutes": 1.5674333333333332,
+   "at": "2026-12-24T04:35:39.899Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -420,6 +475,247 @@
      5
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "A trim drops zero-length dashes that sit exactly on its cut",
+   "where": "packages/stroke/src/trim/clipWindow.ts:177 (drawSpan)",
+   "severity": "medium",
+   "scenario": "Stroke a 100-unit straight line with round caps and dash pattern [0, 10], then trim to lengths 20 through 80. The tessellator emits a dot at each endpoint. The clipped ribbon excludes their stations from the shader range, while the end rebuild skips the dot at 20 in firstPieceAfter and breaks before the dot at 80.",
+   "size": "function",
+   "cause": "positive-length overlap tests also reject point dashes at inclusive cut endpoints",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/trim/clipWindow.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A cut at a dash start loses its round or square cap with the default seam",
+   "where": "packages/stroke/src/trim/clipWindow.ts:180 (drawSpan)",
+   "severity": "medium",
+   "scenario": "Call clipWindow without a seam on a 100-unit line with dash [10, 10], round caps and a trim starting at length 20. The window excludes the cached cap at length 20. The start rebuild has a = b = 20 and breaks on the dash starting there, leaving a flat end where the tessellator draws a round cap.",
+   "size": "function",
+   "cause": "empty seam slice skips a cap at the piece's first station",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/trim/clipWindow.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A curve cut that projects to the first point leaves the exact start uncut",
+   "where": "packages/stroke/src/trim/windowPolylines.ts:70 (windowPolylines)",
+   "severity": "medium",
+   "scenario": "Flatten M0 0 Q-1 1 100 0 to one chord using a coarse tolerance, then trim from a curve parameter near 0, such as 0.005, through the end. The curve start of the trim has negative x and positive y, so it projects to chord length 0. cutPolyline returns the input, and the visible stroke starts at (0, 0) instead of the trim's exact curve point. The same endpoint guard drops an exact end cut when a curve overshoots its final chord endpoint.",
+   "size": "function",
+   "cause": "projected chord bounds stand in for authored curve bounds when replacing endpoints",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Revisited coordinates can shift the clipped ribbon's inset measure",
+   "where": "packages/stroke/src/trim/clipRibbon.ts:186 (runStart)",
+   "severity": "medium",
+   "scenario": "On M0 0 L100 0 L100 100 L50 0 L0 100, build a ribbon with a start inset of 50. The actual inset lands at (50, 0) inside the first segment. runStart instead finds the later authored vertex at (50, 0) and labels the entire ribbon from that later length. A trim ending at length 80 then clips away the visible shaft that should extend from x=50 to x=80.",
+   "size": "function",
+   "cause": "an unrestricted coordinate match is treated as proof the inset snapped to a vertex",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/trim/clipRibbon.ts",
+    "packages/geom/src/tessellate/trim.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A nonzero trimmed curve flattened to a point is treated as a dot",
+   "where": "packages/stroke/src/trim/windowPolylines.ts:49 (windowPolylines)",
+   "severity": "medium",
+   "scenario": "With coarse flattening, M0 0 Q1 0 0 0 can flatten to two coincident points. Trim from 0 to one quarter of its arc length. The window keeps the untouched coincident samples, so a butt stroke draws nothing even though the exact cuts have different coordinates and the short-stretch rule would produce a segment. The clip path also bypasses the short-stretch fallback when the flattened length is zero.",
+   "fix": [
+    "packages/stroke/src/trim/windowPolylines.ts",
+    "packages/stroke/src/trim/clipWindow.ts"
+   ],
+   "size": "function",
+   "cause": "flattened length is used to distinguish a true dot from a collapsed curve",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Width interpolation reads the first width for every unannotated point",
+   "where": "packages/stroke/src/tessellate/vertexWidths.ts:27 (populatePolylineWidths)",
+   "severity": "medium",
+   "scenario": "Use the exported helper on a straight Polyline with points [0, 0, 100, 0], closed false, and vertex widths [4, 12]. The documented Polyline convention makes each unannotated point its own anchor. The helper fills widths [4, 4], preventing the expected taper to 12.",
+   "size": "line",
+   "cause": "default anchor arrays contain zeros instead of point indices",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A cut inside a flattened reversal includes a dot outside the trim",
+   "where": "packages/stroke/src/trim/windowPolylines.ts:40 (windowPolylines)",
+   "severity": "medium",
+   "scenario": "With flattenTolerance 5 and round caps, trim `M0 0 L0 0 M40 40 Q36 40 80 40` from absolute length 0.1 to its end. The cut lies in the second subpath's initial reversal and projects to length zero on its flattened chord. Both ribbon paths treat that projection as the start of the subpath and include the preceding dot, although its authored length 0 is outside the trim. The native path uses authored lengths and excludes it.",
+   "fix": [
+    "packages/stroke/src/trim/clipWindow.ts"
+   ],
+   "size": "function",
+   "cause": "projected chord length used for authored run boundary membership",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Moving only a trim's end changes its dash phase at the fixed start",
+   "where": "packages/stroke/src/trim/windowPolylines.ts:77 (windowPolylines)",
+   "severity": "medium",
+   "scenario": "Flatten `M0 0 Q50 4 100 0` to a single chord and hold a dashed trim's start at the curve midpoint. As its tail moves from near the start of the visible run toward the original endpoint, q[2] is the temporary tail on the chord. The head phase varies with the distance from that moving point to the fixed off-chord head, so dashes shift at the fixed start. The phase should use a fixed reference on the untrimmed chord.",
+   "size": "function",
+   "cause": "phase recalibration uses a moving synthetic endpoint",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A short curve trim paints through dash gaps",
+   "where": "packages/stroke/src/trim/clipWindow.ts:207 (drawStretch)",
+   "severity": "low",
+   "scenario": "Use M0 0 Q-20 20 100 0 with flattenTolerance 30 and a thin butt stroke dashed [1, 20]. Trim between the arc lengths at curve parameters 0.02 and 0.12. Both points project to the start of the only chord, but the replacement stretch is more than one unit long. drawStretch finds ink at chord length zero and paints the entire stretch. The regular trim path dashes the replacement stretch, leaving the portion after the first unit blank.",
+   "size": "function",
+   "cause": "a single dash membership test replaces dash splitting",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A trim can shift every downstream dash when the corrected phase is negative",
+   "where": "packages/stroke/src/trim/windowPolylines.ts:78 (windowPolylines)",
+   "severity": "low",
+   "scenario": "Flatten M0 0 Q0 30 10 0 L100 0 with tolerance 31 and trim its start at the arc length for t=0.1 of the quadratic. The cut projects to x=0.1, but its exact point is (0.1, 5.4). The first retained vertex is 10 units from the original start and more than 11 units from the new start. Preserving the dash at that vertex requires a negative starting phase, which the dash splitter supports. Clamping the phase to zero moves the pattern at that vertex and throughout the straight run that follows.",
+   "fix": [
+    "packages/stroke/src/tessellate/ribbonWindow.ts"
+   ],
+   "size": "function",
+   "cause": "phase correction clamps a valid signed offset",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -439,7 +735,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 3497
  },
  "lines": 888,
  "spotFixes": [
@@ -453,6 +750,23 @@
    "changed": false
   }
  ],
- "reviewAt": "b36bc17ca5280e57b13def57695b56559c2187af",
- "firstArea": "stroke_4"
+ "reviewAt": "1ae5be6fdb82e697a1849070c3774ede14d8b8c8",
+ "firstArea": "stroke_4",
+ "fixMoves": [
+  {
+   "run": 233,
+   "after": 5,
+   "from": "b36bc17ca5280e57b13def57695b56559c2187af",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "1ae5be6fdb82e697a1849070c3774ede14d8b8c8",
+   "kept": 0.809
+  }
+ ]
 }

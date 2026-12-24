@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type PolygonPath, curveSpan, lengthAtAnchor, lengthTable, pathFromD, pathLengthTable, polygonFromPoints, polylineFromPoints,
+  type PolygonPath, curveSpan, lengthAtAnchor, lengthAtCurve, lengthTable, pathFromD, pathLengthTable, polygonFromPoints, polylineFromPoints,
   resolveCorners, resolveCornersWithSources, strokeHitTest,
 } from '@weasel-js/geom';
 import { type Polyline, extractPolylines } from '@weasel-js/geom/tessellate';
@@ -22,7 +22,7 @@ function windowPolylines(polylines: Polyline[], trim: StrokeTrim) {
 function windowPath(authored: PolygonPath, trim: StrokeTrim) {
   const polylines = extractPolylines(resolveCorners(authored));
   const span = trimSpan(authored, trim);
-  return { polylines, table: pathLengthTable(authored), runs: span ? windowSpan(polylines, span, pathLengthTable(authored).runs) : [] };
+  return { polylines, table: pathLengthTable(authored), runs: span ? windowSpan(polylines, span, pathLengthTable(authored)) : [] };
 }
 
 function anchored(points: number[], closed: boolean, first = 0): Polyline {
@@ -177,13 +177,13 @@ describe('windowPolylines', () => {
 
 describe('a trim inside a reversal the flattening keeps none of', () => {
   const path = pathFromD('M0 0 Q11 0 10 0');
-  const { total, runs } = pathLengthTable(path);
-  const span = trimSpan(path, { start: 10.075 / total })!;
+  const table = pathLengthTable(path);
+  const span = trimSpan(path, { start: 10.075 / table.total })!;
 
   it('draws the straight piece between its two curve points', () => {
     const [pl] = extractPolylines(path, { flattenTolerance: 1 });
     expect(pl.points).toEqual([0, 0, 10, 0]);
-    const [{ polyline, dashPhase }] = windowSpan([{ ...pl, widths: Float32Array.of(2, 4) }], span, runs);
+    const [{ polyline, dashPhase }] = windowSpan([{ ...pl, widths: Float32Array.of(2, 4) }], span, table);
     expect(polyline.points[0]).toBeCloseTo(10.075, 6);
     expect(last(polyline)).toEqual([10, 0]);
     expect(Array.from(polyline.widths!)).toEqual([4, 4]);
@@ -199,7 +199,7 @@ describe('a trim inside a reversal the flattening keeps none of', () => {
     const two = pathFromD('M0 0 Q11 0 10 0 M20 0 L30 0');
     const table = pathLengthTable(two);
     const cut = trimSpan(two, { start: 10.075 / table.total })!;
-    const out = windowSpan(extractPolylines(two, { flattenTolerance: 1 }), cut, table.runs);
+    const out = windowSpan(extractPolylines(two, { flattenTolerance: 1 }), cut, table);
     expect(out).toHaveLength(2);
     expect(last(out[0].polyline)).toEqual([10, 0]);
   });
@@ -208,11 +208,16 @@ describe('a trim inside a reversal the flattening keeps none of', () => {
 describe('a trim through a loop the flattening keeps none of', () => {
   const LOOP = 'C0 .25 .25 .25 0 0';
 
-  it.each([1, 2])('draws the rest of the subpath whole, with %i of them after it', (count) => {
+  it.each([1, 2])('ends a cut inside them open, and draws the rest of the subpath whole, with %i of them after it', (count) => {
     const path = pathFromD(`M0 0 L100 0 L0 0 ${`${LOOP} `.repeat(count)}Z`);
     const { total } = pathLengthTable(path);
     const { runs } = windowPath(path, { start: 0, end: (200 + (total - 200) / 2) / total });
-    expect(runs.map((r) => r.polyline.points)).toEqual([[0, 0, 100, 0]]);
+    // The cut is short of the closing Z, so the run ends there rather than joining at the seam.
+    expect(runs).toHaveLength(1);
+    expect(runs[0].fromClosed).toBe(true);
+    expect(runs[0].polyline.closed).toBe(false);
+    expect(runs[0].polyline.points.slice(0, 4)).toEqual([0, 0, 100, 0]);
+    expect(Math.hypot(...last(runs[0].polyline))).toBeLessThan(0.25);
     const rest = windowPath(path, { start: (200 + (total - 200) / 2) / total, end: 1 }).runs;
     expect(rest).toHaveLength(1);
     expect(rest[0].polyline.points).toHaveLength(4);
@@ -229,5 +234,90 @@ describe('a trim through a loop the flattening keeps none of', () => {
     const lone = pathFromD(`M0 0 ${LOOP} Z`);
     const half = trimmedPath(lone, { start: 0, end: 0.5 })!;
     expect(pathLengthTable(half.path).total).toBeCloseTo((total - 200) / 2, 6);
+  });
+});
+
+/** `trim` resolved on `d` and windowed on its flattening at `flattenTolerance`, as the ribbon windows it. */
+function windowCoarse(d: string, trim: StrokeTrim, flattenTolerance: number) {
+  const path = pathFromD(d);
+  const polylines = extractPolylines(path, { flattenTolerance });
+  const span = trimSpan(path, trim);
+  return { polylines, runs: span ? windowSpan(polylines, span, pathLengthTable(path)) : [], cut: trimmedPath(path, trim) };
+}
+
+/** Where quadratic `q` (six coords) is at parameter `t`. */
+const onQuad = (q: number[], t: number) => {
+  const u = 1 - t;
+  return [u * u * q[0] + 2 * u * t * q[2] + t * t * q[4], u * u * q[1] + 2 * u * t * q[3] + t * t * q[5]];
+};
+
+describe('what a trim on a coarse flattening reaches, asked of the path', () => {
+  it('starts on the exact curve point where the cut projects onto the first point', () => {
+    const q = [0, 0, -1, 1, 100, 0];
+    const d = `M${q[0]} ${q[1]} Q${q.slice(2).join(' ')}`;
+    const at = lengthAtCurve(pathLengthTable(pathFromD(d)), { run: 0, segment: 0, t: 0.005 });
+    const { polylines, runs: [run], cut } = windowCoarse(d, { start: { length: at } }, 50);
+    expect(polylines[0].points).toEqual([0, 0, 100, 0]);
+    const [x, y] = onQuad(q, 0.005);
+    expect(x).toBeLessThan(0);
+    expect(run.polyline.points[0]).toBeCloseTo(x, 9);
+    expect(run.polyline.points[1]).toBeCloseTo(y, 9);
+    expect(Array.from((cut!.path as PolygonPath).coords.slice(0, 2))).toEqual([Math.fround(x), Math.fround(y)]);
+  });
+
+  it('ends on the exact curve point where the curve overshoots its last chord', () => {
+    const q = [0, 0, 101, 1, 100, 0];
+    const d = `M${q[0]} ${q[1]} Q${q.slice(2).join(' ')}`;
+    const at = lengthAtCurve(pathLengthTable(pathFromD(d)), { run: 0, segment: 0, t: 0.995 });
+    const { polylines, runs: [run] } = windowCoarse(d, { end: { length: at } }, 50);
+    expect(polylines[0].points).toEqual([0, 0, 100, 0]);
+    const [x, y] = onQuad(q, 0.995);
+    expect(x).toBeGreaterThan(100);
+    expect(last(run.polyline)[0]).toBeCloseTo(x, 9);
+    expect(last(run.polyline)[1]).toBeCloseTo(y, 9);
+  });
+
+  it('draws a cut curve the flattening left no length as the straight piece between its cuts', () => {
+    const d = 'M0 0 Q40 0 0 0';
+    const { polylines, runs, cut } = windowCoarse(d, { end: 0.25 }, 100);
+    expect(polylines[0].points).toEqual([0, 0, 0, 0]);
+    expect(runs).toHaveLength(1);
+    const [x0, , x1] = runs[0].polyline.points;
+    expect(x0).toBe(0);
+    expect(x1).toBeGreaterThan(5);
+    expect(cut).not.toBeNull();
+    // Covered whole, it is drawn as it stands.
+    expect(windowCoarse(d, {}, 100).runs[0].polyline.points).toEqual([0, 0, 0, 0]);
+  });
+
+  it('leaves out a dot before a cut that projects onto the start of the next run', () => {
+    const d = 'M0 0 L0 0 M40 40 Q36 40 80 40';
+    const { runs, cut } = windowCoarse(d, { start: { length: 0.1 } }, 5);
+    expect(runs).toHaveLength(1);
+    expect(runs[0].polyline.points[0]).toBeLessThan(40);
+    expect(cut!.dashPhases).toHaveLength(1);
+    // Reaching the very start of the curve, the dot comes back.
+    expect(windowCoarse(d, {}, 5).runs).toHaveLength(2);
+  });
+});
+
+describe('the dash phase of a run cut on a curve', () => {
+  it('holds while only the trim\'s end moves', () => {
+    // One chord stands for the whole curve, so the tail moves along the same chord the head is cut on.
+    const d = 'M0 0 Q50 4 100 0';
+    const table = pathLengthTable(pathFromD(d));
+    const at = (t: number) => lengthAtCurve(table, { run: 0, segment: 0, t });
+    const phases = [0.6, 0.75, 0.9, 1].map((end) => windowCoarse(d, { start: { length: at(0.5) }, end: { length: at(end) } }, 10).runs[0]);
+    expect(phases[0].polyline.points).toHaveLength(4);
+    for (const run of phases) expect(run.dashPhase).toBeCloseTo(phases[3].dashPhase, 9);
+  });
+
+  it('may be negative, to keep the pattern at the first vertex kept', () => {
+    const d = 'M0 0 Q0 30 10 0 L100 0';
+    const at = lengthAtCurve(pathLengthTable(pathFromD(d)), { run: 0, segment: 0, t: 0.1 });
+    const [run] = windowCoarse(d, { start: { length: at } }, 31).runs;
+    expect(run.polyline.points.slice(0, 2).map((v) => +v.toFixed(6))).toEqual([0.1, 5.4]);
+    expect(run.dashPhase).toBeCloseTo(10 - Math.hypot(9.9, 5.4), 9);
+    expect(run.cutAtStart).toBe(true);
   });
 });

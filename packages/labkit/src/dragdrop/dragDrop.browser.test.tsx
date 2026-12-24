@@ -2,11 +2,12 @@ import '@weasel-js/theme/tokens.css';
 import 'windease/styles.css';
 import '../styles.less';
 import '../lab/presentation.browser.test.less';
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { defineInstrument, Lab } from '@weasel-js/labkit';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { DragGhost } from './DragGhost';
 
 // A palette drag holds its press captured to the palette item, so in a browser
 // the canvas never hears the pointer at all: the drop reaches the canvas's
@@ -79,4 +80,39 @@ test('a palette item released off the canvas drops nothing', async () => {
 
   expect(screen.getByTestId('items').textContent).toBe('');
   expect(container.querySelector('.lk-drag-ghost')).toBeNull();
+});
+
+test.each([
+  ['a label', 'left', 10],
+  ['a label', 'middle', 0.5],
+  ['a label', 'right', -10],
+  ['a reason', 'left', 10],
+  ['a reason', 'middle', 0.5],
+  ['a reason', 'right', -10],
+])('a ghost with %s wider than the viewport stays inside it near the %s edge', (long, _, at) => {
+  const { clientWidth, clientHeight } = document.documentElement;
+  const x = at === 0.5 ? clientWidth / 2 : at < 0 ? clientWidth + at : at;
+  const words = 'this slot already holds another item '.repeat(Math.ceil(clientWidth / 100));
+  const ghost = (left: number) => (
+    <DragGhost
+      item={{ id: 'a', label: long === 'a label' ? words : 'Item A' }}
+      {...(long === 'a reason' ? { reason: words } : {})}
+      screenPos={{ x: left, y: 20 }}
+      from={document.body}
+    />
+  );
+  const { rerender } = render(ghost(x));
+  const box = () =>
+    document.querySelector('.lk-drag-ghost')?.parentElement?.getBoundingClientRect() ??
+    new DOMRect();
+  const { left, right, bottom, width, height } = box();
+  expect(width).toBeGreaterThan(clientWidth / 2);
+  expect(left).toBeGreaterThanOrEqual(0);
+  expect(right).toBeLessThanOrEqual(clientWidth);
+  expect(bottom).toBeLessThanOrEqual(clientHeight);
+  const text = document.querySelector('.lk-drag-ghost') as HTMLElement;
+  expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+  // Its size is its text's, not the room beside the pointer's.
+  rerender(ghost(clientWidth / 3));
+  expect([box().width, box().height]).toEqual([width, height]);
 });

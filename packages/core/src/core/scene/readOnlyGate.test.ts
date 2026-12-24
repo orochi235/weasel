@@ -28,7 +28,7 @@ const SCENE_OPEN = [
   'registerOp',
 ];
 const HISTORY_OPEN = [
-  'undoDepth', 'redoDepth', 'entries', 'timestampAt', 'depthAt', 'branches', 'getVersion', 'subscribe', 'observe',
+  'undoDepth', 'redoDepth', 'entries', 'heldEntryIds', 'timestampAt', 'depthAt', 'branches', 'getVersion', 'subscribe', 'observe',
   'serialize', 'allForwardOps', 'nextEntryId',
 ];
 

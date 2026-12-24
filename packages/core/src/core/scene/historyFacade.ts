@@ -209,6 +209,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     undoDepth: () => engine.undoDepth(),
     redoDepth: () => engine.redoDepth(),
     entries: () => engine.entries(),
+    ...(engine.heldEntryIds ? { heldEntryIds: engine.heldEntryIds } : {}),
     timestampAt: (i) => engine.timestampAt(i),
     depthAt: (t) => engine.depthAt(t),
     branches: () => engine.branches(),

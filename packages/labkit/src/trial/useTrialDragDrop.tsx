@@ -20,6 +20,8 @@ function warnOfPickUp(instrument: Instrument): void {
 export interface TrialDragDropSources {
   instrument: Instrument;
   state: unknown;
+  /** The trial's state as the store holds it now, ahead of the render. */
+  getState: () => unknown;
   config: unknown;
   setState: (next: unknown) => void;
   /** The trial's snapshot-if-needed: true when it took one for `event`. */
@@ -35,6 +37,7 @@ export interface TrialDragDropSources {
 export function useTrialDragDrop({
   instrument,
   state,
+  getState,
   config,
   setState,
   snapshot,
@@ -49,6 +52,7 @@ export function useTrialDragDrop({
   const dragDrop = useDragDrop({
     capability: instrument.dragDrop ?? { palette: [], onDrop: (_p, _i, s) => s },
     state,
+    getState,
     config,
     setState,
     // A drop is announced before it lands, so this snapshot holds the state from before it.

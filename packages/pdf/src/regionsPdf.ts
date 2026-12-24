@@ -2,13 +2,14 @@
  * Regions of a scene as one PDF, a page each, and the `pdf` export format.
  */
 import {
-  commandRasterizer, createRasterSession, holdImageBitmaps, planPixelRender, viewToMat3, warmRender, type RenderDiagnosticSink,
+  commandRasterizer, createRasterSession, holdImageBitmaps, planPixelRender, reportCommandLosses, viewToMat3, warmRender, type RenderDiagnosticSink,
 } from '@weasel-js/core';
 import {
   captureExport, exportBackgroundOf, exportReporter, pickExportOptions, regionRenderArgs, registerExportFormat,
   type ExportBackground, type ExportDiagnostic,
   type ExportFormat, type ExportOptions, type ExportRegion, type ExportRegions, type ExportScene,
 } from '@weasel-js/export';
+import { imageReadsDuring } from '@weasel-js/renderer';
 import { registryFontSource } from './fonts/fontSource';
 import { writePdf, type PdfPage, type PdfSkip } from './writePdf';
 
@@ -69,11 +70,15 @@ function skipDiagnostic(skip: PdfSkip): ExportDiagnostic {
     : { kind: 'unsupported', subject: 'pdf', message: skip.detail };
 }
 
-/** Every region of `doc` as a page: its size in points, and the commands it is drawn with. */
-function pagesOf(doc: ExportScene, regions: readonly ExportRegion[], given: ExportBackground | undefined): PdfPage[] {
+/** Every region of `doc` as a page: its size in points, and the commands it is drawn with. What they draw without is told to `hear`. */
+function pagesOf(
+  doc: ExportScene, regions: readonly ExportRegion[], given: ExportBackground | undefined, hear: RenderDiagnosticSink,
+): PdfPage[] {
   const background = exportBackgroundOf(given, doc);
   return regions.map((region) => {
-    const plan = planPixelRender(regionRenderArgs(doc, region, { scale: PT_PER_UNIT }));
+    // A registration made since warming may draw without what the warmed plan had.
+    const { value: plan, srcs } = imageReadsDuring(() => planPixelRender(regionRenderArgs(doc, region, { scale: PT_PER_UNIT })));
+    reportCommandLosses(plan.commands, srcs, hear);
     const width = region.width * PT_PER_UNIT;
     const height = region.height * PT_PER_UNIT;
     // The planner sizes a background to whole pixels, which can stop short of the page's edge.
@@ -96,7 +101,7 @@ async function writeRegions(
     warm: async (doc, rs, hear) => {
       await Promise.all(rs.map((r) => warmRender({ render: regionRenderArgs(doc, r, { scale: PT_PER_UNIT }), report: hear })));
     },
-    read: (doc, rs) => pagesOf(doc, rs, background),
+    read: (doc, rs, hear) => pagesOf(doc, rs, background, hear),
   }, report);
 
   const session = createRasterSession();

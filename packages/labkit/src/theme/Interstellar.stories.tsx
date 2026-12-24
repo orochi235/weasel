@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import type { TokenName } from '@weasel-js/theme';
-import { useTheme } from '@weasel-js/theme/react';
+import { ThemeProvider, useTheme } from '@weasel-js/theme/react';
 import { PropertyField, PropertyList, PropertyPanel } from '@weasel-js/ui/components/Properties';
 import './Interstellar.stories.less';
 import { decimal } from '@weasel-js/quantity';
+import { type ReactNode, useState } from 'react';
+import { interstellarTheme } from './interstellar';
 
 const meta: Meta = {
   title: 'labkit/Themes/Interstellar',
@@ -90,7 +92,7 @@ function NebulaPreview() {
       <div className="lk-theme-doc__nebula" />
       <p className="lk-theme-doc__note">
         <code>--wzl-backdrop</code> — four radial gradients (purple, pink, blue) over a dark void
-        base. Override per-Lab by passing <code>nebula={'{[colors]}'}</code> to the{' '}
+        base. Override per-Lab by passing <code>nebula={'{colors}'}</code> to the{' '}
         <code>&lt;Lab&gt;</code> component.
       </p>
     </div>
@@ -115,6 +117,11 @@ function TypographySample() {
 }
 
 function LivePanelPreview() {
+  const [opacity, setOpacity] = useState(0.65);
+  const [fill, setFill] = useState('#b08adb');
+  const [stroke, setStroke] = useState('#1a1428');
+  const [name, setName] = useState('Untitled');
+  const [visible, setVisible] = useState(true);
   return (
     <div>
       <h3 className="lk-theme-doc__heading">Live panel</h3>
@@ -124,20 +131,33 @@ function LivePanelPreview() {
             kind="number"
             control="slider"
             label="Opacity"
-            value={0.65}
+            value={opacity}
             min={0}
             max={1}
             step={0.01}
-            onChange={() => {}}
+            onChange={setOpacity}
             display={decimal({ places: 2 })}
           />
-          <PropertyField kind="color" label="Fill" value="#b08adb" onChange={() => {}} />
-          <PropertyField kind="color" label="Stroke" value="#1a1428" onChange={() => {}} />
-          <PropertyField kind="string" label="Name" value="Untitled" onChange={() => {}} />
-          <PropertyField kind="boolean" label="Visible" value={true} onChange={() => {}} />
+          <PropertyField kind="color" label="Fill" value={fill} onChange={setFill} />
+          <PropertyField kind="color" label="Stroke" value={stroke} onChange={setStroke} />
+          <PropertyField kind="string" label="Name" value={name} onChange={setName} />
+          <PropertyField kind="boolean" label="Visible" value={visible} onChange={setVisible} />
         </PropertyList>
       </PropertyPanel>
     </div>
+  );
+}
+
+/** The page in the theme it documents, whatever theme surrounds the story. */
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider
+      theme={interstellarTheme}
+      selection={{ mode: 'dark' }}
+      className="lk-theme-doc lk-theme-doc--page"
+    >
+      {children}
+    </ThemeProvider>
   );
 }
 
@@ -145,7 +165,7 @@ function LivePanelPreview() {
 
 export const Overview: Story = {
   render: () => (
-    <div className="lk-theme-doc lk-theme-doc--page">
+    <Page>
       <h1 className="lk-theme-doc__display">Interstellar</h1>
       <p className="lk-theme-doc__lede">
         Deep-space gradient backdrop, dark glass surfaces, Oswald display type, purple accent.
@@ -160,19 +180,19 @@ export const Overview: Story = {
         <TypographySample />
         <LivePanelPreview />
       </div>
-    </div>
+    </Page>
   ),
 };
 
 export const Palette: Story = {
   render: () => (
-    <div className="lk-theme-doc lk-theme-doc--page">
+    <Page>
       <div className="lk-theme-doc__grid">
         <SwatchGrid title="Surface" tokens={SURFACE_TOKENS} />
         <SwatchGrid title="Text" tokens={TEXT_TOKENS} />
         <SwatchGrid title="Accent / interactive" tokens={ACCENT_TOKENS} />
         <SwatchGrid title="Palette" tokens={PALETTE_TOKENS} />
       </div>
-    </div>
+    </Page>
   ),
 };

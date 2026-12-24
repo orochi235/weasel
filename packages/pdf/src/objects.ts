@@ -126,8 +126,10 @@ export class PdfObjects {
    *  id it frees. Whatever still holds a ref past `at` has to forget it too. */
   rollback(at: number): void {
     this.bodies.length = Math.min(this.bodies.length, at);
-    const kept = this.pending.filter((p) => p.ref.id <= at);
-    this.pending.splice(0, Infinity, ...kept);
+    // In place: there can be more streams than a call takes arguments, and their ids are in no order.
+    let kept = 0;
+    for (const p of this.pending) if (p.ref.id <= at) this.pending[kept++] = p;
+    this.pending.length = kept;
   }
 
   /** Writes every `streamDeflated` stream, FlateDecode-compressed when `compress` is set. */

@@ -24,6 +24,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
   without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
 
+## Audit scour fix 1687 (2026-12-24): labkit's undo stamps and palette drags
+
+- 2026-12-24 (the ruling's direction, scour fix 1687): `History.heldEntryIds()` is public, answering the id of every
+  entry on either stack or in any kept branch. It is optional, as `dropBranch` is, so a caller's own `History` that never
+  branches need not answer. Having `serialize` keep the entries it drops was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1687): `useDragDrop` requires `getState`, the state with every write
+  already made, and `onDragOver` answers for that at a hover and at the release. An optional argument, with a guess from
+  the last render without it, was the alternative.
+
 ## Plot (2026-12-24)
 
 - 2026-12-24 (the fixer's call, scour fix 1673, on a ruling's direction): `PlotView` takes its chart as either
@@ -7834,6 +7843,25 @@ Calls the lanes made without a ruling:
   Adding the nudge to the drag was the alternative (D13).
 - 2026-12-24 (the fixer's call): two boxes dragged at once by two pointers make one undo step, settled when the last
   pointer lets go. A step per pointer was the alternative, and would leave an undo stopping at a half-dragged box (D3).
+
+## Audit scour fix 1686 (2026-12-24): PDF gradients, rasters, and color matrices
+
+- 2026-12-24 (the ruling's direction): what a PDF cannot draw goes to `rasterize` whole, inside one group holding the
+  transform, alpha, and color matrix of every group around it, and its pixels are placed as they come. Folding those
+  into the finished bitmap was the alternative, and wrong for a shader that reads them and for clear pixels under an
+  alpha offset (pdf.objects D4, D5, D7, D11, D16).
+- 2026-12-24 (the ruling's direction): an isolated group, or an image enlarged past its pixels, whose color matrix
+  clips, reads alpha, or changes alpha is drawn through `rasterize`, so an isolated group's text is an image there. A
+  matrix that does none of these, or only fades an isolated group, stays vector. With no hook the output is as before
+  and reported (pdf.objects D3, D8).
+- 2026-12-24 (the fixer's call): a group whose transform, alpha, or color matrix holds a number that is not finite is
+  left out of a PDF whole and reported once, whatever way it would have been drawn. Reporting each child was the
+  alternative, and left an empty group unreported.
+- 2026-12-24 (the fixer's call): a raster that fails for one use of a command leaves out that use alone from a later
+  composite's backdrop, so what is left out is known by place and not by the command object (pdf.objects D6).
+- 2026-12-24 (the fixer's call): a linear PDF gradient whose first color differs from the ramp just inside it, as a
+  transparent first stop does under an alpha offset, carries that color before its start, mirroring the ruled piece past
+  its end (pdf.resources D5).
 ## Audit scour fix 1683 (2026-12-24): the scene's tree, poses, and path effects
 
 - 2026-12-24 (the ruling's direction): `useScene` waives `composition` only for a pose the rigid fold gives back as its
@@ -7848,3 +7876,7 @@ Calls the lanes made without a ruling:
   they deform as one shape. A tween over a source in several parts tweens its joined outline in the node's own paint,
   since two such sources have no defined pairing of parts. Roughening the joined outline in one paint was the
   alternative (core.core.scene.pathEffects D10).
+- 2026-12-24 (the ruling's direction): whether a join bevels for its segments' taper is read once on each whole line,
+  before any inset, trim window, or dash cuts it, and carried as `Polyline.bevels`, so a cut that shortens a segment
+  never turns a forced bevel back into a miter. Reading the taper of each piece, as cut, was the alternative
+  (`stroke.ribbon` D12).

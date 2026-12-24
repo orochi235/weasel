@@ -6,6 +6,7 @@
   "packages/stroke/src/tessellate/metric.ts",
   "packages/stroke/src/tessellate/nib.ts",
   "packages/stroke/src/tessellate/ribbon.ts",
+  "packages/stroke/src/tessellate/ribbonRings.ts",
   "packages/stroke/src/tessellate/ribbonWindow.ts",
   "packages/stroke/src/tessellate/stroke.ts"
  ],
@@ -74,6 +75,73 @@
    "at": "2026-12-04T18:42:06.665Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.14463320000000002,
+   "minutes": 0.08003333333333333,
+   "at": "2026-12-24T06:51:34.221Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.36407120000000004,
+   "minutes": 1.3832,
+   "at": "2026-12-24T06:52:58.693Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.37115370000000003,
+   "minutes": 1.4675833333333335,
+   "at": "2026-12-24T06:54:29.647Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3380152,
+   "minutes": 1.6055,
+   "at": "2026-12-24T06:56:13.457Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3436476,
+   "minutes": 1.6049833333333332,
+   "at": "2026-12-24T06:57:54.184Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3431947,
+   "minutes": 1.54975,
+   "at": "2026-12-24T06:59:30.003Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -88,8 +156,14 @@
    ],
    "cause": "unscaled squaring overflows",
    "confidence": "likely",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
    "carried": {
     "area": "stroke",
     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
@@ -97,7 +171,8 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 7
   },
   {
    "id": "D2",
@@ -110,8 +185,14 @@
    ],
    "cause": "determinant computed without scaling",
    "confidence": "likely",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
    "carried": {
     "area": "stroke",
     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
@@ -119,7 +200,8 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 7
   },
   {
    "id": "D3",
@@ -155,7 +237,7 @@
    "id": "D4",
    "claim": "A nib's direction is read in the metric's space for a rect but in world space for every other path",
    "where": "packages/stroke/src/tessellate/stroke.ts:136 (strokePolylines), packages/stroke/src/tessellate/nib.ts:30 (applyNib)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "under a stretching view (a `metric`, e.g. x scaled 4× against y, as a chart with an unequal zoom), a stroke with `nib` on a rect is flattened in the metric's space (`rectInMetric`), so applyNib measures each edge's direction after `P`; the same rectangle written as a polygon is flattened in world and applyNib measures world directions. `P` changes diagonal directions, so the two give different nib factors on the same edges, and a polygon's nib widths are not mapped through the metric at all (unlike `vertexWidths`, which get `scale`). Same shape, two answers.",
    "fix": [
     "packages/stroke/src/tessellate/nib.ts",
@@ -164,18 +246,22 @@
    ],
    "size": "function",
    "cause": "nib applied in whichever space the points happen to be in",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
     3,
-    4
+    4,
+    11
    ],
    "sources": {
     "claude": [
      2,
      3,
      4
+    ],
+    "codex": [
+     11
     ]
    }
   },
@@ -263,6 +349,197 @@
      4
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "Round joins lose their sweep when an outer edge reaches the centerline",
+   "where": "packages/stroke/src/tessellate/ribbon.ts:299 (emitRoundJoin)",
+   "severity": "medium",
+   "scenario": "Stroke (0,0) → (20,0) → (20,-20) with a round join and a horizontal nib of ratio 0. The incoming outer edge ends at the corner itself, so atan2(0,0) gives 0, the same angle as the outgoing outer edge. The join emits no curved wedge even though the segment normals turn 90 degrees and the arc should grow from zero to the outgoing radius.",
+   "size": "function",
+   "cause": "sweep derived from radius-scaled vectors",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/tessellate/ribbon.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Caps and bevel and round joins are emitted with reversed triangle winding",
+   "where": "packages/stroke/src/tessellate/ribbon.ts:69 (emitCap), packages/stroke/src/tessellate/ribbon.ts:324 (emitRoundJoin), packages/stroke/src/tessellate/ribbon.ts:342 (emitBevel)",
+   "severity": "medium",
+   "scenario": "Render the public tessellateStroke mesh for an eastbound line with a square cap using a front-face-only material. The straight quad has positive signed triangle area, while the cap has negative area, so the cap disappears. Round caps and the bevel and round wedges on an ordinary right-angle bend also use the opposite winding from the quad. The ribbonRings module explicitly describes these pieces as sharing a winding.",
+   "size": "function",
+   "cause": "reversed index order in cap and join emitters",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/tessellate/ribbon.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Inner-aligned rectangles with bevel joins leave holes at their authored corners",
+   "where": "packages/stroke/src/tessellate/stroke.ts:204 (alignedRect)",
+   "severity": "medium",
+   "scenario": "Outline a 100×50 RectPath at (0,0) with width 10, inner alignment and a bevel join using strokeToPath. The shifted centerline starts at (5,5); its outer bevel runs between (0,5) and (5,0), leaving (1,1) uncovered. The equivalent four-edge closed polygon takes the doubled-ribbon-and-clip path and covers (1,1), which is within both inside edge strips. A round join on the fast path similarly leaves part of the corner uncovered.",
+   "size": "function",
+   "cause": "shifted rectangle applies join to a different corner",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/tessellate/stroke.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A dash boundary can turn a forced bevel back into a miter",
+   "where": "packages/stroke/src/tessellate/stroke.ts:115 (ribbonRuns)",
+   "severity": "medium",
+   "scenario": "Stroke (0,0) → (100,0) → (100,100) with vertex widths [2,6,6], a miter join and dash [20,75]. The painted interval from 95 to 115 crosses the corner. Its incoming fragment tapers only from 5.8 to 6, so expansion emits a miter, although the authored segment tapers from 2 to 6 and the documented 1.5 threshold forces that join to bevel. Moving a trim endpoint close to the corner can change the join the same way.",
+   "fix": [
+    "packages/stroke/src/tessellate/stroke.ts",
+    "packages/stroke/src/tessellate/dash.ts",
+    "packages/stroke/src/trim/windowPolylines.ts",
+    "packages/stroke/src/tessellate/expandPolyline.ts"
+   ],
+   "size": "design",
+   "cause": "deciding the taper after the source segments have been shortened",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A miter can extend along the outgoing segment when its width jumps",
+   "where": "packages/stroke/src/tessellate/ribbon.ts:233 (emitJoin)",
+   "severity": "medium",
+   "scenario": "Join an eastward segment of constant width 2 to one turning 30° toward +y with constant width 6. These widths can come from a broad nib or world vertex widths under a stretched pixel-stroke metric. Relative to the corner, the outer points are (0, −1) and (1.5, −2.60), and the computed apex is about (4.27, −1). The apex lies forward along the outgoing outer edge, although the join needs the backward extension. The default limit accepts this short miter, so on a short outgoing segment it can stick past the end cap.",
+   "size": "function",
+   "cause": "intersection tests infinite lines in place of directed extensions",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Dot rings cancel overlapping stroke outlines",
+   "where": "packages/stroke/src/tessellate/ribbonRings.ts:41 (dotRing)",
+   "severity": "medium",
+   "scenario": "A path has a horizontal subpath that starts with a round dash and another subpath consisting of a round dot. Place the dot so it overlaps the first subpath's ribbon. The dot walks from the lower-y edge through the backward cap and has negative signed area, while the ribbon walks that edge forward and has positive signed area. Their overlap has winding zero and is lost during stroke-to-path conversion, although the mesh covers it.",
+   "size": "line",
+   "cause": "dot perimeter walked in reverse",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Miter tips leave the actual edge lines on tapers below the bevel threshold",
+   "where": "packages/stroke/src/tessellate/ribbon.ts:233 (emitJoin)",
+   "severity": "medium",
+   "scenario": "Draw (0,0) → (10,0) → (10,10) with a miter join and full vertex widths 2, 3, 3. The incoming taper equals the default threshold 1.5 and retains its miter. The tip lands at (11.5,-1.5), but extending the incoming edge from (0,-1) through (10,-1.5) to the outgoing edge at x=11.5 gives (11.5,-1.575). The miter visibly breaks the incoming edge direction at larger stroke sizes.",
+   "size": "function",
+   "cause": "centerline directions used for tapered edges",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A round join between segments with sharply different nib widths folds its fan outside the stroke outline",
+   "where": "packages/stroke/src/tessellate/ribbon.ts:291 (emitRoundJoin)",
+   "severity": "medium",
+   "scenario": "Stroke (0,-30) → (0,0) → (-30,0) with width 20, round joins and nib { angle: 0, ratio: 0.05 }. Each segment has constant width, so taper does not bevel the corner. The inner intersection is (-0.5,-10). The outer arc ends at (0,0.5) after passing through about (0.27,1.53). From the inner intersection, the last arc edge turns back across earlier fan rays. The fan triangles cover a sliver outside the arc boundary, so the triangle mesh and nonzero outline disagree there.",
+   "size": "function",
+   "cause": "fans a variable-radius arc from an inner pivot outside its visibility region",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -282,8 +559,39 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 3497
  },
  "lines": 871,
- "firstArea": "stroke_3"
+ "firstArea": "stroke_3",
+ "reviewAt": "5affb05409433263729cf7778a9db06c057a677c",
+ "fixMoves": [
+  {
+   "run": 757,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "ac3dc806ffc7f0444d416ef5cc8dab05d6c92348",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "ac3dc806ffc7f0444d416ef5cc8dab05d6c92348",
+   "to": "5b5f2ee0badc43306cf9c80f25d51c98abb96076",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "5b5f2ee0badc43306cf9c80f25d51c98abb96076",
+   "to": "5affb05409433263729cf7778a9db06c057a677c",
+   "kept": 0.988,
+   "gained": 1
+  }
+ ]
 }
