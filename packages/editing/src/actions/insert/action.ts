@@ -10,7 +10,6 @@ import { insertParams } from './params';
 import { beginInsert, restoreSelection } from './session';
 import { insertKind, insertShape } from './shape';
 import { insertLanding } from './lands';
-import type { NodeId } from '@weasel-js/core';
 import type { InsertPoint } from '@weasel-js/core/engine';
 import { INSERT_GROUP } from '../../actionGroups';
 
@@ -61,15 +60,7 @@ export const insertAction: Action = inPlane(defineAction({
       let trail: readonly DragSample[] | null = null;
       const live = ctx.deps.insertLive;
       if (live) live.gesture = gesture;
-      // Where the shape will land decides the copies it will be drawn in.
       const scene = ctx.deps.scene;
-      let copiesOf: { parent: NodeId | null; copies: ReturnType<typeof copiesWithin> } | null = null;
-      const copiesNow = () => {
-        const { parent } = session.place;
-        if (!scene) return [];
-        if (copiesOf?.parent !== parent) copiesOf = { parent, copies: copiesWithin(scene, parent, scenePaintedPoseOf(scene)) };
-        return copiesOf.copies;
-      };
 
       const step = (moveCtx: InvocationCtx): void => {
         const carried = { to: null as InsertPoint | null };
@@ -97,7 +88,8 @@ export const insertAction: Action = inPlane(defineAction({
           const { bounds, extras, ends } = insertShape(
             resolved, frame, frame.points, gesture.userRotation, session.snap.landingAt, session.place.site,
           );
-          const copies = copiesNow();
+          // Where the shape will land decides the copies it will be drawn in, at the poses painted now.
+          const copies = scene ? copiesWithin(scene, session.place.parent, scenePaintedPoseOf(scene)) : [];
           const lands = scene && insertLanding(
             scene, session.dep, bounds, extras, ends, session.place.parent, poseDescriptorOf(ctx.deps.poseDescriptor),
           );
