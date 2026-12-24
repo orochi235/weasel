@@ -38,7 +38,9 @@ import { pathEditAidsSchema } from '@weasel-js/path-tools';
 import { symmetrySchema } from '@weasel-js/symmetry';
 import { isPlainObject } from '@weasel-js/registry';
 import type { SurfacesValue } from './surfaces/types';
-import { ELLIPSE_TOOL_OPTIONS, LINE_TOOL_OPTIONS, POLYGON_TOOL_OPTIONS, RECT_TOOL_OPTIONS, STAR_TOOL_OPTIONS } from '@weasel-js/editing';
+import {
+  ELLIPSE_TOOL_OPTIONS, LASSO_TOOL_OPTIONS, LINE_TOOL_OPTIONS, POLYGON_TOOL_OPTIONS, RECT_TOOL_OPTIONS, STAR_TOOL_OPTIONS,
+} from '@weasel-js/editing';
 
 // ──────────────────────────────────────────────────────────────────────────
 // Types
@@ -70,6 +72,7 @@ export const DRAW_OPTIONED_TOOLS: readonly OptionedTool[] = [
   { id: 'sticky', options: STICKY_TOOL_OPTIONS },
   { id: 'knead', options: KNEAD_TOOL_OPTIONS },
   { id: 'sand', options: SAND_TOOL_OPTIONS },
+  { id: 'lasso', options: LASSO_TOOL_OPTIONS },
 ];
 
 const TOOL_OPTION_PREFS = toolOptionsPrefs(DRAW_OPTIONED_TOOLS, { base: 'tools', shared: { fill: INITIAL_FILL, stroke: INITIAL_STROKE } });

@@ -18,6 +18,17 @@ describe('drawToolOptionValues', () => {
     expect(reopened.get('sand').tolerance).toBe(3);
   });
 
+  it("keeps the lasso's Selects option as a pref", async () => {
+    const backing = new Map<string, unknown>();
+    const prefs = openDrawPrefs(createMemoryAdapter(backing));
+    const values = drawToolOptionValues(prefs);
+    expect(values.get('lasso').mode).toBe('intersect');
+    values.set('lasso', 'mode', 'enclosed');
+    expect(values.get('lasso').mode).toBe('enclosed');
+    await prefs.flush();
+    expect(drawToolOptionValues(openDrawPrefs(createMemoryAdapter(backing))).get('lasso').mode).toBe('enclosed');
+  });
+
   it('tells a prefs subscriber of a paint swap and a reset once each', () => {
     const prefs = openDrawPrefs(createMemoryAdapter(new Map()));
     const paints = createActivePaints({ values: drawToolOptionValues(prefs) });
