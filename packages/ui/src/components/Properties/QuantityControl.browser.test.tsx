@@ -6,7 +6,7 @@ import type { PropertyRowLayout } from './PropertyRow';
 
 afterEach(cleanup);
 
-const LAYOUTS: PropertyRowLayout[] = ['inline', 'stacked'];
+const LAYOUTS: PropertyRowLayout[] = ['inline', 'block'];
 
 test.each(LAYOUTS.flatMap((layout) => [110, 160, 220, 320].map((width) => [layout, width] as const)))(
   'an %s row %ipx wide shows its unit whole, inside the row',
