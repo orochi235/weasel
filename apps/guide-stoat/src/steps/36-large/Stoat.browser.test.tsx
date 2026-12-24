@@ -5,13 +5,16 @@ import { page } from 'vitest/browser';
 import { DEFAULT_HYSTERESIS } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { Stoat, CANVAS } from './Stoat';
+import { Stoat } from './Stoat';
 import { FULL_FROM_PX } from './drawBox';
 import {
   GROUP_BACKGROUND, LARGE, LARGE_PAGE_SIZE, LARGE_SEED, largeBoxPaint, largeBoxPose, largeGroupPose,
 } from './large';
 
 type At = { x: number; y: number };
+
+/** The canvas's size in CSS pixels, in a page wide enough for all of it. */
+const CANVAS = { width: 560, height: 320 };
 
 /** The preferences a test here may write: the theme's two, the shell's, which a mounted Stoat writes, and the three
  *  that say how a large document is drawn. */

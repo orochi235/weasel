@@ -58,8 +58,8 @@ export const GROUP_FACTORIES: InsertNodeFactories = {
   group: () => ({ data: { role: 'group', border: GROUP_BORDER } satisfies GroupData }),
 };
 
-/** How far a box's corners round, in world units. */
-const CORNER = 10;
+/** How far a box's corners round, in world units. A link's end meets the same rounded outline. */
+export const CORNER = 10;
 
 /** The device pixels across from which a box is drawn in full. Below it, a box is drawn as a block. */
 export const FULL_FROM_PX = 12;
@@ -72,6 +72,11 @@ function strokeReach(stroke: Stroke, ctx: NodeInkCtx | undefined): number {
   if (typeof width === 'number') return width;
   const scale = ctx?.leastScale ?? ctx?.scale ?? 1;
   return scale > 0 ? width.px / scale : Infinity;
+}
+
+/** Whether a stroke puts anything down: it has a paint and a width above zero. */
+function drawsStroke({ paint, width = 1 }: Stroke): boolean {
+  return paint !== undefined && (typeof width === 'number' ? width : width.px) > 0;
 }
 
 /** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. */
@@ -102,7 +107,8 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   // --8<-- [end:bounds]
   // --8<-- [start:ladder]
   // Two ways to draw a box, by its size on screen. A box a few pixels across shows little but its outline's color, so
-  // below `FULL_FROM_PX` it is one plain rect in that color: no corners to round and no stroke to build.
+  // below `FULL_FROM_PX` it is one plain rect in that color, or in its fill's when it draws no outline: no corners to
+  // round and no stroke to build.
   ladder: {
     rungs: [
       {
@@ -111,7 +117,8 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
         paint(node, pose) {
           if (node.data?.role !== 'box') return [];
           const { x, y, width, height } = pose;
-          const fill = commandFill({ paint: node.data.stroke.paint ?? node.data.fill.paint }, pose);
+          const { fill: body, stroke } = node.data;
+          const fill = commandFill(drawsStroke(stroke) ? { paint: stroke.paint } : body, pose);
           return [{ kind: 'path', path: { kind: 'rect', x, y, width, height }, ...(fill ? { fill } : {}) }];
         },
       },

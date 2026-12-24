@@ -151,11 +151,12 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes],
   );
-  const { rulers, preset: rulersPreset } = useRulers();
+  const { rulers, preset: rulersPreset, guides } = useRulers();
   // --8<-- [start:main-features]
+  // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
-    () => (showRulers ? [...features, rulersPreset] : features),
-    [features, rulersPreset, showRulers],
+    () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
+    [features, guides, rulersPreset, showRulers],
   );
   // --8<-- [end:main-features]
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.

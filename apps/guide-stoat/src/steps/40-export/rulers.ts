@@ -6,11 +6,12 @@ import { createGuidesLayer, createRulers, guideSnapSource, useGuides, type Ruler
  *  so does the inspector for a node in no container that says otherwise. */
 export const DOCUMENT_UNITS: UnitScope = { system: PIXELS };
 
-/** Rulers for one canvas, and the preset that puts them on it: the rulers' entry, which turns a drag off a ruler
- *  into a guide, the layer that draws the guides, and the snap source that makes them targets. The guides live in a
- *  store of their own, outside the document, so a document put in the scene's place does not touch them. A new document
- *  starts with no guides: the app calls `clearGuides`, which is no undo step, as the load is none. */
-export function useRulers(): { rulers: Rulers; preset: FeaturePreset; clearGuides: () => void } {
+/** Rulers for one canvas, and two presets for it. `preset` holds the rulers' entry, which turns a drag off a ruler
+ *  into a guide, so it goes with the strips. `guides` holds the layer that draws the guides and the snap source that
+ *  makes them targets, which stay while the strips are hidden. The guides live in a store of their own, outside the
+ *  document, so a document put in the scene's place does not touch them. A new document starts with no guides: the app
+ *  calls `clearGuides`, which is no undo step, as the load is none. */
+export function useRulers(): { rulers: Rulers; preset: FeaturePreset; guides: FeaturePreset; clearGuides: () => void } {
   const { addGuide, removeGuide, clearGuides, getGuides, subscribe } = useGuides();
   return useMemo(() => {
     const rulers = createRulers({ guides: { addGuide, removeGuide, getGuides }, root: DOCUMENT_UNITS });
@@ -18,11 +19,15 @@ export function useRulers(): { rulers: Rulers; preset: FeaturePreset; clearGuide
     const layer = createGuidesLayer({ getGuides: () => rulers.settled(getGuides()), subscribe, extent: 'full' });
     const preset: FeaturePreset = {
       id: 'stoat.rulers',
-      label: 'Rulers and guides',
+      label: 'Rulers',
       contributions: [rulers.contribution],
+    };
+    const guides: FeaturePreset = {
+      id: 'stoat.guides',
+      label: 'Guides',
       layers: { guides: { layer, after: 'scene' } },
       snapSources: [guideSnapSource({ getGuides })],
     };
-    return { rulers, preset, clearGuides };
+    return { rulers, preset, guides, clearGuides };
   }, [addGuide, removeGuide, clearGuides, getGuides, subscribe]);
 }
