@@ -3,7 +3,7 @@
  * children that `replacePlotData` rebuilds from it (not derived nodes). An edit replaces the spec and rebuilds the marks
  * as one undo entry.
  */
-import type { AddNodeSpec, NodeId, Op, RectPose, Scene, SceneNode, AnyScene } from '@weasel-js/core';
+import { statedFields, type AddNodeSpec, type NodeId, type Op, type RectPose, type Scene, type SceneNode, type AnyScene } from '@weasel-js/core';
 import { defaultCommitAdapter } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 import type { PlotMark, PlotMarkData, PlotMarkTrait } from './marks/types';
@@ -79,6 +79,23 @@ export function markSpecs<TLayer extends string>(rootId: string, layer: TLayer, 
   }));
 }
 
+/** `marks` as {@link markSpecs} makes them to redraw the plot root `rootId`: each hidden, locked, or passed over by
+ *  picking as the mark of its key is now. */
+export function redrawSpecs(scene: AnyScene, rootId: string, marks: readonly PlotMark[]): PlotSpec<string>[] {
+  const { node } = rootTrait(scene, rootId);
+  const flags = new Map<string, Pick<AddNodeSpec<unknown, string, RectPose>, 'hidden' | 'locked' | 'pickable'>>();
+  for (const id of scene.childrenOf(node.id)) {
+    const old = scene.get(id)!;
+    const key = plotMarkKeyOf(old);
+    if (key === null) continue;
+    const { hidden, locked, pickable } = statedFields(old);
+    if (hidden || locked || pickable === false) {
+      flags.set(key, { ...(hidden && { hidden }), ...(locked && { locked }), ...(pickable === false && { pickable }) });
+    }
+  }
+  return markSpecs(rootId, node.layer, marks).map((spec, i) => ({ ...spec, ...flags.get(marks[i]!.key) }));
+}
+
 /** The nodes a plot of `data` is: its root, a group filling `box`, then each mark under it, in drawing order. */
 export function plotSpecs<TLayer extends string = 'main'>(data: PlotData, opts: PlotSpecsOptions<TLayer>): PlotSpec<TLayer>[] {
   const id = opts.id ?? 'plot';
@@ -124,14 +141,20 @@ export function plotMarkBlockStart(children: readonly string[], marks: ReadonlyS
 }
 
 /** The ops that replace the marks of plot root `rootId` with `marks`, as one batch labeled `label`: the new marks take
- *  the old ones' place among the root's other children, below them all when there were none. */
+ *  the old ones' place among the root's other children, below them all when there were none, and each keeps the flags of
+ *  the mark it replaces. */
 export function plotMarkOps(scene: AnyScene, rootId: string, marks: readonly PlotMark[], label: string): Op[] {
   const { node } = rootTrait(scene, rootId);
   const children = scene.childrenOf(node.id);
   const old = children.filter((id) => plotMarkOf(scene.get(id)) !== null);
   const at = plotMarkBlockStart(children, new Set(old));
-  const out: Op[] = old.map((id) => ops.deleteNode(scene, scene.get(id)!, label));
-  markSpecs(rootId, node.layer, marks).forEach((spec, i) => {
+  const out: Op[] = old.flatMap((id) => {
+    const mark = scene.get(id)!;
+    const remove = ops.deleteNode(scene, mark, label);
+    // A scene refuses to remove a locked node.
+    return mark.locked === true ? [ops.setLocked({ id, from: true, to: false, label }), remove] : [remove];
+  });
+  redrawSpecs(scene, rootId, marks).forEach((spec, i) => {
     out.push(ops.insertNode(spec as unknown as SceneNode<unknown, string, unknown>, at + i, label));
   });
   return out;

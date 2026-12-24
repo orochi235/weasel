@@ -7880,3 +7880,9 @@ Calls the lanes made without a ruling:
   before any inset, trim window, or dash cuts it, and carried as `Polyline.bevels`, so a cut that shortens a segment
   never turns a forced bevel back into a miter. Reading the taper of each piece, as cut, was the alternative
   (`stroke.ribbon` D12).
+
+## Audit scour fix 1697 (2026-12-24): a chart's redrawn marks
+
+- 2026-12-24 (the ruling's direction): a redraw of a chart gives each new mark the `hidden`, `locked`, and `pickable`
+  flags of the mark with its key, and a mark whose key is new starts with none. A locked mark is still redrawn, since
+  its chart owns what it draws; refusing the edit was the alternative (apps.guide-stoat.src.steps.46-chart_1 D12).
