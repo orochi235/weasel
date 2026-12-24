@@ -43,10 +43,12 @@ export function typeOf(outline: Outline | undefined): string | null {
 export const plainText = (text: string): string => markupLines(text.trim(), true).join('\n');
 
 const ENTITIES: Readonly<Record<'#' | ';' | '<' | '>' | '&' | '\u00a0', string>> = {
-  '\u00a0': '#160;', '#': '#35;', ';': '#59;', '<': '#lt;', '>': '#gt;', '&': '#38;' };
+  '#': '#35;', ';': '#59;', '<': '#lt;', '>': '#gt;', '&': '#38;', '\u00a0': '#160;',
+};
 
 /** Text as Mermaid writes it in a sequence: line breaks, `\r` among them, as `<br>`, and what it reads as syntax, and a no-break
- *  space, which it trims, as entities. An `&` is one only before one of those that opens with `#`, or an `&` that is one, whose `#35;`, `#59;`, or `#38;` would otherwise make an HTML
+ *  space, which it trims, as entities. An `&` is one only before a `#`, a `;`, a
+ *  no-break space, or an `&` that is one, whose `#35;`, `#59;`, `#160;`, or `#38;` would otherwise make an HTML
  *  reference of it. */
 export function mermaidSeqText(text: string): string {
   if (!/[#;<>&\r\n\u00a0]/.test(text)) return text;
