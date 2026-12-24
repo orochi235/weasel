@@ -7,7 +7,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { LAB_PATH_ID } from '../pathEditLabScene';
 import { ResampleLabDemo } from '../ResampleLabDemo';
-import { click, press, sceneCanvas, stubResizeObserver } from './pathEditLabHarness';
+import { press, sceneCanvas, stubResizeObserver } from './pathEditLabHarness';
 import { withIcons } from '../../testIcons';
 
 beforeAll(() => {
@@ -26,9 +26,10 @@ describe('a path-edit lab on Reset', () => {
     const { container } = await renderSettled(<StrictMode><ResampleLabDemo /></StrictMode>, { wrapper: withIcons });
     const anchors = countPathAnchors((labPath()!.data as { path: Path }).path);
     expect(window.__weaselTest!.getSelection()).toEqual([LAB_PATH_ID]);
-    // Off the path, one click leaves path edit and the next clears the selection.
-    click(sceneCanvas(container), 20, 20);
-    click(sceneCanvas(container), 20, 20);
+    // One Escape leaves path edit and the next clears the selection.
+    giveKeys(sceneCanvas(container));
+    press('Escape', 'Escape');
+    press('Escape', 'Escape');
     expect(window.__weaselTest!.getSelection()).toEqual([]);
 
     await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
