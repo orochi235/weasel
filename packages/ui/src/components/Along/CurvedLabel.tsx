@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { placeAlongRun, trackRun } from '@weasel-js/geom';
-import { graphemeEnds, joiningRuns, visualGraphemes } from '@weasel-js/text';
+import { graphemeEnds, joiningRuns, textEngineGeneration, visualGraphemes } from '@weasel-js/text';
 import { useRun } from '../Run';
 import { layoutWidth } from './layoutWidth';
 import { placeStyle } from './placeOnRun';
@@ -36,7 +36,13 @@ const graphemes = (text: string): string[] => {
 export function CurvedLabel({ text, offset = 0, shift = 0, className }: CurvedLabelProps): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const direction = useInlineDirection(root);
-  const chars = useMemo(() => visualGraphemes(joiningRuns(graphemes(text)), direction), [text, direction]);
+  // Keyed on the engine generation too: registering, replacing or removing a bidi engine reorders the same text.
+  const engines = textEngineGeneration();
+  const chars = useMemo(
+    () => visualGraphemes(joiningRuns(graphemes(text)), direction),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `engines` is read through visualGraphemes' registry
+    [text, direction, engines],
+  );
   const [lengths, setLengths] = useState<readonly number[]>([]);
   const { shape, align } = useRun();
   const run = useMemo(() => (shape ? trackRun(shape, 0, 1, { direction }) : null), [shape, direction]);

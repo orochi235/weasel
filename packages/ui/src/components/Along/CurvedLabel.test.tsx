@@ -33,6 +33,22 @@ test('a Hebrew word in a left-to-right label shows in display order', () => {
   expect(shown()).toBe('ab גבא');
 });
 
+test('a mounted label takes up a bidi engine registered, and loses one removed, at its next render', () => {
+  unregister();
+  try {
+    const { rerender } = render(<Along shape={shape}><CurvedLabel text="ab אבג" /></Along>);
+    expect(shown()).toBe('ab אבג');
+    const again = registerBidi(bidi);
+    rerender(<Along shape={shape}><CurvedLabel text="ab אבג" /></Along>);
+    expect(shown()).toBe('ab גבא');
+    again();
+    rerender(<Along shape={shape}><CurvedLabel text="ab אבג" /></Along>);
+    expect(shown()).toBe('ab אבג');
+  } finally {
+    unregister = registerBidi(bidi);
+  }
+});
+
 test('right to left, align start puts the text against the right end, still reading forward', () => {
   render(<div dir="rtl"><Along shape={shape} align="start"><CurvedLabel text="abc" /></Along></div>);
   expect(shown()).toBe('abc');
