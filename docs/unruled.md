@@ -7853,3 +7853,7 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a `LayerList` with `onRename` is a treegrid from the start, with or without
   toggles, so its rename field sits in a gridcell rather than inside a treeitem. Switching roles only while a field is
   open was the alternative, and would remount every row and lose focus (ui.components.LayerList D8).
+- 2026-12-24 (the ruling's direction): an Alt-click solo in a `LayerList`'s visibility column changes nothing when a
+  container around the layer is hidden and has no checkbox (fixed, or `hideable: false`), since the layer could not be
+  shown; `onVisibilityChange` is then not called. Hiding the other layers anyway was the alternative, and left nothing
+  visible. The lock column is unchanged (ui.components.LayerList D9).

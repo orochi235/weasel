@@ -104,7 +104,9 @@ function VisibilityCheck({ item, items, onChange }: {
       onChange={(e) => {
         // A checkbox's change comes from its click, so the event carries the click's modifiers.
         const alt = (e.nativeEvent as MouseEvent).altKey === true;
-        report(alt ? soloLayer(items, item.id, 'visible') : { [item.id]: e.target.checked });
+        const changes = alt ? soloLayer(items, item.id, 'visible') : { [item.id]: e.target.checked };
+        // It receives the layers that change, so a solo that can change none reports nothing.
+        if (Object.keys(changes).length > 0) report(changes);
       }}
       aria-label={`Show ${item.label}`}
     />,
