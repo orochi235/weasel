@@ -41,13 +41,17 @@ function memo<K, V>(read: (key: K) => V): (key: K) => V {
 
 const MACINTOSH = 1;
 const WINDOWS = 3;
-const WINDOWS_ENGLISH = 0x409;
+const US_ENGLISH = 0x409;
 
-/** Lower is better: English first, and UTF-16 before the Macintosh encodings. */
+/** Whether a Windows language ID is some locale's English. The low 10 bits name the language; IDs from 0x8000 on index
+ *  the table's own language tags. */
+const isEnglish = (language: number): boolean => language < 0x8000 && (language & 0x3ff) === 0x09;
+
+/** Lower is better: English first, the US's before another locale's, and UTF-16 before the Macintosh encodings. */
 function nameRank(r: NameRecord): number {
-  if (r.platform === WINDOWS && r.language === WINDOWS_ENGLISH) return 0;
-  if (r.platform === MACINTOSH && r.language === 0) return 1;
-  return isWide(r) ? 2 : 3;
+  if (r.platform === WINDOWS && isEnglish(r.language)) return r.language === US_ENGLISH ? 0 : 1;
+  if (r.platform === MACINTOSH && r.language === 0) return 2;
+  return isWide(r) ? 3 : 4;
 }
 
 /** Looks a name up by its ID, in English where the table has it. */

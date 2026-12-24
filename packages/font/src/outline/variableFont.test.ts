@@ -30,12 +30,19 @@ const HVAR = new Uint8Array([
   0, 0, ...u16(1), 0,
 ]);
 
-/** A Windows-platform `name` table holding `names`, by name ID. */
-function nameTable(names: Record<number, string>): Uint8Array {
-  const entries = Object.entries(names).map(([id, s]) => ({ id: Number(id), bytes: [...s].flatMap((c) => u16(c.charCodeAt(0))) }));
+interface NameEntry { id: number; bytes: number[]; platform?: number; language?: number }
+
+const utf16 = (s: string): number[] => [...s].flatMap((c) => u16(c.charCodeAt(0)));
+
+/** A Windows-platform `name` table holding `names`, by name ID, in US English. */
+const nameTable = (names: Record<number, string>): Uint8Array =>
+  nameTableOf(Object.entries(names).map(([id, s]) => ({ id: Number(id), bytes: utf16(s) })));
+
+/** A `name` table holding `entries` in order, each a Windows US English one unless it says otherwise. */
+function nameTableOf(entries: readonly NameEntry[]): Uint8Array {
   const header = 6 + entries.length * 12;
   let at = 0;
-  const records = entries.flatMap((e) => { const r = [...u16(3), ...u16(1), ...u16(0x409), ...u16(e.id), ...u16(e.bytes.length), ...u16(at)]; at += e.bytes.length; return r; });
+  const records = entries.flatMap((e) => { const r = [...u16(e.platform ?? 3), ...u16(e.platform === 1 ? 0 : 1), ...u16(e.language ?? 0x409), ...u16(e.id), ...u16(e.bytes.length), ...u16(at)]; at += e.bytes.length; return r; });
   return new Uint8Array([...u16(0), ...u16(entries.length), ...u16(header), ...records, ...entries.flatMap((e) => e.bytes)]);
 }
 
@@ -145,6 +152,25 @@ describe('a named instance of a variable font', () => {
     });
     expect(await weightIn(file, 'Inter-Bold')).toBe(900);
     expect(await weightIn(file, 'Inter-TextBold')).toBe(700);
+  });
+});
+
+describe('an instance named by its subfamily, in a font holding several languages', () => {
+  const FRENCH = 0x40c;
+  const font = (...subfamilies: Omit<NameEntry, 'id'>[]) => withTables(interBytes(), {
+    name: nameTableOf([{ id: 1, bytes: utf16('Inter') }, { id: 6, bytes: utf16('Inter-Regular') }, ...subfamilies.map((s) => ({ ...s, id: 256 }))]),
+    fvar: fvar([[256, 700, 0xffff]]),
+    HVAR,
+  });
+
+  it('is found by its English name, whatever locale\'s English that is', async () => {
+    const file = font({ language: FRENCH, bytes: utf16('Gras') }, { language: 0x809, bytes: utf16('Bold') });
+    expect(await weightIn(file, 'Inter-Bold')).toBe(700);
+  });
+
+  it('is found by its US English name before another locale\'s', async () => {
+    const file = font({ language: 0x809, bytes: utf16('Heavy') }, { bytes: utf16('Bold') });
+    expect(await weightIn(file, 'Inter-Bold')).toBe(700);
   });
 });
 
