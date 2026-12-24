@@ -7495,3 +7495,12 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call, minor changeset): `useOngoingAction` takes `onEnded`, and `UiOngoingControl` has an
   `onEnded(listener)`, the first told only of an ending its caller did not make, the second of any. `MenuSources.begin` asks only for `end` of
   what it is handed (ui.components.actions~b1 D29).
+- 2026-12-24 (the ruling's direction, minor changeset): an `ActionButton`'s preview follows from whether the button is
+  near, offers one, and has not been pressed since the last arrival, checked after every commit. `previewOf` is a new
+  prop naming what is previewed, compared by value; a new `preview` function alone never restarts one. A press on a
+  button that could not run counts as a press (ui.components.actions~b1 D22, D27).
+- 2026-12-24 (the fixer's call, minor changeset): `ActionScope.target()` answers which scope an action runs in now, as
+  part of `previewOf`: a shared toolbar's registry stays the same object as another canvas turns active
+  (ui.components.actions~b1 D27).
+- 2026-12-24 (the fixer's call): a touch shows no `ActionButton` preview, nor does the focus its tap brings. Focus from
+  anything else does (ui.components.actions~b1 D32).

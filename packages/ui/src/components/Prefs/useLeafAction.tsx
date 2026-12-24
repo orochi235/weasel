@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { actionItems, dynamicActionId, type ActionItem } from '@weasel-js/routing';
-import { useActionsRegistry } from '@weasel-js/routing/react';
+import { actionScopeOf, useActionsRegistry } from '@weasel-js/routing/react';
 import type { PrefAction } from '@weasel-js/prefs';
 import type { Grade } from '@weasel-js/theme';
 import { resolveIcon } from '../Icon/resolveIcon';
@@ -32,6 +32,8 @@ export interface LeafAction {
   missing: string | undefined;
   /** Show what pressing would do; absent for an action with no `preview`. */
   preview?: () => () => void;
+  /** What `preview` shows, compared by value: where pressing runs, and which action with which params. */
+  previewOf?: readonly unknown[];
   /** The form the action carries, which pressing opens in place of triggering it; `null` for none. */
   settings: ActionSettingsForm | null;
 }
@@ -93,7 +95,10 @@ export function useLeafAction(leaf: PrefAction, path: string, disabled = false, 
       missing: item ? undefined : key,
       settings,
       ...(item?.action.preview && registry
-        ? { preview: () => registry.preview(dynamicActionId(item.action.id), item.params) }
+        ? {
+            preview: () => registry.preview(dynamicActionId(item.action.id), item.params),
+            previewOf: [actionScopeOf(registry)?.target() ?? registry, item.key, item.params],
+          }
         : {}),
     };
   }

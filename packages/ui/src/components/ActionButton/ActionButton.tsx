@@ -56,6 +56,9 @@ export type ActionButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, Ac
   onPress(e: MouseEvent<HTMLButtonElement>): void;
   /** Show what pressing would do, while the button is hovered or focused; returns what takes it down. */
   preview?: () => () => void;
+  /** What `preview` shows, compared by value. While the button stays hovered or focused, a change here takes the old
+   *  preview down and shows the new one; a new `preview` function alone does not. */
+  previewOf?: unknown;
   /** Makes the button a drag source, starting a drag with this. */
   onDragStart?(e: DragEvent<HTMLButtonElement>): void;
 };
@@ -70,14 +73,14 @@ export type ActionButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, Ac
  */
 export const ActionButton = forwardRef(function ActionButton(props: ActionButtonProps, ref: Ref<HTMLButtonElement>) {
   const {
-    label, icon, children, description, grade, active, popup, missing, onPress, preview, shortcut, tooltip, className,
+    label, icon, children, description, grade, active, popup, missing, onPress, preview, previewOf, shortcut, tooltip, className,
     labeled, form: ownForm, disabled: _disabled, disabledReason: _disabledReason,
-    onClick, onPointerDown, onPointerEnter, onPointerLeave, onFocus, onBlur, ...native
+    onClick, onPointerDown, onPointerEnter, onPointerLeave, onPointerCancel, onFocus, onBlur, ...native
   } = props;
   const form = useControlForm(ownForm);
   const dead = missing !== undefined;
   const { disabled, reason } = useDisabled(props);
-  const near = usePreviewWhileNear(disabled || dead ? undefined : preview);
+  const near = usePreviewWhileNear(disabled || dead ? undefined : preview, previewOf);
   const appearance = useAppearance({ grade });
   // A dead button is held as one disabled for a reason is: reachable, so its tooltip can say why, and pressing nothing.
   const tip = dead ? { description: label } : { tooltip, description: description || label, shortcut };
@@ -114,6 +117,7 @@ export const ActionButton = forwardRef(function ActionButton(props: ActionButton
         draggable={props.onDragStart ? true : undefined}
         onPointerEnter={composeHandler(onPointerEnter, near.pointerEnter)}
         onPointerLeave={composeHandler(onPointerLeave, near.pointerLeave)}
+        onPointerCancel={composeHandler(onPointerCancel, near.pointerCancel)}
         onFocus={composeHandler(onFocus, near.focus)}
         onBlur={composeHandler(onBlur, near.blur)}
       >

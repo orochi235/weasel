@@ -193,6 +193,11 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return eligibleNow(a, this.start().deps()?.get('ruleCtx'), viewId);
   }
 
+  /** The active scope's node, which `trigger` and `begin` run from. */
+  target(): object {
+    return this.start();
+  }
+
   /** This scope's view of its tree's menu host, made by the root on first ask: the tree's menus, with rows that
    *  resolve and run against this scope's active node, as its registry's `trigger` does. */
   menuHost(): MenuHost {
