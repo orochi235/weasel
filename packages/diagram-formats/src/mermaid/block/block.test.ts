@@ -296,11 +296,11 @@ describe('writing a group whose id reads as one the reader mints', () => {
 });
 
 describe('writing a block id holding a hyphen', () => {
-  it('keeps it, unless the line would read as a statement', () => {
+  it('keeps it, whatever word it starts with', () => {
     const doc = { pages: [{ kind: 'graph' as const, id: 'p', width: 100, height: 100, notation: 'block', data: {
       nodes: ['web-1', 'click-a', 'direction-b'].map((id) => ({ id, lines: ['x'] })), edges: [],
     } }] };
-    expect(page(writeBlockDiagram(doc).text).data.nodes.map((n) => n.id)).toEqual(['web-1', 'click_a', 'direction_b']);
+    expect(page(writeBlockDiagram(doc).text).data.nodes.map((n) => n.id)).toEqual(['web-1', 'click-a', 'direction-b']);
   });
 });
 
@@ -314,6 +314,36 @@ describe('reading a line whose blocks and links do not take turns', () => {
 });
 
 describe('ids the block reader takes', () => {
+  it('may start with a keyword: read and written back as a block, a link end, and a group', () => {
+    for (const id of ['space.api', 'space-1', 'click-a', 'click.b', 'direction-b', 'directionÉtage', 'clické', 'style.x', 'api.v1']) {
+      const p = page(`block-beta\n  ${id}["One"]\n  a --> ${id}\n  ${id} --> a`);
+      expect(p.data.nodes.map((n) => [n.id, n.lines])).toEqual([[id, ['One']], ['a', ['a']]]);
+      expect(p.data.edges.map((e) => [e.from, e.to])).toEqual([['a', id], [id, 'a']]);
+      expect(sortedPage(page(writeBlockDiagram({ pages: [p] }).text))).toEqual(sortedPage(p));
+
+      const g = page(`block-beta\n  block:${id}\n    b\n  end\n  a --> ${id}`);
+      expect(g.data.containers!.map((c) => c.id)).toEqual([id]);
+      expect(g.data.edges.map((e) => [e.from, e.to])).toEqual([['a', id]]);
+      expect(sortedPage(page(writeBlockDiagram({ pages: [g] }).text))).toEqual(sortedPage(g));
+    }
+  });
+
+  it('may be a command\'s word, where a bracket or a link follows it rather than an argument', () => {
+    for (const word of ['click', 'direction', 'style', 'class', 'classDef']) {
+      const { document, warnings } = readBlockDiagram(`block-beta\n  ${word}["One"]\n  ${word} --> a\n  ${word} -- "x" --> a`);
+      expect(onlyPage(document).data.nodes.map((n) => n.id)).toEqual([word, 'a']);
+      expect(onlyPage(document).data.edges).toHaveLength(2);
+      expect(warnings).toEqual([]);
+    }
+    const { document, warnings } = readBlockDiagram('block-beta\n  a\n  direction LR\n  click a "url"\n  style a fill:#f00');
+    expect(onlyPage(document).data.nodes).toEqual([{ id: 'a', lines: ['a'], outline: 'rect', colors: { fill: '#ff0000' } }]);
+    expect(warnings).toEqual(['Mermaid statements a diagram does not hold were dropped: direction, click.']);
+  });
+
+  it('are the same for a group, so one a link could not name is refused', () => {
+    expect(() => parseBlockDiagram('block-beta\n  a\n  block:api--west\n    b\n  end')).toThrow(/^Mermaid, line 3: cannot read/);
+  });
+
   it('are written as they are: a leading digit, a hyphen, and a dot', () => {
     const doc = readBlockDiagram('block-beta\n  1 node-1 a.b\n  1 --> a.b').document;
     const back = onlyPage(readBlockDiagram(writeBlockDiagram(doc).text).document);

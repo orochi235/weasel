@@ -35,7 +35,11 @@ export interface BlockDiagram {
   stmts: BlockStmt[];
 }
 
-const WORD = /[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*/uy;
+/** An id, a block's and a group's alike: a hyphen or a dot only between other characters, so `a-->b` is a link. */
+const ID = String.raw`[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[-.](?=[\p{L}\p{N}_]))*`;
+const WORD = new RegExp(ID, 'uy');
+/** Every id a block or a group may have, the diagram's own keywords among them. */
+export const BLOCK_ID = new RegExp(`^${ID}$`, 'u');
 const LABELED = /(<)?(--|==|-\.)\s*"([^"]*)"\s*(-{2,}|={2,}|\.-+)(>)?/y;
 const LINK = /(<)?(-{2,}|={2,}|-\.+-)(>)?(?:\|([^|]*)\|)?/y;
 const SPAN = /:(\d+)/y;
@@ -53,6 +57,12 @@ class LineReader {
     const m = re.exec(this.text);
     if (m !== null) this.i += m[0].length;
     return m;
+  }
+
+  /** The whole word standing here, not taken. */
+  word(): string | undefined {
+    WORD.lastIndex = this.i;
+    return WORD.exec(this.text)?.[0];
   }
 
   span(): number | undefined {
@@ -116,8 +126,8 @@ class LineReader {
     for (;;) {
       this.sticky(/\s*/y);
       if (this.i >= this.text.length) break;
-      const space = this.sticky(/space(?![\p{L}\p{N}_-])/uy);
-      if (space !== null) {
+      if (this.word() === 'space') {
+        this.i += 'space'.length;
         items.push({ kind: 'space', n: this.span() ?? 1 });
         order.push(false);
         continue;
@@ -136,7 +146,18 @@ class LineReader {
   }
 }
 
-const GROUP = /^block(?::([\p{L}\p{N}_][\p{L}\p{N}_-]*))?(?::(\d+))?$/u;
+const GROUP = new RegExp(`^block(?::(${ID}))?(?::(\\d+))?$`, 'u');
+
+const COMMANDS: ReadonlySet<string> = new Set(['classDef', 'class', 'style', 'click', 'direction']);
+
+/** The command `text` is: its first word, where that is a command's and what follows it is an argument, not a link. */
+function commandOf(text: string, line: number): string | undefined {
+  const r = new LineReader(text, line);
+  const word = r.word();
+  if (word === undefined || !COMMANDS.has(word)) return undefined;
+  r.i = word.length;
+  return r.sticky(/\s+/y) !== null && r.link() === null ? word : undefined;
+}
 
 /** Statements up to the `end` closing a group opened on line `opened`, or to the end when `opened` is null. */
 function block(lines: readonly Statement[], at: { i: number }, opened: number | null): BlockStmt[] {
@@ -148,6 +169,7 @@ function block(lines: readonly Statement[], at: { i: number }, opened: number | 
       return out;
     }
     const group = GROUP.exec(text);
+    const command = commandOf(text, line);
     const columns = /^columns\s+(\d+|auto)$/.exec(text);
     if (group !== null) {
       out.push({
@@ -155,8 +177,8 @@ function block(lines: readonly Statement[], at: { i: number }, opened: number | 
         ...(group[1] !== undefined ? { id: group[1] } : {}), ...(group[2] !== undefined ? { span: requireNumber(group[2], line) } : {}),
       });
     } else if (columns !== null) out.push({ kind: 'columns', line, ...(columns[1] !== 'auto' ? { n: requireNumber(columns[1], line) } : {}) });
-    else if (/^(classDef|class|style)\s/.test(text)) out.push({ kind: 'style', text, line });
-    else if (/^(click|direction)\b/.test(text)) out.push({ kind: 'other', keyword: /^\w+/.exec(text)![0], line });
+    else if (command === 'click' || command === 'direction') out.push({ kind: 'other', keyword: command, line });
+    else if (command !== undefined) out.push({ kind: 'style', text, line });
     else out.push(new LineReader(text, line).read());
   }
   if (opened !== null) throw lineError('Mermaid', opened, 'a block opened here is never closed');
