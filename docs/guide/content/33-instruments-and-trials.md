@@ -34,7 +34,15 @@ handful of levers, and it knows nothing of React, of labkit, or of the lab:
 ```
 
 The geometry is the engine's: a `PathBuilder` for the lines and the curve, and `withCorner` for an elbow's
-rounded corners, the corner specs of Chapter 24, whose setback is cut to fit a short leg.
+rounded corners, the corner specs of Chapter 24, whose setback is cut to fit a short leg. `rotatedRectCorners`
+gives a box as it is drawn, so a link ends on a turned box's edge rather than where the edge was before the turn.
+
+An elbow is three legs, out, across, and in, wherever those clear both boxes. A side pinned away from the second box,
+or a stub pinned past its near side, would send them through a box. The route keeps what is pinned, then goes around:
+
+```ts
+--8<-- "stoat/src/steps/33-routing-lab/route.ts:elbow"
+```
 
 A lab's parts have names of their own:
 
@@ -71,7 +79,8 @@ and mounts no icon registry, so the step mounts `kitIcons` above the lab, as Sto
 
 A lab's levers are a schema, written with `f`. `f.schema` builds the leaves Chapter 20 taught, so the same node
 types, conditions, and auto rules apply, and the trial draws them in its sidebar with labkit's `ControlPanel`, the
-lab row of Chapter 21's table. A number with both bounds is a slider, and a slider writes as it moves:
+lab row of Chapter 21's table. A number with both bounds is a slider, and a slider writes as it moves. Stub has only a lower one, since the
+stub the route picks grows with the gap between the boxes, so it is a field to type in:
 
 ```ts
 --8<-- "stoat/src/steps/33-routing-lab/config.ts:routing-config"
@@ -90,9 +99,10 @@ the boxes are. So the instrument says what each came to, with `reportAuto`, from
 --8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:box-handles"
 ```
 
-`.quote()` has the row read `auto · 75`. An auto row keeps its slider live at that value, and any edit pins it;
+`.quote()` has the row read `auto · 75`. An auto row keeps its control live at that value, and any edit pins it;
 the dot beside the label, named "Pin Stub", or Shift-clicking the label hands it back. A report is never stored,
-and one for a pinned path is ignored.
+one for a pinned path is ignored, and pinning a path ends the report it had. So each effect depends on whether its
+lever is auto, and reports again when the lever is handed back, even at the value it reported before.
 
 ## Capabilities
 
@@ -138,7 +148,11 @@ the edit ends where it began. A handle's drag is the case it exists for:
 --8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:handle-drag"
 ```
 
-A canceled drag settles too, on the state it began with, which records nothing.
+`useControlDrags` puts Chapter 13's dispatcher on the handle with one drag action, and ends the drag on a release, a
+lost pointer, Escape, or an unmount. Two fingers can drag both boxes at once, so each write moves one box and leaves
+the other where the state has it, and the last drag to end settles them both as one step. A canceled drag puts back
+only its own box, and settling where the drag began records nothing. An arrow key does nothing while either box is
+being dragged: a nudge would settle the drag's drafts early, and the drag's next move would undo it.
 
 State kept outside the trial, a weasel scene or a store of the app's own, is handed over with
 `useTrialHistory(source)`. The trial's Undo, Redo, and keys then step that history, a settings write is recorded
@@ -214,8 +228,9 @@ The camera runs on weasel's dispatcher (Chapter 13), and leaves alone a press on
 anything with a control's role. That is how the route instrument moves a box. Its `render` output sits in an
 overlay above the layers, unzoomed, and each box has a handle there with the role of a button, placed with
 `labWorldToScreen` from the trial's view. A press on a handle is the instrument's, and a press anywhere else pans.
-The handle is built by hand because a tap only says where a press landed: `canvas.onTap` hears it at its world
-point, but a drag on the picture is the camera's, so a box that moves needs a press the camera leaves alone. In the
+The overlay needs an element there because a tap only says where a press landed: `canvas.onTap` hears it at its world
+point, but a drag on the picture is the camera's, so a box that moves needs a press the camera leaves alone. The
+handles go when Boxes is unchecked in the Layers list, which `trial.visibleLayers` says, and the camera pans there. In the
 scene trial the scene's own dispatcher takes the input, and its select tool moves the boxes.
 
 ## The example
@@ -241,7 +256,7 @@ The first three tests call `route` alone, with plain assertions, since it is a p
 facing side turns halfway across the gap, a pinned side and stub are kept, and a curve's control points reach
 further with more tension. The rest mount the lab in the page's own frame. One reads the route layer's canvas at
 the sharp corner, bare while the radius is 12 and inked once a drag takes it to 0, then presses Undo once and finds
-the slider at 12, not at the 6 the drag passed through. One finds the stub slider at the value `route` chose, and
+the slider at 12, not at the 6 the drag passed through. One finds the Stub field at the value `route` chose, and
 pinned after an edit. One watches the marker's canvas change as the clock runs and hides the construction layer
 from the list. One adds a scene trial, drags a box, and reads the WebGL canvas where the old and the new route
 run, before and after Undo. The last picks Curved, waits until IndexedDB holds it, unmounts, and finds Curved
