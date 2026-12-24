@@ -37,3 +37,17 @@ it('moves by the arrow that points along the strip, in either direction of text'
   expect(press('ArrowLeft')).toBe('Note');
   expect(press('ArrowRight')).toBe('Step');
 });
+
+it("keeps one finger's ghost when another finger's carry ends", () => {
+  const { press, move, release, ghosts } = palette();
+  press('Note', 1);
+  move(1, 200);
+  expect(ghosts()).toBe(1);
+  press('Risk', 2);
+  move(2, 300);
+  expect(ghosts()).toBe(2);
+  release(2, 300);
+  expect(ghosts()).toBe(1);
+  release(1, 200);
+  expect(ghosts()).toBe(0);
+});
