@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { Animator } from '@weasel-js/animator';
+import type { Animator, EventTrack, TimelineOptions } from '@weasel-js/animator';
 
 let bedStarts = 0;
+let engineNow = 0;
 const engines: { disposed: boolean; suspended: boolean; context: EventTarget; resolveUnlock: () => void; gains: number[]; allGains: number[]; mutes: boolean[] }[] = [];
 
 vi.mock('@weasel-js/audio', () => ({
@@ -15,7 +16,7 @@ vi.mock('@weasel-js/audio', () => ({
     return {
       context: record.context,
       state: () => (record.disposed ? 'closed' : record.suspended ? 'suspended' : 'running'),
-      now: () => 0,
+      now: () => engineNow,
       unlock: () => unlocked,
       bus: () => ({ setGain: (v: number) => { record.allGains.push(v); if (record.disposed) record.gains.push(v); }, mute: (m: boolean) => { record.mutes.push(m); } }),
       dispose: () => { record.disposed = true; },
@@ -52,6 +53,7 @@ describe('usePlatformerAudio', () => {
   beforeEach(() => {
     engines.length = 0;
     bedStarts = 0;
+    engineNow = 0;
     vi.stubGlobal('AudioContext', class {});
   });
   afterEach(() => {
@@ -119,43 +121,91 @@ describe('usePlatformerAudio', () => {
     expect(gains.at(-1)).toBe(MUSIC_GAIN);
   });
 
-  it('leaves a pause in running out of the jitter readout', () => {
-    // An animator whose run cycle the test plays by hand: it calls the step
-    // booking the hook hands the timeline, at times it chooses.
-    let book!: (when: number) => unknown;
-    let paused = true;
-    const findBook = (v: unknown): void => {
-      if (!v || typeof v !== 'object') return;
-      for (const [k, x] of Object.entries(v)) {
-        if (k === 'book' && typeof x === 'function') book = x as typeof book;
-        else findBook(x);
-      }
+  describe('footstep readouts', () => {
+    /** The hook on an animator whose run cycle the test plays by hand: `book` is the step booking
+     *  the hook hands the timeline. */
+    const byHand = () => {
+      let book!: (when: number) => { stop(): void };
+      let paused = true;
+      const animator = {
+        timeline: (opts: TimelineOptions) => {
+          book = (opts.tracks[0] as EventTrack).events[0].book as typeof book;
+          return {
+            pause: () => { paused = true; },
+            resume: () => { paused = false; },
+            isPaused: () => paused,
+            setTimeScale: () => {},
+            seek: () => {},
+            cancel: () => {},
+          };
+        },
+      } as unknown as Animator;
+      const { api } = mount(animator);
+      const g = freshGame();
+      g.player = { ...g.player, body: { ...g.player.body, onGround: true, vx: 170 } };
+      g.anim = { ...g.anim, current: 'run', switches: 1 };
+      return { api, book, g };
     };
-    const animator = {
-      timeline: (opts: unknown) => {
-        findBook(opts);
-        return {
-          pause: () => { paused = true; },
-          resume: () => { paused = false; },
-          isPaused: () => paused,
-          setTimeScale: () => {},
-          cancel: () => {},
-        };
-      },
-    } as unknown as Animator;
-    const { api } = mount(animator);
-    act(() => api().enableAudio());
-    const g = freshGame();
-    g.player = { ...g.player, body: { ...g.player.body, onGround: true, vx: 170 } };
     const half = CLIPS.run.duration / 2;
-    api().endFrame(g, true);
-    book(1000);
-    book(1000 + half);
-    expect(api().stats().spread).toBeCloseTo(0, 6);
-    api().endFrame(g, false);
-    api().endFrame(g, true);
-    book(5000);
-    expect(api().stats().spread).toBeCloseTo(0, 6);
+
+    it('leaves a pause in running out of the jitter readout', () => {
+      const { api, book, g } = byHand();
+      act(() => api().enableAudio());
+      api().endFrame(g, true);
+      book(1000);
+      book(1000 + half);
+      engineNow = 1000 + half;
+      expect(api().stats()).toMatchObject({ steps: 2, spread: expect.closeTo(0, 6) });
+      api().endFrame(g, false);
+      api().endFrame(g, true);
+      book(5000);
+      engineNow = 5000;
+      expect(api().stats()).toMatchObject({ steps: 3, spread: expect.closeTo(0, 6) });
+    });
+
+    it('counts nothing of a step retracted before it falls, however late it was booked', () => {
+      const { api, book, g } = byHand();
+      act(() => api().enableAudio());
+      api().endFrame(g, true);
+      book(1000);
+      engineNow = 1000;
+      const late = book(1000 + half + 30);
+      expect(api().stats().steps).toBe(1);
+      late.stop();
+      engineNow = 5000;
+      expect(api().stats()).toMatchObject({ steps: 1, spread: 0 });
+    });
+
+    it('counts a silent step once its time passes, and not one retracted before', () => {
+      const page = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      try {
+        const { api, book } = byHand();
+        book(1050).stop();
+        book(1080);
+        expect(api().stats().steps).toBe(0);
+        page.mockReturnValue(1100);
+        expect(api().stats().steps).toBe(1);
+        expect(api().stats().steps).toBe(1);
+      } finally {
+        page.mockRestore();
+      }
+    });
+
+    it('counts a silent step though a suspended engine has stopped its clock', () => {
+      const page = vi.spyOn(performance, 'now').mockReturnValue(9000);
+      try {
+        const { api, book } = byHand();
+        act(() => api().enableAudio());
+        engines[0].suspended = true;
+        engineNow = 400;
+        book(450);
+        expect(api().stats().steps).toBe(0);
+        page.mockReturnValue(9050);
+        expect(api().stats().steps).toBe(1);
+      } finally {
+        page.mockRestore();
+      }
+    });
   });
 
   it('follows the context when the browser suspends it after the unlock', async () => {
