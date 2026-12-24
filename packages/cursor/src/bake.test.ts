@@ -225,3 +225,11 @@ it.each([
 ])('keeps valid fallback tokens in %s', (fallback) => {
   expect(bakeCursor(PENCIL, { fallback })).toContain(fallback);
 });
+
+it.each([
+  '\\70\r\nointer',
+  'url(icon\\2E png), pointer',
+  'url(icon\\2e\r\npng), pointer',
+])('reads the escapes of %j as CSS does', (fallback) => {
+  expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
+});

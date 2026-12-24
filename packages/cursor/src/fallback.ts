@@ -1,11 +1,14 @@
 type Token = { kind: string; value: string; number?: number };
 
-const ESCAPE = String.raw`\\(?:[0-9a-f]{1,6}[\t\n\f\r ]?|[^\n\r\f])`;
+const ESCAPE = String.raw`\\(?:[0-9a-f]{1,6}[\t\n ]?|[^\n])`;
 const IDENT = String.raw`(?:--|-?(?:[_a-z]|[^\x00-\x7f]|${ESCAPE}))(?:[-_a-z0-9]|[^\x00-\x7f]|${ESCAPE})*`;
-const STRING = String.raw`"(?:[^"\\\r\n\f]|${ESCAPE}|\\(?:\r\n|[\r\n\f]))*"|'(?:[^'\\\r\n\f]|${ESCAPE}|\\(?:\r\n|[\r\n\f]))*'`;
+const STRING = String.raw`"(?:[^"\\\n]|${ESCAPE}|\\\n)*"|'(?:[^'\\\n]|${ESCAPE}|\\\n)*'`;
 const NUMBER = String.raw`[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?`;
-const URL = String.raw`[\t\n\f\r ]*(?:[^\x00-\x20\x7f"'()\\]|${ESCAPE})*[\t\n\f\r ]*\)`;
-const SPACE = String.raw`[\t\n\f\r ]+|/\*[\s\S]*?\*/`;
+const URL = String.raw`[\t\n ]*(?:[^\x00-\x20\x7f"'()\\]|${ESCAPE})*[\t\n ]*\)`;
+const SPACE = String.raw`[\t\n ]+|/\*[\s\S]*?\*/`;
+
+/** CSS source as its tokenizer reads it: every newline one `\n`, a null the replacement character. */
+const normalized = (css: string): string => css.replace(/\r\n?|\f/g, '\n').replace(/\0/g, '\ufffd');
 
 function identifier(value: string): string {
   return value.replace(new RegExp(ESCAPE, 'gi'), (escape) => {
@@ -22,7 +25,7 @@ function* scan(css: string): Generator<Token> {
     String.raw`(?<space>${SPACE})|(?<string>${STRING})|(?<number>${NUMBER})(?<unit>${IDENT}|%)?|(?<ident>${IDENT})(?<open>\()?|(?<punct>[\s\S])`,
     'iy',
   );
-  const url = new RegExp(URL, 'y');
+  const url = new RegExp(URL, 'iy');
   while (token.lastIndex < css.length) {
     const match = token.exec(css)!;
     const { space, string, number, unit, ident, open, punct } = match.groups!;
@@ -33,7 +36,7 @@ function* scan(css: string): Generator<Token> {
     };
     else if (ident) {
       const value = identifier(ident);
-      if (open && value === 'url' && !/^[\t\n\f\r ]*["']/.test(css.slice(token.lastIndex))) {
+      if (open && value === 'url' && !/^[\t\n ]*["']/.test(css.slice(token.lastIndex))) {
         url.lastIndex = token.lastIndex;
         if (!url.exec(css)) {
           yield { kind: 'invalid', value };
@@ -51,7 +54,7 @@ const MATH = new Set(['calc', 'min', 'max', 'clamp', 'round', 'mod', 'rem', 'abs
 const RESOLUTION = new Set(['x', 'dppx', 'dpi', 'dpcm']);
 
 export function fallbackKeyword(css: string): string | undefined {
-  const tokens = scan(css);
+  const tokens = scan(normalized(css));
   let next = tokens.next().value as Token | undefined;
   const take = (kind: string, value?: string): boolean => {
     if (next?.kind !== kind || (value !== undefined && next.value !== value)) return false;
