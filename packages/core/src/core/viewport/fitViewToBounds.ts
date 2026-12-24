@@ -115,8 +115,9 @@ export function fitViewToBounds(
   if (zoom !== 'fit') {
     const keptX = Math.abs(currentView.scale.x);
     const keptY = Math.abs(currentView.scale.y);
-    rawX = zoom === 'keep' ? keptX : Math.min(rawX, keptX);
-    rawY = zoom === 'keep' ? keptY : Math.min(rawY, keptY);
+    const keeps = zoom === 'keep' || (within(width * keptX, availW) && within(height * keptY, availH));
+    rawX = keeps ? keptX : Math.min(rawX, keptX);
+    rawY = keeps ? keptY : Math.min(rawY, keptY);
   }
   // A negative scale is a flipped (y-up) axis, which the fit keeps.
   const signX = currentView.scale.x < 0 ? -1 : 1;
@@ -127,7 +128,7 @@ export function fitViewToBounds(
   // screenCenter = (worldCenter - view.x) * scale, solved for view.x.
   // On a flipped axis the edge drawn first on screen is the far one.
   const place = (start: number, size: number, avail: number, viewport: number, scale: number) =>
-    opts.anchor === 'start' && size * Math.abs(scale) > avail + 1e-9
+    opts.anchor === 'start' && !within(size * Math.abs(scale), avail)
       ? (scale < 0 ? start + size : start) - padding / scale
       : start + size / 2 - viewport / (2 * scale);
   const x = place(bounds.x, width, availW, vw, scaleX);
@@ -141,6 +142,9 @@ export function fitViewToBounds(
   }
   return { x, y, scale: { x: scaleX, y: scaleY } };
 }
+
+/** Whether a drawn `size` fits in `avail`, allowing for rounding in the scale that made it fit. */
+const within = (size: number, avail: number): boolean => size <= avail + 1e-9;
 
 /** Whether `bounds` holds something to fit: finite to its far edges, with extent on at least one axis. The one
  *  rule for an empty fit, which {@link fitViewToBounds} and `fitZoom` both answer by. */

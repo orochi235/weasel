@@ -236,6 +236,17 @@ describe('fitViewToBounds — zoom', () => {
     const over = fitViewToBounds(big, { width: 200, height: 200 }, at3, { padding: 0, zoom: 'out' });
     expect(over.scale).toEqual({ x: 0.5, y: 0.5 });
   });
+
+  it("'out' keeps both of a view's scales where the bounds fit at them, and fits as 'contain' where they do not", () => {
+    const out = (x: number, y: number) => fitViewToBounds(
+      { x: 0, y: 0, width: 100, height: 50 }, { width: 200, height: 200 }, { x: 0, y: 0, scale: { x, y } },
+      { padding: 0, zoom: 'out' },
+    ).scale;
+    expect(out(1, 3)).toEqual({ x: 1, y: 3 });
+    expect(out(1, -3)).toEqual({ x: 1, y: -3 });
+    expect(out(4, 3)).toEqual({ x: 2, y: 2 });
+    expect(out(3, 3)).toEqual({ x: 2, y: 2 });
+  });
 });
 
 describe('fitViewToBounds on a y-up camera', () => {
