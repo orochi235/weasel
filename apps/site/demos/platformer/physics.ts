@@ -162,6 +162,8 @@ function resolveY(b: Body, level: Level, prevBottom: number): YHit | null {
 
 export function stepBody(s: BodyState, level: Level, input: Input, dt: number): BodyState {
   const b: Body = { ...s.body };
+  // The launch reads both windows as the step finds them, so one still open at touchdown is open here.
+  const launch = (input.jumpPressed || s.jumpBuffer > 0) && (b.onGround || s.coyote > 0);
   let coyote = b.onGround ? COYOTE : Math.max(0, s.coyote - dt);
   let jumpBuffer = input.jumpPressed ? JUMP_BUFFER : Math.max(0, s.jumpBuffer - dt);
   let jumped = false;
@@ -172,7 +174,7 @@ export function stepBody(s: BodyState, level: Level, input: Input, dt: number): 
   const carry = Math.max(0, s.carry - dt);
   if (dir !== 0) b.facing = dir > 0 ? 1 : -1;
 
-  if (jumpBuffer > 0 && coyote > 0) {
+  if (launch) {
     b.vy = -JUMP_SPEED;
     jumped = true;
     cuttable = true;

@@ -202,6 +202,25 @@ describe('jump feel', () => {
     expect(jumpedAfterLanding).toBe(true);
   });
 
+  it('launches a jump whose buffer is still open at touchdown, and none that closed before it', () => {
+    const start = createBodyState({ x: 2 * TILE, y: 0 });
+    let landing = 0;
+    for (let s = start; !s.landed; landing++) s = stepBody(s, FLAT, IDLE, STEP);
+    /** Whether a press made `lead` steps before the touchdown step launches. */
+    const launches = (lead: number) => {
+      let s = start;
+      for (let i = 1; i <= landing + 2; i++) {
+        s = stepBody(s, FLAT, { ...IDLE, jumpPressed: i === landing - lead }, STEP);
+        if (s.jumped) return true;
+      }
+      return false;
+    };
+    const open = Math.floor(JUMP_BUFFER / STEP);
+    expect(landing).toBeGreaterThan(open + 1);
+    expect(launches(open)).toBe(true);
+    expect(launches(open + 1)).toBe(false);
+  });
+
   it('cuts the jump short when the button is released', () => {
     let tall = createBodyState({ x: 3 * TILE, y: 5 * TILE });
     for (let i = 0; i < 120; i++) tall = stepBody(tall, WALLS, IDLE, STEP);
