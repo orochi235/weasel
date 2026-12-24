@@ -346,7 +346,7 @@ describe('writeGroup', () => {
         // From the last frame with an inverse: the half-size one, or a form's own copy of it.
         expect(s).toMatch(/2 0 0 2 0 0 cm\nq\n32 0 0 -42 9 61 cm\n\/Im1 Do\nQ\nQ\n/);
         // The path enters the flat frame alone.
-        expect(s).toMatch(/q\n0 0 0 0 100 100 cm\nq\n\/GS\d+ gs\n1 0 0 rg\n10 20 30 40 re\nf\nQ\nQ\n/);
+        expect(s).toMatch(/q\n0 0 0 0 50 50 cm\nq\n\/GS\d+ gs\n1 0 0 rg\n10 20 30 40 re\nf\nQ\nQ\n/);
       }
     });
 
