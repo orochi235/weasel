@@ -128,8 +128,8 @@ class BlockWriter {
     const body = dashed(dash) ? '-.-' : (width ?? 0) >= 3 ? '==' : '--';
     const warn = (m: string) => this.out.warnings.add(m);
     warnDash(dash, 'block diagram', warn);
-    const own = e.colors?.width;
-    if (own !== undefined && (dashed(dash) || own !== 3)) warn('Mermaid block diagram links are thin, thick (width 3), or dotted; other widths were dropped.');
+    // A theme's own width under 3 goes unsaid: every link it draws would warn, and reads back in the reader's default.
+    if ((e.colors?.width !== undefined || (width ?? 0) >= 3) && (dashed(dash) || width !== 3)) warn('Mermaid block diagram links are thin, thick (width 3), or dotted; other widths were dropped.');
     const end = arrowHead(markerEnd, 'block diagram', warn);
     const start = arrowHead(markerStart, 'block diagram', warn);
     const tail = end ? '>' : body === '--' ? '-' : body === '==' ? '=' : '';

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diagramThemeFrom } from '@weasel-js/diagram';
+import { DIAGRAM_THEMES, diagramThemeFrom, type DiagramTheme } from '@weasel-js/diagram';
 import { laidOutPage } from '../../pageLayout';
 import { onlyPage, sortedPage } from '../../testing/samePage';
 import { documentSpecs } from '../../toScene';
@@ -214,6 +214,19 @@ describe('writing a Mermaid block diagram', () => {
       nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', colors }],
     } }] }).warnings.includes('Mermaid block diagram links are thin, thick (width 3), or dotted; other widths were dropped.');
     expect([warned({ width: 2 }), warned({ width: 6 }), warned({ width: 3, dash: [4, 4] }), warned({ width: 3 })]).toEqual([true, true, true, false]);
+  });
+});
+
+describe('writing a link as wide as its theme draws it', () => {
+  it('warns where the width is 3 or more and is not what the link reads back as', () => {
+    const paper = DIAGRAM_THEMES.paper!;
+    const warned = (width: number, dash?: number[]) => {
+      const theme: DiagramTheme = { ...paper, edge: { ...paper.edge, width } };
+      return writeBlockDiagram({ theme, pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: {
+        nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', ...(dash ? { colors: { dash } } : {}) }],
+      } }] }).warnings.some((w) => w.startsWith('Mermaid block diagram links are thin'));
+    };
+    expect([warned(6), warned(3, [4, 4]), warned(3), warned(1.5), warned(1.5, [4, 4])]).toEqual([true, true, false, false, false]);
   });
 });
 
