@@ -124,6 +124,8 @@ export {
   type PrefLabel,
   type PrefLeaf,
   type PrefLeafRest,
+  type PrefPinnedRest,
+  type PrefPlainRest,
   type PrefLinearUnit,
   type PrefList,
   type PrefListControl,

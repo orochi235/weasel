@@ -7362,3 +7362,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `PrefAction` is a union, so a leaf naming no `action` must carry a `run`. A leaf left
   with neither, as one read back from JSON is, still draws, as a disabled button. Reporting it through `prefLeafLacks`,
   which would draw a placeholder in its place, was the alternative (`prefs-schema.conditions~b1` D19).
+- 2026-12-23 (the fixer's call): a `pref` builder's options that change what its leaf holds (`auto`, `encoding`) are
+  read only from the options passed, so `pref.enum<T>(…, { encoding })` does not compile: drop the type argument.
+  A builder refuses `clearable`, and drops it from a wider object handed in untyped; write the literal for a clearable
+  leaf. Typing the leaf by a defaulted type argument was the alternative (`prefs-schema.conditions~b1` D20, D21, D27).
