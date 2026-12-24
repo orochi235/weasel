@@ -89,6 +89,13 @@ interface Sheet {
 const customConditions = (config: ResolvedConfig): string[] =>
   config.resolve.conditions.filter((condition) => !defaultClientConditions.includes(condition));
 
+/** What `config` substitutes in the app's modules: its `define`, and every `import.meta.env` variable. The runner reads
+ *  no env files and is always a dev server, so it would work these out differently. */
+const appDefines = (config: ResolvedConfig): Record<string, unknown> => ({
+  ...Object.fromEntries(Object.entries(config.env).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
+  ...config.define,
+});
+
 /** Every schema's `prefsCss`, adding each file it reads to `read` as it goes, the schema modules first. */
 async function buildSheet(config: ResolvedConfig, options: WeaselPrefsCssOptions, read: Set<string>): Promise<string> {
   const parts: string[] = [];
@@ -98,6 +105,8 @@ async function buildSheet(config: ResolvedConfig, options: WeaselPrefsCssOptions
   for (const [id, name, file] of files) {
     const { module, dependencies } = await runnerImport<Record<string, unknown>>(file, {
       root: config.root,
+      mode: config.mode,
+      define: appDefines(config),
       logLevel: 'error',
       plugins: [{
         name: 'weasel-prefs-css-watch-imports',
