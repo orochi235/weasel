@@ -26,10 +26,12 @@ const NUMERIC = new Set(['year', 'month', 'day', 'hour', 'minute', 'second', 'fr
  *  the Gregorian, whose years and months this does not count. */
 export function shapeOf(locale: string, fields: Intl.DateTimeFormatOptions, timeZone: string): Shape | undefined {
   const f = new Intl.DateTimeFormat(locale, { ...fields, timeZone });
-  const { calendar } = f.resolvedOptions();
+  const { calendar, numberingSystem } = f.resolvedOptions();
   if (calendar !== 'gregory' && calendar !== 'iso8601') return undefined;
   const utc = new Intl.DateTimeFormat(locale, { ...fields, timeZone: 'UTC' });
-  const latin = (s: string) => latinDigits(s, locale);
+  const written = new Intl.Locale(locale, { numberingSystem }).toString();
+  // The display's own digits, which its fields may name, and the locale's, which its keyboard types.
+  const latin = (s: string) => latinDigits(latinDigits(s, written), locale);
   const groups: { field: string; numeric: boolean }[] = [];
   const senses = new Map<string, ReadonlyMap<string, readonly number[]>>();
   let source = '';

@@ -48,6 +48,12 @@ describe('an instant read in its locale\'s own form', () => {
     expect(read('Thursday, J 15, 2026', { ...narrow, weekday: 'long' })).toBe('2026-01-15T00:00Z');
   });
 
+  it('reads the digits its fields ask for, and Latin ones', () => {
+    const arab: Fields = { year: 'numeric', month: 'numeric', day: 'numeric', numberingSystem: 'arab' };
+    expect(read('١١/٢٦/٢٠٢٦', arab)).toBe('2026-11-26T00:00Z');
+    expect(read('11/26/2026', arab)).toBe('2026-11-26T00:00Z');
+  });
+
   it('refuses a weekday the date does not fall on', () => {
     expect(read('Thursday, November 26, 2026', { dateStyle: 'full' })).toBe('2026-11-26T00:00Z');
     expect(read('Friday, November 26, 2026', { dateStyle: 'full' })).toBeNaN();
