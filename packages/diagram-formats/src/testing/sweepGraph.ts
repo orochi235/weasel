@@ -24,7 +24,7 @@ export interface GraphFit {
   regionColors?: Fit<Partial<NodeStyle>>;
   lane?: Fit<DataLane>;
   cluster?: Fit<DataCluster>;
-  /** `data` as the format needs it around the item swept, such as a pool holding every node. */
+  /** A page's data as the format needs it around the item swept, such as a pool holding every node: put on every page written. */
   around?: (data: DiagramData) => DiagramData;
 }
 
@@ -36,14 +36,14 @@ const REGION_COLOR_SAMPLES: Samples<Partial<NodeStyle>> = { ...NODE_COLOR_SAMPLE
 
 /** Every fault of `coverage` against `write`, each naming its table and field. */
 export function sweepGraph(coverage: GraphCoverage, write: (doc: DiagramDocument) => ExportResult, fit: GraphFit = {}): string[] {
+  const around = fit.around ?? ((data: DiagramData) => data);
   const writePage = (page: Omit<GraphPage, 'kind'>): Swept => {
-    const { text, warnings } = write({ pages: [{ kind: 'graph', ...page }], theme: 'paper' });
+    const { text, warnings } = write({ pages: [{ kind: 'graph', ...page, data: around(page.data) }], theme: 'paper' });
     return { out: text, warnings };
   };
-  const around = fit.around ?? ((data: DiagramData) => data);
   const { kind: _kind, ...plain } = samplePage();
   const on = { ...plain, ...fit.page?.base };
-  const data = (items: Partial<DiagramData>): Swept => writePage({ ...on, data: around({ ...plain.data, ...items }) });
+  const data = (items: Partial<DiagramData>): Swept => writePage({ ...on, data: { ...on.data, ...items } });
   const edge = fit.edge?.base ?? BASE_EDGE;
   const container = fit.container?.base ?? BASE_CONTAINER;
   const lane = fit.lane?.base ?? BASE_LANE;
@@ -55,7 +55,7 @@ export function sweepGraph(coverage: GraphCoverage, write: (doc: DiagramDocument
   const sweep = <T extends object>(name: string, table: Coverage<T>, base: T, samples: Samples<T>, own: Fit<T> | undefined, run: (item: T) => Swept) => {
     for (const fault of sweepCoverage({ base: own?.base ?? base, table, samples: { ...samples, ...own?.samples }, write: run })) faults.push(`${name}: ${fault}`);
   };
-  sweep('page', coverage.page, { ...on, data: around(plain.data) }, PAGE_SAMPLES, fit.page && { samples: fit.page.samples ?? {} }, writePage);
+  sweep('page', coverage.page, on, PAGE_SAMPLES, fit.page && { samples: fit.page.samples ?? {} }, writePage);
   sweep('node', coverage.node, BASE_NODE, NODE_SAMPLES, fit.node, (n) => data({ nodes: [n, ...beside] }));
   sweep('node colors', coverage.nodeColors, {}, NODE_COLOR_SAMPLES, fit.nodeColors,
     (colors) => data({ nodes: [{ ...colored, rows: [{ kind: 'header', text: 'H' }], colors }, ...beside] }));
