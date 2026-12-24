@@ -23,11 +23,11 @@ branch or worktree exists yet.
   superpowers:subagent-driven-development, a fresh agent per task and a fresh reviewer after each.
 - **Told to Mike and not objected to:** gradient paints keep `stops` and `interpolate` rather than nesting a ramp, and OKLab and
   OKLCH gradients may shift slightly, since the byte rounding goes.
-- **Open, ask before publishing blits:** what goes into 3.1.0. He was offered a 3.1.0 branched from `v3.0.0` with only the ramp,
-  against releasing `main` as 4.0.0, and answered as quoted. `main` has breaking entries under Unreleased. `scripts/release.mjs`
-  refuses to run off `main` and would stamp all of Unreleased as the version given, so a branch release means tagging `v3.1.0` by
-  hand (`release.yml` runs on `v*` tags; not checked that it passes off `main`). Either way the ramp also lands on blits' `main`.
-  Tasks 1 to 5 don't wait on this; merging weasel does.
+- **blits 3.1.0 carries everything on its `main`** (Mike, 2026-12-24: "everything on main", choosing it over a ramp-only branch
+  from `v3.0.0`, and told that main's unreleased breaking changes go out in a minor). So once Task 1 is on blits' `main` and its
+  suite is green: `npm run release -- 3.1.0 --dry`, read it, then the same without `--dry`. blits' `CHANGELOG.md` opens by saying a
+  breaking change bumps the major, so give the 3.1.0 section a line saying it holds breaking changes. Tasks 1 to 5 don't wait on
+  the release; merging weasel does, and weasel has to pass against all of 3.1.0, not only the ramp.
 - **skulkr:** done, a P2 in its `docs/TODO.md` (`ab62cc53`): size classes apart from their colors, which can be done now, and heat
   schemes as `ColorRamp`s once weasel ships them.
 - kouhai: t-1450 #build-the-ramps is this arc. Settle it when it lands.
