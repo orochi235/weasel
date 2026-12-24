@@ -425,6 +425,26 @@ describe('window widget stays on the host', () => {
     expect(win.bounds).toEqual({ x: 300, y: 200, width: 200, height: 150 });
   });
 
+  it('stops a north resize at the canvas top, its bottom held, through the release', () => {
+    const onResize = vi.fn();
+    const win = createWindow({ ...opts, onResize });
+    win.draw(ctx);
+    win.onPointer({ type: 'down', x: 200, y: 101, native: null });
+    win.onPointer({ type: 'move', x: 200, y: -80, native: null });
+    expect(win.bounds).toEqual({ x: 100, y: 0, width: 200, height: 250 });
+    win.onPointer({ type: 'up', x: 200, y: -120, native: null });
+    expect(win.bounds).toEqual({ x: 100, y: 0, width: 200, height: 250 });
+    expect(onResize).toHaveBeenLastCalledWith({ x: 100, y: 0, width: 200, height: 250 });
+  });
+
+  it('stops a round window\'s north rim pull at the canvas top', () => {
+    const win = createWindow({ id: 'r', title: 'R', shape: 'round', x: 100, y: 50, width: 200, height: 200 });
+    win.draw(ctx);
+    win.onPointer({ type: 'down', x: 200, y: 52, native: null });
+    win.onPointer({ type: 'move', x: 200, y: -100, native: null });
+    expect(win.bounds).toEqual({ x: 75, y: 0, width: 250, height: 250 });
+  });
+
   it('does not fight a resize drag that crosses the host edge', () => {
     const win = drawn();
     win.onPointer({ type: 'down', x: 299, y: 175, native: null });

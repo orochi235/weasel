@@ -128,7 +128,7 @@ export function createWindow(opts: WindowOptions): WindowWidget {
     zoneAt: zoneOf,
     dragZone: asDrag,
     ...(layout.fit ? { fit: layout.fit } : {}),
-    minW, minH, clampOnHost,
+    minW, minH, clampOnHost, hostTop: host.top,
     place(b, zone) {
       bounds = b;
       report(zone);

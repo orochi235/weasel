@@ -29,6 +29,8 @@ export interface WindowDragHost {
   fit?(start: WidgetBounds, next: WidgetBounds, zone: WindowZone): WidgetBounds;
   /** `b` pulled back onto the host. */
   clampOnHost(b: WidgetBounds): WidgetBounds;
+  /** The host's top edge, or null while its size is unknown. */
+  hostTop(): number | null;
   /** Puts the window at `b`, moved through `zone`: `'title'` is a move, any other a resize. */
   place(b: WidgetBounds, zone: WindowZone): void;
   /** The close box was pressed and released. */
@@ -86,8 +88,23 @@ export function createWindowDrag(host: WindowDragHost): WindowDrag {
       ? host.fit(start, applyWindowDrag(start, drags, dx, dy, -Infinity, -Infinity), drags)
       : applyWindowDrag(start, drags, dx, dy, host.minW, host.minH);
     // Only 'title' translates without resizing (zones.ts), so it is the
-    // one drag where pulling the window back cannot fight the gesture.
-    edit.input(drags === 'title' ? host.clampOnHost(dragged) : dragged);
+    // one drag where pulling the window back cannot fight the gesture. A
+    // north pull stops at the host's top instead, so the titlebar it
+    // carries stays in reach; the other edges stay free.
+    edit.input(drags === 'title' ? host.clampOnHost(dragged) : holdTop(start, dragged, drags));
+  };
+  /** `dragged`, a north pull from `start`, stopped at the host's top with its bottom held — or at the top `start`
+   *  already had, if it began above the host. The minimum size still wins. */
+  const holdTop = (start: WidgetBounds, dragged: WidgetBounds, drags: WindowZone): WidgetBounds => {
+    const top = host.hostTop();
+    if (top === null || (drags !== 'n' && drags !== 'ne' && drags !== 'nw')) return dragged;
+    const limit = Math.min(top, start.y);
+    if (dragged.y >= limit) return dragged;
+    const bottom = start.y + start.height;
+    const reach = bottom - limit;
+    if (host.fit) return host.fit(start, { x: dragged.x, y: limit, width: reach, height: reach }, drags);
+    const height = Math.max(host.minH, reach);
+    return { ...dragged, y: bottom - height, height };
   };
   const release = (was: WindowPress, to: Point): void => {
     // Only where the pointer has moved since: the window may have been held on its host from there.
@@ -146,6 +163,8 @@ export function createWindowDrag(host: WindowDragHost): WindowDrag {
 export interface HostHold {
   /** `b` pulled back onto the host; `b` itself before any draw has given a size with area. */
   clamp(b: WidgetBounds): WidgetBounds;
+  /** The host's top edge, 0; null before any draw has given a size with area. */
+  top(): number | null;
   /** Records the host's size from a draw; true when it changed to one with area, so the window should be held again. */
   resize(dims: { width: number; height: number }): boolean;
 }
@@ -160,6 +179,7 @@ export function createHostHold(): HostHold {
       const r = clampRectWithin(b, { x: 0, y: 0, width: dims.width, height: dims.height });
       return { ...b, x: r.x, y: r.y };
     },
+    top: () => (dims ? 0 : null),
     resize(next) {
       if (!(next.width > 0 && next.height > 0)) return false;
       const was = dims;

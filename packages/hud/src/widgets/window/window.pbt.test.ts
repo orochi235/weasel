@@ -97,6 +97,15 @@ function modelOf(c: Config) {
     return { b, drag: null, press: null, start: b, origin: { x: 0, y: 0 }, at: null, dims: null, heard: [] };
   };
 
+  /** A north pull stops at the canvas top, or at the top it began above it, its bottom held, short of the minimum. */
+  const holdTop = (s: Model, b: WidgetBounds): WidgetBounds => {
+    if (!s.dims || !(s.drag === 'n' || s.drag === 'ne' || s.drag === 'nw')) return b;
+    const limit = Math.min(0, s.start.y);
+    if (b.y >= limit) return b;
+    const bottom = s.start.y + s.start.height;
+    const height = Math.max(minH, bottom - limit);
+    return { ...b, y: bottom - height, height };
+  };
   /** A press on the close box, or on an interior that is no handle, moves nothing. */
   const moves = (z: WindowZone | null) => z !== null && z !== 'close' && z !== 'content';
   const dragTo = (s: Model, to: { x: number; y: number }): boolean => {
@@ -105,7 +114,7 @@ function modelOf(c: Config) {
     s.at = { x: to.x, y: to.y };
     if (!moves(s.drag)) return false;
     const dragged = applyWindowDrag(s.start, s.drag!, to.x - s.origin.x, to.y - s.origin.y, minW, minH);
-    const next = s.drag === 'title' ? clamp(s, dragged) : dragged;
+    const next = s.drag === 'title' ? clamp(s, dragged) : holdTop(s, dragged);
     if (same(next, s.b)) return false;
     s.b = next; report(s);
     return true;

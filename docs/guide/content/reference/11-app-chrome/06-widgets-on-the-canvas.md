@@ -322,7 +322,8 @@ and `'default'` otherwise.
 
 - **A west or north drag holds the opposite edge** at the minimum size rather than walking the window sideways.
 - **A move is held on the canvas.** A titlebar drag is clamped inside the canvas, and a draw at a new canvas size
-  pulls the window back and reports `onMove`. A resize is not clamped.
+  pulls the window back and reports `onMove`. A north resize stops at the canvas top with the bottom edge held, so
+  the titlebar stays in reach; the other edges resize freely past the canvas.
 - **`setBounds` ends a drag in flight**, except when called from the window's own `onMove` or `onResize`, where it
   overrides that step (a snap, an aspect lock) and the drag goes on.
 - **A canceled drag puts the window back** where it started, and reports it. So does hiding or removing the window
