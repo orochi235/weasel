@@ -1,64 +1,63 @@
 import { remembered } from '../memo';
-import { latinDigits } from '../number';
-import { isValid, wallOf, type WallTime } from './instantZone';
+import { shapeOf, type Captured, type Shape } from './instantShape';
+import { instantsFrom, instantsInZone, utcMs, wallOf, type WallTime } from './instantZone';
 
 /** What an instant's text is read through: the display's own fields, zone and origin. */
 export interface InstantReading {
   fields: Intl.DateTimeFormatOptions;
   iso: boolean;
-  timeZone: string | undefined;
-  /** Epoch milliseconds a reading with no date takes its date from. */
+  timeZone: string;
+  /** Epoch milliseconds a reading takes the date fields it does not show from. */
   origin: number;
 }
 
-/** How one display writes an instant: a pattern over its text, and what each captured run is. */
-interface Shape {
-  pattern: RegExp;
-  /** The field each capture group holds, in order. */
-  groups: readonly string[];
-  /** For a field written as a word (a month, a day period, an era), its words, lowercased, to their values. */
-  names: ReadonlyMap<string, ReadonlyMap<string, number>>;
-  twoDigitYear: boolean;
+/** The date fields a text shows. */
+interface ShownDate {
+  year: number | undefined;
+  month: number | undefined;
+  day: number | undefined;
+  weekdays: readonly number[] | undefined;
 }
 
-const SAMPLE = Date.UTC(2026, 10, 26, 14, 32, 45, 678);
-const NUMERIC = new Set(['year', 'month', 'day', 'hour', 'minute', 'second', 'fractionalSecond']);
+type Time = Pick<WallTime, 'hour' | 'minute' | 'second' | 'ms'>;
 
 const shapes = new Map<string, Shape | undefined>();
 
-/** The wall time `text` names as the display's locale writes it, or undefined where it does not read. */
-export function localizedWall(text: string, reading: InstantReading, locale: string): WallTime | undefined {
-  const key = JSON.stringify([locale, reading.fields, reading.timeZone ?? null]);
-  const shape = remembered(shapes, key, () => shapeOf(locale, reading));
-  if (shape === undefined) return undefined;
-  const m = shape.pattern.exec(latinDigits(text, locale));
-  if (!m) return undefined;
-  const got = new Map<string, number>();
-  for (const [i, field] of shape.groups.entries()) {
-    const run = m[i + 1]!;
-    const named = shape.names.get(field);
-    if (named === undefined && !NUMERIC.has(field)) continue;
-    const value = named ? named.get(run.toLowerCase()) : Number(run);
-    if (value === undefined || Number.isNaN(value)) return undefined;
-    got.set(field, field === 'fractionalSecond' ? Number(`0.${run}`) * 1000 : value);
-  }
-  return wallFrom(got, shape, reading);
+/**
+ * The epoch milliseconds `text` names as the display's locale writes it: an instant the display writes with every
+ * field `text` shows. A field the display never shows is taken from the origin, or the nearest place after it that
+ * agrees with the rest. NaN where no instant fits, or where a word in `text` leaves more than one.
+ */
+export function localizedMs(text: string, reading: InstantReading, locale: string): number {
+  const { fields, timeZone } = reading;
+  const shape = remembered(shapes, JSON.stringify([locale, fields, timeZone]), () => shapeOf(locale, fields, timeZone));
+  const shown = shape?.read(text);
+  const origin = wallOf(reading.origin, timeZone);
+  if (shape === undefined || shown === undefined || origin === undefined) return Number.NaN;
+  const found = new Set(shownDates(shown, shape, origin).flatMap((date) => instantsOn(date, shown, shape, origin, timeZone)));
+  return found.size === 1 ? [...found][0]! : Number.NaN;
 }
 
-function wallFrom(got: ReadonlyMap<string, number>, shape: Shape, reading: InstantReading): WallTime | undefined {
-  const base = wallOf(reading.origin, reading.timeZone);
-  if (base === undefined) return undefined;
-  let year = got.get('year') ?? base.year;
-  if (got.has('year') && shape.twoDigitYear) year = nearestCentury(year);
-  if (got.get('era') === 0) year = 1 - year;
-  let hour = got.get('hour') ?? 0;
-  if (got.has('dayPeriod')) hour = (hour % 12) + (got.get('dayPeriod') === 1 ? 12 : 0);
-  else if (hour === 24) hour = 0;
-  const wall: WallTime = {
-    year, month: got.get('month') ?? base.month, day: got.get('day') ?? base.day,
-    hour, minute: got.get('minute') ?? 0, second: got.get('second') ?? 0, ms: got.get('fractionalSecond') ?? 0,
+/** The dates `shown` can mean, one for each sense of a word that decides the date. */
+function shownDates(shown: Captured, shape: Shape, origin: WallTime): ShownDate[] {
+  const senses = (field: string): readonly number[] | undefined => {
+    const word = shown.words.get(field);
+    return word === undefined ? undefined : shape.senses.get(field)?.get(word) ?? [];
   };
-  return isValid(wall) ? wall : undefined;
+  const day = shown.numbers.get('day');
+  const number = shown.numbers.get('month');
+  const months = number === undefined ? senses('month') ?? [undefined] : [number];
+  const named = senses('weekday');
+  // Beside a day of the month a weekday only checks the date; without one it picks it.
+  const weekdays = named === undefined || day !== undefined ? [named] : named.map((w) => [w]);
+  const year = yearOf(shown.numbers.get('year'), senses('era')?.[0], shape, origin);
+  return months.flatMap((month) => weekdays.map((w) => ({ year, month, day, weekdays: w })));
+}
+
+function yearOf(shown: number | undefined, era: number | undefined, shape: Shape, origin: WallTime): number | undefined {
+  if (shown === undefined) return era === undefined || (era === 0) === (origin.year <= 0) ? undefined : era;
+  const year = shape.twoDigitYear ? nearestCentury(shown) : shown;
+  return era === 0 ? 1 - year : year;
 }
 
 /** A two-digit year as the year ending in it that is nearest this one. */
@@ -68,65 +67,87 @@ function nearestCentury(yy: number): number {
   return year > now + 50 ? year - 100 : year <= now - 50 ? year + 100 : year;
 }
 
-/** How `reading`'s fields write an instant in `locale`, read off one sample. Undefined for a calendar other than
- *  the Gregorian, whose years and months this does not count. */
-function shapeOf(locale: string, reading: InstantReading): Shape | undefined {
-  const f = new Intl.DateTimeFormat(locale, { ...reading.fields, timeZone: reading.timeZone });
-  const { calendar } = f.resolvedOptions();
-  if (calendar !== 'gregory' && calendar !== 'iso8601') return undefined;
-  // Words are read in UTC, so a sample at 03:00 is always before noon.
-  const utc = new Intl.DateTimeFormat(locale, { ...reading.fields, timeZone: 'UTC' });
-  const latin = (s: string) => latinDigits(s, locale);
-  const groups: string[] = [];
-  const names = new Map<string, ReadonlyMap<string, number>>();
-  let source = '';
-  let twoDigitYear = false;
-  for (const p of f.formatToParts(SAMPLE)) {
-    if (p.type === 'literal') {
-      source += literalPattern(latin(p.value));
-      continue;
+/** The instants on the first date fitting `date` that the display writes as `shown`: one for each hour it can mean. */
+function instantsOn(date: ShownDate, shown: Captured, shape: Shape, origin: WallTime, timeZone: string): number[] {
+  const times = shownTimes(shown);
+  const hourShown = shown.numbers.has('hour');
+  const at = shown.numbers.has('second') ? instantsInZone : instantsFrom;
+  const zoneName = shown.words.get('timeZoneName');
+  // Another date can only help where a clock change skips the time, or where the zone's name turns within a month.
+  let tries = zoneName === undefined ? 8 : 64;
+  if (times.length === 0) return [];
+  for (const day of datesFrom(date, origin, monthNamed(zoneName, shape))) {
+    const hits: number[] = [];
+    for (const time of times) {
+      const instants = at({ ...day, ...time }, timeZone);
+      if (!hourShown) instants.sort((a, b) => a - b);
+      const hit = instants.find((ms) => shape.writes(ms, shown));
+      if (hit === undefined) continue;
+      if (!hourShown) return [hit];
+      hits.push(hit);
     }
-    const words = wordsOf(utc, p.type, latin);
-    if (words !== undefined && !(NUMERIC.has(p.type) && /^\d+$/.test(latin(p.value)))) {
-      names.set(p.type, words);
-      source += `(${[...words.keys()].sort((a, b) => b.length - a.length).map(literally).join('|')})`;
-    } else if (NUMERIC.has(p.type)) {
-      if (p.type === 'year') twoDigitYear = latin(p.value).length === 2;
-      source += String.raw`(\d+)`;
-    } else {
-      source += '(.+?)';
+    if (hits.length > 0 || --tries === 0) return hits;
+  }
+  return [];
+}
+
+/** The times `shown` can mean: both halves of the day for an hour beside a day period, every hour where none shows. */
+function shownTimes({ numbers, words }: Captured): Time[] {
+  const hour = numbers.get('hour');
+  const rest = { minute: numbers.get('minute') ?? 0, second: numbers.get('second') ?? 0, ms: numbers.get('fractionalSecond') ?? 0 };
+  if (hour !== undefined) {
+    const hours = words.has('dayPeriod') ? [hour, hour + 12] : [hour];
+    return hours.filter((h) => h <= 24).map((h) => ({ hour: h % 24, ...rest }));
+  }
+  const untimed = !words.has('dayPeriod') && !['minute', 'second', 'fractionalSecond'].some((field) => numbers.has(field));
+  return Array.from({ length: untimed ? 1 : 24 }, (_, h) => ({ hour: h, ...rest }));
+}
+
+type YearMonth = Pick<WallTime, 'year' | 'month'>;
+
+const dayMs = (year: number, month: number, day: number): number =>
+  utcMs({ year, month, day, hour: 0, minute: 0, second: 0, ms: 0 });
+
+/** Whether the zone goes by `name` at some time in a month. Any month does where no name shows. */
+function monthNamed(name: string | undefined, shape: Shape): (at: YearMonth) => boolean {
+  if (name === undefined) return () => true;
+  return ({ year, month }) =>
+    [dayMs(year, month, 1), dayMs(year, month, 15), dayMs(year, month + 1, 1)].some((ms) => shape.zoneNameAt(ms) === name);
+}
+
+/** The longest a date with its weekday can take to come round again: 29 February, over a century that skips one. */
+const YEARS_AHEAD = 40;
+/** How far back a zone's name is looked for. */
+const FIRST_YEAR = 1900;
+
+/** Every date fitting `shown` in the months `allows` lets through: from the origin's date, moved to the fields shown,
+ *  forward and then back. */
+function* datesFrom(shown: ShownDate, origin: WallTime, allows: (at: YearMonth) => boolean): Generator<YearMonth & { day: number }> {
+  const start = { year: shown.year ?? origin.year, month: shown.month ?? origin.month };
+  const first = shown.year ?? Math.min(origin.year, FIRST_YEAR);
+  const last = shown.year ?? Math.max(origin.year, new Date().getUTCFullYear()) + YEARS_AHEAD;
+  for (const step of [1, -1]) {
+    let { year, month } = start;
+    while (year >= first && year <= last) {
+      if ((shown.month === undefined || shown.month === month) && allows({ year, month })) {
+        yield* daysOf({ year, month }, shown, year === start.year && month === start.month ? origin.day : undefined, step);
+      }
+      month += step;
+      if (month < 1 || month > 12) {
+        year += step;
+        month = step > 0 ? 1 : 12;
+      }
     }
-    groups.push(p.type);
   }
-  return { pattern: new RegExp(`^${source}$`, 'iu'), groups, names, twoDigitYear };
 }
 
-/** Literal text as a pattern, any run of space in it matching any run of space or none. */
-function literalPattern(value: string): string {
-  return value.split(/\s+/).map(literally).join(String.raw`\s*`);
-}
-
-/** The words `utc` writes for a field it spells out, lowercased, to the value each stands for. */
-function wordsOf(utc: Intl.DateTimeFormat, type: string, latin: (s: string) => string): ReadonlyMap<string, number> | undefined {
-  const dates: [number, number][] = type === 'month'
-    ? Array.from({ length: 12 }, (_, i) => [Date.UTC(2026, i, 15, 12), i + 1])
-    : type === 'dayPeriod'
-      ? [[Date.UTC(2026, 0, 15, 3), 0], [Date.UTC(2026, 0, 15, 15), 1]]
-      : type === 'era'
-        ? [[Date.UTC(-100, 0, 15, 12), 0], [Date.UTC(2026, 0, 15, 12), 1]]
-        : type === 'weekday'
-          ? Array.from({ length: 7 }, (_, i) => [Date.UTC(2026, 0, 4 + i, 12), i])
-          : [];
-  if (dates.length === 0) return undefined;
-  const words = new Map<string, number>();
-  for (const [ms, value] of dates) {
-    const word = utc.formatToParts(ms).find((p) => p.type === type)?.value;
-    if (word !== undefined) words.set(latin(word).toLowerCase(), value);
+/** The dates of one month fitting `shown`, by `step`; the start month's from `from`, clamped to its length, or the day before. */
+function* daysOf({ year, month }: YearMonth, shown: ShownDate, from: number | undefined, step: number): Generator<YearMonth & { day: number }> {
+  const length = new Date(dayMs(year, month + 1, 0)).getUTCDate();
+  const start = from === undefined ? undefined : Math.min(shown.day ?? from, length);
+  let day = step > 0 ? start ?? 1 : start === undefined ? length : start - 1;
+  for (; day >= 1 && day <= length; day += step) {
+    if (shown.day !== undefined && shown.day !== day) continue;
+    if (shown.weekdays === undefined || shown.weekdays.includes(new Date(dayMs(year, month, day)).getUTCDay())) yield { year, month, day };
   }
-  return words;
-}
-
-/** `s` as a pattern that matches it literally. */
-function literally(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }

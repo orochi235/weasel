@@ -10,11 +10,15 @@ describe('numberPart', () => {
     expect(value).toContain(`${MINUS_SIGN}12`);
     expect(value).not.toContain('-');
   });
+
+  it('writes the real minus sign in an exponent', () => {
+    expect(numberPart(-0.001, 'en-US', { notation: 'scientific' }).value).toBe(`${MINUS_SIGN}1E${MINUS_SIGN}3`);
+  });
 });
 
 describe('intlParts', () => {
   it('keeps a scientific exponent in the number run', () => {
-    expect(intlParts(0.001, 'en-US', { notation: 'scientific' })).toEqual([{ type: 'number', value: '1E-3' }]);
+    expect(intlParts(0.001, 'en-US', { notation: 'scientific' })).toEqual([{ type: 'number', value: `1E${MINUS_SIGN}3` }]);
   });
 });
 

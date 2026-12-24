@@ -3,7 +3,7 @@
  * reads aloud. Conversion lives in a `UnitSystem`; this is everything else a
  * unit's name decides.
  */
-import { createReflectable, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
+import { createHolds, createReflectable, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
 
 /** One way of writing a unit: `in`, or `″` where space is short. */
 export interface UnitForm {
@@ -76,6 +76,8 @@ const BUILTIN: readonly UnitDefinition[] = [
   { name: 'mile', symbol: 'mi', intl: 'mile' },
   { name: 'point', symbol: 'pt', spoken: ['point', 'points'], css: 'pt' },
   { name: 'pixel', symbol: 'px', spoken: ['pixel', 'pixels'], css: 'px' },
+  { name: 'pica', symbol: 'pc', spoken: ['pica', 'picas'], css: 'pc' },
+  { name: 'quarter-millimeter', symbol: { text: 'Q', aliases: ['q'] }, spoken: ['quarter-millimeter', 'quarter-millimeters'], css: 'Q' },
   { name: 'em', symbol: 'em', css: 'em' },
   { name: 'rem', symbol: 'rem', css: 'rem' },
   { name: 'ch', symbol: 'ch', css: 'ch' },
@@ -115,8 +117,8 @@ function spellingsOf(u: CatalogUnit): string[] {
   return forms.flatMap((f) => [f.text, ...f.aliases]);
 }
 
-/** Where each name lists in {@link catalogUnits}: the built-ins in their order, then each name as it was first registered. */
-const listOrder = new Map<string, number>(BUILTIN.map((u, i) => [u.name, i]));
+/** The names live registrations hold, in the order each was first held. */
+const registeredNames = createHolds<string>();
 
 const KIT = 'kit';
 const units = createReflectable<CatalogUnit>({ name: 'units' });
@@ -132,8 +134,8 @@ export const unitRegistry: Reflection<CatalogUnit> = units.reflection;
  * whatever it shadowed.
  */
 export function registerUnit(def: UnitDefinition): () => void {
-  if (!listOrder.has(def.name)) listOrder.set(def.name, listOrder.size);
   const entry = catalogUnitOf(def);
+  const releaseName = registeredNames.hold(entry.name);
   const releases = units.batch(() => keysOf(entry).map((key) => units.push(key, entry)));
   let released = false;
   return () => {
@@ -142,6 +144,7 @@ export function registerUnit(def: UnitDefinition): () => void {
     units.batch(() => {
       for (const release of releases) release();
     });
+    releaseName();
   };
 }
 
@@ -153,16 +156,18 @@ export function catalogUnit(text: string): CatalogUnit | undefined {
 let listed: { from: readonly ReflectedEntry<CatalogUnit>[]; units: readonly CatalogUnit[] } | null = null;
 
 /** Every unit in the catalog, the newest registered under a name in place of a built-in or an older one of the
- *  same name: the built-ins in their order, then the rest in the order their names were first registered. */
+ *  same name: the built-ins in their order, then the rest in the order their names were first registered. A name
+ *  whose every registration was released lists at the end when it is registered again. */
 export function catalogUnits(): readonly CatalogUnit[] {
   const from = units.entries();
   if (listed?.from === from) return listed.units;
-  const out: CatalogUnit[] = [];
+  const byName = new Map<string, CatalogUnit>();
   for (const { key, live, shadowed } of from) {
     const named = [live, ...[...shadowed].reverse()].find((r) => r.value.name === key);
-    if (named) out.push(named.value);
+    if (named) byName.set(key, named.value);
   }
-  out.sort((a, b) => listOrder.get(a.name)! - listOrder.get(b.name)!);
+  const names = new Set([...BUILTIN.map((u) => u.name), ...registeredNames.keys()]);
+  const out = [...names].flatMap((name) => byName.get(name) ?? []);
   listed = { from, units: Object.freeze(out) };
   return listed.units;
 }
@@ -173,29 +178,41 @@ export interface UnitSymbolOptions {
   compact?: boolean;
 }
 
+/** Whether `text` finds `u` itself, rather than a unit registered over it at that text. */
+const finds = (text: string, u: CatalogUnit): boolean => catalogUnit(text) === u;
+
 /**
  * How the unit `text` names is written: its compact form when asked for and
  * there is one, else the form `text` is the text or an alias of, else its
- * symbol. Text the catalog does not know is written as given, and does not attach.
+ * symbol. A form whose text now finds another unit gives way to the unit's
+ * other form, then to its name, then to `text`, so what is written always
+ * reads back as the same unit. Text the catalog does not know is written as
+ * given, and neither it nor a name attaches.
  */
 export function unitSymbol(text: string, options: UnitSymbolOptions = {}): UnitForm {
   const u = catalogUnit(text);
-  if (u === undefined) return { text, attaches: false, raised: false, aliases: [] };
-  if (u.compact && (options.compact || u.compact.text === text || u.compact.aliases.includes(text))) return u.compact;
-  return u.symbol;
+  if (u === undefined) return formOf(text);
+  const { symbol, compact } = u;
+  const compactFirst = compact !== undefined && (options.compact || compact.text === text || compact.aliases.includes(text));
+  const [first, second] = compactFirst ? [compact, symbol] : [symbol, compact];
+  if (finds(first.text, u)) return first;
+  if (second !== undefined && finds(second.text, u)) return second;
+  return formOf(finds(u.name, u) ? u.name : text);
 }
 
-/** Every text that is written for the unit `text` names, its name aside: each form and its aliases. Just `text` for a unit the catalog does not know. */
+/** Every text that is written for the unit `text` names, its name aside: each form and its aliases, less any that now
+ *  finds another unit. Just what {@link unitSymbol} writes for a unit with none left, or one the catalog does not know. */
 export function unitSpellings(text: string): readonly string[] {
   const u = catalogUnit(text);
-  return u === undefined ? [text] : spellingsOf(u);
+  const own = u === undefined ? [] : spellingsOf(u).filter((spelling) => finds(spelling, u));
+  return own.length > 0 ? own : [unitSymbol(text).text];
 }
 
 /** Every text that finds the unit `text` names, its name included (`foot`, `ft`, `′`, …). Just `text` for a unit
  *  the catalog does not know. */
 export function unitTexts(text: string): readonly string[] {
   const u = catalogUnit(text);
-  return u === undefined ? [text] : [...new Set([text, ...keysOf(u).filter((key) => catalogUnit(key) === u)])];
+  return u === undefined ? [text] : [...new Set([text, ...keysOf(u).filter((key) => finds(key, u))])];
 }
 
 /** Number text followed by the unit `text` names, as {@link unitSymbol} writes it: spaced when asked, unless the form attaches. */

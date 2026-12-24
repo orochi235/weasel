@@ -46,6 +46,17 @@ export interface PortSpec {
    *  implies. `null` means "no preferred direction" — a router goes straight
    *  at it. Applies at `at`; each of `sites` says its own. */
   normal?: Vec2 | null;
+  /** On a port a built body's `ports` row carries: its slot in that row. Such a port keeps its row's
+   *  height and meets the outline straight across from it, where any other is cast from the center. */
+  row?: PortRow;
+}
+
+/** The place of a {@link PortSpec} in a `ports` row: the row's own place in the body, and the port's slot of the
+ *  equal ones the row is cut into, from the top. */
+export interface PortRow {
+  index: number;
+  slot: number;
+  slots: number;
 }
 
 /**
@@ -105,8 +116,9 @@ export interface DiagramNode {
 export interface HeaderBand {
   height: number;
   text: { y: number; height: number };
-  /** Its `aside`'s measured width, which sits on the title's line. */
-  aside?: { width: number };
+  /** Its `aside`'s measured width, and where its line box sits, from the band's top. A band saved
+   *  before `y` and `height` were recorded has its aside on the title's line. */
+  aside?: { width: number; y?: number; height?: number };
 }
 
 /** How a built body stacks its rows: the `BodySpec` fields its layout reads, and how many rows. */
@@ -131,6 +143,9 @@ export interface FixedBody {
   verticalAlign: 'top' | 'center' | 'bottom';
   /** The ports, slot and divider rows, by place. */
   rows: readonly { index: number; row: Extract<Row, { kind: 'ports' | 'slot' | 'divider' }> }[];
+  /** Every row's height as built, text rows included, so the rows can be stacked again at a new size without
+   *  measuring. Absent on a body saved before it was recorded, whose rows stay where they were. */
+  heights?: readonly number[];
 }
 
 /** A field row's `room` in a {@link BodyLayout}, by its place among the rows. */

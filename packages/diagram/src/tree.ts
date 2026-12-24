@@ -29,6 +29,7 @@ import {
   seededOrder,
   placeSlots,
   untilSettled,
+  withPinSet,
   type LayoutFn,
   type PlaneAxis,
   type Slot,
@@ -137,8 +138,11 @@ export function subtreeBlocks(
 /** The hierarchy layout: each parent centered over its children's block, one
  *  rank per depth. A graph that is not a tree lays out as the forest
  *  {@link forestOf} reads from it. */
-export const tree: LayoutFn = (graph, opts = {}) =>
-  ((graph.clusters?.length ?? 0) > 0 || pinnedSet(graph, opts).size > 1 ? untilSettled(treeOnce, graph, opts) : treeOnce(graph, opts));
+export const tree: LayoutFn = (graph, options = {}) => {
+  const opts = withPinSet(options);
+  const settles = (graph.clusters?.length ?? 0) > 0 || pinnedSet(graph, opts).size > 1;
+  return settles ? untilSettled(treeOnce, graph, opts) : treeOnce(graph, opts);
+};
 
 const treeOnce: LayoutFn = (graph, opts = {}) => {
   const axes = axesFor(opts.direction);

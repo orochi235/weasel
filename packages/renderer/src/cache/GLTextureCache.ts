@@ -7,7 +7,7 @@
  * resampling corrupts the multi-channel SDF signal.
  */
 
-import { imageLoadCount } from '../textures/imageLoadGeneration';
+import { imageLoadCount } from '../textures/imageLoadCount';
 import type { GpuDevice, GpuSampling, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import { warnOnce } from '../warnOnce';
@@ -115,6 +115,11 @@ export class GLTextureCache {
     return uploaded;
   }
 
+  /** What the image element under `id` showed when last uploaded; see `showsOther`. */
+  shownUnder(id: string): string | undefined {
+    return this.shown.get(id);
+  }
+
   /** Whether `uploadRegistered(id, source)` would send new pixels to a
    *  texture already made for `id`. */
   replaces(id: string, source: TexSource): boolean {
@@ -125,9 +130,7 @@ export class GLTextureCache {
     // A failed load leaves an image element complete with nothing to show: the last picture stays until one decodes.
     if (failedImage(source)) return false;
     if (this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
-    // An image element loads a new src in place; it is re-read once the load completes.
-    const pixels = shownPixels(source);
-    return pixels !== undefined && (source as HTMLImageElement).complete && pixels !== this.shown.get(id);
+    return showsOther(source, this.shown.get(id));
   }
 
   /**
@@ -244,6 +247,14 @@ export class GLTextureCache {
 function shownPixels(source: TexSource): string | undefined {
   if (!('naturalWidth' in source)) return undefined;
   return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}|${imageLoadCount(source)}`;
+}
+
+/** Whether `source` is an image element now showing something other than `shown`, once its load completes: it loads
+ *  a new src in place. */
+export function showsOther(source: TexSource, shown: string | undefined): boolean {
+  if (failedImage(source)) return false;
+  const pixels = shownPixels(source);
+  return pixels !== undefined && (source as HTMLImageElement).complete && pixels !== shown;
 }
 
 function failedImage(source: TexSource): boolean {

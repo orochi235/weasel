@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
@@ -68,6 +68,26 @@ describe('IconPicker', () => {
     fireEvent.keyDown(grid, { key: 'Home' });
     fireEvent.keyDown(grid, { key: 'Enter' });
     expect(onChange).toHaveBeenLastCalledWith('ui:close');
+  });
+
+  it('brings the current icon into view when the keyboard reaches the list, and not when a press does', async () => {
+    const seen: Array<string | null> = [];
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this.getAttribute('aria-label')); };
+    try {
+      setup(vi.fn(), { value: 'ui:remove' });
+      const user = userEvent.setup();
+      const add = await screen.findByRole('option', { name: 'ui:add' });
+      act(() => screen.getByRole('searchbox').focus());
+      await user.tab();
+      expect(seen).toEqual(['ui:remove']);
+      await user.tab({ shift: true });
+      seen.length = 0;
+      await user.click(add);
+      expect(document.activeElement).toBe(screen.getByRole('listbox'));
+      expect(seen).toEqual([]);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
 
   it('keeps focus on the listbox when a cell is clicked, so the keys still work', async () => {

@@ -302,7 +302,7 @@ these are the renderer's own functions.
 |---|---|
 | `id` | The `kind` a paint carries. |
 | `bind(ctx, fill)` | Returns `PaintBinding`, `{ program, uniforms? }`, or `null` to decline. The renderer sends `u_proj`, `u_model`, and `u_origin` itself. |
-| `toLocalUnits(fill, box)`, `toBoundsUnits(fill, box)` | Bounds frame to the frame the node is painted in, and back. Both or neither. |
+| `toLocalUnits(fill, box)`, `toBoundsUnits(fill, box)` | Bounds frame to the frame the node is painted in, and back. Both or neither: `PaintUnitConversions` refuses one alone. |
 | `programs` | Shader programs `bind` names, by id. Registering the kind registers them. |
 | `screenAnchored` | The fragment reads its screen position, so a retained group painting with it is redrawn on a pan. |
 

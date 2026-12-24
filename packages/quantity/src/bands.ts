@@ -19,12 +19,23 @@ export interface Band<T, F extends Quantity = number> {
  * when the edit would be a no-op, so callers can skip a callback with `===`.
  */
 
-/** Pins the first band's start to `min`; leaves the rest alone. */
-export function normalizeBands<T>(value: readonly Band<T>[], min: number): Band<T>[] {
-  if (value.length === 0 || value[0].from === min) return value as Band<T>[];
-  const bands = value.map((b) => ({ ...b }));
-  bands[0].from = min;
-  return bands;
+/** `bands` starting at `min`, with seam *k* at `seams[k]`, held from the seam before it to `max`. */
+function seated<T>(bands: readonly Band<T>[], seams: readonly number[], min: number, max: number): Band<T>[] {
+  let at = min;
+  const starts = bands.map((_, i) => {
+    if (i > 0 && seams[i - 1]! > at) at = Math.max(at, Math.min(max, seams[i - 1]!));
+    return at;
+  });
+  if (bands.every((b, i) => b.from === starts[i])) return bands as Band<T>[];
+  return bands.map((b, i) => ({ ...b, from: starts[i]! }));
+}
+
+/**
+ * Fits a band list to `[min, max]`: the first band starts at `min`, and a seam the range has passed goes to the
+ * nearest place inside it, which can leave a band empty. Every band keeps its payload.
+ */
+export function normalizeBands<T>(value: readonly Band<T>[], min: number, max: number): Band<T>[] {
+  return seated(value, value.slice(1).map((b) => b.from), min, max);
 }
 
 /** `[from, to]` of band `index` in domain space. */
@@ -49,10 +60,13 @@ export function bandIndexAt<T>(bands: readonly Band<T>[], value: number, min: nu
   return bands.length > 0 ? 0 : -1;
 }
 
-/** `bands` with seam *k* moved to `seams[k]`, each band keeping its payload and lock. */
-export function withSeams<T>(bands: readonly Band<T>[], seams: readonly number[]): Band<T>[] {
-  if (bands.every((b, i) => i === 0 || b.from === seams[i - 1])) return bands as Band<T>[];
-  return bands.map((b, i) => (i === 0 ? { ...b } : { ...b, from: seams[i - 1]! }));
+/**
+ * `bands` over `[min, max]` with seam *k* moved to `seams[k]`, each band keeping its payload and lock. A seam goes no
+ * further left than the one before it and no further than `max`. A list that is not one number per seam moves nothing.
+ */
+export function withSeams<T>(bands: readonly Band<T>[], seams: readonly number[], min: number, max: number): Band<T>[] {
+  if (seams.length !== bands.length - 1 || seams.some(Number.isNaN)) return bands as Band<T>[];
+  return seated(bands, seams, min, max);
 }
 
 /**
@@ -107,7 +121,9 @@ export function toggleLock<T>(bands: readonly Band<T>[], index: number): Band<T>
 /**
  * How far `edge` can travel, in track units, with the other end held: inward
  * until the unlocked bands have shrunk to nothing, or the range to `minSpan`
- * if that is longer, and outward to `limits`.
+ * if that is longer, and outward to `limits`. A limit wins over `minSpan`.
+ * An edge already past its limit, with locked bands too long to come back
+ * inside it, can come only as near the limit as they allow.
  */
 export function edgeReach(
   edges: readonly number[],
@@ -119,16 +135,19 @@ export function edgeReach(
   const n = edges.length - 1;
   let lockedSpan = 0;
   for (let i = 0; i < n; i++) if (locked[i]) lockedSpan += edges[i + 1] - edges[i];
-  lockedSpan = Math.max(lockedSpan, minSpan);
   let allLocked = true;
   for (let i = 0; i < n; i++) if (!locked[i]) allLocked = false;
   // With every band locked the edge stays put: the locked lengths' sum can round off where it stands.
   if (edge === 'min') {
-    const inner = edges[n] - lockedSpan;
-    return allLocked ? [edges[0], edges[0]] : [Math.min(limits[0], inner), inner];
+    if (allLocked) return [edges[0], edges[0]];
+    const lockedStop = Math.max(edges[0], edges[n] - lockedSpan);
+    const inner = Math.min(lockedStop, Math.max(limits[0], edges[n] - minSpan));
+    return [Math.min(limits[0], inner), inner];
   }
-  const inner = edges[0] + lockedSpan;
-  return allLocked ? [edges[n], edges[n]] : [inner, Math.max(limits[1], inner)];
+  if (allLocked) return [edges[n], edges[n]];
+  const lockedStop = Math.min(edges[n], edges[0] + lockedSpan);
+  const inner = Math.max(lockedStop, Math.min(limits[1], edges[0] + minSpan));
+  return [inner, Math.max(limits[1], inner)];
 }
 
 /**

@@ -1,0 +1,345 @@
+{
+ "run": 1362,
+ "areas": [
+  {
+   "area": "prefs-editor.PrefSchemaEditor.panes",
+   "ledgerCommit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dde820baac513d2989994116e55498f84d3e8f73",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/useAssetView.ts",
+        "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx",
+        "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx",
+        "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx",
+        "packages/ui/src/components/Bar/BarMenu.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/PreviewPane.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx",
+        "packages/prefs-editor/src/PrefSchemaEditor/useNodeAdder.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/NodeGhost.tsx",
+        "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts",
+        "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx",
+        "packages/prefs-editor/src/PrefSchemaEditor/Palette.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/ExportPanel.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/ExportPanel.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/AssetList.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/IconPicker.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] Undo while typing an uncommitted draft steps the document (scour): fixed 120517a6aa. The Name field commits on every keystroke, so its Undo still steps the document; Key, number fields, and the filter hold drafts and now keep their own undo.",
+       "sha": "120517a6aa"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Asset editor throws when its last visible asset leaves (scour): fixed 87b143a8c9",
+       "sha": "87b143a8c9"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Read-only schema previews offer live controls (scour): fixed 4195cff3e1",
+       "sha": "4195cff3e1"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] Picking another asset leaves the action's attributes showing (scour): fixed 69601fa334",
+       "sha": "69601fa334"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Dragged alias loses its target in the ghost (scour): fixed a7396f4e22. The same commit keeps a ghost from reading a schema where two leaves share a key, which throws.",
+       "sha": "a7396f4e22"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] Menu preview drops pointers into node property schemas (scour): fixed f6454743ef",
+       "sha": "f6454743ef"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Editing a closed menu reopens its preview (scour): fixed 4d52b0a590",
+       "sha": "4d52b0a590"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] Menu preview gives the wrong reason for a values-only menu (scour): fixed f6454743ef",
+       "sha": "f6454743ef"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Link button bypasses the tree's shape rule (scour): fixed 98502ef1fe",
+       "sha": "98502ef1fe"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] Menu and toolbar schemas offer a Page tool (scour): fixed 71a9b2a42f",
+       "sha": "71a9b2a42f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] Add group opens for a branch that can't be added (scour): fixed 98502ef1fe",
+       "sha": "98502ef1fe"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] A pane without pages shows a rail-entry ghost (scour): fixed 71a9b2a42f",
+       "sha": "71a9b2a42f"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] Copy fails silently when the clipboard refuses (scour): fixed b29e755de4",
+       "sha": "b29e755de4"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] Copy returns a different literal from the one on screen (scour): fixed 4decb4fe67",
+       "sha": "4decb4fe67"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] Current asset stays hidden after its heading changes (scour): fixed 07fe101b29",
+       "sha": "07fe101b29"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] Icon picker can focus an offscreen option (scour): fixed 30b1e5e8db",
+       "sha": "30b1e5e8db"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1362-prefs-editor.PrefSchemaEditor.panes-b1",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1129,
+       "total": 1129
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.3056628,
+     "minutes": 33.61853333333333
+    },
+    {
+     "n": 2,
+     "on": "705fb7ea83afacc677576d2b8f1c0f80a1ef57f8",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx",
+        "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/UnitAttr.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Locking Attributes does not disable custom controls through the form (scour): fixed 44c9640d6f, c23e825ff9",
+       "sha": "44c9640d6f"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] An unnamed accepted suffix carries over to another preference (scour): fixed 0d580013d4",
+       "sha": "0d580013d4"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] The unit editor stores suffixes the number parser cannot read (scour): fixed 5c40e9aa9b",
+       "sha": "5c40e9aa9b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] An accepted suffix silently ignores the scale entered for it (scour): fixed 5c40e9aa9b",
+       "sha": "5c40e9aa9b"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Editing a scale discards an unresolved suffix rename (scour): fixed 5c40e9aa9b",
+       "sha": "5c40e9aa9b"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1362-prefs-editor.PrefSchemaEditor.panes-b2",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1129,
+       "total": 1129
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.6720365999999993,
+     "minutes": 15.789883333333334
+    }
+   ]
+  }
+ ],
+ "commit": "dde820baac513d2989994116e55498f84d3e8f73",
+ "on": "main",
+ "started": "2026-12-24T03:45:36.039Z"
+}

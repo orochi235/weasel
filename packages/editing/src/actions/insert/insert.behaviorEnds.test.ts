@@ -22,6 +22,34 @@ function drag(deps: Record<string, unknown>, behaviors: InsertBehavior<unknown>[
   return { sel: () => sel, error };
 }
 
+describe('insert: a chain of behaviors', () => {
+  it('reads one current point in ctx.current and in what is proposed', () => {
+    const seen: unknown[] = [];
+    const rounds: InsertBehavior<unknown> = { onMove: () => ({ current: { x: 30, y: 10 } }) };
+    const watches: InsertBehavior<unknown> = {
+      onMove: (ctx, proposed) => { seen.push(ctx.current.get(ctx.draggedIds[0]!), proposed.current); },
+    };
+    drag({}, [rounds, watches], 'commit');
+    expect(seen).toEqual([{ x: 30, y: 10 }, { x: 30, y: 10 }]);
+  });
+});
+
+describe('insert: ctx.origin', () => {
+  it('is the unshaped start on every move, and the start the shape is drawn from at the release', () => {
+    const seen: unknown[] = [];
+    const shifts: InsertBehavior<unknown> = {
+      onMove: (ctx, { start }) => {
+        seen.push(ctx.origin.get(ctx.draggedIds[0]!));
+        return { start: { x: start.x + 5, y: start.y } };
+      },
+      onEnd: (ctx) => { seen.push(ctx.origin.get(ctx.draggedIds[0]!)); return undefined; },
+    };
+    const deps = { insert: { commit: (bounds: { x: number }) => { seen.push(bounds.x); return 'n' as NodeId; } } };
+    drag(deps, [shifts], 'commit');
+    expect(seen).toEqual([{ x: 0, y: 0 }, { x: 5, y: 0 }, 5]);
+  });
+});
+
 describe('insert: how a behavior ends the draw', () => {
   it('puts the selection back when a behavior throws on cancel', () => {
     const throws: InsertBehavior<unknown> = { onCancel: () => { throw new Error('boom'); } };

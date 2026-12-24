@@ -30,6 +30,7 @@ export function MenuNumberValue({ entry: e, rowId, controller: c }: {
         aria-label={e.label}
         value={value ?? Number.NaN}
         onChange={(v) => c.setNumber(e, v)}
+        onClear={e.clear && (() => { c.clearNumber(e); })}
         settleRef={settle}
         minValue={e.min}
         maxValue={e.max}
@@ -74,6 +75,7 @@ export function MenuTextValue({ entry: e, rowId, controller: c }: {
         aria-label={e.label}
         className={s.text}
         value={draft ?? held}
+        maxLength={e.maxLength}
         onChange={setDraft}
         onBlur={() => end(editEnd('blur'))}
         onKeyDown={(ev) => {

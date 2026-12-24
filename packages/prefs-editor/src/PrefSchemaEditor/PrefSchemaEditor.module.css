@@ -55,6 +55,8 @@
   grid-template-columns: minmax(var(--structure-min), var(--structure-w)) auto minmax(var(--attributes-min), var(--attributes-w)) auto
     minmax(320px, 1fr) auto minmax(var(--aside-min), var(--aside-w));
 }
+/* What stands in the panes' place while there is no asset to show in them. */
+.noAsset { grid-column: 1 / 6; grid-row: 2 / -1; }
 /* The sidebar mirrors the structure: the editor's whole height under the bar, at its other edge. */
 .aside { grid-column: 7; grid-row: 2 / -1; }
 .asideHandle { grid-column: 6; grid-row: 2 / -1; }
@@ -248,8 +250,8 @@
   border: 0;
 }
 
-/* There to disable what it holds, and drawing nothing of its own. A control that is not a form control takes no press either. */
-.lockedForm { min-inline-size: 0; margin: 0; padding: 0; border: 0; pointer-events: none; }
+/* A renderer may draw a control that ignores being disabled, and it takes no press either. */
+.lockedForm { pointer-events: none; }
 /* A node's name and description beside its glyph, which stands as tall as the two rows. */
 .identity { position: relative; --identity-icon: 48px; }
 .identity :is([data-pref-path='name'], [data-pref-path='description']) > * { margin-inline-end: calc(var(--identity-icon) + var(--wzl-space-3)); }

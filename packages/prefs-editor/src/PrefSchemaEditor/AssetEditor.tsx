@@ -3,15 +3,16 @@ import { historyKey, useLatest } from '@weasel-js/core';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { ResizeHandle } from '@weasel-js/ui';
 import { useKindsAnnex } from '../KindEditor/useKindsAnnex';
-import { AssetList } from './AssetList';
+import { AssetSidebar } from './AssetSidebar';
 import { attrKeyOf, createAssetEdits } from './assetEdits';
 import { AttributesPane } from './AttributesPane';
 import { useEditorActions } from './editorActions';
 import { EditorBar } from './EditorBar';
+import { EmptyAssetEditor } from './EmptyAssetEditor';
 import { DRAFT_NOTICE, EditorNotice } from './EditorNotice';
-import { EditorPrefsButton, EditorPrefsProvider, useEditorPrefs } from './editorPrefs';
+import { type EditorPrefs, EditorPrefsButton, EditorPrefsProvider, useEditorPrefs } from './editorPrefs';
 import {
-  type Asset, BUILTIN_KINDS, changedAttributes, changedPaths, type CustomKinds, type DocumentCodec, type ListedAsset,
+  type Asset, BUILTIN_KINDS, catalogOf, changedAttributes, changedPaths, type CustomKinds, type DocumentCodec, type ListedAsset,
   NO_TYPES, overOf, type PrefTypes, sameRoots, type SchemaRoot, shownAssets, VALUE_LINKS, withRoots, type AssetSet,
 } from '@weasel-js/prefs/edit';
 import { ExportPanel, type SubmitChanges } from './ExportPanel';
@@ -28,6 +29,7 @@ import { useDocument, type EditorDocument } from './useDocument';
 import { useAssetChanges, type SubmitAssets, type AssetSetChanges } from './useAssetChanges';
 import { useActionCatalog } from './useActionCatalog';
 import { useBundleView } from './useBundleView';
+import { useFieldDraft } from './useFieldDraft';
 import { useAssetView } from './useAssetView';
 import s from './PrefSchemaEditor.module.css';
 
@@ -39,12 +41,14 @@ const ignore = (): void => {};
 /** Where Delete and Backspace belong to the control and not to the selection. */
 const TEXT_ENTRY = 'input, textarea, select, [contenteditable]';
 
-/** A key pressed in the editor: a history key steps, and Delete or Backspace calls `remove`, given while anything is selected. */
-function onEditorKey(e: KeyboardEvent<HTMLDivElement>, step: (to: 'undo' | 'redo') => void, remove: (() => void) | null): void {
+/** A key pressed in the editor: a history key steps, but for one in a field `drafts` says holds typing of its own to
+ *  undo, and Delete or Backspace calls `remove`, given while anything is selected. */
+function onEditorKey(e: KeyboardEvent<HTMLDivElement>, drafts: (target: EventTarget) => boolean, step: (to: 'undo' | 'redo') => void, remove: (() => void) | null): void {
   // A key pressed in a dialog of the editor's reaches here through React's tree, and is the dialog's.
   if (!e.currentTarget.contains(e.target as Node)) return;
   const to = historyKey(e);
   if (to) {
+    if (drafts(e.target)) return;
     e.preventDefault();
     step(to);
     return;
@@ -67,9 +71,11 @@ function createStepper(doc: EditorDocument<AssetSet>, view: { stepped(before: As
 
 /** Props for {@link AssetEditor}: {@link PrefSchemaEditorProps} over an asset set in place of one schema. */
 export interface AssetEditorProps extends Omit<PrefSchemaEditorProps<PrefGroup>, 'schema' | 'onChange' | 'original' | 'onSubmit' | 'actionCatalog' | 'onActionCatalogChange'> {
+  /** The assets edited. A set with none to show, empty or holding only a catalog of actions, is drawn as a message in
+   *  the panes' place until it has one, and the history starts over then. */
   assetSet: AssetSet;
   onChange(next: AssetSet): void;
-  /** Baseline for the change list. Default: the first `assetSet` seen. */
+  /** Baseline for the change list. Default: the first `assetSet` seen with an asset to show. */
   original?: AssetSet;
   codec: DocumentCodec<AssetSet>;
   /** Whether two asset sets are one: the editor's own from a host's, and the baseline from an edit. Default: they hold the same
@@ -118,11 +124,25 @@ function useShownChanges(changedAssets: AssetSetChanges, assetId: string, types:
  * them, and a row picked there shows its attributes, where what a pref dragged out of it carries is edited. Start
  * one from `actionCatalog`. With none the pane lists the host's actions by their keys, and nothing sorts them.
  */
-export function AssetEditor(
-  { assetSet, onChange, original, codec, same = sameRoots, list = false, elsewhere, order, onElsewhere, onChangedAssets, startOn, preview, kinds = NO_KINDS, types = NO_TYPES, renderers, unplaced, actions, draftKey, draftStorage, onSubmit, sends, taken = false, prefs, bar, maxDepth = 2, rowMark, className }: AssetEditorProps,
+export function AssetEditor(props: AssetEditorProps) {
+  const { assetSet, original, prefs } = props;
+  const editorPrefs = useEditorPrefs(prefs);
+  const empty = shownAssets(assetSet).length === 0;
+  const [first, setFirst] = useState(assetSet);
+  const seen = shownAssets(first).length > 0;
+  if (!seen && !empty) setFirst(assetSet);
+  const shared = { ...props, base: original ?? first, editorPrefs };
+  return (
+    <EditorPrefsProvider value={editorPrefs}>
+      {empty ? <EmptyAssetEditor {...shared} emptied={seen} /> : <ShownAssetEditor {...shared} />}
+    </EditorPrefsProvider>
+  );
+}
+
+/** The editor over a set that holds an asset to show. */
+function ShownAssetEditor(
+  { assetSet, onChange, base, editorPrefs, codec, same = sameRoots, list = false, elsewhere, order, onElsewhere, onChangedAssets, startOn, preview, kinds = NO_KINDS, types = NO_TYPES, renderers, unplaced, actions, draftKey, draftStorage, onSubmit, sends, taken = false, prefs, bar, maxDepth = 2, rowMark, className }: AssetEditorProps & { base: AssetSet; editorPrefs: EditorPrefs },
 ) {
-  const [first] = useState(assetSet);
-  const base = original ?? first;
   const [opened] = useState(() => (draftKey === undefined ? null : codec.openDraft(draftKey, base, draftStorage)));
   const [notice, setNotice] = useState<string | null>(() => (opened ? DRAFT_NOTICE[opened.met] : null));
   const view = useAssetView(assetSet, opened?.value, draftKey, startOn);
@@ -160,7 +180,6 @@ export function AssetEditor(
   const picked = () => { catalog?.clear(); setNotice(null); };
   const treeMark = useRowMarks({ schema, over, changes, actions: actionList, bundles: bundles !== null, rowMark });
   const kindList = useMemo(() => [...BUILTIN_KINDS, ...Object.keys(kindsShown)], [kindsShown]);
-  const editorPrefs = useEditorPrefs(prefs);
   const widths = usePaneWidths(editorPrefs);
   const keepsSelection = () => dropping.current && !editorPrefs.selectDropped;
   const select = (paths: readonly string[]) => {
@@ -184,21 +203,22 @@ export function AssetEditor(
   // What was selected before a press in the preview, which selects the row pressed.
   const beforePress = useRef<readonly string[]>([]);
   const previewDrag = usePreviewDrag({
-    stage, schema: () => latest.current.schema, place: outside,
+    stage, schema: () => latest.current.schema, pageless, place: outside,
     selected: () => latest.current.paths, onPick: (path) => reveal([path]),
     onMove: (paths, target) => moveTo(paths, target, beforePress.current),
     onCopy: (paths, target) => copyTo(paths, target, beforePress.current),
     onAlias: (paths, target) => aliasTo(paths, target, beforePress.current),
   });
+  const fieldDraft = useFieldDraft(schema, catalogOf(assetSet)?.root);
   const attrKey = attrKeyOf(selection.paths);
   const annex = useKindsAnnex({ bar, kinds: kindsShown, types, renderers, prefs, className });
 
+  // Capture: React Aria's fields and tree stop a keydown from bubbling past them.
   return annex.editor ?? (
-    <EditorPrefsProvider value={editorPrefs}>
-    {/* Capture: React Aria's fields and tree stop a keydown from bubbling past them. */}
     <div className={[s.editor, list && s.listed, className].filter(Boolean).join(' ')}
       style={widths.style}
-      onKeyDownCapture={(e) => onEditorKey(e, step, ofActions ? catalog.remove : selection.paths.length > 0 ? remove : null)}>
+      onFocusCapture={fieldDraft.onFocus}
+      onKeyDownCapture={(e) => onEditorKey(e, fieldDraft.in, step, ofActions ? catalog.remove : selection.paths.length > 0 ? remove : null)}>
       <EditorBar lead={annex.lead} toolSlot={setToolSlot} canUndo={doc.canUndo} canRedo={doc.canRedo} onStep={step}
         draftSavedAt={doc.draftSavedAt} onDiscard={() => { doc.commit(base); select([]); }} prefs={<EditorPrefsButton prefs={editorPrefs} />} />
       <StructurePane schema={schema} onChange={commit} selected={selection.paths} lead={selection.lead} onPick={pick} onSelect={select} changed={changed} kinds={kindList} custom={kindsShown} renderers={renderers} types={types}
@@ -210,29 +230,21 @@ export function AssetEditor(
         {ofActions ? (
           <AttributesPane key="actions" catalog schema={catalog.root} paths={catalog.selected} onRename={ignore} onChange={(next) => catalog.commit(next, `attr:${catalog.selected.join(',')}`)}
             kinds={kindList} custom={kinds} types={types} renderers={renderers} actions={catalog.actions} readOnly={!catalog.editable} onNotice={setNotice} />
-        ) : <AttributesPane schema={schema} paths={selection.paths} onRename={rename}
+        ) : <AttributesPane key={`asset:${assetId}`} schema={schema} paths={selection.paths} onRename={rename}
           onChange={(next) => commit(next, attrKey)}
           added={selection.paths.length === 1 && changes.some((c) => c.op === 'add' && c.path === selection.lead)}
           changed={selection.paths.length > 1 ? undefined : changedAttrs}
           kinds={kindList} custom={kindsShown} types={types} renderers={renderers} actions={actionList ?? undefined} over={over} readOnly={readOnly || bundles?.locked(selection.paths)} onNotice={setNotice} />}
       </div>
       <ResizeHandle {...widths.attributes} {...PANE_RANGE.attributes} aria-label="Resize attributes" />
-      <PreviewPane schema={schema} renderers={renderers} selected={selection.paths}
+      <PreviewPane assetId={assetId} schema={schema} renderers={renderers} selected={selection.paths}
         onSelect={(path, how) => {
           // The root's own entry names no node to add to a selection.
           if (how.toggle && path !== null) { selection.toggle(path); picked(); }
           else reveal(how.range ?? (path === null ? [] : [path]));
-        }} onDefaults={over ? ignore : setDefaultsFrom} stageRef={stage} drop={drop} onStagePointerDown={(e) => { beforePress.current = latest.current.paths; previewDrag.onPointerDown(e); }} ghost={previewDrag.ghost} pageless={pageless} over={over} hosted={preview?.(asset, over) ?? bundles?.preview(selection.lead)} />
+        }} onDefaults={over ? ignore : setDefaultsFrom} stageRef={stage} drop={drop} onStagePointerDown={(e) => { beforePress.current = latest.current.paths; previewDrag.onPointerDown(e); }} ghost={previewDrag.ghost} pageless={pageless} over={over} readOnly={readOnly} hosted={preview?.(asset, over) ?? bundles?.preview(selection.lead)} />
       <Shelf slot={setShelfSlot}><ExportPanel schema={schema} types={types} exported={exported} changes={changedAssets.all} changesText={changedAssets.text} onSubmit={submit} /></Shelf>
-      {list && (
-        <>
-          <ResizeHandle className={s.asideHandle} invert {...widths.aside} {...PANE_RANGE.aside} aria-label="Resize sidebar" />
-          <aside className={`${s.pane} ${s.aside}`} aria-label="Sidebar">
-            <AssetList assets={shownAssets(assetSet)} elsewhere={elsewhere} order={order} onElsewhere={onElsewhere} selected={assetId} changed={changedAssets.ids} onSelect={(id) => { view.show(id); setNotice(null); }} />
-          </aside>
-        </>
-      )}
+      {list && <AssetSidebar width={widths.aside} assets={shownAssets(assetSet)} elsewhere={elsewhere} order={order} onElsewhere={onElsewhere} selected={assetId} changed={changedAssets.ids} onSelect={(id) => { view.show(id); picked(); }} />}
     </div>
-    </EditorPrefsProvider>
   );
 }

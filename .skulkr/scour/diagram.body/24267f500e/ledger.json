@@ -8,6 +8,7 @@
   "packages/diagram/src/applyEdit.ts",
   "packages/diagram/src/batchedEdits.ts",
   "packages/diagram/src/body.ts",
+  "packages/diagram/src/bodyFit.ts",
   "packages/diagram/src/bodyFollower.ts",
   "packages/diagram/src/bodyNode.ts",
   "packages/diagram/src/bodyRelayout.ts",
@@ -27,6 +28,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3521925,
+   "minutes": 1.57685,
+   "at": "2026-12-24T01:39:12.907Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3519615,
+   "minutes": 1.3567999999999998,
+   "at": "2026-12-24T01:40:36.194Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3688365,
+   "minutes": 1.62415,
+   "at": "2026-12-24T01:42:18.779Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.7307547999999999,
+   "minutes": 3.8055666666666665,
+   "at": "2026-12-24T01:46:10.763Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.44526029999999994,
+   "minutes": 1.9700166666666667,
+   "at": "2026-12-24T01:48:16.287Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -237,6 +293,521 @@
      10
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "Applying an edit with pin disabled leaves previously pinned items pinned",
+   "where": "packages/diagram/src/applyEdit.ts:36 (applyDiagramEdit), packages/diagram/src/applyEdit.ts:62 (applyNodeResizes)",
+   "severity": "medium",
+   "scenario": "Apply a move or resize with `{ pin: false }` to a node previously pinned by the default helper, or move an already pinned container box. The spread preserves `pinned: true`, so the later layout keeps the item fixed despite the documented opt-out leaving edited items unpinned.",
+   "fix": [
+    "packages/diagram/src/applyEdit.ts"
+   ],
+   "size": "function",
+   "cause": "the false branch preserves the previous pin",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Bodies with a slot or port row silently lose their dividers",
+   "where": "packages/diagram/src/bodyRules.ts:9 (bodyRules)",
+   "severity": "medium",
+   "scenario": "Build a diagram node with a label, divider, and image slot. The builder records the divider in `fixed.rows`, but the painter only reads `body.dividers`. The divider takes space during layout and produces no rule.",
+   "fix": [
+    "packages/diagram/src/bodyRelayout.ts",
+    "packages/diagram/src/bodyRules.ts",
+    "packages/diagram/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "the painter ignores divider records on fixed bodies",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A released lane's members are persisted behind its pool",
+   "where": "packages/diagram/src/applyEdit.ts:105 (release)",
+   "severity": "medium",
+   "scenario": "Release a lane from a pool inside a container. The live release inserts the lane's members immediately after the pool so the pool cannot paint over them. The data helper puts them immediately before the pool in the parent's member list, reversing the order when the view rebuilds.",
+   "fix": [
+    "packages/diagram/src/applyEdit.ts"
+   ],
+   "size": "line",
+   "cause": "the lane lift inserts on the wrong side of the pool",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Fields with a multiline label and value receive too little height",
+   "where": "packages/diagram/src/body.ts:161 (measureRow)",
+   "severity": "medium",
+   "scenario": "Give a diagram node a field labeled `Job\\nStatus` with a value of `Ready\\nWaiting`. The builder emits `Job\\nStatus: Ready\\nWaiting`, which has three lines, but the row takes the maximum of the two separately measured heights and reserves two lines. The last line is outside its allotted box and can crowd the following row.",
+   "fix": [
+    "packages/diagram/src/body.ts",
+    "packages/diagram/src/buildBody.ts"
+   ],
+   "size": "function",
+   "cause": "field sizing measures separate strings and painting uses their concatenation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A multiline header aside is fitted only to the title's height",
+   "where": "packages/diagram/src/body.ts:140 (headerBand)",
+   "severity": "medium",
+   "scenario": "Build a header with title `Build` and aside `Queued\\nRetrying`. The aside contributes its width, but its text box and band use the one-line title height, so the second line has no room inside its assigned box.",
+   "fix": [
+    "packages/diagram/src/body.ts",
+    "packages/diagram/src/bodyRelayout.ts"
+   ],
+   "size": "design",
+   "cause": "aside height is discarded during measurement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Relayout forgets an empty header that has a visible aside",
+   "where": "packages/diagram/src/bodyRelayout.ts:151 (relayoutBodies)",
+   "severity": "medium",
+   "scenario": "Build a node through `diagramScene` with an empty header title, a visible aside, and a label below. The builder emits the aside and skips the empty title node. On relayout the missing title makes row zero a content slot, so the label is restacked as though there were no header while the painter still uses the old header and the aside stays in its old position.",
+   "fix": [
+    "packages/diagram/src/bodyRelayout.ts"
+   ],
+   "size": "function",
+   "cause": "missing-node fallback runs before recorded header detection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A palette ghost understates the size of a stencil that grows on insertion",
+   "where": "packages/diagram/src/StencilGhost.tsx:24 (StencilGhost)",
+   "severity": "medium",
+   "scenario": "Drag a custom stencil whose long title forces its body wider than the nominal size, or a pool stencil with enough initial lanes that their minimum depths exceed its nominal size. The ghost uses the nominal dimensions at every zoom, whereas click insertion grows the body or pool before storing it.",
+   "fix": [
+    "packages/diagram/src/StencilGhost.tsx",
+    "packages/diagram/src/stencil.ts",
+    "packages/diagram/src/containers/containerStencils.ts"
+   ],
+   "size": "design",
+   "cause": "the ghost bypasses the inserted footprint calculation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Row port labels on a diamond do not align with the resolved ports",
+   "where": "packages/diagram/src/body.ts:370 (bodyTrait)",
+   "severity": "medium",
+   "scenario": "Build a diamond with two labeled left ports in a single port row. The labels are placed at the row slot centers, while portsOf ray-projects the left-edge anchors toward the diamond from its center. Both off-center ports move vertically toward the middle, separating their connection points from their labels.",
+   "fix": [
+    "packages/diagram/src/ports.ts",
+    "packages/diagram/src/buildBody.ts"
+   ],
+   "size": "design",
+   "cause": "row labels use the unprojected anchor height while connections use a radial outline projection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Port rows keep a 16 px slot even when their labels need multiple lines",
+   "where": "packages/diagram/src/body.ts:174 (measureRow)",
+   "severity": "medium",
+   "scenario": "Build a typed port row with label \"Audio\\ninput\" under the default height. The width takes the wider of the two measured lines, but the row allocates only one 16 px slot for both. The label can overflow into the next label or row even when the body is grown to its computed floor.",
+   "fix": [
+    "packages/diagram/src/body.ts"
+   ],
+   "size": "function",
+   "cause": "fixed default slot height ignores measured label height",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Header text can sit outside a diamond's painted header",
+   "where": "packages/diagram/src/body.ts:266 (stackRows)",
+   "severity": "medium",
+   "scenario": "Give a diamond a header with a title and aside and let it size to the header. The band fill is clipped to the diamond, which is narrow near its top vertex, while the title and aside use the full bounding rectangle with just the body padding. Text near the left and right edges lies outside the filled band. The header should fit inside the outline or unsupported outline and header combinations should be rejected.",
+   "fix": [
+    "packages/diagram/src/body.ts"
+   ],
+   "size": "design",
+   "cause": "rectangular header sizing bypasses outline geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Resizing a body with ports leaves its text and slots at the old layout",
+   "where": "packages/diagram/src/bodyFollower.ts:35 (restacked)",
+   "severity": "medium",
+   "scenario": "Use the exported bodyFollower for a diagramScene body with vertically centered label and ports rows, then resize its height. bodyLayoutOf records a fixed body, so the follower finds no row boxes and leaves the label at its old position. The same happens to the header aside when a perimeter label makes the body fixed. Restacking should use the resized box even for content that cannot be reconstructed from text alone.",
+   "fix": [
+    "packages/diagram/src/bodyFollower.ts",
+    "packages/diagram/src/bodyRelayout.ts",
+    "packages/diagram/src/fromData.ts"
+   ],
+   "size": "design",
+   "cause": "resize restacking requires the text-only body record",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A synchronous unmount from an individual edit callback can schedule a batch after cleanup",
+   "where": "packages/diagram/src/batchedEdits.ts:48 (useBatchedEdits)",
+   "severity": "low",
+   "scenario": "Mount a DiagramView with onMove and onEdit. Have onMove synchronously close the view with flushSync, as a host can do when a drag completes a picker interaction. Cleanup clears pending before the wrapper has gathered the move, then the wrapper queues a new batch and invokes the former onEdit after unmount. The documented cancellation should cover this callback order. The onEditContainer wrapper has the same order.",
+   "fix": [
+    "packages/diagram/src/batchedEdits.ts"
+   ],
+   "size": "function",
+   "cause": "individual callbacks run before a batch exists for cleanup to cancel",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "DiagramView resizes a body's outline live while its rows keep their old layout",
+   "where": "packages/diagram/src/DiagramView.tsx:173 (Inner)",
+   "severity": "medium",
+   "scenario": "In a view with onResize, drag the bottom-right handle of a body with a centered label. The outline grows and its divider rules are computed from the preview box, while the label stays centered in the old box until the host rebuilds specs after release. The resize action supports preview followers, but the view never installs its body follower.",
+   "size": "function",
+   "cause": "body follower absent from the view's resize dependencies",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Port rows and labels drift from a fresh layout when a body is resized",
+   "where": "packages/diagram/src/bodyFollower.ts:40 (restacked)",
+   "severity": "medium",
+   "scenario": "Grow a rectangular body with verticalAlign top and one left port row from 80 to 160 units tall. A port centered at local y=16 has a stored normalized anchor of 0.2. The follower moves its label and the port to y=32, while a fresh body at that height still places the row and anchor at y=16. Preview and commit lose the authored top alignment.",
+   "fix": [
+    "packages/diagram/src/bodyFollower.ts",
+    "packages/diagram/src/bodyRelayout.ts",
+    "packages/diagram/src/body.ts",
+    "packages/diagram/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "shifting normalized anchors without recomputing row positions",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A tall labeled bar can still have zero content space after fitting",
+   "where": "packages/diagram/src/bodyFit.ts:38 (growToFit)",
+   "severity": "medium",
+   "scenario": "Give a bar outline a label and a 32 by 100 authored box. At that aspect the vertical bar has no label strip. The first growth step adds height only, which keeps the bar vertical and makes no progress, so fitting returns the original box and places the row below it. Growing width to the threshold can provide a strip without shrinking the authored box.",
+   "size": "design",
+   "cause": "local shortfall iteration cannot cross the outline's aspect threshold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Releasing a container teleports members whose positions came from layout",
+   "where": "packages/diagram/src/applyEdit.ts:42 (applyDiagramEdit)",
+   "severity": "medium",
+   "scenario": "Build a box at (400, 300) with a member that has no authored at, using layout none. The build seeds that member inside the box. Release members through DiagramView and store the edit with applyDiagramEdit. The report supplies only the region id, so the helper removes membership without persisting the member's world position. The next build seeds it near the origin, whereas the scene-level release preserves its world position.",
+   "fix": [
+    "packages/diagram/src/applyEdit.ts",
+    "packages/diagram/src/regionEditing.ts",
+    "packages/diagram/src/regionSync.ts"
+   ],
+   "size": "design",
+   "cause": "release report omits laid-out member positions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Chain's second placement pass moves nodes pinned through an iterator",
+   "where": "packages/diagram/src/chain.ts:128 (chainPlan)",
+   "severity": "medium",
+   "scenario": "Pass a Set of pinned node IDs through its values() iterator as opts.pin, and arrange a side input with nodeGap 8 so chain widens its side gap. The first placeSlots call consumes the iterator. The second pass reads an exhausted iterator and may move the pinned node or change translation for the entire layout.",
+   "size": "line",
+   "cause": "multiple passes enumerate a caller-supplied one-shot iterable",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Chain adds side-track clearance even when there are no side tracks",
+   "where": "packages/diagram/src/chain.ts:127 (chainPlan)",
+   "severity": "low",
+   "scenario": "Set nodeGap to 8 and lay out an explicit chain with a disconnected node hung beside its last node. There are no connecting edges or turns, but tracksNeeded returns zero and chain still widens the gap to 12. The requested gap is enough for the layout it actually draws.",
+   "size": "line",
+   "cause": "track edge clearance added to an empty track set",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Bodies built with a rotated pose give their rows unrotated centers",
+   "where": "packages/diagram/src/buildBody.ts:89 (buildBody)",
+   "severity": "medium",
+   "scenario": "Build an 80 by 40 rectangular body at a quarter-turn with a header and a lower label, then localize the specs as documented. Each child inherits the parent's rotation, but its world center stays at the unrotated row coordinates. Localization faithfully keeps those centers, so the header remains above the body center in world coordinates instead of following the rotated header band to the side.",
+   "size": "function",
+   "cause": "copying parent pose fields without transforming row centers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A synchronous legacy callback can redirect a queued edit to the wrong handler",
+   "where": "packages/diagram/src/batchedEdits.ts:47 (useBatchedEdits)",
+   "severity": "medium",
+   "scenario": "An editor gives each open document its own onEdit closure and synchronously switches documents in its legacy onMove callback using flushSync. The wrapper invokes onMove before gathering the first report, so gather captures the newly committed document's onEdit and delivers the old document's move to it. The same order exists for onEditContainer.",
+   "size": "line",
+   "cause": "reading the batch recipient after calling host code",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A generated header aside ID can collide with a distinct authored row ID",
+   "where": "packages/diagram/src/buildBody.ts:104 (buildBody)",
+   "severity": "low",
+   "scenario": "Build node \"card\" with a header ID \"title\", an aside whose callback returns data, and a separate label with ID \"title:aside\". Although the authored rows have distinct IDs, both leaves get \"card/title:aside\". They cannot be inserted as distinct scene nodes.",
+   "size": "function",
+   "cause": "generated aside suffix shares the authored ID namespace",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -354,8 +925,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 5392
  },
  "lines": 1464,
- "firstArea": "diagram.part1_1"
+ "firstArea": "diagram.part1_1",
+ "reviewAt": "671217a8a2611329f43e8d181176dd0a5e37132a",
+ "fixMoves": [
+  {
+   "run": 604,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "to": "671217a8a2611329f43e8d181176dd0a5e37132a",
+   "kept": 0.909,
+   "gained": 1
+  }
+ ]
 }

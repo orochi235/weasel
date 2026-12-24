@@ -133,6 +133,39 @@
    "at": "2026-12-20T16:03:59.417Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4111798,
+   "minutes": 1.7445333333333333,
+   "at": "2026-12-22T16:51:14.537Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.7226924,
+   "minutes": 3.6864666666666666,
+   "at": "2026-12-22T16:54:58.230Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5938665000000001,
+   "minutes": 2.9639333333333333,
+   "at": "2026-12-22T16:57:58.724Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1015,6 +1048,138 @@
    "fix": [
     "packages/renderer/src/retain/bakeTile.ts"
    ]
+  },
+  {
+   "id": "D36",
+   "claim": "A paint-kind loader registered late never starts for an already-retained group, so its retained pixels keep omitting that paint",
+   "where": "packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "Render a retained path using an extension paint before its plugin registers the draw-kind loader, so the surface keeps blank pixels for that path. Register the loader with registerPaintDrawKindLoader and render the same commands again. Registration changes the loader registry alone, so the retained stamp still matches and the renderer never looks up the paint to start the load. The same path outside a retained group starts the load on the next draw.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "missing loader registry generation in the retained stamp",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A failed pan redraw can keep obsolete surfaces blocking the retention budget indefinitely",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:192 (lookup)",
+   "severity": "medium",
+   "scenario": "Start with a retained rectangle mostly offscreen and a budget just large enough for its visible pixels. Pan it into the viewport by a whole device-pixel shift and stop. Its newly visible rect exceeds the budget even after the margin is stripped, so the group draws straight through. Each stationary lookup still marks the obsolete surface as used and leaves it ineligible for eviction, preventing a newly visible small group that would fit in the budget from retaining.",
+   "size": "function",
+   "cause": "unsuccessful redraw refreshes the old surface without making it reclaimable",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Changing the default open-fill rule does not invalidate retained groups, so their retained fills and clips stay stale",
+   "where": "packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "Render a retained group containing a filled path built from `M0 0 L100 0 L100 100`, with no explicit `openFill`. Call `setDefaultOpenFill('none')` and render the same commands again. The mesh cache honors the new rule for direct draws, but the retained surface still composites the original filled triangle because the rule contributes nothing to its stamp. The same dependency applies to open clip paths.",
+   "size": "line",
+   "cause": "missing default open-fill rule in stamp",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Retained effects and patterns keep the old pixels after a registered image changes source",
+   "where": "packages/renderer/src/retain/retainStamp.ts:12 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "Register a fully loaded HTMLImageElement as an effect sampler or repeating texture paint, render a retained group, then load a second image into that same element and render again with the same handle and children. GLTextureCache detects and uploads the replacement on a direct draw, but the retained stamp only checks the texture registry version, which stayed fixed. The retained group keeps showing the first image.",
+   "fix": [
+    "packages/renderer/src/textures/registerTexture.ts",
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "design",
+   "cause": "registry version omits registered image content changes",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A retained bitmap pattern can keep painting after its bitmap is collected",
+   "where": "packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)",
+   "severity": "low",
+   "scenario": "Paint a retained group through an image pattern whose src came from bitmapSrc, then drop the maker's last reference to the bitmap without changing the commands. After collection, resolveImage's weak texture owner can no longer return the bitmap. The name finalizer removes it without advancing bitmapNameGeneration, and patternBatch does not add it to the retained bitmap dependencies. The group still composites the old pattern where a direct draw would now find no image.",
+   "fix": [
+    "packages/renderer/src/images/bitmapNames.ts"
+   ],
+   "size": "line",
+   "cause": "weak name removal skips generation invalidation",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An on-screen retained image pattern becomes eligible for idle eviction",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:182 (lookup)",
+   "severity": "medium",
+   "scenario": "Keep a retained group with a URL-backed image pattern visible while other images load. Once the group starts reusing its surface, its pattern stops calling getImageBitmap and stops refreshing the source's readAt. On a later over-budget image load the cache treats the still-visible pattern as idle and evicts it. resolveImage removes the registry entry, so the next frame redraws the group without the pattern while the image reloads. A direct draw of the same group keeps the source active between budget passes.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/patterns/resolveImage.ts"
+   ],
+   "size": "design",
+   "cause": "cache hits skip visibility bookkeeping for pattern sources",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1198,13 +1363,20 @@
  },
  "lines": 982,
  "firstArea": "renderer.part2_3",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "740b788ba0650ae45718abe1e4f2fb0a16851c93",
  "fixMoves": [
   {
    "run": 323,
    "after": 6,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "8714c6152811dddabffaeaaa0b07937758f523aa",
+   "changed": true
+  },
+  {
+   "run": 803,
+   "after": 11,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
    "changed": true
   }
  ],
@@ -1244,6 +1416,15 @@
    "from": "14ce3fe8281032125f6d3175fb6150c592753172",
    "to": "14ce3fe8281032125f6d3175fb6150c592753172",
    "changed": false
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "to": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1253,6 +1434,12 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.979,
    "gained": 2
+  },
+  {
+   "after": 11,
+   "from": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "to": "740b788ba0650ae45718abe1e4f2fb0a16851c93",
+   "kept": 1
   }
  ]
 }

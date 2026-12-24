@@ -67,8 +67,18 @@ describe('measureBody', () => {
 
   it('lays a field out on one line', () => {
     const floor = measureBody(spec([{ kind: 'field', label: 'ab', value: 'cd' }]), measure);
-    expect(floor.minHeight).toBe(20);
-    expect(floor.minWidth).toBeGreaterThan(40);
+    expect(floor).toEqual({ minWidth: 'ab: cd'.length * 10, minHeight: 20 });
+  });
+
+  it('reserves every line of a field whose label and value both break', () => {
+    expect(measureBody(spec([{ kind: 'field', label: 'Job\nStatus', value: 'Ready\nWaiting' }]), measure))
+      .toEqual({ minWidth: 'Status: Ready'.length * 10, minHeight: 60 });
+  });
+
+  it('gives every port of a row the lines its tallest label has, unless the row names a height', () => {
+    const ports = { kind: 'ports', left: [{ id: 'a', label: 'Audio\ninput' }, { id: 'b' }], right: [{ id: 'c', label: 'out' }] } as const;
+    expect(measureBody(spec([ports]), measure).minHeight).toBe(80);
+    expect(measureBody(spec([{ ...ports, height: 30 }]), measure).minHeight).toBe(30);
   });
 
   it('measures a slot at the height it declares', () => {
@@ -309,6 +319,13 @@ describe('buildBody', () => {
     const [spec] = body().specs as { clip?: unknown; clipFromPose?: unknown }[];
     expect(spec!.clip).toBeUndefined();
     expect(spec!.clipFromPose).toBeUndefined();
+  });
+
+  it('names a header\'s aside apart from a row that has the name it would take', () => {
+    const { specs } = buildBody(spec([{ kind: 'header', id: 'title', text: 'T', aside: 'v2' }, { kind: 'label', id: 'title:aside', text: 'x' }]), { x: 0, y: 0, width: 200, height: 100 }, {
+      id: 'card', layer: 'main', measure, body: () => 'body', row: (text) => text, aside: (text) => text,
+    });
+    expect(specs.map((s) => s.id)).toEqual(['card', 'card/title', 'card/title:aside:aside', 'card/title:aside']);
   });
 
   it('formats a field row as one string', () => {

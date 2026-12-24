@@ -99,6 +99,36 @@ describe('insert snapping', () => {
     expect(r.committed[0]!.bounds).toEqual({ x: 20, y: 10, width: 30, height: 20 });
   });
 
+  it.each([true, false])('keeps the size of a shape carried out of its end\'s target\'s reach, Space held at the release: %s', (held) => {
+    const r = rig([edges], [{ x: 200, y: 0, width: 50, height: 50 }]);
+    const h = (insertAction.invoker as OngoingInvoker).start(r.at({ x: 20, y: 10 }), { params: { kind: 'rect' } });
+    h.onMove!(r.at({ x: 196, y: 80 }));
+    const space = (insertRepositionAction.invoker as OngoingInvoker).start(r.at({ x: 0, y: 0 }), undefined);
+    if (held) {
+      h.onEnd!({ ...r.at({ x: 296, y: 90 }), drag: { start: { x: 20, y: 10 }, current: { x: 296, y: 90 }, delta: { x: 276, y: 80 } } }, 'commit');
+    } else {
+      h.onMove!(r.at({ x: 250, y: 85 }));
+      h.onMove!(r.at({ x: 296, y: 90 }));
+      space.onEnd!(r.at({ x: 296, y: 90 }), 'commit');
+      h.onEnd!(r.at({ x: 296, y: 90 }), 'commit');
+    }
+    expect(r.committed[0]!.bounds).toEqual({ x: 120, y: 20, width: 180, height: 70 });
+  });
+
+  it('keeps a carried Shift line whose start a behavior shifts as it was drawn', () => {
+    const r = rig(null);
+    const shifts: InsertBehavior<unknown> = { onMove: (_ctx, p) => ({ start: { x: p.start.x, y: p.start.y + 10 } }) };
+    const h = (insertAction.invoker as OngoingInvoker).start(r.at({ x: 0, y: 0 }), { params: { kind: 'line' }, behaviors: [shifts] });
+    h.onMove!(r.at({ x: 100, y: 4 }, { shift: true }));
+    (insertRepositionAction.invoker as OngoingInvoker).start(r.at({ x: 0, y: 0 }), undefined);
+    h.onMove!(r.at({ x: 130, y: 60 }, { shift: true }));
+    h.onEnd!(r.at({ x: 130, y: 60 }, { shift: true }), 'commit');
+    const { a, b } = r.committed[0]!.extras as unknown as { a: Point; b: Point };
+    expect(a).toEqual({ x: 30, y: 66 });
+    expect(b.x).toBeCloseTo(130, 9);
+    expect(b.y).toBeCloseTo(66, 9);
+  });
+
   it('snaps an Alt-centered rect\'s center at press and its corner each frame', () => {
     const r = rig([gridSource(10)]);
     const { bounds } = r.draw('rect', { x: 3, y: 4 }, { x: 47, y: 52 }, { alt: true }, { pressMods: { alt: true } });

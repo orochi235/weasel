@@ -39,7 +39,7 @@ and `specKindForRouteGesture(name)` convert, answering `undefined` where the oth
 | Spec kind | Fields beyond `mods` and `phase` | The input |
 |---|---|---|
 | `click` (`ClickSpec`) | `target` | A press and release that never crossed the drag threshold. |
-| `doubleClick` (`DoubleClickSpec`) | `target` | Two clicks within `DOUBLE_CLICK_MAX_MS` (600) and `DOUBLE_CLICK_MAX_PX` (8); fires after the second `click`. |
+| `doubleClick` (`DoubleClickSpec`) | `target` | Two clicks less than `DOUBLE_CLICK_MAX_MS` (600) and `DOUBLE_CLICK_MAX_PX` (8) apart; fires after the second `click`. |
 | `pointerDown` (`PointerDownSpec`) | `target` | A primary press, matched at down time, before it is known to be a click or a drag. |
 | `drag` (`DragSpec`) | `button`, `target` | A press that travels past `DRAG_THRESHOLD_PX` (4 CSS pixels). |
 | `longPress` (`LongPressSpec`) | `target` | A touch or pen press held `LONG_PRESS_MS` (500) without becoming a drag. |

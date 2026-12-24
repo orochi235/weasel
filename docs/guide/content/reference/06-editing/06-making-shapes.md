@@ -63,7 +63,7 @@ thunk or a tool option changed mid-drag reaches both.
 |---|---|---|
 | `kind` | `'rect'` | The node kind. The built-in kinds read the fields below; any other kind gets the params passed through as its extras. |
 | `originMode` | `'corner'` | `'corner'`: the press is a corner of the box. `'center'`: the press is its center. Alt held inverts it, live. |
-| `minSize` | none | `{ width, height }` in world units: the end is pushed out until the box is no smaller, along the way the drag went (right and down when it went neither way). A side that is not a positive number holds nothing. Not applied to `line` or `pencil`. Carried onto `extras.minSize`. |
+| `minSize` | none | `{ width, height }` in world units: the end is pushed out until the box is no smaller, along the way the drag went (right and down when it went neither way). A side that is not a positive number holds nothing. A polygon or star is held to it by its own extent, as turned: its radius grows, and its box with it, until the shape is no smaller. Not applied to `line` or `pencil`. Carried onto `extras.minSize`. |
 | `fill`, `stroke`, `strokeWidth`, `fillRule` | none | The style keys (`STYLE_OPTION_KEYS`): those present and not `undefined` become `extras.style`. `null` paints none of it. |
 | `sides` | `SHAPE_DEFAULTS.sides` (6) | Polygon. |
 | `points`, `innerRadiusRatio` | `SHAPE_DEFAULTS` (5, 0.5) | Star. |
@@ -79,16 +79,20 @@ thunk or a tool option changed mid-drag reaches both.
 2. **The press clears the selection.** What was selected is put back on cancel and on any release that commits
    nothing; on a commit the clear rides the same undo entry, from the prior selection to nothing. The new node
    is left unselected.
-3. **The container is picked at the press** with `insertParent`: the node the `insertInto` dep names when it
-   exists and admits the insert, else in a paged scene the page for the point (or the nearest page that admits
-   it), else the top of the tree.
+3. **The press picks the container, and it is picked again each time it is read**, with `insertSite`: the node
+   the `insertInto` dep names when it exists and admits the insert, else in a paged scene the page for the press
+   (or the nearest page that admits it), else the top of the tree. So when `insertInto` changes, or the container
+   is deleted or stops taking children mid-drag, the snapping and the preview move to the container the node will
+   land in. A start already placed stays where it was put.
 4. **Both ends snap** through the `snap` dep's `point` sessions, scoped to that container; a pencil trail is
    never snapped. For `kind: 'line'`, `snap.constrain` (Shift) holds the end to the 15° line through the
    snapped start nearest the pointer (`SNAP_ANGLE_STEP`).
 5. **Behaviors run after the snap.** `opts.behaviors` (`InsertBehavior[]`) see `{ start, current, bounds, pose }`
-   in turn, and each `onMove` may answer a new `start` or `current` (`InsertMoveResult`). An end a snap target
+   in turn, `bounds` and `pose` being the box of the shape those points make, as the commit would store it, and each
+   `onMove` may answer a new `start` or `current` (`InsertMoveResult`). An end a snap target
    holds is not moved by a behavior. Their `onStart` runs at the press, and may move the start unless a snap
-   target holds it. Behaviors are [§5.8](../05-input/08-behaviors.md).
+   target holds it. `ctx.origin` holds the start before the `onMove` answers on every move, and at the release the
+   start the shape is drawn from, those answers included. Behaviors are [§5.8](../05-input/08-behaviors.md).
 6. **Each move is a frame.** A frame with a non-finite point is dropped. A release past the last move gets a
    frame of its own, so the shape lands where it let go. The view auto-pans at the edge.
 7. **Release commits** if the extent is not degenerate: a pencil needs one sample, a line some length, and every
@@ -156,7 +160,8 @@ session unless the click held `snap.suspend`, committed through the same `insert
 `PlaceParams`: an insert's, plus `size`. A binding with no `size`, or a size that is not positive and finite,
 places nothing, since a click has no extent of its own. `minSize` floors `size` and goes on to the node. The
 extras are the ones a center-mode drag from the press to the size's corner makes, except that a polygon or star
-is fitted inside the size, its radius half the shorter side, turned to `rotation` or 0. The selection is
+is fitted inside the size, its radius half the shorter side, turned to `rotation` or 0, then grown about the
+press past `size` where its own extent is short of `minSize`. The selection is
 cleared and restored as a drag's is.
 
 No shape tool in editing binds `place`; the sticky tool in `@weasel-js/text-tools` does.
@@ -172,7 +177,8 @@ no-ops with no insert in flight.
   and star carry a rotation, so only they turn. The polygon and star tools bind it to Shift+wheel while engaged.
 - **`insert.reposition`**, while held, carries the shape with the pointer instead of resizing it: the start
   moves by the pointer's step, unsnapped, and snaps where it lands, and the container is picked again under the
-  carried site. Letting go resumes resizing from there. `INSERT_REPOSITION_BINDING` binds it to Space held
+  carried site. The end keeps its distance from the start rather than snapping on its own, so the shape keeps its
+  size. Letting go resumes resizing from there. `INSERT_REPOSITION_BINDING` binds it to Space held
   while engaged (id `insert.reposition.held`), so Space between drags is left to the hand tool. Every shape
   tool carries it.
 

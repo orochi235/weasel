@@ -50,6 +50,17 @@ describe('PrefSchemaEditor over a root drawn as a bar', () => {
     expect(within(tree).getByText('undo')).toBeInTheDocument();
   });
 
+  it('offers no page to drag in, and adds a group as a section', () => {
+    let latest = TOOLBAR;
+    renderWithIcons(<Live onSchema={(next) => { latest = next; }} />);
+    expect(screen.getByRole('button', { name: 'Page' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add group' }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Name' }), { target: { value: 'More' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Add' }));
+    expect(latest.children.more).toMatchObject({ name: 'More', as: 'section' });
+  });
+
   it('reads its zoom as every zoom readout does: a percentage up to 2x, a factor past it', () => {
     renderWithIcons(<Live />);
     const range = within(preview()).getByRole('slider', { name: 'Zoom' });

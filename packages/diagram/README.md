@@ -969,7 +969,7 @@ reports each edit without keeping it (`ContainerEdit`):
 | drags a lane by its header to another place | `{ kind: 'lanes', pool, lanes }` in the new order |
 | clicks a pool's add-lane button | `{ kind: 'lanes', pool, lanes }` ending in a new lane, its id minted by the view |
 | double-clicks a header | `{ kind: 'title', id }`, for the host to edit the label |
-| runs Release members (`diagram.releaseMembers`) | `{ kind: 'release', id }` |
+| runs Release members (`diagram.releaseMembers`) | `{ kind: 'release', id }`, after `onMove` with where each shape it held stands, and a `box` for each container in it that has one, so all of it stays put |
 
 Move ids between `members` lists on a move's `parent`, and store a `box` as the
 region's `box` with `pinned: true`. `onDelete` reports a deleted region with

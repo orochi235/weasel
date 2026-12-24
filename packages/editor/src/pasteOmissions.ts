@@ -17,8 +17,9 @@ export function describePasteOmissions(omitted: readonly PasteOmission[]): { tit
   };
 }
 
-/** Tells the user a paste left shapes out. One toast: the next paste's replaces it. */
+/** Tells the user a paste left shapes out, or nothing when it left none. One toast: the next paste's replaces it. */
 export function reportPasteOmissions(omitted: PasteOmission[]): void {
+  if (omitted.length === 0) return;
   const { title, description } = describePasteOmissions(omitted);
   toast.warn(title, { id: 'paste-omitted', description });
 }

@@ -18,14 +18,15 @@ export function signed(text: string): string {
 
 const LEADING_HYPHEN = /^([\u061c\u200e\u200f]*)-/;
 
+/** The text of one of `Intl`'s parts, a minus sign written {@link MINUS_SIGN}, an exponent's as much as the number's. */
+export function intlPartText({ type, value }: Intl.NumberFormatPart): string {
+  return type === 'minusSign' || type === 'exponentMinusSign' ? value.replace('-', MINUS_SIGN) : value;
+}
+
 /** `value` as `Intl` writes it in `locale`, its minus sign {@link MINUS_SIGN} wherever it falls: after the `\u20ac`
  *  of a Dutch currency amount as much as at the front. */
 export function numberTextIn(value: number, locale: string, options?: Intl.NumberFormatOptions): string {
-  let text = '';
-  for (const p of new Intl.NumberFormat(locale, options).formatToParts(value)) {
-    text += p.type === 'minusSign' ? p.value.replace('-', MINUS_SIGN) : p.value;
-  }
-  return text;
+  return new Intl.NumberFormat(locale, options).formatToParts(value).map(intlPartText).join('');
 }
 
 /** Whether `text` starts with a minus sign, either spelling, past any bidi marks before it. */

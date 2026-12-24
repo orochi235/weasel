@@ -38,10 +38,11 @@ export function useNodeAdder(schema: SchemaRoot, lead: string | null, pageless: 
   const host = nodeAt(schema, target.parent) ?? schema;
   const branch = branchUnder(host);
   const choices = useMemo(() => kindChoices(kinds, types), [kinds, types]);
-  // Unset, a group under the root is drawn as a page, which a layout has none of.
-  const heading = pageless && target.parent === null;
+  // Unset, a group under the root is drawn as a page, which a layout, a bar, or a menu has none of.
+  const heading = branch === 'group' && target.parent === null && !holdsPages(schema, pageless);
+  const blankBranch = (): SchemaNode => (branch === 'section' ? blankSection() : { ...blankGroup(), ...(heading ? { as: 'section' as const } : {}) });
   const add = ({ key, name, kind }: NewNode) => {
-    const node: SchemaNode = kind !== undefined ? { ...leafOf(kind, types, custom), name } : { ...(branch === 'section' ? blankSection() : blankGroup()), ...(heading ? { as: 'section' as const } : {}), name };
+    const node: SchemaNode = { ...(kind !== undefined ? leafOf(kind, types, custom) : blankBranch()), name };
     setAdding(null);
     const { parent, index } = target;
     landing.onChange(addNode(schema, parent, key, node, index));
@@ -50,7 +51,8 @@ export function useNodeAdder(schema: SchemaRoot, lead: string | null, pageless: 
   };
   return {
     branch,
-    parent: target.parent,
+    /** Whether `takes` lets the branch that would be made in where it would land. */
+    fitsBranch: (takes: (node: SchemaNode, parent: string | null) => boolean) => takes(blankBranch(), target.parent),
     addsPref: !(target.parent === null && holdsPages(schema, pageless)),
     open: setAdding,
     dialog: {

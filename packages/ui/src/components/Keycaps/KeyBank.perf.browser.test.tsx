@@ -19,6 +19,8 @@ const COPIES = 6;
 /** A bank's passes: one as its keys join, one when the web font arrives, and
  *  room for a resize. A pass lays the page out once however many keys it reads. */
 const PASSES_PER_BANK = 4;
+/** A key's measurements: one when it joins, one when the web font arrives, and one when its bank resizes. */
+const MEASURES_PER_KEY = 3;
 
 // Counted, not timed: a millisecond budget failed whenever another job shared the node, and the
 // cost it stood for, layout work growing with the keys, is the passes and reads counted here.
@@ -27,10 +29,18 @@ it('fits a workshop page of banked keys in a few passes, forcing no layout per s
   const styles = vi.spyOn(window, 'getComputedStyle');
   const flush = ScaleStage.prototype.flush;
   const passes = new Map<ScaleStage, number>();
+  // Only the reads a pass makes count, against the members it measures: whatever else in the tab reads styles
+  // (a resize of the page, another file's leftovers) is not the fitter's cost.
+  let measured = 0;
+  let fitterReads = 0;
   vi.spyOn(ScaleStage.prototype, 'flush').mockImplementation(function (this: ScaleStage) {
     const read = styles.mock.calls.length;
+    const waiting = (this as unknown as { dirty: Set<string> }).dirty.size;
     flush.call(this);
-    if (styles.mock.calls.length > read) passes.set(this, (passes.get(this) ?? 0) + 1);
+    const reads = styles.mock.calls.length - read;
+    if (reads > 0) passes.set(this, (passes.get(this) ?? 0) + 1);
+    measured += waiting;
+    fitterReads += reads;
   });
 
   const { container } = renderWithIcons(
@@ -51,6 +61,7 @@ it('fits a workshop page of banked keys in a few passes, forcing no layout per s
   expect(passes.size).toBeGreaterThan(0);
   expect(Math.max(...passes.values())).toBeLessThanOrEqual(PASSES_PER_BANK);
   expect(rects).not.toHaveBeenCalled();
-  // One read when a key joins, and one when the web font arrives.
-  expect(styles.mock.calls.length / keys).toBeLessThanOrEqual(2);
+  // One read per measurement, however many spellings the key fits.
+  expect(fitterReads).toBeLessThanOrEqual(measured);
+  expect(measured / keys).toBeLessThanOrEqual(MEASURES_PER_KEY);
 });

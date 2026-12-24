@@ -280,6 +280,32 @@ describe('PrefSchemaEditor', () => {
     expect(within(preview()).getByText('Grid on')).toBeInTheDocument();
   });
 
+  it('leaves the history keys to a field holding typing the schema has not taken', () => {
+    renderWithIcons(<Live />);
+    fireEvent.click(row('grid'));
+    const field = (name: string) => within(screen.getByRole('region', { name: 'Attributes' })).getByRole('textbox', { name });
+    // The name is the schema's at each keystroke, and the key once its field is left.
+    settle(field('Name'), 'Grid on');
+    const key = field('Key');
+    act(() => key.focus());
+    fireEvent.change(key, { target: { value: 'gridw' } });
+    // Not prevented, so the browser takes the typing back.
+    expect(fireEvent.keyDown(key, { key: 'z', ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(key, { key: 'z', ctrlKey: true, shiftKey: true })).toBe(true);
+    expect(within(preview()).getByText('Grid on')).toBeInTheDocument();
+    fireEvent.change(key, { target: { value: 'grid' } });
+    expect(fireEvent.keyDown(key, { key: 'z', ctrlKey: true })).toBe(false);
+    expect(within(preview()).getByText('Show grid')).toBeInTheDocument();
+    expect(fireEvent.keyDown(key, { key: 'z', ctrlKey: true, shiftKey: true })).toBe(false);
+    expect(within(preview()).getByText('Grid on')).toBeInTheDocument();
+
+    const filter = screen.getByRole('textbox', { name: 'Filter structure' });
+    act(() => filter.focus());
+    fireEvent.change(filter, { target: { value: 'gr' } });
+    expect(fireEvent.keyDown(filter, { key: 'z', ctrlKey: true })).toBe(true);
+    expect(within(preview()).getByText('Grid on')).toBeInTheDocument();
+  });
+
   it('undoes a run of keystrokes in one field as one step', () => {
     renderWithIcons(<Live />);
     fireEvent.click(row('grid'));

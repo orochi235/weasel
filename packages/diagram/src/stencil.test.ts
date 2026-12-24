@@ -75,6 +75,14 @@ describe('stencilInsertOps', () => {
     expect(insertedNodes(ops as never)[0]!.pose).toMatchObject({ x: 0, y: 0, width: 300, height: 200 });
   });
 
+  it('centers a body its rows outgrow on the click', () => {
+    const wide = { ...byId('process'), rows: [{ kind: 'label' as const, text: 'A title far wider than the stencil it is on' }] };
+    const { ops } = stencilInsertOps(wide, { x: 10, y: 20, width: 0, height: 0 }, { layer: 'main', newId: idMinter() });
+    const { x, y, width, height } = insertedNodes(ops as never)[0]!.pose;
+    expect(width).toBeGreaterThan(wide.size.width);
+    expect([x + width / 2, y + height / 2]).toEqual([10, 20]);
+  });
+
   it('inserts as one undo entry', () => {
     const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
     const { id, ops } = stencilInsertOps(byId('decision'), { x: 10, y: 20, width: 0, height: 0 }, { layer: 'main', newId: () => scene.mintId() });

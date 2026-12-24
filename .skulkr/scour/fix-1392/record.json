@@ -1,0 +1,313 @@
+{
+ "run": 1392,
+ "areas": [
+  {
+   "area": "apps.forge",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c0ab45c6f36ea49c5d680e395fd27570add9f3f",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/forge/e2e/smoke.mjs"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/forge/e2e/smoke.mjs"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/forge/e2e/smoke.mjs"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/forge/e2e/smoke.mjs"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/forge/e2e/smoke.mjs"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/forge/a11y.ring.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/forge/a11y.ring.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/forge/a11y.ring.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/forge/a11y.ring.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/forge/a11y.known.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/forge/a11y.known.ts",
+        "apps/forge/a11y.suite.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/forge/a11y.suite.tsx",
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/forge/a11y.suite.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/forge/fonts.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/forge/fonts.ts",
+        "apps/forge/themes.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/forge/e2e/csf.mjs"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] smoke's `--expect-persisted` runs without a `--profile` (scour): fixed 8487c78da6",
+       "sha": "8487c78da6"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] smoke leaks its browser when a context or page can't be made (scour): fixed 9599ebe088. I checked it with a throwaway stub of Playwright and kept no test.",
+       "sha": "9599ebe088"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] smoke's save check matches another trial's record (scour): fixed 37b171d54d",
+       "sha": "37b171d54d"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] an IndexedDB read error leaves the connection open (scour): fixed 37b171d54d",
+       "sha": "37b171d54d"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] an unanswered database read outlives the polling deadline (scour): fixed 37b171d54d",
+       "sha": "37b171d54d"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a focus trap counts as a visible ring (scour): fixed 342f731a1c. The call is recorded in `docs/unruled.md`.",
+       "sha": "342f731a1c"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] a removed portal item counts as ringed (scour): fixed 342f731a1c. The sweep reports the stop, and reports that the walk ended early there.",
+       "sha": "342f731a1c"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] a transparent outline counts as a ring (scour): fixed 342f731a1c",
+       "sha": "342f731a1c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] a portaled input passes without being compared (scour): fixed 342f731a1c. This is the same rule as D10, so I replaced the yes/no answer with ringed, bare, or uncompared instead of adding a case.",
+       "sha": "342f731a1c"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] one broken export keeps the file's healthy ones out of the sweep (scour): fixed 1e2c52c302",
+       "sha": "1e2c52c302"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] any fault satisfies an unswept entry (scour): fixed 1e2c52c302",
+       "sha": "1e2c52c302"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] isolated stories are skipped silently (scour): fixed 392d311153. The call is recorded in `docs/unruled.md`.",
+       "sha": "392d311153"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] a story-scoped exception can go stale unreported (scour): fixed bc7ddc60b8",
+       "sha": "bc7ddc60b8"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] two base themes with one name share a cached font theme (scour): fixed e1d565dd17",
+       "sha": "e1d565dd17"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] the theme context reports the original font family (scour): fixed fbe1acafdd. The call is recorded in `docs/unruled.md`.",
+       "sha": "fbe1acafdd"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] the CSF check misses an error thrown during its screenshot (scour): fixed b56e054dd2. I reproduced it before and after in Chromium with a throwaway harness and kept no test.",
+       "sha": "b56e054dd2"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1392-apps.forge-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 236,
+       "total": 236
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.2443695999999997,
+     "minutes": 18.662283333333335
+    },
+    {
+     "n": 2,
+     "on": "ec8aea10c1b6430e2e5bb9a1d677f75876869bb4",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "apps/forge/mode.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/forge/mode.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/forge/forge.frame.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Replacing the frame config loses the cleanup for the themes it had applied (scour): fixed 2a445c47d3",
+       "sha": "2a445c47d3"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] Scheme tracking drops the theme cleanup when a story host detaches (scour): fixed 2a445c47d3",
+       "sha": "2a445c47d3"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] The Weight global stops at the Labkit story wrapper (scour): fixed 4d6fa97de9",
+       "sha": "4d6fa97de9"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1392-apps.forge-b2",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 236,
+       "total": 236
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0411499999999998,
+     "minutes": 10.77945
+    }
+   ]
+  }
+ ],
+ "commit": "1c0ab45c6f36ea49c5d680e395fd27570add9f3f",
+ "on": "main",
+ "started": "2026-12-24T04:56:55.562Z"
+}

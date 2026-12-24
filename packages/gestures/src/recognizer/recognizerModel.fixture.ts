@@ -4,7 +4,7 @@
  */
 import type { EventModifiers, InputEvent } from '../ui/inputEvent';
 import { DRAG_THRESHOLD_PX } from '../ui/dragThreshold';
-import { multiTouchGeometry, type Point } from './multiTouch';
+import type { Point } from './multiTouch';
 import { DOUBLE_CLICK_MAX_MS, DOUBLE_CLICK_MAX_PX, LONG_PRESS_MS, TAP_THRESHOLD_PX } from './thresholds';
 
 /** A run's thresholds (absent, the defaults) and how its sink answers. */
@@ -25,8 +25,10 @@ export interface Config {
 /** The world point a client point maps to in every run. */
 export const toWorld = (x: number, y: number): Point => ({ x: x + 1000, y: y - 1000 });
 
+type PointerType = 'mouse' | 'touch' | 'pen';
+
 interface Pointer {
-  touch: boolean;
+  type: PointerType;
   holdType?: 'touch' | 'pen';
   press: { clientX: number; clientY: number } & EventModifiers;
   pos: Point;
@@ -39,7 +41,7 @@ interface Episode { fingers: number; spent: boolean; joinedAt: Map<number, Point
 export interface Model {
   cfg: Config;
   t: number;
-  /** The latest time a sample was read as happening at, so stamps never run backward. */
+  /** When the latest stamped sample is read as happening, so stamps never run backward. */
   happened: number;
   held: Map<number, Pointer>;
   last: { t: number; clientX: number; clientY: number } | null;
@@ -47,8 +49,8 @@ export interface Model {
   episode: Episode | null;
 }
 
-/** An event as far as the model predicts it. */
-export type Expected = Partial<InputEvent> & { kind: InputEvent['kind'] } & Record<string, unknown>;
+/** The whole event the recognizer should dispatch, every field but the `target` no run gives it. */
+export type Expected = InputEvent;
 
 export function freshModel(cfg: Config): Model {
   return { cfg, t: 0, happened: 0, held: new Map(), last: null, hold: null, episode: null };
@@ -66,23 +68,35 @@ const modsOf = (e: EventModifiers): EventModifiers => (
   { altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }
 );
 
-/** A sample's stamp `back` ms behind the clock, never before the last input. Absent when the run is unstamped. */
+/** When the recognizer reads a sample stamped `stamp` as having happened. */
+const happenedAt = (m: Model, stamp: number | undefined): number => (
+  stamp !== undefined && stamp > 0 && stamp <= m.t ? stamp : m.t
+);
+
+/** The next sample's stamp, `back` ms behind the clock but never before the last sample. Absent when the run is
+ *  unstamped. */
 export function stampFor(m: Model, back: number): number | undefined {
   if (!m.cfg.stamped) return undefined;
-  return Math.max(m.happened, m.t - back);
+  const stamp = Math.max(m.happened, m.t - back);
+  m.happened = happenedAt(m, stamp);
+  return stamp;
 }
 
-/** When the recognizer reads a sample stamped `stamp` as having happened. */
-function happenedAt(m: Model, stamp: number | undefined): number {
-  const at = stamp !== undefined && stamp > 0 && stamp <= m.t ? stamp : m.t;
-  m.happened = Math.max(m.happened, at);
-  return at;
-}
+const isTouch = (p: Pointer): boolean => p.type === 'touch';
 
-const fingers = (m: Model): [number, Pointer][] => [...m.held].filter(([, p]) => p.touch);
+const fingers = (m: Model): [number, Pointer][] => [...m.held].filter(([, p]) => isTouch(p));
 
+const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
+
+/** The held fingers' geometry, worked out here rather than by the recognizer's own `multiTouchGeometry`. */
 function geometry(m: Model) {
-  return multiTouchGeometry(fingers(m).map(([, p]) => p.pos));
+  const at = fingers(m).map(([, p]) => p.pos);
+  const [a, b] = [at[0]!, at[1]!];
+  return {
+    centroid: { x: mean(at.map((p) => p.x)), y: mean(at.map((p) => p.y)) },
+    spread: Math.hypot(b.x - a.x, b.y - a.y),
+    angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI,
+  };
 }
 
 function cancelHold(m: Model, id: number): void {
@@ -91,16 +105,27 @@ function cancelHold(m: Model, id: number): void {
 
 export interface SampleIn extends EventModifiers { id: number; x: number; y: number; stamp: number | undefined }
 
-export function press(m: Model, s: SampleIn, pointerType: 'mouse' | 'touch' | 'pen'): Expected[] {
+/** Where and how `p` was pressed. */
+const pressOf = ({ press: { clientX, clientY, ...mods } }: Pointer) => (
+  { clientX, clientY, ...toWorld(clientX, clientY), ...mods }
+);
+
+/** The copy of a press a drag opens from; the one sent at once adds only its stage. */
+const pointerDown = (id: number, p: Pointer) => (
+  { kind: 'pointerdown' as const, pointerId: id, pointerType: p.type, ...pressOf(p) }
+);
+
+export function press(m: Model, s: SampleIn, pointerType: PointerType): Expected[] {
   const out: Expected[] = cancel(m, s.id);
-  const touch = pointerType === 'touch';
-  m.held.set(s.id, {
-    touch, press: { clientX: s.x, clientY: s.y, ...modsOf(s) }, pos: { x: s.x, y: s.y }, pressedAt: happenedAt(m, s.stamp), buffered: true,
-  });
-  const hand = touch ? fingers(m).length : 0;
-  if (hand < 2) out.push({ kind: 'pointerdown', stage: 'press', pointerId: s.id, clientX: s.x, clientY: s.y, ...modsOf(s) });
+  const p: Pointer = {
+    type: pointerType, press: { clientX: s.x, clientY: s.y, ...modsOf(s) }, pos: { x: s.x, y: s.y },
+    pressedAt: happenedAt(m, s.stamp), buffered: true,
+  };
+  m.held.set(s.id, p);
+  const hand = isTouch(p) ? fingers(m).length : 0;
+  if (hand < 2) out.push({ ...pointerDown(s.id, p), stage: 'press' });
   if (pointerType !== 'mouse' && m.held.size === 1) {
-    m.held.get(s.id)!.holdType = pointerType;
+    p.holdType = pointerType;
     m.hold = { id: s.id, at: m.t + limits(m).longPressMs };
   }
   if (hand >= 2) {
@@ -138,14 +163,14 @@ export function move(m: Model, s: SampleIn): Expected[] {
   const p = m.held.get(s.id);
   const to = { x: s.x, y: s.y };
   if (p) p.pos = to;
-  if (p?.touch) episodeMoved(m, s.id, to);
+  if (p && isTouch(p)) episodeMoved(m, s.id, to);
   if (p?.buffered && Math.hypot(s.x - p.press.clientX, s.y - p.press.clientY) >= limits(m).dragPx) {
     p.buffered = false;
     m.last = null;
     cancelHold(m, s.id);
-    out.push({ kind: 'pointerdown', pointerId: s.id, clientX: p.press.clientX, clientY: p.press.clientY, ...modsOf(p.press) });
+    out.push(pointerDown(s.id, p));
   }
-  const hand = p?.touch ? fingers(m).length : 0;
+  const hand = p && isTouch(p) ? fingers(m).length : 0;
   if (hand >= 2 && m.cfg.inFlight.includes(hand)) out.push({ kind: 'multitouch', fingers: hand, ...geometry(m), ...modsOf(s) });
   out.push({ kind: 'pointermove', ...at(s) });
   return out;
@@ -155,10 +180,10 @@ export function release(m: Model, s: SampleIn): { events: Expected[]; doubleClic
   const out: Expected[] = [];
   const p = m.held.get(s.id);
   if (p) {
-    const before = p.touch ? fingers(m).length : 0;
+    const before = isTouch(p) ? fingers(m).length : 0;
     cancelHold(m, s.id);
     m.held.delete(s.id);
-    if (p.touch) {
+    if (isTouch(p)) {
       if (before >= 2) out.push({ kind: 'multitouch', fingers: before, end: 'commit', ...modsOf(s) });
       if (before > 2) out.push({ kind: 'multitouch', fingers: before - 1, ...geometry(m), ...modsOf(s) });
       episodeMoved(m, s.id, { x: s.x, y: s.y });
@@ -175,7 +200,8 @@ export function release(m: Model, s: SampleIn): { events: Expected[]; doubleClic
   if (!p?.buffered) return { events: out };
   const w = toWorld(s.x, s.y);
   const pressWorld = toWorld(p.press.clientX, p.press.clientY);
-  out.push({ kind: 'click', clientX: s.x, clientY: s.y, x: w.x, y: w.y, pressX: pressWorld.x, pressY: pressWorld.y, ...modsOf(s) });
+  const click = { clientX: s.x, clientY: s.y, x: w.x, y: w.y, pressX: pressWorld.x, pressY: pressWorld.y, ...modsOf(s) };
+  out.push({ kind: 'click', ...click });
   const t = happenedAt(m, s.stamp);
   const { maxMs, maxPx } = limits(m);
   const prev = m.last;
@@ -184,7 +210,7 @@ export function release(m: Model, s: SampleIn): { events: Expected[]; doubleClic
     return { events: out };
   }
   m.last = null;
-  out.push({ kind: 'doubleclick', clientX: s.x, clientY: s.y, ...modsOf(s) });
+  out.push({ kind: 'doubleclick', ...click });
   return { events: out, doubleClick: m.cfg.handles.includes('doubleclick') ? 'handled' : 'unhandled' };
 }
 
@@ -192,13 +218,13 @@ export function cancel(m: Model, id: number): Expected[] {
   const p = m.held.get(id);
   if (!p) return [];
   const out: Expected[] = [];
-  const before = p.touch ? fingers(m).length : 0;
+  const before = isTouch(p) ? fingers(m).length : 0;
   m.held.delete(id);
   cancelHold(m, id);
   m.last = null;
   if (before >= 2) out.push({ kind: 'multitouch', fingers: before, end: 'cancel', ...modsOf(p.press) });
   if (before > 2) out.push({ kind: 'multitouch', fingers: before - 1, ...geometry(m), ...modsOf(p.press) });
-  if (p.touch) m.episode = null;
+  if (isTouch(p)) m.episode = null;
   out.push({ kind: 'pointercancel', pointerId: id, ...modsOf(p.press) });
   return out;
 }
@@ -206,7 +232,7 @@ export function cancel(m: Model, id: number): Expected[] {
 function fire(m: Model, id: number): Expected[] {
   const p = m.held.get(id);
   if (!p) return [];
-  const where = { clientX: p.press.clientX, clientY: p.press.clientY, ...toWorld(p.press.clientX, p.press.clientY), ...modsOf(p.press) };
+  const where = pressOf(p);
   const out: Expected[] = [{ kind: 'longpress', ...where }];
   let handled = m.cfg.handles.includes('longpress');
   if (!handled) {

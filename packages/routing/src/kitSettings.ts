@@ -22,8 +22,8 @@ const msLeaf = (name: string, def: number, description: string) =>
 /** Pointer gesture timings and travel, each falling back to its constant in `@weasel-js/gestures`, as a
  *  prefs group whose paths are the `KitSettings` paths under `gestures`. */
 export const gestureKitSettingsSchema = pref.group('Gestures', {
-  doubleClickMs: msLeaf('Double-click interval', DOUBLE_CLICK_MAX_MS, 'Longest gap between the clicks of a double click.'),
-  doubleClickPx: pxLeaf('Double-click distance', DOUBLE_CLICK_MAX_PX, 'Farthest apart the clicks of a double click may land.'),
+  doubleClickMs: msLeaf('Double-click interval', DOUBLE_CLICK_MAX_MS, 'Two clicks less than this long apart make a double click.'),
+  doubleClickPx: pxLeaf('Double-click distance', DOUBLE_CLICK_MAX_PX, 'Two clicks landing less than this far apart make a double click.'),
   longPressMs: msLeaf('Long-press hold', LONG_PRESS_MS, 'How long a touch or pen press is held to fire a long-press.'),
   tapPx: pxLeaf('Tap travel', TAP_THRESHOLD_PX, "Farthest a multitouch tap's fingers may travel."),
   dragPx: pxLeaf('Drag threshold', DRAG_THRESHOLD_PX, 'Travel that makes a press a drag.'),

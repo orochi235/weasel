@@ -112,7 +112,39 @@ describe('resolveSchemaMenu: a list leaf', () => {
   });
 });
 
+describe('resolveSchemaMenu: an enum entry', () => {
+  const quality = pref.enum('Quality', 'low', ['low', 'high']);
+  const named = (e: MenuEntry) => rowsOf(e).slice(0, 2).map((r) => [r.kind, r.label, rowsOf(r).map((o) => o.key)]);
+
+  it('is a submenu of its options named for its place or its key', () => {
+    const { src, onChange } = store({ list: ['low', 'high'], map: { Desktop: 'low', Mobile: 'high' } });
+    const list = leafOf<PrefList>({ kind: 'list', name: 'Qualities', default: [], item: quality });
+    const map = leafOf<PrefMap>({ kind: 'map', name: 'Devices', default: {}, item: quality });
+    const [ofList, ofMap] = resolveSchemaMenu(menu({ list, map }), src);
+    expect(named(ofList!)).toEqual([
+      ['submenu', 'Quality 1', ['list.0/low', 'list.0/high']], ['submenu', 'Quality 2', ['list.1/low', 'list.1/high']],
+    ]);
+    expect(named(ofMap!)).toEqual([
+      ['submenu', 'Desktop', ['map.Desktop/low', 'map.Desktop/high']], ['submenu', 'Mobile', ['map.Mobile/low', 'map.Mobile/high']],
+    ]);
+    (rowsOf(rowsOf(ofList!)[0]!)[1] as MenuItemEntry).run();
+    expect(onChange).toHaveBeenLastCalledWith('list', ['high', 'high']);
+  });
+
+  it('is one too where the item is an alias of an enum', () => {
+    const list = leafOf<PrefList>({ kind: 'list', name: 'Qualities', default: [], item: leafOf<PrefLeaf>({ kind: 'alias', name: 'Q', of: 'quality' } as never) });
+    const e = resolveSchemaMenu(menu({ quality, list }), store({ quality: 'low', list: [0] }).src).at(-1)!;
+    expect(rowsOf(e)[0]).toMatchObject({ kind: 'submenu', label: 'Q 1' });
+  });
+});
+
 describe('resolveSchemaMenu: a map leaf', () => {
+  it('opens on its Add row, with no separator before it, while empty', () => {
+    const { src } = store({ sizes: {} });
+    const empty = leafOf<PrefMap>({ kind: 'map', name: 'Sizes', default: {}, item: pref.number('Size', 0) });
+    expect(sub(only(resolveSchemaMenu(menu({ sizes: empty }), src))).entries.map((e) => e.key)).toEqual(['sizes/+']);
+  });
+
   const sizes = leafOf<PrefMap>({ kind: 'map', name: 'Sizes', default: {}, item: pref.number('Size', 0) });
 
   it('is a submenu of its entries named for their keys, a key holding a dot among them', () => {
@@ -221,6 +253,13 @@ describe('resolveSchemaMenu: a field leaf', () => {
     expect(rows.map((r) => [r.label, r.checked, r.radio])).toEqual([['A', false, true], ['B', true, true]]);
     rows[0]!.run();
     expect(onChange).toHaveBeenLastCalledWith('target', 'a');
+  });
+
+  it('offers the leaves of a section given as the schema to read over', () => {
+    const target = leafOf<PrefField>({ kind: 'field', name: 'Follows', default: '', kinds: ['number'] });
+    const over = pref.section('Fields', { 'a.b': pref.number('A', 0), c: pref.string('C', '') });
+    const [e] = resolveSchemaMenu(menu({ target }), store({}, { over }).src);
+    expect(rowsOf(e!).map((r) => r.key)).toEqual(['target/a.b']);
   });
 });
 
@@ -339,5 +378,29 @@ describe('resolveSchemaMenu: a union holding no value', () => {
     expect(onChange).not.toHaveBeenCalled();
     (rows[2] as MenuNumberEntry).set(30);
     expect(onChange).toHaveBeenLastCalledWith('g', { type: 'linear', angle: 30, spread: 20 });
+  });
+});
+
+describe('resolveSchemaMenu: an alias of a leaf it sits in', () => {
+  const alias = (of: string) => leafOf<PrefLeaf>({ kind: 'alias', name: '', of } as never);
+  const holding = (children: PrefObject['children']) => leafOf<PrefObject>({ kind: 'object', name: 'O', default: {}, children });
+  const keys = (es: readonly MenuEntry[]): unknown[] => es.map((e) => (e.kind === 'submenu' ? [e.key, keys(e.entries)] : e.key));
+  const n = pref.number('N', 0);
+
+  it('shows nothing, whether it leads back at once or through another', () => {
+    expect(keys(resolveSchemaMenu(menu({ a: holding({ n, back: alias('a') }) }), store({}).src))).toEqual([['a', ['a.n']]]);
+    const mutual = menu({ a: holding({ n, b: alias('b') }), b: holding({ n, a: alias('a') }) });
+    expect(keys(resolveSchemaMenu(mutual, store({}).src))).toEqual([['a', ['a.n', ['a.b', ['b.n']]]], ['b', ['b.n', ['b.a', ['a.n']]]]]);
+  });
+
+  it('shows nothing in an entry of the list it names', () => {
+    const list = leafOf<PrefList>({ kind: 'list', name: 'L', default: [], item: holding({ n, back: alias('list') }), minItems: 1, maxItems: 1 });
+    const [e] = resolveSchemaMenu(menu({ list }), store({ list: [{}] }).src);
+    expect(keys([rowsOf(e!)[0]!])).toEqual([['list.0', ['list.0.n']]]);
+  });
+
+  it('still shows a sibling, twice over', () => {
+    const [, e] = resolveSchemaMenu(menu({ a: holding({ n }), b: holding({ one: alias('a'), two: alias('a') }) }), store({}).src);
+    expect(keys([e!])).toEqual([['b', [['b.one', ['a.n']], ['b.two', ['a.n']]]]]);
   });
 });

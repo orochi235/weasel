@@ -1,0 +1,326 @@
+{
+ "run": 1426,
+ "areas": [
+  {
+   "area": "routing.menus",
+   "ledgerCommit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cf9ba8c266c9b045217273fcbd69c8a1278416e1",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/compoundRows.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/compoundRows.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/compoundRows.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/compoundRows.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/compoundRows.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/compoundRows.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/resolveMenu.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/resolveMenu.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionSettings.ts",
+        "packages/routing/src/menus/resolveMenu.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/resolveMenu.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/resolveMenu.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/resolveMenu.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/valueRows.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/valueRows.ts",
+        "packages/menu/src/entries.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/valueRows.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] stale list rows edit or remove a different entry (scour): fixed a65458f4d0. One departure from the ruling: each write updates only that row's remembered entry, not the whole baseline. Taking the whole new list let a later stale row match the wrong entry. Recorded in `docs/unruled.md`.",
+       "sha": "a65458f4d0"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] stray separators in list and map submenus (scour): fixed 5ea9ec5a7f",
+       "sha": "5ea9ec5a7f"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] removing an absent map key writes the whole map (scour): fixed a65458f4d0",
+       "sha": "a65458f4d0"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] field references ignore a section given as `over` (scour): fixed c0f2104b05",
+       "sha": "c0f2104b05"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] a collection's gate disables the entry field that turns it on (scour): fixed 15f732edcc",
+       "sha": "15f732edcc"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] a read-only object exposes a writable switch (scour): fixed 15f732edcc. A union variant's own `readout` now counts too, as it does in the prefs form.",
+       "sha": "15f732edcc"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] variants can be changed in a union reached only through its switch (scour): fixed 15f732edcc",
+       "sha": "15f732edcc"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] a union variant's own gate is ignored (scour): fixed 15f732edcc",
+       "sha": "15f732edcc"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] a removed settings entry stays in the triggered params (scour): fixed ce5da19a41. This works by identity, as ruled, so a custom `params` that copies the value is still merged.",
+       "sha": "ce5da19a41"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] an action and a variant share a row key (scour): fixed d8c01eff57",
+       "sha": "d8c01eff57"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] an alias inside its target recurses forever (scour): fixed 102254e35f",
+       "sha": "102254e35f"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] a section in an object blocks the switch it holds (scour): fixed 15f732edcc",
+       "sha": "15f732edcc"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] enum entries in a list or map lose their names (scour): fixed 042ced2c2b. Recorded in `docs/unruled.md`.",
+       "sha": "042ced2c2b"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] clearable numbers cannot be cleared from a menu (scour): fixed f44ac02f50, clearable enums included. Backspace or Delete clears the highlighted row in both the DOM and HUD menus, recorded in `docs/unruled.md`. Clearing a number that is itself a map entry removes that entry.",
+       "sha": "f44ac02f50"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] string rows bypass `maxLength` (scour): fixed e49e82614a",
+       "sha": "e49e82614a"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1426-routing.menus-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4515,
+       "total": 4515
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.4941912,
+     "minutes": 15.71355
+    },
+    {
+     "n": 2,
+     "on": "26db9b72d6ff453798e86977d3c3213f48f3efe4",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/pickMenu.ts",
+        "packages/routing/src/menus/menuHost.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/menuHost.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/menuHost.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/menus/MenuHostContext.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/MenuHostContext.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] a duplicate key in one menu blocks every other menu (scour): fixed 446327457e",
+       "sha": "446327457e"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] a redraw restores a menu that a resolver closed or replaced (scour): fixed e5572da3d4",
+       "sha": "e5572da3d4"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] a redraw that fails on release leaves removed actions on screen (scour): fixed d09d814402",
+       "sha": "d09d814402"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] a failed `useMenus` registration leaves the earlier ones installed (scour): fixed a2b0491e6a",
+       "sha": "a2b0491e6a"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] one throwing release in `useMenus` skips the remaining teardown (scour): fixed a2b0491e6a",
+       "sha": "a2b0491e6a"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1426-routing.menus-b2",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4515,
+       "total": 4515
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.696866,
+     "minutes": 2.8516833333333333
+    }
+   ]
+  }
+ ],
+ "commit": "cf9ba8c266c9b045217273fcbd69c8a1278416e1",
+ "on": "main",
+ "started": "2026-12-24T06:07:10.196Z"
+}

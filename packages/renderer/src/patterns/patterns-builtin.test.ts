@@ -29,14 +29,14 @@ describe('built-in patterns', () => {
     expect(crosshatch({ color: '#abcdef', size: 8, lineWidth: 2 })).toEqual({ id: expect.any(String) });
     expect(fake.last).toMatchObject({ width: 8, height: 8 });
     expect(callsTo('stroke')).toHaveLength(6);
-    expect(fake.last!.ctx.lineWidth).toBe(2);
+    expect(fake.paints.map((p) => p.lineWidth)).toEqual(Array(6).fill(2));
   });
 
   it('dots fills one circle at the center of the tile', () => {
     expect(dots({ color: 'blue', size: 6, radius: 2 })).toEqual({ id: expect.any(String) });
     expect(callsTo('arc').map((c) => c.args)).toEqual([[3, 3, 2, 0, Math.PI * 2]]);
     expect(callsTo('fill')).toHaveLength(1);
-    expect(fake.last!.ctx.fillStyle).toBe('blue');
+    expect(fake.paints).toMatchObject([{ fn: 'fill', color: 'blue' }]);
   });
 
   it('chunks fills its background first, then scatters ellipses to the density', () => {

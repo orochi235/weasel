@@ -150,7 +150,7 @@ export interface ClickSpec {
 }
 
 /** Double-click: two `click` events close enough in time and place, by
- *  default within 600ms and 8px (the `gestures.doubleClickMs` and
+ *  default under 600ms and 8px apart (the `gestures.doubleClickMs` and
  *  `gestures.doubleClickPx` settings). Synthesized by `useGestureDispatcher`;
  *  emitted AFTER the second `click`. */
 export interface DoubleClickSpec {

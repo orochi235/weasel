@@ -25,7 +25,7 @@ function fixture(): Band<string>[] {
 
 describe('normalizeBands', () => {
   it('pins the first band to min without touching the rest', () => {
-    expect(normalizeBands(fixture(), MIN)).toEqual([
+    expect(normalizeBands(fixture(), MIN, MAX)).toEqual([
       { from: 0, data: 'a' },
       { from: 20, data: 'b' },
       { from: 60, data: 'c' },
@@ -34,31 +34,37 @@ describe('normalizeBands', () => {
 
   it('copies rather than mutating the caller value', () => {
     const value = fixture();
-    normalizeBands(value, MIN);
+    normalizeBands(value, MIN, MAX);
     expect(value[0].from).toBe(7);
   });
 
   it('tolerates an empty list', () => {
-    expect(normalizeBands([], MIN)).toEqual([]);
+    expect(normalizeBands([], MIN, MAX)).toEqual([]);
   });
 
   it('returns the list it was given when the first band already starts at min', () => {
     const value = [{ from: 0, data: 'a' }];
-    expect(normalizeBands(value, 0)).toBe(value);
+    expect(normalizeBands(value, MIN, MAX)).toBe(value);
+  });
+
+  it('empties a band the range has passed, keeping its payload', () => {
+    const value = [{ from: 0, data: 'a' }, { from: 25, data: 'b' }, { from: 75, data: 'c' }];
+    expect(normalizeBands(value, 50, 100).map((b) => b.from)).toEqual([50, 50, 75]);
+    expect(normalizeBands(value, 0, 60)).toEqual([value[0], value[1], { from: 60, data: 'c' }]);
   });
 });
 
 describe('withSeams', () => {
   it('moves each seam, and returns the list it was given when none moves', () => {
     const value = [{ from: 0, data: 'a' }, { from: 10, data: 'b' }];
-    expect(withSeams(value, [10])).toBe(value);
-    expect(withSeams(value, [12])).toEqual([{ from: 0, data: 'a' }, { from: 12, data: 'b' }]);
+    expect(withSeams(value, [10], MIN, MAX)).toBe(value);
+    expect(withSeams(value, [12], MIN, MAX)).toEqual([{ from: 0, data: 'a' }, { from: 12, data: 'b' }]);
   });
 });
 
 describe('bandBounds', () => {
   it('spans min to max across the whole list, with no gaps', () => {
-    const bands = normalizeBands(fixture(), MIN);
+    const bands = normalizeBands(fixture(), MIN, MAX);
     expect(bandBounds(bands, 0, MIN, MAX)).toEqual([0, 20]);
     expect(bandBounds(bands, 1, MIN, MAX)).toEqual([20, 60]);
     expect(bandBounds(bands, 2, MIN, MAX)).toEqual([60, 100]);
@@ -66,7 +72,7 @@ describe('bandBounds', () => {
 });
 
 describe('bandIndexAt', () => {
-  const bands = normalizeBands(fixture(), MIN);
+  const bands = normalizeBands(fixture(), MIN, MAX);
 
   it('gives the band a value falls in, the later band on a seam', () => {
     expect([0, 19.9, 20, 59, 60, 100].map((v) => bandIndexAt(bands, v, MIN, MAX))).toEqual([0, 0, 1, 1, 2, 2]);
@@ -87,7 +93,7 @@ describe('bandIndexAt', () => {
 
 describe('splitBands', () => {
   it('adds one band and duplicates the payload it split', () => {
-    const bands = normalizeBands(fixture(), MIN);
+    const bands = normalizeBands(fixture(), MIN, MAX);
     const next = splitBands(bands, 10, MIN, MAX, (_at, from) => from);
     expect(next).toHaveLength(4);
     expect(next.map((b) => b.from)).toEqual([0, 10, 20, 60]);
@@ -95,20 +101,20 @@ describe('splitBands', () => {
   });
 
   it('hands the split position and source payload to splitBand', () => {
-    const bands = normalizeBands(fixture(), MIN);
+    const bands = normalizeBands(fixture(), MIN, MAX);
     const next = splitBands(bands, 40, MIN, MAX, (at, from) => `${from}@${at}`);
     expect(next.map((b) => b.data)).toEqual(['a', 'b', 'b@40', 'c']);
   });
 
   it('splits the last band too', () => {
-    const bands = normalizeBands(fixture(), MIN);
+    const bands = normalizeBands(fixture(), MIN, MAX);
     expect(splitBands(bands, 80, MIN, MAX, (_at, from) => from).map((b) => b.from)).toEqual([
       0, 20, 60, 80,
     ]);
   });
 
   it('splits nothing on an existing seam or at either end of the axis', () => {
-    const bands = normalizeBands(fixture(), MIN);
+    const bands = normalizeBands(fixture(), MIN, MAX);
     for (const at of [MIN, MAX, 20, 60, -5, 500]) {
       expect(splitBands(bands, at, MIN, MAX, (_a, from) => from)).toBe(bands);
     }
@@ -117,7 +123,7 @@ describe('splitBands', () => {
 
 describe('mergeBand', () => {
   it('drops the band and keeps its left neighbour payload', () => {
-    const bands = normalizeBands(fixture(), MIN);
+    const bands = normalizeBands(fixture(), MIN, MAX);
     const next = mergeBand(bands, 1);
     expect(next).toHaveLength(2);
     expect(next.map((b) => b.data)).toEqual(['a', 'c']);
@@ -126,13 +132,13 @@ describe('mergeBand', () => {
   });
 
   it('cannot merge away the first band — a partition has at least one part', () => {
-    const bands = normalizeBands(fixture(), MIN);
+    const bands = normalizeBands(fixture(), MIN, MAX);
     expect(mergeBand(bands, 0)).toBe(bands);
     expect(mergeBand([{ from: 0, data: 'only' }], 0)).toHaveLength(1);
   });
 
   it('ignores an out-of-range index', () => {
-    const bands = normalizeBands(fixture(), MIN);
+    const bands = normalizeBands(fixture(), MIN, MAX);
     expect(mergeBand(bands, 9)).toBe(bands);
   });
 });
@@ -155,6 +161,11 @@ describe('edgeReach', () => {
 
   it('pins both ends when every band is locked', () => {
     expect(edgeReach(edges, [true, true, true], 'max')).toEqual([1, 1]);
+  });
+
+  it('keeps to the limit where the shortest span would need more room', () => {
+    expect(edgeReach([0, 0.5], [false], 'min', [0, 1], 1)).toEqual([0, 0]);
+    expect(edgeReach([0.5, 1], [false], 'max', [0, 1], 1)).toEqual([1, 1]);
   });
 
   it('takes a band past the end of a short lock list as unlocked', () => {

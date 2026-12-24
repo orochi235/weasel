@@ -123,7 +123,8 @@ export function paintedBoundsOf(rings: readonly (readonly number[])[], fallback:
 /**
  * Every port moved onto `outline`: its place in `bounds` taken to the same place in the box the outline is
  * painted in, then cast from that box's center. A port the ray misses stays at that place: one at the center, with
- * no direction to cast along, or one beside a line figure. `portsOf` puts a node's ports in the same places.
+ * no direction to cast along, or one beside a line figure. `portsOf` puts a node's perimeter ports in the same
+ * places; one with a `row` it keeps level with that row instead.
  */
 export function portsOnOutline(
   ports: readonly Port[],

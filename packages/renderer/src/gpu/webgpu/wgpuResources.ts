@@ -278,7 +278,7 @@ export class Samplers {
     if (!sampler) {
       const address = (w: GpuSampling['wrapS']): GPUAddressMode => (w === 'repeat' ? 'repeat' : 'clamp-to-edge');
       sampler = this.device.createSampler({
-        magFilter: s.mag, minFilter: s.mipmap ? 'linear' : s.min, mipmapFilter: s.mipmap ? 'linear' : 'nearest',
+        magFilter: s.mag, minFilter: s.min, mipmapFilter: s.mipmap ? 'linear' : 'nearest',
         addressModeU: address(s.wrapS), addressModeV: address(s.wrapT),
         lodMaxClamp: s.mipmap ? 32 : 0.25,
       });

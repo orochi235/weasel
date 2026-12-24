@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   DEFAULT_PAPER, PAPERS, isPaperKey, orientationOf, paperKeyOf, paperOptions, paperSetupOf, paperSize, papersFor,
-  withOrientation,
+  withOrientation, type Paper, type PaperKey,
 } from './paper';
 
 describe('paper catalog', () => {
@@ -43,5 +43,22 @@ describe('paper catalog', () => {
     expect(isPaperKey('tabloid', offered)).toBe(false);
     expect(isPaperKey('tabloid')).toBe(true);
     expect(isPaperKey('custom')).toBe(false);
+  });
+
+  it('types an answer by the list it is given, and takes no other key without one', () => {
+    const size = paperSize('a4');
+    const mine: readonly Paper<'poster'>[] = [{ key: 'poster', label: 'Poster', ...size }];
+    expectTypeOf(paperOptions(mine)[0]!.value).toEqualTypeOf<'poster'>();
+    expectTypeOf(paperKeyOf(size, mine)).toEqualTypeOf<'poster' | null>();
+    expectTypeOf(paperSetupOf(size, mine).paper).toEqualTypeOf<'poster' | 'custom'>();
+    expectTypeOf(paperOptions()[0]!.value).toEqualTypeOf<PaperKey>();
+    // @ts-expect-error a custom key needs its list
+    void paperOptions<'poster'>();
+    // @ts-expect-error a custom key needs its list
+    void paperKeyOf<'poster'>(size);
+    // @ts-expect-error a custom key needs its list
+    void paperSetupOf<'poster'>(size);
+    // @ts-expect-error a custom key needs its list
+    void isPaperKey<'poster'>('letter');
   });
 });

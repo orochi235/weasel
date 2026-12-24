@@ -3,15 +3,22 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/editor/src/EditorShell.tsx",
+  "packages/editor/src/PageStrip.stories.tsx",
+  "packages/editor/src/PageStrip.tsx",
   "packages/editor/src/TextEditDepPublisher.tsx",
   "packages/editor/src/contextMenus.ts",
+  "packages/editor/src/downloadExport.ts",
   "packages/editor/src/editorCommands.ts",
   "packages/editor/src/editorPrefs.tsx",
   "packages/editor/src/fileCommands.ts",
   "packages/editor/src/fileWarnings.ts",
   "packages/editor/src/index.ts",
   "packages/editor/src/menuBar.ts",
+  "packages/editor/src/openSessionRecords.ts",
+  "packages/editor/src/pageCommands.ts",
+  "packages/editor/src/paper.ts",
   "packages/editor/src/paperLayer.ts",
+  "packages/editor/src/pasteOmissions.ts",
   "packages/editor/src/pbt.fixture.ts",
   "packages/editor/src/sessionSaveNotice.ts",
   "packages/editor/src/sessionStore.ts",
@@ -107,6 +114,61 @@
    "at": "2026-12-05T17:42:10.117Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.34536340000000004,
+   "minutes": 1.5369833333333331,
+   "at": "2026-12-24T01:26:17.770Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.35980159999999994,
+   "minutes": 1.6284833333333335,
+   "at": "2026-12-24T01:28:21.220Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4051241,
+   "minutes": 2.1287,
+   "at": "2026-12-24T01:31:08.532Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.32527490000000003,
+   "minutes": 1.3747833333333332,
+   "at": "2026-12-24T01:32:42.845Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.363513,
+   "minutes": 1.5018166666666668,
+   "at": "2026-12-24T01:34:17.312Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -120,7 +182,8 @@
     2,
     3,
     4,
-    5
+    5,
+    9
    ],
    "sources": {
     "claude": [
@@ -129,6 +192,9 @@
      3,
      4,
      5
+    ],
+    "codex": [
+     9
     ]
    },
    "carried": {
@@ -145,7 +211,7 @@
    "fix": [
     "packages/editor/src/sessionStore.ts"
    ],
-   "size": "line",
+   "size": "function",
    "confidence": "sure"
   },
   {
@@ -474,6 +540,264 @@
      8
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "A Page Setup action can open for a page that has been deleted",
+   "where": "packages/editor/src/pageCommands.ts:117 (usePageSetupCommand)",
+   "severity": "medium",
+   "scenario": "Open a tab context menu, then remove that page before choosing Page Setup, for example through another command or undo. The menu holds the former id and Page Setup still reports enabled and calls the host with it. The target should be checked against the current pages before enabling and opening, as Delete Page checks its target.",
+   "size": "function",
+   "cause": "target id is checked only for null",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/editor/src/pageCommands.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Re-enabling the shortcut sheet can reopen a surface that was previously dismissed",
+   "where": "packages/editor/src/shortcutSheet.tsx:84 (ShortcutSheetHost)",
+   "severity": "low",
+   "scenario": "Open the shortcut sheet, set the shell's shortcuts option to null, then provide options again. The sheet disappears while disabled but the host retains `sheetOpen`, so it opens again immediately without another invocation.",
+   "size": "function",
+   "cause": "open state outlives the enabled sheet",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/editor/src/shortcutSheet.tsx"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A partial fallback migration can permanently lose undo history and document settings",
+   "where": "packages/editor/src/openSessionRecords.ts:74 (moveFromFallback)",
+   "severity": "high",
+   "scenario": "WeaselDraw starts with a newer localStorage session. IndexedDB accepts the scene but rejects its history or document-settings write. `writeSession` rolls back the dependents and returns true, so the app opens IndexedDB with missing records. On the next open the scene stamps tie, and the still-intact fallback is deleted. The migration should retain the complete source and recover its dependents across a partial write.",
+   "fix": [
+    "packages/editor/src/sessionStore.ts",
+    "packages/editor/src/openSessionRecords.ts"
+   ],
+   "size": "design",
+   "cause": "document save success treated as whole-session migration success",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Migration cleanup can delete a newer save made to fallback storage",
+   "where": "packages/editor/src/openSessionRecords.ts:93 (clearFallback)",
+   "severity": "high",
+   "scenario": "One WeaselDraw tab reads a localStorage session to move to IndexedDB. While the IndexedDB write is pending, another tab still using localStorage autosaves a newer scene. Cleanup deletes the keys it read without checking their current contents. The newer save should survive the older copy's migration.",
+   "size": "design",
+   "cause": "unconditional deletion after asynchronous migration",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/storage/src/webStorage.ts",
+    "packages/editor/src/openSessionRecords.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A failed fallback read can discard records from an intact session",
+   "where": "packages/editor/src/openSessionRecords.ts:57 (moveFromFallback)",
+   "severity": "medium",
+   "scenario": "An asynchronous fallback adapter temporarily rejects the scene read but returns the undo stack and document settings. The scene is treated as absent and the successfully read dependents are deleted. A failed scene read should leave the fallback entries in place.",
+   "size": "function",
+   "cause": "failed reads collapsed into missing records",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/editor/src/openSessionRecords.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "An empty omission report warns that zero shapes were left out",
+   "where": "packages/editor/src/pasteOmissions.ts:21 (reportPasteOmissions)",
+   "severity": "low",
+   "scenario": "A consumer forwards the omission array from a successful paste, including an empty array, to the exported reporting helper. It shows a warning saying “0 shapes were not pasted” with a blank explanation. A fully successful paste should produce no omission warning.",
+   "size": "line",
+   "cause": "empty input reaches warning toast",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Opening a session already in localStorage can delete it",
+   "where": "packages/editor/src/openSessionRecords.ts:67 (moveFromFallback)",
+   "severity": "high",
+   "scenario": "Open a localStorage-backed session with storage set to localStorageAdapter, omitting prefix and fallback. Both sides read the same keys. The scene ties with itself, then fallback cleanup deletes the live scene and undo records. Reloading loses the session.",
+   "size": "function",
+   "cause": "source and destination can address the same records",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Separate caches can save an undo stack beside the wrong scene",
+   "where": "packages/editor/src/sessionStore.ts:191 (savesOf)",
+   "severity": "high",
+   "scenario": "Two tabs autosave the same document through separately opened IndexedDB caches. Both remove the previous stack. Tab A writes scene A, tab B writes scene B and its stack, then tab A finishes writing stack A. Reload sees scene B beside stack A. Serializing per cache does not uphold the documented pairing across writers.",
+   "size": "design",
+   "cause": "serialization keyed by cache identity",
+   "confidence": "likely",
+   "recurs": "D10",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Paper helpers can claim the default list contains only a caller's custom keys",
+   "where": "packages/editor/src/paper.ts:52 (isPaperKey, paperSetupOf, paperKeyOf, paperOptions)",
+   "severity": "low",
+   "scenario": "A custom paper menu calls paperOptions<'poster'>() without a list. Its options type guarantees every value is 'poster', but it returns the standard papers, including 'letter'. A handler using the narrowed value to index a poster-only table receives undefined. The other helpers allow the same false narrowing without an explicit list.",
+   "size": "design",
+   "cause": "generic default list cast to Paper<never>",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Updating an older publisher's tool registry takes the shortcut sheet over from a newer publisher",
+   "where": "packages/editor/src/shortcutSheet.tsx:35 (usePublishEditorTools)",
+   "severity": "medium",
+   "scenario": "Mount two publishers, then change the tools available in the first canvas while both publishers stay mounted. Its new registry causes withdrawal and republication, so it takes over the sheet from the more recently mounted publisher. Registry updates should preserve the mounted publisher's place just as tool-set updates do.",
+   "size": "function",
+   "cause": "registry changes recreate the publication",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/editor/src/shortcutSheet.tsx"
+   ]
   }
  ],
  "target": 1000,
@@ -492,7 +816,8 @@
     "at": "2026-11-25T21:17:39.068Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1655
  },
  "lines": 812,
  "spotFixes": [
@@ -504,8 +829,26 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "00de37808b3f72201e8e700fbd75b93cc84e852e",
    "changed": true
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "00de37808b3f72201e8e700fbd75b93cc84e852e",
+   "to": "c083f6bf5f84e0c40591ee65c7ab006ad1b5de6f",
+   "changed": true
   }
  ],
- "reviewAt": "00de37808b3f72201e8e700fbd75b93cc84e852e",
- "firstArea": "editor_1"
+ "reviewAt": "20ed64debae01b2dede30e15b53096c9db86b9b2",
+ "firstArea": "editor_1",
+ "drifts": [
+  {
+   "after": 8,
+   "from": "c083f6bf5f84e0c40591ee65c7ab006ad1b5de6f",
+   "to": "20ed64debae01b2dede30e15b53096c9db86b9b2",
+   "kept": 0.981,
+   "gained": 7
+  }
+ ]
 }

@@ -2,7 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import { signed, type DisplayKind, type Part } from '../kind';
 import type { Unit } from '../units';
 import { instantMsOf } from './instantParse';
-import { MAX_DATE_MS, wallOf } from './instantZone';
+import { MAX_DATE_MS, viewerZone, wallOf } from './instantZone';
 
 /** Milliseconds in one of each time unit a value can be tagged with, by name and by symbol. */
 const MILLISECONDS: Readonly<Record<string, number>> = {
@@ -68,7 +68,7 @@ function isoYear(year: number): string {
 }
 
 function isoParts(ms: number, d: InstantDisplay): Part[] {
-  const wall = wallOf(ms, d.timeZone)!;
+  const wall = wallOf(ms, d.timeZone ?? viewerZone())!;
   const lit = (value: string): Part => ({ type: 'literal', value });
   const two = (type: string, n: number): Part => ({ type, value: String(n).padStart(2, '0') });
   const parts: Part[] = [{ type: 'year', value: isoYear(wall.year) }, lit('-'), two('month', wall.month), lit('-'), two('day', wall.day)];
@@ -89,7 +89,7 @@ export const instantKind: DisplayKind<InstantDisplay> = {
     return f.formatToParts(ms).map((p) => ({ type: p.type, value: p.value }));
   },
   parse: (text, d, ctx) => {
-    const reading = { fields: d.fields ?? DEFAULT_FIELDS, iso: d.iso !== undefined, timeZone: d.timeZone, origin: d.origin ?? 0 };
+    const reading = { fields: d.fields ?? DEFAULT_FIELDS, iso: d.iso !== undefined, timeZone: d.timeZone ?? viewerZone(), origin: d.origin ?? 0 };
     return (instantMsOf(text, reading, ctx.locale) - reading.origin) / msPer(ctx.unit);
   },
 };

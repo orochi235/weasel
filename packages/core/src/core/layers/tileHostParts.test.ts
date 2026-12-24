@@ -10,8 +10,9 @@ import type { TileOptions } from './tiles';
 const TILE_PX = 64;
 const SIZE = TILE_PX + 2 * GUTTER;
 
-/** A host whose bakes move a clock: a tile costs `tileMs` whole, so one past the budget bakes in parts. */
-function rig(tileMs: number, budget = { ms: 10, tiles: 100 }, more: TileOptions = {}) {
+/** A host whose bakes move a clock: a tile costs `tileMs` whole, so one past the budget bakes in parts, and every
+ *  draw costs `fixedMs` past that, whatever it covers. */
+function rig(tileMs: number, budget = { ms: 10, tiles: 100 }, more: TileOptions = {}, fixedMs = 0) {
   let now = 0;
   const starts: View[] = [];
   const baker: TileBaker = {
@@ -21,7 +22,7 @@ function rig(tileMs: number, budget = { ms: 10, tiles: 100 }, more: TileOptions 
   };
   const draw = (view: View, dims: LayerDims): DrawCommand[] => {
     if (!dims.bake) return [];
-    now += (tileMs / (SIZE * SIZE)) * dims.width * dims.height;
+    now += fixedMs + (tileMs / (SIZE * SIZE)) * dims.width * dims.height;
     starts.push(view);
     return [];
   };
@@ -75,6 +76,17 @@ describe('a tiled layer baking in parts', () => {
     for (let f = 0; f < 3; f++) r.frame(deep);
     expect(r.host.owesFrame()).toBe(false);
   });
+});
+
+it.each([0, 5, 12, 30])('bakes an edited tile though another is part-baked, when a draw costs %i ms at least', (fixedMs) => {
+  for (let editAt = 1; editAt < 30; editAt++) {
+    const r = rig(40, { ms: 10, tiles: 4 }, {}, fixedMs);
+    for (let f = 0; f < editAt; f++) r.frame();
+    r.damage([20, 20, 30, 30]);
+    let frames = 0;
+    do r.frame(); while (r.host.owesFrame() && ++frames < 400);
+    expect(r.host.owesFrame(), `edited at frame ${editAt}`).toBe(false);
+  }
 });
 
 it('leaves a paused partial bake off the redraw schedule', () => {

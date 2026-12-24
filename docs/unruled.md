@@ -11,6 +11,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Renderer (2026-12-22)
 
+- 2026-12-24 (the fixer's call, scour fix 1410): `PaintDrawKind` and `PaintKindEntry` are type aliases that refuse
+  half of the `toLocalUnits`/`toBoundsUnits` or `stopsOf`/`fromStops` pair, so an interface can no longer extend
+  them. Leaving both slots optional and relying on the throw at registration was the alternative.
+
 - 2026-12-22 (the fixer's call): a cropped render target requires every device-pixel fragment position read to
   directly subtract the matching origin. When the renderer cannot recognize the subtraction, it treats the read
   as raw and uses the full buffer.
@@ -28,6 +32,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): currency input accepts a complete number with an optional marker for the
   configured currency. The marker may appear on either side and can be its ISO code or its symbol in the
   current locale or en-US. Pasted expressions and unrelated text are invalid.
+
+- 2026-12-23 (the ruling's direction, scour fix 1376): `catalogUnits` lists a unit registered again after every
+  registration of its name was released at the end, since a name's place goes with its last release. Keeping the
+  place would hold every name ever registered for the life of the page.
+
+- 2026-12-23 (the ruling's direction, scour fix 1376): a unit whose symbol another registration has taken is written
+  as its other form, else its canonical name, else the text it was asked for by, the last two unattached. The text
+  always reads back as the same unit, where writing the taken symbol would name the other one.
 
 ## Geometry (2026-12-22)
 
@@ -710,9 +722,6 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-28 (my call, scour fix 19): `createParallaxPlane`'s `get` answers a frozen object, its pairs frozen too, so
   an in-place edit throws in strict code rather than moving the plane at the next unrelated repaint with no subscriber
   told. There is no opt-out: `set` is the way to write, and it notifies.
-- Open (parallax second property pass, 2026-11-11): `createParallaxPlane`'s `set` compares opts by shape, so a
-  write that means the same plane notifies: `pan: 1` over `{ x: 1, y: 1 }`, `zoom: 1` or `zoom: undefined` where none
-  was set, `anchor: { x: 0, y: 0 }` where none was. Whether "changes nothing" means the derived view or the opts.
 - 2026-11-11 (my call, parallax second property pass): a `space: 'screen'` source inside `createTiledLayer` draws
   nothing under a view with no finite inverse (zoomed to 0 or a denormal on an axis), which collapses the lattice to
   a point; it had been drawn through a transform holding `Infinity`.
@@ -1352,6 +1361,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## ui, prefs, and theme
 
+- 2026-12-23 (the fixer's call, scour fix 1362): an open `BarMenu` with `defaultOpen` whose last row an edit takes away
+  opens again at its next row, since the reader did not close it. Leaving it closed until clicked was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1362): with no `original`, `AssetEditor` measures changes from the first set
+  that holds an asset to show, not from an empty one it mounted on, so a host still loading its assets keeps its draft.
 - 2026-12-09 (the fixer's call, scour fix 469): a `Slider` thumb, shift-all, or region drag is lost, per the ruling
   that a thumb list changed from outside ends it, only when the list changes length (a thumb deleted or added). A
   value changed from outside cannot be told from a caller echoing or normalizing the drag's own preview, so such a
@@ -5254,6 +5267,16 @@ Calls the lanes made without a ruling:
   takes the missing fields from its `origin` in its `timeZone`, so its own text reads back; a two-digit year reads as
   the year ending in those digits nearest the current one. A locale whose calendar is not the Gregorian (`th-TH`'s
   Buddhist) reads only ISO text, and its own form is NaN.
+- 2026-12-23 (the fixer's call, scour fix 1376): localized `instant` text reads as an instant its display writes with
+  every field the text shows, and is NaN where none is: a time the zone skips, a weekday or zone name the date does not
+  have, hour 25. A date field the display never shows comes from the origin, a missing day clamped to the shown month
+  (`February 2026` from an origin on the 31st is February 28). Where that date disagrees with the rest, the nearest later
+  one that agrees is taken, then the nearest earlier: `Tuesday` alone is the first Tuesday on or after the origin.
+- 2026-12-23 (the fixer's call, scour fix 1376): a narrow month or lone narrow weekday that several share (`J 2026`)
+  is NaN unless the rest of the text settles it, so a display writing only that cannot be edited in place. Taking the
+  one nearest the origin was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1376): a repeated hour with no zone name shown keeps the instant it already
+  read as, the first in New York and the second in Berlin. A date alone starts at its first instant.
 ## Audit scour fix 253 (2026-12-06): geom's snapping and port curves
 
 - 2026-12-06 (the fixer's call): `portCurvePoints` throws a `RangeError` for `samples` that is not a non-negative safe
@@ -5540,6 +5563,15 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): `openSessionRecords` resolves `undefined`, leaving the session where it was, when a
   newer session in `fallback` fails to move in, so the app opens that newer one from `fallback` rather than the older
   one `storage` still holds. Opening the older one with a warning was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1366): `openSessionRecords` also resolves `undefined` when the newer scene
+  moved but a dependent did not land, or a dependent in `fallback` could not be read. The app then opens the complete
+  session in `fallback`, and the next open finishes the move. Opening `storage` without the undo stack was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1366): the same scene in `storage` and `fallback`, with a dependent missing
+  from `storage`, counts as an unfinished move; so does one whose missing dependent cannot be read from `fallback`,
+  which leaves the session there. A dependent `storage` already holds is kept over the one in `fallback`.
+- 2026-12-23 (the fixer's call, scour fix 1366): `openSessionRecords` reads every `fallback` key again before clearing
+  and leaves all of them when any changed. A write landing between that read and the delete can still be lost; closing
+  that needs a conditional delete on `StorageAdapter`.
 
 ## Audit scour fix 439 (2026-12-09): SceneCanvas hooks, presets, props, and providers
 
@@ -6968,6 +7000,9 @@ Calls the lanes made without a ruling:
   but labkit's through `ThemeContext`, with no wrapper element, so `ModeScope` galleries show the selected theme in both
   modes. Any story component that reads `useThemeOptional`, such as `useHud`, now follows the selected theme too
   rather than its built-in fallback.
+- 2026-12-23 (the fixer's call): the theme forge publishes to a story, labkit's included, carries the Font globals'
+  families and keeps the selected theme's name, so `useThemeUiFont` draws the face the page shows. Weight, width, and
+  italic stay in the page's CSS alone, since no theme token holds them.
 
 ## Audit scour fix 1173 (2026-12-23): weasel copies on a canvas that cannot paste
 
@@ -7405,3 +7440,43 @@ Calls the lanes made without a ruling:
 
 - 2026-12-23 (the fixer's call): double-clicking a connector whose middle label is hidden edits nothing, as for a
   locked one. It opened a text edit on the hidden label (diagram.edges D19).
+## Audit scour fix 1350 (2026-12-23): diagram bodies
+
+- 2026-12-23 (the fixer's call): `DiagramView` reports Release members as an `onMove` for every shape the region
+  held, and a `box` for every container in it that has one, before the `release`. Storing them pins what was released
+  where it stood. Reporting only the region's id was the alternative, and let the next build place its members afresh.
+- 2026-12-23 (the fixer's call): a port on a body's `ports` row meets the outline straight across from its label, at
+  its row's height. Where the outline has nothing at that height, as in a figure's label strip, it sits on the edge of
+  the body's box, not of the padded row.
+- 2026-12-23 (the fixer's call): `applyDiagramEdit` and `applyNodeResizes` with `pin: false` unpin what the edit
+  moved, including an item the author had pinned. Leaving an existing pin alone was the alternative.
+
+## Audit scour fix 1392 (2026-12-24): forge's accessibility sweep
+
+- 2026-12-24 (the fixer's call): forge's focus-ring sweep reports a stop it could not compare focused and not, such as
+  one in a trap that lets focus go nowhere else or one that goes when focus leaves it, instead of passing it as
+  ringed. A stop that loses focus for good while compared ends the walk, which the sweep reports too. An entry in
+  `apps/forge/a11y.known.ts` can excuse either. Only a visible difference counts as a ring, never a style change alone.
+- 2026-12-24 (the fixer's call): forge's accessibility sweep follows the story tests' rule for an isolated story: it does
+  not judge one, the test page not being a document of its own, and reports it as a skipped test holding its reason.
+- 2026-12-24 (the fixer's call): the forge workshop's Weight global reaches the text of a labkit story, as Font, Width,
+  and Italic already did. At the global's default of 400 those stories draw at 400, as every other story does, rather
+  than at the light weight labkit gives a real lab. Leaving labkit's weight in place was the alternative.
+
+## Audit scour fix 1362 (2026-12-23): the schema editor's attributes pane
+
+- 2026-12-23 (the fixer's call): in the unit editor, an accepted suffix refused because another row holds it waits on
+  screen and is stored as soon as that row is renamed or removed. Leaving it refused until it is typed again was the
+  alternative, and would show a valid name that is not stored (`prefs-editor.PrefSchemaEditor.panes~b2` D22).
+
+## Audit scour fix 1426 (2026-12-24): routing's menus
+
+- 2026-12-24 (the ruling's direction): a menu's row for a list entry writes or removes only while the entry it drew
+  still stands at its place: the entry is unchanged, or the list has the same length and no other entry changed.
+  Anything else drops the write, and removing an entry from the menu itself drops the writes of the rows drawn after
+  it. Counting places alone was the alternative, and edited the wrong entry after a deletion (routing.menus D42).
+- 2026-12-24 (the ruling's direction): an enum that is an entry of a list or a map is a submenu named for the entry
+  ("Quality 2", "Desktop") holding its options. Elsewhere in a menu an enum stays inline radio rows. A disabled heading
+  row above each set of radio rows was the alternative (routing.menus D52).
+- 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
+  as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).

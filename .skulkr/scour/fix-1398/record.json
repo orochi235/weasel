@@ -1,0 +1,134 @@
+{
+ "run": 1398,
+ "areas": [
+  {
+   "area": "gestures_3",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c510ce941c7cc45c87ac05831e302227434b2cf6",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/gestures/src/recognizer/pointerRecognizer.pbt.test.ts",
+        "packages/gestures/src/recognizer/recognizerModel.fixture.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/recognizerModel.fixture.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/recognizerModel.fixture.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/recognizerModel.fixture.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/recognizerModel.fixture.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/thresholds.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/thresholds.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] the fixture's event stamps run backward after a move (scour): fixed 1a5196c4b6",
+       "sha": "1a5196c4b6"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] the model takes its expected multitouch geometry from the code under test (scour): fixed 9339256cd2, 015dc1c4af. Property tests are left out of routine runs, so the three-finger centroid example is in a new `multiTouch.test.ts`, which does run routinely.",
+       "sha": "9339256cd2"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] the model accepts a press with a missing or wrong pointer type (scour): fixed 89940d2b5c",
+       "sha": "89940d2b5c"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] the model does not check a press's world point on `pointerdown` (scour): fixed 89940d2b5c",
+       "sha": "89940d2b5c"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] the model accepts a double click with wrong or missing world points (scour): fixed 89940d2b5c",
+       "sha": "89940d2b5c"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] the double-click defaults are described as inclusive limits (scour): fixed 1846d586dd. This also rewords the same claim in `DoubleClickLimits`, `DoubleClickSpec`, and the guide's gesture table.",
+       "sha": "1846d586dd"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] the tap threshold's documentation describes a centroid limit nothing checks (scour): fixed 74621f660e",
+       "sha": "74621f660e"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour1398-gestures_3-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Keycaps/KeyBank.perf.browser.test.tsx"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.0430392000000002,
+     "minutes": 20.97533333333333
+    }
+   ]
+  }
+ ],
+ "commit": "c510ce941c7cc45c87ac05831e302227434b2cf6",
+ "on": "main",
+ "started": "2026-12-24T05:04:47.870Z"
+}

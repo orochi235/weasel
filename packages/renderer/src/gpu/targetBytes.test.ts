@@ -55,6 +55,15 @@ describe('WebGL render target allocation', () => {
     expect(target.bytes).toBe(4 * 4 * 4 * 4);
   });
 
+  it('counts each attachment at the samples it was given', () => {
+    const { gl } = createGLRecorder();
+    const given = [4, 8];
+    gl.getRenderbufferParameter = () => given.shift();
+    const target = new WebGLDevice(gl).createTarget({ width: 4, height: 4, samples: 2, stencil: true });
+    expect(target.samples).toBe(4);
+    expect(target.bytes).toBe(4 * 4 * (4 + 8) * 4);
+  });
+
   it('releases every attachment when a framebuffer is incomplete', () => {
     const { gl, calls } = createGLRecorder();
     gl.checkFramebufferStatus = () => 0x8cd6;

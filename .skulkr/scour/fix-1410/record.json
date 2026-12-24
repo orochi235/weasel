@@ -1,0 +1,359 @@
+{
+ "run": 1410,
+ "areas": [
+  {
+   "area": "renderer.patterns",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6d5d11aa4e8c14fd863679fd2ffa583fc71d0188",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveSpec.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveSpec.ts",
+        "packages/renderer/src/textures/registerTexture.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveImage.ts",
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/retainStamp.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/tileGeometry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] Equal clamped tile sizes cached apart (scour): fixed 668de5fa4a. The key now uses the size as drawn, with every default filled in.",
+       "sha": "668de5fa4a"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] A registry subscriber recursively rebuilds the tile being published (scour): fixed 8a5d91b7a4",
+       "sha": "8a5d91b7a4"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] Offscreen canvas fake ignores `restore` (scour): fixed e295592b14",
+       "sha": "e295592b14"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] Swatch replaces the caller's current path (scour): fixed 5f6905651c",
+       "sha": "5f6905651c"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] Image pattern subscribes again on every draw (scour): fixed 495f6d5fde. No permanent test, since the subscription count isn't observable; the existing delivery tests pass.",
+       "sha": "495f6d5fde"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] Retained group keeps a missing tile after rasterization recovers (scour): fixed 2ecc08e968. The retry goes through the texture-owner hook, not an import from `resolveSpec.ts`, so the retain code doesn't import the rasterizer.",
+       "sha": "2ecc08e968"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] Swatch paints outside its tile (scour): fixed 5f6905651c",
+       "sha": "5f6905651c"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1410-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 639,
+       "total": 639
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7774611647058822,
+     "minutes": 11.651513725490195
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6d5d11aa4e8c14fd863679fd2ffa583fc71d0188",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/types.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glResources.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] Mipmap doc forbids a state the texture cache uses (scour): fixed 67652b643d",
+       "sha": "67652b643d"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] `min: 'nearest'` overridden by mipmapping (scour): fixed 67652b643d, on both backends",
+       "sha": "67652b643d"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] WebGL target under-reports its samples (scour): fixed 43728a9a9b. The color count was already read back at the frozen tree. This commit charges the stencil at its own count, and falls back to the requested count when the query answers 0.",
+       "sha": "43728a9a9b"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1410-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 639,
+       "total": 639
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7617690705882353,
+     "minutes": 4.993505882352942
+    }
+   ]
+  },
+  {
+   "area": "renderer.meshPaint",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6d5d11aa4e8c14fd863679fd2ffa583fc71d0188",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKindTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] Paint kind types accept half a conversion pair (scour): fixed f25359c944. This is a breaking type change with a `major` changeset, and it is recorded in `docs/unruled.md`.",
+       "sha": "f25359c944"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1410-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 639,
+       "total": 639
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.25392302352941176,
+     "minutes": 1.6645019607843137
+    }
+   ]
+  },
+  {
+   "area": "renderer.retain",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6d5d11aa4e8c14fd863679fd2ffa583fc71d0188",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/RetainedSurfaces.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textures/registerTexture.ts",
+        "packages/renderer/src/retain/RetainedSurfaces.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/retained.ts",
+        "packages/renderer/src/patterns/resolveImage.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/retainStamp.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/bitmapNames.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] Failed pan redraw keeps an obsolete surface blocking the budget (scour): fixed a742b48abb",
+       "sha": "a742b48abb"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] Retained pixels stay old after a registered image changes source (scour): fixed bfd395e873. ef4f25cb2d had already covered the case once the `load` event fires. This covers a frame drawn after the load completes but before that event, and replaces the global load count with a per-surface comparison.",
+       "sha": "bfd395e873"
+      },
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "- [D41] On-screen retained image pattern becomes evictable (scour): not a defect (no longer applies). c5900d7102 already counts a kept surface's bitmap and registered sources as drawn on every composite, with a test covering an image node and a texture pattern.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] Late paint-kind loader never starts for a retained group (scour): fixed fb0eeb8a73",
+       "sha": "fb0eeb8a73"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] Default open-fill rule doesn't invalidate retained groups (scour): fixed fb0eeb8a73",
+       "sha": "fb0eeb8a73"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] Retained bitmap pattern outlives its bitmap (scour): fixed bfd395e873. 15a3bc665a had already made a collected name invalidate surfaces, but the surface itself held the bitmap strongly, so it was never collected. Sources are now held weakly.",
+       "sha": "bfd395e873"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1410-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 639,
+       "total": 639
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.5235381411764706,
+     "minutes": 9.987011764705883
+    }
+   ]
+  }
+ ],
+ "commit": "6d5d11aa4e8c14fd863679fd2ffa583fc71d0188",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T05:27:35.419Z"
+}

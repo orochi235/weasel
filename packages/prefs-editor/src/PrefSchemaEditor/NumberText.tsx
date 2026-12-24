@@ -7,10 +7,11 @@ import s from './PrefSchemaEditor.module.css';
  * A number typed as text and taken when the field is left, or on Enter, unless its text is unchanged. Empty text is
  * taken as `undefined`; text that is no number, or a number `accept` refuses, is put back as it was.
  */
-export function NumberText({ label, value, placeholder, accept, onCommit }: {
+export function NumberText({ label, value, placeholder, readOnly, accept, onCommit }: {
   label: string;
   value: number | undefined;
   placeholder?: string;
+  readOnly?: boolean;
   accept?(n: number): boolean;
   onCommit(n: number | undefined): void;
 }) {
@@ -32,5 +33,5 @@ export function NumberText({ label, value, placeholder, accept, onCommit }: {
     setDraft(shown);
     if (n === undefined || (Number.isFinite(n) && accept?.(n) !== false)) onCommit(n);
   };
-  return <Input className={s.number} aria-label={label} placeholder={placeholder} value={draft} onChange={setDraft} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter' && !imeKey(e.nativeEvent)) commit(); }} />;
+  return <Input className={s.number} aria-label={label} placeholder={placeholder} readOnly={readOnly} value={draft} onChange={setDraft} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter' && !imeKey(e.nativeEvent)) commit(); }} />;
 }

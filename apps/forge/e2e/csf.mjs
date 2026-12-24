@@ -25,14 +25,15 @@ try {
       const frame = page.locator('.fg-story[data-fg-host]').last();
       await frame.and(page.locator(':not([data-pending])')).waitFor({ timeout: 20000 });
       await story.check({ page, frame });
+      const shot = csfShot(shots, i, story.id);
+      await page.screenshot({ path: shot });
+      // Read last, so a story's late work that throws while the picture is taken still fails it.
       const faults = [
         ...(await page.locator('.fg-fault').allInnerTexts()),
         ...(await frame.locator('.fg-frame__fault').allInnerTexts()),
       ];
       if (faults.length > 0) throw new Error(`fault shown: ${faults.join(' | ')}`);
       if (errors.length > 0) throw new Error(`page error: ${errors.join(' | ')}`);
-      const shot = csfShot(shots, i, story.id);
-      await page.screenshot({ path: shot });
       console.log(`${i + 1}/${stories.length} ${story.id}  ok  (${story.what}) ${shot}`);
     } catch (error) {
       failed += 1;

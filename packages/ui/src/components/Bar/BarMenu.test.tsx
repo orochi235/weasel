@@ -149,3 +149,43 @@ it('opens a pending default when a preference reveals its first row', async () =
   rerender(bar(true));
   expect(await screen.findByRole('menuitem', { name: 'Open' })).toBeInTheDocument();
 });
+
+describe('a BarMenu handed another schema', () => {
+  function Commands() {
+    useCommand('file.open', 'Open', () => {});
+    useCommand('file.save', 'Save', () => {});
+    return null;
+  }
+  const menu = (...actions: string[]): PrefGroup => ({
+    ...FILE,
+    children: Object.fromEntries(actions.map((action) => [action.replace('.', '-'), { kind: 'action', action, name: '', description: '', default: undefined }])),
+  });
+  const bar = (schema: PrefGroup) => <ActionsProvider><Commands /><BarMenu label="File" schema={schema} values={() => undefined} defaultOpen /></ActionsProvider>;
+  const items = () => screen.queryAllByRole('menuitem').map((item) => item.textContent);
+
+  it('redraws its open menu with the new rows', async () => {
+    const { rerender } = await renderSettled(bar(menu('file.open')));
+    act(() => { rerender(bar(menu('file.open', 'file.save'))); });
+    expect(items()).toEqual(['Open', 'Save']);
+  });
+
+  it('stays closed where the reader closed it', async () => {
+    const { rerender } = await renderSettled(bar(menu('file.open')));
+    const trigger = screen.getByRole('button', { name: /File/ });
+    act(() => { fireEvent.pointerDown(trigger, { button: 0 }); fireEvent.click(trigger, { detail: 1 }); });
+    expect(items()).toEqual([]);
+    act(() => { rerender(bar(menu('file.save'))); });
+    expect(items()).toEqual([]);
+  });
+
+  it('opens by defaultOpen at its first row, whether it never had one or lost them all', async () => {
+    const { rerender } = await renderSettled(bar(menu()));
+    expect(items()).toEqual([]);
+    act(() => { rerender(bar(menu('file.open'))); });
+    expect(items()).toEqual(['Open']);
+    act(() => { rerender(bar(menu())); });
+    expect(items()).toEqual([]);
+    act(() => { rerender(bar(menu('file.save'))); });
+    expect(items()).toEqual(['Save']);
+  });
+});

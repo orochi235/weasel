@@ -18,8 +18,9 @@ export type GpuFilter = 'nearest' | 'linear';
 /** What a texture coordinate outside 0–1 samples: the edge texel, or the texture tiled. */
 export type GpuWrap = 'clamp' | 'repeat';
 
-/** How a texture is sampled. `mipmap` filters between levels on minification
- *  (GL's `LINEAR_MIPMAP_LINEAR`); a texture without levels must not set it. */
+/** How a texture is sampled. `min` filters within a level, and `mipmap` blends between the nearest two on
+ *  minification (GL's `NEAREST_MIPMAP_LINEAR` or `LINEAR_MIPMAP_LINEAR`). `mipmap` may be set at any time: level 0
+ *  alone is sampled until `generateMipmaps` runs, and again once a write drops the levels it made. */
 export interface GpuSampling {
   readonly min: GpuFilter;
   readonly mag: GpuFilter;

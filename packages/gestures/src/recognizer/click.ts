@@ -26,7 +26,7 @@ export interface ReleaseOutcome {
   doubleClick?: 'handled' | 'unhandled';
 }
 
-/** How close in time and place two clicks land to make a double click. */
+/** Two clicks make a double click when less than both of these apart. */
 export interface DoubleClickLimits {
   maxMs: number;
   maxPx: number;

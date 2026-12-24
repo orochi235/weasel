@@ -26,7 +26,8 @@ export interface LeafContext<T = unknown> extends LeafReading<T> {
   pref: PrefLeaf;
   /** Where the leaf is read from and written to: what a control reads of another setting goes through it. */
   source: PrefsSource;
-  /** The leaf takes no input: its `enableIf`, or that of a group above it, does not hold. */
+  /** The leaf takes no input: its `enableIf`, or that of a group above it, does not hold, or its `PrefsForm` is
+   *  disabled, by its own prop or a `Disabled` scope around it. */
   disabled?: boolean;
   /** The leaf is one a `showIf` hides, drawn because the surface marks hidden leaves. */
   hidden?: boolean;

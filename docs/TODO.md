@@ -815,7 +815,8 @@ these entries are what is left of them.
 - **(P3) forge's focus-ring sweep (`npm run test:a11y`) reports portal stops with no ring** (2026-12-09, guided fix
   590, apps.forge D10 at bcc390c01c). With that fix the on-demand sweep reaches stops it skipped: labkit `LensOverlay`'s
   "Lenses" `role="application"` div (`tabIndex` 0, `outline: none`) in several stories, and the "resize trial 1/2"
-  separators. The sweep already failed on axe rules before (e.g. `dlitem` in Counts). Closes when `npm run test:a11y`
+  separators. Since 2026-12-24 it also reports stops it could not compare focused and not, and has not been rerun since.
+  The sweep already failed on axe rules before (e.g. `dlitem` in Counts). Closes when `npm run test:a11y`
   passes, or lists each remaining stop in `apps/forge/a11y.known.ts` with a reason.
 
 - **(P3) [waiting] The gate's `npm run lint` step failed in 93 ms with no output** in the full run of

@@ -11,6 +11,7 @@
 import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
 import { frameFor, type FrameOptions } from './layoutFrame';
 import { outlineRings, paintedBoundsOf, rayHit } from './onOutline';
+import { portsAt } from './recordedLayout';
 import { diagramNodeOf, type DiagramNodeLike, type DiagramNodeReader } from './trait';
 import type { Port, PortAnchor, PortSpec } from './types';
 
@@ -156,12 +157,21 @@ function placerOf<TPose>(
   const painted = poly === null ? bounds : paintedBoundsOf(poly, bounds);
   const from = { x: painted.x + painted.width / 2, y: painted.y + painted.height / 2 };
 
+  const castOut = (at: PortAnchor): Vec2 => {
+    const anchored = { x: painted.x + at.u * painted.width, y: painted.y + at.v * painted.height };
+    return (poly === null ? null : rayHit(poly, from, anchored)) ?? anchored;
+  };
+
+  // Cast from past the far side, so the last crossing is the outline's own edge on the port's side even
+  // where the shape does not reach the middle. A row beside the shape, in a label strip, keeps its port at the bounds.
+  const castAcross = (at: PortAnchor): Vec2 => {
+    const edge = { x: bounds.x + at.u * bounds.width, y: bounds.y + at.v * bounds.height };
+    const far = { x: at.u < 0.5 ? edge.x + 2 * bounds.width : edge.x - 2 * bounds.width, y: edge.y };
+    return (poly === null ? null : rayHit(poly, far, edge)) ?? edge;
+  };
+
   const place = (spec: PortSpec, at: PortAnchor, given: Vec2 | null | undefined): Port => {
-    const anchored: Vec2 = {
-      x: painted.x + at.u * painted.width,
-      y: painted.y + at.v * painted.height,
-    };
-    const flat = (poly === null ? null : rayHit(poly, from, anchored)) ?? anchored;
+    const flat = spec.row !== undefined && at === spec.at ? castAcross(at) : castOut(at);
     const normal = given === undefined ? normalOf(at) : given;
     if (rotation === 0) {
       return { id: spec.id, nodeId: node.id, point: flat, normal, ...extrasOf(spec) };
@@ -175,7 +185,7 @@ function placerOf<TPose>(
       ...extrasOf(spec),
     };
   };
-  return { specs: trait.ports ?? DEFAULT_PORTS, place };
+  return { specs: portsAt(trait, trait.ports ?? DEFAULT_PORTS, bounds), place };
 }
 
 /** Spread rather than assigned, so a port with no type has no `type` key at

@@ -15,6 +15,7 @@ import { nestClusters } from './clusterTree';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';
 import { frameFor, type FrameOptions } from './layoutFrame';
 import type { Bounds, Outline } from './outline';
+import { portsAt } from './recordedLayout';
 import { diagramNodeOf, type DiagramNodeLike, type DiagramNodeReader } from './trait';
 import type { PortSpec } from './types';
 
@@ -218,12 +219,13 @@ export function buildGraph<TPose>(
       });
       continue;
     }
+    const bounds = frame.box(pose);
     const entry: GraphNode = {
       id: node.id,
-      bounds: frame.box(pose),
+      bounds,
       ...(frame.box3 !== undefined ? { box3: frame.box3(pose) } : {}),
       pinned: trait.pinned === true,
-      ...(trait.ports !== undefined ? { ports: trait.ports } : {}),
+      ...(trait.ports !== undefined ? { ports: portsAt(trait, trait.ports, bounds) } : {}),
       ...(trait.outline !== undefined ? { outline: trait.outline } : {}),
       ...(trait.margin !== undefined ? { margin: trait.margin } : {}),
     };

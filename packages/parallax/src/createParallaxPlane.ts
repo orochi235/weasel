@@ -38,9 +38,6 @@ export function createParallaxPlane(initial: ParallaxOptions): ParallaxPlane {
 type XY = { x: number; y: number };
 const freezeXY = <T extends number | XY | undefined>(v: T): T =>
   (typeof v === 'object' ? Object.freeze({ x: v.x, y: v.y }) : v) as T;
-const sameXY = (a: number | XY | undefined, b: number | XY | undefined): boolean =>
-  typeof a === 'object' && typeof b === 'object' ? Object.is(a.x, b.x) && Object.is(a.y, b.y) : Object.is(a, b);
-
 /** `o` as a frozen copy, every pair its own and frozen too, so neither a caller's later edit to what it
  *  passed nor an edit to what `get` answered is a change nobody heard. */
 export function frozenOpts(o: ParallaxOptions): ParallaxOptions {
@@ -50,9 +47,16 @@ export function frozenOpts(o: ParallaxOptions): ParallaxOptions {
   return Object.freeze(out);
 }
 
+/** Whether `a` and `b` place a plane the same: a factor and the pair of it are one, and an option left out is
+ *  the default `deriveParallaxView` gives it. */
 function sameOpts(a: ParallaxOptions, b: ParallaxOptions): boolean {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof ParallaxOptions>;
-  return [...keys].every((k) => Object.hasOwn(a, k) === Object.hasOwn(b, k) && sameXY(a[k], b[k]));
+  return sameXY(a.pan, b.pan) && sameXY(a.zoom ?? 1, b.zoom ?? 1) && sameXY(a.anchor ?? 0, b.anchor ?? 0);
+}
+
+function sameXY(a: number | XY, b: number | XY): boolean {
+  const p = typeof a === 'number' ? { x: a, y: a } : a;
+  const q = typeof b === 'number' ? { x: b, y: b } : b;
+  return Object.is(p.x + 0, q.x + 0) && Object.is(p.y + 0, q.y + 0); // `+ 0` reads -0 as 0
 }
 
 /** Whether `p` is a live source rather than a fixed set of opts. */

@@ -116,10 +116,7 @@ export function drawLayers<TData>(
   for (const layer of paintedLayers(layers, visibility, order)) {
     if (!layer.deps) cache?.delete(layer.id);
     const t0 = spans ? clockMs() : 0;
-    const options = tileOptionsFor(layer);
-    const cmds = options && tiles
-      ? drawTiledLayer(layer, options, data, v, dims, tiles, onLayerError)
-      : drawLayerOnce(layer, data, v, tiles && layer.tilesWithin && !layer.deps ? { ...dims, tiles: tilesUnder(tiles, layer.id) } : dims, cache, onLayerError, retain);
+    const cmds = drawTiledOrLive(layer, data, v, dims, cache, onLayerError, retain, tiles);
     const buildMs = spans ? clockMs() - t0 : 0;
     const group = groupOf?.get(layer.id);
     const composite = group?.composite;
@@ -218,9 +215,24 @@ export function drawOneLayer<TData>(
   tiles?: LayerTiles,
 ): DrawCommand[] {
   if (!layer.deps) cache?.delete(layer.id);
+  return drawTiledOrLive(layer, data, view, dims, cache, onLayerError, false, tiles) ?? [];
+}
+
+/** `layer` from its own tiles when it has them and `tiles` is there to keep them, and drawn live otherwise. */
+function drawTiledOrLive<TData>(
+  layer: RenderLayer<TData>, data: TData, view: View, dims: DrawDims, cache: LayerCommandCache | undefined,
+  onLayerError: (failure: LayerDrawFailure) => void, retain: LayerRetainPolicy | false, tiles: LayerTiles | undefined,
+): DrawCommand[] | undefined {
   const options = tileOptionsFor(layer);
-  if (options && tiles) return drawTiledLayer(layer, options, data, view, dims, tiles, onLayerError) ?? [];
-  return drawLayerOnce(layer, data, view, dims, cache, onLayerError, false) ?? [];
+  if (options && tiles) return drawTiledLayer(layer, options, data, view, dimsFor(layer, dims, undefined), tiles, onLayerError);
+  return drawLayerOnce(layer, data, view, dimsFor(layer, dims, tiles), cache, onLayerError, retain);
+}
+
+/** `dims` as `layer`'s `draw` is handed them: `tiles` under the layer's own id when it asked with `tilesWithin`,
+ *  and otherwise none, though `dims` be those of a layer that did ask. */
+function dimsFor<TData>(layer: RenderLayer<TData>, dims: DrawDims, tiles: LayerTiles | undefined): DrawDims {
+  if (tiles && layer.tilesWithin && !layer.deps) return { ...dims, tiles: tilesUnder(tiles, layer.id) };
+  return dims.tiles ? { ...dims, tiles: undefined } : dims;
 }
 
 function drawLayerOnce<TData>(

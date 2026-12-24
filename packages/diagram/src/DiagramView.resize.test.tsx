@@ -77,6 +77,25 @@ describe('DiagramView resizing', () => {
     expect(onResize).toHaveBeenCalledTimes(1);
   });
 
+  it('lays the rows out in the box as it is dragged, and puts them back until the specs follow', () => {
+    const onResize = vi.fn();
+    const { api, canvas, rerender } = mount({ onResize });
+    const label = specsOf(DATA).find((s) => s.parent === 'a')!.id!;
+    const was = api.current!.rectOf(label);
+    drag(canvas, { x: 50, y: 20 }, { x: 50, y: 20 });
+    act(() => {
+      pointer(canvas, 'pointerdown', 100, 40);
+      pointer(canvas, 'pointermove', 130, 70);
+      pointer(canvas, 'pointermove', 160, 90);
+    });
+    const live = api.current!.rectOf(label);
+    expect(live).not.toEqual(was);
+    act(() => { pointer(canvas, 'pointerup', 160, 90); });
+    expect(api.current!.rectOf(label)).toEqual(was);
+    rerender(store(DATA, onResize.mock.calls[0]![0]));
+    expect(api.current!.rectOf(label)).toEqual(live);
+  });
+
   it('grows a box dragged smaller than its rows back to them once stored', () => {
     const onResize = vi.fn();
     const { api, canvas, rerender } = mount({ onResize });

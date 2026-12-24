@@ -32,4 +32,12 @@ describe('actionSettingsParams', () => {
     expect(actionSettingsParams(settings, 'stroke.width', 3, base)).toEqual({ stroke: { cap: 'round', width: 3 }, mode: 'outline' });
     expect(base.stroke.width).toBe(2);
   });
+
+  it('replaces the edited value whole, so a removed map entry or another variant leaves nothing of the old', () => {
+    const settings = { schema: { name: 'Style', fields: [] } as never, read: () => ({ values: {} }) };
+    const base = { sizes: { a: 1, b: 2 }, look: { cap: 'round', fill: { type: 'linear', angle: 90 } } };
+    expect(actionSettingsParams(settings, 'sizes', { a: 1 }, base)).toEqual({ ...base, sizes: { a: 1 } });
+    expect(actionSettingsParams(settings, 'look.fill', { type: 'radial' }, base))
+      .toEqual({ ...base, look: { cap: 'round', fill: { type: 'radial' } } });
+  });
 });

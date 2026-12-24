@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme, weaselTheme } from '@weasel-js/theme';
+import { defineTheme, resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { FONT_GLOBALS, fontRule, fontTheme } from './fonts';
 
 describe('fontRule', () => {
@@ -49,6 +49,11 @@ describe('fontRule', () => {
   it('snaps a weight to the nearest the font ships, the lighter on a tie', () => {
     expect(fontRule({ fontFamily: 'helvetica', fontWeight: '600' })).toContain('font-weight: 500;');
     expect(fontRule({ fontFamily: 'ptSans', fontWeight: '900' })).toContain('font-weight: 700;');
+  });
+
+  it('sets the snapped weight on a lab root under the scope, whose own stylesheet sets a lighter one', () => {
+    expect(fontRule({ fontFamily: 'inter', fontWeight: '700' }, '[data-fg-host="a"]')).toContain('[data-fg-host="a"] .lk-root { font-weight: 700; }');
+    expect(fontRule({ fontFamily: 'helvetica', fontWeight: '600' })).toContain(':root .lk-root { font-weight: 500; }');
   });
 
   it('snaps a width to the nearest the font ships', () => {
@@ -120,6 +125,12 @@ describe('fontTheme', () => {
     const globals = { fontFamily: 'inter', fontBody: 'lato' };
     expect(fontTheme(weaselTheme, globals)).toBe(fontTheme(weaselTheme, { ...globals }));
     expect(fontTheme(weaselTheme, globals).name).toBe('weasel-ui-inter-body-lato');
+  });
+
+  it('extends the base it is handed, not another theme of the same name', () => {
+    const [red, blue] = ['#f00', '#00f'].map((value) => defineTheme({ name: 'mine', pins: { surface: { value, type: 'color' } } }));
+    expect(fontTheme(red!, { fontFamily: 'inter' }).extends).toBe(red);
+    expect(fontTheme(blue!, { fontFamily: 'inter' }).extends).toBe(blue);
   });
 });
 

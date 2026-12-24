@@ -8,7 +8,10 @@ import { derivedPartsOf, resolvePartPaint, type DerivedPart } from 'core/scene/d
 import { derivesPath } from './memo';
 import type { InheritedPaint } from 'core/scene/inheritedPaint';
 import { strokedPathBounds } from './strokedBounds';
-import { dashedInkCovers, inkCovers, trimmedOutline, type PickReach, type TrimmedOutline } from './pickOutline';
+import {
+  dashedInkCovers, dashedRegion, dashScaleOf, inkCovers, sameDashScale, trimmedOutline,
+  type DashScale, type PickReach, type TrimmedOutline,
+} from './pickOutline';
 import { inkReach, inkStroke, pathCommand, withAnimatedStrokeTrim, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import {
   INHERIT, resolveFill, resolveStroke, strokeTrimKey,
@@ -33,6 +36,22 @@ function framedPart(path: Path, pose: unknown, frame: Affine): FramedPart {
   const made: FramedPart = { frame, world: pathThroughPoseFrame(path, pose) };
   FRAMED.set(path, made);
   return made;
+}
+
+/** A dashed part's painted region, and the frame, stroke and view scale it was built under. */
+interface DashedPart { frame: Affine | null; stroke: Stroke; scale: DashScale; region: Path }
+
+// Building a dashed region walks every dash, and a hover picks once per pointer move, so the last one built is kept
+// per part path, keyed like FRAMED on the frame's values.
+const DASHED = new WeakMap<Path, DashedPart>();
+
+function dashedPartRegion(path: Path, pose: unknown, frame: Affine | null, stroke: Stroke, scale: DashScale): Path {
+  const hit = DASHED.get(path);
+  const sameFrame = hit && (hit.frame === null ? frame === null : frame !== null && hit.frame.every((v, i) => v === frame[i]));
+  if (hit && sameFrame && hit.stroke === stroke && sameDashScale(hit.scale, scale)) return hit.region;
+  const region = dashedRegion(path, pose, stroke, scale);
+  DASHED.set(path, { frame, stroke, scale, region });
+  return region;
 }
 
 /** Test seam: the trimmed outline kept for `path`'s part, if any. */
@@ -167,7 +186,9 @@ export function partsCover(
     const framing = frame ? framedPart(part.path, pose, frame) : null;
     const world = framing?.world ?? part.path;
     const ink = { filled: fill !== null, ...inkReach(stroke, opts.scale), ...inkStroke(stroke) };
-    if (stroke?.paint != null && stroke.dash?.length) return dashedInkCovers(part.path, pose, world, ink, stroke, x, y, opts);
+    if (stroke?.paint != null && stroke.dash?.length) {
+      return dashedInkCovers(() => dashedPartRegion(part.path, pose, frame, stroke, dashScaleOf(opts)), world, ink, x, y, opts);
+    }
     const trim = stroke?.trim;
     let trimmed: TrimmedOutline | undefined;
     if (trim !== undefined) {

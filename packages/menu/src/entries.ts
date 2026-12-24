@@ -93,6 +93,8 @@ export interface MenuNumberEntry {
    *  unit shown: `{ mm: 0.1, cm: 1 }`. */
   accepts?: Readonly<UnitTable>;
   set(value: number): void;
+  /** Leaves the row with no value. Absent, it cannot be emptied. */
+  clear?(): void;
 }
 
 /** A row showing a color, edited from the menu when it has a `set`: the menu stays open while it changes. Its
@@ -128,6 +130,8 @@ export interface MenuTextEntry {
   access?: string;
   /** What it held when the menu opened. `undefined` for none. */
   value: string | undefined;
+  /** The most characters it takes, in UTF-16 units; longer text is cut to it. */
+  maxLength?: number;
   set(value: string): void;
 }
 

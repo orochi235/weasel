@@ -17,6 +17,7 @@ export {
   measureBody,
   growToBody,
 } from './body';
+export { headerPadOf } from './bodyMeasure';
 export type {
   BodyFloor,
   BodySpec,
@@ -340,7 +341,7 @@ export {
 } from './trait';
 export type { DiagramNodeEntry, DiagramNodeLike, DiagramNodeReader } from './trait';
 export { isBodyOrRegion, isDiagramBody } from './bodyNode';
-export type { DiagramCluster, DiagramNode, Port, PortAnchor, PortSite, PortSpec } from './types';
+export type { DiagramCluster, DiagramNode, Port, PortAnchor, PortRow, PortSite, PortSpec } from './types';
 export { DiagramView, fitDiagram } from './DiagramView';
 export type {
   ContainerEdit, DeleteReport, DiagramEdit, DiagramFit, DiagramLayout, DiagramOverlay, DiagramViewApi, DiagramViewProps, EdgeRoute, LabelMove, NodeMove, NodeResize,

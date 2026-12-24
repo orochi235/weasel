@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from 'vitest';
 import type { RenderLayer } from '@weasel-js/core';
 import { createTiledLayer } from './createTiledLayer';
 import { createParallaxLayer } from './createParallaxLayer';
+import type { ParallaxSource } from './createParallaxPlane';
 
 function source() {
   const listeners = new Set<() => void>();
@@ -33,5 +34,26 @@ describe.each(wrappers)('%s', (_name, wrap) => {
     expect(listener).toHaveBeenCalledOnce();
     off();
     expect(src.count()).toBe(0);
+  });
+});
+
+describe('createParallaxLayer over a plane that can change', () => {
+  const over = (src: RenderLayer<unknown>, subscribe: ParallaxSource['subscribe']) =>
+    createParallaxLayer({ id: 'p', label: 'p', source: [src], parallax: { get: () => ({ pan: 0.5 }), subscribe } });
+
+  it('leaves no source subscribed when the plane fails to subscribe', () => {
+    const src = source();
+    const wrapped = over(src.layer, () => { throw new Error('plane'); });
+    expect(() => wrapped.subscribe!(() => {})).toThrow('plane');
+    expect(src.count()).toBe(0);
+  });
+
+  it('unsubscribes from the plane when a source fails to unsubscribe, and rethrows', () => {
+    const plane = source();
+    const failing: RenderLayer<unknown> = { ...source().layer, subscribe: () => () => { throw new Error('source'); } };
+    const off = over(failing, plane.layer.subscribe!).subscribe!(() => {});
+    expect(plane.count()).toBe(1);
+    expect(off).toThrow('source');
+    expect(plane.count()).toBe(0);
   });
 });

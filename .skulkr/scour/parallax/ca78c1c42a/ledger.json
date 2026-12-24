@@ -62,6 +62,62 @@
    "minutes": 1.6471,
    "at": "2026-11-28T04:29:33.232Z",
    "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1538892,
+   "minutes": 0.18825,
+   "at": "2026-12-24T01:19:36.476Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.27140739999999997,
+   "minutes": 1.2227833333333333,
+   "at": "2026-12-24T01:21:01.806Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.253911,
+   "minutes": 0.8698333333333333,
+   "at": "2026-12-24T01:21:59.837Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2538339,
+   "minutes": 0.85065,
+   "at": "2026-12-24T01:22:57.176Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2589553,
+   "minutes": 1.0211666666666666,
+   "at": "2026-12-24T01:24:03.866Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -137,7 +193,196 @@
      3
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "createParallaxLayer's subscribe attaches the child layer subscriptions before the plane subscription, so if the plane subscription throws, the child subscriptions are left attached",
+   "where": "packages/parallax/src/createParallaxLayer.ts:54 (createParallaxLayer, subscribe)",
+   "severity": "medium",
+   "scenario": "The plane's subscribe throws after the child layers have been subscribed; the child callbacks stay attached and keep requesting redraws after setup failed",
+   "size": "function",
+   "cause": "no rollback of earlier subscriptions when a later one throws",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/layers/redrawSource.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The cleanup returned by createParallaxLayer's subscribe stops at a throwing child cleanup, so the plane listener is never removed",
+   "where": "packages/parallax/src/createParallaxLayer.ts:54 (createParallaxLayer, subscribe cleanup)",
+   "severity": "medium",
+   "scenario": "A child layer's unsubscribe throws when the parallax layer is removed; the plane listener stays attached and keeps requesting redraws for the removed layer",
+   "size": "function",
+   "cause": "cleanup steps are not isolated from each other's errors",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "confidence": "sure"
+  },
+  {
+   "id": "D6",
+   "claim": "Nested parallax wrappers lose or share their tile pyramids",
+   "where": "packages/parallax/src/createParallaxLayer.ts:63 (createParallaxLayer)",
+   "severity": "medium",
+   "scenario": "Wrap two parallax planes, each using a distinct tiled background with the same local layer ID, in an outer parallax wrapper → with only nested tiled sources, the outer wrapper never requests a tile host and both backgrounds draw live. Adding a directly tiled source activates the host, but the two nested backgrounds then submit the same ID under the outer wrapper's namespace and share a pyramid. Each plane should receive its own tile namespace.",
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "function",
+   "cause": "tile host detection and scoping stop at the outer wrapper",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Periodic wrapping silently disables a source's tile pyramid",
+   "where": "packages/parallax/src/createTiledLayer.ts:136 (createTiledLayer)",
+   "severity": "medium",
+   "scenario": "Use a world-space background with `tiles` and damage tracking as the source of a repeating layer → the canvas never sees that it needs a tile host, and the copy loop rebuilds the background's commands for every copy on every repaint. Even when a sibling activates the host, the copy loop bypasses tile rendering and its damage tracking.",
+   "size": "design",
+   "cause": "periodic copies bypass source tile dispatch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An overshrunk cell can still produce a visible copy",
+   "where": "packages/parallax/src/tileRange.ts:26 (tileRange)",
+   "severity": "low",
+   "scenario": "Use negative bleed to shrink the cells, as the tiled-layer tests do, with period 100, bleed −60, and a visible range of [20, 80] → the adjusted bounds [80, 20] both map to cell 0 and the function returns copy 0. Shrinking a 100-unit cell by 60 at each edge leaves no content interval, so no copy should be drawn.",
+   "size": "line",
+   "cause": "range calculation assumes a nonempty cell after bleed",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Clearing a plane option that is already at its default emits a redraw, because sameOpts treats the cleared and default values as different",
+   "where": "packages/parallax/src/createParallaxPlane.ts:53 (sameOpts)",
+   "severity": "low",
+   "scenario": "Create a plane with { pan: 0.4 }, subscribe a canvas, and call set({ zoom: undefined }). The zoom is already at its default, but the new own property causes the listener to fire despite the documented no-change behavior. The same occurs for anchor.",
+   "size": "function",
+   "cause": "absent and undefined defaults compared as distinct",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The recording fixture emits an invisible rectangle",
+   "where": "packages/parallax/src/pbt.fixture.ts:56 (recordingSource)",
+   "severity": "low",
+   "scenario": "Use recordingSource in a renderer-backed parallax property and pan the view. Its sole path has neither a fill nor a stroke, so the source paints no pixels despite the fixture's promise to draw a rectangle. Command-count checks still see the rectangle.",
+   "size": "line",
+   "cause": "fixture path has no paint",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
- "lines": 396
+ "lines": 396,
+ "reviewAt": "528a8c967743d658851576274ff381f62ebc8f23",
+ "fixMoves": [
+  {
+   "run": 19,
+   "after": 5,
+   "from": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "528a8c967743d658851576274ff381f62ebc8f23",
+   "kept": 0.961
+  }
+ ]
 }

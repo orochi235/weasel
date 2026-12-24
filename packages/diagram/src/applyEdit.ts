@@ -9,8 +9,16 @@ import type { NodeResize } from './diagramViewProps';
 
 /** Options for {@link applyDiagramEdit} and {@link applyNodeResizes}. */
 export interface ApplyEditOptions {
-  /** Pin what moved, so the next `diagramScene` leaves it where it was left. Default true. */
+  /** Pin what moved, so the next `diagramScene` leaves it where it was left. False unpins it. Default true. */
   pin?: boolean;
+}
+
+/** `item` pinned, or with `pin` false, not pinned whatever it was. */
+function pinnedAs<T extends { pinned?: boolean }>(item: T, pin: boolean): T {
+  if (pin) return { ...item, pinned: true };
+  const next = { ...item };
+  delete next.pinned;
+  return next;
 }
 
 /** `data` with `edit` stored in it: each moved node at its new place and
@@ -21,7 +29,7 @@ export interface ApplyEditOptions {
  *  to the region that held it (a lane's, to the region holding its pool). A `title` edit changes nothing: the host edits the label.
  *  What the edit does not name is returned as it was.
  *
- *  `pin: false` leaves moved nodes and boxes unpinned, for data `diagramScene`
+ *  `pin: false` leaves moved nodes and boxes unpinned, one pinned before included, for data `diagramScene`
  *  builds with `layout: 'none'`, where nothing lays them out again and a later
  *  `DiagramViewApi.layout` run should still move them. */
 export function applyDiagramEdit(data: DiagramData, edit: DiagramEdit, opts: ApplyEditOptions = {}): DiagramData {
@@ -33,7 +41,7 @@ export function applyDiagramEdit(data: DiagramData, edit: DiagramEdit, opts: App
   for (const e of edit.containers) {
     if (containers === undefined) break;
     if (e.kind === 'box') {
-      containers = containers.map((c) => (c.id === e.id ? { ...c, box: e.box, ...(pin ? { pinned: true } : {}) } : c));
+      containers = containers.map((c) => (c.id === e.id ? pinnedAs({ ...c, box: e.box }, pin) : c));
       if (e.parent !== undefined) containers = reparent(containers, e.id, e.parent);
     } else if (e.kind === 'lanes') {
       containers = containers.map((c) => (c.id === e.pool ? { ...c, lanes: relaned(c.lanes ?? [], e.lanes) } : c));
@@ -47,7 +55,7 @@ export function applyDiagramEdit(data: DiagramData, edit: DiagramEdit, opts: App
     ...data,
     nodes: at.size === 0 ? data.nodes : data.nodes.map((n): DataNode => {
       const to = at.get(n.id);
-      return to === undefined ? n : { ...n, at: to, ...(pin ? { pinned: true } : {}) };
+      return to === undefined ? n : pinnedAs({ ...n, at: to }, pin);
     }),
     edges: routes.size === 0 ? data.edges : data.edges.map((e): DataEdge => {
       const r = routes.get(edgeIdOf(e));
@@ -66,7 +74,7 @@ export function applyNodeResizes(data: DiagramData, resizes: readonly NodeResize
     ...data,
     nodes: data.nodes.map((n): DataNode => {
       const r = by.get(n.id);
-      return r === undefined ? n : { ...n, at: { x: r.x, y: r.y }, width: r.width, height: r.height, ...(pin ? { pinned: true } : {}) };
+      return r === undefined ? n : pinnedAs({ ...n, at: { x: r.x, y: r.y }, width: r.width, height: r.height }, pin);
     }),
   };
 }
@@ -91,7 +99,8 @@ function relaned(was: readonly DataLane[], order: readonly { id: string; size: n
 }
 
 /** The container, pool or lane gone, its members in its place in whichever region held it: a pool's are its
- *  lanes', and a lane's go just before its pool, as the scene's release puts them. */
+ *  lanes', and a lane's go just past its pool, which stays and would paint over them, as the scene's release
+ *  puts them. */
 function release(containers: readonly DataContainer[], id: string): DataContainer[] {
   const gone = containers.find((c) => c.id === id);
   const pool = gone === undefined ? containers.find((c) => c.lanes?.some((l) => l.id === id)) : undefined;
@@ -101,7 +110,7 @@ function release(containers: readonly DataContainer[], id: string): DataContaine
     ? lane.members ?? []
     : gone!.role === 'pool' ? (gone!.lanes ?? []).flatMap((l) => l.members ?? []) : gone!.members ?? [];
   const lift = (ids: readonly string[] | undefined) => {
-    if (lane !== undefined) return ids?.includes(pool!.id) ? ids.flatMap((m) => (m === pool!.id ? [...freed, m] : [m])) : ids;
+    if (lane !== undefined) return ids?.includes(pool!.id) ? ids.flatMap((m) => (m === pool!.id ? [m, ...freed] : [m])) : ids;
     return ids?.includes(id) ? ids.flatMap((m) => (m === id ? freed : [m])) : ids;
   };
   return containers.filter((c) => c.id !== id).map((c) => {

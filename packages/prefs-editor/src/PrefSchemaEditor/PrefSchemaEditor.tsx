@@ -82,7 +82,8 @@ const sendsSchema = (asset: Asset) => asset.id === LONE_SCHEMA_ID;
  * attributes as a form, a live preview of the result (a `PrefsForm` for the first, a `SelectionPanel` over one
  * scratch node for the second), and an export of it as a TypeScript literal and a list of changes. Edits stay in
  * `schema`; nothing is written back to source. Its own edits undo and redo, from its buttons or Mod+Z, Shift+Mod+Z,
- * and Mod+Y anywhere inside it; a `schema` it did not write itself starts the history over, and a `draftKey` keeps the
+ * and Mod+Y anywhere inside it, but for a text field holding typing the schema has not taken, which undoes that
+ * itself; a `schema` it did not write itself starts the history over, and a `draftKey` keeps the
  * nearest steps with the draft. Swapping `schema` for an
  * unrelated one without remounting keeps the selection, expansion and baseline; give the editor a `key` to start
  * fresh.

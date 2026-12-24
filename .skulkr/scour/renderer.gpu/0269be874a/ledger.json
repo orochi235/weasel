@@ -232,6 +232,39 @@
    "at": "2026-12-23T02:19:59.438Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.3231748,
+   "minutes": 1.4509166666666666,
+   "at": "2026-12-23T04:24:15.407Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.3473678,
+   "minutes": 1.3854833333333332,
+   "at": "2026-12-23T04:25:51.938Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.3790844,
+   "minutes": 1.6850666666666667,
+   "at": "2026-12-23T04:27:47.167Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -695,7 +728,8 @@
     12,
     13,
     14,
-    15
+    15,
+    23
    ],
    "sources": {
     "codex": [
@@ -703,7 +737,8 @@
      12,
      13,
      14,
-     15
+     15,
+     23
     ]
    },
    "movedTo": {
@@ -810,20 +845,25 @@
     11,
     12,
     14,
-    15
+    15,
+    23
    ],
    "sources": {
     "codex": [
      11,
      12,
      14,
-     15
+     15,
+     23
     ]
    },
    "movedTo": {
     "area": "renderer.gpu.webgl",
     "id": "D20"
-   }
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glTargets.ts"
+   ]
   },
   {
    "id": "D22",
@@ -983,12 +1023,14 @@
    "firstOccasion": 13,
    "sightings": [
     13,
-    19
+    19,
+    23
    ],
    "sources": {
     "codex": [
      13,
-     19
+     19,
+     23
     ]
    },
    "movedTo": {
@@ -1004,7 +1046,8 @@
    "scenario": "Replace an 8×8 RGBA8 texture with a 16×16 image backed by a 256-byte view after forgetting to grow the upload buffer → GL rejects texImage2D and keeps the 8×8 image, while the wrapper records 16×16. A subsequent patch at x=8 passes wrapper validation and is dropped by GL.",
    "fix": [
     "packages/renderer/src/gpu/textureWrite.ts",
-    "packages/renderer/src/gpu/webgl/glResources.ts"
+    "packages/renderer/src/gpu/webgl/glResources.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
    ],
    "size": "function",
    "cause": "whole upload lacks byte-length validation before metadata updates",
@@ -1013,13 +1056,15 @@
    "sightings": [
     13,
     14,
-    15
+    15,
+    22
    ],
    "sources": {
     "codex": [
      13,
      14,
-     15
+     15,
+     22
     ]
    },
    "movedTo": {
@@ -1239,13 +1284,15 @@
    "sightings": [
     17,
     18,
-    19
+    19,
+    21
    ],
    "sources": {
     "codex": [
      17,
      18,
-     19
+     19,
+     21
     ]
    }
   },
@@ -1358,10 +1405,134 @@
      20
     ]
    }
+  },
+  {
+   "id": "D43",
+   "claim": "The resolve contract omits that WebGL discards the multisampled source",
+   "where": "packages/renderer/src/gpu/types.ts:328 (GpuDevice.resolve)",
+   "severity": "medium",
+   "scenario": "Clear and draw a multisampled target, end its pass, then resolve it into two single-sampled targets in succession. The shared contract says its contents are undefined until cleared and gives no restriction on a subsequent copy. WebGL invalidates the source color attachment after the first resolve and explicitly treats its contents as undefined. WebGPU resolves with storeOp 'store' and can still copy the original pixels. The shared contract should state that the source is consumed, or both backends should preserve it.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glTargets.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "design",
+   "cause": "undocumented backend-specific invalidation",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The mipmap sampling option documents as invalid a state that the texture cache uses",
+   "where": "packages/renderer/src/gpu/types.ts:22 (GpuSampling)",
+   "severity": "low",
+   "scenario": "GLTextureCache's mipmapped texture path creates an rgba8 texture with mipmap: true, then generates its mipmaps. Both backends initially expose only level zero, so this sequence works despite the warning that a texture without levels must not set the option. The contract should describe level-zero sampling before generation and after writes invalidate mip levels.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts"
+   ],
+   "size": "line",
+   "cause": "sampling documentation predates level-zero fallback",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Uniform range validation throws for names the program promises to ignore",
+   "where": "packages/renderer/src/gpu/types.ts:174 (GpuProgram)",
+   "severity": "low",
+   "scenario": "A caller shares uniform setters across shader variants and sends a three-number vec4 to a name absent from one variant. Both GlProgram.set and WgpuProgram.set run uniformWriteLength before checking the name, so the inactive uniform raises RangeError even though GpuProgram promises that undeclared names are ignored. Other setters ignore the missing name.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "range validation precedes uniform lookup",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A WebGL target can report fewer samples than it allocated",
+   "where": "packages/renderer/src/gpu/types.ts:87 (GpuTargetDesc.samples)",
+   "severity": "medium",
+   "scenario": "Request a two-sample RGBA8 target on a WebGL implementation that supports four samples for RGBA8 and rounds the allocation up. GpuTargetDesc directs the caller to read back target.samples to learn the actual count, but glTargets.createTarget returns the requested two and uses it for the memory charge. The retained-surface budget can therefore undercount multisample storage.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glTargets.ts"
+   ],
+   "size": "function",
+   "cause": "allocation request reused as the reported sample count",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Sampling accepts a nearest min filter that mipmapping silently overrides",
+   "where": "packages/renderer/src/gpu/types.ts:26 (GpuSampling.min)",
+   "severity": "low",
+   "scenario": "Generate levels for a pixel-art texture and set sampling to min 'nearest' with mipmap true to retain sharp texels within each level while filtering between levels. WebGL selects LINEAR_MIPMAP_LINEAR and WebGPU hardcodes linear minification. Both blend adjacent texels even though the type accepts nearest. If trilinear filtering is the intended only mipmapped mode, the descriptor should reject the combination, including when setSampling changes one setting.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+   ],
+   "size": "design",
+   "cause": "independent descriptor fields encode a setting both backends ignore",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
   }
  ],
  "lines": 1674,
- "reviewAt": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+ "reviewAt": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
  "fixMoves": [
   {
    "run": 125,
@@ -1375,6 +1546,13 @@
    "after": 15,
    "from": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
    "to": "881516960580715d6b72bfe9a382e557a2218ce3",
+   "changed": true
+  },
+  {
+   "run": 1100,
+   "after": 20,
+   "from": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+   "to": "fdac1c499ed64a445688755e31a6407d7947d4f0",
    "changed": true
   }
  ],
@@ -1391,6 +1569,12 @@
    "from": "881516960580715d6b72bfe9a382e557a2218ce3",
    "to": "bbcca40054790430ede43a2b534a74b5912ab8a8",
    "kept": 0.996
+  },
+  {
+   "after": 20,
+   "from": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "to": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+   "kept": 1
   }
  ],
  "spotFixes": [
@@ -1419,6 +1603,24 @@
    "after": 15,
    "from": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
    "to": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "changed": false
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "to": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "moved",
+   "after": 23,
+   "from": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+   "to": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
    "changed": false
   }
  ]

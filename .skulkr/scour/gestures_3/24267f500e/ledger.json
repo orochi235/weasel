@@ -5,17 +5,7 @@
   "packages/gestures/src/recognizer/pressFacts.ts",
   "packages/gestures/src/recognizer/recognizerModel.fixture.ts",
   "packages/gestures/src/recognizer/samples.ts",
-  "packages/gestures/src/recognizer/thresholds.ts",
-  "packages/gestures/src/ui/bodyClassification.ts",
-  "packages/gestures/src/ui/clientScale.ts",
-  "packages/gestures/src/ui/controlTarget.ts",
-  "packages/gestures/src/ui/domNode.ts",
-  "packages/gestures/src/ui/dragThreshold.ts",
-  "packages/gestures/src/ui/fixedSeat.ts",
-  "packages/gestures/src/ui/formatShortcut.ts",
-  "packages/gestures/src/ui/heldPointers.ts",
-  "packages/gestures/src/ui/historyKey.ts",
-  "packages/gestures/src/ui/ingestTypes.ts"
+  "packages/gestures/src/recognizer/thresholds.ts"
  ],
  "occasions": [
   {
@@ -95,6 +85,61 @@
    "at": "2026-12-05T17:39:35.233Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2961143,
+   "minutes": 0.9387833333333333,
+   "at": "2026-12-23T21:23:52.690Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2994586,
+   "minutes": 1.0794833333333334,
+   "at": "2026-12-23T21:25:01.908Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2603217,
+   "minutes": 0.8905,
+   "at": "2026-12-23T21:26:03.644Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.26301230000000003,
+   "minutes": 1.00675,
+   "at": "2026-12-23T21:27:13.264Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2935446,
+   "minutes": 1.1181666666666668,
+   "at": "2026-12-23T21:28:22.128Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -136,7 +181,11 @@
    "firstOccasion": 2,
    "fix": [
     "packages/gestures/src/ui/formatShortcut.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D1"
+   }
   },
   {
    "id": "D2",
@@ -161,6 +210,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D2"
    }
   },
   {
@@ -199,7 +252,11 @@
    "firstOccasion": 1,
    "fix": [
     "packages/gestures/src/ui/controlTarget.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D3"
+   }
   },
   {
    "id": "D4",
@@ -231,7 +288,11 @@
    },
    "fix": [
     "packages/gestures/src/ui/fixedSeat.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D4"
+   }
   },
   {
    "id": "D5",
@@ -263,6 +324,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D5"
    }
   },
   {
@@ -290,7 +355,11 @@
    "fix": [
     "packages/gestures/src/ui/clientScale.ts",
     "packages/gestures/src/ui/fixedSeat.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D6"
+   }
   },
   {
    "id": "D7",
@@ -309,6 +378,10 @@
     "claude": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D7"
    }
   },
   {
@@ -328,6 +401,10 @@
     "claude": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D8"
    }
   },
   {
@@ -347,6 +424,10 @@
     "claude": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D9"
    }
   },
   {
@@ -368,7 +449,11 @@
      7
     ]
    },
-   "size": "line"
+   "size": "line",
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D10"
+   }
   },
   {
    "id": "D11",
@@ -433,6 +518,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D11"
    }
   },
   {
@@ -455,6 +544,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D12"
    }
   },
   {
@@ -477,6 +570,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D13"
    }
   },
   {
@@ -496,6 +593,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D14"
    }
   },
   {
@@ -515,6 +616,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D15"
    }
   },
   {
@@ -534,6 +639,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D16"
    }
   },
   {
@@ -552,6 +661,177 @@
    "sources": {
     "codex": [
      7
+    ]
+   },
+   "movedTo": {
+    "area": "gestures.ui",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The property-test fixture generates event times that go backward",
+   "where": "packages/gestures/src/recognizer/recognizerModel.fixture.ts:70 (stampFor)",
+   "severity": "low",
+   "scenario": "In a stamped run, advance to 100 ms, press a mouse at back=0, advance to 150 ms, move at back=0, then release at back=40. The fixture emits stamps 100, 150, 110 because move never updates the floor. The release predates a move already delivered for that pointer, breaking the fixture's chronological input guarantee and feeding the click window an artificial release time.",
+   "fix": [
+    "packages/gestures/src/recognizer/pointerRecognizer.pbt.test.ts",
+    "packages/gestures/src/recognizer/recognizerModel.fixture.ts"
+   ],
+   "size": "function",
+   "cause": "timestamp floor updates only when a transition reads time for recognition",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The recognizer model accepts press events with a missing or incorrect pointer type",
+   "where": "packages/gestures/src/recognizer/recognizerModel.fixture.ts:101 (press), packages/gestures/src/recognizer/recognizerModel.fixture.ts:146 (move)",
+   "severity": "low",
+   "scenario": "The property test generates a mouse press followed by a threshold-crossing move. Neither expected pointerdown checks pointerType, so the partial matcher accepts a recognizer that drops it or reports pen. The press probe uses pointerType to decide whether a long-press binding can claim input, so either regression can change who gets an ordinary mouse drag while the model check still passes.",
+   "size": "function",
+   "cause": "pointer type is omitted from both expected press payloads",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The recognizer model accepts double clicks with wrong or missing world coordinates",
+   "where": "packages/gestures/src/recognizer/recognizerModel.fixture.ts:187 (release)",
+   "severity": "low",
+   "scenario": "Two nearby taps in the property test compose a double click. Its expectation checks the client point and modifiers alone, so the partial matcher accepts a double click that omits x/y and pressX/pressY or places both points at the release. The fixture already computes distinct expected press and release world points for the click in the same step.",
+   "size": "line",
+   "cause": "incomplete expected double-click payload",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/recognizer/recognizerModel.fixture.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "The recognizer model does not check press world coordinates on pointerdown, so a press with wrong or missing world coordinates is accepted",
+   "where": "packages/gestures/src/recognizer/recognizerModel.fixture.ts:101 (press)",
+   "severity": "low",
+   "scenario": "The property test presses a touch pointer at client (0, 0), which maps to world (1000, -1000), then can move it across the drag threshold. Both pointerdown predictions omit pointerType and world x/y. The partial matcher therefore passes if either dispatch reports mouse or uses (0, 0) for its world point. Pointer type affects drag matching and world position sets the drag origin.",
+   "size": "function",
+   "cause": "incomplete expected pointerdown payload shared by neither stage",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The exported double-click defaults describe inclusive limits that the recognizer excludes",
+   "where": "packages/gestures/src/recognizer/thresholds.ts:9 (DOUBLE_CLICK_MAX_MS, DOUBLE_CLICK_MAX_PX)",
+   "severity": "low",
+   "scenario": "Two clicks at the same point exactly 600 ms apart, or two quick clicks exactly 8 CSS pixels apart, each meet the documented maximum that still makes a double click. composeClick applies strict less-than comparisons to both defaults, so both sequences produce only single clicks. The exported comments should describe exclusive cutoffs if the existing comparison is intentional.",
+   "size": "line",
+   "cause": "inclusive wording for strict comparisons",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/recognizer/thresholds.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "The recognizer property model takes its expected multitouch geometry from the implementation under test, so a geometry bug there goes undetected",
+   "where": "packages/gestures/src/recognizer/recognizerModel.fixture.ts:84 (geometry)",
+   "severity": "low",
+   "scenario": "A generated three-finger press at x = 0, 12, 12 should report centroid x = 8. If multiTouchGeometry averages only its first two inputs and returns x = 6, both the recognizer and the property model report 6, so the property passes despite the incorrect geometry.",
+   "size": "function",
+   "cause": "Shared implementation for actual and expected geometry",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The multitouch tap threshold's documentation describes a centroid limit the recognizer never checks",
+   "where": "packages/gestures/src/recognizer/thresholds.ts:17 (TAP_THRESHOLD_PX)",
+   "severity": "low",
+   "scenario": "During a brief three-finger tap, lift the outer finger and then lift either remaining finger. The centroid jumps as membership changes, even when each finger stays stationary. The recognizer still emits a tap because it measures each finger from its join position and never measures centroid travel.",
+   "size": "line",
+   "cause": "exported threshold description includes an unused measurement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
     ]
    }
   }
@@ -616,7 +896,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4641
  },
  "lines": 862,
  "spotFixes": [
@@ -628,7 +909,43 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "37a5a2ba71be6ed4f990268468ee198e3baf9eae",
    "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "ba1f9fbd324631029e4a330f192e5fb0fa1d8c3c",
+   "to": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "to": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "changed": false
   }
  ],
- "reviewAt": "37a5a2ba71be6ed4f990268468ee198e3baf9eae"
+ "reviewAt": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+ "fixMoves": [
+  {
+   "run": 410,
+   "after": 7,
+   "from": "37a5a2ba71be6ed4f990268468ee198e3baf9eae",
+   "to": "ba1f9fbd324631029e4a330f192e5fb0fa1d8c3c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
+   "to": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "kept": 0.836,
+   "lost": 10
+  }
+ ]
 }

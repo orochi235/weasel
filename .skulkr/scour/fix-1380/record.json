@@ -1,0 +1,125 @@
+{
+ "run": 1380,
+ "areas": [
+  {
+   "area": "parallax",
+   "ledgerCommit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1c02c689b136f98bd0baa0f95dc6dc4f0b963879",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/layers/redrawSource.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/parallax/src/createParallaxLayer.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/parallax/src/createParallaxPlane.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/parallax/src/tileRange.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] A plane subscription that throws leaves the child subscriptions attached (scour): fixed 02c3e91163",
+       "sha": "02c3e91163"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] A throwing child cleanup leaves the plane listener attached (scour): fixed 02c3e91163",
+       "sha": "02c3e91163"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] Nested parallax wrappers lose or share their tile pyramids (scour): fixed 88008a31f4",
+       "sha": "88008a31f4"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] Clearing a plane option already at its default emits a redraw (scour): fixed 4961ab7a26",
+       "sha": "4961ab7a26"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] An overshrunk cell still produces a visible copy (scour): fixed e5c556d5b4",
+       "sha": "e5c556d5b4"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1380-parallax-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2952,
+       "total": 2952
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.89718,
+     "minutes": 18.977416666666667
+    }
+   ]
+  }
+ ],
+ "commit": "1c02c689b136f98bd0baa0f95dc6dc4f0b963879",
+ "on": "main",
+ "started": "2026-12-24T04:35:58.379Z",
+ "landing": "left out: scour1380-parallax-b1 is not in main; red: batch/2026-12-24-scour1380 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-24-scour1380; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-1380; capstone repair: repaired parallax-b1; the capstone ran again red",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 4,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2955,
+     "total": 2955
+    },
+    "gui": true
+   },
+   "costUsd": 0.3003984,
+   "at": "2026-12-24T06:04:47.427Z"
+  }
+ ]
+}

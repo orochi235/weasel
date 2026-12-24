@@ -13,7 +13,7 @@ import { assemblePaintWgsl } from './gpu/webgpu/wgsl/paintPrelude';
 import type { PaintDrawKind } from './paintKindTypes';
 
 export type {
-  PaintBindContext, PaintBinding, PaintDrawKind, PaintResources, PaintTexture, PaintUniform,
+  PaintBindContext, PaintBinding, PaintDrawKind, PaintDrawSlots, PaintResources, PaintTexture, PaintUniform, PaintUnitConversions,
 } from './paintKindTypes';
 
 const KINDS = createReflectable<PaintDrawKind>({ name: 'draw kinds' });
@@ -151,6 +151,10 @@ interface Loader {
 
 /** Each id's loaders, newest live, as the kinds themselves stack. */
 const LOADERS = createReflectable<Loader>();
+
+/** Moves whenever a loader is declared or disposed: only a lookup starts a load, and kept pixels make none.
+ *  @internal */
+export function paintLoaderGeneration(): number { return LOADERS.reflection.getVersion(); }
 
 /** Moves on each test reset: a load started before one settles into nothing, rather than loading the kind again into
  *  the registry the reset made. */

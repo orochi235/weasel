@@ -231,8 +231,8 @@ the aliases that read as it, its spoken names, and whether its glyph attaches to
 | `registerUnit(def)` | Adds a unit, or replaces one: every name, symbol, and alias it gives now finds it. Returns a function that takes it back out. |
 | `catalogUnit(text)` | The `CatalogUnit` that text names, by name, a form's text, or an alias. Case counts: `m` is not `M`. |
 | `catalogUnits()` | Every unit, the built-ins in their order and then the rest as first registered. |
-| `unitSymbol(text, options?)` | How the unit is written, as a `UnitForm`: `text`, `attaches`, `raised`, and `aliases`. `compact` asks for the short form. Unknown text is written as given and does not attach. |
-| `unitSpellings(text)` | Every text written for the unit, its name aside. |
+| `unitSymbol(text, options?)` | How the unit is written, as a `UnitForm`: `text`, `attaches`, `raised`, and `aliases`. `compact` asks for the short form. A form whose text now finds another unit gives way to the unit's other form, then its name. Unknown text is written as given and does not attach. |
+| `unitSpellings(text)` | Every text written for the unit, its name aside, less any that now finds another unit. |
 | `withUnit(number, text, options?)` | Number text followed by the unit, spaced when asked unless the form attaches. |
 | `speakUnit(value, name, locale, options?)` | A value in a unit read aloud: through `Intl` where the catalog gives an `Intl` name, else the number and the unit's singular or plural name, else its symbol. |
 | `unitRegistry` | The catalog's `Reflection`, keyed by every text a unit is found by. |
@@ -283,10 +283,10 @@ skip a callback with `===`.
 
 | Function | What it does |
 |---|---|
-| `normalizeBands(value, min)` | Pins the first band's start to `min`. |
+| `normalizeBands(value, min, max)` | Fits the bands to a range: the first starts at `min`, and a seam outside the range goes to its nearest end. |
 | `bandBounds(bands, index, min, max)` | `[from, to]` of one band. |
 | `bandIndexAt(bands, value, min, max)` | The band holding a value. A value on a seam belongs to the band after it; `NaN` gets −1. |
-| `withSeams(bands, seams)` | The bands with every seam moved. |
+| `withSeams(bands, seams, min, max)` | The bands with every seam moved, each held between the seam before it and `max`. A list that is not one number per seam moves nothing. |
 | `splitBands(bands, at, min, max, makeData)` | Splits the band containing `at`. A position already on a seam or an end splits nothing. |
 | `mergeBand(bands, index)` | Merges a band into its left neighbor, which keeps its payload. The first band cannot be merged away. |
 | `toggleLock(bands, index)` | Flips a band's lock, which holds its drawn length when the whole range is rescaled. |
@@ -318,4 +318,4 @@ signatures and doc comments of `present.ts`, `tones.ts`, `infinity.ts`, `bands.t
 
 Not yet covered here, and still to be read from the source: the built-in catalog's unit list, each kind's
 parsing grammar in full, and `instant`'s time-zone handling (`kinds/instantZone.ts`,
-`kinds/instantLocalized.ts`).
+`kinds/instantLocalized.ts`, `kinds/instantShape.ts`).

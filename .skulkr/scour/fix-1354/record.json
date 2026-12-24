@@ -1,0 +1,241 @@
+{
+ "run": 1354,
+ "areas": [
+  {
+   "area": "editing.actions.insert",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "84f7958d009981f01ed27b2b0da3e2dfb2a32a8f",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/action.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/action.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/insert/action.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/action.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/action.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts",
+        "packages/editing/src/actions/insert/commit.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/action.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts",
+        "packages/editing/src/actions/insert/action.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/action.ts",
+        "packages/editing/src/actions/insert/frame.ts",
+        "packages/editing/src/actions/insert/session.ts",
+        "packages/core/src/domains/snap/spanSnap.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/shape.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/extras.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/extras.ts",
+        "packages/editing/src/actions/insert/placeAction.ts",
+        "packages/editing/src/actions/insert/shape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` preview copies go stale when an ancestor animates (scour): fixed 2bd33904a5",
+       "sha": "2bd33904a5"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` a from-center line's anchor dot sits at the mirrored end (scour): fixed f0af818de7",
+       "sha": "f0af818de7"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `[D16]` a throw in the release frame leaves the selection cleared (scour): fixed 420a822728",
+       "sha": "420a822728"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `[D18]` a still release ignores its own modifiers (scour): fixed 420a822728",
+       "sha": "420a822728"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` a throwing snap teardown skips `onSettled` (scour): fixed 420a822728",
+       "sha": "420a822728"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `[D24]` the first end proposed to behaviors is snapped about the previous start (scour): fixed 25f74a8c67",
+       "sha": "25f74a8c67"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` chained behaviors read two different current points (scour): fixed 1204a2d48e",
+       "sha": "1204a2d48e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- `[D29]` a start adjustment that stops leaves the constraint anchored to the old start (scour): fixed 25f74a8c67",
+       "sha": "25f74a8c67"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` release behaviors read the original origin after a behavior changed the start (scour): fixed e0a6271f53",
+       "sha": "e0a6271f53"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` a refused move leaves its invalid endpoint in `ctx.current` (scour): fixed 420a822728",
+       "sha": "420a822728"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- `[D27]` repositioning mid-draw resizes a shape whose end was snapped (scour): fixed 85a95fcc07",
+       "sha": "85a95fcc07"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` the preview stays in the press's container when the target changes (scour): fixed cae396be8b",
+       "sha": "cae396be8b"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `[D30]` behaviors get the drag box, not a radial shape's extent (scour): fixed c269f03646",
+       "sha": "c269f03646"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- `[D28]` click placement makes a radial shape below its minimum (scour): fixed cb7790fde5",
+       "sha": "cb7790fde5"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- `[D26]` a drawn polygon comes out smaller than its stored minimum (scour): fixed cb7790fde5",
+       "sha": "cb7790fde5"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1354-editing.actions.insert-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2780,
+       "total": 2780
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.8719306,
+     "minutes": 28.539416666666668
+    }
+   ]
+  }
+ ],
+ "commit": "84f7958d009981f01ed27b2b0da3e2dfb2a32a8f",
+ "on": "main",
+ "started": "2026-12-24T03:32:12.271Z"
+}

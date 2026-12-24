@@ -14,7 +14,7 @@ import { rectsEqual, type Rect } from '@weasel-js/geom';
  * the region it is in, `null` for the top level); `lanes`, a pool's lanes
  * resized, reordered, or added to, every lane in stacking order with its size
  * (a new lane's id is minted by the view); `release`, Release members run on
- * a region; `title`, a double-click on a region's header.
+ * a region, after a report of where everything it held stands; `title`, a double-click on a region's header.
  */
 export type ContainerEdit =
   | { kind: 'box'; id: string; box: Rect; parent?: string | null }

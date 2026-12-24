@@ -127,6 +127,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3040008,
+   "minutes": 1.34,
+   "at": "2026-12-24T01:36:47.791Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3443423,
+   "minutes": 1.5304666666666669,
+   "at": "2026-12-24T01:38:22.526Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.30886349999999996,
+   "minutes": 1.2097666666666667,
+   "at": "2026-12-24T01:39:41.051Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.32295070000000003,
+   "minutes": 1.27305,
+   "at": "2026-12-24T01:41:01.362Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3044893,
+   "minutes": 1.1037166666666667,
+   "at": "2026-12-24T01:42:13.484Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -486,6 +541,402 @@
      10
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "A behavior that throws on the release frame in onEnd skips restoring the selection the press cleared",
+   "where": "packages/editing/src/actions/insert/action.ts:124 (onEnd)",
+   "severity": "medium",
+   "scenario": "Start a draw with a selected node and a custom insert behavior that throws from onMove while calculating a release at a new position. The release frame runs before the selection-restoring try block, so the failed insert leaves the old selection cleared.",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "line",
+   "cause": "release frame outside restoration block",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A line drawn from its center shows its anchor dot at the mirrored endpoint instead of the anchor",
+   "where": "packages/editing/src/actions/insert/action.ts:112 (overlay)",
+   "severity": "low",
+   "scenario": "Alt-drag a line from (100, 100) to (140, 100). The line runs from (60, 100) to (140, 100), but its anchor dot appears at (60, 100). The anchor is the press at (100, 100), which insertShape already preserves in ends.start.",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "line",
+   "cause": "overlay uses geometry endpoint as gesture anchor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A release without pointer movement ignores the release event's modifiers, so the commit uses the last move's modifiers",
+   "where": "packages/editing/src/actions/insert/action.ts:124 (onEnd)",
+   "severity": "medium",
+   "scenario": "Drag a rectangle, press Alt while the pointer stays still, then release the pointer. The dispatcher supplies Alt on the release, but the insert commits the last move's corner box. Releasing one pixel away uses Alt and commits a centered box. Shift on a line has the same discrepancy for angle snapping.",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "function",
+   "cause": "release-frame invalidation compares only pointer position",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Insert preview copies go stale when an ancestor animates during the drag",
+   "where": "packages/editing/src/actions/insert/action.ts:70 (copiesNow)",
+   "severity": "medium",
+   "scenario": "Draw into a container whose copiesFromPose derives its reflection transform from an animated pose. The first overlay read saves the transforms, and subsequent overlay reads keep using those transforms as the pose changes. The preview copies stay at their original locations until the destination parent ID changes, even though the renderer draws children using the current pose.",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "function",
+   "cause": "copy transforms cached solely by parent ID",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Chained insert behaviors read two different current points within the same callback",
+   "where": "packages/editing/src/actions/insert/frame.ts:41 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "A first behavior rounds the current point from (43, 27) to (40, 30) without an active snap target. A second behavior sees (40, 30) in proposed.current and (43, 27) in ctx.current for the same gesture. A shared behavior that reads the gesture context applies its calculation to the pre-rounding point.",
+   "fix": [
+    "packages/editing/src/actions/insert/frame.ts"
+   ],
+   "size": "line",
+   "cause": "current map updated only before and after the behavior chain",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The release behavior sees the original press origin after a move behavior has changed the start",
+   "where": "packages/editing/src/actions/insert/frame.ts:48 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "An insert behavior overrides the unsnapped start from (13, 13) to (10, 10) during onMove and uses ctx.origin and ctx.current in onEnd to build its replacement ops. The live shape begins at (10, 10), but the replacement begins at (13, 13). The shaped start is returned in the frame and never conveyed to the release behavior.",
+   "fix": [
+    "packages/editing/src/actions/insert/frame.ts",
+    "packages/editing/src/actions/insert/commit.ts"
+   ],
+   "size": "function",
+   "cause": "release context omits the behavior-shaped start",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A throwing snap teardown in onEnd skips behavior settlement, so onSettled never runs",
+   "where": "packages/editing/src/actions/insert/action.ts:133 (onEnd)",
+   "severity": "low",
+   "scenario": "A consumer's snap session throws from end during release or cancel. Its insert behavior uses onSettled to drop a temporary overlay, but that callback is skipped and the overlay remains after the dispatcher drops the gesture.",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "line",
+   "cause": "sequential cleanup without exception isolation",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A target change during a drag can leave the insert preview in the previous container's frame",
+   "where": "packages/editing/src/actions/insert/session.ts:145 (pressStart)",
+   "severity": "medium",
+   "scenario": "Start inside an explicit insertInto group, then have the host redirect insertion to another group before release without holding Space. The built-in dep resolves the destination on each peek and commit using the current registry. The action still supplies the original parent to insertLanding and copiesNow, so a preview can show the original group's copies and measure a newly local pose under the wrong group.",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts",
+    "packages/editing/src/actions/insert/frame.ts",
+    "packages/editing/src/actions/insert/session.ts",
+    "packages/core/src/domains/snap/spanSnap.ts"
+   ],
+   "size": "design",
+   "cause": "destination captured separately from the dep's live destination",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The first behavior move can see a provisional snap computed from the previous anchor",
+   "where": "packages/editing/src/actions/insert/frame.ts:26 (shapeEndpoints)",
+   "severity": "low",
+   "scenario": "Bind a line behavior that moves the start in onMove and lets Shift constrain the end. Once the snap has been reanchored, release Shift and reverse the drag so the behavior stops overriding the start. On the next Shift-held move the first proposal can be snapped around the previous shaped start before the behavior sees it. A behavior that decides whether to override the end based on that proposal can keep the stale answer because an explicit end override skips reanchoring.",
+   "size": "function",
+   "cause": "snap anchor persists across frames with changing behavior output",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Custom click-to-place kinds receive style fields twice",
+   "where": "packages/editing/src/actions/insert/placeAction.ts:77 (placeAction run)",
+   "severity": "low",
+   "scenario": "Place a custom rectangle kind with a fill using a custom insert node factory. The factory receives both extras.style.fill and extras.fill because its binding fields pass through buildExtras. The click-to-place contract recorded in the editing changelog says style params reach the dep only under extras.style.",
+   "fix": [
+    "packages/editing/src/actions/insert/shape.ts",
+    "packages/editing/src/actions/insert/extras.ts"
+   ],
+   "size": "function",
+   "cause": "custom extras copy raw params before adding the normalized style",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A polygon can be created smaller than the minimum size stored on it",
+   "where": "packages/editing/src/actions/insert/shape.ts:108 (insertShape)",
+   "severity": "medium",
+   "scenario": "Bind a corner-drawn polygon with minSize of 80 by 20 and drag less than that minimum. The drag box grows to 80 by 20, but the default polygon radius is at most 10 because it inscribes in the short side. The dep stores the polygon's actual vertex bounds and minSize together, leaving a polygon at most 20 units wide with a minimum width of 80. A click-to-place polygon has the same issue because it uses the short side to fit its radius.",
+   "fix": [
+    "packages/editing/src/actions/insert/extras.ts",
+    "packages/editing/src/actions/insert/placeAction.ts",
+    "packages/editing/src/actions/insert/shape.ts"
+   ],
+   "size": "design",
+   "cause": "minimum applied to the construction box instead of the committed extent",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Repositioning a shape mid-draw can resize it when its endpoint was snapped",
+   "where": "packages/editing/src/actions/insert/frame.ts:94 (nextFrame)",
+   "severity": "medium",
+   "scenario": "Draw a rectangle with its moving endpoint held by an object snap target, then hold Space and move far enough along the same direction to leave that target's reach. carryStart translates the start, but shapeEndpoints replaces the old snapped endpoint with an independently snapped or raw pointer. The rectangle changes size during a gesture advertised as moving the whole shape.",
+   "fix": [
+    "packages/editing/src/actions/insert/frame.ts",
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "function",
+   "cause": "reposition carries one endpoint and recomputes the other independently",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Click placement can create a radial shape (polygon or star) below its configured minimum width",
+   "where": "packages/editing/src/actions/insert/placeAction.ts:86 (placeAction run)",
+   "severity": "medium",
+   "scenario": "Bind place for a polygon with size 20 by 20 and minSize 80 by 20. The click floors the requested box to 80 by 20, then fitRadialExtras replaces the radius with 10. The resulting polygon is at most 20 wide despite the 80-unit minimum.",
+   "fix": [
+    "packages/editing/src/actions/insert/extras.ts"
+   ],
+   "size": "function",
+   "cause": "radial fit discards the minimum enforced before fitting",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A transient behavior adjustment of the start leaves line constraint snapping anchored to the old start",
+   "where": "packages/editing/src/actions/insert/frame.ts:47 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "A line insert behavior returns a shifted start while Alt is held and stops overriding the start when Alt is released. With Shift held and no point target, the first frame after releasing Alt resolves the end around the shifted start before resetting the anchor to the press point. The second snap only happens after behaviors have already consumed the incorrectly constrained end, so downstream behaviors can act on a line angle different from the final angle. If a downstream behavior claims the end, the stale anchor survives that frame as well.",
+   "size": "function",
+   "cause": "end snapping starts with an anchor retained from the preceding frame",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Bounds given to behaviors describe the drag box for radial shapes whose geometry extends outside it",
+   "where": "packages/editing/src/actions/insert/frame.ts:40 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "A behavior checks the proposed bounds to keep a center-drawn polygon within the page. A horizontal drag has zero-height proposed bounds, but creates a polygon with a radius equal to the drag length and vertices above and below the cursor. The behavior has no usable proposed extent for enforcing containment.",
+   "fix": [
+    "packages/editing/src/actions/insert/shape.ts"
+   ],
+   "size": "function",
+   "cause": "behavior bounds bypass the kind-aware geometry measurement",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A move that a behavior rejected still exposes its invalid endpoint to the release behaviors",
+   "where": "packages/editing/src/actions/insert/frame.ts:48 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "Use the conditional NaN-returning behavior exercised by insert.reposition.test.ts and release while it still returns NaN. finiteFrame keeps the last valid preview, but shapeEndpoints has already written NaN into GestureContext.current. A binding whose onEnd uses that endpoint to construct an op reads the rejected geometry instead of the last valid drag state.",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "function",
+   "cause": "gesture context mutated before frame validation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 1018,
@@ -499,5 +950,22 @@
    "to": "9b34eeb13511ec2f740279763d44ffc2f0fe4d58"
   }
  ],
- "reviewAt": "9b34eeb13511ec2f740279763d44ffc2f0fe4d58"
+ "reviewAt": "d2da1013ba35e9cc0b9a2776046df83616dc910f",
+ "fixMoves": [
+  {
+   "run": 632,
+   "after": 10,
+   "from": "9b34eeb13511ec2f740279763d44ffc2f0fe4d58",
+   "to": "7679f7352df27d24c16415943ad347501e8825df",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "7679f7352df27d24c16415943ad347501e8825df",
+   "to": "d2da1013ba35e9cc0b9a2776046df83616dc910f",
+   "kept": 0.995
+  }
+ ]
 }

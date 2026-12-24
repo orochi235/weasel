@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { InvocationCtx } from '@weasel-js/routing';
 import type { InsertBehavior, InsertDep, InsertExtras, InsertLive, InsertPoint } from '@weasel-js/core/engine';
+import { insertPreviewExtent, type InsertPreviewLike } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
+import type { InsertLiveGesture } from './live';
 import { insertAction } from './action';
 import { insertRepositionAction } from './repositionAction';
 import { GESTURE_KEY } from './session';
@@ -44,6 +46,43 @@ describe('insert: a start a behavior shaped', () => {
     expect(Math.abs(angle / step - Math.round(angle / step))).toBeLessThan(1e-9);
   });
 
+  it('is not the point the end behaviors are handed was snapped about', () => {
+    const s = scope();
+    let shift = 10;
+    const proposed: Array<{ start: InsertPoint; current: InsertPoint }> = [];
+    const shifted: InsertBehavior<unknown> = {
+      onMove: (_g, p) => {
+        proposed.push({ start: p.start, current: p.current });
+        return shift === 0 ? undefined : { start: { x: p.start.x, y: p.start.y + shift } };
+      },
+    };
+    const h = start(s, 'line', shifted, 0, 0);
+    h.onMove?.(s.ctx(100, 5, true));
+    h.onMove?.(s.ctx(101, 5, true));
+    shift = 0;
+    h.onMove?.(s.ctx(102, 5, true));
+    expect(proposed.map((p) => p.start)).toEqual([{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }]);
+    for (const p of proposed) expect(p.current.y).toBeCloseTo(0, 9);
+  });
+
+  it('leaves no stale angle in an end a later behavior claims as it was handed it', () => {
+    const s = scope();
+    let shift = 10;
+    const shifted: InsertBehavior<unknown> = {
+      onMove: (_g, p) => (shift === 0 ? undefined : { start: { x: p.start.x, y: p.start.y + shift } }),
+    };
+    const claims: InsertBehavior<unknown> = { onMove: (_g, p) => ({ current: p.current }) };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const h = insertAction.invoker.start(s.ctx(0, 0), { params: { kind: 'line' }, behaviors: [shifted, claims] });
+    h.onMove?.(s.ctx(100, 5, true));
+    shift = 0;
+    h.onMove?.(s.ctx(102, 5, true));
+    h.onEnd?.(s.ctx(102, 5, true), 'commit');
+    const { a, b } = s.committed[0]!.extras as unknown as { a: InsertPoint; b: InsertPoint };
+    expect(a).toEqual({ x: 0, y: 0 });
+    expect(b.y).toBeCloseTo(0, 9);
+  });
+
   it('keeps its shaping when Space carries it', () => {
     const s = scope();
     const nudged: InsertBehavior<unknown> = {
@@ -75,6 +114,26 @@ describe('insert: the bounds a behavior is handed', () => {
     h.onEnd?.(s.ctx(12, 12), 'commit');
     expect(seen.at(-1)).toEqual(s.committed[0]?.bounds);
     expect(seen.at(-1)).toEqual({ x: 10, y: 10, width: 20, height: 20 });
+  });
+});
+
+describe('insert: the bounds a behavior is handed for a radial shape', () => {
+  it('is the extent of the shape as turned, which a flat from-center drag box is not', () => {
+    const s = scope();
+    const seen: Bounds[] = [];
+    const watch: InsertBehavior<unknown> = { onMove: (_g, p) => { seen.push({ ...p.bounds }); return undefined; } };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const h = insertAction.invoker.start(s.ctx(0, 0), { params: { kind: 'polygon', sides: 6, originMode: 'center' }, behaviors: [watch] });
+    h.onMove?.(s.ctx(40, 0));
+    expect(seen.at(-1)!.height).toBeCloseTo(40 * Math.sqrt(3), 4);
+    const live = s.ctx(0, 0).deps.insertLive!.gesture as InsertLiveGesture;
+    live.userRotation = 0.3;
+    h.onMove?.(s.ctx(41, 0));
+    const preview = h.overlay!() as InsertPreviewLike;
+    expect(seen.at(-1)).toEqual(insertPreviewExtent(preview).bounds);
+    h.onEnd?.(s.ctx(41, 0), 'commit');
+    const { bounds, extras } = s.committed[0]!;
+    expect(seen.at(-1)).toEqual(insertPreviewExtent({ shape: 'polygon', bounds, extras }).bounds);
   });
 });
 

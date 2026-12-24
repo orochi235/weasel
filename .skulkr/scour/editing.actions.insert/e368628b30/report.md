@@ -4,8 +4,8 @@ Repeated blind reviews of the area `editing.actions.insert` (14 files, 1018 line
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.44. `skulkr scour report editing.actions.insert` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.31, or 40 occasions have run.
+Stopped: D16 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report editing.actions.insert` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | claude |        4 |   2 |       14 |   7 |   4 |       19.4 |    5.4 |    22.3% | $1.27 |    $0.52 |     3.4 |
 |   9 | claude |        4 |   0 |       14 |   6 |   3 |       19.3 |    5.3 |    17.2% | $0.71 |    $0.57 |     1.8 |
 |  10 | codex  |        1 |   1 |       15 |   7 |   3 |       22.4 |    7.4 |    20.0% | $0.14 |    $0.54 |     0.2 |
+|  11 | codex  |        7 |   7 |       22 |  14 |   3 |       51.7 |   29.7 |    34.4% | $0.30 |    $0.38 |     1.3 |
+|  12 | codex  |        9 |   4 |       26 |  13 |   8 |       35.7 |    9.7 |    24.4% | $0.34 |    $0.34 |     1.5 |
+|  13 | codex  |        7 |   1 |       27 |  13 |   4 |       46.5 |   19.5 |    22.5% | $0.31 |    $0.34 |     1.2 |
+|  14 | codex  |        8 |   3 |       30 |  13 |   7 |       41.2 |   11.2 |    19.1% | $0.32 |    $0.31 |     1.3 |
+|  15 | codex  |        6 |   1 |       31 |  13 |   8 |       40.9 |    9.9 |    17.3% | $0.30 |    $0.31 |     1.1 |
 
 ## Estimates
 
@@ -33,9 +38,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        1 |          – |      – |        – |       – |
-| all sources    | Chao2     |        10 |       15 |       10.0 |   12.0 |    44.4% |       – |
-| codex × claude | Chapman   |         – |       15 |       27.0 |   12.0 |        – |       1 |
+| codex          | Chao2     |         5 |       16 |       18.9 |    2.9 |    11.4% |       – |
+| all sources    | Chao2     |        15 |       31 |       15.0 |  108.0 |    77.7% |       – |
+| codex × claude | Chapman   |         – |       31 |      139.0 |  108.0 |        – |       1 |
 
 ## Defects
 
@@ -58,3 +63,19 @@ Each source's column counts the occasions that found the defect.
 | D13 | When a behavior's onStart throws, the behaviors whose onStart already ran never get onCancel or onSettled                                                                                          | packages/editing/src/actions/insert/session.ts:132 (beginInsert)                                                                           |     8 |     0 |      1 | low      |
 | D14 | A behavior's Op[] answer is dropped when the canvas has no scene, even though applyOps is available                                                                                                | packages/editing/src/actions/insert/commit.ts:36 (commitInsert)                                                                            |     8 |     0 |      1 | low      |
 | D15 | Drag insertion commits the last move's frame instead of the release position, so the shape lands short of where the pointer was released                                                           | packages/editing/src/actions/insert/action.ts:123 (onEnd)                                                                                  |    10 |     1 |      0 | low      |
+| D16 | A behavior that throws on the release frame in onEnd skips restoring the selection the press cleared                                                                                               | packages/editing/src/actions/insert/action.ts:124 (onEnd)                                                                                  |    11 |     5 |      0 | medium   |
+| D17 | A line drawn from its center shows its anchor dot at the mirrored endpoint instead of the anchor                                                                                                   | packages/editing/src/actions/insert/action.ts:112 (overlay)                                                                                |    11 |     4 |      0 | low      |
+| D18 | A release without pointer movement ignores the release event's modifiers, so the commit uses the last move's modifiers                                                                             | packages/editing/src/actions/insert/action.ts:124 (onEnd)                                                                                  |    11 |     4 |      0 | medium   |
+| D19 | Insert preview copies go stale when an ancestor animates during the drag                                                                                                                           | packages/editing/src/actions/insert/action.ts:70 (copiesNow)                                                                               |    11 |     4 |      0 | medium   |
+| D20 | Chained insert behaviors read two different current points within the same callback                                                                                                                | packages/editing/src/actions/insert/frame.ts:41 (shapeEndpoints)                                                                           |    11 |     4 |      0 | medium   |
+| D21 | The release behavior sees the original press origin after a move behavior has changed the start                                                                                                    | packages/editing/src/actions/insert/frame.ts:48 (shapeEndpoints)                                                                           |    11 |     1 |      0 | medium   |
+| D22 | A throwing snap teardown in onEnd skips behavior settlement, so onSettled never runs                                                                                                               | packages/editing/src/actions/insert/action.ts:133 (onEnd)                                                                                  |    11 |     2 |      0 | low      |
+| D23 | A target change during a drag can leave the insert preview in the previous container's frame                                                                                                       | packages/editing/src/actions/insert/session.ts:145 (pressStart)                                                                            |    12 |     2 |      0 | medium   |
+| D24 | The first behavior move can see a provisional snap computed from the previous anchor                                                                                                               | packages/editing/src/actions/insert/frame.ts:26 (shapeEndpoints)                                                                           |    12 |     1 |      0 | low      |
+| D25 | Custom click-to-place kinds receive style fields twice                                                                                                                                             | packages/editing/src/actions/insert/placeAction.ts:77 (placeAction run)                                                                    |    12 |     1 |      0 | low      |
+| D26 | A polygon can be created smaller than the minimum size stored on it                                                                                                                                | packages/editing/src/actions/insert/shape.ts:108 (insertShape)                                                                             |    12 |     2 |      0 | medium   |
+| D27 | Repositioning a shape mid-draw can resize it when its endpoint was snapped                                                                                                                         | packages/editing/src/actions/insert/frame.ts:94 (nextFrame)                                                                                |    13 |     2 |      0 | medium   |
+| D28 | Click placement can create a radial shape (polygon or star) below its configured minimum width                                                                                                     | packages/editing/src/actions/insert/placeAction.ts:86 (placeAction run)                                                                    |    14 |     2 |      0 | medium   |
+| D29 | A transient behavior adjustment of the start leaves line constraint snapping anchored to the old start                                                                                             | packages/editing/src/actions/insert/frame.ts:47 (shapeEndpoints)                                                                           |    14 |     1 |      0 | medium   |
+| D30 | Bounds given to behaviors describe the drag box for radial shapes whose geometry extends outside it                                                                                                | packages/editing/src/actions/insert/frame.ts:40 (shapeEndpoints)                                                                           |    14 |     1 |      0 | medium   |
+| D31 | A move that a behavior rejected still exposes its invalid endpoint to the release behaviors                                                                                                        | packages/editing/src/actions/insert/frame.ts:48 (shapeEndpoints)                                                                           |    15 |     1 |      0 | medium   |

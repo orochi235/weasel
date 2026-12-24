@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { instant, parseAs, present, tag, type InstantDisplay } from '../index';
 
 const at = Date.UTC(2026, 10, 26, 14, 32) / 1000;
@@ -21,6 +21,19 @@ describe('instant text read back', () => {
     expect(roundTrip(at, instant({ timeZone: 'UTC' }))).toBe(at);
     expect(roundTrip(at, instant({ iso: 'minute', timeZone: 'UTC' }))).toBe(at);
     expect(roundTrip(at, instant({ iso: 'date', timeZone: 'Asia/Tokyo' }))).toBe(Date.UTC(2026, 10, 26) / 1000 - 9 * 3600);
+  });
+
+  it('follows the viewer\'s zone when it changes', () => {
+    // A test worker cannot move its own runtime's zone, so the runtime is made to report another.
+    const iso = instant({ iso: 'minute' });
+    const real = new Intl.DateTimeFormat().resolvedOptions();
+    const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions');
+    for (const [timeZone, text] of [['America/New_York', '2026-11-26 09:32'], ['America/Los_Angeles', '2026-11-26 06:32']] as const) {
+      spy.mockReturnValue({ ...real, timeZone });
+      expect(present(tag(at, iso), undefined, { locale: 'en-US' }).text).toBe(text);
+      expect(parseAs(text, iso)).toBe(at);
+    }
+    spy.mockRestore();
   });
 
   it('reads an offset or Z the text names over its zone', () => {
@@ -53,6 +66,25 @@ describe('instant text read back', () => {
   it('takes a time-only text\'s date from the origin', () => {
     const d = instant({ fields: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, timeZone: 'UTC', origin: Date.UTC(2026, 10, 26) });
     expect(parseAs('14:32', d)).toBe(14 * 3600 + 32 * 60);
+  });
+
+  it('refuses a time the zone\'s clock skips, and starts a date at its first instant', () => {
+    const minute = (timeZone: string) => instant({ iso: 'minute', timeZone });
+    expect(parseAs('2026-03-08 02:30', minute('America/New_York'))).toBeNaN();
+    expect(parseAs('2026-03-08 03:30', minute('America/New_York'))).toBe(Date.UTC(2026, 2, 8, 7, 30) / 1000);
+    expect(parseAs('2026-11-01 01:30', minute('America/New_York'))).toBe(Date.UTC(2026, 10, 1, 5, 30) / 1000);
+    // São Paulo went from midnight straight to 01:00, and Samoa skipped the whole of 30 December.
+    expect(parseAs('2018-11-04', minute('America/Sao_Paulo'))).toBe(Date.UTC(2018, 10, 4, 3) / 1000);
+    expect(parseAs('2018-11-04 00:30', minute('America/Sao_Paulo'))).toBeNaN();
+    expect(parseAs('2011-12-30', minute('Pacific/Apia'))).toBeNaN();
+  });
+
+  it('refuses an offset, or a named date, that does not exist', () => {
+    const d = instant({ timeZone: 'UTC' });
+    for (const text of [
+      '2026-11-26T14:32+01:60', '2026-11-26T14:32+24:00', 'Thu Nov 26 2026 09:32:00 GMT-0560',
+      'Tue Nov 31 2026 09:32:00 GMT-0500', 'Fri Nov 26 2026 09:32:00 GMT-0500',
+    ]) expect(parseAs(text, d), text).toBeNaN();
   });
 
   it('refuses a date that does not exist', () => {

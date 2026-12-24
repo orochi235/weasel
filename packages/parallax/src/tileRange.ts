@@ -11,8 +11,9 @@ export interface TileRange {
 }
 
 /** The copies of a lattice with cell size `period` that `[visStart, visEnd]`
- *  touches, widened by `bleed`. A non-positive or non-finite `period` answers
- *  copy 0 alone. */
+ *  touches, widened by `bleed`. A negative `bleed` shrinks the cell, and one
+ *  that leaves it no content answers no copies. A non-positive or non-finite
+ *  `period` answers copy 0 alone. */
 export function tileRange(
   visStart: number,
   visEnd: number,
@@ -20,6 +21,7 @@ export function tileRange(
   bleed = 0,
 ): TileRange {
   if (!Number.isFinite(period) || period <= 0) return { from: 0, to: 0 };
+  if (period + 2 * bleed <= 0) return { from: 0, to: -1 };
   const start = visStart - bleed;
   const end = visEnd + bleed;
   let from = Math.floor(start / period);

@@ -46,4 +46,35 @@ describe('laying a body out again', () => {
     const rebuilt = diagramScene(field(long), { measure }).find((s) => s.id === 'c')!.pose as RectPose;
     expect((scene.get('c' as never)!.pose as RectPose).width).toBe(rebuilt.width);
   });
+
+  it('fits a header to an aside edited onto a second line, and stacks the rows below it', () => {
+    const header = (aside: string): DiagramData => ({
+      nodes: [{ id: 'c', at: { x: 0, y: 0 }, width: 300, verticalAlign: 'top', rows: [{ kind: 'header', text: 'Build', aside, pad: 6 }, { kind: 'label', text: 'x' }] }],
+      edges: [],
+    });
+    const { scene, trait, rowWith, setText } = sceneOf(header('one'));
+    const row = rowWith('x');
+    setText(rowWith('one'), 'one\ntwo');
+    const fresh = diagramScene(header('one\ntwo'), { measure });
+    expect(trait().header).toEqual((fresh.find((s) => s.id === 'c')!.data.diagram as DiagramNode).header);
+    expect(scene.get(row as never)!.pose).toEqual(fresh.find((s) => s.data.text === 'x')!.pose);
+    setText(rowWith('one\ntwo'), 'one');
+    expect(trait().header!.height).toBe(12 + 12);
+  });
+
+  it.each([['an aside', 'v2'], ['nothing', undefined]])('keeps the band of a header with no title and %s, and the rows below it', (_what, aside) => {
+    const header = (text: string): DiagramData => ({
+      nodes: [{ id: 'c', at: { x: 0, y: 0 }, width: 300, verticalAlign: 'top',
+        rows: [{ kind: 'header', text: '', pad: 6, ...(aside === undefined ? {} : { aside }) }, { kind: 'label', text, style: { fontSize: 20 } }] }],
+      edges: [],
+    });
+    const { scene, trait, rowWith, setText } = sceneOf(header('x'));
+    const row = rowWith('x');
+    const band = trait().header;
+    setText(row, 'x\ny');
+    const fresh = diagramScene(header('x\ny'), { measure });
+    expect(trait().header).toEqual(band);
+    expect(scene.get('c' as never)!.pose).toEqual(fresh.find((s) => s.id === 'c')!.pose);
+    expect(scene.get(row as never)!.pose).toEqual(fresh.find((s) => s.data.text === 'x\ny')!.pose);
+  });
 });

@@ -54,20 +54,13 @@ export function createParallaxLayer<TData>(
   const fixed = isParallaxSource(parallax) ? undefined : frozenOpts(parallax);
   const read = isParallaxSource(parallax) ? () => parallax.get() : () => fixed!;
   const shown = () => paintedLayers(source, layerVisibility ?? {}, layerOrder);
-  const fromSources = subscribeToSources(source);
   return {
     id,
     label,
     space: 'screen',
     // Read live: a gated source stops being tiled while it is hidden.
-    get tilesWithin() { return shown().some((layer) => layer.tiles !== undefined); },
-    subscribe: isParallaxSource(parallax)
-      ? (listener) => {
-        const offSources = fromSources(listener);
-        const offPlane = parallax.subscribe(listener);
-        return () => { offSources(); offPlane(); };
-      }
-      : fromSources,
+    get tilesWithin() { return shown().some((layer) => layer.tiles !== undefined || layer.tilesWithin); },
+    subscribe: subscribeToSources(() => (isParallaxSource(parallax) ? [...source, parallax] : source)),
     draw: (data, outer, dims) => {
       const inner = deriveParallaxView(getOuterView?.() ?? outer, read());
       const far = !reachable(inner);
