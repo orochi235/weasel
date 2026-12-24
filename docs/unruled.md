@@ -7791,3 +7791,5 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): a link's sides stay the page's left, right, top, and bottom when its box is
   turned, and it ends where a line from the box's middle leaves the turned box. Sides that turn with the box, or ends on
   its bounding box, were the alternatives (D7).
+- 2026-12-24 (the ruling's direction): the routing lab's Stub has a minimum of 0 and no maximum, so it is a typed field
+  rather than a slider, and every stub the route picks can be pinned. Capping the automatic stub was the alternative (D6).

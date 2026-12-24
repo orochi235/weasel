@@ -15,7 +15,8 @@ export const routingConfig = f.schema({
     { value: 'top', label: 'Top' },
     { value: 'bottom', label: 'Bottom' },
   ]).initial(AUTO).quote().label('Leaves by'),
-  stub: f.number(40).range(0, 160).step(1).initial(AUTO).quote()
+  // No maximum: the stub the route picks grows with the gap between the boxes.
+  stub: f.number(40).min(0).step(1).initial(AUTO).quote()
     .showIf({ path: 'style', is: 'elbow' }).label('Stub'),
   radius: f.number(DEFAULTS.radius).range(0, 40).step(1)
     .showIf({ path: 'style', is: 'elbow' }).label('Corner radius'),

@@ -79,7 +79,8 @@ and mounts no icon registry, so the step mounts `kitIcons` above the lab, as Sto
 
 A lab's levers are a schema, written with `f`. `f.schema` builds the leaves Chapter 20 taught, so the same node
 types, conditions, and auto rules apply, and the trial draws them in its sidebar with labkit's `ControlPanel`, the
-lab row of Chapter 21's table. A number with both bounds is a slider, and a slider writes as it moves:
+lab row of Chapter 21's table. A number with both bounds is a slider, and a slider writes as it moves. Stub has only a lower one, since the
+stub the route picks grows with the gap between the boxes, so it is a field to type in:
 
 ```ts
 --8<-- "stoat/src/steps/33-routing-lab/config.ts:routing-config"
@@ -98,7 +99,7 @@ the boxes are. So the instrument says what each came to, with `reportAuto`, from
 --8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:box-handles"
 ```
 
-`.quote()` has the row read `auto · 75`. An auto row keeps its slider live at that value, and any edit pins it;
+`.quote()` has the row read `auto · 75`. An auto row keeps its control live at that value, and any edit pins it;
 the dot beside the label, named "Pin Stub", or Shift-clicking the label hands it back. A report is never stored,
 and one for a pinned path is ignored.
 
@@ -249,7 +250,7 @@ The first three tests call `route` alone, with plain assertions, since it is a p
 facing side turns halfway across the gap, a pinned side and stub are kept, and a curve's control points reach
 further with more tension. The rest mount the lab in the page's own frame. One reads the route layer's canvas at
 the sharp corner, bare while the radius is 12 and inked once a drag takes it to 0, then presses Undo once and finds
-the slider at 12, not at the 6 the drag passed through. One finds the stub slider at the value `route` chose, and
+the slider at 12, not at the 6 the drag passed through. One finds the Stub field at the value `route` chose, and
 pinned after an edit. One watches the marker's canvas change as the clock runs and hides the construction layer
 from the list. One adds a scene trial, drags a box, and reads the WebGL canvas where the old and the new route
 run, before and after Undo. The last picks Curved, waits until IndexedDB holds it, unmounts, and finds Curved
