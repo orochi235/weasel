@@ -9,7 +9,7 @@ import { icon } from '../icons.gen';
 import { createPenActions } from './penActions';
 import { penToolOptions } from './penOptions';
 import { useCloseReachPx } from './closeReach';
-import { createPenPreviewLayer } from './penPreviewLayer';
+import { createPenPreviewLayer, penAnchorRadiusPx } from './penPreviewLayer';
 import { FINISH_CLICK_MODS, freshScratch, resetScratch } from './penScratch';
 import { createPenTrail } from './penTrail';
 
@@ -150,7 +150,10 @@ export function usePenTool(
   );
 
   const actions = useMemo(
-    () => createPenActions({ scratch, snaps, trail, settings: () => optsRef.current, repaint: forceRender }),
+    () => createPenActions({
+      scratch, snaps, trail, settings: () => optsRef.current,
+      anchorPx: () => penAnchorRadiusPx(optsRef.current.kitSettings), repaint: forceRender,
+    }),
     [scratch, snaps, trail, optsRef],
   );
 

@@ -220,6 +220,23 @@ describe('usePenTool', () => {
       expect(p.adapter.added[0].closed).toBe(false);
     });
 
+    it.each([
+      [3, [[0, 0], [100, 0]]],
+      [5, [[0, 0], [100, 0], [105, 0]]],
+    ])('a double-click %d px past the last anchor is on it only within the anchor dot (4 px), not the close reach', (dx, kept) => {
+      const p = setup({ closeHitRadius: 8 });
+      p.click(0, 0); p.click(100, 0);
+      p.doubleClick(100 + dx, 0);
+      expect(pathToAnchors(p.adapter.added[0].path).anchors[0].map((a) => [a.x, a.y])).toEqual(kept);
+    });
+
+    it('a double-click near the last anchor reads the anchor dot from targets.penAnchorRadiusPx', () => {
+      const p = setup({ closeHitRadius: 8, kitSettings: { 'targets.penAnchorRadiusPx': 6 } });
+      p.click(0, 0); p.click(100, 0);
+      p.doubleClick(105, 0);
+      expect(pathToAnchors(p.adapter.added[0].path).anchors[0].map((a) => [a.x, a.y])).toEqual([[0, 0], [100, 0]]);
+    });
+
     it('a double-click on the first of two anchors finishes open rather than closing onto itself', () => {
       const p = setup({ closeHitRadius: 8 });
       p.click(0, 0); p.click(100, 0);

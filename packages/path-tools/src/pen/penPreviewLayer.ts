@@ -59,8 +59,11 @@ export const CLOSE_HINT_RADIUS_PX = 8;
 /** How near the pen's first anchor, in screen px, a click closes the subpath. */
 export const PEN_CLOSE_HIT_PX = 8;
 
+/** The radius, in screen px, the pen draws an anchor's dot at under `kit`. */
+export const penAnchorRadiusPx = (kit: KitSettingsStore | undefined): number => kit?.get('targets.penAnchorRadiusPx') ?? ANCHOR_RADIUS_PX;
+
 const radiiOf = (kit: KitSettingsStore | undefined) => ({
-  anchor: kit?.get('targets.penAnchorRadiusPx') ?? ANCHOR_RADIUS_PX,
+  anchor: penAnchorRadiusPx(kit),
   handleDot: kit?.get('targets.penHandleDotRadiusPx') ?? HANDLE_DOT_RADIUS_PX,
   closeHint: kit?.get('targets.penCloseHintRadiusPx') ?? CLOSE_HINT_RADIUS_PX,
 });

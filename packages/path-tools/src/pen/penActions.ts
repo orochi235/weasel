@@ -21,6 +21,8 @@ export interface PenActionEnv {
   trail: PenTrail;
   /** The tool's options as they stand when an action runs. */
   settings: () => PenCommitSettings;
+  /** The radius, in screen px, of the drawn anchor dot. */
+  anchorPx: () => number;
   repaint: () => void;
 }
 
@@ -120,7 +122,7 @@ function createFinishOpenAction(env: PenActionEnv): Action {
           return undefined;
         }
         if (p?.viaDoubleClick && scratch.lastPress === 'appended' && scratch.current) {
-          takeBackDoubleClick(scratch, scratch.current, deps, closePxOf(env));
+          takeBackDoubleClick(scratch, scratch.current, deps, env.anchorPx());
           if (scratch.current.anchors.length === 0) scratch.current = null;
         }
 
@@ -138,13 +140,15 @@ function recordPress(s: PenScratch, what: NonNullable<PenScratch['lastPress']>):
 }
 
 /** Drop the anchor a double click's second click appended, and the one its
- *  first click appended too when that landed on the anchor already last. */
-function takeBackDoubleClick(s: PenScratch, sub: PenSubpath, deps: ActionDeps, closePx: number): void {
+ *  first click appended too when that landed on the anchor already last:
+ *  within `anchorPx`, the drawn anchor dot, not the close reach, so a distinct
+ *  anchor placed nearby stays. */
+function takeBackDoubleClick(s: PenScratch, sub: PenSubpath, deps: ActionDeps, anchorPx: number): void {
   const { anchors } = sub;
   anchors.pop();
   if (s.pressBefore !== 'appended') return;
   const [before, last] = anchors.slice(-2);
-  if (before && last && withinCloseRadius(deps, before.x, before.y, last.x, last.y, closePx)) anchors.pop();
+  if (before && last && withinCloseRadius(deps, before.x, before.y, last.x, last.y, anchorPx)) anchors.pop();
 }
 
 function createDragHandleAction(env: PenActionEnv): Action {
