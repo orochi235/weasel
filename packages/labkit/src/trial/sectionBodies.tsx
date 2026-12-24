@@ -50,6 +50,7 @@ export function useSectionBodies(
   }, []);
   useLayoutEffect(() => {
     if (![...held.values()].includes(0)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a body let go must outlast the commit its slot left in
     setHeld((was) => new Map([...was].filter(([, count]) => count > 0)));
   }, [held]);
   useLayoutEffect(() => {
