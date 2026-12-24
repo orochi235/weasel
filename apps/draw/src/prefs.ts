@@ -268,13 +268,16 @@ export function drawPrefs(): PrefsStore<typeof PREFS> {
 /** Fold the pre-store blob into the store once, and delete it once the new
  *  records are on disk. A leaf the store already holds wins. A store that
  *  cannot persist, or a blob of another version, leaves the blob alone; one
- *  still waiting on its first read imports when that read lands. */
+ *  still waiting on its first read imports when that read lands. `storage` defaults to the page's, as it is then. */
 export function importLegacyPrefs(
   target: PrefsStore<typeof PREFS>,
-  storage: Pick<Storage, 'getItem' | 'removeItem'> | undefined = pageLocalStorage(),
+  storage?: Pick<Storage, 'getItem' | 'removeItem'>,
 ): void {
-  if (!storage) return;
-  whenWritable(target, () => foldLegacyPrefs(target, storage));
+  // The page's storage is looked up when the fold runs: it may be away now and back by the store's first read.
+  whenWritable(target, () => {
+    const from = storage ?? pageLocalStorage();
+    if (from) foldLegacyPrefs(target, from);
+  });
 }
 
 /** Run `fold` once `target` can persist: now, or when a first read that

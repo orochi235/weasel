@@ -144,6 +144,33 @@ describe('migrateLegacyPanelFlags', () => {
     warn.mockRestore();
   });
 
+  it('folds the flags when the page storage is denied at the call and back by the first read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    window.localStorage.setItem('wd:panel:layers:collapsed', '1');
+    const memory = createMemoryAdapter();
+    let readable = false;
+    const prefs = openDrawPrefs({
+      ...memory,
+      listSync: (prefix) => {
+        if (!readable) throw new Error('storage away');
+        return memory.listSync(prefix);
+      },
+      list: async (prefix) => memory.listSync(prefix),
+    });
+    const page = storageAway();
+    try {
+      migrateLegacyPanelFlags(prefs);
+      page.back();
+      readable = true;
+      await prefs.read();
+      await waitFor(() => expect(prefs.get('ui.surfaces')).toEqual({ layers: { collapsed: true } }));
+    } finally {
+      page.restore();
+    }
+    await prefs.close();
+    warn.mockRestore();
+  });
+
   it('does not overwrite a value already in ui.surfaces', () => {
     drawPrefs().set('ui.surfaces', { layers: { collapsed: false } });
     window.localStorage.setItem('wd:panel:layers:collapsed', '1');
@@ -156,3 +183,24 @@ describe('migrateLegacyPanelFlags', () => {
     expect(drawPrefs().isSet('ui.surfaces')).toBe(false);
   });
 });
+
+/** Makes the page's `localStorage` getter throw until the returned `back` is called; `restore` puts the getter back. */
+function storageAway(): { back: () => void; restore: () => void } {
+  const page = window.localStorage;
+  const own = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  let away = true;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get: () => {
+      if (away) throw new DOMException('denied', 'SecurityError');
+      return page;
+    },
+  });
+  return {
+    back: () => { away = false; },
+    restore: () => {
+      if (own) Object.defineProperty(globalThis, 'localStorage', own);
+      else delete (globalThis as { localStorage?: Storage }).localStorage;
+    },
+  };
+}

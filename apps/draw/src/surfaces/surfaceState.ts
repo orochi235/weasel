@@ -79,13 +79,15 @@ const LEGACY_COLLAPSED_KEYS: Record<string, string> = {
 
 /** Fold the pre-prefs `wd:panel:*:collapsed` flags into `ui.surfaces` once,
  *  and delete them once the new value is on disk. A value already in
- *  `ui.surfaces` wins. A store that cannot persist leaves the flags alone. */
+ *  `ui.surfaces` wins. A store that cannot persist leaves the flags alone. `given` defaults to the page's storage
+ *  as it is when the store can persist. */
 export function migrateLegacyPanelFlags(
   target = drawPrefs(),
-  storage: Storage | undefined = pageLocalStorage(),
+  given?: Pick<Storage, 'getItem' | 'removeItem'>,
 ): void {
-  if (!storage) return;
   whenWritable(target, () => {
+    const storage = given ?? pageLocalStorage();
+    if (!storage) return;
     const found: string[] = [];
     let surfaces: SurfacesValue | null = null;
     try {
