@@ -63,11 +63,12 @@ it('excuses a curved cut outline without hiding missing interior pixels', () => 
   expect(offCuts(actual, expected, [cut], [], 1 / 16)).toEqual(['46.5,50.5']);
 });
 
-it('rejects unequal frame lengths in either order', () => {
-  const row = new Uint8Array(800);
-  const frame = new Uint8Array(1600);
-  expect(() => offCuts(row, frame, [], [], 0)).toThrow(RangeError);
-  expect(() => offCuts(frame, row, [], [], 0)).toThrow(RangeError);
+it('rejects a frame that is not whole, on either side or both', () => {
+  const row = new Uint8Array(200 * 4);
+  const frame = new Uint8Array(200 * 160 * 4);
+  for (const [a, b] of [[row, frame], [frame, row], [row, row]]) {
+    expect(() => offCuts(a, b, [], [], 0)).toThrow(RangeError);
+  }
 });
 
 it('reports a wrong pixel inside a stroke, beside a triangle’s diagonal or a buried join, and excuses one on its outline', () => {

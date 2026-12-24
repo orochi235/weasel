@@ -138,7 +138,8 @@ export function offCuts(
   a: Uint8Array, b: Uint8Array, cuts: CutBand[], edges: number[], near: number,
   tolerance = 0,
 ): string[] {
-  if (a.length !== b.length) throw new RangeError('trim comparison requires equal frame lengths');
+  const size = W * H * 4;
+  if (a.length !== size || b.length !== size) throw new RangeError(`trim comparison requires whole ${W}×${H} frames`);
   const out: string[] = [];
   for (let i = 0; i < a.length; i += 4) {
     let d = 0;
