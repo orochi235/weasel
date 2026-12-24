@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, type Bounds, type DrawCommand, type GroupDrawCommand, type NodeId, type PathDrawCommand } from '@weasel-js/core';
+import type { GridAxis } from './axes';
 import { createGridLayer } from './layer';
 import { sceneGridRegions } from './regions';
 
@@ -37,6 +38,14 @@ describe('createGridLayer — a rule per axis', () => {
     expect(verticals(tree).map((c) => c[0])).toEqual([25, 35, 45]);
     expect(verticals(tree).every((c) => c[1] === 0 && c[3] === 100)).toBe(true);
     expect(horizontals(tree).map((c) => [c[0], c[2]])).toEqual([[25, 45], [25, 45], [25, 45]]);
+  });
+
+  it('draws a range of no length as the one explicit line it is, with whole lines across it', () => {
+    const draw = (x: GridAxis) => segments(createGridLayer({ spacing: { x, y: 50 }, bounds: BOUNDS }).draw(undefined, VIEW, DIMS));
+    const drawn = draw({ pitch: 20, from: 40, to: 40 });
+    expect(drawn).toContainEqual([0, 50, 100, 50]);
+    const sorted = (s: number[][]) => s.map(String).sort();
+    expect(sorted(drawn)).toEqual(sorted(draw({ at: [40] })));
   });
 
   it('accents only an axis with a pitch', () => {

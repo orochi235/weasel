@@ -7470,3 +7470,6 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): an empty scope `chain` on a `GridRegion`, or handed to `gridLines` or `containerLines`,
   reads as an absent one, the root alone, where it threw on every paint. Narrowing the type to a non-empty tuple was the
   alternative; `sceneUnitScopes` returns a plain array, so every caller would need a cast (`guides.grid~b1` D17).
+- 2026-12-24 (the fixer's call): a grid axis with `from` equal to `to` draws the other axis's lines whole, as `{ at: [p] }`
+  does, where they had no length and did not draw. Snapping to those lines is unchanged; dropping them from it was the
+  alternative, but their crossings with the one line are real positions (`guides.grid~b1` D16).

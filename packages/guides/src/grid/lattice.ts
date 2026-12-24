@@ -27,7 +27,8 @@ const other = (axis: Axis): Axis => (axis === 'x' ? 'y' : 'x');
  * The lines of `lines` inside `b`: sub-lines, cell lines and accents. `b` is
  * in `frame`'s coordinates, which `frame` carries to world; absent, it is
  * world. A line runs across `b`, or across the other axis's range where its
- * pitch is limited to one. Lines are a screen pixel wide either way.
+ * pitch is limited to one with length: a range of no length holds a single
+ * line, crossed by whole lines as an explicit one is. Lines are a screen pixel wide either way.
  */
 export function lattice(
   b: Rect, lines: GridLines, shape: LatticeShape, view: View, styles: LatticeStyles, frame?: Affine,
@@ -42,7 +43,7 @@ export function lattice(
   const across = (axis: Axis): [number, number] => {
     const a = lines[axis];
     const [lo, hi] = span[axis];
-    return a && 'pitch' in a ? [Math.max(lo, a.from), Math.min(hi, a.to)] : [lo, hi];
+    return a && 'pitch' in a && a.from !== a.to ? [Math.max(lo, a.from), Math.min(hi, a.to)] : [lo, hi];
   };
 
   const draw = (axis: Axis, at: readonly number[], s: CommandStroke): void => {
