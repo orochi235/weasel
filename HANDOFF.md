@@ -52,12 +52,15 @@ Every fix run whose code reached `main` by hand must read as landed, with each d
 
 ### 3. Guided rounds
 
-- **Running:** 1657 (guide 25-followers_1 and _2, 14 defects) and 1658 (guide 30-kit_1 and _2, 18), one background fixer each, started about
-  09:52. Their reports go to the session that launched them; if none arrives, read the branches `scour1657-group-b1` and `scour1658-group-b1`
-  (`git log main..<branch>`) and `skulkr scour drive ls`. `guide1657-before` in `.worktrees` appeared after they started and is probably 1657's.
-- **Then:** rule each report, merge the branches with `fix-failing-tests` into one `batch/<date>`, run `npm run test:batch` off keiei,
-  fast-forward `main`, and record as in 1. That makes nine drives of the ten. Procedure: `scripts/audit/guided/README.md`, but **not** its
-  `--land` step: Mike wants landings by hand, and `--land` pushes.
+- **Fixed, ready to land:** 1657 (`scour1657-group-b1`, 14 of 14) and 1658 (`scour1658-group-b1`, 14 of 18; the other four, 30-kit_2 D1, D3, D5, and D10,
+  were already fixed on `main` and are ruled so). Both fixers ended clean; nothing is running from this session.
+- **Next batch:** merge both with `fix-failing-tests` into one `batch/<date>`, run `npm run test:batch` off keiei, fast-forward `main`, and
+  record as in 1. That makes nine drives of the ten. Procedure: `scripts/audit/guided/README.md`, but **not** its `--land` step for
+  these: Mike wants guided landings by hand, and `--land` pushes.
+- **Copies 1657 and 1658 left broken in other steps** (a test list for the shared source): `link.ts` in steps 26, 27, 28, 30, 31, 32, 35,
+  36, and 46 (25-followers_2 D1, D2), and step 40 (D2 only); `edits.ts` numbering added boxes by count in step 40, unread in those nine (D3);
+  step 16's effect-based `DispatchLog.tsx` (25-followers_1 D5, D11); `ResizeHandle invert` hardcoded in most steps with a panel seam (30-kit_1 D11);
+  steps 31 and 40 swallow the release click only after Escape, not a lost window focus; step 31's fixed-width canvas and sidebar (30-kit_1 D8).
 - **Do the shared source next; open no more rounds on guide chapters.** Asked whether to keep patching chapters one at a time or give
   them one shared source first, Mike said (2026-12-24, about 10:05 EST): "do shared". That is the P2 entry "Give Stoat's guide steps one source for
   the code they share" in `docs/TODO.md`, which has the constraints and the closing condition. Let 1657 and 1658 finish and land first,
@@ -70,8 +73,13 @@ Every fix run whose code reached `main` by hand must read as landed, with each d
 ### 4. State
 
 - `main` is ahead of origin and unpushed. Push only when Mike says.
-- A `scour fix drain` (pid 42616 at 09:47) is running on weasel's config without `--ready`; I did not start it. It can land and push on its
-  own, which is not the hand landing Mike asked for. Ask him about it.
+- **The automatic fix drain is on, landing and pushing by itself.** Mike, 2026-12-24 about 10:01 EST: "and yeah start the automatic fix drain
+  up. i don't see anything landing now". It was up (pid 42616) but its two lanes were both held by guided runs. Fix lanes are now 4
+  (`skulkr scour lanes --fix-runs N`): two guided, two automatic.
+- **Guide areas are tiered off** so the drain leaves them for the shared source: `skulkr tier apps.guide-stoat off --tenant weasel`. Turn them
+  back with `on` once it lands. Dropping them from the queue did not hold; the drain queues them again. One guide run, 1660 on
+  `steps.part2` (16 defects), had already started and will land by itself; start the shared source after it.
+- The main checkout's `.git/index.lock` is contended by several live sessions. Retry a commit that hits it; check for a holder before calling it stale.
 - Landed and removable once checked clean: worktrees `batch-guided`, `audit-scour-guide1614`, `audit-scour-guide1649`, and
   `batch-2026-12-24-scour1628`, with their branches.
 - Drop the landed entries from `inflight ls` (1614, 1628, 1634, 1649).
