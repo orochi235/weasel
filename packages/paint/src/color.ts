@@ -11,10 +11,11 @@ import { clamp01 } from './scalar';
  * Supported forms:
  *   - Hex: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa` (any case)
  *   - `rgb()` / `rgba()` with integer, float, or percent R/G/B; number or
- *     percent alpha; commas or modern space-separated `R G B / A` syntax
+ *     percent alpha; commas, which take R/G/B all numbers or all percents, or
+ *     modern space-separated `R G B / A` syntax
  *   - `hsl()` / `hsla()` with hue as a unitless number (deg) or with `deg`,
  *     `rad`, `grad`, `turn` units; saturation/lightness as percent (or
- *     unitless 0..100, as CSS Color 4 reads it); same alpha rules and separator rules
+ *     unitless 0..100 in the space-separated syntax, as CSS Color 4 reads it); same alpha rules and separator rules
  *     as `rgb()`
  *   - The 148 CSS named colors plus `transparent`
  *   - `color(srgb …)` and `color(srgb-linear …)`; `oklab()` and `oklch()`, chroma-clipped into sRGB
@@ -167,9 +168,10 @@ function unwrapFn(s: string, name: string): string | null {
 /**
  * Split a function body into the value tokens (3 channels + optional alpha).
  * Supports both legacy `r, g, b[, a]` and modern `r g b[ / a]` separators.
- * Returns null if the token count is wrong.
+ * Returns null if the token count is wrong. `legacy` says the commas were there,
+ * which allows fewer mixes of units.
  */
-function splitChannels(body: string): { rgb: [string, string, string]; alpha: string | null } | null {
+export function splitChannels(body: string): { rgb: [string, string, string]; alpha: string | null; legacy: boolean } | null {
   if (body.includes(',')) {
     const parts = body.split(',').map((p) => p.trim());
     // CSS's missing component, `none`, has no legacy comma form.
@@ -177,6 +179,7 @@ function splitChannels(body: string): { rgb: [string, string, string]; alpha: st
     return {
       rgb: [parts[0], parts[1], parts[2]],
       alpha: parts.length === 4 ? parts[3] : null,
+      legacy: true,
     };
   }
   // Modern syntax: whitespace-separated, with optional `/ alpha` tail.
@@ -186,10 +189,10 @@ function splitChannels(body: string): { rgb: [string, string, string]; alpha: st
   const parts = head.split(/\s+/);
   if (parts.length !== 3) return null;
   if (alpha !== null && alpha === '') return null;
-  return { rgb: [parts[0], parts[1], parts[2]], alpha };
+  return { rgb: [parts[0], parts[1], parts[2]], alpha, legacy: false };
 }
 
-const CSS_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/;
+const CSS_NUMBER = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/;
 
 /** A CSS `<number>` token, or null: `Number` alone reads `''` as 0 and accepts `0x10`. */
 function cssNumber(tok: string): number | null {
@@ -201,21 +204,23 @@ function cssNumber(tok: string): number | null {
 /** OKLab's a or b, or OKLCh's C: a `<number>`, a percent of 0.4, or `none`, read as 0. Unclamped. */
 function okComponent(tok: string): number | null {
   if (tok === 'none') return 0;
-  if (!tok.endsWith('%')) return cssNumber(tok);
+  if (!isPercent(tok)) return cssNumber(tok);
   const n = cssNumber(tok.slice(0, -1));
   return n === null ? null : (n / 100) * 0.4;
 }
 
+export const isPercent = (tok: string): boolean => tok.endsWith('%');
+
 /** Parse a channel value: integer, float, percent, or `none`. Returns 0..1 (with `max` as the integer scale). */
-function parseChannel(tok: string, max: number): number | null {
+export function parseChannel(tok: string, max: number): number | null {
   if (tok === 'none') return 0;
-  const percent = tok.endsWith('%');
+  const percent = isPercent(tok);
   const n = cssNumber(percent ? tok.slice(0, -1) : tok);
   return n === null ? null : clamp01(n / (percent ? 100 : max));
 }
 
 /** Alpha may be a number 0..1 or a percent; absent is opaque. */
-function parseAlpha(tok: string | null): number | null {
+export function parseAlpha(tok: string | null): number | null {
   return tok === null ? 1 : parseChannel(tok, 1);
 }
 
@@ -224,6 +229,9 @@ function parseRgbFunction(s: string): [number, number, number, number] | null {
   if (body === null) return null;
   const channels = splitChannels(body);
   if (!channels) return null;
+  // The comma form takes three numbers or three percents, never a mix.
+  const percents = channels.rgb.filter(isPercent).length;
+  if (channels.legacy && percents !== 0 && percents !== 3) return null;
   const r = parseChannel(channels.rgb[0], 255);
   const g = parseChannel(channels.rgb[1], 255);
   const b = parseChannel(channels.rgb[2], 255);
@@ -237,6 +245,7 @@ function parseHslFunction(s: string): [number, number, number, number] | null {
   if (body === null) return null;
   const channels = splitChannels(body);
   if (!channels) return null;
+  if (channels.legacy && !(isPercent(channels.rgb[1]) && isPercent(channels.rgb[2]))) return null;
   const h = parseHue(channels.rgb[0]);
   // CSS Color 4 reads a unitless saturation or lightness on the percent scale: 50 is 50%.
   const sat = parseChannel(channels.rgb[1], 100);
@@ -281,7 +290,7 @@ function parseOkFunction(s: string): [number, number, number, number] | null {
 }
 
 /** Parse a hue token:`<number>`, `<number>deg`, `<number>rad`, `<number>grad`, `<number>turn`. Returns degrees 0..360 (modulo). */
-function parseHue(tok: string): number | null {
+export function parseHue(tok: string): number | null {
   if (tok === 'none') return 0;
   const unit = /(deg|grad|rad|turn)$/.exec(tok)?.[1];
   const n = cssNumber(unit === undefined ? tok : tok.slice(0, -unit.length));

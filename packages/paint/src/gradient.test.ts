@@ -10,6 +10,7 @@ import {
 } from './gradient';
 import { srgbU8ToOklab, oklabToOklch } from './colorSpaces';
 import { parseColor } from './color';
+import { mixRgba } from './mix';
 import type { GradStop, GradientPaint } from './paint';
 
 const BW: GradStop[] = [
@@ -195,6 +196,13 @@ describe('gradientForBounds', () => {
       angle: 0,
     });
   });
+
+  it("spans the node's own box in 'bounds' units, whatever box it is given", () => {
+    const center = { x: 0.5, y: 0.5 };
+    expect(gradientForBounds('linear-gradient', bounds, BW, 'bounds')).toMatchObject({ from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 } });
+    expect(gradientForBounds('radial-gradient', bounds, BW, 'bounds')).toMatchObject({ center, radius: 0.5 });
+    expect(gradientForBounds('conic-gradient', bounds, BW, 'bounds')).toMatchObject({ center, angle: 0 });
+  });
 });
 
 describe('conic conversions respect the unit system', () => {
@@ -317,5 +325,11 @@ describe('sampleResolvedStops alpha', () => {
     expect(r).toBeCloseTo(0.75, 12);
     expect(g).toBe(0);
     expect(b).toBeCloseTo(0.25, 12);
+  });
+
+  it('turns an oklch hue as CSS does, unweighted by alpha', () => {
+    const from = [1, 0, 0, 1] as const, to = [0, 0, 1, 0.25] as const;
+    const got = sampleResolvedStops([{ offset: 0, rgba: from }, { offset: 1, rgba: to }], 0.5, 'oklch');
+    mixRgba(from, to, 0.5, 'oklch').forEach((v, i) => expect(Math.abs(got[i]! - v)).toBeLessThanOrEqual(1.01 / 255));
   });
 });

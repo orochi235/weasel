@@ -14,6 +14,9 @@ export interface ResolvedGradientStop {
   rgba: readonly [number, number, number, number];
 }
 
+/** How many steps stand in for a ramp in another space as plain sRGB stops: enough that a hue arc reads as a curve. */
+export const RAMP_SAMPLES = 24;
+
 /** Narrow a paint to the gradient members of `Paint`. */
 export function isGradientPaint(fill: Paint | null | undefined): fill is GradientPaint {
   if (fill == null) return false;
@@ -43,8 +46,8 @@ export function resolveGradientStops(stops: readonly GradStop[]): ResolvedGradie
  * `space` is a gradient's `interpolate`. Alpha is linear in every space —
  * only the color channels travel through OKLab or OKLCh, premultiplied by
  * alpha as in CSS, so a transparent stop lends its neighbor opacity and no
- * color. Returns transparent black for an empty list; a NaN `t` reads as the
- * first stop.
+ * color, though an OKLCh hue still turns toward it. Returns transparent black
+ * for an empty list; a NaN `t` reads as the first stop.
  */
 export function sampleResolvedStops(
   stops: readonly ResolvedGradientStop[], t: number, space: ColorSpace = 'rgb',
@@ -70,7 +73,7 @@ export function sampleResolvedStops(
  * Straight RGBA (0..1), one color each, `t` of the way from `from` to `to`, blended premultiplied
  * as CSS blends gradient stops: alpha is linear, and the color channels travel
  * through `space` weighted by each end's alpha, so a transparent end lends
- * opacity and no color.
+ * opacity and no color. An OKLCh hue is not weighted, as in CSS.
  */
 export function lerpPremultiplied(
   from: readonly number[], to: readonly number[], t: number, space: ColorSpace = 'rgb',
@@ -78,7 +81,7 @@ export function lerpPremultiplied(
   const a = lerp(from[3], to[3], t);
   // Dividing the premultiplied blend by `a` is a plain blend at this weight.
   const weight = a > 0 ? (to[3] * t) / a : t;
-  const [r, g, b] = lerpColorArray(from, to, weight, space);
+  const [r, g, b] = lerpColorArray(from, to, weight, space, t);
   return [r, g, b, a];
 }
 
@@ -171,7 +174,9 @@ function conicArmRadius(units: GradientPaint['units']): number {
 /**
  * A gradient spanning a box left edge to right edge through its vertical
  * center (linear) or filling it (radial / conic) — a starting geometry when
- * only the shape's bounds are known.
+ * only the shape's bounds are known. In `'bounds'` units the geometry is in
+ * fractions of the painted node's box, so it spans that box whatever `bounds`
+ * is.
  */
 export function gradientForBounds(
   kind: GradientKind,
@@ -179,12 +184,13 @@ export function gradientForBounds(
   stops: GradStop[],
   units?: GradientPaint['units'],
 ): GradientPaint {
-  const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  const box = units === 'bounds' ? { x: 0, y: 0, width: 1, height: 1 } : bounds;
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   if (kind === 'linear-gradient') {
     return {
       kind: 'linear-gradient',
-      from: { x: bounds.x, y: center.y },
-      to: { x: bounds.x + bounds.width, y: center.y },
+      from: { x: box.x, y: center.y },
+      to: { x: box.x + box.width, y: center.y },
       stops,
       units,
     };
@@ -193,7 +199,7 @@ export function gradientForBounds(
     return {
       kind: 'radial-gradient',
       center,
-      radius: Math.max(bounds.width, bounds.height) / 2,
+      radius: Math.max(box.width, box.height) / 2,
       stops,
       units,
     };

@@ -4,6 +4,7 @@ import type { TimelineHandle, TimelineOptions } from './timeline/types';
 import type { AnimatorListener, LiveAnimation } from './animatorEvents';
 import type { SpringPresetName } from '@weasel-js/geom';
 import type { KeyEasing } from './timeline/keyEasing';
+import type { Target } from './target';
 import type { StaggerBuilder, StaggerDelay, StaggerFactory, StaggerOptions } from './staggerTypes';
 import type {
   HoldHandle, HoldOptions, HoldRowsOptions, OnTarget, RowsHoldHandle, TargetDecayOptions, TargetPhysicsOptions, TargetSpringOptions,
@@ -197,6 +198,9 @@ export interface Animator {
   cancelAll(): void;
   /** True iff at least one animation is active. With `key`, scoped to that cancelKey. */
   isActive(key?: string): boolean;
+  /** Whether an animation can start on `target` here: false while another animator is moving it,
+   *  when a start on it throws. */
+  canMove<T>(target: Target<T>): boolean;
   /**
    * True while the animator is executing an animation tick. Lets an adapter wrapper detect a
    * `setPose` called from inside another animation's onTick and avoid scheduling a new

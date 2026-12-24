@@ -1,3 +1,4 @@
+import { renderToString } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { useRef } from 'react';
 import { act, renderHook } from '@testing-library/react';
@@ -191,6 +192,30 @@ describe('useNodeOverlayFrame', () => {
     near(frame.toScreen({ x: 10, y: 20 }), 10, 45);
     near(frame.toLocal({ x: 10, y: 45 }), 10, 20);
     near(frame.toScreen(frame.toLocal({ x: 70, y: 33 })), 70, 33);
+  });
+
+  it('maps a removed node through the live view, moved since anything was projected', () => {
+    const scene = sceneWith([{ id: 'a', pose: { x: 10, y: 20, width: 100, height: 50 } }]);
+    let view = IDENTITY;
+    const el = container();
+    const { result } = renderHook(() => {
+      const ref = useRef<HTMLDivElement>(el);
+      return useNodeOverlayFrame(scene, ref, 'a' as NodeId, { view: () => view });
+    });
+    const frame = result.current!;
+    view = { x: 100, y: 0, scale: { x: 2, y: 2 } };
+    act(() => scene.remove(asNodeId('a')));
+    near(frame.toScreen({ x: 110, y: 20 }), 20, 40);
+    near(frame.toLocal({ x: 20, y: 40 }), 110, 20);
+  });
+
+  it('answers null in a server render, where no container is measured', () => {
+    const scene = sceneWith([{ id: 'a', pose: { x: 0, y: 0, width: 10, height: 10 } }]);
+    function Probe() {
+      const ref = useRef<HTMLDivElement>(null);
+      return <i>{String(useNodeOverlayFrame(scene, ref, 'a'))}</i>;
+    }
+    expect(renderToString(<Probe />)).toBe('<i>null</i>');
   });
 
   it('keeps toScreen on the last invertible mapping while a live view collapses an axis', () => {

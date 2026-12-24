@@ -27,20 +27,23 @@ export function createVelocityTracker(): VelocityTracker {
     getVelocity(now) {
       const last = samples[samples.length - 1];
       if (!last) return { vx: 0, vy: 0 };
-      const cutoff = (now ?? last.t) - 100;
-      const first = samples.findIndex((p) => p.t >= cutoff);
-      if (first === -1) return { vx: 0, vy: 0 };
-      // Two samples or more in the window measure from the first; a lone one, from the sample before it.
-      const from = samples.length - first >= 2 ? first : first - 1;
-      if (from < 0) return { vx: 0, vy: 0 };
-      const s = samples.slice(from);
       // Up to `now`, not the last sample: a pointer at rest fires no moves, so its pause has no sample.
       const end = Math.max(now ?? -Infinity, last.t);
-      const dt = end - s[0].t;
-      if (dt === 0) return { vx: 0, vy: 0 };
-      const totalDx = s.slice(1).reduce((acc, p) => acc + p.dx, 0);
-      const totalDy = s.slice(1).reduce((acc, p) => acc + p.dy, 0);
-      return { vx: totalDx / dt, vy: totalDy / dt };
+      const cutoff = end - 100;
+      const dt = end - Math.max(cutoff, samples[0].t);
+      if (dt <= 0) return { vx: 0, vy: 0 };
+      let dx = 0;
+      let dy = 0;
+      // Each delta was covered since the sample before it, and counts by the share of that time in the window.
+      for (let i = 1; i < samples.length; i++) {
+        const { t } = samples[i];
+        if (t < cutoff) continue;
+        const span = t - samples[i - 1].t;
+        const share = span > 0 ? Math.min(1, (t - cutoff) / span) : 1;
+        dx += samples[i].dx * share;
+        dy += samples[i].dy * share;
+      }
+      return { vx: dx / dt, vy: dy / dt };
     },
     reset() { samples = []; },
   };

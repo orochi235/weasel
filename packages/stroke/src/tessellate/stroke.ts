@@ -6,6 +6,7 @@ import { dashPolylines } from './dash';
 import { strokeFlattening } from './flattening';
 import { populateWidths, type WidthScale } from './vertexWidths';
 import { type InsetLength, trimInSpace } from './insets';
+import { pastMiterLimit } from './ribbon';
 import { windowRibbon } from './ribbonWindow';
 import { windowTrim } from '../trim/windowPolylines';
 import { expandPolyline, type RibbonOut, type RibbonPolyline, type RibbonStyle } from './expandPolyline';
@@ -183,8 +184,9 @@ export function cornerResolved(
 /**
  * Whether the ribbon {@link tessellateStroke} builds for `stroke` on `path` is
  * already on its `align` side: centered strokes, and a rect's inner or outer
- * one of a single width, built from the rect shifted by half the width (in
- * `metric`'s space, where one is given) while {@link alignedStrokeRectHolds}.
+ * one of a single width and square corners, built from the rect shifted by half
+ * the width (in `metric`'s space, where one is given) while
+ * {@link alignedStrokeRectHolds}.
  * Anything else gets a centered ribbon, which the caller cuts to its side of
  * the path.
  */
@@ -198,12 +200,16 @@ export function ribbonAligns(path: Path, stroke: Stroke, metric?: StrokeMetric):
 /**
  * `rect` shifted by half of `width` to `stroke`'s `align` side, so a centered
  * ribbon along it draws on that side of `rect`; null for a centered stroke, an
- * inner one {@link alignedStrokeRectHolds} refuses, and one whose `vertexWidths`
- * or nib give its edges widths of their own, which no one shift lands.
+ * inner one {@link alignedStrokeRectHolds} refuses, one whose `vertexWidths`
+ * or nib give its edges widths of their own, which no one shift lands, and one
+ * whose corners are not mitered: a shifted rect rounds or bevels its own corner,
+ * not the one a centered ribbon cut to `rect`'s side leaves.
  */
 function alignedRect(rect: RectPath, stroke: Stroke, width: number): RectPath | null {
   const align = stroke.align ?? 'center';
   if (align === 'center' || stroke.nib || (stroke.vertexWidths?.length ?? 0) > 0) return null;
+  const { join, miterLimit } = ribbonStyle(stroke);
+  if (join !== 'miter' || pastMiterLimit(Math.SQRT2, 1, miterLimit)) return null;
   if (!alignedStrokeRectHolds(rect, align, width)) return null;
   return { kind: 'rect', ...alignedStrokeRect(rect, align, width) };
 }

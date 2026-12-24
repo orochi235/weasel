@@ -815,7 +815,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   longer reports more. `lerpPaint` and `lerpStroke` answer `b`'s numbers exactly at `t = 1`.
 - 2026-11-20: `lerpStroke` interpolates `vertexWidths` and `vertexColors` entry by entry when both strokes hold an
   array of one length, reading a missing width entry as that stroke's width; otherwise it keeps the nearer side's
-  array as written, as it keeps every other field.
+  array as written, as it keeps every other field. Against a missing stroke (2026-12-24) it scales the one there is:
+  its width, every `vertexWidths` entry, and each marker's `size` go to zero together.
 - 2026-11-22 (the fixer's call, audit round 72): on a `{ px }` stroke, whose width in world units only the view
   knows, a missing `vertexWidths` entry or side is not blended: `lerpStroke` keeps the nearer stroke's as it stands,
   missing or not, rather than reading it as a world width.
@@ -7480,3 +7481,51 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+## Audit scour fix 1444 (2026-12-24): paint's colors, gradients, and tweens
+
+- 2026-12-24 (the fixer's call): `isPaint` narrows to `{ kind?: string; color?: unknown }`. It claimed a string `color`
+  that nothing checks on a registered kind. Refusing a registered paint whose `color` is no string was the alternative
+  (`paint.color` D10).
+- 2026-12-24 (the fixer's call): `gradientForBounds` with `units: 'bounds'` ignores the box it is given and answers
+  fractions spanning the painted node's box. Scaling the given box's own coordinates was the alternative, and placed
+  the ramp outside the node (`paint.color` D9).
+- 2026-12-24 (the fixer's call): a color past sRGB's gamut comes back at the most chroma the gamut holds below the one
+  asked for, even where the ray leaves the gamut and returns, as at blue. The gamut is concave there, so hues beside
+  blue differ from it by more than they did. Stopping where the ray first leaves was the alternative, and could not
+  answer blue for blue's own hue and lightness (`paint.color` D14).
+- 2026-12-24 (the fixer's call): `lerpStroke` against a missing stroke keeps the present one's `dashOffset`, as it
+  keeps every field but the widths and the paint. It slid the offset from zero, which still holds between two strokes
+  (`paint.color` D12).
+- 2026-12-24 (the fixer's call): `lerpPaint` between gradients of one kind that blend in different spaces answers extra
+  stops, 24 steps to a span, blended in sRGB, so nothing jumps halfway. Taking the nearer side's space, or holding each
+  whole until halfway, were the alternatives (`paint.color` D18).
+- 2026-12-24 (the fixer's call): an inner or outer stroke on a rect with a round, bevel, or limited miter join is cut
+  from a centered ribbon twice as wide, as on any other path, so an outer round corner is an arc of the full width about
+  the rect's own corner. Shifting the rect, which rounded a corner of its own, was the alternative (`paint.color` D16).
+
+## Audit scour fix 1449 (2026-12-24): core's viewport
+
+- 2026-12-24 (the ruling's direction): `fitViewToBounds` fits a rect with a negative width or height as the box it
+  spans, as region hits and path bounds read one. Answering `null`, as for bounds with no extent, was the alternative.
+- 2026-12-24 (the ruling's direction): a camera move started after `useViewAnimationOn` is given another animator stops
+  whatever the old one was still adding to `viewTarget`, where it stands. Running the move on the old animator was the
+  alternative, and tied the camera to a clock that may be paused.
+- 2026-12-24 (the ruling's direction): a coast started from the `onEnd` of one a new `start` canceled replaces that new
+  one, and one started from an unmount's `onEnd` never begins. Two coasts that each restart on `'cancel'` therefore
+  replace each other without end. Letting the outer `start` win was the alternative.
+
+## Audit scour fix 1466 (2026-12-24): labkit's stored records
+
+- 2026-12-24 (the ruling's direction): a write made through a lab's or a `<Persistence>`'s records after it closed is
+  refused, and a later `flush` or `close` answers false. It does not change the memory another holder of the same key
+  still reads, as a closed cache's own late write does, since that holder would show a value that is never stored.
+- 2026-12-24 (the fixer's call): two labs on one key in a page hear each other's writes in a microtask, as copies, the
+  way two tabs do. Edits both make to one trial in the same task do not merge: the last one written stands in both.
+- 2026-12-24 (the ruling's direction): where an instrument's `migrateConfig` throws on the config a trial was opened on
+  but not on its current one, the trial loads and keeps that opening config as stored, with a warning. Leaving the
+  trial out, as for its own config, was the alternative. Nothing is filled into it from the defaults, which would pin
+  fields that open on auto.
+- 2026-12-24 (the ruling's direction): opening a lab with no records of its own first folds any lab from before records
+  whose unencoded keys sit among them (`a%3Ab` for `a:b`, `a:trial` or `a:save` for `a`) into that lab's own records. If
+  that cannot be confirmed, the lab opens empty and does not persist. A layout with no `workspaces` beside it stays the
+  opening lab's.

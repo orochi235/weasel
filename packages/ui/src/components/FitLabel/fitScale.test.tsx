@@ -163,21 +163,21 @@ describe('useFitScope with a scale stage', () => {
 
 describe('ScaleStage', () => {
   /** A stage on its own element, with a ResizeObserver whose deliveries the test makes. */
-  function staged(min = 0.1) {
+  function staged(min = 0.1, scope = document.createElement('div')) {
     let deliver: (entries: ResizeObserverEntry[]) => void = () => {};
+    const observe = vi.fn();
     const unobserve = vi.fn();
     vi.stubGlobal('ResizeObserver', class {
       constructor(cb: (entries: ResizeObserverEntry[]) => void) { deliver = cb; }
-      observe() {}
+      observe = observe;
       unobserve = unobserve;
       disconnect() {}
     });
-    const scope = document.createElement('div');
     const stage = new ScaleStage('--s', min);
     stage.attach(scope);
     vi.unstubAllGlobals();
     const resize = (el: HTMLElement, width: number) => {
-      Object.defineProperty(el, 'clientWidth', { value: width, configurable: true });
+      Object.defineProperty(el, 'clientWidth', { value: Math.round(width), configurable: true });
       deliver([{ target: el, contentRect: { width, height: 0 } } as unknown as ResizeObserverEntry]);
     };
     const member = (id: string, measure: () => ScaleFit | null) => {
@@ -185,7 +185,7 @@ describe('ScaleStage', () => {
       stage.join(id, { el, measure, onFit: () => {} });
       return el;
     };
-    return { stage, member, resize, unobserve, published: () => scope.style.getPropertyValue('--s') };
+    return { stage, member, resize, observe, unobserve, published: () => scope.style.getPropertyValue('--s') };
   }
 
   it('publishes a scale no larger than the one that fits, and no smaller than its floor', () => {
@@ -225,6 +225,53 @@ describe('ScaleStage', () => {
     fit = { scale: 0.7, shared: true };
     resize(el, 70);
     expect(published()).toBe('0.7');
+  });
+
+  it('measures a member once for a font that moves its box by less than a pixel, and again when the box moves after', async () => {
+    const page = document.implementation.createHTMLDocument();
+    const faces = [{ status: 'loading' }];
+    const fonts = Object.assign(new EventTarget(), { forEach: faces.forEach.bind(faces) });
+    Object.defineProperty(page, 'fonts', { value: fonts });
+    const { stage, member, resize, observe, unobserve } = staged(0.1, page.createElement('div'));
+    const measure = vi.fn(() => ({ scale: 0.8, shared: true }));
+    const el = member('m', measure);
+    stage.flush();
+    resize(el, 40);
+    measure.mockClear();
+    observe.mockClear();
+
+    faces[0]!.status = 'loaded';
+    fonts.dispatchEvent(new Event('loadingdone'));
+    await Promise.resolve();
+    expect(measure).toHaveBeenCalledTimes(1);
+    expect(unobserve).toHaveBeenCalledWith(el);
+    expect(observe).toHaveBeenCalledWith(el);
+    resize(el, 40.3);
+    expect(measure).toHaveBeenCalledTimes(1);
+    resize(el, 40.4);
+    expect(measure).toHaveBeenCalledTimes(2);
+  });
+
+  it('does the same where the document cannot list its font faces', async () => {
+    const fonts = new EventTarget();
+    const page = document.implementation.createHTMLDocument();
+    Object.defineProperty(page, 'fonts', { value: fonts });
+    const { stage, member, resize, observe } = staged(0.1, page.createElement('div'));
+    const measure = vi.fn(() => ({ scale: 0.8, shared: true }));
+    const el = member('m', measure);
+    stage.flush();
+    resize(el, 7.2);
+    const before = measure.mock.calls.length;
+    observe.mockClear();
+    fonts.dispatchEvent(new Event('loadingdone'));
+    await Promise.resolve();
+    expect(measure).toHaveBeenCalledTimes(before + 1);
+    // Observed afresh, so the observation that follows comes whether or not the font moved the size.
+    expect(observe).toHaveBeenCalledWith(el);
+    resize(el, 6.5);
+    expect(measure).toHaveBeenCalledTimes(before + 1);
+    resize(el, 6.8);
+    expect(measure).toHaveBeenCalledTimes(before + 2);
   });
 
   it('lets go of the scale a member needed once it can no longer be measured', () => {

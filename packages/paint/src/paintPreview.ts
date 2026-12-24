@@ -8,7 +8,7 @@
 // stops themselves, and the browser only interpolates the short hops between.
 
 import { rgbaToHex, tryParseColor } from './color';
-import { isGradientPaint, sampleGradientStops, sampleResolvedStops, type ResolvedGradientStop } from './gradient';
+import { isGradientPaint, RAMP_SAMPLES, sampleGradientStops, sampleResolvedStops, type ResolvedGradientStop } from './gradient';
 import type { Paint } from './paint';
 import { solidColorOf } from './paintValue';
 import { isTilePaint } from './patternPaint';
@@ -21,10 +21,6 @@ const paintAlpha = (paint: Paint): number => paint.opacity ?? 1;
 function faded(color: string, alpha: number): string {
   return alpha >= 1 ? color : `color-mix(in srgb, ${color} ${Number((Math.max(0, alpha) * 100).toFixed(1))}%, transparent)`;
 }
-
-/** Sample count along a previewed gradient. Enough that a hue arc reads as a
- *  curve at chip size; a straight sRGB ramp would need a fraction of it. */
-const SAMPLES = 24;
 
 /**
  * A mesh patch as four corner radials over a flat base.
@@ -102,7 +98,7 @@ function sampledStops(paint: Extract<Paint, { stops: unknown }>): string | undef
     stops.push({ offset: s.offset, rgba });
   }
   const colorAt = (t: number): string => faded(rgbaToHex(sampleResolvedStops(stops, t, space)), alpha);
-  return sampledCssStops(colorAt, SAMPLES, (t) => `${(t * 100).toFixed(1)}%`, stops.map((s) => s.offset));
+  return sampledCssStops(colorAt, RAMP_SAMPLES, (t) => `${(t * 100).toFixed(1)}%`, stops.map((s) => s.offset));
 }
 
 /** Where a radial or conic gradient centers in the chip: a `'bounds'` center is a fraction of the box, and a

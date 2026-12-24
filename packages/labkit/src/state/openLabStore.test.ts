@@ -461,6 +461,41 @@ describe('openLabStore — trial order', () => {
   });
 });
 
+describe('openLabStore — trial records with no order', () => {
+  const ids = (lab: { store: { getState(): { trials: TrialRecord[] } } }) =>
+    lab.store.getState().trials.map((t) => t.id);
+
+  it.each([
+    ['an update to a trial', ['a']],
+    ['two trials, in the order of their ids', ['x', 'y']],
+    ['two trials, against the order of their ids', ['y', 'x']],
+  ])('lists %s where a fresh open does', async (_what, written) => {
+    const backing = new Map<string, unknown>();
+    storeLab(backing, { trials: [trial('a'), trial('b')] });
+    const live = await open(backing);
+    const other = createMemoryAdapter(backing);
+    for (const id of written) await other.set(P + trialRecord(id), trial(id));
+    await tick();
+    const fresh = await open(backing);
+    expect(ids(live)).toEqual(ids(fresh));
+    expect(new Set(ids(live))).toEqual(new Set(['a', 'b', ...written]));
+    await live.close();
+    await fresh.close();
+  });
+
+  it('keeps them in place on reload once a trial beside them is stored with one', async () => {
+    const backing = new Map<string, unknown>();
+    storeLab(backing, {});
+    for (const id of ['a', 'b']) backing.set(P + trialRecord(id), trial(id));
+    const live = await open(backing);
+    live.store.getState().addTrial(trial('c'));
+    await live.close();
+    const again = await open(backing);
+    expect(ids(again)).toEqual(['a', 'b', 'c']);
+    await again.close();
+  });
+});
+
 describe('openLabStore — two tabs', () => {
   it('keeps a trial each tab added at the same time, in the same order everywhere', async () => {
     const backing = new Map<string, unknown>();
@@ -1076,14 +1111,19 @@ describe('openLabStore — a stored lab read late', () => {
     expect(backing.get(`${P}trial:s1`)).toMatchObject({ state: { n: 3 } });
   });
 
-  it('closes cleanly before the read ever lands', async () => {
+  it('says what was built is lost when closed before the read ever lands', async () => {
     const backing = new Map<string, unknown>();
     storeLab(backing, { trials: [trial('s1')] });
     const before = new Map(backing);
     const opened = await openAway(backing);
     opened.store.getState().addTrial(trial('new'));
-    await opened.close();
+    expect(await opened.close()).toBe(false);
     expect(backing).toEqual(before);
+  });
+
+  it('closes reporting nothing lost when nothing was built before the read landed', async () => {
+    const opened = await openAway(new Map(), { initialMode: 'dark' });
+    expect(await opened.close()).toBe(true);
   });
 
   it('sends a write storage rejected again on its own, without waiting for the next change', async () => {

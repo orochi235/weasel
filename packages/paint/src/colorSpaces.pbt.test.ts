@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import {
   hexToOklchDeg, interpolateSrgb, lerpColorArray, lerpOklch, linearSrgbToOklab, linearToSrgb,
-  oklabToLinearSrgb, oklabToOklch, oklabToSrgbU8, oklchDegToHex, oklchToOklab, srgbToLinear,
+  oklabToLinearSrgb, oklabToOklch, oklabToSrgbClipped, oklabToSrgbU8, oklchDegToHex, oklchToOklab, srgbToLinear,
   srgbU8ToOklab, type ColorInterpolationSpace,
 } from './colorSpaces';
 import { lerpHueDeg } from './hue';
@@ -51,6 +51,16 @@ describe('OKLab, property', () => {
         expect(Number.isInteger(v)).toBe(true);
         expect(v >= 0 && v <= 255).toBe(true);
       }
+    }), RUNS);
+  });
+
+  it('clips to the most chroma the gamut holds below the one asked for', async () => {
+    const hue = fc.double({ min: -Math.PI, max: Math.PI, noNaN: true });
+    await fc.assert(fc.property(fc.double({ min: 0.1, max: 0.99, noNaN: true }), hue, unit, (L, h, u) => {
+      const [r, g, b] = oklabToSrgbClipped(...oklchToOklab(L, 0.4, h));
+      const [, kept] = oklabToOklch(...linearSrgbToOklab(srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)));
+      const past = kept + 1e-3 + (0.4 - kept) * u;
+      expect(oklabToLinearSrgb(...oklchToOklab(L, past, h)).some((c) => c < 0 || c > 1)).toBe(true);
     }), RUNS);
   });
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { StrictMode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useDecayLoop } from './useDecayLoop';
 
@@ -369,5 +370,75 @@ describe('useDecayLoop', () => {
     };
     expect(ticksAt(4)).toBe(ticksAt(1));
     expect(ticksAt(0.25)).toBe(ticksAt(1));
+  });
+});
+
+describe('useDecayLoop: a coast started from the onEnd of a canceled one', () => {
+  type Loop = ReturnType<typeof useDecayLoop>;
+  const coast = (onEnd?: (reason: 'end' | 'cancel') => void) => ({
+    velocity: { vx: 1, vy: 0 }, friction: 0.9, minSpeed: 0.001, onTick: vi.fn(), onEnd: vi.fn(onEnd),
+  });
+  const frames = () => { for (let i = 0; i < 3; i++) act(() => { stepRAF(16); }); };
+  /** A coast whose `onEnd` starts `next` when it is canceled. */
+  const restarting = (loop: Loop, next: ReturnType<typeof coast>) =>
+    coast((reason) => { if (reason === 'cancel') loop.start(next); });
+
+  it('runs after cancel()', () => {
+    const { result } = renderHook(() => useDecayLoop());
+    const next = coast();
+    act(() => { result.current.start(restarting(result.current, next)); });
+    act(() => { result.current.cancel(); });
+    frames();
+    expect(next.onTick).toHaveBeenCalled();
+    expect(next.onEnd).not.toHaveBeenCalled();
+  });
+
+  it('replaces the coast whose start canceled the first, which hears of it', () => {
+    const { result } = renderHook(() => useDecayLoop());
+    const next = coast();
+    const first = restarting(result.current, next);
+    const second = coast();
+    act(() => { result.current.start(first); });
+    act(() => { result.current.start(second); });
+    frames();
+    expect(first.onEnd).toHaveBeenCalledExactlyOnceWith('cancel');
+    expect(second.onEnd).toHaveBeenCalledExactlyOnceWith('cancel');
+    expect(second.onTick).not.toHaveBeenCalled();
+    expect(next.onTick).toHaveBeenCalled();
+    act(() => { result.current.cancel(); });
+    expect(next.onEnd).toHaveBeenCalledExactlyOnceWith('cancel');
+  });
+
+  it('runs on after a start too slow to coast', () => {
+    const { result } = renderHook(() => useDecayLoop());
+    const next = coast();
+    const still = { ...coast(), velocity: { vx: 0, vy: 0 } };
+    act(() => { result.current.start(restarting(result.current, next)); });
+    act(() => { result.current.start(still); });
+    frames();
+    expect(still.onEnd).toHaveBeenCalledExactlyOnceWith('end');
+    expect(next.onTick).toHaveBeenCalled();
+    expect(next.onEnd).not.toHaveBeenCalled();
+  });
+
+  it('does not start once the hook has unmounted', () => {
+    const { result, unmount } = renderHook(() => useDecayLoop());
+    const next = { ...coast(), position: vi.fn(() => ({ x: 0, y: 0 })) };
+    const first = restarting(result.current, next);
+    act(() => { result.current.start(first); });
+    unmount();
+    frames();
+    expect(first.onEnd).toHaveBeenCalledExactlyOnceWith('cancel');
+    // A start reads the position first, and no frame comes after an unmount to show the coast itself.
+    expect(next.position).not.toHaveBeenCalled();
+    expect(next.onEnd).not.toHaveBeenCalled();
+  });
+
+  it('starts after a StrictMode remount', () => {
+    const { result } = renderHook(() => useDecayLoop(), { wrapper: StrictMode });
+    const only = coast();
+    act(() => { result.current.start(only); });
+    frames();
+    expect(only.onTick).toHaveBeenCalled();
   });
 });

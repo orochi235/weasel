@@ -97,6 +97,9 @@ describe('repairPrefValue', () => {
   it('defaults a built-in paint missing a field it is drawn from, and keeps a registered kind', () => {
     const p = { kind: 'paint', name: 'P', description: '', default: { color: '#000' } } as PrefLeaf;
     expect(repairPrefValue(p, { kind: 'linear-gradient' })).toEqual({ color: '#000' });
+    expect(repairPrefValue(p, { kind: 'texture' })).toEqual({ color: '#000' });
+    const texture = { kind: 'texture', texture: { id: 'wood' } };
+    expect(repairPrefValue(p, texture)).toBe(texture);
     const custom = { kind: 'noise', seed: 3 };
     expect(repairPrefValue(p, custom)).toBe(custom);
   });

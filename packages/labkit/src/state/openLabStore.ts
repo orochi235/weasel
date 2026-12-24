@@ -10,9 +10,10 @@ import { hydrateSnapshots, hydrateTrials } from './hydrate';
 import { labPrefix, META_RECORD } from './labRecords';
 import type { PersistedState } from './labRecordWrites';
 import { holdRecords } from './labStorage';
+import { retireOwnUndo } from './ownUndo';
 import { type ReadLab, readLab } from './readLab';
 import { createLabStore, type LabStore } from './store';
-import type { CreateLabStoreOptions, UnreadableRecord } from './types';
+import type { CreateLabStoreOptions, LabMode, UnreadableRecord } from './types';
 
 /** Options for `openLabStore`. `storageKey` names the lab, so two labs on one
  *  origin keep separate records. */
@@ -27,7 +28,7 @@ export interface OpenedLabStore {
   /** Every record of the lab, `usePersistedState` values included. */
   records: RecordCache;
   /** Send queued writes and stop hearing other writers. Resolves whether every write landed, as
-   *  `RecordCache.close` does. */
+   *  `RecordCache.close` does: false too for a lab closed before storage could be read, when it holds anything. */
   close(): Promise<boolean>;
 }
 
@@ -42,6 +43,19 @@ export interface OpenedLabStore {
  * open and merged into whatever was built meanwhile, which is then written.
  */
 export async function openLabStore(options: OpenLabStoreOptions): Promise<OpenedLabStore> {
+  return openLab(options);
+}
+
+/** An opened lab that says when its store holds what is stored. */
+export interface OpenedLab extends OpenedLabStore {
+  /** Whether it did on opening. False where storage could not be read, whatever has been read since. */
+  readonly readAtOpen: boolean;
+  /** Resolves once it does, or once merging a late read into it has failed. */
+  whenRead(): Promise<void>;
+}
+
+/** {@link openLabStore}, for a provider that waits on a late read. */
+export async function openLab(options: OpenLabStoreOptions): Promise<OpenedLab> {
   const records = await holdRecords(options.storage, labPrefix(options.storageKey));
   try {
     return await bindOpened(options, records);
@@ -54,25 +68,29 @@ export async function openLabStore(options: OpenLabStoreOptions): Promise<Opened
 async function bindOpened(
   options: OpenLabStoreOptions,
   records: OwnedRecordCache,
-): Promise<OpenedLabStore> {
+): Promise<OpenedLab> {
   let unbind = (): void => {};
+  let bound = false;
   let closed = false;
   // A late read's fold writes straight to storage, so close waits for it.
   let reading: Promise<ReadLab> | null = null;
   let store: LabStore;
-  if (records.writable) {
+  let merged = Promise.resolve();
+  const readAtOpen = records.writable;
+  if (readAtOpen) {
     const heard = hearEarly(records);
     try {
       const { doc, orders, rewrite } = await readLab(options, records);
       store = createLabStore({ ...options, initial: doc });
       const binding = { orders, heard: heard(), ...(rewrite ? { rewrite } : {}) };
       unbind = bindLabStore(store, records, binding);
+      bound = true;
     } finally {
       heard();
     }
   } else {
     store = createLabStore({ ...options, initial: emptyDocument(options.initialMode ?? 'auto') });
-    void records
+    merged = records
       .whenRead()
       .then(async () => {
         if (closed) return;
@@ -84,6 +102,7 @@ async function bindOpened(
           if (closed) return;
           const binding = { ...mergeLate(store, late, records), heard: heard() };
           unbind = bindLabStore(store, records, binding);
+          bound = true;
         } finally {
           heard();
         }
@@ -96,13 +115,27 @@ async function bindOpened(
   return {
     store,
     records,
+    readAtOpen,
+    whenRead: () => merged,
     close: async () => {
       closed = true;
       await reading?.catch(() => {});
       unbind();
-      return records.close();
+      const sent = await records.close();
+      return sent && (bound || !holdsWork(store.getState(), options.initialMode));
     },
   };
+}
+
+/** Whether a lab opened empty on `initialMode` now holds anything its records would keep. */
+function holdsWork(state: PersistedState, initialMode: LabMode = 'auto'): boolean {
+  return (
+    state.trials.length > 0 ||
+    state.savedSnapshots.length > 0 ||
+    Object.keys(state.layout).length > 0 ||
+    Object.keys(state.undockedPanels).length > 0 ||
+    state.mode !== initialMode
+  );
 }
 
 /** Start hearing other writers before the lab is read, so a change heard before the store binds
@@ -138,14 +171,16 @@ function mergeLate(store: LabStore, late: ReadLab, records: OwnedRecordCache): B
   const failed = (record: UnreadableRecord): void => {
     unreadable.push(record);
   };
+  const stored = hydrateTrials(doc.trials, hooks.serializers, hooks, failed);
   const merged: Partial<PersistedState> = {
-    trials: [...hydrateTrials(doc.trials, hooks.serializers, hooks, failed), ...builtTrials],
+    trials: [...stored, ...builtTrials],
     savedSnapshots: [...hydrateSnapshots(doc.saves, hooks, failed), ...builtSaves],
     unreadable,
     layout: { ...away.layout, ...doc.layout },
     undockedPanels: { ...away.undockedPanels, ...doc.undockedPanels },
     ...(held ? { mode: doc.mode } : {}),
   };
+  retireOwnUndo(store, stored);
   store.setState(merged);
   return {
     orders: late.orders,

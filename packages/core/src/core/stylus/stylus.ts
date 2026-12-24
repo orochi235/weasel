@@ -110,9 +110,9 @@ export interface PointerSample {
   event: PointerEvent;
 }
 
-/** Context for `forEachCoalesced`: the canvas's client rect and its view. */
+/** Context for `forEachCoalesced`: the canvas's content box and its view. */
 export interface CoalescedCtx {
-  /** The canvas's client position; `contentBoxOf(canvas)` also carries the scale an ancestor transform shows it at. */
+  /** `contentBoxOf(canvas)`: where the canvas draws, and the scale an ancestor transform shows it at. */
   canvasRect: { left: number; top: number; scale?: { x: number; y: number } };
   view: { x: number; y: number; scale: { x: number; y: number } };
 }

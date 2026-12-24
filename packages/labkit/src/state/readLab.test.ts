@@ -1,6 +1,7 @@
 import { createMemoryAdapter, type StorageAdapter } from '@weasel-js/storage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CURRENT_DOCUMENT_VERSION, labDocumentKey } from './document';
+import { labStorageKey } from './helpers';
 import { labPrefix, META_RECORD, trialRecord } from './labRecords';
 import { type OpenLabStoreOptions, openLabStore } from './openLabStore';
 
@@ -84,6 +85,81 @@ describe("folding old storage — keys that are another lab's records", () => {
     expect(other.store.getState().layout).toEqual({});
     await other.close();
     expect(backing.get(key)).toEqual({ x: { h: 2 } });
+  });
+});
+
+describe("folding old storage — another old lab's keys among this one's records", () => {
+  const openKey = (backing: Map<string, unknown>, storageKey: string) =>
+    openLabStore({ storageKey, storage: createMemoryAdapter(backing) });
+  /** An old lab of one tile, `id`, laid out at height `h`, under keys that were never encoded. */
+  function storeOld(backing: Map<string, unknown>, storageKey: string, id: string, h: number) {
+    backing.set(labStorageKey(storageKey, 'workspaces'), JSON.stringify([trial(id)]));
+    backing.set(labStorageKey(storageKey, 'layout'), JSON.stringify({ [id]: { h } }));
+  }
+  /** Open lab `storageKey`, check what it holds, and close it. */
+  async function holds(
+    backing: Map<string, unknown>,
+    storageKey: string,
+    trials: string[],
+    layout: unknown,
+  ) {
+    const lab = await openKey(backing, storageKey);
+    expect(ids(lab)).toEqual(trials);
+    expect(lab.store.getState().layout).toEqual(layout);
+    lab.store.getState().setMode('dark');
+    expect(await lab.close()).toBe(true);
+  }
+
+  it('leaves lab a%3Ab its old layout when lab a:b opens first', async () => {
+    const backing = new Map<string, unknown>();
+    storeOld(backing, 'a%3Ab', 'w', 3);
+    await holds(backing, 'a:b', [], {});
+    await holds(backing, 'a%3Ab', ['w'], { w: { h: 3 } });
+    await holds(backing, 'a:b', [], {});
+  });
+
+  it('keeps both layouts when both labs are old', async () => {
+    const backing = new Map<string, unknown>();
+    storeOld(backing, 'a%3Ab', 'w', 3);
+    storeOld(backing, 'a:b', 'mine', 5);
+    await holds(backing, 'a:b', ['mine'], { mine: { h: 5 } });
+    await holds(backing, 'a%3Ab', ['w'], { w: { h: 3 } });
+  });
+
+  it('opens lab a without the old layout of lab a:trial as a trial', async () => {
+    const backing = new Map<string, unknown>();
+    storeOld(backing, 'a:trial', 'w', 3);
+    // A substrate that parses hands an object back, which reads as a trial.
+    backing.set(labStorageKey('a:trial', 'layout'), { w: { h: 3 } });
+    await holds(backing, 'a', [], {});
+    await holds(backing, 'a:trial', ['w'], { w: { h: 3 } });
+  });
+
+  it('opens lab a without the version-3 document of lab a:trial as a trial', async () => {
+    const backing = new Map<string, unknown>();
+    const doc = { version: 3, trials: [trial('w')], saves: [], layout: {}, mode: 'auto' };
+    backing.set(labDocumentKey('a:trial'), doc);
+    await holds(backing, 'a', [], {});
+    await holds(backing, 'a:trial', ['w'], {});
+  });
+
+  it('stops writing when the other lab cannot be moved, leaving its keys', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    storeOld(backing, 'a%3Ab', 'w', 3);
+    const memory = createMemoryAdapter(backing);
+    const full: StorageAdapter = {
+      ...memory,
+      set: async () => {
+        throw new Error('quota');
+      },
+    };
+    const before = new Map(backing);
+    const lab = await openLabStore({ storageKey: 'a:b', storage: full });
+    expect(lab.records.writable).toBe(false);
+    await lab.close();
+    expect(backing).toEqual(before);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('could not move'));
   });
 });
 

@@ -1,5 +1,4 @@
 import { isPlainObject } from '@weasel-js/core';
-import { isFiniteNumber } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/storage';
 import { isColorModePreference } from '@weasel-js/theme';
 import { CURRENT_DOCUMENT_VERSION } from './document';
@@ -10,9 +9,9 @@ import {
   type LabMeta,
   META_RECORD,
   parseRecordName,
+  trialOrdersIn,
 } from './labRecords';
 import type { PersistedState } from './labRecordWrites';
-import { nextOrderIn } from './labRecordWrites';
 import type {
   InstrumentHooks,
   SavedSnapshot,
@@ -38,8 +37,7 @@ function remoteTrial(
     orderOf.delete(id);
     return trials.filter((t) => t.id !== id);
   }
-  const { order, ...rest } = value as SerializedTrial & { order?: unknown };
-  orderOf.set(id, isFiniteNumber(order) ? order : (orderOf.get(id) ?? nextOrderIn(orderOf)));
+  const { order: _order, ...rest } = value as SerializedTrial & { order?: unknown };
   const [replacement] = hydrateTrials([{ ...rest, id }], hooks.serializers, hooks, failed);
   // Kept, the stale trial's next edit would write over a record this tab cannot read.
   if (!replacement) return trials.filter((t) => t.id !== id);
@@ -130,6 +128,8 @@ export function remoteState(
   }
 
   if (trials !== current.trials) {
+    // As a reload would place them. A trial with no record yet keeps the place it has.
+    for (const [id, order] of trialOrdersIn(records.entries('trial:'))) orderOf.set(id, order);
     trials = [...trials].sort((a, b) =>
       compareTrialOrder(
         { trial: a, order: orderOf.get(a.id) ?? 0 },

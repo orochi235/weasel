@@ -12,7 +12,7 @@ import { colorLiteralToHex, hexToColorLiteral, resolvePaletteColor, type ColorLi
 import type { CommandFill, CommandStroke, SolidPaint } from './commandPaint';
 import type { Paint, Stroke } from './paint';
 import { rgbaToHex, tryParseColor } from './color';
-import { hexAlpha, toHex8 } from './hexAlpha';
+import { hexAlpha, readHex, toHex8 } from './hexAlpha';
 
 /** Default fill paint for shapes and the fill action — opaque white. */
 export const DEFAULT_FILL_COLOR = '#ffffffff';
@@ -71,7 +71,7 @@ export function solid(color: string): SolidPaint {
 
 /** Whether `color` is a hex color with an alpha channel: `#rgba` or `#rrggbbaa`. */
 function hasHexAlpha(color: string): boolean {
-  return color.startsWith('#') && (color.length === 5 || color.length === 9) && toHex8(color).length === 9;
+  return readHex(color)?.namesAlpha ?? false;
 }
 
 /** Whether `color` carries an alpha of its own: a hex alpha channel, or any other color below full opacity. */

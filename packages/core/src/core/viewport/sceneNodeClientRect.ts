@@ -10,10 +10,10 @@ export interface SceneNodeClientRectOptions {
   id: string;
   /**
    * Resolve an id to its world-space bounds, or null when unknown.
-   * Typically adapts a pose resolver (e.g. from `composeSelectionPose`):
-   * `(id) => { const p = resolvePose(id); return p ? boundsOfPath(p) : null; }`
-   * — a rect pose can be returned directly: one carrying a `rotation` or
-   * `transform` is projected by the AABB of the box it is drawn in.
+   * Typically a pose resolver (e.g. from `composeSelectionPose`), its rect
+   * pose returned as it is: `(id) => resolvePose(id)`. One carrying a
+   * `rotation` or `transform` is projected by the AABB of the box it is drawn
+   * in. Only a pose that is itself a path needs `boundsOfPath`.
    */
   getWorldBounds: (id: string) => Bounds | null;
   /** Current viewport. */

@@ -171,7 +171,9 @@ export function leaveTarget(ctx: AnimationContext, s: TargetState, commit: (() =
 export interface TargetBook {
   /** What this animator puts in `TargetState.owner` on the targets it moves. */
   readonly token: TargetOwner;
-  /** Throws where another animator is moving `s`, on the main thread or the compositor. */
+  /** Whether another animator is moving `s`, on the main thread or the compositor. */
+  elsewhere(s: TargetState): boolean;
+  /** Throws where another animator is moving `s`. */
   check(s: TargetState): void;
   /** Counts one more animation on `s`. Throws where another animator is moving it. */
   attach(s: TargetState): void;
@@ -240,12 +242,16 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       }
     }
   };
-  const check = (s: TargetState): void => {
+  const elsewhere = (s: TargetState): boolean => {
     const by = s.owner ?? s.handoff?.owner;
-    if (by && by !== token) throw new Error('animator: this target is being moved by another animator');
+    return by != null && by !== token;
+  };
+  const check = (s: TargetState): void => {
+    if (elsewhere(s)) throw new Error('animator: this target is being moved by another animator');
   };
   return {
     token,
+    elsewhere,
     check,
     attach(s) {
       check(s);
@@ -295,7 +301,8 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     },
     show() {
       for (const s of showing) shown(s, readTarget);
-      for (const s of rested) shown(s, committedOf);
+      // One another animator has taken up since is that one's to show.
+      for (const s of rested) if (!elsewhere(s)) shown(s, committedOf);
       rested.clear();
       for (const t of tables.keys()) {
         t.fill(owner.columns);

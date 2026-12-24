@@ -66,6 +66,15 @@ describe('mergeAlphaFromPrev', () => {
   it('lowercases an already-8-char picked color', () => {
     expect(mergeAlphaFromPrev('#AABBCC80', '#000000ff')).toBe('#aabbcc80');
   });
+  it('keeps the alpha a picked #rgba names', () => {
+    expect(mergeAlphaFromPrev('#abc8', '#000000ff')).toBe('#aabbcc88');
+  });
+  it('reads a color copied with whitespace around it as every other helper does', () => {
+    expect(mergeAlphaFromPrev('#00ff00', '#f008 ')).toBe('#00ff0088');
+    expect(mergeAlphaFromPrev(' #aabbcc80', '#000')).toBe('#aabbcc80');
+    expect(toHex8(' #f008 ')).toBe('#ff000088');
+    expect(withAlpha01('\t#f00', 0)).toBe('#ff000000');
+  });
   it('borrows alpha from prev when picked is 7-char', () => {
     expect(mergeAlphaFromPrev('#aabbcc', '#11223380')).toBe('#aabbcc80');
   });

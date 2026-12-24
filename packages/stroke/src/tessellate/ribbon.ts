@@ -273,7 +273,12 @@ function miterTooLong(a: Seg, b: Seg, apex: [number, number], negative: boolean,
   );
   if (!inner) return true;
   const width = Math.max(a.posB + a.negB, b.posA + b.negA);
-  return Math.hypot(apex[0] - inner[0], apex[1] - inner[1]) > miterLimit * width;
+  return pastMiterLimit(Math.hypot(apex[0] - inner[0], apex[1] - inner[1]), width, miterLimit);
+}
+
+/** Whether a miter `length` long on a stroke `width` wide bevels under `miterLimit`. */
+export function pastMiterLimit(length: number, width: number, miterLimit: number): boolean {
+  return length > miterLimit * width;
 }
 
 const ROUND_STEP_RAD = 10 * DEG_TO_RAD;   // ~10° per fan triangle
