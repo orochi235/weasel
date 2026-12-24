@@ -117,8 +117,9 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
   // The drag in flight as last asked about outside the tree, and whether what is there said it would take it.
   const outside = useRef<{ ids: readonly string[]; effect: TreeDragEffect; taken: boolean } | null>(null);
   const leaveOutside = useCallback(() => {
-    if (outside.current) o.current.onDragOutside?.(outside.current.ids, null, outside.current.effect);
+    const left = outside.current;
     outside.current = null;
+    if (left) o.current.onDragOutside?.(left.ids, null, left.effect);
   }, [o]);
 
   const external = useOutsideDrop({ at: opts.externalDrag, resolve, handle: opts.dropRef, held: opts.held });
@@ -178,18 +179,22 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
       return {
         move,
         end(_, release, why) {
-          if (release) {
-            if (ids === null) move(release.at, release.ctx);
-            if (ids?.length) drop(release.at, effectFor(release.ctx.modifiers, o.current), ids);
-          }
-          letGo?.();
+          // Ended before the caller hears of it, since what it does with a drop may throw.
           pressed.current = false;
+          letGo?.();
           hover.clear();
-          leaveOutside();
           setState(IDLE);
+          try {
+            if (release) {
+              ids ??= o.current.held ? [] : draggedIdsFor(o.current.nodes, o.current.selected, id);
+              if (ids.length > 0) drop(release.at, effectFor(release.ctx.modifiers, o.current), ids);
+            }
+          } finally {
+            leaveOutside();
+          }
           if (why !== 'click' || linked) return;
-          o.current.onPress(id, mods);
-          swallowNextClick(box, { keepDefault: true });
+          try { o.current.onPress(id, mods); }
+          finally { swallowNextClick(box, { keepDefault: true }); }
         },
         // A hold that starts mid-drag ends the drag, as it would refuse the press that began it: nothing lands, by any effect.
         live: () => !(o.current.held && ids !== null && ids.length > 0),
