@@ -85,7 +85,7 @@ export function UiLogicDemo() {
         ))}
       </svg>
       <div className={s.dom}>
-        <Button {...button} />
+        <Button {...button} style={{ maxWidth, boxSizing: 'border-box' }} />
         <span className={s.readout}>measureButton: {width.toFixed(1)} × {height.toFixed(1)}</span>
       </div>
     </div>
