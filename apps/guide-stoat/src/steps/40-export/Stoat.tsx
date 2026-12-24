@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
+  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
@@ -33,6 +33,7 @@ import { DispatchLog, WatchTrace } from './DispatchLog';
 import { registerStoatExports } from './exporting';
 import { ICONS } from './icons';
 import { MENUS, TITLES } from './menus';
+import { useOverview } from './overview';
 import { paintAction } from './paint';
 import { useShownPages } from './paper';
 import { Panels } from './Panels';
@@ -226,10 +227,7 @@ function StoatEditor() {
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
   // The overview shows every page, and fits them again when the pages change.
-  const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((shown) => fitViewToBounds(run, OVERVIEW, shown) ?? shown);
-  }, [overview, run]);
+  const { setOverview, viewport: overviewViewport } = useOverview(run);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, and moving the group,
   // each an action. New and Open report what they did to the status line, and a document put in the scene's place
   // counts, so the view goes to its first page, and drops the last one's guides.
@@ -330,6 +328,7 @@ function StoatEditor() {
                   ingestion={ingestion}
                   snap={snap.on ? SNAP_ON : SNAP_OFF}
                   selectTool={DRAG_OPTIONS}
+                  viewport={overviewViewport}
                   layers={layers}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
