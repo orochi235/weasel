@@ -15,7 +15,7 @@ import { resolveEditablePathOf, storeEditablePath } from 'domains/paths/editable
 import { drawnNodeOf, nodeFrameOf, shownIn } from 'domains/paths/nodeFrame';
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
 import { withoutGeometryBoundData } from 'domains/paths/pathEditExtension';
-import { anchorDataPatch, withAnchorDataFitting } from 'domains/paths/anchorData';
+import { anchorDataPatch, withAnchorDataFitting, withoutAnchorData } from 'domains/paths/anchorData';
 
 
 /** A selected node with an editable polygon, and that polygon in world space. */
@@ -108,7 +108,7 @@ export function reshapeTo(node: Node<unknown, string, unknown>, next: { pose: un
 }
 
 /** A copy of `target`'s node under a fresh id and the same parent, holding `worldPath`. With `origins`, where each
- *  point of `worldPath` lies on `target.path` (`pieceOrigins`), its per-anchor widths and colors are cut to it. */
+ *  point of `worldPath` lies on `target.path`, its per-anchor widths and colors are cut to it; without, it has none. */
 export function pathCopy(
   scene: Scene<unknown, string, unknown>,
   target: PathNode,
@@ -117,10 +117,10 @@ export function pathCopy(
 ): Node<unknown, string, unknown> | null {
   const next = withPath(target, worldPath);
   if (!next) return null;
-  let data = next.data;
+  let data = withoutAnchorData(next.data);
   if (origins) {
     const { skin: _skinIsGeometryBound, ...carried } = anchorDataPatch(target.node.data, target.path, worldPath, origins);
-    if (Object.keys(carried).length > 0) data = { ...(next.data as object), ...carried };
+    if (Object.keys(carried).length > 0) data = { ...(data as object), ...carried };
   }
   return { ...target.node, id: scene.mintId(), pose: next.pose, data } as Node<unknown, string, unknown>;
 }

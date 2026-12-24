@@ -3,7 +3,7 @@ import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/ro
 import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
 import type { PrefGroup, PrefNumber } from '@weasel-js/prefs-schema';
 import type { Op } from '@weasel-js/core';
-import { commitOps, type PathNode, pathOperationTags, operandPathNodes, withPath } from '@weasel-js/core';
+import { commitOps, type PathNode, pathOperationTags, operandPathNodes, withoutAnchorData, withPath } from '@weasel-js/core';
 import { getOwn, isFiniteNumber } from '@weasel-js/registry';
 
 /** New geometry for a node, with where each of its points came from on the node's own path
@@ -41,13 +41,16 @@ export interface LivePathEditSpec<P = Record<string, unknown>> {
   overlaysSource?: boolean;
   /** The per-anchor fields (widths, colors) `node` carries onto `path`, laid over the preview's data; a
    *  command's `commit` lays the same over its own. `origins` is what `edit` answered beside the path. Absent, the
-   *  preview drops any that no longer fit. */
+   *  preview shows none where `edit` gives no origins, and else drops any that no longer fit. */
   anchorData?(node: PathNode, path: PolygonPath, origins?: readonly (PointOrigin | null)[]): Record<string, unknown>;
 }
 
 /** `node` storing `path` as `spec` previews it: its `anchorData` laid over what `withPath` makes. */
 function previewShape(spec: Pick<LivePathEditSpec, 'anchorData'>, { node, path, origins }: LivePathEdit) {
-  const shape = withPath(node, path);
+  const stored = withPath(node, path);
+  // A matching count of anchors does not make them the same anchors.
+  const known = origins !== undefined || spec.anchorData !== undefined;
+  const shape = stored && !known ? { pose: stored.pose, data: withoutAnchorData(stored.data) } : stored;
   const carried = shape && spec.anchorData?.(node, path, origins);
   return shape && carried && Object.keys(carried).length > 0 ? { pose: shape.pose, data: { ...(shape.data as object), ...carried } } : shape;
 }
