@@ -1,0 +1,271 @@
+{
+ "run": 1673,
+ "areas": [
+  {
+   "area": "apps.site.demos_9",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 11,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ac13b2c2e220dbc32cd3fdb15dda39d47089433b",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RectPathEditLabDemo.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/RectPathEditLabDemo.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RectPathEditLabDemo.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RectPathEditLabDemo.tsx",
+        "packages/path-tools/src/pathEdit/enterPathEdit.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RenderToPixelsDemo.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/RenderToPixelsDemo.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/QuantityDemo.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/ReactDemo.module.css"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RegistryDemo.module.css"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/RepeatAlongLabDemo.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/ResampleLabDemo.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 8b9a6d5020 (guided)",
+       "sha": "8b9a6d5020"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed e00ad2f0ac (guided)",
+       "sha": "e00ad2f0ac"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed e00ad2f0ac (guided)",
+       "sha": "e00ad2f0ac"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 8b9a6d5020 (guided)",
+       "sha": "8b9a6d5020"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed e2a80c410b (guided)",
+       "sha": "e2a80c410b"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed e2a80c410b (guided)",
+       "sha": "e2a80c410b"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 44d41e73ab (guided)",
+       "sha": "44d41e73ab"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 27b14fdbc8 (guided)",
+       "sha": "27b14fdbc8"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 27b14fdbc8 (guided)",
+       "sha": "27b14fdbc8"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed eb6843efd8 (guided)",
+       "sha": "eb6843efd8"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed ff76e06fda (guided)",
+       "sha": "ff76e06fda"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1673-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 6.5401302,
+     "minutes": 40.028666666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.site.demos.prefs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ac13b2c2e220dbc32cd3fdb15dda39d47089433b",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/PlotKindsDemo.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/PlotKindsDemo.tsx",
+        "apps/site/demos/DemoStage.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/PlotXyChartDemo.tsx",
+        "apps/site/demos/DemoStage.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/PlotView.tsx",
+        "packages/plot/src/plotViewSync.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/QuadtreeDemo.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 9b1ce91def (guided)",
+       "sha": "9b1ce91def"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 9b1ce91def (guided)",
+       "sha": "9b1ce91def"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed 9b1ce91def (guided)",
+       "sha": "9b1ce91def"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 9b1ce91def (guided)",
+       "sha": "9b1ce91def"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 49b3478bce (guided)",
+       "sha": "49b3478bce"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1673-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 6.5401302,
+     "minutes": 40.04091666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "ac13b2c2e220dbc32cd3fdb15dda39d47089433b",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T16:45:23.562Z",
+ "finished": "2026-12-24T17:25:26.029Z",
+ "landing": "main merged f20e4de746 by hand",
+ "landedAt": "2026-12-24T17:06:01.000Z"
+}

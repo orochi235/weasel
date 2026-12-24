@@ -6,10 +6,7 @@
   "apps/site/demos/RulersDemo.tsx",
   "apps/site/demos/SandLabDemo.tsx",
   "apps/site/demos/ScaleDemo.module.css",
-  "apps/site/demos/ScaleDemo.tsx",
-  "apps/site/demos/SceneDemo.tsx",
-  "apps/site/demos/SceneLabDemo.tsx",
-  "apps/site/demos/SceneScrollerDemo.module.css"
+  "apps/site/demos/ScaleDemo.tsx"
  ],
  "occasions": [
   {
@@ -46,6 +43,61 @@
    "at": "2026-12-05T00:33:24.676Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2809872,
+   "minutes": 0.9732833333333333,
+   "at": "2026-12-24T07:49:50.402Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3509736,
+   "minutes": 1.1731,
+   "at": "2026-12-24T07:51:01.948Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3353402,
+   "minutes": 1.1704333333333334,
+   "at": "2026-12-24T07:52:13.887Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.33458679999999996,
+   "minutes": 1.1869166666666666,
+   "at": "2026-12-24T07:53:26.079Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.36407649999999997,
+   "minutes": 1.4250999999999998,
+   "at": "2026-12-24T07:54:52.687Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -90,6 +142,246 @@
      2
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Click routing and click actions use different targets, so the routed click and the action it runs can disagree on what was clicked",
+   "where": "apps/site/demos/RoutingDemo.tsx:72 (makeActions)",
+   "severity": "medium",
+   "scenario": "Press just inside a selected box edge and release one pixel outside without crossing the drag threshold. The trace says Recolor fires because the binding targets the press hit, but the action looks at the release point and does nothing. The action should operate on the same box the binding matched.",
+   "size": "function",
+   "cause": "release hit test paired with press target",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/RoutingDemo.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A second touch can leave the first pointer session running after unmount",
+   "where": "apps/site/demos/RoutingDemo.tsx:326 (onPointerDown)",
+   "severity": "medium",
+   "scenario": "Keep one finger down on the stage, press and release a second finger, then unmount while the first finger is still down. The second session overwrites the only cleanup reference. The first still owns document and window listeners and can call the demo's handlers after teardown. Unmount should cancel every session the demo opened.",
+   "size": "function",
+   "cause": "multiple pointer sessions stored in a single slot",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/RoutingDemo.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Hand panning applies client pixels as SVG units",
+   "where": "apps/site/demos/RoutingDemo.tsx:269 (context)",
+   "severity": "low",
+   "scenario": "Apply a 2× CSS transform to the demo's containing surface and drag the Hand tool by 40 client pixels. Pointer positions are converted to local units, but the dispatcher gets no toLocal mapping for screenDelta, so the board translates by 40 SVG units and travels 80 client pixels. It should follow the pointer by 40 client pixels.",
+   "size": "function",
+   "cause": "missing local mapping in dispatcher context",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Reset does not reopen the scribble for Sand",
+   "where": "apps/site/demos/SandLabDemo.tsx:81 (BrushTrial)",
+   "severity": "medium",
+   "scenario": "Follow the demo hint to leave path edit and open the cog, then reset the trial. Reset reloads the seed scene, but the opening scribble ID is only applied when the mode hook mounts. TrialSceneCanvas only restores an opening path when supplied defaultPathEdit, and BrushTrial installs no reset handler for its owned path-edit host. Reset should reopen the scribble so the initial brush workflow can resume.",
+   "size": "function",
+   "cause": "mount-only path initialization",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The scale comparison overflows a narrow demo pane",
+   "where": "apps/site/demos/ScaleDemo.module.css:5 (.demo)",
+   "severity": "medium",
+   "scenario": "Open the Scale demo in a 375px-wide viewport or narrow its preview pane below 560px. The comparison and slider retain their fixed width, including the intrinsic 560px SVGs, so part of the scale and slider falls beyond the visible pane and requires horizontal scrolling. Both axes and the slider should fit the available pane.",
+   "size": "function",
+   "cause": "fixed preview width and unconstrained SVG width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "apps/site/demos/ScaleDemo.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Canceling a move leaves the selection changed instead of restoring the selection from before the press",
+   "where": "apps/site/demos/RoutingDemo.tsx:160 (makeActions, move)",
+   "severity": "low",
+   "scenario": "Select A, begin dragging unselected B, and press Escape before releasing. The pointer session cancels and B moves back, but B remains selected because start replaced the selection and cancel only restores positions. Backing out of the move should restore the selection it changed.",
+   "fix": [
+    "apps/site/demos/RoutingDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "cancellation rolls back positions only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A release beyond the drag threshold, with no earlier move sample past it, can be routed as a click",
+   "where": "apps/site/demos/RoutingDemo.tsx:341 (onPointerDown)",
+   "severity": "medium",
+   "scenario": "Press a box and release beyond the drag threshold before a move sample crosses it. The release reports enough travel for a drag, but only onMove can set dragging, so the demo emits a click and never moves the box. The final sample should count toward the same threshold.",
+   "fix": [
+    "apps/site/demos/RoutingDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "threshold tested only on move samples",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A straight marquee can select boxes even though it encloses no area",
+   "where": "apps/site/demos/RoutingDemo.tsx:190 (makeActions)",
+   "severity": "low",
+   "scenario": "Shift-drag horizontally through the middle of a box. The marquee has zero height, but both vertical overlap comparisons succeed because its single Y coordinate is inside the box. The box is added to the selection even though the displayed rectangle has no area.",
+   "size": "line",
+   "cause": "overlap test assumes a nondegenerate rectangle",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The rulers switch away from the units the demo advertises",
+   "where": "apps/site/demos/RulersDemo.tsx:14 (RulersDemo)",
+   "severity": "low",
+   "scenario": "Zoom in over the document until an inch spans more than 100 screen pixels. The default scale-bar candidates exclude fractions of secondary units, so the ruler labels switch to points despite the demo promising inches. To keep the documented units, the demo must constrain the tick-step candidates or the unit systems it supplies.",
+   "size": "function",
+   "cause": "default tick selection across mixed units",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A recovered release can generate a click at an unrelated point",
+   "where": "apps/site/demos/RoutingDemo.tsx:326 (onPointerDown)",
+   "severity": "low",
+   "scenario": "On the supported capture-failure path, press a selected box and release outside the document before a drag starts. Return with the button up. The pointer session ends at that first move by default, and the demo routes a Recolor click using the original box's binding facts even though it never received a release. The routing package's threshold-drag helper cancels a missed release before activation.",
+   "size": "line",
+   "cause": "default missed-release recovery used for pending clicks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -108,8 +400,28 @@
     "at": "2026-11-25T21:12:57.550Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4245
  },
  "lines": 861,
- "firstArea": "apps.site.demos.part4_5"
+ "firstArea": "apps.site.demos.part4_5",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 663,
+   "after": 3,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.991,
+   "lost": 3
+  }
+ ]
 }

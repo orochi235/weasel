@@ -283,6 +283,50 @@
    "at": "2026-12-05T00:35:37.291Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.3688814,
+   "minutes": 1.4862166666666665,
+   "at": "2026-12-24T08:33:03.632Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.35212330000000003,
+   "minutes": 1.2935166666666666,
+   "at": "2026-12-24T08:34:22.644Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.3740325,
+   "minutes": 1.3085,
+   "at": "2026-12-24T08:35:42.666Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.3110175,
+   "minutes": 1.1177666666666666,
+   "at": "2026-12-24T08:36:51.987Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -666,6 +710,226 @@
      15
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Graph sync publishes partially updated poses on the first simulation tick",
+   "where": "apps/site/demos/forceGraph/overrides.ts:23 (syncGraphPoses)",
+   "severity": "medium",
+   "scenario": "Subscribe to scene overrides before the first tick of the 24-node graph. Each new entry is published before its coordinates are updated, so a synchronous subscriber can read a node at (0, 0) and see only part of the new frame. The frame should publish once, after all positions are ready.",
+   "fix": [
+    "apps/site/demos/forceGraph/overrides.ts"
+   ],
+   "size": "function",
+   "cause": "publishing through the override table before populating entries instead of using a frame hold",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Turning Mesh Off leaves the turned-over triangle markers drawn on the canvas",
+   "where": "apps/site/demos/pinWarpSolverLab/meshLayer.ts:159 (createMeshLayers)",
+   "severity": "low",
+   "scenario": "Select Disc, scrub to step 2, then switch Mesh to Off. The triangle fill and wire disappear while the magenta rings and thick outline segments remain. Off should hide the mesh diagnostics while preserving the shape and solver readout.",
+   "fix": [
+    "apps/site/demos/pinWarpSolverLab/meshLayer.ts"
+   ],
+   "size": "function",
+   "cause": "the display mode gates only the lower layer",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The solver panel can cover the pins on a narrow canvas",
+   "where": "apps/site/demos/pinWarpSolverLab/PinWarpSolverLab.module.css:23 (.panel)",
+   "severity": "medium",
+   "scenario": "On a 320px-wide trial canvas the 270px-wide panel covers most of the preset's central area, including its pins. Pointer input in the covered area reaches the panel instead of the canvas, so the user cannot drag those pins while reading the solver.",
+   "fix": [
+    "apps/site/demos/pinWarpSolverLab/PinWarpSolverLab.module.css"
+   ],
+   "size": "design",
+   "cause": "fixed-width interactive overlay with no narrow layout",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A rotated resize committed at zero width cannot be reopened by dragging",
+   "where": "apps/site/demos/rotatedResize/math.ts:105 (runResize)",
+   "severity": "low",
+   "scenario": "In the green panel, drag a corner exactly across to the fixed edge in local X and release at zero width. The next corner drag computes a nonzero proposed width, but the rect descriptor remaps the zero source width by a scale of 1 and leaves it at zero. The corner correction can still move the pose as though its width had changed. The demo should allow the collapsed axis to reopen or keep a minimum extent when committing.",
+   "fix": [
+    "apps/site/demos/rotatedResize/math.ts"
+   ],
+   "size": "function",
+   "cause": "applying an affine bounds remap to a collapsed source axis",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The median panel's size claim no longer holds after consecutive resizes",
+   "where": "apps/site/demos/rotatedResize/panels.tsx:220 (MedianPanel)",
+   "severity": "low",
+   "scenario": "Drag the bottom-right corner 40 world pixels to the right and commit, then repeat in the green panel. The first drag makes teal shallower in rotation while leaving its width equal to green's. During the second identical drag teal gains more width than green and purple, and orange is wider still. The displayed median is teal's width even though the caption promises recovery of the correct width.",
+   "fix": [
+    "apps/site/demos/rotatedResize/panels.tsx"
+   ],
+   "size": "line",
+   "cause": "a claim about one resize from shared geometry is applied after the input poses diverge",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Bars for adjacent semitones merge in the score roll",
+   "where": "apps/site/demos/score/scoreRoll.ts:46 (scoreRoll)",
+   "severity": "medium",
+   "scenario": "Set tension high enough for cluster harmony and urgency low enough for a sustained chord. The root and the semitone above it start together with equal gains and durations. At the demo's 230px height they are about 2.45px apart but each bar is 5px tall, so the two notes merge into one solid block. Distinct pitches should have distinct rows.",
+   "fix": [
+    "apps/site/demos/score/scoreRoll.ts"
+   ],
+   "size": "function",
+   "cause": "fixed bar height exceeds the pitch spacing",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27
+   ],
+   "sources": {
+    "codex": [
+     25,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The solver panel labels a fallback result as another untangling round",
+   "where": "apps/site/demos/pinWarpSolverLab/SolverPanel.tsx:83 (SolverPanel)",
+   "severity": "low",
+   "scenario": "Drag a pin far enough that the injective pass exhausts its iterations with a fold. The solver traces the final attempted round and then emits the local/global fallback with the same round number. Scrubbing across those frames shows different geometry under the same Untangling round label and describes the fallback as an energy-lowering step.",
+   "fix": [
+    "apps/site/demos/pinWarpSolverLab/SolverPanel.tsx",
+    "apps/site/demos/pinWarpSolverLab/meshModel.ts",
+    "apps/site/demos/pinWarpSolverLab/solverTrace.ts",
+    "packages/geom/src/warp/arap.ts"
+   ],
+   "size": "design",
+   "cause": "fallback frames carry the same stage and round as the final attempt",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Reset reopens anchor editing but leaves the path deselected",
+   "where": "apps/site/demos/pathEditLabScene.ts:50 (usePathEditTrial)",
+   "severity": "medium",
+   "scenario": "In an anchor lab, leave path edit, clear the object selection, then Reset. The reset handler reopens anchor editing but never restores the path's object selection. The fresh scene has no selected IDs, so useTrialScene preserves the empty selection, and useSelection only applies its initial selection once per store. Reset should restore the opening selection as well as the editing ID.",
+   "size": "line",
+   "cause": "initial selection is seeded on mount only",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Scrubbing to the last untangling attempt loses its identity after a solver fallback, so the picked step no longer refers to that attempt",
+   "where": "apps/site/demos/pinWarpSolverLab/meshModel.ts:65 (meshModelOf)",
+   "severity": "low",
+   "scenario": "Drag a pin far enough that an untangling solve ends with a piece still folded. The solver reports the last attempted round, then reports the fallback result with the same stage and round. Pick the penultimate slider position and drag again until that round is the final reported step of a solve without fallback. The pick still matches by stage and round, although the two samples in the original trace had different geometry. The trace and picker should identify the fallback as its own result so the two samples can be distinguished and described correctly. The current caption also describes the fallback as an energy-lowering round even though it restores local/global geometry.",
+   "fix": [
+    "packages/geom/src/warp/arap.ts",
+    "apps/site/demos/pinWarpSolverLab/solverTrace.ts",
+    "apps/site/demos/pinWarpSolverLab/SolverPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "fallback emitted with the last attempted round's identity",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -684,7 +948,8 @@
     "at": "2026-11-25T21:13:04.149Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4120
  },
  "lines": 1386,
  "spotFixes": [
@@ -711,8 +976,34 @@
    "after": 11,
    "from": "e3d5c2fd4412991f526be5b48540da70eab596a1",
    "to": "e72b4c5110fbffedfeaa6a9b11b6916b90ecfc56"
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "8d8c78e68f685337b8e47e954ae06daa0e5414a0",
+   "to": "f2a51e56010aae56429a64d3ca136643fadfcec0",
+   "changed": false
   }
  ],
- "reviewAt": "e72b4c5110fbffedfeaa6a9b11b6916b90ecfc56",
- "firstArea": "apps.site.demos.part6_3"
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "firstArea": "apps.site.demos.part6_3",
+ "fixMoves": [
+  {
+   "run": 653,
+   "after": 24,
+   "from": "e72b4c5110fbffedfeaa6a9b11b6916b90ecfc56",
+   "to": "8d8c78e68f685337b8e47e954ae06daa0e5414a0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 24,
+   "from": "f2a51e56010aae56429a64d3ca136643fadfcec0",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  }
+ ]
 }

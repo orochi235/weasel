@@ -66,6 +66,50 @@
    "at": "2026-12-05T00:32:43.859Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3319976,
+   "minutes": 1.1767333333333334,
+   "at": "2026-12-24T08:09:38.950Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3389859,
+   "minutes": 1.32775,
+   "at": "2026-12-24T08:11:00.014Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2841485,
+   "minutes": 0.9573333333333334,
+   "at": "2026-12-24T08:11:59.293Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.31740820000000003,
+   "minutes": 1.1651333333333334,
+   "at": "2026-12-24T08:13:10.443Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -117,6 +161,135 @@
      2
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Chart-kind switcher leaves the plot at its original size when the stage is resized",
+   "where": "apps/site/demos/PlotKindsDemo.tsx:50 (PlotKindsDemo)",
+   "severity": "medium",
+   "scenario": "Open Gantt and drag the stage's right or bottom resize handle. The stage changes size while PlotView still lays out and draws the chart at 640 × 400. The chart should follow the resized stage.",
+   "fix": [
+    "apps/site/demos/PlotKindsDemo.tsx",
+    "apps/site/demos/DemoStage.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed plot dimensions inside a resizable stage",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Sales chart leaves the plot at its original size when the stage is resized",
+   "where": "apps/site/demos/PlotXyChartDemo.tsx:25 (PlotXyChartDemo)",
+   "severity": "medium",
+   "scenario": "Drag the stage's corner handle. The stage changes size while the bar and line chart still uses its original 640 × 400 canvas and layout. Both should follow the resized stage.",
+   "fix": [
+    "apps/site/demos/PlotXyChartDemo.tsx",
+    "apps/site/demos/DemoStage.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed plot dimensions inside a resizable stage",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Quadtree subdivisions ignore rectangle rotation",
+   "where": "apps/site/demos/QuadtreeDemo.tsx:65 (createQuadtreeLayer)",
+   "severity": "medium",
+   "scenario": "Move rectangle e 30 px right so it clears the root's lower-left cell. Move rectangle a 45 px down and rotate it 90 degrees about its center. Its drawn bounds now reach y=190, overlapping that cell along with rectangle d. The demo uses its unrotated box ending at y=175, so the cell stays unsplit even though it overlaps two live bounds.",
+   "fix": [
+    "apps/site/demos/QuadtreeDemo.tsx"
+   ],
+   "size": "function",
+   "cause": "oriented bounds flattened without transforming their corners",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Undoing a canvas edit can discard a later data-panel edit",
+   "where": "apps/site/demos/PlotKindsDemo.tsx:54 (PlotKindsDemo)",
+   "severity": "medium",
+   "scenario": "Move a Gantt task on the canvas, then change the chart title in the data panel. Undo on the plot. The data panel's update went through the data prop as an untracked replacement, so the next undo restores the earlier plot snapshot and can discard the title along with the task move. The two editing surfaces should share a history in which each edit is reversible independently.",
+   "fix": [
+    "packages/plot/src/PlotView.tsx",
+    "packages/plot/src/plotViewSync.ts"
+   ],
+   "size": "design",
+   "cause": "panel edits bypass the plot scene's history",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Switching chart kinds clears the undo history for retained edits",
+   "where": "apps/site/demos/PlotKindsDemo.tsx:49 (PlotKindsDemo)",
+   "severity": "medium",
+   "scenario": "Move a Gantt task, select Pie, then return to Gantt. The task stays at its edited position because the spec is cached, but undo can no longer restore its previous position. The keyed PlotView was unmounted and the new scene starts with the edited spec and an empty history.",
+   "size": "design",
+   "cause": "cached specs outlive the chart scenes that own their history",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/site/demos/PlotKindsDemo.tsx"
+   ]
   }
  ],
  "target": 1000,
@@ -135,8 +308,27 @@
     "at": "2026-11-25T21:12:57.550Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4245
  },
  "lines": 810,
- "firstArea": "apps.site.demos.part4_2"
+ "firstArea": "apps.site.demos.part4_2",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 662,
+   "after": 4,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 4,
+   "from": "71f165f8a025c27a5a139f29d635e0072cb23ef0",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 0.981
+  }
+ ]
 }

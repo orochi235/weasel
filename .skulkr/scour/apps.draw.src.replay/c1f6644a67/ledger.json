@@ -3,16 +3,41 @@
  "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
  "files": [
   "apps/draw/src/recording/useRecording.ts",
-  "apps/draw/src/recordingIO.ts",
   "apps/draw/src/registry/RegistrySelect.tsx",
   "apps/draw/src/registry/toolEnumSource.ts",
   "apps/draw/src/registry/types.ts",
-  "apps/draw/src/releaseCompound.ts",
-  "apps/draw/src/replay.ts",
   "apps/draw/src/saveSvg.ts",
   "apps/draw/src/sceneLoading.ts",
   "apps/draw/src/sessionRecords.ts",
-  "apps/draw/src/sidebarPanels.tsx"
+  "apps/draw/src/sidebarPanels.tsx",
+  "apps/draw/src/svgLegacy.ts",
+  "apps/draw/src/svgOpenOrder.ts",
+  "apps/draw/src/testIcons.ts",
+  "apps/draw/src/testScenes.ts",
+  "apps/draw/src/theme.ts",
+  "apps/draw/src/toolOptions.ts",
+  "apps/draw/src/ui/Fillet/Fillet.module.css",
+  "apps/draw/src/ui/Fillet/Fillet.tsx",
+  "apps/draw/src/ui/Fillet/index.ts",
+  "apps/draw/src/ui/LastOperation/LastOperation.module.css",
+  "apps/draw/src/ui/LastOperation/LastOperation.tsx",
+  "apps/draw/src/ui/LastOperation/index.ts",
+  "apps/draw/src/ui/PathCommands/PathCommands.module.css",
+  "apps/draw/src/ui/PathCommands/PathCommands.tsx",
+  "apps/draw/src/ui/PathCommands/index.ts",
+  "apps/draw/src/useDocumentState.ts",
+  "apps/draw/src/useEditorAmbient.ts",
+  "apps/draw/src/useGrid.ts",
+  "apps/draw/src/useLastTool.ts",
+  "apps/draw/src/usePathOverlays.ts",
+  "apps/draw/src/usePickColor.ts",
+  "apps/draw/src/useRightSidebarWidth.ts",
+  "apps/draw/src/useRulers.ts",
+  "apps/draw/src/useSessionPersistence.ts",
+  "apps/draw/src/useSpacingHints.ts",
+  "apps/draw/src/useSymmetry.ts",
+  "apps/draw/src/useTextEditSession.ts",
+  "apps/draw/src/useViewBounds.ts"
  ],
  "occasions": [
   {
@@ -137,6 +162,72 @@
    "at": "2026-12-05T19:21:42.762Z",
    "matcher": "gpt-6.2-sol",
    "findings": 15
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3808823,
+   "minutes": 1.8918,
+   "at": "2026-12-24T00:14:59.832Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.46628000000000003,
+   "minutes": 2.025933333333333,
+   "at": "2026-12-24T00:17:08.042Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.38755110000000004,
+   "minutes": 1.5026833333333334,
+   "at": "2026-12-24T00:18:40.419Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3910353,
+   "minutes": 1.8422999999999998,
+   "at": "2026-12-24T00:20:38.275Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4047546000000001,
+   "minutes": 1.4689833333333333,
+   "at": "2026-12-24T00:22:07.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3632193,
+   "minutes": 1.3491166666666667,
+   "at": "2026-12-24T00:23:37.808Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -164,6 +255,10 @@
      4,
      6
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D39"
    }
   },
   {
@@ -195,6 +290,10 @@
      10,
      11
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D40"
    }
   },
   {
@@ -218,6 +317,10 @@
     "claude": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D41"
    }
   },
   {
@@ -282,6 +385,10 @@
      10,
      11
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D42"
    }
   },
   {
@@ -349,7 +456,11 @@
    },
    "fix": [
     "apps/draw/src/recordingIO.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "replay",
+    "id": "D43"
+   }
   },
   {
    "id": "D8",
@@ -372,6 +483,10 @@
     "claude": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D44"
    }
   },
   {
@@ -417,6 +532,10 @@
     "claude": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D45"
    }
   },
   {
@@ -470,7 +589,7 @@
    "id": "D13",
    "claim": "Canceling a simplify drag leaves the new tolerance saved in the tool preferences instead of restoring its starting value",
    "where": "apps/draw/src/ui/PathCommands/PathCommands.tsx:53",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Drag the simplify tolerance slider and press Escape: the preview is canceled through simplify.onCancel, but the tolerance written during the slider's input stays in the tool preferences, so the next simplify operation starts from it",
    "fix": [
     "apps/draw/src/ui/PathCommands/PathCommands.tsx"
@@ -479,13 +598,16 @@
    "cause": "slider input writes the persisted preference and cancel does not restore it",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    12
    ],
    "sources": {
     "codex": [
-     9
+     9,
+     12
     ]
-   }
+   },
+   "confidence": "sure"
   },
   {
    "id": "D14",
@@ -532,6 +654,10 @@
      10,
      11
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D46"
    }
   },
   {
@@ -607,6 +733,10 @@
      10,
      11
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D47"
    }
   },
   {
@@ -633,6 +763,10 @@
      10,
      11
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D48"
    }
   },
   {
@@ -679,6 +813,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D49"
    }
   },
   {
@@ -725,6 +863,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "replay",
+    "id": "D50"
    }
   },
   {
@@ -852,7 +994,11 @@
     "sightings": []
    },
    "sightings": [],
-   "sources": {}
+   "sources": {},
+   "movedTo": {
+    "area": "editor.hooks",
+    "id": "D3"
+   }
   },
   {
    "id": "D30",
@@ -875,6 +1021,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "editor.hooks",
+    "id": "D4"
    }
   },
   {
@@ -889,7 +1039,11 @@
     "sightings": []
    },
    "sightings": [],
-   "sources": {}
+   "sources": {},
+   "movedTo": {
+    "area": "editing.booleans",
+    "id": "D3"
+   }
   },
   {
    "id": "D32",
@@ -914,6 +1068,10 @@
      1,
      4
     ]
+   },
+   "movedTo": {
+    "area": "editing.booleans",
+    "id": "D4"
    }
   },
   {
@@ -939,6 +1097,10 @@
      4,
      14
     ]
+   },
+   "movedTo": {
+    "area": "editing.booleans",
+    "id": "D5"
    }
   },
   {
@@ -959,6 +1121,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "editing.booleans",
+    "id": "D6"
    }
   },
   {
@@ -1055,6 +1221,341 @@
      11
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "Canceling an Offset drag leaves the canceled distance on the slider instead of restoring its starting value",
+   "where": "apps/draw/src/ui/PathCommands/PathCommands.tsx:76 (OffsetSlider)",
+   "severity": "medium",
+   "scenario": "Drag Offset away from its initial distance and press Escape. The action cancels the geometry preview, but clearing the transient slider edit reveals the last preview distance because onInput also wrote it into the base state. The thumb should return to its starting distance.",
+   "size": "function",
+   "cause": "preview overwrites the slider's base value",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Playing a recording and then using Restore brings the drawing back but clears its original undo stack",
+   "where": "apps/draw/src/recording/useRecording.ts:23 (useRecording)",
+   "severity": "medium",
+   "scenario": "Draw a rectangle, then play a recording with After Play set to Restore. The replay baseline and the final restore both use loadState, which clears history. The rectangle comes back but the edit that created it can no longer be undone.",
+   "fix": [
+    "apps/draw/src/recording/baseline.ts"
+   ],
+   "size": "design",
+   "cause": "baseline captures scene JSON without history",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Autosave during playback can replace the saved session with the in-progress replay",
+   "where": "apps/draw/src/useSessionPersistence.ts:14 (useSessionPersistence)",
+   "severity": "high",
+   "scenario": "Start a long recording playback with After Play set to Restore, then reload the tab before playback ends. The same scene is used for replay and autosave, so the replay baseline and edits are eligible to be written after 300 ms and on page hide. A reload can reopen the replay's drawing even though Restore was selected.",
+   "fix": [
+    "apps/draw/src/recording/useRecording.ts",
+    "apps/draw/src/recording/baseline.ts",
+    "apps/draw/src/App.tsx"
+   ],
+   "size": "design",
+   "cause": "autosave observes temporary replay state",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Selecting an ambient contribution ID as the startup tool throws",
+   "where": "apps/draw/src/useLastTool.ts:22 (useLastTool)",
+   "severity": "medium",
+   "scenario": "While the tools resolver is unavailable, the startup tool preference is editable as text through RegistrySelect. Save the ID draw.pathOverlays. On the next startup, tools.has accepts that registered ambient contribution, then setActive throws because it only accepts IDs in the selectable registry. An unavailable startup tool should leave the default active.",
+   "size": "line",
+   "cause": "presence check includes ambient contributions",
+   "confidence": "likely",
+   "recurs": "D26",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An extension-only filename downloads with an empty stem",
+   "where": "apps/draw/src/saveSvg.ts:16 (baseName)",
+   "severity": "low",
+   "scenario": "Set the editable File name to \".svg\" or \" .SVG \" and save. Trimming leaves a truthy value, then stripping the extension empties the stem, so the download is named \".svg\" instead of falling back to \"untitled.svg\" as it does for an empty name.",
+   "fix": [
+    "apps/draw/src/saveSvg.ts"
+   ],
+   "size": "line",
+   "cause": "fallback precedes extension removal",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A rejected saved scene can still color the starter drawing",
+   "where": "apps/draw/src/sceneLoading.ts:45 (loadInitialDoc)",
+   "severity": "low",
+   "scenario": "Reload with an unreadable older scene and a valid legacy document record holding a blue background. loadInitial falls back to the Welcome drawing and docOf rejects the scene, but loadInitialDoc treats that rejection like a successful scene with no background and colors the starter drawing blue. The loader's documented rejection behavior is to leave the starter free of the rejected drawing's settings.",
+   "fix": [
+    "apps/draw/src/sceneLoading.ts"
+   ],
+   "size": "function",
+   "cause": "missing document values and failed scene validation share a fallback",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "History rows offer jumps that the scene refuses during a mode transaction",
+   "where": "apps/draw/src/sidebarPanels.tsx:49 (HistoryEntries)",
+   "severity": "medium",
+   "scenario": "Make an undoable change, enter Free Transform to open a strict mode journal, and pick Initial in the History panel. The row remains actionable, but jumpToHistoryIndex returns false while a journal is open and the panel silently leaves the history position unchanged. The panel should show that those jumps are unavailable while the transaction is open.",
+   "fix": [
+    "apps/draw/src/sidebarPanels.tsx",
+    "packages/ui/src/components/HistoryList"
+   ],
+   "size": "function",
+   "cause": "unconditional history jump controls ignore the open journal",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A saved drawing with a failed undo write is reported as a successful session save",
+   "where": "apps/draw/src/useSessionPersistence.ts:18 (useSessionPersistence)",
+   "severity": "medium",
+   "scenario": "On IndexedDB the scene write succeeds, but writing its undo entry fails. The editor helper removes the failed dependent and returns true because its boolean covers only the primary scene. The draw hook reports success through reportSessionSave, even though reloading loses the undo stack that the session hook is meant to keep.",
+   "fix": [
+    "apps/draw/src/useSessionPersistence.ts",
+    "packages/editor/src/useSessionPersistence.ts",
+    "packages/editor/src/sessionStore.ts"
+   ],
+   "size": "design",
+   "cause": "the report uses a primary-only result for a two-entry save",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Playback omits the editing mode that gives recorded gestures their meaning",
+   "where": "apps/draw/src/useEditorAmbient.ts:67 (useEditorAmbient)",
+   "severity": "medium",
+   "scenario": "Enter Path Edit on a shape, then start recording and drag an anchor. Exit to Normal before playing the recording. The recording integration snapshots the scene, view and anchors tool id, but supplies no mode or target. Playback can set the anchors tool id while the machine stays in Normal, where the anchor-edit capability is excluded, so the recorded drag cannot reproduce its anchor edit.",
+   "fix": [
+    "apps/draw/src/useEditorAmbient.ts",
+    "apps/draw/src/recording/useRecording.ts",
+    "apps/draw/src/recording/baseline.ts"
+   ],
+   "size": "design",
+   "cause": "replay snapshots the active tool without mode context",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Filename autosave failures leave users with an apparently saved name",
+   "where": "apps/draw/src/useDocumentState.ts:27 (useDocumentState)",
+   "severity": "low",
+   "scenario": "Rename the drawing in Properties while browser storage is refusing writes, then reload. The filename remains updated for the current editor, but its independently saved record fails and reload restores the old name. This autosave installs no callback, so a failed primary write returning false produces no notice, even if the scene save succeeded and cleared the existing session notice.",
+   "fix": [
+    "apps/draw/src/useDocumentState.ts",
+    "apps/draw/src/fileNotices.ts"
+   ],
+   "size": "function",
+   "cause": "metadata autosave discards the save result",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Landscape standard pages lose the legacy paper-size marker when saved",
+   "where": "apps/draw/src/saveSvg.ts:24 (documentSvgOf)",
+   "severity": "low",
+   "scenario": "Resize a page to A4 and turn it landscape, then save it. The Properties panel still identifies it as A4, but the SVG omits wd:paperSize because paperKeyOf only matches portrait dimensions. Readers that rely on that marker lose the paper size even though the page is one of Draw's offered sizes.",
+   "size": "line",
+   "cause": "portrait-only paper lookup",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A saved white background can revert to the legacy color after a reload",
+   "where": "apps/draw/src/useSessionPersistence.ts:19 (useSessionPersistence)",
+   "severity": "medium",
+   "scenario": "Open a session with a legacy nonwhite background and change it to white before the first migrated scene save. The scene saves white by omitting draw:background. The successful save only then queues retirement of the old color in the IndexedDB record cache. If the tab reloads before that retirement reaches storage, loadInitialDoc treats the missing background as unmigrated and restores the old color even though the new scene was saved.",
+   "fix": [
+    "apps/draw/src/sceneLoading.ts",
+    "apps/draw/src/docBackground.ts",
+    "apps/draw/src/useSessionPersistence.ts"
+   ],
+   "size": "design",
+   "cause": "white and unmigrated background share the same representation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A replay whose recording names an ambient contribution as its tool throws after the drawing has already been replaced",
+   "where": "apps/draw/src/useEditorAmbient.ts:74 (useEditorAmbient)",
+   "severity": "medium",
+   "scenario": "Open a replay whose baseline names a canvas contribution such as replay.recording as its tool. The recorded baseline tool is a string. ToolsApi.has accepts ambient IDs, but setActive throws for them. The baseline has already loaded the replay scene by then, and the replay session has no restoration callback because restore threw before returning it. Unsupported tool IDs should leave tool activation alone.",
+   "size": "line",
+   "cause": "registry membership check includes non-activatable contributions",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A queued filename save can put retired legacy fields back into storage",
+   "where": "apps/draw/src/useDocumentState.ts:27 (useDocumentState)",
+   "severity": "low",
+   "scenario": "On first opening an old drawing, let its scene and document autosaves run against a slow IndexedDB. Rename the drawing while its first filename save is still in flight. If the second debounce fires before the first scene save finishes, docEntry captures the old paper and background fields and the autosave queues that payload. The scene save can then finish and retire those fields before the queued filename save writes them back.",
+   "fix": [
+    "apps/draw/src/docPersistence.ts",
+    "apps/draw/src/useSessionPersistence.ts",
+    "packages/editor/src/useAutosave.ts"
+   ],
+   "size": "design",
+   "cause": "legacy fields copied before the queued write owns the record",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1073,7 +1574,8 @@
     "at": "2026-11-25T21:12:25.530Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3530
  },
  "lines": 824,
  "spotFixes": [
@@ -1084,8 +1586,45 @@
    "after": 6,
    "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
    "to": "9dd0bcb4f8d8a5b24d4d85d2cb9582398f318a1d"
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "dec751f65ee113b74a68da165d55169317ddaf81",
+   "to": "53900185df730b8a99c8e9993924c5586d99d4c1",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 11,
+   "from": "53900185df730b8a99c8e9993924c5586d99d4c1",
+   "to": "53900185df730b8a99c8e9993924c5586d99d4c1",
+   "changed": false
   }
  ],
- "reviewAt": "9dd0bcb4f8d8a5b24d4d85d2cb9582398f318a1d",
- "firstArea": "apps.draw.src.part2_3"
+ "reviewAt": "4b19ffdd37d56631bb4b2ae795d76d34b55d8e60",
+ "firstArea": "apps.draw.src.part2_3",
+ "fixMoves": [
+  {
+   "run": 358,
+   "after": 11,
+   "from": "9dd0bcb4f8d8a5b24d4d85d2cb9582398f318a1d",
+   "to": "dec751f65ee113b74a68da165d55169317ddaf81",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 11,
+   "from": "53900185df730b8a99c8e9993924c5586d99d4c1",
+   "to": "4b19ffdd37d56631bb4b2ae795d76d34b55d8e60",
+   "kept": 0.986,
+   "gained": 28,
+   "lost": 3
+  }
+ ]
 }

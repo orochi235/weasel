@@ -2,7 +2,6 @@
  "area": "apps.site.demos_17",
  "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
  "files": [
-  "apps/site/demos/TiledSurfaceDemo.tsx",
   "apps/site/demos/TimelineDemo.tsx",
   "apps/site/demos/TimelineFramesDemo.tsx",
   "apps/site/demos/ToolReflectionDemo.module.css",
@@ -106,6 +105,61 @@
    "at": "2026-12-05T00:35:04.352Z",
    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
    "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.28256590000000004,
+   "minutes": 0.9171333333333334,
+   "at": "2026-12-24T07:56:02.535Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.276979,
+   "minutes": 0.8708833333333333,
+   "at": "2026-12-24T07:56:56.155Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2897803,
+   "minutes": 0.8637666666666666,
+   "at": "2026-12-24T07:57:49.165Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3209029,
+   "minutes": 1.0627,
+   "at": "2026-12-24T07:58:54.677Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3600993,
+   "minutes": 1.4942166666666665,
+   "at": "2026-12-24T08:00:25.848Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -189,14 +243,16 @@
    ],
    "size": "line",
    "cause": "starts from the previous target, not the current colors; never cancels the running animation",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    9
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     9
     ]
    }
   },
@@ -220,6 +276,212 @@
      7
     ]
    }
+  },
+  {
+   "id": "D6",
+   "claim": "Frame export demo says \"saved\" even when blocked or declined downloads leave frames missing",
+   "where": "apps/site/demos/TimelineFramesDemo.tsx:77–79",
+   "severity": "low",
+   "scenario": "Browser settings block multiple automatic downloads or the user declines them; the demo still says \"saved\" while some frames are missing",
+   "fix": [
+    "apps/site/demos/TimelineFramesDemo.tsx",
+    "packages/storage/src/fileIO.ts"
+   ],
+   "cause": "download helper returns without confirmation",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.site.demos.timeline",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Route reflection requires desktop-width space even on narrow screens",
+   "where": "apps/site/demos/ToolReflectionDemo.module.css:10 (.grid)",
+   "severity": "medium",
+   "scenario": "Open the demo in a 390px-wide viewport → the first two tracks alone require 500px before gaps or the canvas track, pushing the canvas outside the visible layout. The panels should reflow so each fits the demo column.",
+   "size": "design",
+   "cause": "unconditional three-column grid with fixed track minimums",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Secondary mouse presses change the active produce option",
+   "where": "apps/site/demos/UiInputDemo.tsx:61 (UiInputDemo)",
+   "severity": "low",
+   "scenario": "Highlight apple and right-click carrot to open the browser context menu → carrot immediately becomes selected. Opening a context menu should preserve the active option. A touch press that becomes a scroll also selects before the gesture is resolved.",
+   "size": "line",
+   "cause": "unconditional selection on pointer down",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The measurement demo exceeds narrow content widths",
+   "where": "apps/site/demos/UiLogicDemo.module.css:5 (.demo)",
+   "severity": "medium",
+   "scenario": "Open the demo in a 390px viewport → the 560px container and its nonwrapping controls extend past the visible column, making the size and loading controls require horizontal scrolling. The controls should fit or wrap within the available width.",
+   "size": "design",
+   "cause": "fixed container width and nonwrapping flex rows",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "apps/site/demos/UiLogicDemo.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Pause cycle resets the wave to its original colors",
+   "where": "apps/site/demos/VertexColorAnimationDemo.tsx:96 (VertexColorAnimationDemo)",
+   "severity": "medium",
+   "scenario": "Click pause cycle halfway through a rotation → effect cleanup cancels the cycle and removes its color override, revealing the original rainbow. Turning the cycle back on samples the current painter time. A pause control should hold the visible colors and continue from that position, or the control should be labeled as stopping and starting the effect.",
+   "size": "design",
+   "cause": "cancel and reinstall presented as pause",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Modified navigation keys are consumed as list navigation",
+   "where": "apps/site/demos/UiInputDemo.tsx:26 (onKeyDown)",
+   "severity": "low",
+   "scenario": "On Windows or Linux, tab into the produce list and press Ctrl+Home to go to the top of the page. The handler passes only Home to rovingKey, moves the highlight to apple, and cancels the browser command. The list should leave the modified shortcut available.",
+   "size": "line",
+   "cause": "modifier filtering occurs after roving navigation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The max-width slider does not constrain the DOM comparison button",
+   "where": "apps/site/demos/UiLogicDemo.tsx:87 (UiLogicDemo)",
+   "severity": "medium",
+   "scenario": "Leave the label as Export and lower max width to 40 px. The SVG and readout use the 40 px constraint and reduce the label allocation, but the DOM button still has room for its natural width in the comparison row. The two representations receive different width constraints.",
+   "size": "line",
+   "cause": "maxWidth passed only to measureButton",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Clearing the label leaves a phantom label and gap in the button measurement",
+   "where": "apps/site/demos/UiLogicDemo.tsx:56 (UiLogicDemo)",
+   "severity": "medium",
+   "scenario": "Leave the leading icon enabled and erase Export. The DOM Button omits its empty string child from its face, while the measured face still supplies a defined label. buttonParts adds a label with zero text width and measureButton still adds a gap beside it. The drawing and reported width should describe the same icon-only content as the adjacent DOM button.",
+   "size": "line",
+   "cause": "empty string modeled as a present label",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The route table omits action-owned bindings that the conflict scan considers",
+   "where": "apps/site/demos/ToolReflectionDemo.tsx:40 (ToolReflectionDemoInner)",
+   "severity": "low",
+   "scenario": "Open the demo and look for action-owned routes such as the canvas's Undo shortcut. The conflict scan expands registered actions into binding contributions, but the route table flattens only registry and ambient tools. The two panels therefore inspect different route sets, and action-owned routes have no row to inspect.",
+   "size": "function",
+   "cause": "different contributor lists for the reflection calls",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -238,8 +500,26 @@
     "at": "2026-11-25T21:13:04.149Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4120
  },
  "lines": 1339,
- "firstArea": "apps.site.demos.part6_1"
+ "firstArea": "apps.site.demos.part6_1",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "fixMoves": [
+  {
+   "run": 651,
+   "after": 8,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "changed": true
+  },
+  {
+   "run": 666,
+   "after": 8,
+   "from": "885bb9e1daaeed51b40dbe7b8bc83270d1af6efd",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": true
+  }
+ ]
 }

@@ -1,0 +1,285 @@
+{
+ "run": 1672,
+ "areas": [
+  {
+   "area": "apps.site.demos_17",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d5dc04f637026f16bc48fb9f2889d0e212f091ed",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/UiLogicDemo.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/UiLogicDemo.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/UiLogicDemo.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/UiInputDemo.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/UiInputDemo.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/ToolReflectionDemo.module.css"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/ToolReflectionDemo.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/VertexColorAnimationDemo.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 467aa87d6d (guided)",
+       "sha": "467aa87d6d"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed d77e442919 (guided)",
+       "sha": "d77e442919"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed c8f15d9f66 (guided)",
+       "sha": "c8f15d9f66"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 94e77d298a (guided)",
+       "sha": "94e77d298a"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 2e31e8fb06 (guided)",
+       "sha": "2e31e8fb06"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 184bf4b06f (guided)",
+       "sha": "184bf4b06f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed d5de3d9587 (guided)",
+       "sha": "d5de3d9587"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed b6e765491f (guided)",
+       "sha": "b6e765491f"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1672-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 8.267283400000004,
+     "minutes": 40.53778333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.site.demos_19",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d5dc04f637026f16bc48fb9f2889d0e212f091ed",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/arap.ts",
+        "apps/site/demos/pinWarpSolverLab/solverTrace.ts",
+        "apps/site/demos/pinWarpSolverLab/SolverPanel.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/pinWarpSolverLab/SolverPanel.tsx",
+        "apps/site/demos/pinWarpSolverLab/meshModel.ts",
+        "apps/site/demos/pinWarpSolverLab/solverTrace.ts",
+        "packages/geom/src/warp/arap.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/forceGraph/overrides.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/pathEditLabScene.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/pinWarpSolverLab/meshLayer.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/pinWarpSolverLab/PinWarpSolverLab.module.css"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/rotatedResize/math.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/rotatedResize/panels.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/score/scoreRoll.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 141e5a299f (guided)",
+       "sha": "141e5a299f"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 141e5a299f (guided)",
+       "sha": "141e5a299f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 532aba4560 (guided)",
+       "sha": "532aba4560"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 69ac716967 (guided)",
+       "sha": "69ac716967"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 4e90cb51f5 (guided)",
+       "sha": "4e90cb51f5"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed e0f7a8cb16 (guided)",
+       "sha": "e0f7a8cb16"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 482be4a027 (guided)",
+       "sha": "482be4a027"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 13ecaee4c4 (guided)",
+       "sha": "13ecaee4c4"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 00328aa749 (guided)",
+       "sha": "00328aa749"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour1672-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 8.267283400000004,
+     "minutes": 40.545,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "d5dc04f637026f16bc48fb9f2889d0e212f091ed",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T16:44:51.960Z",
+ "finished": "2026-12-24T17:25:24.660Z",
+ "landing": "main merged 0598d1ce89 by hand",
+ "landedAt": "2026-12-24T17:14:05.000Z"
+}
