@@ -1,7 +1,7 @@
 import { autoSkin, type Joint, type Skeleton, type Skin } from '@weasel-js/animator';
 import {
   asNodeId, createScene, ellipsePath, pathNode, polygonFromPoints, rectPath, roundRectPath,
-  type Fill, type NodeId, type Path, type Scene, type Stroke,
+  type Fill, type NodeId, type Path, type RectPose, type Scene, type Stroke,
 } from '@weasel-js/core';
 
 /** What every node holds: its outline, which the default painter fits to its pose, and its paint. */
@@ -16,6 +16,9 @@ export type WalkerScene = Scene<WalkerData, WalkerLayer>;
 /** Where the hip rests, and where the ground is, in world units. A leg reaches from the hip to the ground. */
 const HIP = { x: 330, y: 130 };
 const GROUND = 210;
+/** What a view of the walk has to show: the head at its highest, a stride to each side of the hip, and a strip of the
+ *  ground. */
+export const WALK_BOUNDS: RectPose = { x: HIP.x - 65, y: HIP.y - 100, width: 130, height: GROUND + 12 - (HIP.y - 100) };
 /** The two bones of a leg, hip to knee and knee to ankle. */
 const THIGH = 40;
 const SHIN = 40;
@@ -72,7 +75,7 @@ const part = (id: NodeId, path: Path, paint: Omit<WalkerData, 'path'>) =>
 /** The walker standing at rest, on the ground, in paint order. Nothing is parented: a rig writes its nodes in world
  *  space. */
 const NODES = [
-  part(ID.ground, rectPath(-400, GROUND, 1500, 60), { fill: { paint: { color: '#d9c7a7' } } }),
+  part(ID.ground, rectPath(HIP.x - 1500, GROUND, 3000, 120), { fill: { paint: { color: '#d9c7a7' } } }),
   // Posed as the walk's first frame has it, so a walk stopped there has nothing to write.
   part(ID.shadow, ellipsePath({ x: 296, y: GROUND - 5, width: 68, height: 10 }), {
     fill: { paint: { color: '#000000', opacity: 0.2 } },

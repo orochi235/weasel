@@ -3,9 +3,10 @@ import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { sampleTrack, type ClipSampledTrack, type SkeletonPose } from '@weasel-js/animator';
-import type { NodeId } from '@weasel-js/core';
+import { isSolidPaint, viewWorldToScreen, type NodeId } from '@weasel-js/core';
+import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { WALK_CYCLE } from './useWalkCycle';
-import { Walk } from './Walk';
+import { Walk, walkView } from './Walk';
 import { ID, createWalkerScene } from './walker';
 
 type Figure = 'Body committed' | 'Leg committed' | 'Body shown' | 'Leg shown';
@@ -116,4 +117,37 @@ it('shows the pose the clip gives the time it is scrubbed to, and writes none of
 
   const body = docCorner(ID.body);
   expect(app.figure('Body committed')).toEqual(rounded(body.x, body.y));
+});
+
+it('keeps the head and the feet on the canvas in a narrow frame, at the seam\'s least height', async () => {
+  const app = render(<div style={{ width: 320, height: 540 }}><Walk /></div>);
+  fireEvent.keyDown(app.getByRole('separator', { name: 'Resize canvas' }), { key: 'Home' });
+  const canvas = app.container.querySelector('canvas')!;
+  await expect.poll(() => canvas.getBoundingClientRect().height).toBe(160);
+  const { width, height } = canvas.getBoundingClientRect();
+  const view = walkView(width, height);
+  /** The pixel at a world point, as `#rrggbb`. */
+  const colorAt = (x: number, y: number) => {
+    const at = viewWorldToScreen(view, { x, y });
+    const dpr = canvas.width / width;
+    return `#${[...pixelAt(canvas, Math.round(at.x * dpr), Math.round(at.y * dpr))].slice(0, 3)
+      .map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+  };
+  const scene = createWalkerScene();
+  const fillOf = (id: NodeId) => {
+    const { paint } = scene.get(id)!.data.fill;
+    return isSolidPaint(paint) ? paint.color : '';
+  };
+  const { x, y, width: w, height: h } = docCorner(ID.head);
+  await expect.poll(() => colorAt(x + w / 2, y + h / 2)).toBe(fillOf(ID.head));
+  // Clear of the shadow and the feet, the ground shows just under where they stand.
+  const { y: ground } = docCorner(ID.ground);
+  await expect.poll(() => colorAt(x - 40, ground + 5)).toBe(fillOf(ID.ground));
+  for (const corner of [{ x: x + w / 2, y }, { x: x + w / 2, y: ground }]) {
+    const at = viewWorldToScreen(view, corner);
+    expect(at.x).toBeGreaterThan(0);
+    expect(at.x).toBeLessThan(width);
+    expect(at.y).toBeGreaterThan(0);
+    expect(at.y).toBeLessThan(height);
+  }
 });

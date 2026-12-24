@@ -168,8 +168,8 @@ written as SVG animated by CSS or SMIL, or as Lottie. The example reads no file 
 
 `Walk` mounts Stoat's theme and glyphs, then binds the rig and starts the clip on one animator. The canvas has no
 features: nothing in the example is edited by hand, so it only draws, and its `animator` prop makes it paint again
-on the animator's frames. A seam under the canvas resizes it, and the readout comes last because its figures change
-on every frame:
+on the animator's frames. A seam under the canvas resizes it, `walkView` fits the camera to the walker whenever it
+or the frame does, and the readout comes last because its figures change on every frame:
 
 ```tsx
 --8<-- "stoat/src/steps/43-rig/Walk.tsx:walk-app"
@@ -207,9 +207,11 @@ reference.
 --8<-- "stoat/src/steps/43-rig/Walk.browser.test.tsx"
 ```
 
-The first test lets the walk play until the playhead has wrapped and the front leg has been drawn in several places,
-and finds both committed corners where the document put them. The second pauses and finds the leg and the playhead
-still a moment later. The third pauses, scrubs to the start, a tenth of the way along, and the end, and checks the
-body against the hip height the clip file's own keys and easings give at each time, so no expected figure is typed
-in. The example takes no clock, so these run in real time and assert direction and end states, never durations.
-They run in a real browser because the canvas needs WebGL and the animator needs real frames.
+The first test lets the walk play until the playhead has wrapped and the front leg has been drawn in several
+places, and finds both committed corners where the document put them. The second pauses and finds the leg and the
+playhead still a moment later. The third pauses, scrubs to the start, a tenth of the way along, and the end, and
+checks the body against the hip height the clip file's own keys and easings give at each time, so no expected
+figure is typed in. The fourth mounts the example in a frame 320 pixels wide, sends the seam to its least height,
+and finds the head and the ground painted inside the canvas. The example takes no clock, so these run in real time
+and assert direction and end states, never durations. They run in a real browser because the canvas needs WebGL and
+the animator needs real frames.
