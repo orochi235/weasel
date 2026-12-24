@@ -37,9 +37,12 @@ function Submit({ changes, literal, onSubmit }: { changes: readonly SchemaChange
  */
 export function ExportPanel({ schema, types, exported, changes, changesText, onSubmit }: { schema: SchemaRoot; types?: PrefTypes; exported?: AssetExport; changes: readonly SchemaChange[]; changesText?: string; onSubmit?: SubmitChanges }) {
   const literal = useMemo(() => exported?.text ?? printSchema(schema, types), [exported, schema, types]);
-  const json = exported?.language === 'json';
-  // Coloring a long literal is most of what drawing this panel costs, so the first frame draws it plain.
-  const colored = useDeferredValue(literal, null);
+  const language = exported?.language ?? 'tsx';
+  const live = useMemo(() => ({ text: literal, language }), [literal, language]);
+  // Coloring a long literal is most of what drawing this panel costs, so the first frame draws it plain. The tab's
+  // name and Copy read what is drawn, which trails the schema.
+  const colored = useDeferredValue(live, null);
+  const shown = colored ?? live;
   const list = useMemo(() => (changesText ?? formatChanges(changes)) || 'No changes.', [changes, changesText]);
   const [tab, setTab] = useState<'literal' | 'changes'>('literal');
   return (
@@ -47,18 +50,18 @@ export function ExportPanel({ schema, types, exported, changes, changesText, onS
     <Tabs className={s.exportBody} selectedKey={tab} onSelectionChange={(key) => setTab(key as typeof tab)}>
       <div className={s.exportHead}>
         <TabList aria-label="Export" className={s.exportTabs}>
-          <Tab id="literal" className={s.exportTab}>{json ? 'JSON' : 'Literal'}</Tab>
+          <Tab id="literal" className={s.exportTab}>{shown.language === 'json' ? 'JSON' : 'Literal'}</Tab>
           <Tab id="changes" className={s.exportTab}>Changes</Tab>
         </TabList>
         <div className={s.paneTools}>
           {/* First: its label changes width, and the head's tools sit against the far edge. */}
           {onSubmit && <Submit changes={changes} literal={literal} onSubmit={onSubmit} />}
-          <Copy text={tab === 'literal' ? literal : list} />
+          <Copy text={tab === 'literal' ? shown.text : list} />
         </div>
       </div>
       {/* Both stay mounted, so a tab comes back scrolled to where it was left. */}
       <TabPanel id="literal" shouldForceMount className={s.exportPane}>
-        <CodeBlock code={colored ?? literal} language={colored === null ? 'text' : exported?.language ?? 'tsx'} className={s.code} data-testid="schema-literal" />
+        <CodeBlock code={shown.text} language={colored === null ? 'text' : shown.language} className={s.code} data-testid="schema-literal" />
       </TabPanel>
       <TabPanel id="changes" shouldForceMount className={s.exportPane}>
         <pre className={`${s.code} ${s.changeList}`}>{list}</pre>
