@@ -52,6 +52,49 @@ describe('createNotifier', () => {
   });
 });
 
+describe('createNotifier — settling inside a pass', () => {
+  const nestedEdit = (notifier: ReturnType<typeof createNotifier>, order: string[]) => {
+    let once = false;
+    notifier.subscribe(() => {
+      order.push('first');
+      if (once) return;
+      once = true;
+      notifier.deferred(() => {
+        notifier.whenSettled(() => order.push('nested settled'));
+        notifier.notify();
+      });
+    });
+    notifier.subscribe(() => order.push('second'));
+  };
+
+  it('waits for a notify pass to reach every subscriber, through a nested edit', () => {
+    const notifier = createNotifier();
+    const order: string[] = [];
+    nestedEdit(notifier, order);
+    notifier.muted(() => notifier.whenSettled(() => order.push('outer settled')));
+    notifier.notify();
+    expect(order).toEqual(['first', 'first', 'second', 'second', 'outer settled', 'nested settled']);
+  });
+
+  it('waits for a deferred pass to reach every subscriber, through a nested edit', () => {
+    const notifier = createNotifier();
+    const order: string[] = [];
+    nestedEdit(notifier, order);
+    notifier.deferred(() => {
+      notifier.whenSettled(() => order.push('outer settled'));
+      notifier.notify();
+    });
+    expect(order).toEqual(['first', 'first', 'second', 'second', 'outer settled', 'nested settled']);
+  });
+
+  it('logs a callback that throws with nothing held, rather than throwing to its caller', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const notifier = createNotifier();
+    expect(() => notifier.whenSettled(() => { throw new Error('boom'); })).not.toThrow();
+    expect(logged).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('createNotifier — muted', () => {
   it('runs a notice settled under it after the subscribers its caller notifies', () => {
     const notifier = createNotifier();
