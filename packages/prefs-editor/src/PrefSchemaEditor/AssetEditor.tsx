@@ -228,7 +228,7 @@ export function AssetEditor(
         <>
           <ResizeHandle className={s.asideHandle} invert {...widths.aside} {...PANE_RANGE.aside} aria-label="Resize sidebar" />
           <aside className={`${s.pane} ${s.aside}`} aria-label="Sidebar">
-            <AssetList assets={shownAssets(assetSet)} elsewhere={elsewhere} order={order} onElsewhere={onElsewhere} selected={assetId} changed={changedAssets.ids} onSelect={(id) => { view.show(id); setNotice(null); }} />
+            <AssetList assets={shownAssets(assetSet)} elsewhere={elsewhere} order={order} onElsewhere={onElsewhere} selected={assetId} changed={changedAssets.ids} onSelect={(id) => { view.show(id); picked(); }} />
           </aside>
         </>
       )}

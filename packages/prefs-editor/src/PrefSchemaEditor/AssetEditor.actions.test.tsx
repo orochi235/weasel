@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { actionCatalog, catalogOf, type AssetSet } from '@weasel-js/prefs/edit';
-import { assets, attributes, Live, pickRow, structure, tool, ASSET_SET } from './AssetEditor.fixture';
+import { asset, assets, attributes, Live, pickRow, structure, tool, ASSET_SET } from './AssetEditor.fixture';
 import type { EditorAction } from './editorActions';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -52,6 +52,14 @@ describe('the action catalog in an asset editor', () => {
     pickRow('view');
     expect(name().value).toBe('View');
     expect(within(list()).queryByRole('treeitem', { selected: true })).toBeNull();
+  });
+
+  it('shows the attributes of the asset picked in place of a picked action’s', () => {
+    live();
+    pickAction('edit/editCopy');
+    fireEvent.click(asset('Code'));
+    expect(within(list()).queryByRole('treeitem', { selected: true })).toBeNull();
+    expect(attributes()).not.toHaveTextContent('edit.copy');
   });
 
   it('keeps an edit to an action in the catalog, with the action it had not held, as a step to take back', () => {
