@@ -23,6 +23,7 @@ import type { StoryGlobals } from '../../protocol/messages';
 import { effectiveGlobals, GLOBALS_KEY } from '../globals';
 import { GlobalDeclarationsContext, StoryGlobalsContext } from '../StoryGlobalsContext';
 import { useTrialFrame, varsReported } from '../trialFrames';
+import { overrideValue } from './overrides';
 import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
 import { scalesFor, unsavedScales } from './themeScales';
@@ -112,8 +113,8 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
   const lists = listed ? valued.some((token) => listed.has(token.name)) : valued.length > 0;
 
   const scales = useMemo(
-    () => (tab === 'theme' ? scalesFor(new Map(valued.map((t) => [t.name, t.value])), overrides, edited) : undefined),
-    [tab, valued, overrides, edited],
+    () => (tab === 'theme' ? scalesFor(new Map(tokens.map((t) => [t.name, overrideValue(overrides, t.name) ?? t.value])), overrides, edited) : undefined),
+    [tab, tokens, overrides, edited],
   );
 
   const unsaved = useMemo(() => unsavedScales(edited, overrides), [edited, overrides]);

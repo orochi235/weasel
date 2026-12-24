@@ -1,6 +1,6 @@
 import { THEME_SOURCES, TOKEN_MANIFEST, type ThemeDefinition } from '@weasel-js/theme';
 import { describe, expect, it } from 'vitest';
-import { scalesFor, scaleValuesFor, unsavedScales } from './themeScales';
+import { liveScales, scalesFor, scaleValuesFor, unsavedScales } from './themeScales';
 
 const weasel = THEME_SOURCES.weasel as ThemeDefinition;
 const steps = weasel.scales?.['font-size']?.steps as readonly string[];
@@ -36,6 +36,12 @@ describe('unsavedScales', () => {
   it('leaves out a scale every step of which was edited by hand after it, since the trial shows none of it', () => {
     const byHand = Object.fromEntries(tokens.map((name) => [name, '99px']));
     expect(unsavedScales({ font: edit }, byHand)).toEqual([]);
+  });
+
+  it('leaves out a scale with an emptied step, which shows the theme’s value as a reset one does', () => {
+    const generated = Object.fromEntries(scaleValuesFor('font', edit) ?? []);
+    expect(unsavedScales({ font: edit }, { ...generated, [tokens[0]!]: '' })).toEqual([]);
+    expect(liveScales({ font: edit }, Object.fromEntries(tokens.map((name) => [name, ''])))).toEqual({});
   });
 
   it('keeps a scale some step of which still holds what it generated', () => {

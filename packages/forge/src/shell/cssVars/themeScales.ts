@@ -2,6 +2,7 @@ import { refitScale, type TokenScale, type TokenScaleRule } from '@weasel-js/lab
 import { THEME_SOURCES, TOKEN_MANIFEST } from '@weasel-js/theme';
 import { scale as generateScale } from '@weasel-js/theme/engine';
 import { getOwn, setOwn } from '@weasel-js/registry';
+import { overrideValue } from './overrides';
 import { THEME_NAME, TOKEN_PREFIX, type UnsavedScale } from './useThemeSave';
 
 const MANIFEST = new Map(TOKEN_MANIFEST.map((token) => [token.name, token]));
@@ -106,7 +107,7 @@ export function scalesFor(
   for (const source of SCALE_SOURCES) {
     const amounts = source.tokens.map((name) => stepAmount(name, values.get(name) ?? ''));
     if (amounts.some(Number.isNaN)) continue;
-    const own = source.tokens.some((name) => getOwn(overrides, name) !== undefined) ? getOwn(edited, source.group) : undefined;
+    const own = source.tokens.some((name) => overrideValue(overrides, name) !== undefined) ? getOwn(edited, source.group) : undefined;
     setOwn(out, source.group, fits(source, own) ? own : standingScale(source, amounts));
   }
   return out;
@@ -118,7 +119,7 @@ export function liveScales(
   overrides: Readonly<Record<string, string>>,
 ): Readonly<Record<string, TokenScale>> {
   const idle = SCALE_SOURCES.filter(
-    (source) => getOwn(edited, source.group) !== undefined && source.tokens.every((name) => getOwn(overrides, name) === undefined),
+    (source) => getOwn(edited, source.group) !== undefined && source.tokens.every((name) => overrideValue(overrides, name) === undefined),
   );
   if (idle.length === 0) return edited;
   const groups = new Set(idle.map((source) => source.group));
@@ -127,14 +128,14 @@ export function liveScales(
 
 /**
  * The edited scales a save writes, each with the steps that still hold what its edit generated. A step edited by hand
- * after its scale is left to be pinned over the scale. A scale with a step reset to the theme's value is not saved,
+ * after its scale is left to be pinned over the scale. A scale with a step reset to the theme's value, or emptied, is not saved,
  * since the step would then show the edit's value where the trial showed the theme's; nor is one no step of which
  * holds what it generated, whose base and seeds would change tokens the trial never showed changed.
  */
 export function unsavedScales(edited: Readonly<Record<string, TokenScale>>, overrides: Readonly<Record<string, string>>): UnsavedScale[] {
   return SCALE_SOURCES.flatMap((source): UnsavedScale[] => {
     const edit = getOwn(edited, source.group);
-    if (!fits(source, edit) || !source.tokens.every((name) => getOwn(overrides, name) !== undefined)) return [];
+    if (!fits(source, edit) || !source.tokens.every((name) => overrideValue(overrides, name) !== undefined)) return [];
     const { name, group } = source;
     const tokens = scaleValues(source, edit).filter(([token, value]) => getOwn(overrides, token) === value).map(([token]) => token);
     return tokens.length === 0 ? [] : [{ name, group, tokens, edit: { base: edit.base, rule: edit.rule } }];
