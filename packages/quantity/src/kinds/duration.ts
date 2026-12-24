@@ -1,8 +1,9 @@
 import { spokenSign, type DisplayKind, type Part } from '../kind';
 import type { Unit } from '../units';
 import { speakUnit } from './measure';
-import { msPer, secondsPer } from './time';
-import { decimalOf, escapeClass, finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn, type UnitTable } from '../number';
+import { msPer, secondsPer, timeUnitMs, timeUnitNames } from './time';
+import { catalogUnit, unitTexts } from '../catalog';
+import { decimalOf, escapeClass, finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn } from '../number';
 
 /**
  * A span of time, the value in seconds, or in the time unit it is tagged with (`ms`, `min`, `h`). `clock` shows `1:02:03` or `4:05.5`;
@@ -67,8 +68,6 @@ function signedSeconds(sign: string, h: string | undefined, m: string | undefine
   return finiteOrNaN(sign === '-' || sign === '−' ? -total : total);
 }
 
-const DURATION_UNITS: UnitTable = { h: 3600, m: 60, min: 60, s: 1, ms: 0.001 };
-
 /** The built-in `duration` kind, to spread into a `registerDisplayKind` replacement. */
 export const durationKind: DisplayKind<DurationDisplay> = {
   kind: 'duration',
@@ -120,8 +119,87 @@ function secondsTyped(text: string, locale: string): number {
   const latin = latinDigits(text, locale).trim();
   const m = clock.exec(latin);
   if (m) return signedSeconds(m[1]!, m[2], m[3], `${m[4]}.${m[5] ?? 0}`);
-  // The units form's seconds carry a decimal in either mark, as the clock's do: `0.010s` is never ten seconds.
-  const units = new RegExp(String.raw`^([-−+]?)\s*(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?(\d+)[.${d}](\d+)\s*s$`, 'i').exec(latin);
-  if (units) return signedSeconds(units[1]!, units[2], units[3], `${units[4]}.${units[5]}`);
-  return parseNumberIn(text, DURATION_UNITS, locale);
+  return unitsSeconds(latin, locale);
+}
+
+/** A unit a duration may be typed in, and its milliseconds. */
+type DurationTerm = readonly [name: string, ms: number];
+
+/**
+ * Every unit text a duration reads, longest first: each time unit under every spelling the catalog finds it by, and
+ * `m`, duration's own shorthand for a minute. A name the catalog gives to a unit that is not a time, as it gives `m`
+ * to the meter, is never expanded.
+ */
+function durationTerms(): DurationTerm[] {
+  const terms = new Map<string, number>();
+  for (const name of timeUnitNames()) {
+    const ms = timeUnitMs(name)!;
+    const u = catalogUnit(name);
+    const texts = u !== undefined && timeUnitMs(u.name) === ms ? unitTexts(name) : [name];
+    for (const t of texts) if (!terms.has(t)) terms.set(t, ms);
+  }
+  if (!terms.has('m')) terms.set('m', 60_000);
+  return [...terms].sort(([a], [b]) => b.length - a.length);
+}
+
+const isLetter = (c: string | undefined): boolean => c !== undefined && /\p{L}/u.test(c);
+
+/** The longest term `text` names at `at`, in any case, with no letter after it. */
+function termAt(text: string, at: number, terms: readonly DurationTerm[]): DurationTerm | undefined {
+  for (const term of terms) {
+    const end = at + term[0].length;
+    if (end <= text.length && !isLetter(text[end]) && text.slice(at, end).toLowerCase() === term[0].toLowerCase()) return term;
+  }
+  return undefined;
+}
+
+/**
+ * `2h 5m 3s` as seconds: one leading sign over every term, each an unsigned number and a time unit, summed in decimal.
+ * A term's number takes a decimal in `.` or the locale's mark, so `0.005s` is never five seconds. Text with no unit
+ * is a number of seconds.
+ */
+function unitsSeconds(text: string, locale: string): number {
+  const sign = /^[-−+]/.exec(text)?.[0] ?? '';
+  const body = text.slice(sign.length);
+  const terms = durationTerms();
+  const read: [number, number][] = [];
+  let start = 0;
+  for (let at = 0; at < body.length; at++) {
+    const c = body[at]!;
+    const term = /\s/.test(c) || isDigitLike(c) ? undefined : termAt(body, at, terms);
+    if (term === undefined) continue;
+    read.push([termNumber(body.slice(start, at), locale), term[1]]);
+    at += term[0].length - 1;
+    start = at + 1;
+  }
+  if (read.length === 0) return parseNumberIn(text, undefined, locale);
+  if (body.slice(start).trim() !== '') return Number.NaN;
+  const seconds = decimalSum(read);
+  return sign === '-' || sign === MINUS_SIGN ? -seconds : seconds;
+}
+
+const isDigitLike = (c: string): boolean => (c >= '0' && c <= '9') || c === '.' || c === ',';
+
+/** One term's unsigned number: a decimal in either mark, else a number as `locale` writes one; NaN when signed or empty. */
+function termNumber(text: string, locale: string): number {
+  const t = text.trim();
+  if (t === '' || /^[-−+]/.test(t)) return Number.NaN;
+  const decimal = new RegExp(String.raw`^(\d*)[.${escapeClass(decimalOf(locale))}](\d+)$`).exec(t);
+  return decimal ? Number(`${decimal[1] || 0}.${decimal[2]}`) : parseNumberIn(t, undefined, locale);
+}
+
+/** The sum of each number times its milliseconds, in seconds, added in decimal and rounded once. */
+function decimalSum(terms: readonly [number, number][]): number {
+  let total = 0n;
+  let power = 0;
+  for (const [n, ms] of terms) {
+    if (!Number.isFinite(n)) return Number.NaN;
+    const [digits, p] = decimalDigits(n);
+    if (p < power) {
+      total *= 10n ** BigInt(power - p);
+      power = p;
+    }
+    total += digits * BigInt(ms) * 10n ** BigInt(p - power);
+  }
+  return finiteOrNaN(Number(`${total}e${power - 3}`));
 }

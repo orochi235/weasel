@@ -13,6 +13,12 @@ const MILLISECONDS: Readonly<Record<string, number>> = {
   d: 86_400_000, day: 86_400_000,
 };
 
+/** The time units a value can be tagged with, by name and by symbol. */
+export const timeUnitNames = (): readonly string[] => Object.keys(MILLISECONDS);
+
+/** Whole milliseconds in one `unit` when it is a time unit, else undefined. */
+export const timeUnitMs = (unit: string): number | undefined => getOwn(MILLISECONDS, unit);
+
 /** Whole milliseconds in one `unit`, so an instant tagged `ms` reaches epoch milliseconds without a trip through a fraction. */
 export function msPer(unit: Unit | undefined): number {
   return (unit === undefined ? undefined : getOwn(MILLISECONDS, unit)) ?? 1000;
