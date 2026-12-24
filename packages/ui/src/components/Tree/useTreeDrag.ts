@@ -104,19 +104,8 @@ function useHoverExpand() {
 /** The tree hears no press itself: each row's handler starts its drag, so what a row holds can keep a press from it. */
 const NO_DRAGS: readonly ControlDrag[] = [];
 
-/** Pointer drag-to-reorder for `Tree`. Inert unless `enabled`. */
-export function useTreeDrag(opts: UseTreeDragOptions) {
-  const o = useLatest({ ...opts, hoverExpandMs: useKitSetting('tree.hoverExpandMs') ?? HOVER_EXPAND_MS });
-  const pressed = useRef(false);
-  const hover = useHoverExpand();
-  const [state, setState] = useState<TreeDragState>(IDLE);
-  const drawn = useRef(state);
-  const draw = (next: TreeDragState) => {
-    if (sameDrag(drawn.current, next)) return;
-    drawn.current = next;
-    setState(next);
-  };
-
+/** Where a drop on the tree lands, and what one of a drag's rows would do, inside the tree or outside it. */
+function useDropJudge(o: { readonly current: UseTreeDragOptions }) {
   // Off the tree's box nothing lands, whether the drag began in the tree or outside it.
   const resolve = useCallback((ids: readonly string[], x: number, y: number, effect: TreeDragEffect = 'move'): ResolvedDrop | null => {
     const { visible, expanded, rowEl, nodes, canDrop, container } = o.current;
@@ -156,6 +145,23 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
     return { ids, out, taken, hit: lands ? resolve(ids, x, y, effect) : null };
   };
 
+  return { resolve, judge, leaveOutside };
+}
+
+/** Pointer drag-to-reorder for `Tree`. Inert unless `enabled`. */
+export function useTreeDrag(opts: UseTreeDragOptions) {
+  const o = useLatest({ ...opts, hoverExpandMs: useKitSetting('tree.hoverExpandMs') ?? HOVER_EXPAND_MS });
+  const pressed = useRef(false);
+  const hover = useHoverExpand();
+  const [state, setState] = useState<TreeDragState>(IDLE);
+  const drawn = useRef(state);
+  const draw = (next: TreeDragState) => {
+    if (sameDrag(drawn.current, next)) return;
+    drawn.current = next;
+    setState(next);
+  };
+
+  const { resolve, judge, leaveOutside } = useDropJudge(o);
   const external = useOutsideDrop({ at: opts.externalDrag, resolve, handle: opts.dropRef, held: opts.held });
 
   /** Judges and draws the drag in flight again, where the pointer last was. */
