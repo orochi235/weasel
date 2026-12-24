@@ -170,6 +170,78 @@ function arrangeTurn<TPose, TAt extends Turn<TPose>>(
   return true;
 }
 
+/** What `createApply` reads and writes of the pass it serves. */
+interface ApplyEnv<TPose> {
+  source: LayoutPassSource<TPose>;
+  frame: ResolvedLayoutFrame<TPose>;
+  pa: PoseAdapter<TPose>;
+  world(id: NodeId): TPose;
+  poseOf(id: NodeId): TPose;
+  write(id: NodeId, pose: TPose | null): void;
+  /** Each container's stored pose when this pass last arranged it, which `apply` records. */
+  arrangedAt: Map<NodeId, TPose>;
+}
+
+/** The nodes stored in `id`'s frame that `posed` leaves out: its children, and through a child that is an envelope,
+ *  that child's own. One that is a frame takes its descendants along. */
+function heldOmitted<TPose>(source: LayoutPassSource<TPose>, id: NodeId, posed: ReadonlyMap<string, unknown>): NodeId[] {
+  const out: NodeId[] = [];
+  for (const c of source.childrenOf(id)) {
+    const node = source.get(c);
+    if (node === undefined || posed.has(c)) continue;
+    if (definesFrame(node)) out.push(c);
+    else for (const m of heldOmitted(source, c, NO_POSES)) out.push(m);
+  }
+  return out;
+}
+
+const NO_POSES: ReadonlyMap<string, unknown> = new Map();
+
+/** Write one turn's result: the container's new bounds, keeping the world pose of each child the result leaves out,
+ *  then each child it places, carrying that child's descendants. */
+function createApply<TPose>(env: ApplyEnv<TPose>) {
+  const { source, frame, pa, world, poseOf, write } = env;
+  const { compose, decompose } = source.composition;
+  /** Moves `id`'s descendants by however far its write just moved it from `before`. */
+  const carry = (id: NodeId, before: ContainerBounds | null): void => {
+    const after = frame.bounds(world(id), id);
+    if (before === null || after === null) return;
+    const dx = after.x - before.x;
+    const dy = after.y - before.y;
+    if (dx === 0 && dy === 0) return;
+    const carried = carriedDescendants(
+      { childrenOf: (cid) => source.childrenOf(cid), poses: pa, composition: source.composition },
+      id,
+      (pose, cid) => {
+        const b = frame.bounds(pose, cid);
+        return b === null ? null : frame.remap(pose, b, { ...b, x: b.x + dx, y: b.y + dy }, cid);
+      },
+    );
+    for (const [cid, pose] of carried) write(cid, pose);
+  };
+  /** Write `containerId` resized to `bounds`, keeping where every child `posed` leaves out is in the world. */
+  const resize = (containerId: NodeId, at: StrategyView<TPose> & { container: LayoutContainer }, bounds: ContainerBounds, posed: ReadonlyMap<string, unknown>): void => {
+    const node = source.get(containerId)!;
+    const kept = definesFrame(node) ? heldOmitted(source, containerId, posed).map((id) => [id, world(id)] as const) : [];
+    const was = world(containerId);
+    const sized = at.toWorld(frame.remap(at.upright, at.container.bounds, bounds, containerId));
+    write(containerId, rebaseLocalPose(pa, sized, node.parent, compose, decompose));
+    if (kept.length === 0 || samePoseValue(was, world(containerId))) return;
+    for (const [id, w] of kept) write(id, rebaseLocalPose(pa, w, source.get(id)!.parent, compose, decompose));
+  };
+  return (containerId: NodeId, at: StrategyView<TPose> & { container: LayoutContainer }, result: LayoutArrival<TPose>): void => {
+    if (result.bounds) resize(containerId, at, result.bounds, result.poses);
+    for (const [cid, pose] of result.poses) {
+      const id = cid as NodeId;
+      if (source.get(id)?.parent !== containerId) continue;
+      const before = frame.bounds(world(id), id);
+      write(id, rebaseLocalPose(pa, at.toWorld(pose), containerId, compose, decompose));
+      carry(id, before);
+    }
+    env.arrangedAt.set(containerId, poseOf(containerId));
+  };
+}
+
 export function runLayoutPass<TPose>(
   source: LayoutPassSource<TPose>,
   layoutOf: (id: NodeId) => LayoutStrategy<TPose> | null,
@@ -191,8 +263,7 @@ export function runLayoutPass<TPose>(
       return node === undefined || definesFrame(node);
     },
   };
-  const { compose, decompose } = source.composition;
-  const world = (id: NodeId): TPose => composeWorldPose(pa, id, compose);
+  const world = (id: NodeId): TPose => composeWorldPose(pa, id, source.composition.compose);
 
   const queue: NodeId[] = [...new Set<NodeId>([...arrivals.keys(), ...changed])];
   const passes = new Map<NodeId, number>();
@@ -239,42 +310,7 @@ export function runLayoutPass<TPose>(
     if (prior === undefined || samePoseValue(prior, poseOf(containerId))) return undefined;
     return boundsAt(pa, containerId, prior, source.composition, (p) => frame.bounds(p, containerId), view) ?? undefined;
   };
-  const apply = (
-    containerId: NodeId,
-    at: NonNullable<ReturnType<typeof frameOf>>,
-    result: LayoutArrival<TPose>,
-  ): void => {
-    if (result.bounds) {
-      const node = source.get(containerId)!;
-      const sized = at.toWorld(frame.remap(at.upright, at.container.bounds, result.bounds, containerId));
-      write(containerId, rebaseLocalPose(pa, sized, node.parent, compose, decompose));
-    }
-    for (const [cid, pose] of result.poses) {
-      const id = cid as NodeId;
-      if (source.get(id)?.parent !== containerId) continue;
-      const before = frame.bounds(world(id), id);
-      write(id, rebaseLocalPose(pa, at.toWorld(pose), containerId, compose, decompose));
-      carry(id, before);
-    }
-    arrangedAt.set(containerId, poseOf(containerId));
-  };
-  /** Moves `id`'s descendants by however far its write just moved it from `before`. */
-  const carry = (id: NodeId, before: ContainerBounds | null): void => {
-    const after = frame.bounds(world(id), id);
-    if (before === null || after === null) return;
-    const dx = after.x - before.x;
-    const dy = after.y - before.y;
-    if (dx === 0 && dy === 0) return;
-    const carried = carriedDescendants(
-      { childrenOf: (cid) => source.childrenOf(cid), poses: pa, composition: source.composition },
-      id,
-      (pose, cid) => {
-        const b = frame.bounds(pose, cid);
-        return b === null ? null : frame.remap(pose, b, { ...b, x: b.x + dx, y: b.y + dy }, cid);
-      },
-    );
-    for (const [cid, pose] of carried) write(cid, pose);
-  };
+  const apply = createApply({ source, frame, pa, world, poseOf, write, arrangedAt });
 
   while (queue.length > 0) {
     const containerId = queue.shift()!;

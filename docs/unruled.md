@@ -434,6 +434,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Scene, move, and history
 
+- 2026-12-24 (the ruling's direction, scour fix 1682): a child a layout's `arrive`, `depart`, or `fit` leaves out of
+  its `poses` keeps its world pose when the result resizes or moves the container, so its stored pose is rebased into
+  the container's new frame. Keeping its stored local pose, and letting the frame change carry it, was the alternative.
 - 2026-12-24 (the ruling's direction, scour fix 1471): a journal handed out by an editing session that has turned
   read-only throws from `applyOps`, `recordEntry`, `dropRedo`, and `beginJournal`, and has nothing to undo or redo.
   Committing, canceling, and suspending it still work. Leaving it fully writable until closed was how it had been.
