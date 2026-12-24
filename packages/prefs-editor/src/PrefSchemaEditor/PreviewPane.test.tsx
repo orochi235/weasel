@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { ActionsProvider, useCommand } from '@weasel-js/core';
-import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { PreviewPane } from './PreviewPane';
 
 afterEach(cleanup);
@@ -77,6 +77,31 @@ describe('the preview of a menu root', () => {
   it('says why a menu whose rows name no registered action draws nothing', async () => {
     await renderSettled(<ActionsProvider><PreviewPane schema={menu('file.nowhere')} onDefaults={vi.fn()} /></ActionsProvider>);
     expect(screen.getByText(/None of this menu’s rows/)).toBeDefined();
+  });
+
+  const grid: PrefLeaf = { kind: 'boolean', name: 'Grid', description: '', default: true };
+
+  it('draws a value row at its default, and makes what it is set to the default', async () => {
+    const onDefaults = vi.fn();
+    const schema: PrefGroup = { name: 'View', description: '', as: 'menu', children: { grid } };
+    await renderSettled(<ActionsProvider><PreviewPane schema={schema} onDefaults={onDefaults} /></ActionsProvider>);
+    const row = screen.getByRole('menuitemcheckbox', { name: 'Grid' });
+    expect(row).toHaveAttribute('aria-checked', 'true');
+    await act(async () => { fireEvent.click(row); });
+    expect(onDefaults).toHaveBeenLastCalledWith([[['grid'], false]]);
+  });
+
+  it('draws a pointer into a node property schema at the default of the setting it names', async () => {
+    const over: PrefSection = { name: 'Rect', members: { look: { name: 'Look', members: { 'data.grid': grid } } } };
+    const schema: PrefGroup = { name: 'View', description: '', as: 'menu', children: { shown: { kind: 'alias', name: '', description: '', default: undefined, of: 'data.grid' } as PrefLeaf } };
+    await renderSettled(<ActionsProvider><PreviewPane schema={schema} over={over} onDefaults={vi.fn()} /></ActionsProvider>);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Grid' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('blames no action for a menu of hidden values', async () => {
+    const schema: PrefGroup = { name: 'View', description: '', as: 'menu', children: { grid: { ...grid, showIf: { path: 'grid', is: false } } } };
+    await renderSettled(<ActionsProvider><PreviewPane schema={schema} onDefaults={vi.fn()} /></ActionsProvider>);
+    expect(screen.getByText(/None of this menu’s rows/).textContent).not.toContain('action');
   });
 
   it('says nothing once the menu has a row to draw', async () => {

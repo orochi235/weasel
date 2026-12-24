@@ -3,12 +3,13 @@ import {
 } from 'react';
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type NodeRoutingEntry, type Scene } from '@weasel-js/core';
 import {
-  isPrefSection, prefAliasTarget, prefLeafAt, prefSectionLeaves, prefValueAt, type PrefAlias, type PrefGroup,
+  isPrefLeaf, isPrefSection, prefAliasTarget, prefLeafAt, prefReader, prefSectionLeaves, prefValueAt, type PrefAlias, type PrefGroup,
   type PrefSection,
 } from '@weasel-js/prefs';
 import { SelectionPanel } from '@weasel-js/ui-canvas';
 import {
   BarMenu,
+  type BarMenuSources,
   DragGhost,
   InlineRange,
   type LeafRenderer,
@@ -28,7 +29,7 @@ import type { DefaultEdit } from './defaults';
 import { useEditorSize } from './editorPrefs';
 import { useHeldPlace } from './useHeldPlace';
 import { DraggedNodes } from './NodeGhost';
-import { keysOf, pathOf, placedOnly, sharedLeafKeys, type SchemaRoot } from '@weasel-js/prefs/edit';
+import { childrenOf, keysOf, pathOf, placedOnly, sharedLeafKeys, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
 import { qty, zoom as zoomDisplay } from '@weasel-js/quantity';
 import { drawsNode } from './previewDrop';
 import { PaneHeader } from './PaneHeader';
@@ -88,29 +89,66 @@ export function PreviewPane({ schema, renderers, selected, onSelect, onDefaults,
     );
   }
   if (isPrefSection(schema)) return <SectionPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} over={over} />;
-  if (schema.as === 'menu') return <MenuPreview key={assetId} schema={schema} over={over} />;
+  if (schema.as === 'menu') return <MenuPreview key={assetId} schema={schema} onDefaults={onDefaults} over={over} />;
   if (schema.as === 'bar') return <BarPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} stageRef={stageRef} drop={drop} onStagePointerDown={onStagePointerDown} ghost={ghost} over={over} />;
   return <GroupPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} stageRef={stageRef} drop={drop} onStagePointerDown={onStagePointerDown} ghost={ghost} pageless={pageless} over={over} />;
 }
 
-/** A root drawn as a menu: its button, with the menu open, or why it cannot open. */
-function MenuPreview({ schema, over }: { schema: PrefGroup; over?: SchemaRoot }) {
-  const into = over && 'children' in over ? { over } : {};
+/** What a menu's schema holds to make rows of. */
+interface MenuHolds {
+  /** The kinds of its leaves, less the separators. */
+  kinds: ReadonlySet<string>;
+  /** A node of it, the root included, has a `showIf`. */
+  conditional: boolean;
+}
+
+function menuHolds(root: PrefGroup): MenuHolds {
+  const kinds = new Set<string>();
+  let conditional = false;
+  const walk = (node: SchemaNode): void => {
+    conditional ||= node.showIf !== undefined;
+    if (isPrefLeaf(node)) {
+      if (node.kind !== 'separator') kinds.add(node.kind);
+    } else Object.values(childrenOf(node) ?? {}).forEach(walk);
+  };
+  walk(root);
+  return { kinds, conditional };
+}
+
+const ACTION_KINDS: ReadonlySet<string> = new Set(['action', 'actions']);
+
+/** Why a menu holding `holds` draws no row. */
+function whyNoRows({ kinds, conditional }: MenuHolds): string {
+  if (kinds.size === 0) return 'This menu is empty. Drag an action from Actions onto it in Structure, or add a pref or a group to it there.';
+  const none = 'None of this menu’s rows can be drawn: ';
+  const acts = [...kinds].some((kind) => ACTION_KINDS.has(kind));
+  const values = [...kinds].some((kind) => !ACTION_KINDS.has(kind) && kind !== 'alias');
+  if (!values && !kinds.has('alias') && !conditional) return `${none}no action they name is registered here.`;
+  const why = [
+    ...(conditional ? ['is hidden by a condition'] : []),
+    ...(kinds.has('alias') ? ['points at a setting that is hidden or missing'] : []),
+    ...(acts ? ['names an action that is not registered here'] : []),
+    ...(values ? ['is of a kind a menu does not draw'] : []),
+  ];
+  return `${none}each ${new Intl.ListFormat('en-US', { type: 'disjunction' }).format(why)}.`;
+}
+
+/** A root drawn as a menu: its button, with the menu open on each setting's default, or why it cannot open. */
+function MenuPreview({ schema, onDefaults, over }: Pick<GroupPreviewProps, 'schema' | 'onDefaults' | 'over'>) {
+  const sources = useMemo<BarMenuSources>(() => ({
+    values: prefReader(schema, NO_VALUES, over),
+    onChange: (path, value) => onDefaults([[path.split('.'), value]]),
+    ...(over ? { over } : {}),
+  }), [schema, onDefaults, over]);
   useRegisteredActions();
   const resolve = useBarMenuResolver();
-  const drawn = resolve(schema, { values: () => undefined, ...into }).length > 0;
+  const drawn = resolve(schema, sources).length > 0;
   return (
     <section className={`${s.pane} ${s.previewPane}`} aria-label="Live preview">
       <PaneHeader title="Live preview" />
       <div className={s.previewStage}>
-        <BarMenu label={schema.name || 'Menu'} icon={resolveIcon(schema.icon)} schema={schema} values={() => undefined} defaultOpen {...into} />
-        {!drawn && (
-          <p className={s.storedEmpty}>
-            {Object.keys(schema.children).length === 0
-              ? 'This menu is empty. Drag an action from Actions onto it in Structure, or add a pref or a group to it there.'
-              : 'None of this menu’s rows can be drawn: no action they name is registered here.'}
-          </p>
-        )}
+        <BarMenu label={schema.name || 'Menu'} icon={resolveIcon(schema.icon)} schema={schema} defaultOpen {...sources} />
+        {!drawn && <p className={s.storedEmpty}>{whyNoRows(menuHolds(schema))}</p>}
       </div>
     </section>
   );
