@@ -173,6 +173,7 @@ export type {
   LoadSceneOptions,
   SceneOptions,
   UseSceneOptions,
+  FoldsRigidly,
 } from '../core/scene';
 export type { SceneDoc, SceneDocValues, SerializedDoc } from '../core/scene/docValues';
 export { replaceDoc } from '../core/scene/docValues';

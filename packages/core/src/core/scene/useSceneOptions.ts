@@ -1,4 +1,4 @@
-import type { OutputGrid } from '@weasel-js/geom';
+import type { OutputGrid, PoseLinear } from '@weasel-js/geom';
 import type { NodeId, ResizeAnchor } from '@weasel-js/routing';
 import type { PoseComposition } from './composeFrame';
 import type { LayoutFrame } from './layoutTypes';
@@ -8,11 +8,31 @@ import type { OpRegistry } from 'core/ops/registry';
 import type { InitialPages } from 'core/pages/pageNodes';
 
 /** Options for `useScene` — the layers the scene has, what it starts out
- *  holding, and how its history behaves. A scene whose `TPose` is not a
- *  {@link RectPose} has no default composition and must name one. */
+ *  holding, and how its history behaves. A scene whose `TPose` the default
+ *  rigid composition cannot fold into a `TPose` again (see
+ *  {@link FoldsRigidly}) has no default composition and must name one. */
 export type UseSceneOptions<TData, TLayer extends string, TPose = RectPose> =
   & SceneOptions<TData, TLayer, TPose>
-  & ([TPose] extends [RectPose] ? unknown : { composition: PoseComposition<TPose> });
+  & (FoldsRigidly<TPose> extends true ? unknown : { composition: PoseComposition<TPose> });
+
+/**
+ * `true` when the default rigid composition, folding a `TPose` through
+ * another, always gives back a `TPose`: it is a {@link RectPose} whose `x` and
+ * `y` take any number, whose `rotation` takes any number where it is present,
+ * and whose `transform` takes any `PoseLinear` and may be absent, since the
+ * fold writes all of those and drops a `transform` it leaves plain. Fields of
+ * its own, and `width` and `height`, the fold carries from the child as they
+ * are.
+ */
+export type FoldsRigidly<TPose> = [TPose] extends [RectPose]
+  ? [Takes<TPose, 'x', number>, Takes<TPose, 'y', number>, Takes<TPose, 'rotation', number>, MayDrop<TPose, 'transform'>,
+    Takes<TPose, 'transform', PoseLinear>] extends [true, true, true, true, true] ? true : false
+  : false;
+
+/** Whether `T`'s `K`, where `T` declares one, takes every `V`. */
+type Takes<T, K extends string, V> = K extends keyof T ? ([V] extends [NonNullable<T[K]>] ? true : false) : true;
+/** Whether `T`'s `K`, where `T` declares one, may be absent. */
+type MayDrop<T, K extends string> = K extends keyof T ? (Partial<Pick<T, K>> extends Pick<T, K> ? true : false) : true;
 
 /** Everything `useScene` takes, with `composition` optional. */
 export interface SceneOptions<TData, TLayer extends string, TPose = RectPose> {

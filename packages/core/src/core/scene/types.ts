@@ -12,7 +12,7 @@ import type { SceneSelectionMembers } from './sceneSelection';
 import type {
   SavedScene, SerializedLayer, SerializedNode, SerializedNodeV1, SerializedScene, SerializedSceneV1, SerializedSceneV2,
 } from './serializedTypes';
-import type { SceneOptions, SceneQuantize, UseSceneOptions } from './useSceneOptions';
+import type { FoldsRigidly, SceneOptions, SceneQuantize, UseSceneOptions } from './useSceneOptions';
 import type { SceneDocValues } from './docValues';
 import type { SceneDeclaredFieldSetters } from './declaredFieldSetters';
 import type { SceneEditPasses } from './editPass';
@@ -22,7 +22,7 @@ import type { RegisteredOp } from './registeredOp';
 import type { SpecsFromSerializedOptions } from './serialization';
 import type { RectPose } from '../geometry/rectPose';
 import type { NodeUpgrade, SavedNode, SceneRegistry } from './sceneRegistry';
-export type { RectPose, RegisteredOp, SceneArrivalHandler, SceneOptions, UseSceneOptions };
+export type { FoldsRigidly, RectPose, RegisteredOp, SceneArrivalHandler, SceneOptions, UseSceneOptions };
 export type { AddLayerSpec, LayerRecord, SystemLayerRecord, SystemLayerSpec, UserLayerRecord };
 export type { PoseRemoval, PoseWrite, PoseWriteOrigin, RemovedNode, ScenePoseReports };
 export type { LayoutFrame, LayoutMove, PoseHold, PoseOverride, PoseOverrides, ShownOverride, SerializedLayer, SerializedNode, SerializedNodeV1, SerializedScene, SerializedSceneV1, SerializedSceneV2, SavedScene };

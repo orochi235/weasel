@@ -59,6 +59,7 @@ export type {
   UserLayerRecord,
   SceneOptions,
   UseSceneOptions,
+  FoldsRigidly,
 } from './types';
 export { createPoseOverrides } from './poseOverrides';
 export { reconcileSpecs } from './reconcileSpecs';

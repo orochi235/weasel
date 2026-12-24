@@ -7784,3 +7784,12 @@ Calls the lanes made without a ruling:
   committed pose, each in its own color, so a broken panel snaps back to green's pose at the next corner press, and
   the median recovers size and rotation on every resize. A body drag still moves each panel from its own pose.
   Rewording the median's caption to claim the first resize only was the alternative (apps.site.demos_19 D19).
+
+## Audit scour fix 1683 (2026-12-24): the scene's tree, poses, and path effects
+
+- 2026-12-24 (the ruling's direction): `useScene` waives `composition` only for a pose the rigid fold gives back as its
+  own type (`FoldsRigidly`): `x`, `y`, and a present `rotation` take any number, and `transform` takes any `PoseLinear`
+  and may be absent. A `RectPose` subtype that narrows one of those, such as `rotation: 0` or a required `transform`,
+  names its composition. Documenting the hole was the alternative. `loadScene`, `<SceneCanvas>`'s `composition`, and
+  `specsFromSerialized` still take it as optional for every pose, since a pose the default cannot fold is refused there
+  when a save loads (core.core.scene.tree D14).
