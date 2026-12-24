@@ -25,3 +25,47 @@ describe('a list item a rule infers', () => {
     });
   });
 });
+
+describe('a rule that supplies a list’s item', () => {
+  const stringItem = { kind: 'string', name: '', description: '', default: '' };
+  const atTags: ConfigRule = (ctx) => (ctx.path === 'tags' ? { item: stringItem } : null);
+  const itemOf = (leaf: unknown) => (leaf as { item: Record<string, unknown> }).item;
+
+  it('keyed on the list’s path, supplies it once rather than for its own item without end', () => {
+    const { children } = resolveConfigSchema(f.schema({ tags: f.value([] as string[]) }), [atTags])
+      .group;
+    expect(itemOf(children.tags)).toMatchObject({ kind: 'string', default: '' });
+    expect(itemOf(children.tags).item).toBeUndefined();
+  });
+
+  it('keyed on the path, ends on an item the author built', () => {
+    const { children } = resolveConfigSchema(
+      f.schema({ tags: f.list([] as string[], f.string('')) }),
+      [atTags],
+    ).group;
+    expect(itemOf(children.tags)).toMatchObject({ kind: 'string' });
+  });
+
+  it('keyed on kind, giving a list item, ends with the inner list filled from its default', () => {
+    const lists: ConfigRule = (ctx) =>
+      ctx.leaf.kind === 'list' && !ctx.leaf.item
+        ? { item: { kind: 'list', name: '', description: '', default: [] } }
+        : null;
+    const { children } = resolveConfigSchema(f.schema({ grid: f.value([] as string[]) }), [lists])
+      .group;
+    expect(itemOf(children.grid)).toMatchObject({ kind: 'list' });
+    expect(itemOf(itemOf(children.grid))).toMatchObject({ kind: 'string', default: '' });
+  });
+
+  it('ends where two rules each supply one', () => {
+    const numberItem = { kind: 'number', name: '', description: '', default: 0 };
+    const alsoAtTags: ConfigRule = (ctx) => (ctx.path === 'tags' ? { item: numberItem } : null);
+    const { children } = resolveConfigSchema(f.schema({ tags: f.value([] as string[]) }), [
+      atTags,
+      alsoAtTags,
+    ]).group;
+    expect(itemOf(children.tags)).toMatchObject({ kind: 'string' });
+    expect(itemOf(itemOf(children.tags))).toMatchObject({ kind: 'number' });
+    expect(itemOf(itemOf(itemOf(children.tags))).item).toBeUndefined();
+  });
+});

@@ -74,13 +74,30 @@ export function applyRules(
   ctx: Omit<ConfigRuleContext, 'leaf'>,
   rules: readonly ConfigRule[],
 ): LeafPatch {
+  return applyRulesBelow(seed, ctx, rules, NO_SUPPLIERS);
+}
+
+const NO_SUPPLIERS: ReadonlySet<ConfigRule> = new Set();
+
+/** {@link applyRules} inside items that `suppliers` gave: their `item`s are ignored there. An item is told its list's
+ *  path, so a rule keyed on that path would otherwise supply an item for its own item without end; dropping one
+ *  supplier per level of nesting always ends, and leaves the rest of the chain (and the rule's other fields) alone. */
+function applyRulesBelow(
+  seed: LeafPatch,
+  ctx: Omit<ConfigRuleContext, 'leaf'>,
+  rules: readonly ConfigRule[],
+  suppliers: ReadonlySet<ConfigRule>,
+): LeafPatch {
   const acc: LeafPatch = { ...seed };
   for (const rule of rules) {
     const patch = rule({ ...ctx, leaf: acc });
     if (patch === null) continue;
     for (const [k, v] of Object.entries(patch)) {
-      if (v !== undefined && acc[k as keyof LeafPatch] === undefined) {
-        setOwn(acc as Record<string, unknown>, k, k === 'item' ? ruledItem(v, ctx, rules) : v);
+      if (v === undefined || acc[k as keyof LeafPatch] !== undefined) continue;
+      if (k !== 'item') {
+        setOwn(acc as Record<string, unknown>, k, v);
+      } else if (!suppliers.has(rule)) {
+        setOwn(acc as Record<string, unknown>, k, ruledItem(v, ctx, rules, new Set([...suppliers, rule])));
       }
     }
   }
@@ -93,11 +110,12 @@ function ruledItem(
   item: unknown,
   ctx: Omit<ConfigRuleContext, 'leaf'>,
   rules: readonly ConfigRule[],
+  suppliers: ReadonlySet<ConfigRule>,
 ): unknown {
   if (typeof item !== 'object' || item === null) return item;
   const { default: def } = item as { default?: unknown };
   return {
-    ...applyRules(item as LeafPatch, { key: '', path: ctx.path, default: def }, rules),
+    ...applyRulesBelow(item as LeafPatch, { key: '', path: ctx.path, default: def }, rules, suppliers),
     default: def,
   };
 }
