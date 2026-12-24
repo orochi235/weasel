@@ -2,7 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import { serializeTokenValue, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
 import type { DeriveResult } from '@weasel-js/theme/engine';
 import { inferTokenType, type TokenEntry } from '@weasel-js/ui/components/TokenPanel';
-import { layerNames, leafAt, textTypeOf, type LayerId } from './model';
+import { layerNames, leafAt, ownPinAt, textTypeOf, type LayerId } from './model';
 
 const seedText = (v: string | number) => (typeof v === 'string' ? v : String(v));
 
@@ -34,9 +34,9 @@ export function layerEntries(layer: LayerId, def: ThemeDefinition, result: Deriv
       type: token.type,
       group: groupOf(name),
       value: serializeTokenValue(textTypeOf(token.type, token.value), token.value),
-      // A pin of the definition's own is itself the override, which a reset drops; in any other layer only one that
-      // replaced a generated value is.
-      overridden: layer === 'pins' ? Object.hasOwn(def.pins ?? {}, name) : p.pinned === true && p.generated !== undefined,
+      // A pin of the definition's own that applies here is itself the override, which a reset drops; in any other layer
+      // only one that replaced a generated value is.
+      overridden: layer === 'pins' ? ownPinAt(def, result, name, selection) : p.pinned === true && p.generated !== undefined,
     }];
   });
 }
