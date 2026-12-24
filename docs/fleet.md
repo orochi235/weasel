@@ -68,6 +68,12 @@ Linux, which failed `hud-context-menu` on studio and teitou alike by 3.84% and 4
 called `reportLinuxPlatform` (`tests/visual/diff.ts`) (2026-11-03). A spec whose demo shows shortcuts
 calls it before `goto`.
 
+**A typecheck sent by hand with `onto do` can read the node's own `~/src/weasel` instead of the branch.** Where a node
+has alpo linking weasel or blits to its checkouts, the setup build writes those paths into
+`node_modules/@msb235/alpo/dist/tsconfig.json`, and tsc then reports thousands of missing exports (TS2305) that do
+exist. `CI=1` on the typecheck does not undo it, since only a vite or vitest start rewrites the file. On 2026-12-24
+teitou and msb-uai did this and studio and keiei did not. Look for `/src/weasel/packages` in that file first.
+
 **keiei takes no weasel jobs** (`onto set keiei --refuse repo:orochi235/weasel`, 2026-10-29). With 24 GB
 and 7–11 GB of swap it failed forge's timeline test in five full runs on 2026-10-20, where the other nodes
 pass it in 20–44 s. `onto set keiei --allow repo:orochi235/weasel` takes it back.
