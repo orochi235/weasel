@@ -52,7 +52,9 @@ export const blameStep = (text, step) => {
 };
 
 /** vitest run through `onto adapt` where onto is on PATH, so onto's bar counts tests rather than time (2026-11-27). */
-const VITEST = '$(command -v onto >/dev/null && echo onto adapt vitest -- node_modules/.bin/vitest || echo npx vitest)';
+// CI=1, as `.onto/tests` runs the suite: alpo then resolves the libraries npm installed rather than a node's own
+// checkout of them, which a stale ~/src/blits on a node turned into a red verify of every area (run 1693, 2026-12-24).
+const VITEST = 'env CI=1 $(command -v onto >/dev/null && echo onto adapt vitest -- node_modules/.bin/vitest || echo npx vitest)';
 
 /** ci.yml's checks as vitest tests, three at once (the `gate` project's `maxConcurrency`). */
 // Tests that read core's exports through the compiler rather than importing them, so `related` never reaches them
@@ -171,10 +173,10 @@ const config = {
     // test files outside the browser projects (and its browser ones in a GUI job beside it); the reporter prints the gate's `fleet-fail:` lines. The gate is then
     // told the checks ran (`test:fleet --no-checks`).
     preflight: {
-      command: `npx vitest run --maxWorkers=4 --reporter=default --reporter=./scripts/vitest-fleet-fail.mjs ${BROWSER_PROJECTS.map((p) => `--project='!${p}'`).join(' ')} scripts/ci-checks.gate.ts {tests}`,
+      command: `env CI=1 npx vitest run --maxWorkers=4 --reporter=default --reporter=./scripts/vitest-fleet-fail.mjs ${BROWSER_PROJECTS.map((p) => `--project='!${p}'`).join(' ')} scripts/ci-checks.gate.ts {tests}`,
       // The last red gate's browser tests, at once on a GUI node.
       gui: {
-        command: `npx vitest run --reporter=default --reporter=./scripts/vitest-fleet-fail.mjs ${BROWSER_PROJECTS.map((p) => `--project='${p}'`).join(' ')} {tests}`,
+        command: `env CI=1 npx vitest run --reporter=default --reporter=./scripts/vitest-fleet-fail.mjs ${BROWSER_PROJECTS.map((p) => `--project='${p}'`).join(' ')} {tests}`,
         project: '^(browser|forge-stories)',
       },
       gateArgs: ['--no-checks'],

@@ -91,7 +91,8 @@ then a `--since` run over `main`'s later commits), at 0cc5523686; recorded at 78
 showed subscribe-blits was green on msb5 only because studio has no `~/src/blits`: subscribed, alpo's vite plugin writes tsconfig
 paths at each vitest start, and `ALPO=npm` left an earlier run's paths in place, so teitou's October `~/src/blits` (0.11) reached
 the gate's typecheck. `.onto/tests` now runs `env CI=1` (33bc7b2a1c), and onto reads `CI=` on a suite's run line as alpo does
-(onto 2943e27). A node's stale library checkout can no longer fail a weasel run, but teitou's is still stale.
+(onto 2943e27). Skulkr's verify and preflight run vitest under `CI=1` too, since run 1693's verify went red on teitou's and msb-uai's
+stale `~/src/blits` (both fast-forwarded to cdd9122fd on 2026-12-24).
 
 **Guided drives, this account's.** Mike (~15:55 EST): "let's start running guided fixes again". 1688 (gestures.recognizer)
 landed and pushed at 580528db00; its D10 changeset is `patch`, because Mike said "that doesn't need a major bump" and "don't
