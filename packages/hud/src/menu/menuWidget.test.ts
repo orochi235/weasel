@@ -9,6 +9,8 @@ import { createMenuWidget } from './menuWidget';
 import { THEME_METRICS as m, menuTokens, measureBy } from './menu.fixture';
 import { menuMeasureEnv } from './menuEnv';
 import { menuPanelMetrics, menuRowSpans } from '@weasel-js/ui-logic';
+import { createHud } from '../hud';
+import { createLayerDraw } from '../layerDraw';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
 
 const run = vi.fn();
@@ -442,13 +444,17 @@ it('remeasures an open menu when text engines change', () => {
     open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
     measure: measureBy((t) => t.length * (before === textEngineGeneration() ? 7 : 70)), onChange: () => {},
   });
-  w.draw(ctx);
-  const deps = w.deps!(ctx);
+  // The HUD layer watches the text engines for every widget, so a cached menu is drawn again.
+  const hud = createHud();
+  hud.add(w);
+  const draw = createLayerDraw(hud, ctx.defaultFont, { get: () => ({ tokens: ctx.tokens, color: ctx.color }) });
+  const dims = { ...ctx.dims, dpr: 1 };
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  draw(null, view, dims);
   const width = w.bounds.width;
   const restore = registerBidi(bidi);
   try {
-    expect(w.deps!(ctx)).not.toEqual(deps);
-    w.draw(ctx);
+    draw(null, view, dims);
     expect(w.bounds.width).toBeGreaterThan(width);
   } finally {
     restore();
