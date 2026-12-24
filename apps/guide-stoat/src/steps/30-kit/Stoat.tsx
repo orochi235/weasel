@@ -155,7 +155,10 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
-  useOpeningFit(canvas, pages);
+  // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
+  // less, which only what is shown follows.
+  const { body, stacked, settled, seam } = useSideFit(prefs);
+  useOpeningFit(canvas, pages, settled);
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
   useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
@@ -164,9 +167,6 @@ function StoatEditor() {
   useEffect(() => {
     overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
   }, [overview, run]);
-  // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
-  // less, which only what is shown follows.
-  const { body, stacked, seam } = useSideFit(prefs);
   // --8<-- [start:toolbars]
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');

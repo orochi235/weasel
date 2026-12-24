@@ -25,13 +25,16 @@ export function viewForPage(page: PlacedPage | null, canvas: Size, view: View): 
   return fitViewToPage(page, canvas, view) ?? view;
 }
 
-/** Opens the canvas on the first page, whole. The canvas fills its stage, so its size is known only once it is laid
- *  out. A later resize keeps the view, and so does a new handle on the same canvas. */
-export function useOpeningFit(canvas: SceneCanvasApi | null, pages: readonly PlacedPage[]): void {
+/** Opens the canvas on the first page, whole, once the layout around it has `settled`. The size is the one it is laid
+ *  out at, which its camera hears of a frame later. A later resize keeps the view, and so does a new handle on the
+ *  same canvas. */
+export function useOpeningFit(canvas: SceneCanvasApi | null, pages: readonly PlacedPage[], settled: boolean): void {
   const fitted = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (!canvas?.element || canvas.element === fitted.current) return;
-    fitted.current = canvas.element;
-    canvas.setView((view) => viewForPage(adjacentPage(pages, null, 1), sizeOf(canvas), view));
-  }, [canvas, pages]);
+    const element = canvas?.element;
+    if (!settled || !element || element === fitted.current) return;
+    fitted.current = element;
+    const size = { width: element.clientWidth, height: element.clientHeight };
+    canvas.setView((view) => viewForPage(adjacentPage(pages, null, 1), size, view));
+  }, [canvas, pages, settled]);
 }
