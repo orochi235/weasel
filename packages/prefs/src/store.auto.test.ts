@@ -101,6 +101,16 @@ describe('a prefs store honors auto', () => {
     expect(store.get('view.size')).toBe(10);
     expect(store.get('view.grid')).toBe(true);
   });
+
+  it("takes the root's empty path as the whole schema", () => {
+    const { store } = make();
+    expect(store.isAtReset('')).toBe(true);
+    store.set('view.grid', false);
+    expect(store.isAtReset('')).toBe(false);
+    store.reset('');
+    expect(store.get('view.grid')).toBe(true);
+    expect(store.isAtReset('')).toBe(true);
+  });
 });
 
 describe('a split leaf that is auto', () => {

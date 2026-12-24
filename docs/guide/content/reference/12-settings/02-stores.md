@@ -160,8 +160,8 @@ what auto and reset mean once, for a store, a form, and a lab's controls alike.
 | `auto()` | The leaves now auto. The same set until something changes. |
 | `isAuto(path)` | Whether the leaf is auto now. |
 | `setAuto(path, next)` | `true` unpins; `false` pins at the value it reads now, its default where that is `undefined`, a clearable leaf reading nothing pinned empty. On a leaf that cannot be auto it warns and does nothing. |
-| `reset(path?)` | Stores nothing for every leaf at or under `path` (all, with none): auto where its schema says `auto.on`, else at its default. A path with no leaf under it warns. |
-| `isAtReset(path?)` | Whether every leaf at or under `path` already is as `reset` leaves it, under any selection, every scope member included. |
+| `reset(path?)` | Stores nothing for every leaf at or under `path` (all, with none or the root's, `''`): auto where its schema says `auto.on`, else at its default. A path with no leaf under it warns. |
+| `isAtReset(path?)` | Whether every leaf at or under `path` (all, with none or the root's, `''`) already is as `reset` leaves it, under any selection, every scope member included. |
 
 | Function or value | What it answers |
 |---|---|

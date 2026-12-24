@@ -49,11 +49,11 @@ export interface PrefsStore<S extends PrefGroup> {
   /** What every split leaf holds, by its path. The same map until something changes. */
   scopes(): ReadonlyMap<string, PrefScope>;
   /** Put every leaf at or under `path` back as its schema says (`prefResetOf`), storing nothing for it: auto
-   *  where it says `auto.on`, else at its default. With no path, all. */
+   *  where it says `auto.on`, else at its default. With no path, or `''`, the root's, all. */
   reset(path?: string): void;
   /** Whether every leaf at or under `path` already is as `reset` leaves it, whatever selection it is read under:
    *  auto or pinned as its schema starts it, and pinned at exactly what holding nothing reads, every scope member
-   *  included. With no path, all. */
+   *  included. With no path, or `''`, the root's, all. */
   isAtReset(path?: string): boolean;
   /** Whether anything is stored for the leaf: a value it is pinned at, a mark that a clearable leaf is pinned
    *  empty, or a mark that it is auto where its schema starts it pinned. A mark for a leaf that does not opt into
@@ -353,7 +353,7 @@ function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelection): Rec
   return tree;
 }
 
-/** The leaf paths at or under `path`; every one with no path. */
+/** The leaf paths at or under `path`; every one with no path, or the root's, `''`. */
 function leavesUnder(paths: Iterable<string>, path: string | undefined): string[] {
-  return [...paths].filter((p) => path === undefined || p === path || p.startsWith(`${path}.`));
+  return [...paths].filter((p) => path === undefined || path === '' || p === path || p.startsWith(`${path}.`));
 }
