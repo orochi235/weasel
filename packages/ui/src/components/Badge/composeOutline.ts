@@ -1,7 +1,8 @@
 import { trimNumber, wrapPositive } from '@weasel-js/geom';
 import type { BaseSampler, PerimeterPoint } from './bases/types';
+import { findCornerLoops, inLoop } from './cornerLoops';
 import { EFFECTS, effectParams, type BadgeEffectSpec } from './effects';
-import { sortedBreaks, stationsOf, tangentSpan } from './outlineStations';
+import { insetLimit, lastAtOrBefore, sortedBreaks, stationsOf, tangentSpan } from './outlineStations';
 import { registryEntry } from './registryEntry';
 
 /** How many points a composed outline is drawn with, evenly spaced along its length, beside its breaks. */
@@ -23,6 +24,47 @@ function closedPath(at: (sCss: number) => Pt, stations: readonly number[]): stri
   return `${d} Z`;
 }
 
+/** Each base's `insetLimit` at its stations, by the box it was drawn for: a base is rebuilt only when its box changes. */
+const LIMITS = new WeakMap<BaseSampler, { width: number; height: number; stations: number[]; limits: number[] }>();
+
+/** `insetLimit` at each station of `base`, against the base drawn through them, less the station's own two edges. */
+function stationLimits(base: BaseSampler, box: Box) {
+  const kept = LIMITS.get(base);
+  if (kept && kept.width === box.width && kept.height === box.height) return kept;
+  const kx = box.width / 100;
+  const ky = box.height / 100;
+  const stations = stationsOf(base, SAMPLES);
+  const at = stations.map((s) => base.perimeterAt(s));
+  const poly = at.map((p) => ({ x: p.x * kx, y: p.y * ky }));
+  const n = stations.length;
+  const limits = at.map((p, k) => insetLimit(poly, poly[k], { x: -p.nx, y: -p.ny }, [(k - 1 + n) % n, k]));
+  const made = { width: box.width, height: box.height, stations, limits };
+  LIMITS.set(base, made);
+  return made;
+}
+
+/**
+ * How far in, in CSS px, the point of `base` at arc length `s` may move along its inward normal:
+ * `insetLimit` at the stations either side, read straight across, as it runs along a straight side.
+ * Built on first use, since only inward moves ask.
+ */
+function inwardLimit(base: BaseSampler, box: Box): (s: number) => number {
+  let table: { stations: number[]; limits: number[] } | null = null;
+  return (s) => {
+    table ??= stationLimits(base, box);
+    const { stations, limits } = table;
+    const n = stations.length;
+    const k = (lastAtOrBefore(stations, s) + n) % n;
+    const j = (k + 1) % n;
+    const from = stations[k];
+    const span = wrapPositive(stations[j] - from, base.totalCss) || base.totalCss;
+    const a = limits[k];
+    const b = limits[j];
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return Math.min(a, b);
+    return a + (b - a) * (wrapPositive(s - from, base.totalCss) / span);
+  };
+}
+
 interface Moved { pt: PerimeterPoint; dx: number; dy: number }
 
 /**
@@ -31,7 +73,7 @@ interface Moved { pt: PerimeterPoint; dx: number; dy: number }
  * offset is summed, so stacked effects compose additively, and a net inward move stops at
  * `inwardLimit`, so the outline is never pushed through itself. Null when nothing moves the outline.
  */
-function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | undefined, bloatCss: number, phase: number) {
+function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | undefined, bloatCss: number, phase: number, box: Box) {
   const totalCss = base.totalCss;
   const offsetMods = (effects ?? []).flatMap((eff) => {
     const mod = registryEntry(EFFECTS, eff.type);
@@ -39,6 +81,7 @@ function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | unde
     return [{ offsetAt: mod.offsetAt, breaksAt: mod.breaksAt, ctx: { params: effectParams(eff), phase, totalCss, perimeterAt: base.perimeterAt } }];
   });
   if (offsetMods.length === 0 && bloatCss === 0) return null;
+  const limit = inwardLimit(base, box);
   const at = (sm: number): Moved => {
     const pt = base.perimeterAt(sm);
     let dx = pt.nx * bloatCss;
@@ -47,6 +90,14 @@ function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | unde
       const o = m.offsetAt(sm, m.ctx);
       dx += o.dx;
       dy += o.dy;
+    }
+    const inward = -(dx * pt.nx + dy * pt.ny);
+    if (inward > 0) {
+      const most = limit(sm);
+      if (inward > most) {
+        dx *= most / inward;
+        dy *= most / inward;
+      }
     }
     return { pt, dx, dy };
   };
@@ -63,7 +114,7 @@ function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | unde
  * distance it moves.
  */
 export function inwardReach(base: BaseSampler, effects: readonly BadgeEffectSpec[] | undefined, bloatCss: number, box: Box, held: Held): number {
-  const moved = displacer(base, effects, bloatCss, 0);
+  const moved = displacer(base, effects, bloatCss, 0, box);
   if (!moved) return 0;
   let reach = 0;
   for (const s of stationsOf({ totalCss: base.totalCss, breaks: moved.breaks }, SAMPLES)) {
@@ -86,17 +137,27 @@ export function composeOutline(
   box: Box,
   phase: number,
 ): BaseSampler {
-  const moved = displacer(base, effects, bloatCss, phase);
+  const moved = displacer(base, effects, bloatCss, phase, box);
   if (!moved) return base;
   const sx = 100 / box.width;
   const sy = 100 / box.height;
   const totalCss = base.totalCss;
-  const warpedXY = (sCss: number): Pt => {
+  const rawXY = (sCss: number): Pt => {
     const { pt, dx, dy } = moved.at(wrapPositive(sCss, totalCss));
     return { x: pt.x + dx * sx, y: pt.y + dy * sy };
   };
-  const breaks = moved.breaks;
-  const stations = stationsOf({ totalCss, breaks }, SAMPLES);
+  const stations = stationsOf({ totalCss, breaks: moved.breaks }, SAMPLES);
+  const raw = stations.map(rawXY);
+  const moves = stations.map((s) => {
+    const { dx, dy } = moved.at(s);
+    return Math.hypot(dx, dy);
+  });
+  const loops = findCornerLoops(base, stations, raw, moves, totalCss / SAMPLES);
+  const warpedXY = (sCss: number): Pt => {
+    for (const loop of loops) if (inLoop(loop, sCss, totalCss)) return loop.at;
+    return rawXY(sCss);
+  };
+  const breaks = loops.length === 0 ? moved.breaks : sortedBreaks([...moved.breaks, ...loops.flatMap((l) => [l.from, l.to])], totalCss);
   // The normal is recomputed from the warped tangent, so decorations follow the actual bumpy
   // outline; the tangent stops at breaks, so a corner's two sides each keep their own.
   const perimeterAt = (s: number): PerimeterPoint => {
@@ -108,12 +169,17 @@ export function composeOutline(
     // Convert finite-difference tangent back to "CSS px" by un-scaling per-axis.
     const tx = (wB.x - wA.x) / sx;
     const ty = (wB.y - wA.y) / sy;
-    const tl = Math.hypot(tx, ty) || 1;
+    const tl = Math.hypot(tx, ty);
+    // A point a corner's crossing swallowed has no tangent of its own: it keeps its base normal.
+    if (tl < 1e-9) {
+      const b = base.perimeterAt(sm);
+      return { x: pt.x, y: pt.y, nx: b.nx, ny: b.ny };
+    }
     // Outward normal: clockwise rotation of tangent, in CSS space. Call sites multiply nx/ny
     // by sx/sy, the convention base perimeters use.
     return { x: pt.x, y: pt.y, nx: ty / tl, ny: -tx / tl };
   };
-  const bodyPath = closedPath(warpedXY, stations);
+  const bodyPath = closedPath((s) => warpedXY(s), stations);
   return { bodyPath, perimeterAt, totalCss, breaks };
 }
 

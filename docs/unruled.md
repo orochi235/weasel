@@ -7658,3 +7658,8 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction, scour fix 1665): a `scallops` Badge effect, and the `scalloped` shape drawn with
   it, bows each scallop out as a half-circle of `scallopRadius`, meeting the outline square at its ends, where it had
   drawn a sine lobe. Keeping the sine lobe and correcting the comment that called it a half-circle was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1665): a composed Badge outline stops each inward move (a negative
+  `bloat`, a bite, the two summed) where it would come nearer another part of the base than its own edge, so a bite on
+  a small circle stops at its center; and where a corner's two moved sides cross, the loop past the crossing is drawn
+  as that one point. Capping the depth inside the `bites` effect alone, which leaves a negative `bloat` crossing at
+  every corner, was the alternative.
