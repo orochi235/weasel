@@ -1,12 +1,12 @@
-import { useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from 'react';
 import type { EventModifiers } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
-import { swallowNextClick, type ControlDrag, type ControlDragRun, type ModifierState } from '@weasel-js/routing';
+import { swallowNextClick, type ControlDrag, type ModifierState } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
-import type { DropMark, ResolvedDrop, TreeDropTarget } from '../../dropTarget';
+import { sameMark, type DropMark, type ResolvedDrop, type TreeDropTarget } from '../../dropTarget';
 import type { ReorderGhost } from '../../useReorderDragList';
-import { draggedIdsFor, isNoopMove, landsInside, staysPut } from './treeMoves';
+import { draggedIdsFor, isNoopMove, landsInside, stillCarried, staysPut } from './treeMoves';
 import type { TreeNode } from './Tree';
 import { holdPointer } from '../../holdPointer';
 import { modsOf } from '../../useReorderDragList';
@@ -29,6 +29,7 @@ const GHOST_OFFSET = 10;
 export type TreeDragEffect = 'move' | 'copy' | 'link';
 
 export interface UseTreeDragOptions {
+  /** Rows move by drag: the tree has an `onMove`, and is not held. False ends a drag in flight, which lands nowhere. */
   enabled: boolean;
   nodes: readonly TreeNode[];
   visible: readonly TreeDragRow[];
@@ -62,6 +63,14 @@ export interface TreeDragState {
 }
 
 const IDLE: TreeDragState = { dragging: null, effect: 'move', mark: null, ghost: null, pointer: null };
+
+/** Whether two states draw the same; the ghost follows from the rest. */
+const sameDrag = (a: TreeDragState, b: TreeDragState): boolean => a === b ||
+  a.effect === b.effect && sameMark(a.mark, b.mark)
+  && a.pointer?.x === b.pointer?.x && a.pointer?.y === b.pointer?.y && a.pointer?.outside === b.pointer?.outside
+  && a.dragging?.length === b.dragging?.length && !!a.dragging?.every((id, i) => id === b.dragging![i]);
+
+interface Point { x: number; y: number }
 
 /** What a drag does with these modifiers held, in a tree taking what `takes` has handlers for. */
 function effectFor(mods: ModifierState, takes: Pick<UseTreeDragOptions, 'onCopy' | 'onLink'>): TreeDragEffect {
@@ -101,6 +110,12 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
   const pressed = useRef(false);
   const hover = useHoverExpand();
   const [state, setState] = useState<TreeDragState>(IDLE);
+  const drawn = useRef(state);
+  const draw = (next: TreeDragState) => {
+    if (sameDrag(drawn.current, next)) return;
+    drawn.current = next;
+    setState(next);
+  };
 
   // Off the tree's box nothing lands, whether the drag began in the tree or outside it.
   const resolve = useCallback((ids: readonly string[], x: number, y: number, effect: TreeDragEffect = 'move'): ResolvedDrop | null => {
@@ -114,15 +129,37 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
     return hit;
   }, [o]);
 
-  // The drag in flight as last asked about outside the tree, and whether what is there said it would take it.
-  const outside = useRef<{ ids: readonly string[]; effect: TreeDragEffect; taken: boolean } | null>(null);
+  // The drag in flight as whatever is outside the tree was last asked about it.
+  const outside = useRef<{ ids: readonly string[]; effect: TreeDragEffect } | null>(null);
   const leaveOutside = useCallback(() => {
     const left = outside.current;
     outside.current = null;
     if (left) o.current.onDragOutside?.(left.ids, null, left.effect);
   }, [o]);
 
+  /**
+   * What letting go of the rows a drag picked up would do at a client point, by the tree as it is now: every answer a
+   * drag gives comes from here, since the tree can change under it. What is outside is asked only where `asks`.
+   */
+  const judge = (carried: readonly string[], { x, y }: Point, effect: TreeDragEffect, asks: boolean) => {
+    const { nodes, container, onDragOutside } = o.current;
+    const { ids, whole } = stillCarried(nodes, carried);
+    const lands = whole && ids.length > 0;
+    const out = container.current !== null && outsideOf(container.current, x, y);
+    let taken = false;
+    if (!lands || !out || !onDragOutside) leaveOutside();
+    else if (asks) {
+      // Asked at all, it is told when the drag comes back or ends, whatever it answered.
+      outside.current = { ids, effect };
+      taken = onDragOutside(ids, { x, y }, effect) === true;
+    }
+    return { ids, out, taken, hit: lands ? resolve(ids, x, y, effect) : null };
+  };
+
   const external = useOutsideDrop({ at: opts.externalDrag, resolve, handle: opts.dropRef, held: opts.held });
+
+  /** Judges and draws the drag in flight again, where the pointer last was. */
+  const refresh = useRef<(() => void) | null>(null);
 
   /** The drag of the row `id` drawn as `rowBox`. */
   const rowDrag = (id: string, rowBox: HTMLElement): ControlDrag => ({
@@ -142,53 +179,51 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
       const linked = node?.href != null;
       const letGo = linked ? null : holdPointer(box, event.pointerId);
       const rect = rowBox.getBoundingClientRect();
-      // Null until it drags; empty where a hold refused it then.
-      let ids: string[] | null = null;
+      // What it picked up: null until it drags; empty where the tree no longer drags its rows by then.
+      let carried: readonly string[] | null = null;
+      const pickUp = () => (carried ??= o.current.enabled ? draggedIdsFor(o.current.nodes, o.current.selected, id) : []);
 
-      const update = ({ x, y }: { x: number; y: number }, how: TreeDragEffect, dragged: string[]) => {
-        const out = outsideOf(box, x, y);
-        // Asked at all, it is told when the drag comes back or ends, whatever it answered.
-        const asked = out && o.current.onDragOutside !== undefined;
-        const taken = asked && o.current.onDragOutside!(dragged, { x, y }, how) === true;
-        if (asked) outside.current = { ids: dragged, effect: how, taken };
-        else leaveOutside();
-        const hit = taken ? null : resolve(dragged, x, y, how);
-        const into = hit?.mark?.where === 'into' ? hit.mark.id : null;
-        hover.aim(into && !o.current.expanded.has(into) ? into : null, o.current.hoverExpandMs, (row) => o.current.expand(row));
-        setState({
-          dragging: dragged,
-          effect: how,
+      let last: { at: Point; modifiers: ModifierState } | null = null;
+
+      /** Draws the drag where the pointer last was, and answers the closed row it would open by resting there. */
+      const show = (asks: boolean): string | null => {
+        if (!last) return null;
+        const { at, modifiers } = last;
+        const effect = effectFor(modifiers, o.current);
+        const { ids, out, hit } = judge(pickUp(), at, effect, asks);
+        const into = hit?.mark?.where === 'into' && !o.current.expanded.has(hit.mark.id) ? hit.mark.id : null;
+        hover.aim(into, o.current.hoverExpandMs, (row) => { if (show(false) === row) o.current.expand(row); });
+        draw(ids.length === 0 ? IDLE : {
+          dragging: ids,
+          effect,
           mark: hit?.mark ?? null,
           // A row's height down, so the row the pointer is on, in this tree or one like it, is clear of the ghost.
-          ghost: { ids: dragged, left: x + GHOST_OFFSET, top: y + Math.max(GHOST_OFFSET, rect.height), width: rect.width },
-          pointer: { x, y, outside: out },
+          ghost: { ids, left: at.x + GHOST_OFFSET, top: at.y + Math.max(GHOST_OFFSET, rect.height), width: rect.width },
+          pointer: { x: at.x, y: at.y, outside: out },
         });
+        return into;
       };
-      const drop = ({ x, y }: { x: number; y: number }, how: TreeDragEffect, dragged: string[]) => {
-        if (outside.current?.taken) {
-          o.current.onDropOutside?.(dragged, { x, y }, how);
-          return;
-        }
-        const hit = resolve(dragged, x, y, how);
-        if (hit) o.current[how === 'link' ? 'onLink' : how === 'copy' ? 'onCopy' : 'onMove']?.(dragged, hit.target);
-      };
-      const move: ControlDragRun['move'] = (to, { modifiers }) => {
-        ids ??= o.current.held ? [] : draggedIdsFor(o.current.nodes, o.current.selected, id);
-        if (ids.length > 0) update(to, effectFor(modifiers, o.current), ids);
+      const drop = (at: Point, modifiers: ModifierState) => {
+        const effect = effectFor(modifiers, o.current);
+        const { ids, taken, hit } = judge(pickUp(), at, effect, true);
+        if (taken) o.current.onDropOutside?.(ids, { x: at.x, y: at.y }, effect);
+        else if (hit) o.current[effect === 'link' ? 'onLink' : effect === 'copy' ? 'onCopy' : 'onMove']?.(ids, hit.target);
       };
       return {
-        move,
+        move(at, { modifiers }) {
+          last = { at, modifiers };
+          refresh.current = () => { show(false); };
+          show(true);
+        },
         end(_, release, why) {
           // Ended before the caller hears of it, since what it does with a drop may throw.
+          refresh.current = null;
           pressed.current = false;
           letGo?.();
           hover.clear();
-          setState(IDLE);
+          draw(IDLE);
           try {
-            if (release) {
-              ids ??= o.current.held ? [] : draggedIdsFor(o.current.nodes, o.current.selected, id);
-              if (ids.length > 0) drop(release.at, effectFor(release.ctx.modifiers, o.current), ids);
-            }
+            if (release) drop(release.at, release.ctx.modifiers);
           } finally {
             leaveOutside();
           }
@@ -196,12 +231,14 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
           try { o.current.onPress(id, mods); }
           finally { swallowNextClick(box, { keepDefault: true }); }
         },
-        // A hold that starts mid-drag ends the drag, as it would refuse the press that began it: nothing lands, by any effect.
-        live: () => !(o.current.held && ids !== null && ids.length > 0),
+        // A tree that stops dragging its rows ends the drag, as it would refuse the press that began it.
+        live: () => o.current.enabled || !carried?.length,
       };
     },
   });
   const start = useControlDrags(opts.container, NO_DRAGS);
+  // Below `useControlDrags`, which ends a drag the render rules out.
+  useLayoutEffect(() => { refresh.current?.(); });
   const onPointerDown = (id: string, e: ReactPointerEvent<HTMLElement>) => { start(e, [rowDrag(id, e.currentTarget)]); };
 
   return { state: state.mark || !external ? state : { ...state, mark: external.mark ?? null }, onPointerDown };

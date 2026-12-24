@@ -7490,3 +7490,7 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): in a `Tree` whose rows have `controls`, a linked row is a `div` whose first cell
   holds the link, where the row itself was the `<a>`. A Cmd-click in the controls' cell but on no control is the
   row's own press, and follows nothing. A disabled row's `<a>` has no `href` (ui.components.Tree D13, D23).
+- 2026-12-24 (the ruling's direction): a `Tree` drag goes by the tree as it is now. A tree that loses its `onMove` ends
+  it. A row that turned immovable or disabled is left behind, and nothing lands while a row picked up is missing. The
+  release asks `onDragOutside` once more at its own point, and a render in between asks it nothing
+  (ui.components.Tree D16, D17, D26, D29).
