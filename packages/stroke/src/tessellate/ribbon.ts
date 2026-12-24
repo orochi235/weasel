@@ -63,12 +63,11 @@ export function emitCap(
     const rOut = verts.length / 2;
     verts.push(ox - nx, oy - ny);
     anchorA.push(endA); anchorB.push(endB); anchorT.push(endT);
-    // Two triangles forming the cap rectangle. Wind so triangles are CCW
-    // viewed from the front; orientation symmetric for start vs. end caps.
+    // Two triangles forming the cap rectangle, wound as the segments' quads are (positive area).
     if (atEnd) {
-      idx.push(leftIdx, lOut, rOut, leftIdx, rOut, rightIdx);
-    } else {
       idx.push(leftIdx, rOut, lOut, leftIdx, rightIdx, rOut);
+    } else {
+      idx.push(leftIdx, lOut, rOut, leftIdx, rOut, rightIdx);
     }
     return [lOut, rOut];
   }
@@ -96,14 +95,14 @@ export function emitCap(
       verts.push(fx, fy);
       anchorA.push(endA); anchorB.push(endB); anchorT.push(endT);
       if (prevIdx !== leftIdx) {
-        if (atEnd) idx.push(prevIdx, newIdx, leftIdx);
-        else       idx.push(prevIdx, leftIdx, newIdx);
+        if (atEnd) idx.push(prevIdx, leftIdx, newIdx);
+        else       idx.push(prevIdx, newIdx, leftIdx);
       }
       rim.push(newIdx);
       prevIdx = newIdx;
     }
-    if (atEnd) idx.push(prevIdx, rightIdx, leftIdx);
-    else       idx.push(prevIdx, leftIdx, rightIdx);
+    if (atEnd) idx.push(prevIdx, leftIdx, rightIdx);
+    else       idx.push(prevIdx, rightIdx, leftIdx);
     return rim;
   }
   return [];
@@ -324,13 +323,13 @@ function emitRoundJoin(
     verts.push(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
     const newIdx = verts.length / 2 - 1;
     anchorA.push(cornerA); anchorB.push(cornerB); anchorT.push(cornerT);
-    if (onPositive) idx.push(prevIdx, pivotIdx, newIdx);
-    else            idx.push(prevIdx, newIdx, pivotIdx);
+    if (onPositive) idx.push(prevIdx, newIdx, pivotIdx);
+    else            idx.push(prevIdx, pivotIdx, newIdx);
     arc.push(newIdx);
     prevIdx = newIdx;
   }
-  if (onPositive) idx.push(prevIdx, pivotIdx, bOuterStart);
-  else            idx.push(prevIdx, bOuterStart, pivotIdx);
+  if (onPositive) idx.push(prevIdx, bOuterStart, pivotIdx);
+  else            idx.push(prevIdx, pivotIdx, bOuterStart);
   return arc;
 }
 
@@ -342,8 +341,8 @@ function emitBevel(
   inner: number,
 ): void {
   const jIdx = inner >= 0 ? inner : cornerVertex(a, verts, anchorA, anchorB, anchorT, cornerA, cornerB, cornerT);
-  if (onPositive) idx.push(aOuterEnd, jIdx, bOuterStart);
-  else            idx.push(aOuterEnd, bOuterStart, jIdx);
+  if (onPositive) idx.push(aOuterEnd, bOuterStart, jIdx);
+  else            idx.push(aOuterEnd, jIdx, bOuterStart);
 }
 
 /** A fresh vertex at the joint, `a`'s end. */
