@@ -153,12 +153,15 @@ function StoatEditor() {
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);
   const [fileStatus, setFileStatus] = useState('');
-  // What a paste left out goes to the status line, whichever way the paste came in.
-  const reportOmitted = useCallback((omitted: PasteOmission[]) => setFileStatus(omissionNote(omitted)), []);
+  // What a paste left out goes to the status line, whichever way the paste came in. One that left out nothing
+  // clears the line.
+  const reportPaste = useCallback((omitted: PasteOmission[]) => setFileStatus(omissionNote(omitted)), []);
   // Stoat's clipboard, published above both canvases for Cut, Copy, and Paste to read by name.
-  useStoatClipboard(scene, reportOmitted);
+  useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
-  const ingestion = useMemo<SceneCanvasIngestion>(() => ({ clipboard: { onOmitted: reportOmitted } }), [reportOmitted]);
+  const ingestion = useMemo<SceneCanvasIngestion>(() => ({
+    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+  }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   // Stoat's own action: declared once, registered for this component's lifetime, refusing with a reason.

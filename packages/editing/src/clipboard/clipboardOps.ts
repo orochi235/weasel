@@ -16,8 +16,9 @@ export interface UseClipboardOpsOptions {
   /** How the hook reads "current selection" for copy. The kit doesn't assume
    *  a global selection store; each consumer wires this. */
   getSelection: () => NodeId[];
-  /** Called after a successful paste with the ids of the newly inserted objects. */
-  onPaste?: (newIds: NodeId[]) => void;
+  /** Called after a successful paste with the ids of the newly inserted objects
+   *  and the copied nodes it left out, an empty list when it left out none. */
+  onPaste?: (newIds: NodeId[], omitted: PasteOmission[]) => void;
   /** Called when a paste left copied nodes out, with each one and the reason
    *  — an edge whose endpoints were not copied with it, say. Also called for
    *  a paste that made nothing. */
@@ -60,32 +61,35 @@ export function useClipboardOps<TNode extends { id: string }>(
   options: UseClipboardOpsOptions,
 ): UseClipboardOpsReturn {
   const { getSelection, onPaste, onPasteOmitted, pasteLabel = 'Paste', getDropPoint, produceFlavors, jsonReplacer } = options;
-  const live = useLatest({ adapter, getSelection, onPasteOmitted, pasteLabel });
+  const live = useLatest({ adapter, getSelection, onPaste, onPasteOmitted, pasteLabel });
   // Every paste places the copy as it was taken, in world, one step on from the last paste of it that made something.
   const run = useRef<PasteRun | null>(null);
+  const omittedLast = useRef<PasteOmission[]>([]);
   const copy = useCallback((ids: readonly string[]) => {
     const snap = live.current.adapter.snapshotSelection;
     return snap ? snap.call(live.current.adapter, [...ids]).items : null;
   }, [live]);
   const paste = useCallback((items: readonly unknown[], at: { dropPoint?: WorldPoint }) => {
-    const { adapter: a, getSelection: selected, onPasteOmitted: omitted, pasteLabel: label } = live.current;
+    const { adapter: a, getSelection: selected, onPaste: pasted, onPasteOmitted: omitted, pasteLabel: label } = live.current;
     const result = materializePaste(a, { items: [...items] }, {
       currentSelection: selected(),
       dropPoint: at.dropPoint,
       onOmitted: omitted,
+      collectOmitted: pasted !== undefined,
       run: run.current,
       key: items,
     });
     if (!result) return null;
     dispatchApplyBatch(a, result.ops, label);
     run.current = result.run;
+    omittedLast.current = result.omitted;
     return { ids: result.newIds, items };
   }, [live]);
   return useClipboard<unknown>({
     getSelection,
     copy,
     paste,
-    ...(onPaste ? { onPaste: (ids: string[]) => onPaste(ids as NodeId[]) } : {}),
+    ...(onPaste ? { onPaste: (ids: string[]) => onPaste(ids as NodeId[], omittedLast.current) } : {}),
     ...(getDropPoint ? { getDropPoint } : {}),
     ...(produceFlavors ? { produceFlavors: ({ items }) => produceFlavors({ items: [...items] }) } : {}),
     ...(jsonReplacer ? { jsonReplacer } : {}),

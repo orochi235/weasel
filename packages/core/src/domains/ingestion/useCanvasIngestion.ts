@@ -47,6 +47,7 @@ export interface CanvasIngestionOptions {
     reviver?: ClipboardIngestCtx['reviver'];
     enabled?: boolean;
     onOmitted?: ClipboardIngestCtx['onOmitted'];
+    onPaste?: ClipboardIngestCtx['onPaste'];
   };
 }
 
@@ -91,14 +92,16 @@ export function useCanvasIngestion(
   const reviver = options?.clipboard?.reviver;
   const enabled = options?.clipboard?.enabled !== false;
   const onOmitted = useLatest(options?.clipboard?.onOmitted);
+  const onPaste = useLatest(options?.clipboard?.onPaste);
   const clipboard = useMemo<ClipboardIngestCtx | undefined>(() => {
     if (!enabled || !adapter.commitPaste) return undefined;
     return {
       adapter,
       ...(reviver ? { reviver } : {}),
       onOmitted: (omitted) => onOmitted.current?.(omitted),
+      onPaste: (newIds, omitted) => onPaste.current?.(newIds, omitted),
     };
-  }, [adapter, enabled, reviver, onOmitted]);
+  }, [adapter, enabled, reviver, onOmitted, onPaste]);
 
   const registryOf = useLatest(getRegistry);
   const ingest = useCallback<CanvasIngestion['ingest']>((input, point) => {

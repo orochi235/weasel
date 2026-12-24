@@ -241,6 +241,49 @@ it.each<[string, Mods]>([['Shift', { shiftKey: true }], ['Alt', { altKey: true }
   expect(warn.mock.calls.flat().filter((text) => String(text).includes('exclusive claim'))).toEqual([]);
 });
 
+it('clears the status line on a paste that left nothing out, from memory or the system clipboard', async () => {
+  // What a copy writes for the system clipboard, kept for a paste event to carry.
+  const copies: ClipboardItem[] = [];
+  vi.spyOn(navigator.clipboard, 'write').mockImplementation(async (items) => { copies.push(...items); });
+  const { canvas, button, click, drag, select, showHandle, entries, status } = await atHome();
+  await showHandle();
+  drag(canvas, ON_HANDLE, { x: 280, y: 80 });
+  await expect.poll(() => entries().at(-1)).toBe('Connect');
+  const refused = () => button('Paste').getAttribute('aria-disabled') === 'true' || (button('Paste') as HTMLButtonElement).disabled;
+  const copy = async () => {
+    const n = copies.length;
+    fireEvent.click(button('Copy'));
+    await expect.poll(() => copies.length).toBe(n + 1);
+    await expect.poll(refused).toBe(false);
+    return (await copies[n].getType('text/plain')).text();
+  };
+  const pasteText = (text: string) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', text);
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  };
+  // The link alone leaves itself out; beside Later it is left out of a paste that makes something.
+  click(canvas, { x: 200, y: 80 });
+  await expect.poll(refused).toBe(true);
+  const link = await copy();
+  await select('Later', EXTEND);
+  const partial = await copy();
+  fireEvent.click(button('Paste'));
+  await expect.poll(status).toBe('Paste left out 1: a node it follows was not copied with it');
+  expect(entries().at(-1)).toBe('Paste');
+  await select('Work');
+  const whole = await copy();
+  fireEvent.click(button('Paste'));
+  await expect.poll(status).toBe('');
+
+  for (const text of [link, partial]) {
+    pasteText(text);
+    await expect.poll(status).toBe('Paste left out 1: a node it follows was not copied with it');
+    pasteText(whole);
+    await expect.poll(status).toBe('');
+  }
+});
+
 it("cuts a long name short in the Boxes list, with its page's name still in view", async () => {
   const { view, button, tab, saved, status } = await atHome();
   await saved();

@@ -143,7 +143,7 @@ shape. `adapter` is typically `useSceneAdapter(scene, …)`.
 | `UseClipboardOpsOptions` field | Default | Meaning |
 |---|---|---|
 | `getSelection()` | required | As `useClipboard`'s. Returns `NodeId[]`. |
-| `onPaste(newIds)` | none | Told the inserted ids after a paste. |
+| `onPaste(newIds, omitted)` | none | Told the inserted ids after a paste, and the `PasteOmission`s it left out, an empty list when there were none. |
 | `onPasteOmitted(omitted)` | none | Told which copied nodes a paste left out, as `PasteOmission`s ([below](#what-a-paste-leaves-out)). Called for a paste that made nothing, too. |
 | `pasteLabel` | `'Paste'` | The history entry's label. |
 | `getDropPoint()` | as `useClipboard`'s | Where a paste with no point of its own lands. |
@@ -270,7 +270,7 @@ The handler path is [§5.20](../05-input/20-content-arriving.md)'s; what it shar
   its run of pastes has stepped; pasting the same text again pastes it one `getPasteOffset` further on. A paste
   arrives with no point, so it lands by offset; a drop lands at its point and neither reads nor moves the run, so
   a paste after it steps on from the last paste.
-- **`<SceneCanvas ingestion={{ clipboard }}>`** gives the handler its `reviver`, its `onOmitted`, and
+- **`<SceneCanvas ingestion={{ clipboard }}>`** gives the handler its `reviver`, its `onOmitted` and `onPaste`, and
   `enabled: false` to turn it off ([§5.20](../05-input/20-content-arriving.md#on-a-canvas)).
 
 ## Duplicate

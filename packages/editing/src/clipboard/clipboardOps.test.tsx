@@ -157,9 +157,11 @@ describe('useClipboardOps', () => {
       return commitPaste(clipboard, offset, ctx);
     };
     const seen: unknown[] = [];
+    const pasted: unknown[] = [];
     const { result } = renderHook(() =>
       useClipboardOps(helpers.adapter, {
         getSelection: () => [asNodeId('a')],
+        onPaste: (_ids, omitted) => pasted.push(omitted),
         onPasteOmitted: (omitted) => seen.push(omitted),
       }),
     );
@@ -168,6 +170,8 @@ describe('useClipboardOps', () => {
     omit = false;
     act(() => { result.current.paste(); });
     expect(seen).toEqual([[{ id: 'edge', reason: 'dependency-not-copied', missing: ['b'] }]]);
+    // `onPaste` hears of both, the clean one with nothing left out.
+    expect(pasted).toEqual([[{ id: 'edge', reason: 'dependency-not-copied', missing: ['b'] }], []]);
   });
 
   it('onPaste callback receives the new ids', () => {

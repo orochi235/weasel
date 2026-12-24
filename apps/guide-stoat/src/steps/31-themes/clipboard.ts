@@ -25,10 +25,11 @@ export function omissionNote(omitted: readonly PasteOmission[]): string {
 }
 
 /** Publishes Stoat's clipboard as the `clipboard` dep, which the kit's Cut, Copy, and Paste actions read and nothing
- *  in the kit provides. Called above both canvases, so they share the one copy. */
+ *  in the kit provides. Called above both canvases, so they share the one copy.
+ *  `onPasted` is told what each paste left out, an empty list when it left out nothing. */
 export function useStoatClipboard(
   scene: Scene<StoatData, StoatLayer>,
-  onOmitted: (omitted: PasteOmission[]) => void,
+  onPasted: (omitted: PasteOmission[]) => void,
 ): void {
   // The group a canvas has entered, read at each paste from the `insertInto` dep, as a canvas's own adapter reads it:
   // the Paste button then lands a copy where Cmd+V does.
@@ -39,7 +40,9 @@ export function useStoatClipboard(
   // The copy held in memory, written to the system clipboard too, and pasted as one undo entry.
   const clipboard = useClipboardOps(adapter, {
     getSelection: () => [...scene.getSelection()],
-    onPasteOmitted: onOmitted,
+    onPaste: (_ids, omitted) => onPasted(omitted),
+    // A paste that made nothing reports only here.
+    onPasteOmitted: onPasted,
   });
   // Only the setter is read: a copy renders Stoat again, so the Paste button asks `enabled` again.
   const [, setCopies] = useState(0);

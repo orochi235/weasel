@@ -195,7 +195,8 @@ literals rebuild them every render.
 | `svg` | `SvgIngestOptions` | none | `{ unpack }` parses SVG files into nodes instead of one image node each. Pass `unpackSvgFiles` from `@weasel-js/svg`. |
 | `clipboard.reviver` | `(key, value) => unknown` | none | JSON reviver for values the copying side encoded. |
 | `clipboard.enabled` | `boolean` | `true` | `false` removes the paste seam. The weasel-JSON handler still consumes its items and declines them, rather than letting them fall through. |
-| `clipboard.onOmitted` | `(omitted: PasteOmission[]) => void` | none | Told which copied nodes a paste left out and why. |
+| `clipboard.onOmitted` | `(omitted: PasteOmission[]) => void` | none | Told which copied nodes a paste left out and why. Not called when it left out none. |
+| `clipboard.onPaste` | `(newIds: NodeId[], omitted: PasteOmission[]) => void` | none | Told after a paste what it made and what it left out, an empty list when that is nothing. Not called for a paste that made nothing. |
 
 An arrival on a canvas routes through three lists, merged and sorted by priority with `handlersFor`: the
 canvas's own `ingestion.handlers`, the `contentHandlers` its presets bring less those `kitHandlers` turns off,
