@@ -166,8 +166,9 @@ way:
   move what a command measures.
 - **The edge and the span are world.** Boxes are read in world and each member is translated there, then stored
   back in its own parent's frame (`moveEachOps`). A derived node moves through what it derives from.
-- **The members are the operands less page structure, less each one carried** by another selected member's frame
-  (`uncarried`): moving that one would move it twice.
+- **The members are the operands less page structure, less each one another selected member moves** by holding
+  it, carrying it in its frame, or being drawn from it (`independentItems`), whatever order they were selected in:
+  moving that one too would move it twice. A derived node or a group selected with what it moves is one member.
 - **Each commits through `commitTransform`**, so the `transformFollowers` dep finishes the batch, which lands as
   one undo entry. Nothing commits when the followers refuse it or it would write a locked node; `enabled`
   answers `NotApplicable` and `Locked` for those, and `NotApplicable` when nothing would move.
@@ -222,7 +223,7 @@ Both declare `eligible: { capability: 'selection.transform' }`, and both require
 | `'centers'` | center | The distance between consecutive centers. | The first and last by center. |
 | `'gaps'` | min edge | The empty run between consecutive boxes. | The first and last to start; the far edge of the last need not be the selection's when boxes overlap. |
 
-- **It needs three members.** With fewer (after page structure and carried members are dropped) it plans nothing;
+- **It needs three members.** With fewer (after page structure and members another one moves are dropped) it plans nothing;
   `enabled` answers `SelectionRequired` when fewer than three are selected, and `NotApplicable` past that.
 - **A target within rounding of a box's start is its start**, so distributing a distributed selection plans no
   move.

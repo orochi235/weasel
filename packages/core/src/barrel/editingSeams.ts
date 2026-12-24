@@ -86,7 +86,7 @@ export { translateNodeOps } from '../interactions/actions/moveNodes';
 export { carryPose, invertPlane, planeOf } from '../interactions/actions/planeInput';
 export { pointerStateOf } from '../interactions/actions/pointerState';
 export { boundsOffset } from '../interactions/actions/poseDescriptorDep';
-export { moveSources, subtreeIds, translateTargets } from '../interactions/actions/selectionSubtree';
+export { moveSources, subtreeIds, translateTargets, independentItems } from '../interactions/actions/selectionSubtree';
 export { transformFinisher, createTransformPreview } from '../interactions/actions/transformFinish';
 export type { TransformFinisher, TransformPreview } from '../interactions/actions/transformFinish';
 export { gestureReaders } from '../interactions/gestures/shared/screenTolerance';

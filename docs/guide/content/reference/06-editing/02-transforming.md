@@ -356,7 +356,8 @@ Horizontal") and `y` ("Flip Vertical").
 - **Data-held geometry** is mirrored about the same pivot, conjugated by the node's frame, so an asymmetric shape
   in a turned group reflects across the right line. For a bare box pose this data op is the only change.
 - **A group whose pose derives from its children** flips by flipping them, about the group's own box under
-  `'each'`. Under `'union'`, a derived node's own box is the pivot.
+  `'each'`. Under `'union'`, a derived node's own box is the pivot. A node selected with a group or derived node that
+  moves it is part of that item, whichever was selected first (`independentItems`).
 - **A mirror image past the double range** cancels the flip.
 - **`enabled`** answers not applicable when nothing would change, and `Locked` when the finished batch would
   rewrite a locked node.

@@ -106,6 +106,39 @@ export function uncarried<T extends string>(frame: PoseFrame<unknown>, ids: read
   });
 }
 
+/** Every node writing `id` moves besides itself: what it holds, and what it is drawn from where its pose derives
+ *  from an id list, through any depth of either. */
+function reachedBy(scene: AnyScene, id: string): Set<string> {
+  const seen = new Set<string>();
+  const stack = [id];
+  const step = (next: string): void => {
+    if (next === id || seen.has(next)) return;
+    seen.add(next);
+    stack.push(next);
+  };
+  while (stack.length > 0) {
+    const at = stack.pop()!;
+    for (const child of scene.childrenOf(asNodeId(at))) step(child);
+    const node = scene.get(asNodeId(at));
+    if (node?.derivePose !== undefined && Array.isArray(node.dependsOn)) {
+      for (const dep of node.dependsOn) if (!derivesPathOnly(scene, dep)) step(dep);
+    }
+  }
+  return seen;
+}
+
+/**
+ * The items an arrangement of `ids` acts on, whatever their order: `ids` less each one another of them holds,
+ * carries in its frame, or is drawn from, since writing that other already moves it. A derived node or a group
+ * selected with what it moves then acts as one unit about its own box. Of two that reach each other, the first stays.
+ */
+export function independentItems<T extends string>(scene: AnyScene, frame: PoseFrame<unknown>, ids: readonly T[]): T[] {
+  const base = uncarried(frame, ids);
+  if (base.length < 2) return base;
+  const reach = base.map((id) => reachedBy(scene, id));
+  return base.filter((x, i) => !base.some((y, j) => j !== i && reach[j]!.has(x) && (j < i || !reach[i]!.has(y))));
+}
+
 /** `id` and everything under it, a parent ahead of its children. */
 export function subtreeIds(scene: AnyScene, id: NodeId): NodeId[] {
   const out: NodeId[] = [];
