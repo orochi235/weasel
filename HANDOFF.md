@@ -96,9 +96,11 @@ the gate's typecheck. `.onto/tests` now runs `env CI=1` (33bc7b2a1c), and onto r
 **Guided drives, this account's.** Mike (~15:55 EST): "let's start running guided fixes again". 1688 (gestures.recognizer)
 landed and pushed at 580528db00; its D10 changeset is `patch`, because Mike said "that doesn't need a major bump" and "don't
 change the signature if it's worse that way" (`ClickMemory.last.pointerType` stays required). **1689** (stroke.ribbon and
-stroke.trim, 17 defects) was landing via `skulkr scour drive 1689 --land` at the handoff, log
-`/private/tmp/claude-501/s/926210032702/scratchpad/land-1689.log`: check `skulkr scour drive ls`; not landed means fix
-by the log and `--land` again (a `--land` stopped midway removes the run's worktree; the branch survives, so re-add it).
+stroke.trim, 17 defects) landed and pushed at a3f68d221a. Open drives (subagents of the session after the handoff, each
+landing its own): `plot.xychart` (may have widened to plot siblings) and `ui.components.LayerList`; check
+`skulkr scour drive ls`. Not landed means take the area up again with `skulkr scour drive <area>` and `--land`.
+`fix/stroke-tiny-dash` is unblocked now that 1689 landed (reapply the stroke half of 1917df7704 on a new branch);
+asked Mike whether this account takes it or leaves it for the pw account.
 Next drives: pick non-guide areas from `skulkr scour fix ls --tenant weasel` that no run holds (`hybrid.mjs --plan`
 offers only guide chapters, still off until `guide-shared` lands), `skulkr scour drive <area>`, one subagent per drive
 (at most two at once), then `drive --land`. A fixer brief: no local vitest/tsc/build/install, one `onto do --kind test`
@@ -109,8 +111,8 @@ should be split into several pieces, no?". Splitting means moving files into top
 step 2). **theme:** branch `theme-topics` (`.worktrees/theme-topics`) moves `packages/theme/src` into `model/`, `values/`,
 `apply/` (2f2a5f6649, its `test:fleet` green) and drops `generated/` from skulkr's partition (da1b579539; the only
 `generated/` under the roots). Areas become theme 2,288, theme.engine 3,526, theme.model 1,200, theme.values 857 lines.
-To do: batch it (merge `main`, `test:fleet -- HEAD --since 2f2a5f6649`, then `test:batch`), fast-forward, then
-`skulkr scour carry` for theme.dtcg's ledger. Not done, Mike's call: `minFiles: 10` folds apply/hooks/prefs into `theme`;
+Landed at 80f4557f72 (`test:batch` green at 16af2973d9, then `--since` green over 1686/1687), not pushed;
+`skulkr scour carry` retired theme.dtcg, theme.prefs and theme.themes into the new areas. Not done, Mike's call: `minFiles: 10` folds apply/hooks/prefs into `theme`;
 4 would split them but takes the repo from 327 areas to 516. **text.layout** (4,872 lines) waits for its drain fix run to
 land (kouhai t-1448).
 
