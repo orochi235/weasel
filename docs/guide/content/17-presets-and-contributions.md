@@ -186,6 +186,10 @@ preset's component registers. Inside one rank the newest answers. The canvas ren
 preset order, and `stoatPreset` comes after `presets.insert`, which it includes, so `BoxInsert` registers second and
 covers the kit's dep, passing the kinds it does not make to `below()` as before.
 
+`presets.draw` lets the reader enter a group with a double-click, and what is drawn then belongs in that group. So
+`BoxInsert` now asks core's `insertSite` where a box lands: the parent, its layer, and how a world pose becomes one in
+that parent's frame. When the layer is locked it answers `null`, which tells the drag its insert was refused.
+
 Two presets that give one key different values throw, naming both. Stoat's painters and tool have ids no kit preset
 uses, so nothing collides; a preset that means to replace another's value says so with `refines`.
 [Combining roles across presets](reference/05-input/14-presets.md#combining-roles-across-presets) gives the rule for
@@ -225,5 +229,7 @@ The first test drags a marquee from empty page into Start and checks that the li
 group not, then turns the wheel and reads Start's fill 100 pixels to the right with the history unchanged. Both pin
 what `presets.draw` brings: a marquee comes from the kit's select tool, and the wheel pans only under
 `presets.view`. The second presses R and draws a box, which pins that Stoat's preset mounts its tool, accepts its
-kind, installs its painters, and sources the `insert` dep. They run in a real browser because the canvas needs
+kind, installs its painters, and sources the `insert` dep. The rest mount Stoat in narrow frames and check that the
+panels stay inside, that Fit page shows the whole page at the canvas's size there, and that the narrowest sidebar still
+holds the overview. They run in a real browser because the canvas needs
 WebGL and the dispatcher measures real pointer and wheel events against the canvas's rect.
