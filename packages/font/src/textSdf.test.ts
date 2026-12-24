@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { getAtlasFont, textureCacheKey, _resetFontRegistryForTests } from './registerFont';
 import { registerTestFont } from './testing/registerTestFont';
 import {
-  GLYPH_AREA_FROM, GLYPH_AREA_FULL, GLYPH_COVERAGE_GLSL, GLYPH_POINT_COVERAGE_GLSL, GLYPH_MODE_MSDF, glyphNeedsArea, GLYPH_MODE_R8, SYNTH_BOLD_AMOUNT, glyphFieldScale, syntheticBoldGrowth,
+  GLYPH_AREA_FROM, GLYPH_AREA_FULL, GLYPH_COVERAGE_GLSL, GLYPH_POINT_COVERAGE_GLSL, GLYPH_MODE_MSDF, glyphNeedsArea, GLYPH_MODE_R8, SYNTH_BOLD_AMOUNT, glyphFieldScale, glyphQuadMargin, syntheticBoldGrowth,
 } from './textSdf';
 import { SDF_RADIUS } from './dynamic/dynamicAtlas';
-import { BAKE_SIZE } from './dynamic/glyphRasterizer';
+import { BAKE_SIZE, PAD } from './dynamic/glyphRasterizer';
+import { FIXTURE_FONT, parseBmFont } from './FontAtlas';
 
 /**
  * Source-level assertions, because what this GLSL does needs a GL context and
@@ -163,6 +164,16 @@ describe('textureCacheKey', () => {
     expect(textureCacheKey('inter', 700, 'italic')).toBe('font:inter|700|italic');
     expect(textureCacheKey('mono', 700, 'italic')).toBe('font:mono|700|italic');
     expect(textureCacheKey('inter', 400, 'normal')).toBe('font:inter|400|normal');
+  });
+});
+
+describe('glyphQuadMargin', () => {
+  it('is half the field range of a baked atlas, 4 texels where it records none, and the bake padding of a runtime page', () => {
+    const font = parseBmFont(FIXTURE_FONT);
+    expect(glyphQuadMargin('atlas', font)).toBe(2);
+    expect(glyphQuadMargin('atlas', { ...font, distanceRange: 6 })).toBe(3);
+    expect(glyphQuadMargin('canvas', font)).toBe(PAD);
+    expect(glyphQuadMargin('color', font)).toBe(PAD);
   });
 });
 

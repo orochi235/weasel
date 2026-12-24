@@ -65,6 +65,41 @@ describe('layout shaped by HarfBuzz', () => {
     expect(forms.size).toBe(3);
   });
 
+  /** `texts`, one run each, in as many colors. */
+  function colored(...texts: string[]) {
+    const style = resolveTextStyle({ fontFamily: 'shape-ar', fontSize: 100 }, { fill: DEFAULT_TEXT_FILL });
+    const runs = texts.flatMap((text, i) => resolveRuns([{ text }], style)
+      .map((r) => ({ ...r, fill: { paint: { kind: 'solid' as const, color: `#00000${i}` } } })));
+    return paintRuns(layoutRuns(runs, OPTS), runs);
+  }
+  const drawn = (painted: ReturnType<typeof paintRuns>) =>
+    painted.groups.flatMap((g) => g.glyphs).sort((a, b) => a.x - b.x).map((g) => [g.key, Math.round(g.x * 1e6) / 1e6]);
+
+  it('joins two letters in two colors as in one, each in its own paint', () => {
+    const two = colored('ب', 'ب');
+    expect(drawn(two)).toEqual(drawn(colored('بب')));
+    expect(two.groups.map((g) => [g.glyphs.length, g.fill?.paint])).toEqual([
+      [1, { kind: 'solid', color: '#000001' }], [1, { kind: 'solid', color: '#000000' }],
+    ]);
+  });
+
+  it('joins across a mark at the boundary, and not across a zero-width non-joiner', () => {
+    expect(drawn(colored('بَ', 'ب'))).toEqual(drawn(colored('بَب')));
+    // The mark's own glyph starts a run here; the letters on both sides of it still join.
+    const bodies = drawnGids(colored('ب', 'َب')).filter((gids) => gids.length > 1);
+    expect(bodies).toEqual(drawnGids(colored('بب')));
+    expect(drawn(colored('ب', '\u200cب'))).toEqual(drawn(colored('ب\u200cب')));
+    expect(drawn(colored('ب\u200c', 'ب'))).toEqual(drawn(colored('ب\u200cب')));
+  });
+
+  it('draws a lam and an alef in two colors as two joined letters rather than their ligature', () => {
+    const lam = shaper.shape(ARABIC, 'ل', [], undefined, { after: 'ا' }).map((g) => g.gid);
+    const alef = shaper.shape(ARABIC, 'ا', [], undefined, { before: 'ل' }).map((g) => g.gid);
+    expect(drawnGids(colored('ل', 'ا'))).toEqual([alef, lam]);
+    expect(lam).not.toEqual(shaper.shape(ARABIC, 'ل').map((g) => g.gid));
+    expect(alef).not.toEqual(shaper.shape(ARABIC, 'ا').map((g) => g.gid));
+  });
+
   it('sets Arabic right to left: the first letter is drawn on the right', () => {
     const { laid, painted } = lay('بب', 'shape-ar');
     const [first, second] = laid.lines[0].cells;

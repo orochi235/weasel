@@ -34,14 +34,17 @@ import type { BmFont, BmFontChar, GlyphMetrics, ResolveResult } from '@weasel-js
 import type { ResolvedRun } from '../runs/resolveRuns';
 import { resolveAlign } from '../textStyle';
 import { analyzeParagraphs, isParagraphSeparator, orderLine, type AnalyzedParagraphs } from './bidiLines';
+import { dropPartedKerning, settleLineKerning } from './bidiKerning';
 import { directionOfLevel, warnRtlWithoutEngine } from './bidiRegistry';
 import { warnShapingWithoutEngine } from './shaperRegistry';
 import { LayoutColumns } from './layoutColumns';
 import { measureRuns, type Entry } from './layoutEntries';
 import type { LangAt } from './lineBreak/wordBreaks';
 import { mirrorEntries } from './mirrorEntries';
-import { breakLines, placeLine, releaseLines, LAYOUT_SCRATCH_MAX, type Line, type LineOptions } from './layoutLines';
-import { resolveLayoutOpts, type LayoutRunsOptions } from './layoutOpts';
+import {
+  breakLines, giveLines, placeLine, takeLines, LAYOUT_SCRATCH_MAX, type BrokenLines, type Line, type LineOptions,
+} from './layoutLines';
+import { resolveLayoutOpts, type LayoutRunsOptions, type ResolvedLayoutOptions } from './layoutOpts';
 import { rejoinSplitPairs } from '../runs/codePointCuts';
 import type { BidiEngine } from './bidiSeam';
 import type { ShapedCluster } from './shaperSeam';
@@ -195,25 +198,56 @@ export interface LaidOutRuns {
   bounds: { width: number; height: number };
 }
 
-/** The entries every layout measures into, the list holding them, and their
- *  code points: none outlives the layout that measured it. */
-const ENTRY_POOL: Entry[] = [];
-const ENTRIES: Entry[] = [];
-const CPS: number[] = [];
-/** The options of the layout running now, read into locals before anything
- *  else can lay out. */
-const OPTS = resolveLayoutOpts({ maxWidth: 0, lineHeight: 0, align: 'left' });
-/** The ones its lines read, set once measuring is done. */
-/** The runs and entries of the layout under way, which `entryLang` reads: module state rather than a closure made on
- *  every call. */
-let langRuns: readonly ResolvedRun[] = [];
-let langEntries: readonly Entry[] = [];
-const entryLang: LangAt = (k) => langRuns[langEntries[k].run]?.lang;
-const LINE_OPTS: LineOptions = { maxWidth: 0.5, alignWidth: 0.5, lineHeight: 0.5, justify: false, langAt: entryLang };
+/** What one layout under way measures into and reads back: none of it outlives that layout. */
+interface LayoutScratch {
+  /** The options, read into locals before anything else runs. */
+  readonly opts: ResolvedLayoutOptions;
+  /** The entries measured into, the list holding them, and their code points. */
+  readonly pool: Entry[];
+  readonly entries: Entry[];
+  readonly cps: number[];
+  /** The runs laid out, which the lines' languages are read from. */
+  runs: readonly ResolvedRun[];
+  /** The options its lines read, set once measuring is done. */
+  readonly lineOpts: LineOptions;
+  /** Whether the code point at `i` ends a paragraph. */
+  readonly paragraphBreakAt: (i: number) => boolean;
+}
 
-// Neither closure is built inside `layoutRuns`: one that captured its locals
-// made every call allocate the scope they live in, bidi engine or not.
-const paragraphBreakAt = (i: number): boolean => isParagraphSeparator(CPS[i]);
+const NO_RUNS: readonly ResolvedRun[] = [];
+
+// The closures read the scratch and are built with it: one that captured
+// `layoutRuns`' locals made every call allocate the scope they live in.
+function layoutScratch(): LayoutScratch {
+  const langAt: LangAt = (k) => s.runs[s.entries[k].run]?.lang;
+  const s: LayoutScratch = {
+    opts: resolveLayoutOpts({ maxWidth: 0, lineHeight: 0, align: 'left' }),
+    pool: [], entries: [], cps: [], runs: NO_RUNS,
+    lineOpts: { maxWidth: 0.5, alignWidth: 0.5, lineHeight: 0.5, justify: false, langAt },
+    paragraphBreakAt: (i) => isParagraphSeparator(s.cps[i]),
+  };
+  return s;
+}
+
+/** The outermost layout's scratch, kept for the next. A layout an engine
+ *  starts from inside another finds it taken and builds its own. */
+const SCRATCH = layoutScratch();
+let scratchTaken = false;
+
+function takeScratch(): LayoutScratch {
+  if (scratchTaken) return layoutScratch();
+  scratchTaken = true;
+  return SCRATCH;
+}
+
+function giveScratch(s: LayoutScratch): void {
+  if (s !== SCRATCH) return;
+  scratchTaken = false;
+  s.runs = NO_RUNS;
+  if (s.entries.length <= LAYOUT_SCRATCH_MAX) return;
+  s.entries.length = 0;
+  s.cps.length = 0;
+}
 
 function mirrorLine(
   bidi: BidiEngine, entries: readonly Entry[], levels: readonly number[], runs: readonly ResolvedRun[],
@@ -239,29 +273,40 @@ export function layoutRuns(
   opts: LayoutRunsOptions,
 ): LaidOutRuns {
   const runs = rejoinSplitPairs(authored);
+  const scratch = takeScratch();
+  const broken = takeLines();
+  try {
+    return layOut(runs, opts, scratch, broken);
+  } finally {
+    giveLines(broken, scratch.entries.length > LAYOUT_SCRATCH_MAX);
+    giveScratch(scratch);
+  }
+}
+
+function layOut(
+  runs: readonly ResolvedRun[], opts: LayoutRunsOptions, scratch: LayoutScratch, into: BrokenLines,
+): LaidOutRuns {
   const {
     maxWidth, alignWidth, lineHeight, align, justify, bidi, shaper, direction, tabSize,
-  } = resolveLayoutOpts(opts, OPTS);
-  const entries = measureRuns(runs, tabSize, ENTRY_POOL, ENTRIES, shaper);
-  const cps = CPS;
+  } = resolveLayoutOpts(opts, scratch.opts);
+  const entries = measureRuns(runs, tabSize, scratch.pool, scratch.entries, shaper);
+  const { cps } = scratch;
   cps.length = entries.length;
   for (let k = 0; k < entries.length; k++) cps[k] = entries[k].cp;
   // Each paragraph is analyzed once; each line then asks for its own range,
   // because L1 resets trailing whitespace against a line's end.
   const paragraphs = bidi
-    ? analyzeParagraphs(bidi, cps, paragraphBreakAt, direction)
+    ? analyzeParagraphs(bidi, cps, scratch.paragraphBreakAt, direction)
     : null;
+  if (paragraphs !== null) dropPartedKerning(entries, paragraphs, direction);
   if (!bidi) warnRtlWithoutEngine(cps);
   if (!shaper) warnShapingWithoutEngine(cps);
 
-  const lineOpts = LINE_OPTS;
+  const { lineOpts } = scratch;
   lineOpts.maxWidth = maxWidth; lineOpts.alignWidth = alignWidth;
   lineOpts.lineHeight = lineHeight; lineOpts.justify = justify;
-  langRuns = runs;
-  langEntries = entries;
-  const broken = breakLines(entries, cps, lineOpts);
-  langRuns = [];
-  langEntries = [];
+  scratch.runs = runs;
+  const broken = breakLines(entries, cps, lineOpts, into);
   let size = 0;
   for (let i = 0; i < broken.length; i++) size += broken[i].entries.length;
   const cols = broken.length > 0 ? LayoutColumns.take(size) : null;
@@ -274,6 +319,7 @@ export function layoutRuns(
   for (let i = 0; i < broken.length; i++) {
     const line = broken[i];
     const order = orderLine(paragraphs, line.start, line.entries.length);
+    if (paragraphs !== null) settleLineKerning(line, order);
     // L4, done per line rather than during analysis: the same code point
     // mirrors in one run and not in another, and the level is known only now.
     if (bidi) line.entries = mirrorLine(bidi, line.entries, order.levels, runs);
@@ -288,11 +334,6 @@ export function layoutRuns(
     y += line.height;
   }
   lines.length = broken.length;
-  if (entries.length > LAYOUT_SCRATCH_MAX) {
-    releaseLines();
-    ENTRIES.length = 0;
-    CPS.length = 0;
-  }
   if (cols === null) return { lines, bounds: { width, height: y } };
   cols.bounds.width = width;
   cols.bounds.height = y;
@@ -301,5 +342,5 @@ export function layoutRuns(
 
 /** Test helper: how many entries and code points the layout scratch holds. */
 export function _layoutScratchForTests(): { entries: number; cps: number } {
-  return { entries: ENTRIES.length, cps: CPS.length };
+  return { entries: SCRATCH.entries.length, cps: SCRATCH.cps.length };
 }

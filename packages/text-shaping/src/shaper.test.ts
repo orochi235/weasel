@@ -112,6 +112,36 @@ describe('loadShaper — features, outlines and mixed scripts', () => {
   });
 });
 
+describe('loadShaper — context', () => {
+  it('gives a letter the form that joins it to the text around it, and draws none of that text', () => {
+    const pair = shaper.shape(ARABIC, 'بب');
+    const first = shaper.shape(ARABIC, 'ب', [], undefined, { after: 'ب' });
+    const second = shaper.shape(ARABIC, 'ب', [], undefined, { before: 'ب' });
+    expect(first).toEqual(pair.filter((g) => g.cluster === 0));
+    expect(second).toEqual(pair.filter((g) => g.cluster === 1).map((g) => ({ ...g, cluster: 0 })));
+    // Asked for alone, the same letter is still its isolated form.
+    expect(gids(shaper.shape(ARABIC, 'ب'))).not.toEqual(gids(first));
+    expect(shaper.shape(ARABIC, 'ب', [], undefined, { before: '', after: '' })).toBe(shaper.shape(ARABIC, 'ب'));
+  });
+
+  it('keeps apart requests whose context and text run together', () => {
+    const asks = [['ب', 'بب', ''], ['بب', 'ب', ''], ['', 'بب', 'ب'], ['', 'ببب', '']] as const;
+    const shape = (bytes: ArrayBuffer, [before, text, after]: (typeof asks)[number]) =>
+      shaper.shape(bytes, text, [], undefined, { before, after }).map((g) => ({ ...g }));
+    const warmed = ARABIC.slice(0);
+    for (const ask of asks) expect(shape(warmed, ask)).toEqual(shape(ARABIC.slice(0), ask));
+  });
+
+  it('counts a feature range from the start of the text, and reads only the nearest context', () => {
+    const [small] = shaper.shape(LATIN, 'b', ['smcp']);
+    const [plain] = shaper.shape(LATIN, 'b');
+    const shape = (range: string) => shaper.shape(LATIN, 'ab', [range], undefined, { before: 'abc'.repeat(1000) + '\u{1F600}' });
+    expect(shape('smcp[1:2]')[1]).toMatchObject({ gid: small.gid, cluster: 1 });
+    expect(shape('smcp[0:1]')[1]).toMatchObject({ gid: plain.gid, cluster: 1 });
+    expect(shape('smcp[1:]')[1]).toMatchObject({ gid: small.gid, cluster: 1 });
+  });
+});
+
 describe('loadShaper — refusals', () => {
   it('does not ask HarfBuzz to draw a glyph ID absent from the face', () => {
     const draw = vi.spyOn(Font.prototype, 'glyphToJson');

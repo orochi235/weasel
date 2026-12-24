@@ -50,7 +50,10 @@ export interface LaidOutOutlineGlyph {
 /**
  * Glyphs that share a resolved face, glyph source and paint, so a renderer
  * can bind once for all of them. Groups come in the order their first glyph
- * appears, line by line in visual order, and paint in that order.
+ * appears, line by line in visual order, and paint in that order. A glyph
+ * whose ink overlaps that of a group opened since its own opens another, so
+ * two groups can share all of these, and where glyphs overlap the later one
+ * in visual order is always on top.
  */
 export interface LaidOutGroup {
   /** Resolved atlas family — may differ from the requested family when the
@@ -109,7 +112,8 @@ export interface PaintRunsOptions {
   /**
    * World-space `fontSize` at or above which glyphs are emitted as outline
    * geometry, when the resolved face has outlines registered. Omit (the
-   * default) to keep every glyph on its SDF tier.
+   * default) for a threshold no size reaches. A stroked run is drawn from
+   * outlines whatever this is.
    *
    * Ignored for a family that resolved to the outline tier because it has no
    * atlas: there the geometry is the only rendering. `NaN` throws a `RangeError`.
@@ -145,11 +149,10 @@ export function glyphOutlineD(
   // nothing at all.
   const outlineOnly = g.resolved.source === 'outline';
   if (!outlineOnly && !ungated) {
-    if (minSize === undefined) return null;
     // A stroked run ignores the size gate: the SDF tiers have no geometry to
     // stroke, so leaving it below the threshold drops the outline asked for.
     // Gated on the run's size, so a small-caps word is not split across tiers.
-    if (run.fontSize < minSize && !strokeHasInk(run.stroke)) return null;
+    if ((minSize === undefined || run.fontSize < minSize) && !strokeHasInk(run.stroke)) return null;
   }
   const d = faceOutlineD(g);
   if (d === null) return null;
@@ -284,11 +287,11 @@ export function paintRunsInto(
       if (outline !== null) {
         const placed: LaidOutOutlineGlyph = { ...outline, x: g.x, baselineY: g.baselineY, scale: g.fontSize };
         if (g.rotate) placed.rotate = g.rotate;
-        groupFor(runs, g, 'outline').glyphs.push(placed);
+        groupFor(runs, g, 'outline', outline.d).glyphs.push(placed);
         continue;
       }
       if (!hasGlyphQuad(q)) continue;
-      const group = groupFor(runs, q, q.glyph!.color ? 'color' : q.resolved.source);
+      const group = groupFor(runs, q, q.glyph!.color ? 'color' : q.resolved.source, null);
       if (sized === null) {
         sized = group;
         group.quadData = buf;

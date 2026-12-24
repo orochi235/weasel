@@ -58,7 +58,7 @@ export { bakeTextFit } from './bakeTextFit';
 export type { TextPoseLayout, TextPoseLayoutInput } from './layout/textPoseLayout';
 export type { BidiEngine, BidiReordering, BidiAnalysis } from './layout/bidiSeam';
 export { registerBidi, registeredBidi, paragraphDirection, warnRtlWithoutEngine } from './layout/bidiRegistry';
-export type { TextShaper, ShapedGlyph, ShapedCluster } from './layout/shaperSeam';
+export type { TextShaper, ShapedGlyph, ShapedCluster, ShapingContext } from './layout/shaperSeam';
 export { registerShaper, registeredShaper, warnShapingWithoutEngine } from './layout/shaperRegistry';
 export type { RegisterEngineOptions } from './layout/engineSlot';
 export { textEngineGeneration } from './layout/engineGeneration';

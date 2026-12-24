@@ -70,6 +70,8 @@ let cp = shared.cp;
 /** Original index of each unit's first code point. */
 let start = shared.start;
 let units = 0;
+/** How many regional indicators in a row end just before the boundary being decided. */
+let flags = 0;
 
 /**
  * For each position `0..cps.length`, whether a line may break before it:
@@ -117,7 +119,9 @@ export function lineBreakOpportunitiesInto(cps: ArrayLike<number>, out: Uint8Arr
   }
   units = u;
 
+  flags = 0;
   for (let b = 1; b < units; b++) {
+    flags = cls[b - 1] === RI ? flags + 1 : 0;
     out[start[b]] = decide(b);
   }
   // Nothing held past the call: a long text's own columns go to the collector.
@@ -252,11 +256,7 @@ function decide(b: number): number {
   if ((isAlpha(A) || A === NU) && B === OP && !ea[b]) return NO_BREAK;
   if (A === CP && !ea[a] && (isAlpha(B) || B === NU)) return NO_BREAK;
   // LB30a
-  if (A === RI && B === RI) {
-    let k = a;
-    while (k >= 0 && cls[k] === RI) k--;
-    if ((a - k) % 2 === 1) return NO_BREAK;
-  }
+  if (B === RI && flags % 2 === 1) return NO_BREAK;
   // LB30b
   if (B === EM && (A === EB || pict[a])) return NO_BREAK;
   // LB31

@@ -70,6 +70,25 @@ describe('layoutRuns — justify', () => {
     expect(out.lines[0].cells[5].advance).toBeCloseTo(8);
   });
 
+  it('widens only the gaps past a line’s last tab, so the text after it keeps its stop', () => {
+    // A tab stops every 64: 'A A' is 54 and the tab runs to 64; 'A B' after it ends at 117, leaving 13 of 130.
+    const opts = { ...OPTS, maxWidth: 130 };
+    const text = 'A A\tA B AB';
+    const [ragged] = layoutAndPaint([RUN(text)], { ...opts, align: 'left' }).lines;
+    const [line] = layoutAndPaint([RUN(text)], opts).lines;
+    expect(line.justified).toBe(true);
+    expect(line.cells.slice(0, 6).map((c) => c.x)).toEqual(ragged.cells.slice(0, 6).map((c) => c.x));
+    expect(line.cells[4].x).toBeCloseTo(64);
+    expect(line.cells[5].advance).toBeCloseTo(8 + 13);
+    expect(line.cells[6].x + line.cells[6].advance).toBeCloseTo(130);
+  });
+
+  it('leaves a line whose only gaps come before a tab at its own edge', () => {
+    const [line] = layoutAndPaint([RUN('A A\tA AB')], { ...OPTS, maxWidth: 100, align: 'right', justify: true }).lines;
+    expect(line.justified).toBe(false);
+    expect(line.cells[4].x + line.cells[4].advance).toBeCloseTo(100);
+  });
+
   it('leaves the last line of a paragraph at the start edge', () => {
     const out = layoutAndPaint([RUN('AB AB AB\nAB AB')], OPTS);
     const xs = lineXs(out);

@@ -7,6 +7,8 @@ const TRANSPARENT = /^[\p{Mn}\p{Me}\p{Cf}]/u;
 let table: Map<number, JoiningType> | null = null;
 
 function typeOf(cp: number): JoiningType {
+  // Nothing below U+0300 joins or is passed over but the soft hyphen, so Latin text builds no table.
+  if (cp < 0x300 && cp !== 0xad) return 'U';
   if (!table) {
     table = new Map();
     for (const run of JOINING_RUNS.split(',')) {
@@ -65,4 +67,42 @@ export function joiningRuns(graphemes: readonly string[]): string[] {
     }
   });
   return runs;
+}
+
+/** The first character of `text` from its start (`step` 1) or its end (-1) that joining does not pass over, or -1. */
+function solidEnd(text: string, step: 1 | -1): number {
+  for (let i = step === 1 ? 0 : text.length - 1; i >= 0 && i < text.length; i += step) {
+    // The low half of a pair is read with its high half.
+    const unit = text.charCodeAt(i);
+    const high = text.charCodeAt(i - 1);
+    if (step === -1 && unit >= 0xdc00 && unit <= 0xdfff && high >= 0xd800 && high <= 0xdbff) i--;
+    const cp = text.codePointAt(i)!;
+    if (typeOf(cp) !== 'T') return cp;
+    if (step === 1 && cp > 0xffff) i++;
+  }
+  return -1;
+}
+
+/** The character `runs[index]` joins on one side, past any marks between, or `''` when its letter there joins none. */
+function joinedAcross(runs: readonly { readonly text: string }[], index: number, step: 1 | -1): string {
+  const own = solidEnd(runs[index]!.text, step === 1 ? -1 : 1);
+  if (own < 0 || !(step === 1 ? joinsAhead : joinsBack)(typeOf(own))) return '';
+  for (let i = index + step; i >= 0 && i < runs.length; i += step) {
+    const other = solidEnd(runs[i]!.text, step);
+    if (other >= 0) return (step === 1 ? joinsBack : joinsAhead)(typeOf(other)) ? String.fromCodePoint(other) : '';
+  }
+  return '';
+}
+
+/**
+ * The characters in the runs around `runs[index]` that its first and last letters join, to be shaped with it as
+ * context; undefined when neither joins across its boundary. A line break joins nothing, so neither character is ever
+ * in another paragraph.
+ */
+export function joiningContext(
+  runs: readonly { readonly text: string }[], index: number,
+): { before: string; after: string } | undefined {
+  const before = joinedAcross(runs, index, -1);
+  const after = joinedAcross(runs, index, 1);
+  return before === '' && after === '' ? undefined : { before, after };
 }
