@@ -127,7 +127,7 @@ const ANGLES = ['angle', 'cellAngle', 'rowAngle'] as const;
  * value the panel shows approximately is never written back over the group's own. A changed extent side is
  * centered on the group; the other side stays as the group has it.
  */
-function editOf(c: Config, prev: Config, g: SymmetryReading): SymmetryChange {
+function editOf(c: Config, prev: Config, g: SymmetryReading): SymmetryChange & { spec: Partial<SymmetrySpec> } {
   const spec: Partial<Record<keyof SymmetrySpec, unknown>> = {};
   for (const k of PLAIN) if (c[k] !== prev[k]) spec[k] = c[k];
   for (const k of ANGLES) if (c[k] !== prev[k]) spec[k] = c[k] * DEG_TO_RAD;
@@ -174,7 +174,7 @@ function SymmetryTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
     const picked = c.kind === 'wallpaper' && (prev.kind !== 'wallpaper' || prev.pattern !== c.pattern);
     const spacing = c.spacing !== prev.spacing ? c.spacing : g.spec.spacing;
     const preset = picked && c.pattern !== CUSTOM ? wallpaperSpec(c.pattern, spacing) : {};
-    if (Object.keys(edit.spec!).length === 0 && !edit.center && !picked) return;
+    if (Object.keys(edit.spec).length === 0 && !edit.center && !picked) return;
     sym.update(group, { ...edit, spec: { ...edit.spec, ...preset } });
   });
 
