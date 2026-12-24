@@ -270,6 +270,15 @@ describe('an id a restored history named', () => {
     b.undo();
     expect(b.get(gone)?.data.label).toBe('gone');
   });
+
+  it('is unchanged, and no subscriber told, by a restore that refused its snapshot', () => {
+    const { b } = restored('undone');
+    const heard = vi.fn();
+    b.subscribe(heard);
+    const report = b.restoreHistory({ ...b.serializeHistory(), version: 9 as never }, { recovery: 'best-effort' });
+    expect(report.restored).toBe(false);
+    expect(heard).not.toHaveBeenCalled();
+  });
 });
 
 describe('a removed node restored from a persisted history', () => {
