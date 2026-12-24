@@ -149,41 +149,46 @@ function clipPolygon(poly: Polygon, clip: Polygon): Polygon {
 
 const hasArea = (poly: Polygon): boolean => Math.abs(area2(poly)) > E * E;
 
-function reachable(rect: Rect, clips: Polygon[], grow: number, outer: Polygon[]): Polygon | null {
+/** Where paint shows in the view, on screen; null for anywhere. */
+type Region = Polygon | null;
+
+function viewRegion(rect: Rect): Region {
   if (rect.width <= 2 * E || rect.height <= 2 * E) return [];
-  const view = boxCorners(rect.x + E, rect.y + E, rect.x + rect.width - E, rect.y + rect.height - E);
-  const region = outer.reduce(clipPolygon, view);
-  if (!hasArea(region)) return [];
-  if (grow === Infinity) return clips.length ? clips.slice(1).reduce(clipPolygon, clips[0]) : null;
-  if (!grow) return clips.reduce(clipPolygon, region);
+  return boxCorners(rect.x + E, rect.y + E, rect.x + rect.width - E, rect.y + rect.height - E);
+}
+
+const isBare = (region: Region): boolean => region !== null && !hasArea(region);
+
+const clippedTo = (region: Region, clip: Polygon): Region => (region === null ? clip : clipPolygon(region, clip));
+
+/** Where what an effect reads shows in `region`, the effect spreading it by `reach`. */
+function spreadTo(region: Region, reach: number): Region {
+  if (region === null || isBare(region) || reach === 0) return region;
+  if (reach === Infinity) return null;
   const xs = region.map((p) => p.x), ys = region.map((p) => p.y);
-  const target = boxCorners(Math.min(...xs) - grow, Math.min(...ys) - grow, Math.max(...xs) + grow, Math.max(...ys) + grow);
-  return clips.reduce(clipPolygon, target);
+  return boxCorners(Math.min(...xs) - reach, Math.min(...ys) - reach, Math.max(...xs) + reach, Math.max(...ys) + reach);
 }
 
 export function paintsInside(
-  cmd: DrawCommand, m: GlMat3, rect: Rect, dpr: number, clips: Polygon[] = [], grow = 0, outer: Polygon[] = [],
+  cmd: DrawCommand, m: GlMat3, rect: Rect, dpr: number, region: Region = viewRegion(rect),
 ): boolean {
+  if (isBare(region)) return false;
   if (cmd.kind === 'group') {
     const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
     const clip = cmd.clip;
-    const within = clip?.kind === 'rect' ? [...clips, boxCorners(clip.x, clip.y, clip.x + clip.width, clip.y + clip.height)
-      .map((p) => { const [x, y] = mat3.transformPoint(inner, p.x, p.y); return { x, y }; })] : clips;
-    if (cmd.composite !== undefined && !leavesUncovered(cmd.composite)) {
-      const target = reachable(rect, within, grow, outer);
-      if (target === null || hasArea(target)) return true;
+    if (clip?.kind === 'rect') {
+      region = clippedTo(region, boxCorners(clip.x, clip.y, clip.x + clip.width, clip.y + clip.height)
+        .map((p) => { const [x, y] = mat3.transformPoint(inner, p.x, p.y); return { x, y }; }));
+      if (isBare(region)) return false;
     }
+    if (cmd.composite !== undefined && !leavesUncovered(cmd.composite)) return true;
     if (cmd.effects && cmd.effects.length > 0) {
-      grow += cmd.effects.every((e) => e.reach !== undefined) ? cmd.effects.reduce((n, e) => n + e.reach!, 0) / dpr : Infinity;
-      outer = within;
-      return cmd.children.some((c) => paintsInside(c, inner, rect, dpr, [], grow, outer));
+      region = spreadTo(region, cmd.effects.every((e) => e.reach !== undefined) ? cmd.effects.reduce((n, e) => n + e.reach!, 0) / dpr : Infinity);
     }
-    return cmd.children.some((c) => paintsInside(c, inner, rect, dpr, within, grow, outer));
+    return cmd.children.some((c) => paintsInside(c, inner, rect, dpr, region));
   }
-  const target = reachable(rect, clips, grow, outer);
-  if (target !== null && !hasArea(target)) return false;
   if (cmd.kind === 'shader') return true;
-  return painted(cmd, m).some((tri) => hasArea(target === null ? tri : clipPolygon(tri, target)));
+  return painted(cmd, m).some((tri) => hasArea(region === null ? tri : clipPolygon(tri, region)));
 }
 
 /** Check `out` is `cmds` with commands dropped and none reordered or changed, and that every command painting into
