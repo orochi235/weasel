@@ -138,6 +138,15 @@ describe('bakeCursor', () => {
   });
 });
 
+it('refuses an image its halo padding carries past the cap', () => {
+  const ring = (box: number): CursorGlyph => ({
+    box, hotspot: [128, 128], radius: 125,
+    paths: [{ role: 'stroke', d: 'M 128 3 A 125 125 0 1 0 128 253 A 125 125 0 1 0 128 3 Z', width: 3.4 }],
+  });
+  expect(() => bakeCursor(ring(256), { size: 128 })).toThrow(RangeError);
+  expect(decodeURIComponent(bakeCursor(ring(256), { size: 124 }))).toContain('width="128"');
+});
+
 const ARROW: CursorGlyph = {
   box: 24,
   hotspot: [12, 4],
@@ -159,6 +168,17 @@ describe('bakeCursor rotation', () => {
     // Hotspot (12,4) is 8 above the centre; a quarter turn puts it 8 to the
     // right. A hotspot left behind would point at the tail of the arrow.
     expect(bakeCursor(ARROW, { angle: Math.PI / 2, size: 24 })).toContain('") 20 12,');
+  });
+
+  it('pads the image to hold a hotspot the turn carries out of the box', () => {
+    const offset: CursorGlyph = { box: 24, hotspot: [2, 2], paths: [{ role: 'ink', d: 'M 10 10 L 14 10 L 12 14 Z' }] };
+    const css = bakeCursor(offset, { angle: Math.PI / 4 });
+    // The corner lands at (12, -2.14): three pixels of padding, then rounded to a pixel.
+    expect(decodeURIComponent(css)).toContain('width="30" height="30" viewBox="-3 -3 30 30"');
+    expect(css).toContain('") 15 1,');
+    expect(() => bakeCursor(offset, { size: 128, angle: Math.PI / 4 })).toThrow(RangeError);
+    // A quarter turn lands on the box's edge, which the image already holds.
+    expect(decodeURIComponent(bakeCursor({ ...offset, hotspot: [12, 0] }, { angle: Math.PI / 2 }))).toContain('width="24"');
   });
 
   it('quantizes to 22.5 degrees', () => {
