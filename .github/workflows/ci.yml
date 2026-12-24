@@ -77,6 +77,8 @@ jobs:
       # Each guide quote names a section its source marks, never a line range, which an edit
       # above it shifts in silence.
       - run: npm run check:guide-snippets
+      # No step of Stoat holds a copy of a module an earlier step has, so a fix to a shared file lands once.
+      - run: npm run check:guide-step-copies
       # Every `var(--wzl-*)` names a theme token or a declared override hook;
       # a read of a name nothing declares drops its declaration silently.
       - run: npm run check:token-reads
