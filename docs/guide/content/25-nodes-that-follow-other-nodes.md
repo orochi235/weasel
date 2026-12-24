@@ -231,8 +231,8 @@ The canvas's own pick index and layer caches read this feed, and Chapter 36 buil
 ## The example
 
 `link.ts` is new and holds the link's key, its stroke, and its two functions. `addLink` in `connect.ts` adds a
-derived node under `followerHome` in place of a line with a stored pose, and the connect drag's drop leaves links
-out of its pick, since a link can now cross over a box. `drawBox.ts` loses the link painter, and `LinkData`
+derived node under `followerHome` in place of a line with a stored pose, and the connect drag's drop picks through
+anything over a box, since a link can now cross one. `drawBox.ts` loses the link painter, and `LinkData`
 shrinks to a role and a stroke, since `dependsOn` holds the ends. `document.ts` registers the functions. The
 handle and the bindings are Chapter 18's, unchanged, and so is `Stoat.tsx`. Chapter 47 replaces this connector
 with the diagram package's, which routes around boxes and carries labels.
