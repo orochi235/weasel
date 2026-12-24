@@ -27,6 +27,11 @@ it('releases each context as soon as its pixels have been copied', () => {
   expect(lost).toBe(2);
 });
 
+it('says when the browser gives no context', () => {
+  vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValueOnce(null);
+  expect(() => paint([], false, true)).toThrow('no WebGL2 context');
+});
+
 it('rejects a single-sampled drawing buffer for a multisample comparison', () => {
   const before = lost;
   expect(() => paint([], true, true)).toThrow('drawing buffer sample count');

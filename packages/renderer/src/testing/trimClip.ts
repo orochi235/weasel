@@ -34,7 +34,8 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  const gl = canvas.getContext('webgl2', { stencil: true, preserveDrawingBuffer: true, antialias })!;
+  const gl = canvas.getContext('webgl2', { stencil: true, preserveDrawingBuffer: true, antialias });
+  if (!gl) throw new Error('trim comparison: the browser gave no WebGL2 context');
   try {
     if (antialias) expect(gl.getParameter(gl.SAMPLES), 'drawing buffer sample count').toBeGreaterThan(1);
     const r = new WeaselRenderer({ gl, width: W, height: H, dpr: 1, flattenTolerance: TOLERANCE });
