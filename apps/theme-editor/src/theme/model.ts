@@ -4,6 +4,7 @@ import {
   bakeChain,
   declaredSteps,
   mergeChain,
+  refTarget,
   type DeriveResult,
   type Lookup,
   type RampDef,
@@ -50,10 +51,15 @@ export function ownTokenNames(def: ThemeDefinition, merged: ThemeDefinition): st
 export const pinApplies = (result: DeriveResult, name: string): boolean =>
   getOwn(result.provenance, name)?.pinned === true || getOwn(result.provenance, name)?.layer === 'pins';
 
+/** Whether the definition's own pin on `name` is what applies at `selection`: it has a leaf there and the pin applies.
+ *  A by-axis pin missing this selection's branch takes the parent's there, which is not the definition's own. */
+export const ownPinAt = (def: ThemeDefinition, result: DeriveResult, name: string, selection: AxisChoice): boolean =>
+  leafAt(getOwn(def.pins ?? {}, name), selection) !== undefined && pinApplies(result, name);
+
 /** The page a jump to `token` opens: Pins for a pin of the definition's own, and for an inherited pin over no generated token,
  *  as that page lists them; otherwise the layer that produced it, where an inherited pin shows beside what it overrides. */
-export function jumpLayerFor(def: ThemeDefinition, result: DeriveResult, token: string): LayerId {
-  if (pinApplies(result, token) && Object.hasOwn(def.pins ?? {}, token)) return 'pins';
+export function jumpLayerFor(def: ThemeDefinition, result: DeriveResult, token: string, selection: AxisChoice): LayerId {
+  if (ownPinAt(def, result, token, selection)) return 'pins';
   return getOwn(result.provenance, token)?.layer ?? 'pins';
 }
 
@@ -68,10 +74,10 @@ export function layerNames(layer: LayerId, def: ThemeDefinition, result: DeriveR
     });
   }
   if (layer === 'pins') {
-    const own = Object.keys(def.pins ?? {}).filter((n) => pinApplies(result, n));
+    const own = Object.keys(def.pins ?? {}).filter((n) => ownPinAt(def, result, n, selection));
     // An inherited pin over a generated token shows on the page that generates it; one over nothing has only this page.
     const inherited = Object.keys(merged.pins ?? {}).filter(
-      (n) => !Object.hasOwn(def.pins ?? {}, n) && getOwn(result.tokens, n) && getOwn(result.provenance, n)?.layer === 'pins',
+      (n) => !ownPinAt(def, result, n, selection) && getOwn(result.tokens, n) && getOwn(result.provenance, n)?.layer === 'pins',
     );
     return [...own, ...inherited];
   }
@@ -96,7 +102,14 @@ export function countTokens(def: ThemeDefinition, result: DeriveResult, merged: 
 export function runtimeTheme(def: ThemeDefinition, lookup: Lookup, name: string = def.name): Theme {
   const chain = bakeChain(def, lookup);
   return chain.reduce<Theme | null>(
-    (parent, baked, i) => ({ name: i === chain.length - 1 ? name : baked.name, extends: parent, axes: baked.axes, tokens: baked.tokens }),
+    (parent, baked, i) => ({
+      name: i === chain.length - 1 ? name : baked.name,
+      extends: parent,
+      axes: baked.axes,
+      tokens: baked.tokens,
+      ...(baked.ramps !== undefined ? { ramps: baked.ramps } : {}),
+      ...(baked.tints !== undefined ? { tints: baked.tints } : {}),
+    }),
     null,
   )!;
 }
@@ -232,8 +245,6 @@ export function ruleSummary(rule: Varying<SemanticRule>): string {
   return String(r.value);
 }
 
-const REF = /^\{([^}.]+)\}$/;
-
 /** The ramp step a token's reference chain ends on; undefined when it ends on a literal. */
 export function stepOf(name: string, result: DeriveResult): string | undefined {
   const seen = new Set<string>();
@@ -241,7 +252,7 @@ export function stepOf(name: string, result: DeriveResult): string | undefined {
     seen.add(n);
     if (getOwn(result.provenance, n)?.layer === 'ramps') return n;
     const value: unknown = getOwn(result.tokens, n)?.value;
-    n = typeof value === 'string' ? REF.exec(value.trim())?.[1] : undefined;
+    n = typeof value === 'string' ? (refTarget(value) ?? undefined) : undefined;
   }
   return undefined;
 }

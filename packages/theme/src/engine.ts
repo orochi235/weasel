@@ -11,6 +11,7 @@ export type * from './model/definition.ts';
 export { cssValue, emitCss, type EmitInput } from './engine/emit/css.ts';
 export { toDtcg, type DtcgExport, type DtcgGroup } from './engine/emit/dtcg.ts';
 export type { DtcgAxesExtension, DtcgLayer } from './model/dtcg/axesExtension.ts';
+export { refTarget } from './model/dtcg/resolve.ts';
 export { emitManifest } from './engine/emit/manifest.ts';
 export { emitThemes, type ThemesInput } from './engine/emit/themes.ts';
 export { alwaysDeclaredSteps, declaredSteps, type StepScope } from './engine/steps.ts';

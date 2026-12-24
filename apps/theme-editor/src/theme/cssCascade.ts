@@ -1,0 +1,130 @@
+import { splitTopLevel } from '@weasel-js/svg';
+import type { Block } from './cssBlocks';
+import { compareMatch, matching, pseudosIn, type Match } from './cssMatch';
+
+const IMPORTANT = /!\s*important\s*$/i;
+
+/** One declaration as written: its property, its value without `!important`, and whether it had one. */
+export interface Declaration {
+  readonly prop: string;
+  readonly value: string;
+  readonly important: boolean;
+  /** Source order across every block, the style attribute last. */
+  readonly order: number;
+}
+
+/** `cssText`'s declarations, numbered in order from `firstOrder`. */
+export function declarationsOf(cssText: string, firstOrder: number): Declaration[] {
+  return splitTopLevel(cssText, ';')
+    .flatMap((part) => {
+      const colon = part.indexOf(':');
+      if (colon < 0) return [];
+      const value = part.slice(colon + 1);
+      const important = IMPORTANT.test(value);
+      return [{ prop: part.slice(0, colon).trim(), value: important ? value.replace(IMPORTANT, '') : value, important }];
+    })
+    .map((d, i) => ({ ...d, order: firstOrder + i }));
+}
+
+/** A declaration in force on one element, and how it got there. */
+export interface Winner {
+  readonly declaration: Declaration;
+  /** Null for the style attribute, which outranks every selector. */
+  readonly match: Match | null;
+  /** The layer's rank for normal declarations; the style attribute's is unused. */
+  readonly layerRank: number;
+  readonly tentative: boolean;
+}
+
+/**
+ * Whether `a` beats `b` in the cascade: a declaration known to apply beats a tentative one; then importance; then the style
+ * attribute; then the layer, unlayered winning for normal declarations and the order reversed for important ones; then
+ * specificity and scope proximity; then source order.
+ */
+export function beats(a: Winner, b: Winner): boolean {
+  if (a.tentative !== b.tentative) return !a.tentative;
+  if (a.declaration.important !== b.declaration.important) return a.declaration.important;
+  if ((a.match === null) !== (b.match === null)) return a.match === null;
+  if (a.match !== null && b.match !== null) {
+    if (a.layerRank !== b.layerRank) return a.declaration.important ? a.layerRank < b.layerRank : a.layerRank > b.layerRank;
+    const by = compareMatch(a.match, b.match);
+    if (by !== 0) return by > 0;
+  }
+  return a.declaration.order > b.declaration.order;
+}
+
+/**
+ * The longhands a declaration sets, as the browser expands it: a scratch element's style is given the declaration and
+ * lists what it holds, or, listing nothing (a custom property, or a value this engine refuses), the property itself.
+ */
+export function longhandExpander(doc: Document): (prop: string, value: string) => readonly string[] {
+  const scratch = doc.createElement('div').style;
+  const cache = new Map<string, readonly string[]>();
+  return (prop, value) => {
+    if (prop.startsWith('--')) return [prop];
+    const key = `${prop}:${value}`;
+    const held = cache.get(key);
+    if (held) return held;
+    scratch.cssText = '';
+    try {
+      scratch.setProperty(prop, value.trim());
+    } catch {
+      // An engine that throws on a value it cannot parse lists nothing.
+    }
+    const listed = Array.from({ length: scratch.length }, (_, i) => scratch.item(i)).filter((p) => p !== '');
+    const out = listed.length > 0 ? listed : [prop.toLowerCase()];
+    cache.set(key, out);
+    return out;
+  };
+}
+
+/** What wins each longhand on one element (or pseudo-element), keyed by longhand. */
+export type Cascade = Map<string, Winner>;
+
+function put(into: Cascade, declarations: readonly Declaration[], longhands: (prop: string, value: string) => readonly string[], rank: Omit<Winner, 'declaration'>) {
+  for (const declaration of declarations) {
+    const next: Winner = { declaration, ...rank };
+    for (const longhand of longhands(declaration.prop, declaration.value)) {
+      const was = into.get(longhand);
+      if (!was || beats(next, was)) into.set(longhand, next);
+    }
+  }
+}
+
+/** Each block read into declarations once, in source order. */
+export interface ReadBlock {
+  readonly block: Block;
+  readonly declarations: readonly Declaration[];
+}
+
+/** Each block's declarations, numbered across all of them in source order, and the number after the last. */
+export function readBlocks(blocks: readonly Block[]): { readonly read: readonly ReadBlock[]; readonly nextOrder: number } {
+  let order = 0;
+  const read = blocks.map((block) => {
+    const declarations = declarationsOf(block.cssText, order);
+    order += declarations.length;
+    return { block, declarations };
+  });
+  return { read, nextOrder: order };
+}
+
+/** The cascade of `el`, or of its `pseudo` element, over `read` and, for the element itself, its style attribute. */
+export function cascadeAt(
+  el: Element,
+  pseudo: string | null,
+  read: readonly ReadBlock[],
+  layerRanks: ReadonlyMap<string, number>,
+  longhands: (prop: string, value: string) => readonly string[],
+  inlineOrder: number,
+): Cascade {
+  const out: Cascade = new Map();
+  for (const { block, declarations } of read) {
+    if (pseudo !== null && !pseudosIn(block.target.selector).has(pseudo)) continue;
+    const match = matching(el, block.target, pseudo);
+    if (match === null) continue;
+    put(out, declarations, longhands, { match, layerRank: layerRanks.get(block.layer) ?? 0, tentative: block.tentative });
+  }
+  if (pseudo === null) put(out, declarationsOf(el.getAttribute('style') ?? '', inlineOrder), longhands, { match: null, layerRank: 0, tentative: false });
+  return out;
+}
+

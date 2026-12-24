@@ -7,7 +7,7 @@ import { TokenField } from '@weasel-js/ui/components/TokenField';
 import { useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { textTypeOf, tokenValueFromText } from '../theme/model';
-import { defaultRule, ruleKind, ruleKindOptions, type SemanticRowView } from '../theme/semantics';
+import { defaultRule, ruleKind, ruleKindOptions, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 
 type Ramps = Readonly<Record<string, readonly string[]>>;
 /** Axis values a rule applies under, axis to value. */
@@ -32,6 +32,8 @@ export interface SemanticDrawerProps {
   /** Each ramp's steps where the edited rule applies: at its branch's axis value, or at every selection for a flat rule. */
   readonly ramps: RampsWhere;
   readonly semantics: readonly string[];
+  /** What each rule kind can point at where the edited rule applies, which the Rule picker offers and starts a rule on. */
+  readonly targets: (where: Where) => RuleTargets;
   /** Described issues this semantic's rule raised, in any mode. */
   readonly issues: readonly string[];
   readonly onRule: (rule: Varying<SemanticRule>, key: string) => void;
@@ -185,7 +187,7 @@ function RuleFields({
   );
 }
 
-export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, issues, onRule, onRevert, onClose }: SemanticDrawerProps) {
+export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, targets, issues, onRule, onRevert, onClose }: SemanticDrawerProps) {
   const modeValues = Object.keys(axes.mode?.values ?? {});
   const varies = isByAxis(rule);
   // The variations Varies by turned off, newest last, each with the branch kept in its place, so turning them on again
@@ -202,6 +204,7 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, issues
   // Where the rule edited applies: its branch's axis value, or every selection for a flat rule.
   const where: Where = varies ? plus({}, rule.by, branch) : {};
   const here = ramps(where);
+  const pointable = targets(where);
   const presentEntry = varies ? Object.entries(rule).find(([k]) => k !== 'by') : undefined;
   const present = presentEntry?.[1];
 
@@ -258,7 +261,7 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, issues
           )}
           {varies && <PropertyField kind="enum" control="toggle" label="Editing" value={branch} options={values.map((v) => ({ value: v, label: v }))} onChange={setBranch} />}
           {current !== undefined && !isByAxis(current) && (
-            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(here, others)} onChange={(kind) => write(defaultRule(kind, current, here, others), 'kind')} />
+            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(here, pointable)} onChange={(kind) => write(defaultRule(kind, current, here, pointable), 'kind')} />
           )}
         </PropertyGroup>
         <PropertyGroup title="Fields">

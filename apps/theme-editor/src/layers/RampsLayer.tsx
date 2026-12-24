@@ -45,6 +45,9 @@ const PARAMS = [
   { key: 'chroma.darkBias', label: 'Dark bias', min: 0, max: 2, step: 0.01, digits: 2 },
 ] as const;
 
+/** A ramp's spread as a ratio; a collapsed gap makes it unbounded. */
+const spreadText = (spread: number) => (Number.isFinite(spread) ? `${spread.toFixed(2)}×` : '∞×');
+
 function Swatch({ hex, caption }: { hex: string; caption?: string }) {
   return (
     <span className={styles.swatchCell}>
@@ -197,7 +200,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
   return (
     <div ref={ref} className={styles.ramps}>
       {ramps.map(([name, entry]) => {
-        const view = rampView(name, entry, derived.primary.result, derived.primary.resolved, chain);
+        const view = rampView(name, entry, derived.primary.result, derived.primary.resolved, chain, derived.primary.selection);
         const lit = (token: string) => highlight.includes(token);
         const issues = issuesOf(name);
         const authored = view.steps.some((s) => getOwn(derived.primary.result.provenance, s.token)?.layer === 'pins');
@@ -210,8 +213,8 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
             <header className={styles.rampHeader}>
               <h3 className={styles.rampTitle}>{name}</h3>
               <span className={styles.metric}>{view.kind}</span>
-              {view.spread !== null && <span className={styles.metric}>spread {view.spread.toFixed(2)}×</span>}
-              {view.anyPinned && view.generatedSpread !== null && <span className={styles.metric}>generated {view.generatedSpread.toFixed(2)}×</span>}
+              {view.spread !== null && <span className={styles.metric}>spread {spreadText(view.spread)}</span>}
+              {view.anyPinned && view.generatedSpread !== null && <span className={styles.metric}>generated {spreadText(view.generatedSpread)}</span>}
               <span className={styles.rampActions}>
                 {!own && (
                   <Button size="sm" onClick={() => onChange(setRamp(draft, lookup, name, (e) => e), `own:${name}`, `make ${name} own`)}>

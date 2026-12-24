@@ -1923,7 +1923,7 @@ Written up: [SVG](reference/09-data-in-and-out/03-svg.md).
 - **In.** `parseSvg`, `svgNodesToKitDrafts`, `addSvgDrafts`, `svgDraftSpecs` (`SvgDraftSpecsOptions`,
   `SvgDraftSpec`), `fillDataFromSvg`, `strokeDataFromSvg`, `svgDocumentPages`, `svgDocumentBackground`;
   stylesheets (`evaluateMediaQuery`, `DEFAULT_MEDIA_ENVIRONMENT`, `evaluateSupports`, `specificity`,
-  `compareSpecificity`, `splitTopLevel`), raster images, markers.
+  `compareSpecificity`, `splitTopLevel`, `CascadeLayers`), raster images, markers.
 - **Out.** `svgNodesFromKit`, `warmSvg`, `serializeSvg`, `exportDocumentSvg`, `documentSvgNodes`, `svgNeeds`,
   `svgBoundsOf`, `svgTextOutlines`, `svgLeafFromKit`, `svgImageFromKit`, `svgPaintFromKit`, `svgStrokeFromKit`,
   `escapeAttr`, `escapeText`; a file weasel reopens as the scene it was (`SCENE_META_NAMESPACES`,
