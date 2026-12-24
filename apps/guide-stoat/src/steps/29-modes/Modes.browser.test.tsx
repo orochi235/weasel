@@ -208,3 +208,12 @@ it('disables the history rows while a mode is open, and enables them after a com
   jump('Start of history');
   await expect.poll(() => status('Connectors')).toBe('1');
 });
+
+it('keeps the history list in reach in a short frame', async () => {
+  const view = render(<div style={{ width: 832, height: 300, overflow: 'auto' }}><Modes /></div>);
+  const frame = view.container.firstElementChild as HTMLElement;
+  const list = view.container.querySelector<HTMLElement>('.modes-history')!;
+  await expect.poll(() => list.clientHeight).toBeGreaterThanOrEqual(96);
+  frame.scrollTop = frame.scrollHeight;
+  expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(frame.getBoundingClientRect().bottom);
+});
