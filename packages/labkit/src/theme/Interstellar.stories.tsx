@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import type { TokenName } from '@weasel-js/theme';
-import { useTheme } from '@weasel-js/theme/react';
+import { ThemeProvider, useTheme } from '@weasel-js/theme/react';
 import { PropertyField, PropertyList, PropertyPanel } from '@weasel-js/ui/components/Properties';
 import './Interstellar.stories.less';
 import { decimal } from '@weasel-js/quantity';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { interstellarTheme } from './interstellar';
 
 const meta: Meta = {
   title: 'labkit/Themes/Interstellar',
@@ -147,11 +148,24 @@ function LivePanelPreview() {
   );
 }
 
+/** The page in the theme it documents, whatever theme surrounds the story. */
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider
+      theme={interstellarTheme}
+      selection={{ mode: 'dark' }}
+      className="lk-theme-doc lk-theme-doc--page"
+    >
+      {children}
+    </ThemeProvider>
+  );
+}
+
 // ── Stories ──────────────────────────────────────────────────────────
 
 export const Overview: Story = {
   render: () => (
-    <div className="lk-theme-doc lk-theme-doc--page">
+    <Page>
       <h1 className="lk-theme-doc__display">Interstellar</h1>
       <p className="lk-theme-doc__lede">
         Deep-space gradient backdrop, dark glass surfaces, Oswald display type, purple accent.
@@ -166,19 +180,19 @@ export const Overview: Story = {
         <TypographySample />
         <LivePanelPreview />
       </div>
-    </div>
+    </Page>
   ),
 };
 
 export const Palette: Story = {
   render: () => (
-    <div className="lk-theme-doc lk-theme-doc--page">
+    <Page>
       <div className="lk-theme-doc__grid">
         <SwatchGrid title="Surface" tokens={SURFACE_TOKENS} />
         <SwatchGrid title="Text" tokens={TEXT_TOKENS} />
         <SwatchGrid title="Accent / interactive" tokens={ACCENT_TOKENS} />
         <SwatchGrid title="Palette" tokens={PALETTE_TOKENS} />
       </div>
-    </div>
+    </Page>
   ),
 };
