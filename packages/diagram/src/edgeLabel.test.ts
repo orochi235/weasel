@@ -194,6 +194,27 @@ describe('createEditEdgeLabelAction', () => {
   });
 });
 
+describe('createEditEdgeLabelAction beside a connector named as the label would be', () => {
+  it('adds and then edits a label of its own, leaving the other connector alone', () => {
+    const scene = sceneWithEdge();
+    scene.add({
+      id: 'e1/label' as never, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 },
+      data: { diagram: { from: {}, to: {}, router: 'straight' } },
+      dependsOn: ['a' as never, 'b' as never], derivePath: EDGE_DERIVE_PATH as never,
+    });
+    const startEdit = vi.fn();
+    const deps = depsOf(scene, { textEdit: { startEdit } });
+    const before = scene.renderOrderNodes().length;
+    runOn(createEditEdgeLabelAction(), deps, { x: 110, y: 20 });
+    runOn(createEditEdgeLabelAction(), deps, { x: 110, y: 20 });
+    expect(scene.renderOrderNodes()).toHaveLength(before + 1);
+    const [[first], [second]] = startEdit.mock.calls as [string][];
+    expect(second).toBe(first);
+    expect(first).not.toBe('e1/label');
+    expect(scene.get(first as never)).toMatchObject({ dependsOn: ['e1'], data: { diagram: { label: { at: 'mid' } } } });
+  });
+});
+
 describe('createEditEdgeLabelAction on something locked', () => {
   const END = endLabelIdOf('e1', 'to');
   /** What double-clicking the middle of `at` (a label), else the bare route, does for each kind of commit. */

@@ -9,7 +9,7 @@ import { textEditJoin } from '@weasel-js/text-tools';
 import type { MeasureRowText, RowTextStyle } from './body';
 import { diagramEdgeOf } from './edgeTrait';
 import { LABEL_DERIVE_POSE } from './label';
-import { labelEditable, labelScratchOf, shownLabelAt } from './labelDragLayer';
+import { edgeLabels, labelEditable, labelScratchOf, shownLabelAt } from './labelDragLayer';
 import { LABEL_PLACEMENT, type DiagramLabel } from './labelTrait';
 import { estimatedWidth } from './rowMeasure';
 import { ANYWHERE } from './reorder';
@@ -101,11 +101,19 @@ export interface EditEdgeLabelOptions {
   fill?: string;
 }
 
-/** The label along `edgeId`'s route, the one a double-click off any label edits, locked or not. */
-const middleLabelOf = (scene: AnyScene, edgeId: string): string | undefined => {
-  const id = edgeLabelIdOf(edgeId);
-  return scene.get(id as never) === undefined ? undefined : id;
-};
+/** The label along `edgeId`'s route, the one a double-click off any label edits, locked or not. Found by what it
+ *  is, not by its id, which another connector may have been given. */
+function middleLabelOf(scene: AnyScene, edgeId: string): string | undefined {
+  let found: string | undefined;
+  for (const { labelId } of edgeLabels(scene, new Set([edgeId]))) {
+    if (labelId === edgeLabelIdOf(edgeId)) return labelId;
+    if (labelEndOf(edgeId, labelId) === null) found = labelId;
+  }
+  return found;
+}
+
+const isLabelOf = (scene: AnyScene, edgeId: string, id: string): boolean =>
+  [...edgeLabels(scene, new Set([edgeId]))].some(({ labelId }) => labelId === id);
 
 /** Whether an edit may touch `edgeId`'s label `labelId`, or, with none named, its middle label or the lack of one. */
 function editAllowed(scene: AnyScene, edgeId: string, labelId = middleLabelOf(scene, edgeId)): boolean {
@@ -131,16 +139,15 @@ function beginEditing(
   const { scene, textEdit } = ctx.deps;
   if (scene === undefined) return;
   // An end label pressed is edited in place; anywhere else on the edge edits its middle label.
-  if (pressed !== undefined && scene.get(pressed as never) !== undefined) {
-    textEdit?.startEdit(pressed);
-    return;
-  }
-  const labelId = edgeLabelIdOf(edgeId);
-  if (scene.get(labelId as never) === undefined) {
+  let labelId = pressed ?? middleLabelOf(scene, edgeId);
+  if (labelId === undefined) {
+    const usual = edgeLabelIdOf(edgeId);
+    labelId = scene.get(usual as never) === undefined ? usual : scene.mintId();
     const edge = scene.get(edgeId as never);
     if (edge === undefined) return;
     const theme = diagramThemeOf(scene);
     const spec = edgeLabelSpec(edgeId, '', {
+      id: labelId,
       layer: edge.layer,
       style: look.style ?? themeLabelStyle(theme),
       themeFontSize: themeLabelStyle(theme).fontSize,
@@ -173,7 +180,7 @@ export function createEditEdgeLabelAction(opts: EditEdgeLabelOptions = {}): Acti
         const world = params?.world;
         if (!world) return;
         const pressed = labelScratchOf(params.affordance);
-        const hit = pressed !== null ? { edgeId: pressed.edgeId, labelId: pressed.labelId } : edgeUnder(deps, world);
+        const hit = pressed !== null && deps.scene !== undefined && isLabelOf(deps.scene, pressed.edgeId, pressed.labelId) ? { edgeId: pressed.edgeId, labelId: pressed.labelId } : edgeUnder(deps, world);
         if (hit === null || deps.scene === undefined || !editAllowed(deps.scene, hit.edgeId, hit.labelId)) return;
         const ctx = { world, modifiers: { alt: false, shift: false, meta: false, ctrl: false }, deps } as InvocationCtx;
         if (hit.labelId === undefined) commit(hit.edgeId, ctx);
