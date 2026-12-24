@@ -135,6 +135,13 @@ function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): Menu
   return items.map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off, all));
 }
 
+/** What tells `it`'s row from every other action's: its action's id, a `/` in it escaped, then its variant's part. Its
+ *  `key` does not, where an action is registered under another's variant key. */
+function itemRowKey({ key, action }: ActionItem): string {
+  const id = action.id.replace(/[~/]/g, (c) => (c === '/' ? '~1' : '~0'));
+  return key === action.id ? id : `${id}/${key.slice(action.id.length + 1)}`;
+}
+
 /** The items of an `actions` leaf's group, in registry order but for the keys its `order` names, which lead. */
 function groupItems(ctx: Ctx, leaf: PrefActions): ActionItem[] {
   const items = ctx.src.actions().filter((a) => a.group === leaf.group).flatMap(actionItems);
@@ -161,7 +168,7 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: Pref
   }
   switch (leaf.kind) {
     case 'action': return actionRows(ctx, leaf as PrefAction, key, off);
-    case 'actions': return groupItems(ctx, leaf as PrefActions).map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));
+    case 'actions': return groupItems(ctx, leaf as PrefActions).map((it) => itemOf(ctx, it, `${key}/${itemRowKey(it)}`, it.label, off));
     case 'boolean': return booleanRows(ctx.src, leaf as PrefBoolean, key, path, off);
     case 'enum': {
       const rows = enumRows(ctx.src, leaf as PrefEnum, key, path, off);
