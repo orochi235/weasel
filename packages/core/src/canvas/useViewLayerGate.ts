@@ -2,7 +2,12 @@ import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { RenderLayer } from 'core/layers/render';
 import type { ViewPickGates } from './pickWalk';
-import { createSceneLayerGate, sceneLayerRanks, viewPaintedLayers, type ViewLayerPaint } from './sceneLayerPaint';
+import { createSceneLayerGate, sceneLayerRank, sceneLayerRanks, viewPaintedLayers, type ViewLayerPaint } from './sceneLayerPaint';
+
+/** What a surface's own view answers of a scene layer: the pick walk's gates, and `ChromeState.layerRank`. */
+export type ViewLayerGate = Required<Pick<ViewPickGates, 'layerIsPainted' | 'layerRanks'>> & {
+  layerRank: (layerId: string) => number | undefined;
+};
 
 /**
  * Whether a surface's own view paints a scene layer, and in what order, judged against the stack
@@ -14,10 +19,10 @@ export function useViewLayerGate(
   layerVisibility: ViewLayerPaint['layerVisibility'],
   layerOrder: ViewLayerPaint['layerOrder'],
   surfaceLayers: () => readonly RenderLayer<unknown>[],
-): Required<Pick<ViewPickGates, 'layerIsPainted' | 'layerRanks'>> | undefined {
+): ViewLayerGate | undefined {
   const layerPaintRef = useLatest<ViewLayerPaint>({ layerVisibility, layerOrder });
   const surfaceLayersRef = useLatest(surfaceLayers);
-  const gate = useMemo(() => {
+  const gate = useMemo((): ViewLayerGate => {
     const sceneLayerGate = createSceneLayerGate();
     return {
       layerIsPainted: (layerId: string): boolean => sceneLayerGate(surfaceLayersRef.current(), layerPaintRef.current)(layerId),
@@ -25,6 +30,9 @@ export function useViewLayerGate(
         const surface = surfaceLayersRef.current();
         return sceneLayerRanks(surface, viewPaintedLayers(surface, layerPaintRef.current));
       },
+      layerRank: (layerId: string): number | undefined => (
+        sceneLayerRank(viewPaintedLayers(surfaceLayersRef.current(), layerPaintRef.current), layerId)
+      ),
     };
   }, [surfaceLayersRef, layerPaintRef]);
   return layerVisibility !== undefined || layerOrder !== undefined ? gate : undefined;

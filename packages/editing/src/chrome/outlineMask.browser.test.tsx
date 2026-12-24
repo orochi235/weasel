@@ -48,15 +48,21 @@ afterEach(() => {
 
 const solid = (color: string) => ({ shape: 'rect', fill: { paint: { kind: 'solid', color } } });
 
-async function mount(mask: boolean) {
+async function mount(
+  mask: boolean | { hidden: number },
+  selected: readonly string[] = ['a'],
+  /** More nodes, painted over the rest in order. */
+  over: readonly { id: string; color: string; pose: RectPose }[] = [],
+) {
   const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   // Behind the selected node, across its left edge.
   scene.add({ id: asNodeId('behind'), kind: 'mark', layer: 'main', data: solid('#0000ff'), pose: { x: 20, y: 100, width: 80, height: 60 } });
   scene.add({ id: ID, kind: 'mark', layer: 'main', data: solid('#ff0000'), pose: { x: 60, y: 60, width: 160, height: 80 } });
   // In front of it, across its top-right corner.
   scene.add({ id: asNodeId('front'), kind: 'mark', layer: 'main', data: solid('#0000ff'), pose: { x: 180, y: 30, width: 80, height: 70 } });
+  for (const { id, color, pose } of over) scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', data: solid(color), pose });
   function Stage() {
-    const selection = useSelection({ scene, mode: 'single', initial: [ID] });
+    const selection = useSelection({ scene, mode: 'multiple', initial: selected.map(asNodeId) });
     return createElement(SceneCanvas<object, 'main', RectPose>, {
       scene,
       selection,
@@ -101,6 +107,29 @@ describe('selection outline with mask: true, in pixels', () => {
     expect(at(58, 120)).toBe('chrome');
     // The right edge below `front`.
     expect(at(221, 120)).toBe('chrome');
+  });
+
+  describe('over two selected nodes that overlap, one of them covered', () => {
+    // `b` over the bottom-left of `a`, and `lid` over the top edge of `b` where it crosses `a`, and past its right.
+    const over = [
+      { id: 'b', color: '#ff0000', pose: { x: 90, y: 110, width: 60, height: 60 } },
+      { id: 'lid', color: '#0000ff', pose: { x: 110, y: 100, width: 20, height: 100 } },
+    ];
+
+    it.each([['mask: true', true, 'other'], ['mask.hidden', { hidden: 0.6 }, 'chrome']] as const)(
+      'draws no outline inside either with %s', async (_, mask, under) => {
+        const at = await mount(mask, ['a', 'b'], over);
+        // `a`'s bottom edge inside `b`, and `b`'s top and left edges inside `a`, clear of the lid.
+        expect(at(100, 141)).toBe('selected');
+        expect(at(100, 108)).toBe('selected');
+        expect(at(88, 120)).toBe('selected');
+        // The same edges under the lid: the other's ink is cut from the faint copy too.
+        expect(at(120, 108)).toBe('other');
+        expect(at(120, 141)).toBe('other');
+        // `b`'s bottom edge, clear of the lid and under it.
+        expect(at(100, 171)).toBe('chrome');
+        expect(at(120, 171)).toBe(under);
+      });
   });
 
   it('without mask, paints over the node in front', async () => {

@@ -48,7 +48,8 @@ function boxReader<TPose>(
   // Everything but `childrenOf`: the scene's own painters still say how each node is drawn.
   const leaves: DrawnBoundsScene = {
     get: (id) => scene.get(id),
-    ...(scene.derivedPathOf ? { derivedPathOf: (id: NodeId) => scene.derivedPathOf!(id) } : {}),
+    ...(scene.derivedPathOf ? { derivedPathOf: (id: NodeId, pose?: unknown) => scene.derivedPathOf!(id, pose) } : {}),
+    ...(scene.derivedFrameOf ? { derivedFrameOf: (id: NodeId, pose: unknown) => scene.derivedFrameOf!(id, pose) } : {}),
     get shapes() { return scene.shapes; },
   };
   const opts = (scale: number | Scale2 | undefined) => ({
@@ -68,8 +69,9 @@ export interface ComposeSelectionPoseOptions<TPose> {
   /**
    * Resize overlay; consulted only when move overlay does not own the id.
    * For container resize, `leafPoses` (when present) maps each leaf id under
-   * the container to its overlay pose. If absent the container falls back to
-   * stored leaf poses.
+   * the container to its overlay pose, whichever id is asked for: the
+   * container, a group around it or inside it, or the leaf. If absent those
+   * leaves fall back to stored poses.
    */
   resizeOverlay?: {
     id: string;
@@ -113,25 +115,16 @@ export function composeSelectionPose<TPose>(
   const resolveLeaf = (id: string): TPose => {
     const moved = moveOverlay?.poses.get(id);
     if (moved !== undefined) return moved;
-    if (resizeOverlay && resizeOverlay.id === id) return resizeOverlay.currentPose;
-    return getStoredPose(id);
+    if (resizeOverlay?.id === id) return resizeOverlay.currentPose;
+    return resizeOverlay?.leafPoses?.get(id) ?? getStoredPose(id);
   };
 
   return (id: string): TPose | null => {
     if (isContainer?.(id)) {
       const leaves = selectionLeaves(id);
       if (leaves.length === 0) return null;
-      const containerResizeLeafPoses =
-        resizeOverlay && resizeOverlay.id === id ? resizeOverlay.leafPoses : undefined;
       const scale = opts.viewScale?.();
-      const leafBounds: Bounds[] = [];
-      for (const leafId of leaves) {
-        const pose = moveOverlay?.poses.get(leafId)
-          ?? containerResizeLeafPoses?.get(leafId)
-          ?? resolveLeaf(leafId);
-        leafBounds.push(boxes.aabb(leafId, pose, scale));
-      }
-      const u = unionAabb(leafBounds);
+      const u = unionAabb(leaves.map((leafId) => boxes.aabb(leafId, resolveLeaf(leafId), scale)));
       if (u === null) return null;
       return d.fromBounds(u, getStoredPose(leaves[0]!));
     }

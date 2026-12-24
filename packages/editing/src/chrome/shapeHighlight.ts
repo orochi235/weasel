@@ -8,26 +8,36 @@
  * outline follows every join, cap and head exactly as the canvas draws them.
  */
 import type { DrawCommand } from '@weasel-js/renderer';
-import { dilate, viewToMat3 } from '@weasel-js/renderer';
-import { boundsOfPath, growRect, invert, mat3, poseFrameOf, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { dilate, DILATE_MAX_RADIUS, viewToMat3 } from '@weasel-js/renderer';
+import { invert, mat3, poseFrameOf, transformPath, type Affine, type Path, type Scale2 } from '@weasel-js/geom';
 import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
 import type { View } from '@weasel-js/core';
-import { traceableReach, type InkReach, type ShapeOutlineReads } from './shapeOutline';
+import { banded, bandStrokeOf, type InkReach } from './inkReach';
+import { maskedOutlineCommands, type OutlineMask } from './outlineMask';
+import { traceableReach, type ShapeOutlineReads } from './shapeOutline';
 
 /** Opaque, for the cut: `destination-out` reads only its alpha. */
 const CUT: CommandPaint = { kind: 'solid', color: '#000' };
 
-/** Whether an outline drawn with `stroke` is the ink grown by its width: an
- *  unbroken ribbon on the outer side, which a dilation draws and a dash or
- *  another alignment is not. */
-export function growsInk(stroke: CommandStroke): boolean {
-  return !stroke.dash?.length && (stroke.align ?? 'outer') === 'outer';
+/**
+ * Whether a dilation draws an outline in `stroke`, `widthPx` screen pixels
+ * wide: one unbroken ribbon of one width and paint on the outer side, turning
+ * corners round, no wider than a dilation reaches. Any other is traced. A
+ * stroke that names no join takes the round one.
+ */
+export function growsInk(stroke: CommandStroke, widthPx: number, dpr: number): boolean {
+  const { dash, align, trim, join, miterLimit, markerStart, markerMid, markerEnd, vertexColors, vertexWidths, nib } = stroke;
+  return widthPx * dpr <= DILATE_MAX_RADIUS
+    && !dash?.length
+    && (align ?? 'outer') === 'outer'
+    && (join === 'round' || (join === undefined && miterLimit === undefined))
+    && [trim, markerStart, markerMid, markerEnd, vertexColors, vertexWidths, nib].every((part) => part === undefined);
 }
 
 /** The ink to grow for each of `ids` that has a shape to follow, the id each
  *  stands for, and the ids that have none. */
 export function inkTraces(
-  ids: readonly string[], reads: ShapeOutlineReads, scale: number,
+  ids: readonly string[], reads: ShapeOutlineReads, scale: Scale2,
 ): { reaches: InkReach[]; traced: string[]; boxed: string[] } {
   const reaches: InkReach[] = [];
   const traced: string[] = [];
@@ -42,44 +52,40 @@ export function inkTraces(
   return { reaches, traced, boxed };
 }
 
-/** A box holding `reach`'s ink, in world units. Generous past a stroked
- *  silhouette, to take in miters and an open run's heads. */
-export function inkAreaOf(reach: InkReach): Rect {
-  return growRect(boundsOfPath(reach.silhouette), reach.distance * (reach.open ? 8 : 4));
-}
-
 /**
  * Screen-space commands drawing the outline of `reaches`' ink at `stroke`'s
- * width in screen pixels, painted only inside `clip`, a world-space path,
- * when given. The nodes share one outline: where one's ink covers another's,
- * neither's outline is drawn over it.
+ * width in screen pixels, each masked by the clips at its index in `mask`.
+ * The nodes share one outline: where one's ink covers another's, neither's
+ * outline is drawn over it, faint or not, so the mask clips what is grown and
+ * every node's ink is cut from the whole.
  */
 export function inkOutlineCommands(
-  reaches: readonly InkReach[], stroke: CommandStroke, widthPx: number, view: View, dpr: number, clip?: Path,
+  reaches: readonly InkReach[], stroke: CommandStroke, widthPx: number, view: View, dpr: number, mask?: OutlineMask,
 ): DrawCommand[] {
   if (reaches.length === 0) return [];
   const paint = stroke.paint ?? CUT;
+  const effects = dilate({ radius: widthPx * dpr });
+  const grow = (which: readonly number[], clip?: Path): DrawCommand[] => (which.length === 0 ? [] : [{
+    kind: 'group', effects, ...(clip ? { clip } : {}), children: which.map((i) => inkCommandOf(reaches[i]!, paint)),
+  }]);
   return [{
     kind: 'group',
     transform: viewToMat3(view),
-    ...(clip ? { clip } : {}),
     isolate: true,
     children: [
-      { kind: 'group', effects: dilate({ radius: widthPx * dpr }), children: reaches.map((r) => inkCommandOf(r, paint)) },
+      ...maskedOutlineCommands(reaches.length, grow, mask),
       { kind: 'group', composite: 'destination-out', children: reaches.map((r) => inkCommandOf(r, CUT)) },
     ],
   }];
 }
 
-/** `reach`'s ink as the canvas draws it, unbroken by any dash, in `paint`. */
+/** `reach`'s ink as the canvas draws it, unbroken by any dash, in `paint`: its
+ *  silhouette for a shape with neither a fill nor a stroke. */
 export function inkCommandOf(reach: InkReach, paint: CommandPaint): DrawCommand {
-  const { silhouette, stroke, distance, open, pose } = reach;
-  const fill = open ? {} : { fill: { paint } };
-  if (stroke === undefined) {
-    // The painter says how far its ink reaches and not how: a round band that far.
-    const band: CommandStroke | null = distance > 0 ? { paint, width: distance * 2, join: 'round', cap: 'round' } : null;
-    return { kind: 'path', path: silhouette, ...fill, ...(band ? { stroke: band } : {}) };
-  }
+  const { silhouette, stroke, pose } = reach;
+  const fill = reach.filled || !banded(reach) ? { fill: { paint } } : {};
+  if (!banded(reach)) return { kind: 'path', path: silhouette, ...fill };
+  if (stroke === undefined) return { kind: 'path', path: silhouette, ...fill, stroke: { ...bandStrokeOf(reach), paint } };
   const { dash: _dash, paint: _paint, ...unbroken } = stroke;
   const drawn: CommandStroke = { ...unbroken, paint };
   // A world-unit stroke is drawn in the node's own frame, which a stretch or skew changes it with.

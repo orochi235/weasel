@@ -107,6 +107,7 @@ export { createPoseFeed } from '../core/scene/poseFeed';
 export type { FeedDelta } from '../core/scene/poseFeed';
 export { createPoseOverrides } from '../core/scene/poseOverrides';
 export type { PoseHold, PoseOverride, PoseOverrides, ShownOverride } from '../core/scene/poseOverrideTypes';
+export { samePoseValue } from '../core/scene/poseSnapshot';
 export type { PoseRemoval, PoseWrite, PoseWriteOrigin, RemovedNode, ScenePoseReports } from '../core/scene/poseWrites';
 export type { SceneBatchOptions } from '../core/scene/recorder';
 export type { RegisteredOp } from '../core/scene/registeredOp';

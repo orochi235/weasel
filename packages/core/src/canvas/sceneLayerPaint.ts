@@ -34,6 +34,14 @@ export function viewPaintedLayers(
   return paintedLayers(narrowed, view.layerVisibility ?? {}, view.layerOrder);
 }
 
+/** Where the render layer carrying scene layer `layerId` comes in `drawn`, a
+ *  view's own ({@link viewPaintedLayers}), or `undefined` when it holds none. */
+export function sceneLayerRank(drawn: readonly RenderLayer<unknown>[], layerId: string): number | undefined {
+  const own = drawn.findIndex((l) => l.id === sceneLayerKey(layerId));
+  const at = own >= 0 ? own : drawn.findIndex((l) => l.id === 'scene');
+  return at >= 0 ? at : undefined;
+}
+
 /**
  * A gate answering "does this scene layer reach the screen in this view",
  * rebuilt only when the surface's stack or the view's settings change — it is

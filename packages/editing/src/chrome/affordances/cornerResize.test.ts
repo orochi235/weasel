@@ -148,8 +148,8 @@ function stateRotated(rotation: number): ChromeState {
   };
 }
 
-const cursorOf = (state: ChromeState, tag: string, view: View = VIEW) => {
-  const r = createCornerResizeAffordance().regions(state, AT_ONE).find((x) => x.id === `corner-${tag}`);
+const cursorOf = (state: ChromeState, tag: string, view: View = VIEW, kind: 'corner' | 'edge' = 'corner') => {
+  const r = createCornerResizeAffordance().regions(state, AT_ONE).find((x) => x.id === `${kind}-${tag}`);
   const c = typeof r?.cursor === 'function' ? r.cursor({ x: 0, y: 0 }, view) : r?.cursor;
   return c as CursorGlyphSpec | undefined;
 };
@@ -195,11 +195,18 @@ describe('corner-resize cursors', () => {
     expect(c?.angle).toBeCloseTo(Math.atan2(2, 1), 9);
   });
 
-  it('keeps a keyword fallback matching the unrotated diagonal', () => {
-    // The image is what carries the rotation; if the browser drops it, the
-    // parity keyword is still a better answer than `default`.
-    const c = cursorOf(stateRotated(Math.PI / 3), 'min-min');
-    expect(c).toMatchObject({ fallback: 'nwse-resize' });
+  it('falls back to the keyword nearest the axis as it is drawn', () => {
+    const corner = (state: ChromeState, view?: View) => cursorOf(state, 'min-min', view)?.fallback;
+    const side = (state: ChromeState) => cursorOf(state, 'max-mid', VIEW, 'edge')?.fallback;
+    expect([corner(stateRotated(Math.PI / 4)), side(stateRotated(Math.PI / 4))]).toEqual(['ns-resize', 'nwse-resize']);
+    expect([corner(stateRotated(Math.PI / 2)), side(stateRotated(Math.PI / 2))]).toEqual(['nesw-resize', 'ns-resize']);
+    const mirrored: ChromeState = {
+      ...stateWithSingle(),
+      boundsOf: () => ({ x: 100, y: 100, width: 50, height: 40, transform: [-1, 0, 0, 1] }),
+    };
+    expect(corner(mirrored)).toBe('nesw-resize');
+    // Stretched 4:1 across, the diagonal lies 14 degrees off horizontal.
+    expect(corner(stateWithSingle(), { x: 0, y: 0, scale: { x: 4, y: 1 } })).toBe('ew-resize');
   });
 });
 

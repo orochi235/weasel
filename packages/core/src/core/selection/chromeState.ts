@@ -54,6 +54,10 @@ export interface ChromeState {
    *  it. Absent: the view paints every layer the scene shows. An affordance
    *  that reads it puts no chrome on a node whose layer it says `false` to. */
   layerIsPainted?(layerId: string): boolean;
+  /** Where a scene layer comes in the order this view paints them, a higher rank over a lower one, or `undefined`
+   *  for one it does not paint. Layers of one rank are painted together, in the scene's order. Absent: the view
+   *  paints every layer in the scene's order. */
+  layerRank?(layerId: string): number | undefined;
   /** A reader of how this view draws each node now: the level-of-detail rung, `'full'` for a node with one, or `null`
    *  for one not drawn, at `'none'` or inside a container drawn as one item. Read it once per hit test or draw and ask
    *  it of each node: an affordance on a node it answers `null` for would be grabbed where nothing shows. Absent: the
@@ -74,6 +78,7 @@ export interface BuildChromeStateArgs {
    *  unit-test call sites that don't wire pose-descriptor capability. */
   canRotate?: (id: string) => boolean;
   layerIsPainted?: (layerId: string) => boolean;
+  layerRank?: (layerId: string) => number | undefined;
   drawnNow?: ChromeState['drawnNow'];
   chromeColor?: ChromeState['chromeColor'];
   /** The scene layer a selected id is painted on. With `layerIsPainted`,
@@ -110,6 +115,7 @@ export function buildChromeState(args: BuildChromeStateArgs): ChromeState {
     modifiers,
     canRotate: canRotate ?? (() => true),
     ...gate,
+    ...(args.layerRank ? { layerRank: args.layerRank } : {}),
     ...(args.drawnNow ? { drawnNow: args.drawnNow } : {}),
     ...(args.chromeColor ? { chromeColor: args.chromeColor } : {}),
     // Not cached: the state is memoized across renders, and poses move under

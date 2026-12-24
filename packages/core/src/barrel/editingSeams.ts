@@ -6,6 +6,7 @@
 export { PRESET_CHROME } from '../canvas/SceneCanvas/presets/chrome';
 export { isNoInkExtents } from '../core/geometry/inkExtents';
 export { bringForward, bringToFront, sendBackward, sendToBack } from '../core/ops/reorder/algorithms';
+export { samePoseValue } from '../core/scene/poseSnapshot';
 export { sameValue } from '../core/scene/sameValue';
 export { cancelAllAction } from '../interactions/actions/defaults/cancelAll';
 export { finiteThroughout } from '../interactions/actions/finiteFrame';
@@ -91,7 +92,7 @@ export type { TransformFinisher, TransformPreview } from '../interactions/action
 export { gestureReaders } from '../interactions/gestures/shared/screenTolerance';
 export type { GestureReaders } from '../interactions/gestures/shared/screenTolerance';
 export { transformOf } from '../affordances/hitAffordanceRegions';
-export { effectivePoseFrom, previewPoseIn, previewSourcesFrom, sceneLayerPaintedFrom } from '../canvas/drawEnvelope';
+export { effectivePoseFrom, previewPoseIn, previewSourcesFrom, sceneLayerPaintedFrom, sceneLayerRankFrom } from '../canvas/drawEnvelope';
 export { framedBounds } from '../core/geometry/poseDescriptor';
 export { angleOf, normalToWorld, targetCorners } from '../core/geometry/targetFrame';
 export { drawnPose, leafPath, pieceData, storePiece } from '../canvas/deps/pathLeaf';

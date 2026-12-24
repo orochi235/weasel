@@ -32,6 +32,31 @@ function leaves(cmds: readonly DrawCommand[]): PathDrawCommand[] {
   return cmds.flatMap((c) => c.kind === 'group' ? leaves((c as GroupDrawCommand).children) : [c as PathDrawCommand]);
 }
 
+it.each([
+  ['a singular skew', { x: 0, y: 0, width: 100, height: 40, transform: [1, 0, 1, 0] }],
+  ['a zero matrix', { x: 0, y: 0, width: 100, height: 40, transform: [0, 0, 0, 0] }],
+  ['a turned box of no width', { x: 30, y: 0, width: 0, height: 40, rotation: Math.PI / 6 }],
+] as [string, RectPose][])('outlines %s with a rectangle around the line it collapses to', (_, pose) => {
+  const layer = createSelectionOverlayLayer<RectPose>({
+    getSelection: () => [asNodeId('a')],
+    getPose: () => pose,
+    handles: false,
+    outline: { paint: { kind: 'solid', color: '#000' }, width: 2, pad: 3 },
+  });
+  const cmd = layer.draw(undefined, VIEW, DIMS)[0] as PathDrawCommand;
+  const c = Array.from((cmd.path as { coords: ArrayLike<number> }).coords);
+  expect(c.every(Number.isFinite)).toBe(true);
+  const outline = Array.from({ length: 4 }, (__, i) => ({ x: c[i * 2]!, y: c[i * 2 + 1]! }));
+  // Each corner the target lands at is `pad` inside every side.
+  for (const p of drawnCorners(pose)) {
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % 4]!;
+      const off = ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / Math.hypot(b.x - a.x, b.y - a.y);
+      expect(off).toBeGreaterThan(3 - 1e-3);
+    });
+  }
+});
+
 describe.each([['skewed', SKEWED], ['skewed and turned', TURNED]] as const)('chrome on a %s target', (_, pose) => {
   it('traces the outline through the corners the node is drawn at', () => {
     const layer = createSelectionOverlayLayer<RectPose>({
