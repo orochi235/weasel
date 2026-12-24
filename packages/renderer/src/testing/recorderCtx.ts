@@ -8,7 +8,7 @@ import { onTestFinished } from 'vitest';
 import { PATH_M as M, PATH_L as L, PATH_Z as Z } from '@weasel-js/geom';
 import type { PolygonPath } from '@weasel-js/geom';
 import { createGLRecorder } from './glRecorder';
-import { recordedDraw, recordedUpload } from './recordedVertices';
+import { recordedDraw } from './recordedVertices';
 import { WeaselRenderer } from '../WeaselRenderer';
 import { flushBatch, type DrawContext } from '../draw';
 import { FLOATS_PER_VERTEX, TEX_SLOT_OFFSET } from '../drawBatch';
@@ -66,25 +66,14 @@ export function isBatchBuild(ctx: DrawContext, handle: unknown): boolean {
  *
  * `dispatch` alone leaves a run staged — only a flush uploads it — so a test
  * reading geometry has to close the frame the way `render` would. An upload
- * counts when the next draw using its buffer is a batch build's: a flush writes its vertices
- * before it binds its program.
+ * counts when the first draw to read it is a batch build's.
  */
 export function stagedVertices(ctx: DrawContext, calls: readonly { name: string; args: readonly unknown[] }[]): Float32Array {
   flushBatch(ctx);
-  const runs: Float32Array[] = [];
-  let pending: NonNullable<ReturnType<typeof recordedUpload>>[] = [];
-  for (const c of calls) {
-    const upload = recordedUpload(c);
-    if (upload?.buffer && c.name === 'bufferSubData') pending.push(upload);
-    const draw = recordedDraw(c);
-    if (!draw) continue;
-    const batch = isBatchBuild(ctx, draw.program);
-    pending = pending.filter((run) => {
-      if (!run.buffer || !draw.buffers.has(run.buffer)) return true;
-      if (batch) runs.push(run.data);
-      return false;
-    });
-  }
+  const runs = calls.flatMap((call) => {
+    const draw = recordedDraw(call);
+    return draw && isBatchBuild(ctx, draw.program) ? draw.uploads : [];
+  });
   const total = runs.reduce((n, r) => n + r.length, 0);
   const out = new Float32Array(total);
   let at = 0;

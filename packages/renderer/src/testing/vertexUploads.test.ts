@@ -202,3 +202,23 @@ it('reads an upload whose array came from another realm', () => {
   gl.bufferData(gl.ARRAY_BUFFER, structuredClone(new Float32Array([1, 2])), gl.STATIC_DRAW);
   expect(tracker.uploads()).toEqual([{ stride: 2, data: new Float32Array([1, 2]) }]);
 });
+
+it('lists an upload written over before any layout read it, as it was sent', () => {
+  const { gl, tracker } = streaming();
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([1, 2]), gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([3, 4]), gl.STATIC_DRAW);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  expect(tracker.uploads()).toEqual([
+    { stride: 2, data: new Float32Array([1, 2]) }, { stride: 2, data: new Float32Array([3, 4]) },
+  ]);
+});
+
+it('takes no stride from a draw of no vertices', () => {
+  const { gl, tracker } = streaming();
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(6), gl.DYNAMIC_DRAW);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.drawArrays(gl.TRIANGLES, 0, 0);
+  expect(tracker.uploads()[0].stride).toBe(2);
+});
