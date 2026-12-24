@@ -5,7 +5,7 @@
  *  glyphs included; each can be moved to a menu or a panel instead. Simplify, Offset and Fillet are command-row
  *  assets too, of draw's own controls (`PATH_COMMAND_ASSETS`), and move to a panel only. Arrange, Pathfinder, and Path are surface assets, drawn in the
  *  toolbar dock below this row (`StripDock`) when they are shown as toolbars or menus. The app's own view toggles are actions too
- *  (`appCommands`), as is path-tools' Release compound path, as are Preferences (the editor shell's), Record and Play
+ *  (`appCommands`), as are Preferences (the editor shell's), Record and Play
  *  (`recording`) and Open, Import and Save (`fileCommands`), so a button's shortcut is the
  *  binding that fires it. The Debug menu's rows are `debug.open`'s variants, one per dev page. */
 import type { ReactNode } from 'react';
@@ -39,7 +39,6 @@ export function CommandBar(p: CommandBarProps) {
       <CommandSlot id="pathCommands" group />
       <CommandSlot id="fillets" group />
       <Run id="text" group="text" />
-      <Run id="compound" group="compound" />
       <Bar.Spacer />
       <Run id="record" group="record" />
       <Bar.Group className="wd-commandbar-group">
