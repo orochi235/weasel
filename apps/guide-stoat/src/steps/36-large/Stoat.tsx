@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
+  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
@@ -33,6 +33,7 @@ import { DispatchLog } from './DispatchLog';
 import { ICONS } from './icons';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
+import { OVERVIEW, useOverviewFit } from './overview';
 import { useShownPages } from './paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
@@ -50,8 +51,6 @@ import './Stoat.css';
 
 /** The canvas's size in CSS pixels. */
 export const CANVAS = { width: 560, height: 320 };
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
-const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
@@ -237,9 +236,7 @@ function StoatEditor() {
   const yoke = useYoke();
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((shown) => fitViewToBounds(run, OVERVIEW, shown) ?? shown);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run);
   // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page.
@@ -334,6 +331,7 @@ function StoatEditor() {
                   ingestion={ingestion}
                   snap={snap.on ? SNAP_ON : SNAP_OFF}
                   selectTool={DRAG_OPTIONS}
+                  viewport={overviewViewport}
                   layers={layers}
                   yoke={yoke}
                   toolOptionValues={toolOptions}

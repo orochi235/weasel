@@ -221,12 +221,14 @@ then opens the last document Stoat could keep, and Save writes the large one to 
 
 The Boxes and Paint order tabs draw a row per node, and the kit's lists draw every row they are given, so past
 2,000 nodes each tab shows a line instead (`Panels.tsx`). The zoom commands now go down to 10%, since a page of the
-large document fits at about 11%.
+large document fits at about 11%. The overview shows all ten pages, which fit at under half a percent, so its own zoom
+goes down as far as that fit (`overview.ts`).
 
 | File | Change |
 |---|---|
 | `large.ts` | New: the large document's layout, its seeded paints, the builder, the load, and the two node limits. |
 | `FrameReadout.tsx` | New: the readout, and the debug flags it needs. |
+| `overview.ts` | New: the overview's fit, which has no zoom floor, and how far out the overview may then zoom. |
 | `drawBox.ts` | The box painter's `bounds` and two-rung ladder; a group's `background`. |
 | `Stoat.tsx`, `Stoat.css` | The scene slot from the preferences, the debug sink and readout, and the large document's session. |
 | `prefs.ts`, `menus.ts` | The Large documents group, aliased into the View menu; Open large document in the File menu. |
