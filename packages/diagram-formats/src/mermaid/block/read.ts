@@ -43,8 +43,10 @@ class BlockReader {
       members.push(item.id);
     }
     if (item.text !== undefined) node.lines = textLines(item.text);
-    if (item.shape === 'arrow') this.warnings.add('Mermaid block arrows read as rectangles; their directions were dropped.');
-    else if (item.shape !== undefined) {
+    if (item.shape === 'arrow') {
+      node.outline = 'rect';
+      this.warnings.add('Mermaid block arrows read as rectangles; their directions were dropped.');
+    } else if (item.shape !== undefined) {
       node.outline = SHAPE_OUTLINES[item.shape] ?? this.unknownShape(item.shape);
       warnMirrored(item.shape, this.warnings);
     }

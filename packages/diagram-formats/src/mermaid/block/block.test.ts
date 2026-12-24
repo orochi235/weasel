@@ -124,6 +124,12 @@ describe('reading a Mermaid block diagram', () => {
   });
 });
 
+describe('reading a block declared again', () => {
+  it('as an arrow, makes it the rectangle a new arrow is', () => {
+    expect(node('block-beta\n  a("Service")\n  a<["Next"]>(right)', 'a')).toEqual({ id: 'a', lines: ['Next'], outline: 'rect' });
+  });
+});
+
 describe('writing a Mermaid block diagram', () => {
   it('round-trips the fixture: text to page to text to page', () => {
     const first = page(SYSTEM);
