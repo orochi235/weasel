@@ -27,9 +27,11 @@ function chordAt(points: readonly number[], distance: number) {
 }
 
 type Cap = ClipRibbon['style']['cap'];
+type Point = readonly [x: number, y: number];
 
-function outline(x: number, y: number, angle: number, half: number, cap: Cap): number[] {
-  const local: [number, number][] = [[0, -half]];
+/** The end a ribbon `half` wide each side draws at `center`, facing along (dx, dy), from one side round to the other. */
+function capPoints([x, y]: Point, [dx, dy]: Point, half: number, cap: Cap): Point[] {
+  const local: Point[] = [[0, -half]];
   if (cap === 'square') local.push([half, -half], [half, half]);
   if (cap === 'round') {
     for (let i = 1; i < 18; i++) {
@@ -38,9 +40,25 @@ function outline(x: number, y: number, angle: number, half: number, cap: Cap): n
     }
   }
   local.push([0, half]);
-  const c = Math.cos(angle), s = Math.sin(angle);
-  const points = local.map(([u, v]) => [x + c * u - s * v, y + s * u + c * v]);
-  return points.slice(1).flatMap((point, i) => [...points[i], ...point]);
+  const length = Math.hypot(dx, dy);
+  const c = dx / length, s = dy / length;
+  return local.map(([u, v]) => [x + c * u - s * v, y + s * u + c * v]);
+}
+
+const apart = ([ax, ay]: Point, [bx, by]: Point): number => Math.hypot(ax - bx, ay - by);
+const segments = (points: readonly Point[]): number[] => points.slice(1).flatMap((point, i) => [...points[i], ...point]);
+
+/** Into the space `ribbon` is built in from its polylines' own, and from there onto the screen as its mesh goes. */
+function spacesOf(ribbon: ClipRibbon, [a, b, c, d, e, f]: Affine) {
+  const { p, q, r } = ribbon.metric ?? { p: 1, q: 0, r: 1 };
+  const ox = ribbon.mesh.origin?.x ?? 0, oy = ribbon.mesh.origin?.y ?? 0;
+  return {
+    into: (x: number, y: number): Point => [p * x + q * y, q * x + r * y],
+    onScreen: ([u, v]: Point): Point => {
+      const x = r * u - q * v + ox, y = p * v - q * u + oy;
+      return [a * x + c * y + e, b * x + d * y + f];
+    },
+  };
 }
 
 /** Screen-space end bands for the uniform-width, open curved strokes in the comparison. */
@@ -48,11 +66,8 @@ export function trimCutBands(path: Path, trim: StrokeTrim, ribbon: ClipRibbon, v
   const span = trimSpan(path, trim);
   if (!span) return [];
   const table = pathLengthTable(path);
-  const [a, b, c, d, e, f] = view;
-  const project = (x: number, y: number) => [a * x + c * y, b * x + d * y] as const;
-  const half = ribbon.style.width * Math.sqrt(Math.abs(a * d - b * c)) / 2;
-  const cap = ribbon.style.cap;
-  const reach = half * (cap === 'square' ? Math.SQRT2 : 1);
+  const { into, onScreen } = spacesOf(ribbon, view);
+  const { width, cap } = ribbon.style;
   return [span.from, span.to].flatMap((at, end) => {
     const length = lengthAtCurve(table, at);
     if (length <= table.runStart[at.run] || length >= table.runStart[at.run + 1]) return [];
@@ -63,17 +78,18 @@ export function trimCutBands(path: Path, trim: StrokeTrim, ribbon: ClipRibbon, v
     if (!chord) return [];
 
     const { tangent: [tx, ty] } = pointAtLength(table, length);
-    const [ux, uy] = project(tx, ty), [vx, vy] = project(chord.dx, chord.dy);
-    const curveAngle = Math.atan2(uy, ux), chordAngle = Math.atan2(vy, vx);
-    const [x, y] = project(place.x, place.y), [cx, cy] = project(chord.x, chord.y);
-    const drift = Math.hypot(x - cx, y - cy) + reach * Math.abs(Math.sin(curveAngle - chordAngle));
-    const flip = end === 0 ? Math.PI : 0;
+    const out = end === 0 ? -1 : 1;
+    const outline = (center: Point, dx: number, dy: number) =>
+      capPoints(center, into(dx * out, dy * out), width / 2, cap).map(onScreen);
+    const center = into(place.x, place.y);
+    const onCurve = outline(center, tx, ty);
+    const onChord = outline(into(chord.x, chord.y), chord.dx, chord.dy);
+    const [x, y] = onScreen(center);
     return [{
-      x: x + e, y: y + f, reach, drift,
-      outlines: [
-        ...outline(x + e, y + f, curveAngle + flip, half, cap),
-        ...outline(cx + e, cy + f, chordAngle + flip, half, cap),
-      ],
+      x, y,
+      reach: Math.max(...onCurve.map((point) => apart(point, [x, y]))),
+      drift: Math.max(...onCurve.map((point, i) => apart(point, onChord[i]))),
+      outlines: [...segments(onCurve), ...segments(onChord)],
     }];
   });
 }
