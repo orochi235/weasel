@@ -10,6 +10,7 @@
   "apps/forge/a11y.suite.tsx",
   "apps/forge/devtools.module.css",
   "apps/forge/devtools.tsx",
+  "apps/forge/e2e/cli.mjs",
   "apps/forge/e2e/csf.mjs",
   "apps/forge/e2e/smoke.mjs",
   "apps/forge/e2e/stories.d.mts",
@@ -138,6 +139,72 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3103036,
+   "minutes": 1.3709833333333334,
+   "at": "2026-12-24T04:20:01.895Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.33891819999999995,
+   "minutes": 1.4780499999999999,
+   "at": "2026-12-24T04:21:40.246Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.353554,
+   "minutes": 1.6356666666666666,
+   "at": "2026-12-24T04:23:42.009Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3192574,
+   "minutes": 1.5319666666666667,
+   "at": "2026-12-24T04:25:30.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3662199,
+   "minutes": 1.6996666666666667,
+   "at": "2026-12-24T04:27:32.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.39501260000000005,
+   "minutes": 1.902,
+   "at": "2026-12-24T04:29:32.439Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -373,6 +440,434 @@
      10
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Scheme tracking drops the theme cleanup when a story host detaches",
+   "where": "apps/forge/mode.ts:48 (followScheme)",
+   "severity": "medium",
+   "scenario": "A themed story host is detached before its target disposal callback runs. An OS mode change or another story's globals update prunes the detached host from the map. The later disposal callback finds no entry, so the theme rule's hold is never released. Pruning should release the same hold as target disposal.",
+   "size": "function",
+   "cause": "pruning bypasses target cleanup",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Replacing the frame config loses the cleanup for the themes it had applied",
+   "where": "apps/forge/mode.ts:32 (followScheme)",
+   "severity": "medium",
+   "scenario": "Edit the frame config during development with a trial open. The HMR callback clears the old config's tracking map. If that host is disposed before a replacement theme is applied, its attributes and theme rule hold survive disposal because the callback can no longer find the entry.",
+   "size": "function",
+   "cause": "config disposal clears entries before releasing holds",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "apps/forge/mode.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "The focus-ring sweep can silently pass a portaled input without comparing its appearance",
+   "where": "apps/forge/a11y.ring.ts:93 (testPortalRing)",
+   "severity": "medium",
+   "scenario": "Tab to an input in a portaled popover. If moving focus to the inserted sibling closes the popover, activeElement is no longer the probe and testRing returns true without observing a visual difference. The sweep should distinguish a failed comparison from a visible focus ring.",
+   "size": "function",
+   "cause": "failed focus transfer is treated as a visible ring",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A single broken export keeps the file's healthy exports out of the accessibility sweep",
+   "where": "apps/forge/a11y.suite.tsx:30 (judgeFile)",
+   "severity": "medium",
+   "scenario": "Add a healthy export to the excluded ClockFrames story module, or repair only one failing export. As long as another export rejects, the exclusion test passes and the healthy export never receives the axe or keyboard checks in either mode.",
+   "fix": [
+    "apps/forge/a11y.known.ts"
+   ],
+   "size": "design",
+   "cause": "render failures are excused by file",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The Weight global stops at the Labkit story wrapper and does not reach the story inside",
+   "where": "apps/forge/fonts.ts:236 (fontRule)",
+   "severity": "medium",
+   "scenario": "Open a Labkit story, select Inter and change Weight from Regular to Bold. The rule sets font-weight on the story host, but Labkit's base.less sets font-weight directly on the descendant .lk-root, so text inheriting that wrapper's default stays at the theme's light weight.",
+   "fix": [
+    "apps/forge/forge.frame.tsx"
+   ],
+   "size": "function",
+   "cause": "inherited weight is reset at the nested root",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An in-progress smoke database read can outlive the polling deadline",
+   "where": "apps/forge/e2e/smoke.mjs:90 (trialSaved polling)",
+   "severity": "low",
+   "scenario": "On a persistent profile, the database is being upgraded when the save probe opens its connection. IndexedDB can report blocked and leave the request pending. The probe only settles on error or success, and the polling deadline is checked after awaiting it. The five-second timeout should also cover an outstanding probe.",
+   "size": "function",
+   "cause": "deadline is outside an unbounded await",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The unswept check can still pass after the recorded rendering fault has been fixed, so a stale unswept entry goes unreported",
+   "where": "apps/forge/a11y.suite.tsx:37 (judgeFile)",
+   "severity": "medium",
+   "scenario": "The documented ClockFrames timeline error is fixed, but a story rejects with an unrelated rendering error. The check increments faults for any rejection and passes as though the recorded error still occurs, leaving the file outside the sweep.",
+   "fix": [
+    "apps/forge/a11y.known.ts",
+    "apps/forge/a11y.suite.tsx"
+   ],
+   "size": "design",
+   "cause": "unqualified rejection count",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Font overrides leave the React theme context reporting the original font family",
+   "where": "apps/forge/forge.frame.tsx:43 (TrialTheme)",
+   "severity": "medium",
+   "scenario": "Pick Inter in the Font global. The host's CSS resolves --wzl-font-ui to Inter through fontRule, while a story reading the same token through the provided useTheme().resolved API gets the selected theme's original family. The labkit decorator also publishes the unmodified theme.",
+   "fix": [
+    "apps/forge/fonts.ts",
+    "apps/forge/themes.ts"
+   ],
+   "size": "design",
+   "cause": "typography applied only to CSS",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The smoke script's persisted mode can pass without a persistent browser profile",
+   "where": "apps/forge/e2e/smoke.mjs:19 (smoke script)",
+   "severity": "low",
+   "scenario": "Invoke the documented relaunch check with --expect-persisted but omit --profile. The script launches a fresh context and waits 15 seconds for a record it cannot recover. With a URL that already renders a button named taps: 1, this path can even report successful persistence on the first launch.",
+   "size": "line",
+   "cause": "missing dependency between CLI flags",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     16
+    ]
+   },
+   "fix": [
+    "apps/forge/e2e/smoke.mjs"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A story-scoped axe exception can go stale for an individual story without being reported",
+   "where": "apps/forge/a11y.suite.tsx:64 (judgeFile)",
+   "severity": "low",
+   "scenario": "Give two exports the same scoped exception and fix the violation in one. The remaining export adds the rule to seen, so the stale exemption survives and can mask a regression in the fixed export. The stale check should track each scoped story and rule pair.",
+   "size": "function",
+   "cause": "sightings keyed only by rule",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The focus-ring test can treat a portal item that has been removed as visibly focused",
+   "where": "apps/forge/a11y.ring.ts:75 (testRing)",
+   "severity": "medium",
+   "scenario": "Tab into a portaled menu whose blur handler closes the menu when focus moves to the inserted probe. Focusing the probe can succeed and remove the original item. Its computed style now differs, so the test returns true even though no ring was established, and subsequent Tab steps lose the original position.",
+   "size": "function",
+   "cause": "comparison assumes focus restoration and a still-connected stop",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Two different base themes with the same name get the same cached font theme",
+   "where": "apps/forge/fonts.ts:159 (fontTheme)",
+   "severity": "low",
+   "scenario": "Pass two distinct Theme objects with the same name and the same Font selection to fontTheme. The second result extends the first base and returns its colors and other tokens. The theme engine explicitly supports different themes sharing a name, including simultaneous applications.",
+   "size": "function",
+   "cause": "cache keyed by base name instead of theme identity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Smoke save verification can match a different trial's record, so it can pass without the intended trial having been saved",
+   "where": "apps/forge/e2e/smoke.mjs:53 (trialSaved)",
+   "severity": "low",
+   "scenario": "A reused browser profile already contains a different counter trial saved as \"taps\" with n = 1. Run the write check on a fresh counter trial in that profile. The old record satisfies the poll immediately, so the script can report that the new trial was saved and close before its debounced write lands.",
+   "size": "function",
+   "cause": "storage query matches payload without trial identity",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An invisible outline can satisfy the focus-ring sweep, so a stop with no visible focus indicator passes",
+   "where": "apps/forge/a11y.ring.ts:75 (testRing)",
+   "severity": "medium",
+   "scenario": "A button's focus-visible rule sets outline-style and outline-width but leaves outline-color transparent. The computed-style comparison succeeds even when no focus indication is visible, so the pixel check is skipped and the button passes.",
+   "size": "function",
+   "cause": "computed style differences treated as painted differences",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The focus sweep treats a focus trap as proof of a visible ring, so a trapped stop with no focus indicator passes",
+   "where": "apps/forge/a11y.ring.ts:71 (testRing)",
+   "severity": "medium",
+   "scenario": "Tab to a control with no focus cue inside a modal that redirects focus back when the probe is focused. The sweep returns true without observing a style or pixel change, so the control passes the ring check.",
+   "size": "design",
+   "cause": "unavailable comparison treated as a successful check",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "apps/forge/a11y.ring.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "The smoke check leaks its launched browser if context or page creation fails",
+   "where": "apps/forge/e2e/smoke.mjs:19 (script entry)",
+   "severity": "low",
+   "scenario": "Chromium launches successfully but a context or initial page cannot be created, for example after a browser process failure during startup. The rejection bypasses the cleanup block. A browser or persistent context that was successfully created should be closed on that path.",
+   "size": "function",
+   "cause": "resource acquisition precedes the cleanup block",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The CSF check can log success even though a page error occurred during screenshot capture",
+   "where": "apps/forge/e2e/csf.mjs:33 (script entry)",
+   "severity": "low",
+   "scenario": "A story's deferred work throws while Playwright is taking the screenshot. The listener records the error after the script has inspected the array, and the check logs success and exits zero if the screenshot resolves.",
+   "size": "line",
+   "cause": "error array checked before the final browser action",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The accessibility sweep silently skips isolated Select stories, so they are never checked",
+   "where": "apps/forge/a11y.suite.tsx:55 (judgeFile)",
+   "severity": "low",
+   "scenario": "Add an accessibility regression to Select's AtTheTopEdge story → the sweep skips it in both modes because it requests isolation for its window-edge placement assertion. The sweep reports success for the file without checking this story or identifying it as unswept.",
+   "fix": [
+    "apps/forge/a11y.suite.tsx",
+    "packages/forge/src/test/runStory.tsx"
+   ],
+   "size": "design",
+   "cause": "isolation is an unconditional silent exclusion",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An IndexedDB read error leaves an open database connection on every smoke retry",
+   "where": "apps/forge/e2e/smoke.mjs:60 (trialSaved)",
+   "severity": "low",
+   "scenario": "Chromium opens the labkit database but aborts the readonly transaction before its requests finish → values.onerror resolves false without closing the database. The polling loop opens another connection on each retry, and any opened connections remain until the page closes.",
+   "fix": [
+    "apps/forge/e2e/smoke.mjs"
+   ],
+   "size": "line",
+   "cause": "request error omits connection cleanup",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "lines": 1264,
@@ -386,5 +881,23 @@
    "to": "eaee08fe77c0b5b91d5f9e9847084ad8a6ec7ce3"
   }
  ],
- "reviewAt": "eaee08fe77c0b5b91d5f9e9847084ad8a6ec7ce3"
+ "reviewAt": "eee0100df4a1d9cf7139f48ba057ecc224257daa",
+ "fixMoves": [
+  {
+   "run": 590,
+   "after": 10,
+   "from": "eaee08fe77c0b5b91d5f9e9847084ad8a6ec7ce3",
+   "to": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "to": "eee0100df4a1d9cf7139f48ba057ecc224257daa",
+   "kept": 0.98,
+   "gained": 1
+  }
+ ]
 }
