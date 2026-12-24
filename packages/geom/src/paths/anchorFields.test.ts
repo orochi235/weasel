@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from './builder';
 import { pathToAnchors } from './anchors';
-import { readAnchorFields, writeAnchorField } from './anchorFields';
+import { readAnchorFields, writeAnchorField, type NumberEntry } from './anchorFields';
 import { anchorSymmetry } from './anchorSymmetry';
 
 const path = () => new PathBuilder().moveTo(0, 0).curveTo(10, 0, 20, 10, 20, 20).lineTo(0, 20).build();
@@ -147,5 +147,18 @@ describe('writeAnchorField under a symmetry', () => {
     const identity = anchorSymmetry(set, [1, 0, 0, 1, 0, 0])!;
     expect(writeAnchorField(set, [0], 'outLength', { to: 3 }, [identity])).toBe(false);
     expect(set.anchors).toEqual([smooth()]);
+  });
+});
+
+describe('NumberEntry', () => {
+  it('takes exactly one of `to` and `by`', () => {
+    const one: NumberEntry[] = [{ to: 1 }, { by: 2 }, { to: 1, by: undefined }];
+    // @ts-expect-error -- an entry naming both is ambiguous, and the action would discard it.
+    const both: NumberEntry = { to: 1, by: 2 };
+    expect(one).toHaveLength(3);
+    expect(both).toBeDefined();
+    const set = pathToAnchors(path());
+    expect(writeAnchorField(set, [1], 'x', { to: 5, by: undefined })).toBe(true);
+    expect(set.anchors[0][1].x).toBe(5);
   });
 });

@@ -13,9 +13,7 @@ import type {} from '../../interactions/actions/actionParamSchema';
 /** What `setAnchorField` takes: the field, and exactly one of the value every
  *  selected anchor gets (`to`) or the amount added to each one's own (`by`).
  *  `@weasel-js/path-tools` registers the action. */
-export type SetAnchorFieldParams =
-  | { field: AnchorField; to: number; by?: never }
-  | { field: AnchorField; by: number; to?: never };
+export type SetAnchorFieldParams = { field: AnchorField } & NumberEntry;
 
 /** What the anchor fields show for the path being edited in `deps`: `{}`
  *  outside path edit or with no anchor selected. */
