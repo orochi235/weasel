@@ -5,7 +5,7 @@ import {
   type PrefField, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefObject, type PrefPaint,
   type PrefUnion,
 } from '@weasel-js/prefs-schema';
-import { getOwn, isPlainObject } from '@weasel-js/registry';
+import { deepEqual, getOwn, isPlainObject } from '@weasel-js/registry';
 import { sep } from './separators';
 import { pathSegment, pathSegments } from './paths';
 
@@ -52,8 +52,12 @@ function setIn(container: unknown, segs: readonly string[], value: unknown): unk
 }
 
 /** Reads and writes below `path` through the value `held` reads, which a write replaces whole. `stands` says, as a write
- *  runs, whether the place it goes to is still there: a row can outlive it, and its write is then dropped. */
-function below(outer: MenuAccess, path: string, held: () => unknown, stands: (first: string) => boolean): MenuAccess {
+ *  runs, whether the place it goes to is still there: a row can outlive it, and its write is then dropped. `writing`
+ *  hears each write that lands, just before it does. */
+function below(
+  outer: MenuAccess, path: string, held: () => unknown, stands: (first: string) => boolean,
+  writing?: (first: string, next: unknown) => void,
+): MenuAccess {
   const inside = (p: string) => p.startsWith(`${path}.`);
   const rel = (p: string) => p.slice(path.length + 1);
   const values = (p: string): unknown => {
@@ -70,7 +74,10 @@ function below(outer: MenuAccess, path: string, held: () => unknown, stands: (fi
     onChange: (p, v) => {
       if (!inside(p)) return onChange(p, v);
       const segs = pathSegments(rel(p));
-      if (stands(segs[0]!)) onChange(path, setIn(held(), segs, v));
+      if (!stands(segs[0]!)) return;
+      const next = setIn(held(), segs, v);
+      writing?.(segs[0]!, next);
+      onChange(path, next);
     },
   };
 }
@@ -99,6 +106,13 @@ function removeRows(key: string, name: string, labels: readonly string[], off: b
   };
 }
 
+/** Whether the entry a row drew at `i` of `drawn` is still the one at `i` of `now`: it is unchanged, or it alone changed. */
+function entryStands(drawn: readonly unknown[], now: readonly unknown[], i: number): boolean {
+  if (i >= drawn.length || i >= now.length) return false;
+  return deepEqual(drawn[i], now[i])
+    || (drawn.length === now.length && drawn.every((entry, j) => j === i || deepEqual(entry, now[j])));
+}
+
 /** A list as a submenu of its entries, each drawn as its item and named for its place, with a row that adds an
  *  entry and a submenu that removes any one, within the list's bounds. */
 export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: string): MenuEntry[] {
@@ -107,9 +121,14 @@ export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: stri
     if (!Array.isArray(v) || (leaf.minItems !== undefined && v.length < leaf.minItems)) return leaf.default;
     return leaf.maxItems !== undefined && v.length > leaf.maxItems ? v.slice(0, leaf.maxItems) : v;
   };
-  const access = below(draw.access, path, held, (i) => Number(i) < held().length);
-  const name = leaf.item.name || leaf.name;
   const items = held();
+  // What each row's entry was when it drew or was last written from here, by which its place is checked.
+  let known = items;
+  const stands = (i: number): boolean => entryStands(known, held(), i);
+  const access = below(draw.access, path, held, (i) => stands(Number(i)), (at, next) => {
+    known = known.map((entry, i) => (i === Number(at) ? (next as readonly unknown[])[i] : entry));
+  });
+  const name = leaf.item.name || leaf.name;
   const rows = items.flatMap((_, i) =>
     draw.entry({ ...leaf.item, name: `${name} ${i + 1}` }, `${path}.${i}`, access));
   const { onChange } = draw.access;
@@ -121,7 +140,10 @@ export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: stri
       // Bounds are asked again of the list as it stands when the row runs, which may have changed since it drew.
       run: () => {
         const now = held();
-        if (leaf.maxItems === undefined || now.length < leaf.maxItems) onChange(path, [...now, leaf.item.default]);
+        if (leaf.maxItems !== undefined && now.length >= leaf.maxItems) return;
+        const next = [...now, leaf.item.default];
+        if (deepEqual(now, known)) known = next;
+        onChange(path, next);
       },
     });
     if (n > 0) {
@@ -129,7 +151,8 @@ export function listRows(draw: MenuDraw, leaf: PrefList, key: string, path: stri
         `${path}/-`, name, items.map((_, i) => `${name} ${i + 1}`), draw.ownOff || n <= (leaf.minItems ?? 0),
         (i) => {
           const now = held();
-          if (i < now.length && now.length > (leaf.minItems ?? 0)) onChange(path, now.filter((_, j) => j !== i));
+          // Past the entry removed every row is off by one, so `known` keeps it and those rows' writes are dropped.
+          if (stands(i) && now.length > (leaf.minItems ?? 0)) onChange(path, now.filter((_, j) => j !== i));
         },
       ));
     }
@@ -144,7 +167,8 @@ export function mapRows(draw: MenuDraw, leaf: PrefMap, key: string, path: string
     const v = draw.access.values(path);
     return isPlainObject(v) ? v : isPlainObject(leaf.default) ? leaf.default : {};
   };
-  const access = below(draw.access, path, held, (key) => Object.hasOwn(held(), key));
+  const stands = (k: string): boolean => Object.hasOwn(held(), k);
+  const access = below(draw.access, path, held, stands);
   const keys = Object.keys(held());
   const rows = keys.flatMap((k) => draw.entry({ ...leaf.item, name: k }, `${path}.${pathSegment(k)}`, access));
   const { onChange } = draw.access;
@@ -154,11 +178,12 @@ export function mapRows(draw: MenuDraw, leaf: PrefMap, key: string, path: string
       kind: 'text', key: `${path}/+`, label: `Add ${name}`, value: undefined, ...(draw.ownOff ? { disabled: true } : {}),
       set: (k) => {
         const now = held();
-        if (k !== '' && !Object.hasOwn(now, k)) onChange(path, { ...now, [k]: leaf.item.default });
+        if (k !== '' && !stands(k)) onChange(path, { ...now, [k]: leaf.item.default });
       },
     });
     if (keys.length > 0) {
       rows.push(removeRows(`${path}/-`, name, keys, draw.ownOff, (i) => {
+        if (!stands(keys[i]!)) return;
         const { [keys[i]!]: _dropped, ...kept } = held();
         onChange(path, kept);
       }));

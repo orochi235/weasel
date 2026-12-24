@@ -7467,3 +7467,10 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): in the unit editor, an accepted suffix refused because another row holds it waits on
   screen and is stored as soon as that row is renamed or removed. Leaving it refused until it is typed again was the
   alternative, and would show a valid name that is not stored (`prefs-editor.PrefSchemaEditor.panes~b2` D22).
+
+## Audit scour fix 1426 (2026-12-24): routing's menus
+
+- 2026-12-24 (the ruling's direction): a menu's row for a list entry writes or removes only while the entry it drew
+  still stands at its place: the entry is unchanged, or the list has the same length and no other entry changed.
+  Anything else drops the write, and removing an entry from the menu itself drops the writes of the rows drawn after
+  it. Counting places alone was the alternative, and edited the wrong entry after a deletion (routing.menus D42).
