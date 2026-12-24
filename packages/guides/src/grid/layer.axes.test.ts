@@ -32,6 +32,13 @@ describe('createGridLayer — a rule per axis', () => {
     expect(verticals(tree).map((c) => c[0])).toEqual([10, 40, 55]);
   });
 
+  it('keeps the same explicit lines when thinning them wherever the view is panned', () => {
+    const layer = createGridLayer({ spacing: { x: { at: [0, 3, 6, 9] } } });
+    const kept = (x: number) => verticals(layer.draw(undefined, { ...VIEW, x }, DIMS)).map((c) => c[0]);
+    expect(kept(0)).toEqual([0, 6]);
+    expect(kept(2)).toEqual([6]);
+  });
+
   it('limits a pitch to its range, and the lines across it to that range', () => {
     const tree = createGridLayer({ spacing: { x: { pitch: 10, offset: 5, from: 25, to: 45 }, y: 50 }, bounds: BOUNDS })
       .draw(undefined, VIEW, DIMS);

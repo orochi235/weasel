@@ -92,7 +92,8 @@ export function lattice(
   }
   for (const axis of ['x', 'y'] as const) {
     const a = lines[axis];
-    if (a && 'at' in a) draw(axis, thinned(linesIn(a, ...span[axis]), px[axis] * MIN_SCREEN_SPACING), styles.line);
+    // Thinned before the cut to the view, so panning never changes which lines are kept.
+    if (a && 'at' in a) draw(axis, linesIn({ at: thinned(a.at, px[axis] * MIN_SCREEN_SPACING) }, ...span[axis]), styles.line);
   }
   return children;
 }
