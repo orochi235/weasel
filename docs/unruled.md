@@ -29,6 +29,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   configured currency. The marker may appear on either side and can be its ISO code or its symbol in the
   current locale or en-US. Pasted expressions and unrelated text are invalid.
 
+- 2026-12-23 (the ruling's direction, scour fix 1376): `catalogUnits` lists a unit registered again after every
+  registration of its name was released at the end, since a name's place goes with its last release. Keeping the
+  place would hold every name ever registered for the life of the page.
+
 ## Geometry (2026-12-22)
 
 - 2026-12-23 (the fixer's call, scour fix 1132): under symmetries, an anchor or handle that is the image of several

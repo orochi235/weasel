@@ -3,7 +3,7 @@
  * reads aloud. Conversion lives in a `UnitSystem`; this is everything else a
  * unit's name decides.
  */
-import { createReflectable, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
+import { createHolds, createReflectable, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
 
 /** One way of writing a unit: `in`, or `″` where space is short. */
 export interface UnitForm {
@@ -117,8 +117,8 @@ function spellingsOf(u: CatalogUnit): string[] {
   return forms.flatMap((f) => [f.text, ...f.aliases]);
 }
 
-/** Where each name lists in {@link catalogUnits}: the built-ins in their order, then each name as it was first registered. */
-const listOrder = new Map<string, number>(BUILTIN.map((u, i) => [u.name, i]));
+/** The names live registrations hold, in the order each was first held. */
+const registeredNames = createHolds<string>();
 
 const KIT = 'kit';
 const units = createReflectable<CatalogUnit>({ name: 'units' });
@@ -134,8 +134,8 @@ export const unitRegistry: Reflection<CatalogUnit> = units.reflection;
  * whatever it shadowed.
  */
 export function registerUnit(def: UnitDefinition): () => void {
-  if (!listOrder.has(def.name)) listOrder.set(def.name, listOrder.size);
   const entry = catalogUnitOf(def);
+  const releaseName = registeredNames.hold(entry.name);
   const releases = units.batch(() => keysOf(entry).map((key) => units.push(key, entry)));
   let released = false;
   return () => {
@@ -144,6 +144,7 @@ export function registerUnit(def: UnitDefinition): () => void {
     units.batch(() => {
       for (const release of releases) release();
     });
+    releaseName();
   };
 }
 
@@ -155,16 +156,18 @@ export function catalogUnit(text: string): CatalogUnit | undefined {
 let listed: { from: readonly ReflectedEntry<CatalogUnit>[]; units: readonly CatalogUnit[] } | null = null;
 
 /** Every unit in the catalog, the newest registered under a name in place of a built-in or an older one of the
- *  same name: the built-ins in their order, then the rest in the order their names were first registered. */
+ *  same name: the built-ins in their order, then the rest in the order their names were first registered. A name
+ *  whose every registration was released lists at the end when it is registered again. */
 export function catalogUnits(): readonly CatalogUnit[] {
   const from = units.entries();
   if (listed?.from === from) return listed.units;
-  const out: CatalogUnit[] = [];
+  const byName = new Map<string, CatalogUnit>();
   for (const { key, live, shadowed } of from) {
     const named = [live, ...[...shadowed].reverse()].find((r) => r.value.name === key);
-    if (named) out.push(named.value);
+    if (named) byName.set(key, named.value);
   }
-  out.sort((a, b) => listOrder.get(a.name)! - listOrder.get(b.name)!);
+  const names = new Set([...BUILTIN.map((u) => u.name), ...registeredNames.keys()]);
+  const out = [...names].flatMap((name) => byName.get(name) ?? []);
   listed = { from, units: Object.freeze(out) };
   return listed.units;
 }

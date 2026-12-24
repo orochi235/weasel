@@ -147,6 +147,24 @@ describe('registerUnit', () => {
     }
   });
 
+  it('keeps a name its place while any registration of it is live, and lists it last once all were released', () => {
+    const custom = () => catalogUnits().map((u) => u.name).filter((name) => ['alpha', 'beta'].includes(name));
+    const first = registerUnit({ name: 'alpha', symbol: 'al' });
+    const beta = registerUnit({ name: 'beta', symbol: 'be' });
+    const second = registerUnit({ name: 'alpha', symbol: 'alp' });
+    first();
+    first();
+    expect(custom()).toEqual(['alpha', 'beta']);
+    second();
+    const again = registerUnit({ name: 'alpha', symbol: 'al' });
+    try {
+      expect(custom()).toEqual(['beta', 'alpha']);
+    } finally {
+      again();
+      beta();
+    }
+  });
+
   it('keeps the spellings it was registered with when the caller changes its alias array', () => {
     const aliases = ['fl'];
     const release = registerUnit({ name: 'furlong', symbol: { text: 'fur', aliases } });
