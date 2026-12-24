@@ -3,7 +3,11 @@ import { act, cleanup, fireEvent, screen, within, waitFor } from '@testing-libra
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { PAGE_TEMPLATES } from '@weasel-js/diagram-formats';
 import { defaultToastQueue } from '@weasel-js/ui/components/Toast';
+import { asNodeId, createScene } from '@weasel-js/core';
+import { ORG_CHART_TYPE } from '@weasel-js/diagram';
 import { App } from './App';
+import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose } from './chartDocument';
+import { CHART_SCENE_KEY, chartToJson, emptyChart } from './chartPersistence';
 import { PIPELINE_STORAGE_KEY } from './pipeline/usePipelineDoc';
 import { chartPrefs } from './prefs';
 import { reportFailure } from './reportFailure';
@@ -351,22 +355,28 @@ describe('App', () => {
     expect(row?.getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('turns Arrange › Auto layout on for a new org chart or mind map, whose types have a layout', () => {
-    mount();
-    const autoLayoutOff = () => {
-      act(() => { fireEvent.click(within(screen.getByRole('menubar')).getByRole('menuitem', { name: 'Arrange' })); });
-      const row = [...screen.getAllByRole('menu').at(-1)!.querySelectorAll<HTMLElement>('[role^="menuitem"]')]
-        .find((el) => el.textContent?.startsWith('Auto layout'));
-      const off = row?.getAttribute('aria-disabled');
-      act(() => { fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }); });
-      return off;
-    };
-    for (const label of ['Org chart', 'Mind map']) {
-      choose('File', 'New…');
-      act(() => { fireEvent.click(within(screen.getByRole('dialog', { name: 'New Chart' })).getByRole('option', { name: new RegExp(label) })); });
-      act(() => { fireEvent.click(screen.getByRole('button', { name: 'Create' })); });
-      expect(autoLayoutOff()).not.toBe('true');
+  it('turns Arrange › Auto layout on for an org chart with shapes to move, and off once it has moved them', () => {
+    const file = emptyChart(ORG_CHART_TYPE.id);
+    const scene = createScene<ChartData, ChartLayer, ChartPose>({
+      systemLayers: CHART_LAYERS, registry: CHART_REGISTRY, initial: file.specs, doc: file.doc,
+    });
+    for (const id of ['a', 'b']) {
+      scene.add({
+        id: asNodeId(id), kind: 'mark', layer: 'shapes', parent: asNodeId('page-1'), pose: { x: 300, y: 300, width: 100, height: 60 },
+        data: { diagram: { outline: 'rect' }, fill: { paint: { color: '#ffffff' } } },
+      });
     }
+    localStorage.setItem(CHART_SCENE_KEY, chartToJson(scene));
+    mount();
+    const row = () => {
+      act(() => { fireEvent.click(within(screen.getByRole('menubar')).getByRole('menuitem', { name: 'Arrange' })); });
+      return [...screen.getAllByRole('menu').at(-1)!.querySelectorAll<HTMLElement>('[role^="menuitem"]')]
+        .find((el) => el.textContent?.startsWith('Auto layout'))!;
+    };
+    const on = row();
+    expect(on.getAttribute('aria-disabled')).not.toBe('true');
+    act(() => { fireEvent.click(on); });
+    expect(row().getAttribute('aria-disabled')).toBe('true');
   });
 
   it("adds a page of the chart's own type from the page tabs' add button, its shapes shown again", () => {
