@@ -32,7 +32,7 @@ export const ModeBreadcrumb = memo(function ModeBreadcrumb(props: ModeBreadcrumb
         <>
           <span className={styles.name}>Group</span>
           <span className={styles.sep}>·</span>
-          <span className={styles.label}>{group.label}</span>
+          <span className={styles.label} title={group.label}>{group.label}</span>
           {inMode ? <span className={styles.sep}>›</span> : null}
         </>
       ) : null}
@@ -40,20 +40,20 @@ export const ModeBreadcrumb = memo(function ModeBreadcrumb(props: ModeBreadcrumb
       {inMode && props.targetLabel ? (
         <>
           <span className={styles.sep}>·</span>
-          <span className={styles.label}>{props.targetLabel}</span>
+          <span className={styles.label} title={props.targetLabel}>{props.targetLabel}</span>
         </>
       ) : null}
       <span className={styles.spacer} />
       {!inMode ? (
-        <Button size="sm" onClick={group?.onExit}>Exit</Button>
+        <Button className={styles.action} size="sm" onClick={group?.onExit}>Exit</Button>
       ) : props.mode.kind === 'soft' ? (
-        <Button size="sm" onClick={props.onExit}>Exit</Button>
+        <Button className={styles.action} size="sm" onClick={props.onExit}>Exit</Button>
       ) : (
         <>
-          <Button size="sm" onClick={props.onCancel} trailingIcon={shortcutKeys(props.mode.cancel?.shortcut)}>
+          <Button className={styles.action} size="sm" onClick={props.onCancel} trailingIcon={shortcutKeys(props.mode.cancel?.shortcut)}>
             Cancel
           </Button>
-          <Button size="sm" stance="confirm" onClick={props.onCommit} trailingIcon={shortcutKeys(props.mode.commit?.shortcut)}>
+          <Button className={styles.action} size="sm" stance="confirm" onClick={props.onCommit} trailingIcon={shortcutKeys(props.mode.commit?.shortcut)}>
             Commit
           </Button>
         </>
