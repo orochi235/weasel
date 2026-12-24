@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defineAction, fitViewToPage, nodeShapesOf,
-  useAction, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
+  useAction, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage,
+  type Scene, type SceneCanvasApi, type SelectionApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import { delete as del, duplicate, group, nudge, outline } from '@weasel-js/editing/presets';
@@ -54,6 +56,8 @@ const FEATURES = [outline, del, duplicate, group, nudge];
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
+/** The seam's width, in CSS pixels. */
+const SEAM_WIDTH = 5;
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
@@ -101,7 +105,7 @@ function StoatEditor() {
   useEffect(() => {
     const shapes = nodeShapesOf(scene);
     const disposers = [shapes.register(BOX_PAINTER), shapes.register(LABEL_PAINTER)];
-    return () => disposers.forEach((dispose) => dispose());
+    return () => disposers.forEach((dispose) => { dispose(); });
   }, [scene]);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
@@ -119,8 +123,6 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // The rest of Stoat's commands: zooming, fitting, recoloring, and moving the group, each an action.
   useCommands({ scene, canvas, group: ID.group });
-  // The sidebar's width, which the seam beside it sets.
-  const [side, setSide] = useState(260);
   return (
     <div className="stoat">
       {/* --8<-- [start:menu-bar] */}
@@ -157,40 +159,60 @@ function StoatEditor() {
           <BoxColorSlider scene={scene} id={ID.start} />
         </Field>
       </Bar>
-      <div className="stoat-body">
-        <div className="stoat-stage">
-          <SceneCanvas
-            ref={setCanvas}
-            className="stoat-workspace"
-            width={CANVAS.width}
-            height={CANVAS.height}
-            scene={scene}
-            selection={selection}
-            features={FEATURES}
-            insertNodeFactories={GROUP_FACTORIES}
-            defaultView={FIT}
-            viewBounds={PAN_LIMIT}
-            layers={{
-              grid: { layer: gridLayer },
-              page: { layer: pageLayer, before: 'grid' },
-            }}
-          />
-          <PageCaption canvas={canvas} page={PAGE} />
-        </div>
-        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
-          <SidebarPanel title="Boxes">
-            <SelectionList scene={scene} selection={selection} />
-          </SidebarPanel>
-          <SidebarPanel title="Paint order">
-            <TreePanel scene={scene} />
-          </SidebarPanel>
-          <SidebarPanel title="History">
-            <HistoryPanel scene={scene} />
-          </SidebarPanel>
-        </Sidebar>
+      <StoatBody scene={scene} selection={selection} canvas={canvas} setCanvas={setCanvas} />
+    </div>
+  );
+}
+
+/** The canvas, the seam, and the panels, side by side. */
+function StoatBody({ scene, selection, canvas, setCanvas }: {
+  scene: Scene<StoatData, StoatLayer>;
+  selection: SelectionApi;
+  canvas: SceneCanvasApi | null;
+  setCanvas: (canvas: SceneCanvasApi | null) => void;
+}) {
+  // The sidebar's width, which the seam beside it sets. The frame may show less of it than was asked for.
+  const [side, setSide] = useState(260);
+  const body = useRef<HTMLDivElement>(null);
+  const { width: bodyWidth } = useElementSize(body);
+  // The sidebar gives way before the canvas does, and in a frame too narrow for both it keeps to the frame.
+  const sideMin = Math.min(SIDE.min, Math.max(0, bodyWidth - SEAM_WIDTH));
+  const sideMax = Math.min(SIDE.max, Math.max(sideMin, bodyWidth - CANVAS.width - SEAM_WIDTH));
+  const sideWidth = Math.min(Math.max(sideMin, side), sideMax);
+  return (
+    <div className="stoat-body" ref={body} style={{ '--stoat-seam': `${SEAM_WIDTH}px` } as CSSProperties}>
+      <div className="stoat-stage">
+        <SceneCanvas
+          ref={setCanvas}
+          className="stoat-workspace"
+          width={CANVAS.width}
+          height={CANVAS.height}
+          scene={scene}
+          selection={selection}
+          features={FEATURES}
+          insertNodeFactories={GROUP_FACTORIES}
+          defaultView={FIT}
+          viewBounds={PAN_LIMIT}
+          layers={{
+            grid: { layer: gridLayer },
+            page: { layer: pageLayer, before: 'grid' },
+          }}
+        />
+        <PageCaption canvas={canvas} page={PAGE} />
       </div>
+      {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
+      <ResizeHandle className="stoat-seam" invert value={sideWidth} min={sideMin} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+      <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
+        <SidebarPanel title="Boxes">
+          <SelectionList scene={scene} selection={selection} />
+        </SidebarPanel>
+        <SidebarPanel title="Paint order">
+          <TreePanel scene={scene} />
+        </SidebarPanel>
+        <SidebarPanel title="History">
+          <HistoryPanel scene={scene} />
+        </SidebarPanel>
+      </Sidebar>
     </div>
   );
 }

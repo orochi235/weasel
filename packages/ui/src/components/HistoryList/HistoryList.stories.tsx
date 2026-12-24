@@ -39,4 +39,10 @@ export const Long: Story = {
   render: Default.render,
 };
 
+/** While an edit is open, the rows stay in view and none can be picked. */
+export const Held: Story = {
+  args: { entries: ENTRIES, current: 2, disabled: true, disabledReason: 'Finish the open edit first' },
+  render: Default.render,
+};
+
 export const Empty: Story = { args: { entries: [], current: 0, empty: 'No history yet' }, render: Default.render };

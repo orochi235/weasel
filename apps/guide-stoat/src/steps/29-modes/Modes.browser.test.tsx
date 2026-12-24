@@ -88,7 +88,14 @@ async function mount() {
   const status = (name: string) => view.getByRole('status', { name }).textContent;
   const history = within(view.getByRole('listbox', { name: 'History' }));
   const entries = () => history.getAllByRole('option').map((option) => option.textContent);
-  return { color, click, drag, press, current, barred, status, entries };
+  /** Whether every history row, or none, refuses a pick. */
+  const historyHeld = () => {
+    const held = new Set(history.getAllByRole('option').map((option) => option.getAttribute('aria-disabled') === 'true'));
+    expect(held.size).toBe(1);
+    return held.has(true);
+  };
+  const jump = (name: string) => fireEvent.click(history.getByRole('option', { name }));
+  return { color, click, drag, press, current, barred, status, entries, historyHeld, jump, canvas, view };
 }
 
 it('opens a path into path edit, where the palette bars the select tool and the resize handles give way', async () => {
@@ -109,7 +116,7 @@ it('opens a path into path edit, where the palette bars the select tool and the 
   click(MIDWAY);
   click(MIDWAY);
   await expect.poll(() => status('Mode')).toBe('Path Edit');
-  expect(status('Allows')).toBe('anchors.edit');
+  expect(status('Allows')).toBe('anchors.edit, *.navigate');
   // The mode starts on its own tool, and bars every tool that does something it does not allow.
   await expect.poll(() => current('Anchors')).toBe(true);
   expect(barred('Select')).toBe(true);
@@ -136,7 +143,7 @@ it('dims what has no ports in connect mode, and lands a session of two connector
 
   await press('Enter Connect');
   await expect.poll(() => status('Mode')).toBe('Connect');
-  expect(status('Allows')).toBe('stoat:link.create');
+  expect(status('Allows')).toBe('stoat:link.create, *.navigate');
   await expect.poll(() => current('Connector')).toBe(true);
   expect(barred('Select')).toBe(true);
   expect(barred('Pen')).toBe(true);
@@ -178,4 +185,60 @@ it('cancels connect mode, which leaves the document and the history as they were
   await expect.poll(() => status('Mode')).toBe('Normal');
   await expect.poll(() => status('Connectors')).toBe('1');
   expect(entries()).toEqual(['Start of history']);
+});
+
+it('disables the history rows while a mode is open, and enables them after a commit and a cancel', async () => {
+  const { drag, press, current, status, entries, historyHeld, jump } = await mount();
+  expect(historyHeld()).toBe(false);
+  await press('Enter Connect');
+  await expect.poll(() => current('Connector')).toBe(true);
+  expect(historyHeld()).toBe(true);
+  drag(BOX_BOTTOM, END_TOP);
+  await expect.poll(() => status('Connectors')).toBe('2');
+  await press('Commit Connect');
+  await expect.poll(entries).toEqual(['Start of history', 'Connect']);
+  await expect.poll(historyHeld).toBe(false);
+
+  await press('Enter Connect');
+  await expect.poll(historyHeld).toBe(true);
+  jump('Start of history');
+  expect(status('Connectors')).toBe('2');
+  await press('Cancel Connect');
+  await expect.poll(historyHeld).toBe(false);
+  jump('Start of history');
+  await expect.poll(() => status('Connectors')).toBe('1');
+});
+
+it('keeps the history list in reach in a short frame', async () => {
+  const view = render(<div style={{ width: 832, height: 300, overflow: 'auto' }}><Modes /></div>);
+  const frame = view.container.firstElementChild as HTMLElement;
+  const list = view.container.querySelector<HTMLElement>('.modes-history')!;
+  await expect.poll(() => list.clientHeight).toBeGreaterThanOrEqual(96);
+  frame.scrollTop = frame.scrollHeight;
+  // Scrolled to its end, the frame can stop a fraction of a pixel short.
+  expect(list.getBoundingClientRect().bottom).toBeLessThan(frame.getBoundingClientRect().bottom + 1);
+});
+
+it('counts neither an open path nor a group as a connector', async () => {
+  const { click, press, current, status, entries, canvas, view } = await mount();
+  fireEvent.click(view.getByRole('button', { name: 'Pen' }));
+  await expect.poll(() => current('Pen')).toBe(true);
+  click({ x: 230, y: 30 });
+  // Far enough from the first press, in place and in time, not to read as a double click.
+  click({ x: 330, y: 60 });
+  canvas.focus();
+  fireEvent.keyDown(canvas, { key: 'Enter' });
+  await expect.poll(() => entries().length).toBe(2);
+  expect(status('Connectors')).toBe('1');
+
+  fireEvent.click(view.getByRole('button', { name: 'Select' }));
+  await expect.poll(() => current('Select')).toBe(true);
+  canvas.focus();
+  const mod = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
+  fireEvent.keyDown(canvas, { key: 'a', code: 'KeyA', ...mod });
+  fireEvent.keyDown(canvas, { key: 'g', code: 'KeyG', ...mod });
+  await expect.poll(() => entries().at(-1)).toMatch(/^Group/);
+  expect(status('Connectors')).toBe('1');
+  await press('Undo');
+  expect(status('Connectors')).toBe('1');
 });

@@ -18,9 +18,10 @@
   background: var(--wzl-workspace);
 }
 
-/* The history takes the height the rest leaves, and scrolls in it. */
+/* The history takes the height the rest leaves, and scrolls in it. In a short frame it keeps a few rows' height, and
+   the frame scrolls to reach it. */
 .modes-history {
   flex: 1;
-  min-height: 0;
+  min-height: 6rem;
   overflow-y: auto;
 }

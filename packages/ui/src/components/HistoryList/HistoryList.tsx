@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ownMatches } from '@weasel-js/gestures';
+import type { DisableableProps } from '../Disabled';
 import { ItemList, type ItemListRow } from '../ItemList';
 import { revealInBox } from '../../revealInBox';
 import s from './HistoryList.module.css';
@@ -14,8 +15,8 @@ export interface HistoryListEntry {
   label: ReactNode;
 }
 
-/** Props for {@link HistoryList}. */
-export interface HistoryListProps {
+/** Props for {@link HistoryList}. Disabled, it still shows its rows and jumps to none of them. */
+export interface HistoryListProps extends DisableableProps {
   /** Every state, oldest first. A history whose base state has no entry of its
    *  own puts one first ("Initial"), so the list can unwind all the way. */
   entries: readonly HistoryListEntry[];
@@ -38,7 +39,7 @@ export interface HistoryListProps {
  * Picking a row, by click or Enter, jumps there.
  */
 export function HistoryList({
-  entries, current, onJump, 'aria-label': ariaLabel = 'History', empty, className,
+  entries, current, onJump, 'aria-label': ariaLabel = 'History', empty, className, disabled, disabledReason,
 }: HistoryListProps) {
   const rows: ItemListRow[] = entries.map((entry, i) => ({
     id: entry.id,
@@ -51,6 +52,7 @@ export function HistoryList({
   const scroller = useRef<HTMLDivElement>(null);
   const ids = entries.map((entry) => entry.id).join('\n');
   const count = entries.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `ids` is a trigger, not a read: replaced entries move the row.
   useLayoutEffect(() => {
     const box = scroller.current;
     if (!box) return;
@@ -73,6 +75,8 @@ export function HistoryList({
       <ItemList
         rows={rows}
         empty={empty}
+        disabled={disabled}
+        disabledReason={disabledReason}
         selectionMode="single"
         onAction={(_id, i) => onJump(i)}
         containerProps={{ 'aria-label': ariaLabel }}

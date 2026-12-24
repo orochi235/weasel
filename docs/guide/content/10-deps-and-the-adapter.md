@@ -105,7 +105,7 @@ everything else from `@weasel-js/core`. An augmentation aimed at a module that o
 merges into a copy of it, and the entry goes missing in some programs and not others. The entry is optional
 (`?`) because only Stoat sources it. The last two lines guard against a quieter failure: an augmentation that
 stops merging still compiles, and assigning the name to a `DepName` fails the typecheck when the key is gone.
-The name is prefixed with the app's, `boxes.`, as Stoat's action ids are, so it cannot collide with one the kit
+The name is prefixed with the app's, `stoat.`, as Stoat's action ids are, so it cannot collide with one the kit
 adds later.
 
 `useDepSource(name, source)` registers a source for as long as the component that calls it is mounted. Stoat
@@ -220,5 +220,7 @@ the Edit menu, and a "Paint" `ActionButton` and a `ColorField` named "Paint colo
 The tests pin the two things the dep is for. Paint refuses with the kit's reasons until a box is among its
 operands, reading them through the `operands` dep. It fills Start with the yellow it starts with, then, after
 the color field commits another, with the new color, though the action was registered once and never rebuilt: the
-color is read when the action runs. One "Undo" takes back one run. They run in a real browser because jsdom has
+color is read when the action runs. One "Undo" takes back one run. The rest
+pin the layout: the canvas narrows with its frame, "Fit page" fits the size it has then, and the seam follows the
+pointer in a right-to-left page. They run in a real browser because jsdom has
 no WebGL, and `expect.poll` waits for the frame that paints after each change.

@@ -244,7 +244,7 @@ and `nudge` presets. `ActionButton` draws a button for an action by id: its glyp
 refuses, with the reason in its tooltip. "Delete" replaces Chapter 6's "Delete box", which removed the newest
 added box; it removes whatever is selected. "Add box" is Stoat's own action, refusing with "The row is full" once
 the row holds four boxes, and `commands.ts` declares the rest of Stoat's own. "Recolor", "Move group", and "Turn
-group" are rows in the menus and have no button. Only the color slider still calls its own function. `groups.ts`
+group" are rows in the menus and have no button. Only the color slider writes to the scene itself. `groups.ts`
 is deleted, `GROUP_BORDER` moves to `drawBox.ts` beside `GROUP_FACTORIES`, which the canvas takes as
 `insertNodeFactories`, and `SelectionList` lists a node as a group by its `kind`.
 
@@ -260,5 +260,6 @@ reason, which is what the `reason` helper reads. Each button is disabled with th
 run. Deleting Start clears its pixels, and "Undo" brings it back selected; "Duplicate" adds a copy, selected,
 painted 12 units to the right and down. "Group" makes one undo entry on Work and Done, and also accepts Start and
 Work, which have different parents, leaving Work painted where it was. "Nudge right 10" moves Start ten units
-right, and "Add box" refuses with its own reason once the row is full. They run in a real browser because jsdom has
+right, and "Add box" refuses with its own reason once the row is full. The last two pin the panels inside
+the frame and as tall as the canvas. They run in a real browser because jsdom has
 no WebGL, and `expect.poll` waits for the frame that paints after each change.

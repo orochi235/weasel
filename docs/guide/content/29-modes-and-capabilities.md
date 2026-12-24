@@ -114,7 +114,7 @@ history, and the scene sends every edit to it until the mode is left:
 | A soft mode, on a machine made with `journalSoftModes: () => false` | Each edit is its own entry on the history. | The entries stay. | The history is put back where it stood at entry. |
 
 A session with no edits leaves no entry, so entering a mode and leaving it is never an undo step by itself. With a
-journal open, `scene.historyEntries()` lists only the entries under it, and `scene.jumpToHistoryIndex` refuses.
+journal open, `scene.historyEntries()` lists only the entries under it, and `scene.jumpToHistoryIndex` refuses, so the example disables its history list.
 
 In React, `useModeMachine(scene, { modes })` from `@weasel-js/modes/react` makes a machine on the scene's
 history, and `useModeId(machine)` re-renders on a change of mode:
@@ -202,7 +202,7 @@ returns a contribution for `<SceneCanvas ambient>` with one action for each key 
 `mode.<id>.<role>` and labeled for a menu: `mode.connect.entry` is "Enter Connect", and `mode.connect.cancel` is
 "Cancel Connect". Each is live only in the mode it acts on, and an entry key only from normal. `target(id)` says
 what a mode entered by its key acts on: a node id, `null` for a mode that takes no target, or `undefined` when
-the mode cannot be entered now, as path edit cannot without one node selected.
+the mode cannot be entered now, as path edit cannot without one path selected.
 
 ```tsx
 --8<-- "stoat/src/steps/29-modes/Modes.tsx:mode-keys"
@@ -222,7 +222,11 @@ The example is a side example: a step of its own, off the line of Stoat, that th
 their preset, `ports.ts` where the ports are, and `scope.ts` what each mode leaves in scope. `Modes.tsx` mounts
 them, with the status strip of `ModeReadout.tsx` and the history list of `HistoryPanel.tsx`.
 
-A port is not a node. Every shape with a fill offers one at the middle of each side of its box, computed from
+`document.ts` marks a connector with `connector: true` in its data, the opening one and each one connect mode adds, and
+the count in the status strip reads that mark. A missing fill would not tell a connector from an open path drawn with
+the pen.
+
+A port is not a node. Every shape with a fill, connectors aside, offers one at the middle of each side of its box, computed from
 where the shape is drawn now, so the document holds nothing that normal mode would have to hide:
 
 ```ts
@@ -263,6 +267,8 @@ The first test pins a shipped mode: a double-click on the connector puts the mac
 bars Select, Pen, and Connector, the box dims, and the pixel a resize handle covered is bare until the mode is
 left, which adds no history entry. The second pins the example's mode: the ports are painted, the connector dims
 while the box stays lit, two drags add two connectors with the undo stack unchanged, a commit lands one entry
-named "Connect", and one undo takes both back. The third pins the cancel. The tests read the mode, the count, and
+named "Connect", and one undo takes both back. The third pins the cancel. The rest pin the
+history list, disabled while a mode is open and in reach in a short frame, and the count, which neither an open pen
+path nor a group changes. The tests read the mode, the count, and
 the history from the page, and pixels only for what is only painted. They run in a real browser because the
 canvas needs WebGL and the dispatcher measures real pointer events.

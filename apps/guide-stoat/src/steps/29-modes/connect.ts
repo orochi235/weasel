@@ -1,6 +1,6 @@
-import { ActionDisabledReason, defineAction, defineTool, pathNode, type FeaturePreset } from '@weasel-js/core';
+import { ActionDisabledReason, defineAction, defineTool, type FeaturePreset } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
-import { LINK_STROKE, type PathPaint } from './document';
+import { connectorNode } from './document';
 import { CONNECTOR_TOOL_ID, CONNECTS_PORTS } from './modeDefs';
 import { portNear, type PortsScene } from './ports';
 
@@ -33,8 +33,8 @@ export const connectAction = defineAction({
           const to = reason === 'commit' ? portAt(end.drag?.current ?? at) : null;
           if (!to) return;
           // One edit. In connect mode it lands in the mode's journal, never on the undo stack by itself.
-          scene.batch('Connect ports', () => scene.add(pathNode<PathPaint, string>(
-            scene.mintId(), `M${from.at.x} ${from.at.y} L${to.at.x} ${to.at.y}`, { stroke: LINK_STROKE },
+          scene.batch('Connect ports', () => scene.add(connectorNode(
+            scene.mintId(), `M${from.at.x} ${from.at.y} L${to.at.x} ${to.at.y}`,
           )));
         },
       };

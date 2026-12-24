@@ -24,7 +24,7 @@ function nameOf(scene: StoatScene, node: StoatNode): string {
 }
 
 /** Every box and group, as the kit's item list. A click on a row, or Enter or Space on it, goes to the selection's
- *  click policy with the modifiers that were held. */
+ *  click policy with the modifiers that were held; a row the scene would not select, being hidden or locked, declines. */
 export function SelectionList({ scene, selection }: { scene: StoatScene; selection: SelectionApi }) {
   return (
     <ItemList
@@ -35,9 +35,16 @@ export function SelectionList({ scene, selection }: { scene: StoatScene; selecti
         id: node.id,
         label: nameOf(scene, node),
         selected: selection.contains(node.id),
-        rowProps: depthProps(scene.ancestorsOf(node.id).length),
+        rowProps: {
+          ...depthProps(scene.ancestorsOf(node.id).length),
+          'aria-disabled': scene.selectable([node.id]).length === 0 || undefined,
+        },
       }))}
-      onAction={(id, _index, mods) => selection.applyClick(asNodeId(id), { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey })}
+      onAction={(id, _index, mods) => {
+        const target = asNodeId(id);
+        if (scene.selectable([target]).length === 0) return;
+        selection.applyClick(target, { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey });
+      }}
     />
   );
 }

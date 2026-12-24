@@ -366,7 +366,7 @@ Each component's own props, slots, and keys are in its doc comment.
 | `DetailList`, `DetailRow` | A read-only list of labeled values, on the same label rail as a property panel. |
 | `ListEditor` | One control per entry, with remove and add buttons. |
 | `RailList`, `RailListBox` | A rail's entries as buttons, or as a listbox to select from. |
-| `HistoryList` | An undo history; picking a row jumps there. |
+| `HistoryList` | An undo history; picking a row jumps there, unless it is `disabled`. |
 | `EffectList` | An ordered list of effect cards, reordered by dragging a card's number or Alt+Up and Alt+Down. |
 
 ### Bars, docks, sidebars, tabs, floating panels, and resize handles

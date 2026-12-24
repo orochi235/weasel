@@ -34,7 +34,8 @@ export function SelectionProperties(): ReactElement {
   );
 }
 
-/** Every undo entry, the current one marked; picking one jumps there. */
+/** Every undo entry, the current one marked; picking one jumps there. The scene refuses a jump while a journal is
+ *  open, as in a mode or a text edit, so the rows are disabled then. */
 export function HistoryEntries(): ReactElement {
   const { scene } = useSurfaceHost();
   const subscribe = useCallback((fn: () => void) => scene.subscribe(fn), [scene]);
@@ -47,6 +48,8 @@ export function HistoryEntries(): ReactElement {
       ]}
       current={scene.historyIndex()}
       onJump={(index) => scene.jumpToHistoryIndex(index)}
+      disabled={scene.history.activeJournal?.() != null}
+      disabledReason="Finish the open edit to jump through history"
     />
   );
 }
