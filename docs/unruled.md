@@ -7485,3 +7485,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-24 (the ruling's direction): `fitViewToBounds` fits a rect with a negative width or height as the box it
   spans, as region hits and path bounds read one. Answering `null`, as for bounds with no extent, was the alternative.
+- 2026-12-24 (the ruling's direction): a coast started from the `onEnd` of one a new `start` canceled replaces that new
+  one, and one started from an unmount's `onEnd` never begins. Two coasts that each restart on `'cancel'` therefore
+  replace each other without end. Letting the outer `start` win was the alternative.
