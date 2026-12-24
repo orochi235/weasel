@@ -7857,3 +7857,7 @@ Calls the lanes made without a ruling:
   container around the layer is hidden and has no checkbox (fixed, or `hideable: false`), since the layer could not be
   shown; `onVisibilityChange` is then not called. Hiding the other layers anyway was the alternative, and left nothing
   visible. The lock column is unchanged (ui.components.LayerList D9).
+- 2026-12-24 (the ruling's direction): a `LayerList`'s fixed row is a wall at any depth: a drop into or out of a group
+  is refused when a fixed row stands between its two ends in the deepest list holding both. An end inside a fixed row
+  of that list is exempt, so a layer still moves between pages (fixed rows with children) past another page, and from
+  the pasteboard onto a page (ui.components.LayerList D6).
