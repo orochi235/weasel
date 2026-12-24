@@ -57,7 +57,9 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
 
   const onKeyDown = (i: number, e: KeyboardEvent<HTMLElement>) => {
     const now = e.timeStamp;
-    const act = rowKey(STENCILS, i, e, KEYS, typeaheadSearching(typed.current, now), isApplePlatform());
+    // The strip runs the way its text does, so under `dir="rtl"` Left is forward.
+    const dir = getComputedStyle(e.currentTarget).direction === 'rtl' ? 'rtl' : 'ltr';
+    const act = rowKey(STENCILS, i, e, { ...KEYS, dir }, typeaheadSearching(typed.current, now), isApplePlatform());
     if (act?.kind === 'move') {
       // Focusing the row moves the tab stop to it, through `onFocus`.
       if (act.at !== null) cells.current[act.at]?.focus();
