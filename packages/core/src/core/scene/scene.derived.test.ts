@@ -737,7 +737,7 @@ describe('a derivation reading a flag', () => {
     flag === 'hidden' ? scene.setHidden(id, to) : scene.setLocked(id, to);
   const flagged = (node: unknown, flag: Flag) => ((node as Record<Flag, boolean | undefined>)[flag] === true ? 1 : 0);
 
-  /** `x()` reads 1 while the flag is set and 0 while it is clear, through set, clear, undo, and redo. */
+  /** `x()` reads 1 while the flag is set and 0 while it is clear, through set, clear, undo, and redo, ending clear. */
   function cycle(scene: Scene<object, 'main', RectPose>, flag: Flag, id: NodeId, x: () => number) {
     expect(x()).toBe(0);
     set(scene, flag, id, true);
@@ -750,6 +750,8 @@ describe('a derivation reading a flag', () => {
     expect(x()).toBe(0);
     scene.redo();
     expect(x()).toBe(1);
+    scene.undo();
+    expect(x()).toBe(0);
   }
 
   it.each(['hidden', 'locked'] as const)('derives its pose and path again from its own %s flag, as stored and as shown', (flag) => {
