@@ -19,8 +19,8 @@ export interface PenPlacement {
 /** Where a press at `(x, y)` lands, for the press itself and for the close hint
  *  that predicts it: on the first anchor when the press is within `closePx`
  *  screen pixels of it and the subpath can close, else on an open subpath's end
- *  within `closePx`, which `hit` names, else wherever `snap` puts it, closing
- *  when that point is in the first anchor's zone. */
+ *  within `closePx`, which `hit` names, else wherever `snap` puts it, or on the
+ *  first anchor when that point is in its zone. */
 export function placeAt(
   s: PenScratch,
   deps: ActionDeps,
@@ -30,11 +30,14 @@ export function placeAt(
   snap: (p: Point) => Point,
 ): PenPlacement {
   const first = closableFirst(s);
-  if (first && withinCloseRadius(deps, first.x, first.y, x, y, closePx)) return { x: first.x, y: first.y, hit: null, closes: true };
+  const closing = (p: Point): PenPlacement | null =>
+    (first && withinCloseRadius(deps, first.x, first.y, p.x, p.y, closePx) ? { x: first.x, y: first.y, hit: null, closes: true } : null);
+  const pressed = closing({ x, y });
+  if (pressed) return pressed;
   const hit = openEndNear(deps, x, y, closePx);
   if (hit) return { x: hit.x, y: hit.y, hit, closes: false };
   const p = snap({ x, y });
-  return { x: p.x, y: p.y, hit: null, closes: first !== null && withinCloseRadius(deps, first.x, first.y, p.x, p.y, closePx) };
+  return closing(p) ?? { x: p.x, y: p.y, hit: null, closes: false };
 }
 
 /** The current subpath's first anchor when a press there would close it: it

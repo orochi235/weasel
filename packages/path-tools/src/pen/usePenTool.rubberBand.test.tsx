@@ -46,6 +46,17 @@ describe('usePenTool', () => {
       expect(p.scratch.closeHintActive).toBe(false);
     });
 
+    it('ends the rubber band on the first anchor where a snap brings the pointer into its reach', () => {
+      const pointer = createPointerStore();
+      const p = setup({ deps: { pointer }, closeHitRadius: 8, snap: [gridSource(10)] });
+      p.click(0, 0); p.click(100, 0); p.click(100, 100);
+      // Off the grid, so the snap lands beside the first anchor rather than on it.
+      Object.assign(p.scratch.current!.anchors[0], { x: 3, y: 3 });
+      act(() => { pointer.set(at(-4.5, -4.5)); });
+      expect(p.scratch.closeHintActive).toBe(true);
+      expect(p.scratch.cursor).toEqual({ x: 3, y: 3 });
+    });
+
     it('hints a close where an open end beside the first anchor is nearer, and the click closes', () => {
       const pointer = createPointerStore();
       const p = setup({ deps: { pointer }, closeHitRadius: 8, paths: { b: pathFromD('M 12 0 L 40 -40') as PolygonPath } });
