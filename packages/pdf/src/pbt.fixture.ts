@@ -4,7 +4,7 @@
 import * as fc from 'fast-check';
 import { mat3, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, type Path } from '@weasel-js/geom';
 import type { CommandPaint, CommandStroke, GradStop } from '@weasel-js/paint';
-import type { DrawCommand, GroupDrawCommand, ImageDrawCommand } from '@weasel-js/renderer';
+import { blur, type DrawCommand, type Effect, type GroupDrawCommand, type ImageDrawCommand } from '@weasel-js/renderer';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
 export function runs(n: number): { numRuns: number } {
@@ -161,6 +161,13 @@ export const transform = fc
 
 const colorMatrix = fc.array(fc.double({ min: -2, max: 2, noNaN: true }), { minLength: 20, maxLength: 20 });
 
+/** A blur, whose reach is known, or a pass that declares none. */
+const effects = fc.constantFrom<readonly Effect[]>(blur({ radius: 2 }), [{ program: blur({ radius: 1 })[0]!.program, uniforms: {} }]);
+
+const composite = fc.constantFrom<NonNullable<GroupDrawCommand['composite']>>(
+  'source-over', 'source-in', 'destination-over', 'destination-out', 'xor', 'copy', { source: 'one', destination: 'one' }, { source: 'zero', destination: 'source-alpha' },
+);
+
 /** A fake bitmap, with the pixels `readPixels` hands back for it. */
 export interface FakeImage { width: number; height: number; pixels: Uint8ClampedArray }
 
@@ -209,6 +216,8 @@ export function commands(c: fc.Arbitrary<number> = coord, depth = 2, fills?: fc.
         colorMatrix,
         clip: path(c),
         isolate: fc.boolean(),
+        effects,
+        composite,
         children: fc.constant(null),
       },
       { requiredKeys: ['children'] },

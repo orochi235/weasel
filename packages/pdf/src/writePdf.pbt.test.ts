@@ -31,6 +31,22 @@ const options: fc.Arbitrary<Partial<WritePdfOptions>> = fc.record({
   lang: fc.option(fc.constantFrom('en', 'de-CH', 'ar', '(x)'), { nil: undefined }),
 });
 
+/**
+ * A `rasterize` whose every fourth call fails, by throwing or by a wrong pixel count. A host may answer at any
+ * size, so the pixels are few.
+ */
+function fakeRasterize(count: (what: string) => void): NonNullable<WritePdfOptions['rasterize']> {
+  let calls = 0;
+  return async (_commands, rect, scale) => {
+    const n = calls++;
+    const [width, height] = [rect.width, rect.height].map((v) => Math.min(8, Math.max(1, Math.round(v * scale))));
+    if (n % 8 === 3) count('raster threw');
+    if (n % 8 === 3) throw new Error('no gl');
+    count(n % 8 === 7 ? 'raster malformed' : 'raster drawn');
+    return { width: width!, height: height!, data: new Uint8ClampedArray(n % 8 === 7 ? 3 : width! * height! * 4).fill(40 * n) };
+  };
+}
+
 /** Every number `v` holds, at any depth. */
 function numbersIn(v: unknown): number[] {
   if (typeof v === 'number') return [v];
@@ -55,8 +71,9 @@ describe('writePdf', () => {
   it('writes a well-formed file for any finite drawing, and drops nothing as non-finite', async () => {
     const seen = tally();
     await fc.assert(
-      fc.property(fc.array(page(commands(coord, 2, fills)), { minLength: 1, maxLength: 2 }), options, async (pages, opts) => {
-        const { bytes, skipped } = await write(pages, opts);
+      fc.property(fc.array(page(commands(coord, 2, fills)), { minLength: 1, maxLength: 2 }), options, fc.boolean(), async (pages, opts, hooked) => {
+        const { bytes, skipped } = await write(pages, { ...opts, ...(hooked && { rasterize: fakeRasterize(seen.count) }) });
+        for (const what of ['effects', 'composite', 'color matrix']) if (skipped.some((k) => k.detail.includes(what))) seen.count(`${what} ${hooked ? 'failed' : 'unhooked'}`);
         const { seen: s } = checkPdf(bytes);
         expect(skipped.filter((k) => k.detail.includes('non-finite'))).toEqual([]);
         if (s.forms) seen.count('form');
@@ -67,14 +84,15 @@ describe('writePdf', () => {
       }),
       runs(RUNS),
     );
-    for (const what of ['form', 'image', 'shading', 'pattern', 'S', 'f', 'f*', 'W', 'W*', 'd', 'sh', 'Do', 'cm']) seen.atLeast(what, 5);
+    for (const what of ['form', 'image', 'shading', 'pattern', 'S', 'f', 'f*', 'W', 'W*', 'd', 'sh', 'Do', 'cm', 'raster drawn', 'effects unhooked', 'composite unhooked']) seen.atLeast(what, 5);
+    for (const what of ['raster threw', 'raster malformed', 'effects failed', 'composite failed', 'color matrix unhooked']) seen.atLeast(what, 1);
   }, timeoutFor(RUNS, 400));
 
   it('writes a well-formed file when coordinates are not finite, dropping and reporting the commands that hold them', async () => {
     const seen = tally();
     await fc.assert(
-      fc.property(fc.array(page(commands(wildCoord, 2, texturePaint(texture.id, wildCoord))), { minLength: 1, maxLength: 2 }), options, async (pages, opts) => {
-        const { bytes, skipped } = await write(pages, opts);
+      fc.property(fc.array(page(commands(wildCoord, 2, texturePaint(texture.id, wildCoord))), { minLength: 1, maxLength: 2 }), options, fc.boolean(), async (pages, opts, hooked) => {
+        const { bytes, skipped } = await write(pages, { ...opts, ...(hooked && { rasterize: fakeRasterize(seen.count) }) });
         checkPdf(bytes);
         if (pages.some((p) => wildGradients(p.commands) > 0)) seen.count('non-finite gradient');
         if (skipped.some((k) => k.detail.includes('non-finite'))) seen.count('dropped');
@@ -85,5 +103,6 @@ describe('writePdf', () => {
     seen.atLeast('dropped', 5);
     seen.atLeast('kept', 5);
     seen.atLeast('non-finite gradient', 1);
+    seen.atLeast('raster drawn', 5);
   }, timeoutFor(RUNS, 400));
 });
