@@ -7747,3 +7747,7 @@ Calls the lanes made without a ruling:
   on the trial's own width, and goes below a 340px canvas row where it is narrower. The lab's frame stays 460px tall and
   the trial scrolls to the panel, since no CSS rule on the frame can read the trial's width; growing the frame with it
   was the alternative (apps.site.demos_19 D17).
+- 2026-12-24 (the ruling's direction): every corner drag in the rotated resize demo starts all four panels from green's
+  committed pose, each in its own color, so a broken panel snaps back to green's pose at the next corner press, and
+  the median recovers size and rotation on every resize. A body drag still moves each panel from its own pose.
+  Rewording the median's caption to claim the first resize only was the alternative (apps.site.demos_19 D19).

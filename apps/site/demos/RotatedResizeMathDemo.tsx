@@ -163,11 +163,15 @@ export function RotatedResizeMathDemo() {
       }
     }
 
+    const own = (scene: typeof greenScene) => scene.get(asNodeId('a'))!.pose as Rect;
+    // A resize compares the four formulas on one input, so every panel starts it from green's pose in its own color.
+    // A body drag moves each panel from where it is.
+    const from = (scene: typeof greenScene): Rect => (hitAnchor ? { ...refPose, color: own(scene).color } : own(scene));
     const startPoses: Record<PanelId, Rect> = {
-      green: greenScene.get(asNodeId('a'))!.pose as Rect,
-      orange: orangeScene.get(asNodeId('a'))!.pose as Rect,
-      purple: purpleScene.get(asNodeId('a'))!.pose as Rect,
-      teal: tealScene.get(asNodeId('a'))!.pose as Rect,
+      green: from(greenScene),
+      orange: from(orangeScene),
+      purple: from(purpleScene),
+      teal: from(tealScene),
     };
 
     if (!hitAnchor) {

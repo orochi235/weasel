@@ -2,6 +2,7 @@ import { render, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { rotatePoint } from '@weasel-js/core';
 import { RotatedResizeMathDemo } from '../RotatedResizeMathDemo';
+import { INITIAL_GREEN, PROJECTIONS, runResize } from '../rotatedResize/math';
 
 /** Parse "(x, y)" out of a panel's "fixed corner: (x, y)" ledger caption. */
 function captionCoords(panel: Element): { x: number; y: number } {
@@ -95,6 +96,31 @@ describe('RotatedResizeMathDemo', () => {
       expect(Number(r.getAttribute('height'))).toBeGreaterThanOrEqual(0);
     }
     fireEvent.pointerUp(green, { clientX: past.x, clientY: past.y, pointerId: 1 });
+  });
+
+  it('recovers green\'s size and rotation in the median after a second resize, not only the first', () => {
+    const { container } = render(<RotatedResizeMathDemo />);
+    const green = container.querySelector('.rrmd-panel')!;
+    green.querySelector('canvas')!.getBoundingClientRect = () => ({
+      left: 0, top: 0, x: 0, y: 0, width: 320, height: 240,
+      right: 320, bottom: 240, toJSON: () => ({}),
+    }) as DOMRect;
+    const anchor = { x: 'min', y: 'min' } as const;
+    let pose = INITIAL_GREEN;
+    for (let round = 0; round < 2; round++) {
+      // The bottom-right handle, which pins the top-left corner.
+      const at = rotatePoint(pose.x + pose.width, pose.y + pose.height, pose.x + pose.width / 2, pose.y + pose.height / 2, pose.rotation);
+      fireEvent.pointerDown(green, { clientX: at.x, clientY: at.y, pointerId: 1, buttons: 1 });
+      fireEvent.pointerMove(green, { clientX: at.x + 40, clientY: at.y, pointerId: 1, buttons: 1 });
+      fireEvent.pointerUp(green, { clientX: at.x + 40, clientY: at.y, pointerId: 1 });
+      pose = runResize(PROJECTIONS.green, pose, anchor, 40, 0);
+    }
+    const median = [...container.querySelectorAll('.rrmd-panel')]
+      .find((p) => p.textContent!.includes('Median'))!.querySelector('rect')!;
+    expect(Number(median.getAttribute('width'))).toBeCloseTo(pose.width, 1);
+    expect(Number(median.getAttribute('height'))).toBeCloseTo(pose.height, 1);
+    const degrees = Number(median.getAttribute('transform')!.match(/rotate\((-?[\d.e-]+)/)![1]);
+    expect(degrees).toBeCloseTo((pose.rotation * 180) / Math.PI, 3);
   });
 
   it('says what the median panel recovers', () => {
