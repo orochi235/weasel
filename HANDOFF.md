@@ -21,6 +21,30 @@ session and just fucking do it that way", then "time how long it takes". The clo
   1160-b1, and the rest) or were dropped.
 - **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
   every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
+- **In flight at the pass (2026-12-23 ~21:30 EST):** batch 21 in `.worktrees/batch-hand-21` (branch `batch/2026-12-23-hand-21`, tip
+  766512eb71): 1273 forge.shell.cssVars, 1285 cursor, 1292 prefs.store (the three runs the old `--ready` drain started) and `held/1184`.
+  Its pre-run then batch run are chained; logs `/private/tmp/claude-501/s/932583107991/scratchpad/fleet-hand-21-since.log` and
+  `fleet-hand-21-batch.log` (the batch log appears only if the pre-run passed). Read the verdict lines (`^fleet-fail`, `test-batch:`, the
+  `match 766512` tree lines) when the chain ends: `pgrep -f 'fleet-test.mjs HEAD'` empty and the batch log ending in `test-batch:`. Green:
+  merge on `main`, confirm with `merge-base --is-ancestor`, remove worktree and branch, `skulkr scour land --hand`. Red: the failing file
+  says whose it is (keiei timeouts have been load, not code: rerun each failing file alone here first).
+- **Batch 22, next:** `held/1175` (1ba2454aed, `.worktrees/held-1175`) and `held/1107` (a4e274821d, `.worktrees/held-1107`). Both are
+  resolved onto `main` and their own fleet test jobs passed (logs `held-1175-*.log`, `held-1107-*.log` in the same scratchpad). Build it
+  with mkbatch.sh off `main` once batch 21 lands (`mkbatch.sh 22 held/1175 held/1107`), run the chain, land, then remove the `held-*`
+  worktrees and branches (including `held/1184` after batch 21). `skulkr scour land --hand` won't know `held/*`: after it lands, check
+  `skulkr scour ls` for 1175/1184/1107 and record them as landed (each run's state `record.json`, the way the hand recorder writes it) if
+  the recorder misses them.
+- **The held-fix calls (mine, per Mike's ~20:45 "you decide whether those versions are better and/or worth partially adopting"):**
+  1175 adopt the branch's `PasteRun` (main's re-snapshot design fails on a partial paste, a React-state adapter's late flush, and edits to
+  or deletion of the pasted nodes), keeping main's rule that an OS drop neither reads nor writes the run. 1184 adopt, keeping both sides'
+  changes (main's later edits were additive). 1081 dropped as a branch: it is inside 1184 (its branches deleted, shas in
+  `deleted-branches.txt`). 1107 adopt the GLSL tokenizer and unique injected uniform names, keeping main's 942e466405 rule that a shader
+  declaring `u_weaselId` writes its own ids (`kitUniform` falls back to the plain name). Full reasoning:
+  `/private/tmp/claude-501/s/932583107991/scratchpad/held-fixes-verdicts.md`.
+- **Pushed by Mike** 2026-12-23 ~21:15 EST (`git push` himself, up to 0d20fe1c1b): batches 4–20 are on origin. Push nothing yourself.
+- **Filed, not started:** t-1429 #skulkr-prefs-modal-aspect (Mike: "opening the prefs modal in skulkr changes the viewport's aspect ratio
+  somehow") and t-1430 #finish-windease-three-arc (Mike: "windease 3.0 is out so we can finally finish that arc"; branch `upstream-majors`,
+  worktree `.claude/worktrees/upstream-majors`). GitHub reports 2 moderate Dependabot alerts on origin; not looked at.
 - **Automated landing is back on** (Mike, 2026-12-23 ~20:25 EST: "let's try turning the automated landing back on"). The drain runs as
   `scour fix drain --config .skulkr/config.mjs`, without `--ready` (pid 40868, log `~/.local/state/weasel-skulkr/fix-drain.log`). Three runs the
   old `--ready` drain started (cursor, prefs.store, forge.shell.cssVars) still stop at ready: land them by hand with the loop below, then the
@@ -31,7 +55,7 @@ session and just fucking do it that way", then "time how long it takes". The clo
   through a batch.
 - **Tidied** ~20:35 EST: the 104 merged scour branches deleted, and 40 unmerged ones whose runs skulkr records as landed (plus 1064, which
   never reached ready); their names and shas are in `/private/tmp/claude-501/s/932583107991/scratchpad/deleted-branches.txt`.
-- **Batches 4–20** landed 11:35–20:50 EST (not pushed), 46 fixes, 1171 through 1277 less 1175 and 1184; batch 20 (1251, 1262, 1277) merged
+- **Batches 4–20** landed 11:35–20:50 EST (pushed by Mike at ~21:15), 46 fixes, 1171 through 1277 less 1175 and 1184; batch 20 (1251, 1262, 1277) merged
   at f4db76d3d2, recorded at 9336ee5989. Batch 19 (1230, 1240,
   1247) merged at 18842839e0, recorded at 891b11dec6. 1230's merge with `main` was fixed at the batch: `main`'s pick-walk gate (`layerIsPainted`,
   `layerRanks`) and 1230's `ChromeState.layerRank` sit side by side in `useViewLayerGate`, and `useScenePicking` keeps `main`'s whole-gate
