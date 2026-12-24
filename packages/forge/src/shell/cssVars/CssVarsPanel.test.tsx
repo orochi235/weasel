@@ -228,6 +228,51 @@ describe('CssVarsPanel', () => {
     expect(font.queryByRole('textbox', { name: '--wzl-font-size-md value' })).toBeNull();
   });
 
+  it('resets every step of a scale from its group’s reset, those a filter hides too', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    await editFontBase(String(editedBase));
+    fireEvent.change(vars().getByLabelText('Filter'), { target: { value: 'font-size-md' } });
+    fireEvent.click(row(vars(), 'font').getByRole('button', { name: 'Reset font' }));
+    await flush();
+    const cleared = (setsOf(received) as VarsSet[]).filter((m) => m.value === null);
+    expect(cleared.map((m) => m.name).sort()).toEqual(fontSteps.map((s) => `--wzl-font-size-${s}`).sort());
+  });
+
+  it('keeps a token a value filter matched listed while its value is typed over, until the filter changes', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await openTrial('A');
+    const filter = (value: string) => fireEvent.change(vars().getByLabelText('Filter'), { target: { value } });
+    filter('#f5f5f6');
+    const field = row(vars(), '--wzl-gray-50').getByRole('textbox');
+    fireEvent.change(field, { target: { value: '#12' } });
+    await flush();
+    expect(row(vars(), '--wzl-gray-50').getByRole('textbox')).toBe(field);
+    expect(field).toHaveValue('#12');
+    filter('#f5f5f');
+    expect(vars().queryByRole('group', { name: '--wzl-gray-50' })).toBeNull();
+  });
+
+  it('keeps a step under its slider while a drag takes it off the value the filter matched', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    fireEvent.change(vars().getByLabelText('Filter'), { target: { value: '16px' } });
+    const slider = row(vars(), 'space').getByRole('slider', { name: '--wzl-space-8' });
+    slider.parentElement!.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 24);
+    fireEvent.pointerDown(slider, { clientX: 500, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 12, pointerId: 1 });
+    await flush();
+    fireEvent.pointerMove(document, { clientX: 250, clientY: 12, pointerId: 1 });
+    await flush();
+    expect(row(vars(), 'space').getByRole('slider', { name: '--wzl-space-8' })).toBe(slider);
+    fireEvent.pointerUp(document, { clientX: 250, clientY: 12, pointerId: 1 });
+    await flush();
+    expect((setsOf(received) as VarsSet[]).at(-1)).toMatchObject({ name: '--wzl-space-8', value: expect.stringMatching(/px$/) });
+  });
+
   it('files the theme’s tokens into collapsible sections, with the gray ramp as one row of swatches', async () => {
     location.hash = '#/x--a';
     renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);

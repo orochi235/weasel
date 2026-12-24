@@ -27,6 +27,7 @@ import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
 import { scalesFor, unsavedScales } from './themeScales';
 import { type ThemeSave, TOKEN_PREFIX, useThemeSave } from './useThemeSave';
+import { useListedTokens } from './useListedTokens';
 import { useStoryTokens } from './useStoryTokens';
 import { useThemeTokens } from './useThemeTokens';
 import type { VarsHistory } from './varsHistory';
@@ -107,13 +108,9 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
       }),
     [tokens, overrides],
   );
-  const query = filter.trim().toLowerCase();
-  const shown = useMemo(
-    () => (query ? valued.filter((token) => token.name.toLowerCase().includes(query) || token.value.toLowerCase().includes(query)) : valued),
-    [valued, query],
-  );
+  const listed = useListedTokens(valued, filter, tab);
+  const lists = listed ? valued.some((token) => listed.has(token.name)) : valued.length > 0;
 
-  // From every token, so a filter that lets through some of a scale's steps still shows its base and rule.
   const scales = useMemo(
     () => (tab === 'theme' ? scalesFor(new Map(valued.map((t) => [t.name, t.value])), overrides, edited) : undefined),
     [tab, valued, overrides, edited],
@@ -147,14 +144,15 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeApi, view }: CssVarsPanelPr
         ) : null}
         {tab === 'theme' ? <SaveRow pending={pending} saving={saving} notice={notice} onSave={() => void save()} /> : null}
       </div>
-      {shown.length === 0 ? (
+      {!lists ? (
         <p className="fg-css-vars__empty">
           {tokens.length > 0 ? 'No variables match.' : tab === 'story' ? story.emptyText : 'The story’s frame has reported no variables.'}
         </p>
       ) : (
         <div ref={listRef} className="fg-css-vars__list">
           <TokenPanel
-            tokens={shown}
+            tokens={valued}
+            shown={listed}
             namePrefix={TOKEN_PREFIX}
             onChange={write}
             onInput={previewWrite}
