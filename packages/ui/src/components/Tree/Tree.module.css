@@ -99,20 +99,6 @@
   background: var(--wzl-tree-selected, var(--wzl-border));
 }
 
-/* Forced colors repaint the selected row's fill as Canvas, so no row would read as selected. */
-@media (forced-colors: active) {
-  :is(.item[aria-selected='true'] > .row, .row[aria-selected='true']) {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
-  }
-
-  /* The opt-out above keeps the theme's ring color, which can match Highlight. */
-  :is(.item[aria-selected='true']:focus-visible > .row, .row[aria-selected='true']:focus-visible) {
-    outline-color: HighlightText;
-  }
-}
-
 .row[href] {
   text-decoration: none;
   cursor: pointer;
@@ -146,6 +132,26 @@
 
 .row:hover .twisty {
   color: var(--wzl-fg);
+}
+
+/* Forced colors repaint the selected row's fill as Canvas, so no row would read as selected. After every
+   rule that colors a row or its mark, which would otherwise win over these. */
+@media (forced-colors: active) {
+  :is(.item[aria-selected='true'] > .row, .row[aria-selected='true']) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* The opt-out above keeps the theme's ring color, which can match Highlight. */
+  :is(.item[aria-selected='true']:focus-visible > .row, .row[aria-selected='true']:focus-visible) {
+    outline-color: HighlightText;
+  }
+
+  /* So does a fold mark's own color, hovered or not. */
+  :is(.item[aria-selected='true'] > .row, .row[aria-selected='true']) .twisty {
+    color: HighlightText;
+  }
 }
 
 .leading {
