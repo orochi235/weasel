@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { ActionsProvider } from '@weasel-js/core';
 import { act } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CameraContext, type CameraContextValue } from '../canvas/cameraScope';
 import type { DragDropCapability, PaletteItem, Point } from '../instrument/types';
 import { type UseDragDropResult, useDragDrop } from './DragDropRuntime';
@@ -29,20 +29,35 @@ function cameraOver(el: HTMLElement): CameraContextValue {
   };
 }
 
-/** `useDragDrop` over a store that applies each write at once, as a lab's does, its target mounted over `el`. */
-function placing(el: HTMLElement) {
-  let cells: Cells = [];
-  const setState = (next: Cells | ((prev: Cells) => Cells)) => {
-    cells = typeof next === 'function' ? next(cells) : next;
-  };
+/** A host `el` 400 px square, whose center is at (200, 200). */
+function sizedHost(): HTMLElement {
+  const el = document.createElement('div');
+  el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 }) as DOMRect;
+  Object.defineProperty(el, 'offsetWidth', { value: 400 });
+  Object.defineProperty(el, 'offsetHeight', { value: 400 });
+  return el;
+}
+
+/** `useDragDrop` over a store that applies each write at once, as a lab's does, and is not rendered again, its target
+ *  mounted over `el`. */
+function placing<TS>(
+  el: HTMLElement,
+  initial: TS,
+  drops: DragDropCapability<TS, Record<string, never>>,
+) {
+  const store = { state: initial };
+  const events: string[] = [];
   const hook: { current: UseDragDropResult | null } = { current: null };
   function Host() {
-    const dragDrop = useDragDrop({
-      capability,
-      state: [] as Cells,
+    const dragDrop = useDragDrop<TS, Record<string, never>>({
+      capability: drops,
+      state: initial,
+      getState: () => store.state,
       config: {},
-      setState,
-      emit: () => {},
+      setState: (next) => {
+        store.state = typeof next === 'function' ? (next as (prev: TS) => TS)(store.state) : next;
+      },
+      emit: (event) => events.push(event),
     });
     hook.current = dragDrop;
     return dragDrop.target;
@@ -54,26 +69,50 @@ function placing(el: HTMLElement) {
       </CameraContext.Provider>
     </ActionsProvider>,
   );
-  return { place: (item: PaletteItem) => hook.current?.place(item), cells: () => cells };
+  return { place: (item: PaletteItem) => act(() => hook.current?.place(item)), store, events };
 }
 
 describe('useDragDrop place', () => {
   it('checks a second placement against the first, before the state has rendered', () => {
-    const el = document.createElement('div');
-    el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 }) as DOMRect;
-    Object.defineProperty(el, 'offsetWidth', { value: 400 });
-    Object.defineProperty(el, 'offsetHeight', { value: 400 });
-    const { place, cells } = placing(el);
+    const { place, store, events } = placing<Cells>(sizedHost(), [], capability);
     act(() => {
       place(ITEM);
       place(ITEM);
     });
-    expect(cells()).toHaveLength(1);
+    expect(store.state).toHaveLength(1);
+    expect(events).toEqual(['canvas.itemAdded']);
   });
 
   it('places nothing on a canvas with no size, as one hidden with `display: none` has', () => {
-    const { place, cells } = placing(document.createElement('div'));
-    act(() => place(ITEM));
-    expect(cells()).toEqual([]);
+    const { place, store } = placing<Cells>(document.createElement('div'), [], capability);
+    place(ITEM);
+    expect(store.state).toEqual([]);
+  });
+
+  it('places again where an undo to the same state took the item back', () => {
+    const empty: Cells = [];
+    const { place, store } = placing<Cells>(sizedHost(), empty, capability);
+    place(ITEM);
+    store.state = empty;
+    place(ITEM);
+    expect(store.state).toEqual([{ x: 200, y: 200 }]);
+  });
+
+  it('places into a state that starts undefined', () => {
+    const { place, store } = placing<Point | undefined>(sizedHost(), undefined, {
+      palette: [],
+      onDragOver: (_at, _item, held) => ({ ok: held === undefined }),
+      onDrop: (at) => at,
+    });
+    place(ITEM);
+    expect(store.state).toEqual({ x: 200, y: 200 });
+  });
+
+  it('asks `onDragOver` once per placement', () => {
+    const onDragOver = vi.fn(() => ({ ok: true }));
+    const { place, store } = placing<Cells>(sizedHost(), [], { ...capability, onDragOver });
+    place(ITEM);
+    expect(store.state).toHaveLength(1);
+    expect(onDragOver).toHaveBeenCalledTimes(1);
   });
 });
