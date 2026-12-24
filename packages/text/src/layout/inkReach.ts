@@ -39,7 +39,9 @@ export function outlineReach(g: PlacedGlyph): InkReach | null {
   const d = faceOutlineD(g);
   if (d === null) return null;
   const box = boxOf(emboldenGlyphD(d, g.resolved)?.d ?? d);
-  if (box === null || !g.resolved.synthetic.italic) return box;
+  if (box === null) return null;
+  // Always the caller's own: its fields are writable, and the cache's box serves every glyph of this outline.
+  if (!g.resolved.synthetic.italic) return { ...box };
   const shear = Math.tan(SYNTHETIC_ITALIC_RADIANS);
   return { ...box, left: box.left - box.bottom * shear, right: box.right - box.top * shear };
 }
