@@ -30,6 +30,7 @@ export function MenuNumberValue({ entry: e, rowId, controller: c }: {
         aria-label={e.label}
         value={value ?? Number.NaN}
         onChange={(v) => c.setNumber(e, v)}
+        onClear={e.clear && (() => { c.clearNumber(e); })}
         settleRef={settle}
         minValue={e.min}
         maxValue={e.max}

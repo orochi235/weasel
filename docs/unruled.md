@@ -7477,3 +7477,5 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): an enum that is an entry of a list or a map is a submenu named for the entry
   ("Quality 2", "Desktop") holding its options. Elsewhere in a menu an enum stays inline radio rows. A disabled heading
   row above each set of radio rows was the alternative (routing.menus D52).
+- 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
+  as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).

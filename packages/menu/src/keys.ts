@@ -12,6 +12,8 @@ export type KeyEffect =
   | { kind: 'close' }
   | { kind: 'edge'; dir: -1 | 1 }
   | { kind: 'step'; level: number; index: number; dir: -1 | 1 }
+  /** Backspace or Delete on an enabled number row that has a `clear`: it is left with no value. */
+  | { kind: 'clear'; level: number; index: number }
   /** Enter or Space on an enabled number, text, or color row: the host opens its field or picker. */
   | { kind: 'edit'; level: number; index: number };
 
@@ -79,6 +81,12 @@ export function keyStep(
       const e = at == null ? undefined : rows[at];
       if (e?.kind !== 'number' || e.disabled) return { stack, effect: NONE, handled: false };
       return done(stack, { kind: 'step', level, index: at!, dir: key === '-' ? -1 : 1 });
+    }
+    case 'Backspace':
+    case 'Delete': {
+      const e = at == null ? undefined : rows[at];
+      if (e?.kind !== 'number' || e.disabled || !e.clear) return { stack, effect: NONE, handled: false };
+      return done(stack, { kind: 'clear', level, index: at! });
     }
     default: return { stack, effect: NONE, handled: false };
   }

@@ -54,6 +54,9 @@ export interface MenuController {
   numberValue(e: MenuNumberEntry): number | undefined;
   /** Write a number row, held within its bounds. The menu stays open; subscribers hear it. */
   setNumber(e: MenuNumberEntry, value: number): void;
+  /** Leave a number row that has a `clear` with no value. The menu stays open; subscribers hear it. False when the row
+   *  takes no write, being disabled, without a `clear`, or the menu closed. */
+  clearNumber(e: MenuNumberEntry): boolean;
   /** Move a number row by a spin-button key: an arrow, Page Up or Down, Home or End. False for any other key, and
    *  when the row takes no write, being disabled or the menu closed. */
   spin(e: MenuNumberEntry, key: string): boolean;
@@ -85,6 +88,7 @@ function firstChange(a: MenuStack, b: MenuStack): number {
 function applyKeyEffect(effect: KeyEffect, opts: MenuControllerOptions, on: {
   choose(level: number, index: number): void; finish(): void;
   entryAt(level: number, index: number): MenuEntry | undefined; spin(e: MenuNumberEntry, key: string): boolean;
+  clear(e: MenuNumberEntry): boolean;
 }): void {
   if (effect.kind === 'choose') on.choose(effect.level, effect.index);
   else if (effect.kind === 'close') on.finish();
@@ -93,6 +97,9 @@ function applyKeyEffect(effect: KeyEffect, opts: MenuControllerOptions, on: {
   else if (effect.kind === 'step') {
     const e = on.entryAt(effect.level, effect.index);
     if (e?.kind === 'number') on.spin(e, effect.dir > 0 ? 'ArrowUp' : 'ArrowDown');
+  } else if (effect.kind === 'clear') {
+    const e = on.entryAt(effect.level, effect.index);
+    if (e?.kind === 'number') on.clear(e);
   }
 }
 
@@ -160,7 +167,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
         pointer.forgetPoint();
         set(plan.stack);
       }
-      applyKeyEffect(plan.effect, opts, { choose, finish, entryAt, spin: numbers.spin });
+      applyKeyEffect(plan.effect, opts, { choose, finish, entryAt, spin: numbers.spin, clear: numbers.clearNumber });
       return true;
     },
     hover(level, row, point) {

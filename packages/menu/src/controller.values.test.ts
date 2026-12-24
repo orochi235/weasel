@@ -291,3 +291,41 @@ describe('collapse', () => {
     expect(c.stack()).toEqual([0]);
   });
 });
+
+describe('a number row that can be cleared', () => {
+  it('is left with no value by clearNumber, and by Backspace or Delete while highlighted', () => {
+    const clear = vi.fn();
+    const { c, zoom, onClose } = setup(8, { clear });
+    c.hover(0, 1);
+    expect(c.key('Backspace')).toBe(true);
+    expect(c.numberValue(zoom)).toBeUndefined();
+    c.setNumber(zoom, 5);
+    expect(c.key('Delete')).toBe(true);
+    expect(c.clearNumber(zoom)).toBe(true);
+    expect(clear).toHaveBeenCalledTimes(2);
+    expect(c.numberValue(zoom)).toBeUndefined();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('stays cleared through a redraw that brings the value it opened with', () => {
+    const { c, zoom, entries } = setup(8, { clear: () => {} });
+    c.clearNumber(zoom);
+    const next = { ...zoom };
+    c.setEntries([entries[0]!, next, entries[2]!]);
+    expect(c.numberValue(next)).toBeUndefined();
+  });
+
+  it('refuses while disabled, without a clear, and once the menu has closed', () => {
+    const clear = vi.fn();
+    const off = setup(8, { clear, disabled: true });
+    expect(off.c.clearNumber(off.zoom)).toBe(false);
+    const plain = setup(8);
+    plain.c.hover(0, 1);
+    expect(plain.c.key('Backspace')).toBe(false);
+    expect(plain.c.numberValue(plain.zoom)).toBe(8);
+    const closed = setup(8, { clear });
+    closed.c.key('Escape');
+    expect(closed.c.clearNumber(closed.zoom)).toBe(false);
+    expect(clear).not.toHaveBeenCalled();
+  });
+});

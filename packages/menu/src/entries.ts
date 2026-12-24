@@ -93,6 +93,8 @@ export interface MenuNumberEntry {
    *  unit shown: `{ mm: 0.1, cm: 1 }`. */
   accepts?: Readonly<UnitTable>;
   set(value: number): void;
+  /** Leaves the row with no value. Absent, it cannot be emptied. */
+  clear?(): void;
 }
 
 /** A row showing a color, edited from the menu when it has a `set`: the menu stays open while it changes. Its

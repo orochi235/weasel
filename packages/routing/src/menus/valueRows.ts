@@ -53,7 +53,9 @@ export function enumRows(src: RowAccess, leaf: PrefEnum, key: string, path: stri
     sep(`${key}/<`),
     ...leaf.options.map((o): MenuEntry => ({
       kind: 'item', key: `${key}/${o.value}`, label: o.label, checked: o.value === current, radio: true, ...optionNotes(o),
-      disabled: off || o.disabled === true, run: () => onChange(path, write(o.value)),
+      disabled: off || o.disabled === true,
+      // Choosing the option a clearable leaf holds clears it, as clicking off a toggle's segment does.
+      run: () => onChange(path, leaf.clearable && o.value === current ? undefined : write(o.value)),
     })),
     sep(`${key}/>`),
   ];
@@ -85,6 +87,7 @@ export function numberRows(src: RowAccess, given: PrefNumber, key: string, path:
     ...(endless ? { endless } : {}),
     ...(leaf.infinity === undefined ? {} : { infinity: leaf.infinity }),
     ...(unit ? { accepts: prefUnitAccepts(unit) } : {}),
+    ...(leaf.clearable && !leaf.readout ? { clear: () => onChange(path, undefined) } : {}),
     set: leaf.readout ? noop : (shown) => onChange(path, unit ? unit.fromDisplay(shown) : shown),
   }];
 }
