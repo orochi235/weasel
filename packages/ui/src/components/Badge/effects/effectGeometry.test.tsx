@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { polygonSampler } from '../bases/polygonSampler';
+import RoundedRect from '../bases/RoundedRect';
+import { composeOutline } from '../composeOutline';
 import type { BaseSampler, EffectModule, PerimeterPoint } from '../bases/types';
 import Aqua from './Aqua';
 import Bevel from './Bevel';
@@ -317,8 +319,38 @@ describe('perforation spacing', () => {
     for (let total = 12; total <= 30; total += 0.75) {
       const boxW = total / 2 - 3;
       const holes = draw(Perforations, { holeRadius: 3, holeSpacing: 6 }, boxW, 3).querySelectorAll('ellipse').length;
-      expect(holes === 2 || total / holes >= 6).toBe(true);
+      expect(total / holes).toBeGreaterThanOrEqual(6);
     }
+  });
+});
+
+describe('perforation placement', () => {
+  const centers = (c: Element, boxW: number, boxH: number) =>
+    [...c.querySelectorAll('ellipse')].map((e) => [(Number(e.getAttribute('cx')) * boxW) / 100, (Number(e.getAttribute('cy')) * boxH) / 100]);
+  const gaps = (pts: number[][]) => pts.map(([x, y], i) => Math.hypot(pts[(i + 1) % pts.length][0] - x, pts[(i + 1) % pts.length][1] - y));
+
+  it('spaces holes along a bloated outline as it is drawn', () => {
+    const base = RoundedRect.build({ erosion: 1 }, 32, 32);
+    const outline = composeOutline(base, undefined, 8, { width: 32, height: 32 }, 0);
+    const pts = centers(draw(Perforations, { holeRadius: 1, holeSpacing: 12 }, 32, 32, outline), 32, 32);
+    // A 32 px circle grown by 8 is 48 px across, about 151 px round.
+    expect(pts).toHaveLength(12);
+    for (const gap of gaps(pts)) expect(gap).toBeGreaterThan(12);
+  });
+
+  it('keeps neighbors apart round a tight corner, wherever they have crawled', () => {
+    const counts = new Set<number>();
+    for (let phase = 0; phase < 1; phase += 0.1) {
+      const c = draw(Perforations, { holeRadius: 5, holeSpacing: 10 }, 60, 30, undefined, phase);
+      const pts = centers(c, 60, 30);
+      counts.add(pts.length);
+      for (const gap of gaps(pts)) expect(gap).toBeGreaterThanOrEqual(10 - 1e-6);
+    }
+    expect(counts.size).toBe(1);
+  });
+
+  it('draws one hole where two would sit closer than the spacing', () => {
+    expect(draw(Perforations, { holeRadius: 1, holeSpacing: 80 }, 25, 25).querySelectorAll('ellipse')).toHaveLength(1);
   });
 });
 

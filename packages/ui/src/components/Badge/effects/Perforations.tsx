@@ -1,4 +1,6 @@
-import type { EffectModule } from '../bases/types';
+import type { BaseSampler, EffectModule } from '../bases/types';
+import { OUTLINE_SAMPLES } from '../composeOutline';
+import { lastAtOrBefore, stationsOf } from '../outlineStations';
 import { wrapPositive } from '@weasel-js/geom';
 import { finiteOr } from '@weasel-js/registry';
 import { clampParam } from '../shapes/params';
@@ -8,7 +10,10 @@ import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 export interface BadgePerforationsEffectParams extends BadgeRangeMaskParams {
   /** Hole radius in CSS px, held to the box's longer side. */
   holeRadius?: number;
-  /** Spacing between hole centers along the perimeter, in CSS px. */
+  /**
+   * Spacing between hole centers along the perimeter, in CSS px. Fewer holes are drawn where a tight
+   * corner would otherwise bring two closer than twice `holeRadius` in a straight line.
+   */
   holeSpacing?: number;
 }
 
@@ -19,25 +24,84 @@ const DEFAULTS: Required<Omit<BadgePerforationsEffectParams, 'range'>> = {
 /** The closest holes sit, in CSS px, so a zero spacing and radius cannot mint holes without end. */
 const MIN_HOLE_PITCH = 1;
 
+/** An outline walked at its stations: where each is in CSS px, and the drawn length up to it. */
+interface DrawnWalk {
+  s: number[];
+  pts: { x: number; y: number }[];
+  /** Drawn length at each station, closing at `drawn`. */
+  at: number[];
+  drawn: number;
+  /** The sampler's own `totalCss`. */
+  total: number;
+}
+
+function walkOf(sampler: BaseSampler, boxW: number, boxH: number): DrawnWalk {
+  const s = stationsOf(sampler, OUTLINE_SAMPLES);
+  const pts = s.map((sm) => {
+    const p = sampler.perimeterAt(sm);
+    return { x: (p.x * boxW) / 100, y: (p.y * boxH) / 100 };
+  });
+  const at = [0];
+  for (let i = 1; i <= pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i % pts.length];
+    at.push(at[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+  }
+  return { s, pts, at, drawn: at[at.length - 1], total: sampler.totalCss };
+}
+
+/** Where on the walk `len` of drawn length reaches: the sampler's arc length and the point, in CSS px. */
+function along(walk: DrawnWalk, len: number): { s: number; x: number; y: number } {
+  const l = wrapPositive(len, walk.drawn);
+  let i = Math.max(0, lastAtOrBefore(walk.at, l));
+  if (i >= walk.pts.length) i = walk.pts.length - 1;
+  const span = walk.at[i + 1] - walk.at[i];
+  const t = span > 0 ? (l - walk.at[i]) / span : 0;
+  const a = walk.pts[i];
+  const b = walk.pts[(i + 1) % walk.pts.length];
+  const s0 = walk.s[i];
+  const s1 = i + 1 < walk.s.length ? walk.s[i + 1] : walk.s[0] + walk.total;
+  return { s: s0 + (s1 - s0) * t, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
+
+/**
+ * How many holes fit round `walk` a drawn `pitch` apart, fewer where a tight corner would bring two
+ * neighbors closer than `clearance` in a straight line wherever along the outline they sit, so the
+ * count holds as the holes crawl.
+ */
+function holeCount(walk: DrawnWalk, pitch: number, clearance: number): number {
+  let n = Math.max(1, Math.floor(walk.drawn / pitch));
+  const clear = (count: number) => {
+    const gap = walk.drawn / count;
+    return walk.at.every((len) => {
+      const a = along(walk, len);
+      const b = along(walk, len + gap);
+      return Math.hypot(b.x - a.x, b.y - a.y) >= clearance - 1e-9;
+    });
+  };
+  while (n > 1 && !clear(n)) n--;
+  return n;
+}
+
 const Perforations: EffectModule<BadgePerforationsEffectParams> = {
   Component: ({ sampler, boxW, boxH, params, phase }) => {
     const cfg = { ...DEFAULTS, ...params };
     const sx = 100 / boxW;
     const sy = 100 / boxH;
-    const total = sampler.totalCss;
     // A radius past the box's longer side already masks the whole badge, as the `perforated` shape's does.
     const holeRadius = clampParam(cfg.holeRadius, 0, Math.max(boxW, boxH), DEFAULTS.holeRadius);
     const holeSpacing = finiteOr(cfg.holeSpacing, DEFAULTS.holeSpacing);
     const pitch = Math.max(MIN_HOLE_PITCH, 2 * holeRadius, holeSpacing);
-    const N = Math.max(2, Math.floor(total / pitch));
-    const step = total / N;
+    // Holes sit evenly along the outline as drawn, which a composed outline's arc length is not.
+    const walk = walkOf(sampler, boxW, boxH);
+    const N = holeCount(walk, pitch, 2 * holeRadius);
+    const step = walk.drawn / N;
     const holes: { cx: number; cy: number }[] = [];
     const shift = wrapPositive(phase, N);
     for (let i = 0; i < N; i++) {
-      const sCss = (i + 0.5 + shift) * step;
-      if (rangeMask(sCss, total, params?.range) === 0) continue;
-      const pt = sampler.perimeterAt(sCss);
-      holes.push({ cx: pt.x, cy: pt.y });
+      const at = along(walk, (i + 0.5 + shift) * step);
+      if (rangeMask(at.s, sampler.totalCss, params?.range) === 0) continue;
+      holes.push({ cx: at.x * sx, cy: at.y * sy });
     }
     const rx = holeRadius * sx;
     const ry = holeRadius * sy;

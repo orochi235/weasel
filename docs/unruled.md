@@ -7663,3 +7663,7 @@ Calls the lanes made without a ruling:
   a small circle stops at its center; and where a corner's two moved sides cross, the loop past the crossing is drawn
   as that one point. Capping the depth inside the `bites` effect alone, which leaves a negative `bloat` crossing at
   every corner, was the alternative.
+- 2026-12-24 (the ruling's direction, scour fix 1665): a `perforations` Badge effect draws fewer holes where a tight
+  corner would bring two neighbors closer than twice `holeRadius` in a straight line, at any point of their crawl, and
+  one hole where two would sit closer than `holeSpacing`. Keeping the count from the spacing alone and letting holes
+  merge at corners was the alternative.
