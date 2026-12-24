@@ -21,10 +21,12 @@ function writableIds(data: GanttData, warnings: Warnings): GanttData {
   for (;;) {
     let before: GanttTask | undefined;
     let drop: [number, number, string] | undefined;
-    data.sections.forEach((section, s) => section.tasks.forEach((task, t) => {
-      if (drop === undefined && task.id !== undefined && task.start.kind === 'previous' && before?.id === undefined) drop = [s, t, task.id];
-      before = task;
-    }));
+    for (const [s, section] of data.sections.entries()) {
+      for (const [t, task] of section.tasks.entries()) {
+        if (drop === undefined && task.id !== undefined && task.start.kind === 'previous' && before?.id === undefined) drop = [s, t, task.id];
+        before = task;
+      }
+    }
     if (drop === undefined) return data;
     const id = drop[2];
     warnings.add(DROPPED_ID);

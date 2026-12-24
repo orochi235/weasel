@@ -190,7 +190,7 @@ class StateWriter {
       c.clusters.forEach(visit);
     };
     this.out.clusters.forEach(visit);
-    [...byProps].forEach(([props, ids], i) => this.lines.push(`  classDef s${i + 1} ${props}`, `  class ${ids.join(',')} s${i + 1}`));
+    for (const [i, [props, ids]] of [...byProps].entries()) this.lines.push(`  classDef s${i + 1} ${props}`, `  class ${ids.join(',')} s${i + 1}`);
   }
 }
 
