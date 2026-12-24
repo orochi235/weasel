@@ -3,6 +3,7 @@ import { solid } from '@weasel-js/paint';
 import { useScopedTools } from '@weasel-js/routing/react';
 import { SceneCanvas, WeaselProvider, useScene, type Fill } from '@weasel-js/core';
 import {
+  actionBindings,
   buildRouteRegistry,
   canonicalModifiers,
   findScopedConflicts,
@@ -36,8 +37,12 @@ function ToolReflectionDemoInner() {
     () => ({ registry: tools ? Object.values(tools.registry) : [], ambient: tools?.ambient ?? [], actions }),
     [tools, actions],
   );
+  // Every route the conflict scan reads: the tools', then each registered action's own bindings.
   const registry: RegistryEntry[] = useMemo(
-    () => buildRouteRegistry([...new Set([...scopes.registry, ...scopes.ambient])]),
+    () => buildRouteRegistry([
+      ...new Set([...scopes.registry, ...scopes.ambient]),
+      ...scopes.actions.map((a) => ({ id: a.id, eligibility: {}, bindings: actionBindings(a) })),
+    ]),
     [scopes],
   );
   const conflicts: Conflict[] = useMemo(() => findScopedConflicts(scopes), [scopes]);
