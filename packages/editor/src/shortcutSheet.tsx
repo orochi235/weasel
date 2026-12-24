@@ -1,17 +1,18 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ShortcutTool, ToolSet, ToolsApi } from '@weasel-js/core';
 import { KIT_TOOL_GROUPS } from '@weasel-js/editing';
 import { ShortcutSheet, useShortcutSheetCommand } from '@weasel-js/ui/components/ShortcutSheet';
 import type { EditorCommandOptions } from './editorCommands';
 
 interface ShellTools {
-  tools: { readonly registry: Readonly<Record<string, ShortcutTool>> };
+  /** `null` until the caller's canvas has made its tools. */
+  registry: Readonly<Record<string, ShortcutTool>> | null;
   toolSets: readonly ToolSet[] | undefined;
 }
 
-/** One caller's tools as published: `update` changes its tool sets where it stands, and `withdraw` takes it alone back. */
+/** One mounted caller's tools as published: `update` changes them where they stand, and `withdraw` takes them alone back. */
 interface Publication {
-  update(toolSets: readonly ToolSet[] | undefined): void;
+  update(tools: ShellTools): void;
   withdraw(): void;
 }
 
@@ -19,28 +20,28 @@ const PublishTools = createContext<((tools: ShellTools) => Publication) | null>(
 
 /**
  * Tells the `<EditorShell>` above which tools its canvas holds, grouped by `toolSets`, so its shortcut sheet lists
- * them by name and glyph. Does nothing outside a shell. The newest caller still mounted wins; unmounting withdraws only
- * the caller's own, so the sheet goes back to the one published before it.
+ * them by name and glyph. Does nothing outside a shell. The newest caller still mounted that has tools wins, and a
+ * caller keeps its place while its tools change; unmounting withdraws only the caller's own, so the sheet goes back to
+ * the one published before it.
  */
 export function usePublishEditorTools(tools: ToolsApi | null, toolSets?: readonly ToolSet[]): void {
   const publish = useContext(PublishTools);
-  const registry = tools?.registry;
+  const registry = tools?.registry ?? null;
   const publication = useRef<Publication | null>(null);
-  const latestSets = useRef(toolSets);
-  // New tool sets change the publication where it stands, so a caller passing a new array each render keeps its place.
+  const latest = useRef<ShellTools>({ registry, toolSets });
   useEffect(() => {
-    latestSets.current = toolSets;
-    publication.current?.update(toolSets);
-  }, [toolSets]);
+    latest.current = { registry, toolSets };
+    publication.current?.update(latest.current);
+  }, [registry, toolSets]);
   useEffect(() => {
-    if (!publish || !registry) return;
-    const published = publish({ tools: { registry }, toolSets: latestSets.current });
+    if (!publish) return;
+    const published = publish(latest.current);
     publication.current = published;
     return () => {
       publication.current = null;
       published.withdraw();
     };
-  }, [publish, registry]);
+  }, [publish]);
 }
 
 /** {@link usePublishEditorTools} as an element, for a host that holds its `ToolsApi` above the shell. */
@@ -49,49 +50,35 @@ export function PublishEditorTools({ tools, toolSets }: { tools: ToolsApi | null
   return null;
 }
 
-function SheetCommand({ options, open }: { options: EditorCommandOptions; open: () => void }): null {
+/** The command and the sheet it opens. Whether the sheet is open lasts only as long as the command does. */
+function CommandedSheet({ options, shown }: { options: EditorCommandOptions; shown: ShellTools | undefined }) {
+  const [sheetOpen, setOpen] = useState(false);
+  const open = useCallback(() => setOpen(true), []);
   useShortcutSheetCommand(open, options);
-  return null;
+  const registry = shown?.registry;
+  const tools = useMemo(() => (registry ? { registry } : null), [registry]);
+  return <ShortcutSheet open={sheetOpen} onOpenChange={setOpen} tools={tools} toolSets={shown?.toolSets ?? KIT_TOOL_GROUPS} />;
 }
 
 /** The shell's `shortcuts.show` and the sheet it opens, listing the tools `usePublishEditorTools` publishes. */
 export function ShortcutSheetHost({ options, children }: { options: EditorCommandOptions | null; children: ReactNode }) {
-  // Every publication still held, oldest first; the sheet shows the last.
-  const [held, setHeld] = useState<readonly ShellTools[]>([]);
+  // Every publication still held, oldest first, each under a key of its own; the sheet shows the last with tools.
+  const [held, setHeld] = useState<ReadonlyMap<symbol, ShellTools>>(() => new Map());
   const publish = useCallback((tools: ShellTools): Publication => {
-    let mine = tools;
-    setHeld((was) => [...was, mine]);
+    const key = Symbol('publication');
+    // Setting a key a map already holds keeps its place.
+    const update = (next: ShellTools) => setHeld((was) => new Map(was).set(key, next));
+    update(tools);
     return {
-      update: (toolSets) => {
-        if (mine.toolSets === toolSets) return;
-        const old = mine;
-        const next = { ...mine, toolSets };
-        mine = next;
-        setHeld((was) => was.map((t) => (t === old ? next : t)));
-      },
-      withdraw: () => {
-        const gone = mine;
-        setHeld((was) => was.filter((t) => t !== gone));
-      },
+      update,
+      withdraw: () => setHeld((was) => new Map([...was].filter(([k]) => k !== key))),
     };
   }, []);
-  const shown = held.length > 0 ? held[held.length - 1] : null;
-  const [sheetOpen, setOpen] = useState(false);
-  const open = useCallback(() => setOpen(true), []);
+  const shown = [...held.values()].filter((t) => t.registry !== null).at(-1);
   return (
     <PublishTools.Provider value={publish}>
       {children}
-      {options !== null && (
-        <>
-          <SheetCommand options={options} open={open} />
-          <ShortcutSheet
-            open={sheetOpen}
-            onOpenChange={setOpen}
-            tools={shown?.tools ?? null}
-            toolSets={shown?.toolSets ?? KIT_TOOL_GROUPS}
-          />
-        </>
-      )}
+      {options !== null && <CommandedSheet options={options} shown={shown} />}
     </PublishTools.Provider>
   );
 }

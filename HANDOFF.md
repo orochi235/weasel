@@ -15,6 +15,12 @@ Mike, word for word (~21:20 EST): "yes to restart, then do the two filed items",
   fix runs), run `npm run test:fleet -- HEAD --since <the batch tip that went green> --node teitou`, then fast-forward `main`. Then
   remove both worktrees and the `upstream-majors`, `deps-2026-12-23` and batch branches, and retire the "Ready and waiting on those two"
   paragraph under "working towards a release" below. `subscribe-blits` (alpo 0.5) merges right after, never before.
+- **Run 4 (log `batch-upstream-4.log`): postbuild passed; the suite failed `ui/.../Keycaps/KeyBank.perf.browser.test.tsx` at exactly
+  2.0808 reads per key (limit 2), the same figure as batch 21's two pre-runs. It passed in batch run 1 (5e3d402876) and alone every time,
+  so it is real and suite-only: about 126 extra `getComputedStyle` reads over 1560 keys. Lead: the test budgets 4 `ScaleStage` passes
+  "with room for a resize" but its 2-reads-per-key cap has none, so a resize of the shared browser tab mid-test may be the extra pass.
+  Fix that (the code or the cap, whichever is wrong), rerun the file alone on the fleet as a browser job, then rerun the batch. Read the
+  run's closing `test-batch:` line for any other failure first.
 - **Pin batch runs off keiei.** Two runs today timed out there on `forge/.../CssVarsPanel.test.tsx` (20 s; whole file cascades) and five
   site demos (5 s). Each passes alone here and on teitou (CssVarsPanel 29/29, slowest test 3.0 s alone, 31 s for the file on teitou).
   keiei is weight 0.20. If CssVarsPanel times out on a strong node, the file is too slow and needs work, not more timeout.

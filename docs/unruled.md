@@ -5550,6 +5550,15 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): `openSessionRecords` resolves `undefined`, leaving the session where it was, when a
   newer session in `fallback` fails to move in, so the app opens that newer one from `fallback` rather than the older
   one `storage` still holds. Opening the older one with a warning was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1366): `openSessionRecords` also resolves `undefined` when the newer scene
+  moved but a dependent did not land, or a dependent in `fallback` could not be read. The app then opens the complete
+  session in `fallback`, and the next open finishes the move. Opening `storage` without the undo stack was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1366): the same scene in `storage` and `fallback`, with a dependent missing
+  from `storage`, counts as an unfinished move; so does one whose missing dependent cannot be read from `fallback`,
+  which leaves the session there. A dependent `storage` already holds is kept over the one in `fallback`.
+- 2026-12-23 (the fixer's call, scour fix 1366): `openSessionRecords` reads every `fallback` key again before clearing
+  and leaves all of them when any changed. A write landing between that read and the delete can still be lost; closing
+  that needs a conditional delete on `StorageAdapter`.
 
 ## Audit scour fix 439 (2026-12-09): SceneCanvas hooks, presets, props, and providers
 
