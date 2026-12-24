@@ -152,16 +152,24 @@ function StoatEditor() {
   const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
   const sideWidth = Math.min(side, sideMax);
   const color = colorIndexOf(scene, ID.start);
+  // A fill outside the palette adds a stop below it. An edit keeps the scale it began with, though its preview is
+  // already in the palette, so the track does not rescale under the pointer.
+  const colorMin = color < 0 ? -1 : 0;
+  const [heldColorMin, setHeldColorMin] = useState<number | null>(null);
   const canColorStart = canSetBoxColor(scene, ID.start);
   const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
   const previewColor = (index: number) => {
     if (index < 0 || canSetBoxColor(scene, ID.start) !== true) return;
-    if (!colorEdit.current?.isActive()) colorEdit.current = scene.history.beginJournal({ label: 'Color' });
+    if (!colorEdit.current?.isActive()) {
+      colorEdit.current = scene.history.beginJournal({ label: 'Color' });
+      setHeldColorMin(colorMin);
+    }
     setBoxColor(scene, ID.start, BOX_COLORS[index]);
   };
   const finishColor = (cancel: boolean) => {
     const edit = colorEdit.current;
     colorEdit.current = null;
+    setHeldColorMin(null);
     if (edit?.isActive()) {
       if (cancel) edit.cancel();
       else edit.commit();
@@ -207,7 +215,7 @@ function StoatEditor() {
         <Field orientation="row" label="Start's color">
           <Slider
             className="stoat-color"
-            min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
+            min={heldColorMin ?? colorMin} max={BOX_COLORS.length - 1} step={1}
             disabled={canColorStart !== true}
             disabledReason={canColorStart === true ? undefined : canColorStart}
             thumbs={[{ value: color, valueText: color < 0 ? 'Outside the palette' : BOX_COLORS[color] }]}
