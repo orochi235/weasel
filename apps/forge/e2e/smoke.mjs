@@ -18,19 +18,23 @@ const persisted = values['expect-persisted'] === true;
 if (persisted && !profile) refuse('--expect-persisted needs the --profile the first run saved its trial in', USAGE);
 const viewport = { width: 1280, height: 800 };
 
-const browser = profile ? null : await chromium.launch({ headless: true });
-const context = profile
-  ? await chromium.launchPersistentContext(profile, { headless: true, viewport })
-  : await browser.newContext({ viewport });
-const page = context.pages()[0] ?? (await context.newPage());
+let browser;
+let context;
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
 
 const total = persisted ? 2 : 5;
 let step = 0;
 const done = (what) => console.log(`${++step}/${total} ${what}`);
 
 try {
+  if (profile) {
+    context = await chromium.launchPersistentContext(profile, { headless: true, viewport });
+  } else {
+    browser = await chromium.launch({ headless: true });
+    context = await browser.newContext({ viewport });
+  }
+  const page = context.pages()[0] ?? (await context.newPage());
+  page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url);
   // The story renders in the page, inside its trial's host element.
   const frame = page.locator('.fg-story[data-fg-host]').first();
@@ -56,8 +60,11 @@ try {
   await page.screenshot({ path: shot });
   done(`screenshot written to ${shot}`);
 } finally {
-  await context.close();
-  await browser?.close();
+  try {
+    await context?.close();
+  } finally {
+    await browser?.close();
+  }
   if (errors.length) console.error(errors.join('\n'));
 }
 if (errors.length) process.exit(1);
