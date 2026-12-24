@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
+import { checkPrefConditions, type PrefGroup, type PrefLeaf, type PrefSection } from '@weasel-js/prefs';
 import { conditionProblems } from './conditionMarks';
 
 const flag = (more: object = {}): PrefLeaf => ({ kind: 'boolean', name: 'On', description: '', default: false, ...more });
@@ -19,6 +19,16 @@ describe('what is wrong with the conditions a schema holds, by the row that hold
     expect(found.get('a/never')).toMatchObject([{ field: 'showIf', code: 'never' }]);
     expect(found.get('a')).toMatchObject([{ field: 'enableIf', code: 'no-leaf' }]);
     expect(found.get('a/size')).toMatchObject([{ field: 'showIf', code: 'value' }]);
+  });
+
+  it('leaves out an activeIf on anything but an action, which is its renderer\'s own data', () => {
+    const gone = { activeIf: { path: 'gone' } };
+    const root = { name: 'Root', children: {
+      gauge: { kind: 'gauge', name: 'Gauge', description: '', default: 0, ...gone },
+      go: { kind: 'action', name: 'Go', description: '', default: undefined, action: 'go', ...gone },
+    } } as unknown as PrefGroup;
+    expect([...conditionProblems(root).keys()]).toEqual(['go']);
+    expect(checkPrefConditions(root).map((p) => p.at)).toEqual(['go']);
   });
 
   it('puts a section member\'s on its row under the section, and the root\'s own under null', () => {

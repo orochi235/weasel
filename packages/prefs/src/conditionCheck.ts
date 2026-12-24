@@ -1,8 +1,8 @@
 // What is wrong with a condition as one of a schema's: what a store warns of
 // and a schema editor marks.
 
-import { prefChildrenOf, prefLeafLacks, prefVariantsOf, type PrefConditionValue, type PrefTest, type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefSchemaHolding, prefConditionInGroup, resolvePrefGroupConditions, PREF_CONDITION_FIELDS, type PrefConditionField, type PrefList, type PrefMap, isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs-schema';
-import { formOf, ORDERINGS, partsOf, prefLeavesHolding, prefLeavesHoldingIn, UNSEEN } from '@weasel-js/prefs-schema/internal';
+import { prefChildrenOf, prefLeafLacks, prefVariantsOf, type PrefConditionValue, type PrefTest, type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefSchemaHolding, prefConditionInGroup, resolvePrefGroupConditions, type PrefConditionField, type PrefList, type PrefMap, isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs-schema';
+import { formOf, ORDERINGS, partsOf, prefConditionFieldsOf, prefLeavesHolding, prefLeavesHoldingIn, UNSEEN } from '@weasel-js/prefs-schema/internal';
 
 /** One thing wrong with a condition: it is not one, it reads a path no leaf
  *  holds a value at, it compares a leaf against a value it never holds (an
@@ -169,7 +169,7 @@ function conditionProblems(condition: unknown, schema: Schema, site: PrefConditi
 
 type Conditioned = { [F in PrefConditionField]?: unknown };
 
-/** {@link checkPrefCondition} over every condition in `schema` (`PREF_CONDITION_FIELDS`), in schema order, each held to `over` as well. */
+/** {@link checkPrefCondition} over every condition in `schema` (an `activeIf` is an action leaf's alone), in schema order, each held to `over` as well. */
 export function checkPrefConditions(
   given: PrefGroup | PrefSection,
   overGiven?: PrefGroup | PrefSection,
@@ -179,7 +179,7 @@ export function checkPrefConditions(
   const over = overGiven && resolvePrefGroupConditions(overGiven);
   const out: PrefSchemaConditionProblem[] = [];
   const own = (node: Conditioned, at: string, within: PrefList | PrefMap | undefined, isItem = false): void => {
-    for (const field of PREF_CONDITION_FIELDS) {
+    for (const field of prefConditionFieldsOf(node)) {
       if (node[field] === undefined) continue;
       const site = { ...(within ? { within } : {}), ...(isItem && field === 'showIf' ? { itemShowIf: true } : {}) };
       for (const problem of checkPrefCondition(node[field], schema, site, over)) out.push({ ...problem, at, field });

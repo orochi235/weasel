@@ -102,7 +102,7 @@ describe('applyPrefConditions over a schema with group tests', () => {
 describe('resolvePrefGroupConditions and an app-defined leaf', () => {
   it('leaves fields the leaf’s kind gives no schema meaning as the app wrote them', () => {
     const variants = { compact: { showIf: { from: 'group', path: 'enabled' } } };
-    const custom = { kind: 'gauge', name: 'Gauge', description: '', default: 0, variants, children: { a: { enableIf: { from: 'group', path: 'enabled' } } } };
+    const custom = { kind: 'gauge', name: 'Gauge', description: '', default: 0, variants, activeIf: { from: 'group', path: 'enabled' }, children: { a: { enableIf: { from: 'group', path: 'enabled' } } } };
     const schema = { name: '', children: { view: { name: '', children: { enabled: pref.boolean('On', true), custom } } } } as unknown as PrefGroup;
     expect(resolvePrefGroupConditions(schema)).toBe(schema);
   });

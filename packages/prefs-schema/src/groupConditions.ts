@@ -4,7 +4,7 @@
 import { createPart, setOwn } from '@weasel-js/registry';
 import { isPrefCondition, prefConditionInGroup } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { PREF_CONDITION_FIELDS } from './judge';
+import { prefConditionFieldsOf } from './judge';
 
 type Node = Record<string, unknown>;
 
@@ -39,7 +39,7 @@ function resolveNode(node: Node, group: string, path: string, kind: unknown = no
   };
   const isGroupNode = kind === undefined && isNode(node.children);
   const readIn = isGroupNode ? path : group;
-  for (const key of PREF_CONDITION_FIELDS) {
+  for (const key of prefConditionFieldsOf(node)) {
     const condition = node[key];
     // A malformed condition is left as it is, for checkPrefConditions to report.
     if (!isPrefCondition(condition)) continue;

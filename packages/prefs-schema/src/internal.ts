@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 export { formOf, mapPrefTests, ORDERINGS, partsOf, type Form } from './condition';
+export { prefConditionFieldsOf } from './judge';
 export { assignPrefValueAt, setOwnPrefValue } from './helpers';
 export { prefLeavesHolding, prefLeavesHoldingIn, UNSEEN, type PrefLeavesFound, type PrefHeld, type PrefHeldVariant, type PrefHeldEntry } from './holding';
 export {

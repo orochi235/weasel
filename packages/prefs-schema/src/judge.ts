@@ -22,6 +22,14 @@ export const PREF_CONDITION_FIELDS = ['showIf', 'enableIf', 'activeIf'] as const
 /** Which of a node's conditions a {@link PrefConditionJudge} is asked about. */
 export type PrefConditionField = (typeof PREF_CONDITION_FIELDS)[number];
 
+const NODE_FIELDS: readonly PrefConditionField[] = PREF_CONDITION_FIELDS.filter((field) => field !== 'activeIf');
+
+/** The {@link PREF_CONDITION_FIELDS} a node may hold a condition in: an `activeIf` on anything but an action leaf is its
+ *  renderer's own data. */
+export function prefConditionFieldsOf(node: object): readonly PrefConditionField[] {
+  return (node as { kind?: unknown }).kind === 'action' ? PREF_CONDITION_FIELDS : NODE_FIELDS;
+}
+
 /**
  * Says whether one condition holds. {@link prefJudge} makes one from a value
  * reader; a surface drawing several values at once writes its own, to say

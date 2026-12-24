@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
-import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, prefConditionInGroup, prefSchemaHolding, type PrefConditionField, type PrefLeaf, type PrefScopeSpec, type PrefTest } from '../index';
-import { mapPrefTests } from '@weasel-js/prefs-schema/internal';
+import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, PREF_ELSE, prefHoldsValue, PREF_ENTRY, prefConditionInGroup, prefSchemaHolding, type PrefConditionField, type PrefLeaf, type PrefScopeSpec, type PrefTest } from '../index';
+import { mapPrefTests, prefConditionFieldsOf } from '@weasel-js/prefs-schema/internal';
 import { childrenOf, innerOf, isUnder, joinPath, keysOf, nodeAt, ownChildrenOf, pathOf, slotOf, withChildren, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 /**
@@ -291,7 +291,7 @@ export function rebaseValuePaths<R extends SchemaRoot>(root: R, moves: ReadonlyA
       return within(rebased(`${entry}.${path}`, live), rebased(entry, live), path);
     };
     let next: SchemaNode = isPrefLeaf(node) ? rebasedLeaf(node, live) : node;
-    for (const field of PREF_CONDITION_FIELDS) {
+    for (const field of prefConditionFieldsOf(node)) {
       const held = (node as { [F in PrefConditionField]?: unknown })[field];
       // Anything else that sits where a condition goes is left for the check that reports it.
       if (!isPrefCondition(held)) continue;
@@ -317,7 +317,7 @@ export function rebaseLayoutConditions<R extends SchemaRoot>(root: R, before: R,
     const prior = priorScopeAt(at, tree, moves, rows, previous);
     const oldGroup = prior?.group ?? group;
     let next = node;
-    for (const field of PREF_CONDITION_FIELDS) {
+    for (const field of prefConditionFieldsOf(node)) {
       const condition = (node as { [F in PrefConditionField]?: unknown })[field];
       if (!isPrefCondition(condition)) continue;
       const absolute = oldGroup === group ? condition : prefConditionInGroup(condition, oldGroup);
