@@ -1,0 +1,460 @@
+{
+ "area": "apps.guide-stoat.src.steps.part1_3",
+ "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+ "files": [
+  "apps/guide-stoat/src/steps/08-selection/drawBox.ts",
+  "apps/guide-stoat/src/steps/08-selection/edits.ts",
+  "apps/guide-stoat/src/steps/08-selection/groups.ts",
+  "apps/guide-stoat/src/steps/24-paths/PathReadout.tsx",
+  "apps/guide-stoat/src/steps/24-paths/Paths.css",
+  "apps/guide-stoat/src/steps/24-paths/Paths.tsx",
+  "apps/guide-stoat/src/steps/24-paths/document.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx",
+  "apps/guide-stoat/src/steps/33-routing-lab/RoutingLab.css",
+  "apps/guide-stoat/src/steps/33-routing-lab/RoutingLab.tsx",
+  "apps/guide-stoat/src/steps/33-routing-lab/config.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/layers.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/route.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/routeInstrument.tsx",
+  "apps/guide-stoat/src/steps/33-routing-lab/routingScene.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx",
+  "apps/guide-stoat/src/steps/37-views/Pane.tsx",
+  "apps/guide-stoat/src/steps/37-views/Views.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.227019,
+   "minutes": 1.8154166666666667,
+   "at": "2026-12-24T10:33:59.608Z",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3224604999999999,
+   "minutes": 1.4784666666666668,
+   "at": "2026-12-24T10:35:34.368Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4183245,
+   "minutes": 2.0815666666666663,
+   "at": "2026-12-24T10:37:42.603Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2914593,
+   "minutes": 1.2452,
+   "at": "2026-12-24T10:38:59.998Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3791032,
+   "minutes": 1.6979833333333332,
+   "at": "2026-12-24T10:40:42.932Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Grouping can make Delete box remove an older box",
+   "where": "apps/guide-stoat/src/steps/08-selection/edits.ts:46 (deleteBox)",
+   "severity": "medium",
+   "scenario": "Add boxes 1, 2, and 3. Group 1 with 3, which moves 1 after 2 in paint order. Delete twice. The first deletion removes 3, and the second removes 1 while leaving 2. The documented behavior is to delete the newest remaining added box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/drawBox.ts"
+   ],
+   "size": "design",
+   "cause": "paint order used as creation order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Add box can place a new box on an occupied slot",
+   "where": "apps/guide-stoat/src/steps/08-selection/edits.ts:28 (addBox)",
+   "severity": "medium",
+   "scenario": "Add boxes 1, 2, and 3, group 1 with 3, then use Delete box twice. Box 2 remains in slot 1. Add box uses the remaining count of one as its slot, so it draws a second Box 2 at the exact same position.",
+   "fix": [
+    "apps/guide-stoat/src/steps/08-selection/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/drawBox.ts"
+   ],
+   "size": "design",
+   "cause": "remaining count used as free slot index",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A second touch can erase the first box's drag",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:39 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Put one finger on each box before moving either. Each pointer session snapshots both starting boxes. Move and release the first finger, then move and release the second. The second session writes its entire old snapshot plus its own move, returning the first box to its original position.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "independent pointer sessions write whole stale state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Hidden boxes still intercept canvas drags",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:91 (BoxHandles)",
+   "severity": "medium",
+   "scenario": "Uncheck Show Boxes, then drag from a point the first box used to occupy. The transparent handle is still mounted and moves the invisible box, changing the route while denying the canvas pan available immediately outside that rectangle.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "overlay ignores box layer visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A positive horizontal gap can pick a stub longer than the gap",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:98 (route)",
+   "severity": "medium",
+   "scenario": "In the Route trial, drag the second box to (160, 80), leaving a 10-unit gap at the right side of the first box. Auto picks a 24-unit stub instead of the documented 5, turns at x=174 inside the second box, then doubles back to its left edge at x=160.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+   ],
+   "size": "function",
+   "cause": "fallback for short positive gaps overshoots destination",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Auto stub values can exceed the range a reader can pin",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/config.ts:19 (routingConfig)",
+   "severity": "low",
+   "scenario": "Drag the destination more than 320 units beyond the source edge along the departure axis, using pan or zoom for room. The route uses half that gap, above 160, but the Stub slider's maximum is 160. The reader cannot pin the current route by setting the slider to the reported automatic value.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/config.ts",
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+   ],
+   "size": "design",
+   "cause": "automatic and pinned stubs have different ranges",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Scene links ignore box rotation",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/routingScene.ts:23 (routeOf)",
+   "severity": "medium",
+   "scenario": "In a Scene trial, select box A and rotate it 90 degrees using the rotate handle provided by the draw preset. Its drawn horizontal half-extent becomes 24, but the link still starts 40 units right of center, so the endpoint floats 16 units from the rotated box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/routingScene.ts",
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts",
+    "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx"
+   ],
+   "size": "design",
+   "cause": "link routing treats transformed poses as unturned rectangles",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Scene trials request automatic value quotes without supplying them",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx:15 (SceneBody)",
+   "severity": "low",
+   "scenario": "Add a Scene trial and leave Leaves by and Stub on Auto. The shared settings schema requests quoted values, but the scene trial never calls reportAuto and has no schema resolver. Its links compute values individually, so the panel cannot quote the settings the scene used.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx",
+    "apps/guide-stoat/src/steps/33-routing-lab/config.ts"
+   ],
+   "size": "design",
+   "cause": "shared quote settings assume one route per trial",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The left pane can consume the right pane's entire drawable width",
+   "where": "apps/guide-stoat/src/steps/37-views/Views.css:30 (.views-pane--left)",
+   "severity": "medium",
+   "scenario": "Open Views on a 600-pixel-wide window and use the seam's keyboard control to grow the left view toward its 600-pixel maximum. The fixed-width left pane plus the seam exceeds the inner container width, and the right canvas can collapse to zero width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/37-views/Views.css",
+    "apps/guide-stoat/src/steps/37-views/Views.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed split limits ignore available width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Returning a setting to Auto can leave its quote blank",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:86 (BoxHandles)",
+   "severity": "medium",
+   "scenario": "Pin Leaves by while it is automatically Right, keeping Right selected, then unpin it. The computed side and stub and the report callback are all unchanged, so the effect does not run. Labkit invalidates the old report when the setting returns to Auto, leaving the quote blank until a later edit changes an effect dependency.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "report effect misses auto transitions with unchanged values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Clicking a box handle does not focus it for arrow-key movement",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:38 (BoxHandle)",
+   "severity": "low",
+   "scenario": "Click a box and then press an arrow key to nudge it. Pointer down cancels the default focus action and never explicitly focuses the tab stop, so the key is handled by the previously focused control or the page.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "line",
+   "cause": "canceled pointer focus without replacement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An elbow pinned away from an aligned destination doubles back through its source",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:110 (route)",
+   "severity": "medium",
+   "scenario": "Drag the second box to the first box's vertical centerline at y=92 and pin Leaves by to Left while the second box remains to the right. The path goes left from x=40 to x=16, reverses on the same line, then crosses the source's full width on its way to the destination. It needs a detour to honor the pinned exit without painting through the box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+   ],
+   "size": "function",
+   "cause": "collapsed perpendicular leg leaves a reversal through the source",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Arrow keys settle an in-flight pointer drag and their movement can be lost",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:65 (BoxHandle)",
+   "severity": "low",
+   "scenario": "Tab to the first box handle, start dragging it, then press an arrow key while holding the pointer. The key's setState settles the outstanding draft in labkit, joining what should be a separate keyboard step to the drag. The next pointer move or release recomputes the box from its press snapshot and overwrites the nudge.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "keyboard writes share the pointer draft and its stale position baseline",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Path readout reports group-local coordinates as world coordinates",
+   "where": "apps/guide-stoat/src/steps/24-paths/PathReadout.tsx:26 (PathReadout)",
+   "severity": "medium",
+   "scenario": "Use the enabled Group command on the starting shapes, enter the group, and select the rectangle. The readout resolves the stored child pose, so the SVG coordinates omit the group's translation and no longer describe the visibly unchanged rectangle in world space.",
+   "size": "line",
+   "cause": "stored node used in place of the composed node",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An oversized pinned stub makes an elbow enter the destination through its body",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:110 (route)",
+   "severity": "medium",
+   "scenario": "Keep the opening route boxes and set Stub to 160. The start is at x=150 and the second box's left edge is x=300. The elbow turns at x=310 and approaches that left-edge anchor from the right, through the second box. With horizontally aligned boxes the same overshoot makes the line double back over itself.",
+   "size": "design",
+   "cause": "fixed three-leg construction assumes the turn lies before the destination edge",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.part1",
+ "lines": 1027
+}
