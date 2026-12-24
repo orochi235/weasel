@@ -9,7 +9,7 @@ import { clustersIn, continuesPiece, type Piece, type RunSequence } from './mark
 import { hangs, type HyphenWidth } from './layout/lineBreak/wrapLines';
 import { NO_BREAK } from './layout/lineBreak/lineBreaks';
 import { wrapOpportunities } from './layout/lineBreak/wordBreaks';
-import { tabAdvance, widthWithTabs, type TabStop } from './layout/tabStops';
+import { firstTabFrom, tabAdvance, widthWithTabs, type TabStop } from './layout/tabStops';
 
 /** A run of the sequence with everything resolved that measuring and painting it read. */
 export interface PlacedRun {
@@ -87,13 +87,27 @@ export function createLineSetter(
     return reach;
   };
 
+  /** Each tab's advance on the line `[from, end)`, by where the tab opens in its joined texts. A tab takes
+   *  the paragraph's level, so its stops count from the edge the paragraph starts at: its advance comes
+   *  from the width before it in logical order, the measure the wrap used, as `breakLines` sets it. */
+  const tabAdvancesOn = (from: number, end: number): Map<number, number> => {
+    const out = new Map<number, number>();
+    for (let i = firstTabFrom(tabs, from); i < tabs.length && tabs[i] < end; i++) {
+      const k = tabs[i];
+      const { stop, min } = stopOf(seq.runOf[k]);
+      out.set(seq.runBase[seq.runOf[k]] + seq.startOf[k], tabAdvance(widthOf(from, k), stop, min));
+    }
+    return out;
+  };
+
   function setLine({ pieces, from, end, to }: LineSpan): CanvasRunsLine {
+    const tabAdvances = tabAdvancesOn(from, end);
     let x = 0;
     const runs: CanvasPositionedRun[] = [];
     for (const p of pieces) {
       const { run, face, font, tracking, y, runSize } = placed[p.run];
-      const tab = run.text[p.start] === '\t' ? stopOf(p.run) : null;
-      const width = tab ? tabAdvance(x, tab.stop, tab.min) : pieceWidth(p);
+      const tab = tabAdvances.get(seq.runBase[p.run] + p.start);
+      const width = tab ?? pieceWidth(p);
       runs.push({
         ...run, text: pieceText(p), x, width, y, font, lineSize: runSize, tracking,
         ...(face ? { face } : {}),

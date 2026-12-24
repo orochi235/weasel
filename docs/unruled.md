@@ -7965,3 +7965,8 @@ Calls the lanes made without a ruling:
   2D, Markdown, and GL layouts, whichever tier serves it, as CSS letter-spacing skips zero-width formatting characters;
   a visible cluster ending in one, `A` and a ZWJ, is still tracked. Tracking every cluster but a soft hyphen was the
   alternative (text.measure D29).
+- 2026-12-24 (the ruling's direction, scour fix 1709): a tab on a canvas Markdown line takes its advance from the width
+  before it in logical order, the measure the wrap used, and only then is placed in visual order, as `breakLines` and
+  `placeLine` do on the GL tier: a tab is a segment separator at the paragraph's level, so its stops count from the
+  edge the paragraph starts at. Taking it from the visual pen was the alternative, and let a line overflow the width it
+  was wrapped to (text.glyphs D14, text.measure D26).
