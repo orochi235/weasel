@@ -85,11 +85,11 @@ const shapes = (tree.group.children.shapes as { children: Record<string, PrefLea
 // The form's reader: the rail's own values, by the rail's paths.
 const read = (path: string) => prefValueAt(tree.values, path);
 const lowest = (leaf: PrefLeaf | undefined) => (leaf as PrefNumber).minAt?.(read);
-const inner = (leaf: PrefLeaf | undefined, ...steps: string[]) =>
-  steps.reduce(
-    (at, step) => (at as unknown as Record<string, Record<string, PrefLeaf>>)[step],
-    leaf,
-  ) as PrefLeaf | undefined;
+const inner = (leaf: PrefLeaf | undefined, ...steps: string[]): PrefLeaf | undefined => {
+  let at: unknown = leaf;
+  for (const step of steps) at = (at as Record<string, unknown> | undefined)?.[step];
+  return at as PrefLeaf | undefined;
+};
 
 describe('a bound inside a compound leaf, in the rail', () => {
   it('reads its dependency where the rail draws it, from a field of an object', () => {

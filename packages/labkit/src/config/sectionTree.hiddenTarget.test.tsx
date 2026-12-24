@@ -11,7 +11,7 @@ afterEach(cleanup);
 const options = [
   { value: 'a', label: 'A' },
   { value: 'b', label: 'B' },
-];
+] as const;
 const resolved = resolveConfigSchema(
   f.schema({
     mode: f.enum('a', ['a', 'b']).labels(options).label('Mode').hidden().section('View'),
