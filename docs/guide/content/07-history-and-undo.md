@@ -198,6 +198,7 @@ the newest 20 entries.
 The tests set the view to 100% and read the canvas back. A drag is a press on the slider's thumb, moves, and a
 release, sent as pointer events. A drag across three colors paints Start in the fourth color and adds one entry,
 one undo paints it blue again, and the observed step reads `undo: Color`; two drags make two entries. Jumping to
-the first row of the list takes back both "Add box" and "Recolor" while keeping them to redo, and jumping to "Add
-box" redoes only that one. Twenty-five presses of "Move group" leave twenty entries. They run in a real browser
+the first row of the list takes back both "Add box" and "Recolor" while keeping them to redo, and jumping to
+"Add box" redoes only that one. Twenty-five presses of "Move group" leave twenty entries. The last two resize
+the sidebar and shorten the frame, and check that the panels stay beside the canvas. They run in a real browser
 because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after each change.

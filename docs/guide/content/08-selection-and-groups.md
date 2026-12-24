@@ -182,9 +182,10 @@ anywhere in the tree rather than among the roots, since grouping can move them u
 --8<-- "stoat/src/steps/08-selection/Stoat.browser.test.tsx"
 ```
 
-The tests set the view to 100% and read the canvas back. Clicking Start's row draws the outline beside
-Start's left edge; a Shift-click on Done selects Start and the group, since the group holds Done; an extend-click on
+The tests set the view to 100% and read the canvas back. Clicking Start's row draws the outline beside Start's
+left edge; a Shift-click on Done selects Start and the group, since the group holds Done; an extend-click on
 Start takes it out and the outline goes. Grouping Work and Done adds one group between them and their old one,
-selects it, and leaves Work painted where it was; after a click on another row, Undo removes the group and selects
-Work and Done again. Ungrouping the group frees both boxes in place and disables "Move group". They run in a real
-browser because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after each change.
+selects it, and leaves Work painted where it was; after a click on another row, Undo removes the group and
+selects Work and Done again. Ungrouping the group frees both boxes in place and disables "Move group". The last
+two resize the sidebar and shorten the frame, and check that the panels stay beside the canvas. They run in a
+real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after each change.

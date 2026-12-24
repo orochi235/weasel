@@ -205,5 +205,6 @@ Work's green. Each button makes one entry, and the readout shows its label.
 The tests set the view to 100%, so world units are CSS pixels, and read the canvas back. Adding a box paints its
 fill over a point of bare page and adds exactly one undo entry, though it made two nodes; deleting it uncovers
 the page again with one more. Recoloring moves Start's blue into the Work box and records one entry for three
-writes. They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that paints
-after each click.
+writes. The last two resize the sidebar and shorten the frame, and check that the panels stay beside the canvas.
+They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after
+each click.

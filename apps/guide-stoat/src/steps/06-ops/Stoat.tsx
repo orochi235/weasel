@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
 import {
   HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
   type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
@@ -43,8 +44,15 @@ const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** A line every 20 world units and a darker one every 100, drawn on the page and nowhere else. */
 const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => PAGE });
 
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
-const SIDE = { min: 200, max: 480 };
+/** How narrow and how wide the sidebar may be dragged, in CSS pixels, and the width of the seam that drags it. */
+const SIDE = { min: 200, max: 480, seam: 5 };
+
+/** The widest the sidebar may be in a body `bodyWidth` wide: what the canvas and the seam leave, within `SIDE`. A body
+ *  not measured yet, at 0, leaves it at its own maximum. */
+function sideMaxIn(bodyWidth: number): number {
+  if (bodyWidth === 0) return SIDE.max;
+  return Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - CANVAS.width - SIDE.seam));
+}
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
@@ -93,8 +101,11 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
-  // The sidebar's width, which the seam beside it sets.
+  // The sidebar's width, which the seam beside it sets. The frame may show less of it than was asked for.
   const [side, setSide] = useState(260);
+  const body = useRef<HTMLDivElement>(null);
+  const sideMax = sideMaxIn(useElementSize(body).width);
+  const sideWidth = Math.min(side, sideMax);
   // One write to the group's pose moves or turns everything in it.
   const moveGroup = () => {
     const pose = scene.get(ID.group)!.pose;
@@ -128,7 +139,7 @@ function StoatEditor() {
         </Bar.Readout>
       </Bar>
       {/* --8<-- [end:edit-bar] */}
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body}>
         <div className="stoat-stage">
           <SceneCanvas
             ref={setCanvas}
@@ -146,8 +157,8 @@ function StoatEditor() {
           <PageCaption canvas={canvas} page={PAGE} />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Paint order">
             <TreePanel scene={scene} />
           </SidebarPanel>

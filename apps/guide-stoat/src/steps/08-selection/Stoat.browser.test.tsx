@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -73,4 +74,32 @@ it('ungroups a group, leaving its boxes where they were', async () => {
   expect(selected()).toEqual(['Work', 'Done']);
   expect(getByRole('button', { name: 'Move group' })).toBeDisabled();
   await expect.poll(() => colorAt(canvas, 235, 55)).toBe('#a1d99b');
+});
+
+it('moves the seam with a drag until the sidebar meets the edge of the frame', async () => {
+  await page.viewport(1000, 700);
+  const view = render(<div style={{ width: 832, height: 600 }}><Stoat /></div>);
+  const body = view.container.querySelector('.stoat-body')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const seam = view.getByRole('separator', { name: 'Resize panels' });
+  const left = () => seam.getBoundingClientRect().left;
+  const overhang = () => panels.getBoundingClientRect().right - body.getBoundingClientRect().right;
+  fireEvent.keyDown(seam, { key: 'Home' });
+  await expect.poll(() => panels.getBoundingClientRect().width).toBe(200);
+
+  const from = left();
+  fireEvent.pointerDown(seam, { clientX: from, clientY: 300, pointerId: 1, button: 0 });
+  fireEvent.pointerMove(document, { clientX: from - 20, clientY: 300, pointerId: 1 });
+  await expect.poll(left).toBeCloseTo(from - 20, 0);
+  fireEvent.pointerUp(document, { clientX: from - 20, clientY: 300, pointerId: 1 });
+
+  fireEvent.keyDown(seam, { key: 'End' });
+  await expect.poll(left).toBeCloseTo(body.getBoundingClientRect().left + 560, 0);
+  expect(overhang()).toBeLessThanOrEqual(0);
+});
+
+it('keeps the sidebar as tall as the canvas in a short frame', async () => {
+  await page.viewport(1000, 700);
+  const view = render(<div style={{ width: 832, height: 200, overflow: 'auto' }}><Stoat /></div>);
+  expect(view.getByRole('complementary', { name: 'Panels' }).getBoundingClientRect().height).toBe(320);
 });
