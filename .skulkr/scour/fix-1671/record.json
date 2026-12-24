@@ -1,0 +1,209 @@
+{
+ "run": 1671,
+ "areas": [
+  {
+   "area": "apps.site.demos.platformer.actors",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9a2d5f25adf01a0dbd65e8df8615e5047d016aab",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/animState.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/usePlatformerAudio.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/usePlatformerAudio.ts",
+        "apps/site/demos/platformer/animState.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/world.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/world.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/world.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/clips.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/clips.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/entities.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "apps/site/demos/platformer/entities.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/boneRig.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/flagpole.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/demos/platformer/sceneWorld.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "`[D1]` fade contract disagrees with the first switching step (scour): fixed 4be9f0631d",
+       "sha": "4be9f0631d"
+      },
+      {
+       "id": "D7",
+       "verdict": "not a defect",
+       "line": "`[D7]` run pose and footsteps advance at different rates (scour): not a defect (no longer applies). b201aa8bed made `runRate` the one rate, floor 0.15, for both the clip and the footstep cycle. It also gates the cycle on `g.anim.current === 'run'`, and `platformerAudio.test.tsx` covers a run at 10 units/s.",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "not a defect",
+       "line": "`[D6]` footsteps resume at an old phase after the run restarts (scour): not a defect (no longer applies). b201aa8bed seeks the cycle to the clip's phase whenever `anim.switches` changes. One part of this ruling is not in the code: it wants a new run's contact at phase 0 to sound. b201aa8bed deliberately leaves it silent, as the landing or standing foot, and tests that, so I left it. If that contact should sound, that commit's choice has to be reversed.",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "`[D4]` hurt animation exits halfway through its recovery (scour): fixed 3bfa4acc2f",
+       "sha": "3bfa4acc2f"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "`[D11]` a low flagpole catch freezes the impact pose (scour): fixed 3736184c67",
+       "sha": "3736184c67"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "`[D8]` a descending player stomps a walker from its side (scour): fixed 4516c26a96",
+       "sha": "4516c26a96"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "`[D10]` run's passing keys hold the contact angles (scour): fixed 9d7e36ef31. The test that the legs swing in opposition sampled the passing key, where both thighs are now at 0, so it samples the contacts and points between keys instead.",
+       "sha": "9d7e36ef31"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "`[D3]` fall starts at a different apex pose than the jump ends on (scour): fixed befccd28d4",
+       "sha": "befccd28d4"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "`[D13]` coin collected without touching its circle (scour): fixed 84b15d999c",
+       "sha": "84b15d999c"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "`[D5]` `atGoal` reports success early (scour): fixed 9c4c2a3a47, by deleting the unused function",
+       "sha": "9c4c2a3a47"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "`[D2]` the rig's documented anchor raises the feet (scour): fixed 2c3b298a02",
+       "sha": "2c3b298a02"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "`[D12]` pole catch ignores the body's dimensions (scour): fixed 2b7bf64bd5. This covers the slide's floor, the \"ow\" callout, and the debug box in `SceneScrollerDemo.tsx`, which made the same mistake.",
+       "sha": "2b7bf64bd5"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "`[D9]` the flag ends below the pole's base (scour): fixed 0f07576632",
+       "sha": "0f07576632"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1671-apps.site.demos.platformer.actors-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 28,
+       "total": 28
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9835886,
+     "minutes": 9.055466666666666
+    }
+   ]
+  }
+ ],
+ "commit": "9a2d5f25adf01a0dbd65e8df8615e5047d016aab",
+ "on": "main",
+ "started": "2026-12-24T16:36:15.716Z"
+}

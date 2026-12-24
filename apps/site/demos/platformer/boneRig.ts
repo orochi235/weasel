@@ -30,7 +30,8 @@ function localOf(name: string, pose: SkeletonPose): { x: number; y: number; rota
 
 /**
  * Local poses for every bone, keyed by joint name. The rig root's pose is
- * world; the others are local to their parent bone. `at` is the player's center.
+ * world; the others are local to their parent bone. `at` is where the feet stand:
+ * the bottom center of the player's box.
  */
 export function boneLocalPoses(pose: SkeletonPose, at: Vec2, facing: 1 | -1): Map<string, RectPose> {
   const out = new Map<string, RectPose>();

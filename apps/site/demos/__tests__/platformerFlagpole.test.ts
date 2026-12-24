@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flagpoleAt, flagY, grabsPole, SLIDE_SPEED } from '../platformer/flagpole';
+import { FLAG_H, flagpoleAt, flagY, grabsPole, SLIDE_SPEED } from '../platformer/flagpole';
 import { BODY_H, BODY_W, STEP } from '../platformer/physics';
 import { freshGame, stepEnding, stepWorld, NO_HOOKS, POLE, type WorldHooks } from '../platformer/world';
 import { WORLD } from '../platformer/worldLevel';
@@ -30,9 +30,20 @@ describe('flagpole geometry', () => {
     expect(grabsPole(body(pole.x - 200, pole.baseY - 20), pole)).toBe(false);
   });
 
+  it('reaches for the pole with the body\'s own size', () => {
+    const big = { ...body(pole.x - 23, pole.baseY - 20), width: 24 };
+    expect(grabsPole(big, pole)).toBe(true);
+    expect(grabsPole({ ...big, width: BODY_W }, pole)).toBe(false);
+    const above = { ...body(pole.x, pole.topY - 18), height: 40 };
+    expect(grabsPole(above, pole)).toBe(true);
+    expect(grabsPole({ ...above, height: BODY_H }, pole)).toBe(false);
+  });
+
   it('keeps the flag between the ball and the base', () => {
     expect(flagY(pole, pole.topY - 500)).toBeGreaterThan(pole.topY);
-    expect(flagY(pole, pole.baseY + 500)).toBeLessThan(pole.baseY);
+    for (const y of [pole.baseY - BODY_H / 2, pole.baseY + 500]) {
+      expect(flagY(pole, y) + FLAG_H).toBeLessThanOrEqual(pole.baseY);
+    }
   });
 });
 
@@ -86,6 +97,13 @@ describe('catching the pole', () => {
     for (let t = 0; t < 5 && !g.slide!.done; t += STEP) stepEnding(g, STEP, NO_HOOKS);
     expect(g.slide!.done).toBe(true);
     expect(g.player.body.y + BODY_H / 2).toBeCloseTo(POLE.baseY, 4);
+  });
+
+  it('slides a taller player until their own feet are down', () => {
+    const g = runToPole();
+    g.player = { ...g.player, body: { ...g.player.body, height: 40 } };
+    for (let t = 0; t < 5 && !g.slide!.done; t += STEP) stepEnding(g, STEP, NO_HOOKS);
+    expect(g.player.body.y + 20).toBeCloseTo(POLE.baseY, 4);
   });
 
   it('stays put once the slide is done', () => {

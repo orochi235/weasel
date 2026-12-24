@@ -73,8 +73,25 @@ describe('a clip sampled on a pose target', () => {
     }
   });
 
+  it('starts the fall in the pose the jump ends in', () => {
+    expect(samplePose(CLIPS.fall, 0)).toEqual(samplePose(CLIPS.jump, CLIPS.jump.duration));
+  });
+
   it('swings the legs in opposition through the run cycle', () => {
-    const quarter = samplePose(CLIPS.run, CLIPS.run.duration * 0.25);
-    expect(Math.sign(quarter.thighL!.rotation!)).toBe(-Math.sign(quarter.thighR!.rotation!));
+    for (const t of [0, 60, 190, 250, 310, 440]) {
+      const pose = samplePose(CLIPS.run, t);
+      expect(Math.sign(pose.thighL!.rotation!), `t=${t}`).toBe(-Math.sign(pose.thighR!.rotation!));
+    }
+  });
+
+  it('keeps the thighs and arms swinging through every quarter of the run cycle', () => {
+    const quarter = CLIPS.run.duration / 4;
+    const at = [0, 1, 2, 3, 4].map((i) => samplePose(CLIPS.run, i * quarter));
+    for (const joint of ['thighL', 'thighR', 'armL', 'armR']) {
+      for (let i = 0; i < 4; i++) {
+        const swing = Math.abs(at[i + 1][joint]!.rotation! - at[i][joint]!.rotation!);
+        expect(swing, `${joint} in quarter ${i}`).toBeGreaterThan(0.3);
+      }
+    }
   });
 });

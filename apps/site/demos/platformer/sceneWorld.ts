@@ -7,7 +7,7 @@ import type { TextStyle, TextVerticalAlign } from '@weasel-js/text';
 import type { SkeletonPose } from '@weasel-js/animator';
 import { boneLocalPoses } from './boneRig';
 import { COIN_R, ENEMY_H, ENEMY_W, type Coin, type Enemy } from './entities';
-import { BALL_R, flagY, POLE_WIDTH, type Flagpole } from './flagpole';
+import { BALL_R, FLAG_H, FLAG_W, flagY, POLE_WIDTH, type Flagpole } from './flagpole';
 import { ONEWAY, QUESTION, SOLID, SPIKE, SPIKE_PATH, TILE, tileAt, type Level } from './level';
 import { BONE_LENGTH, BONE_WIDTH, PLAYER_SKELETON } from './skeleton';
 import { COLORS } from './skin';
@@ -97,8 +97,6 @@ export function tileNodes(level: Level): WorldNodeSpec[] {
   return out;
 }
 
-const FLAG_W = TILE * 0.9;
-const FLAG_H = TILE * 0.62;
 /** The pennant, its upright edge on the right, where the pole is. */
 const FLAG_PATH = polygonFromPoints([{ x: FLAG_W, y: 0 }, { x: 0, y: FLAG_H / 2 }, { x: FLAG_W, y: FLAG_H }]);
 

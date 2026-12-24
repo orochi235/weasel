@@ -1,7 +1,7 @@
 // apps/site/demos/__tests__/platformerEntities.test.ts
 import { describe, it, expect } from 'vitest';
 import { parseLevel, TILE } from '../platformer/level';
-import { createBodyState } from '../platformer/physics';
+import { BODY_H, BODY_W, createBodyState, type Body } from '../platformer/physics';
 import {
   ENEMY_H, ENEMY_W, createCoins, createEnemies, resolveContacts, stepEnemy, type Enemy,
 } from '../platformer/entities';
@@ -92,38 +92,59 @@ describe('stepEnemy', () => {
 
 describe('resolveContacts', () => {
   const at = (x: number, y: number) => createBodyState({ x, y }).body;
+  const bottom = (b: Body) => b.y + b.height / 2;
   const enemyAt = (x: number, y: number): Enemy => ({ x, y, vx: 40, alive: true, phase: 0 });
 
   it('reports a coin the player overlaps, once', () => {
     const coins = createCoins([{ x: 100, y: 100 }]);
-    const hits = resolveContacts(at(100, 100), [], coins, 0);
+    const hits = resolveContacts(at(100, 100), 111, [], coins, 0);
     expect(hits).toEqual([{ kind: 'coin', index: 0 }]);
     coins[0].taken = true;
-    expect(resolveContacts(at(100, 100), [], coins, 0)).toEqual([]);
+    expect(resolveContacts(at(100, 100), 111, [], coins, 0)).toEqual([]);
   });
 
-  it('reads a descending player above an enemy as a stomp', () => {
+  it('takes a coin by its circle, not the square around it', () => {
+    const corner = { x: 100 + BODY_W / 2, y: 100 + BODY_H / 2 };
+    const takes = (dx: number, dy: number) =>
+      resolveContacts(at(100, 100), 111, [], createCoins([{ x: corner.x + dx, y: corner.y + dy }]), 0).length === 1;
+    expect(takes(5, 5)).toBe(false);
+    expect(takes(4, 4)).toBe(true);
+    expect(takes(5, -5)).toBe(true);
+  });
+
+  it('reads a fall through an enemy\'s top as a stomp, however deep the step lands', () => {
     const enemies = [enemyAt(100, 100)];
-    const body = { ...at(100, enemies[0].y - ENEMY_H / 2 - 6), vy: 200 };
-    expect(resolveContacts(body, enemies, [], 0)).toEqual([{ kind: 'stomp', index: 0 }]);
+    const top = 100 - ENEMY_H / 2;
+    for (const depth of [0.5, 5, 7.5]) {
+      const body = { ...at(100, top + depth - BODY_H / 2), vy: 900 };
+      expect(resolveContacts(body, top + depth - 7.5, enemies, [], 0), `${depth} deep`).toEqual([{ kind: 'stomp', index: 0 }]);
+    }
+  });
+
+  it('tells a descending player\'s way in at the side from one over the corner', () => {
+    const enemies = [enemyAt(100, 100)];
+    const top = 100 - ENEMY_H / 2;
+    const body = { ...at(100 - (ENEMY_W + BODY_W) / 2 + 1, top + 4 - BODY_H / 2), vy: 300 };
+    expect(resolveContacts(body, top + 1.5, enemies, [], 0)).toEqual([{ kind: 'hurt', index: 0 }]);
+    expect(resolveContacts(body, top - 1, enemies, [], 0)).toEqual([{ kind: 'stomp', index: 0 }]);
   });
 
   it('reads a side collision as a hurt', () => {
     const enemies = [enemyAt(100, 100)];
     const body = { ...at(100 - ENEMY_W / 2 - 2, enemies[0].y), vy: 0 };
-    expect(resolveContacts(body, enemies, [], 0)).toEqual([{ kind: 'hurt', index: 0 }]);
+    expect(resolveContacts(body, bottom(body), enemies, [], 0)).toEqual([{ kind: 'hurt', index: 0 }]);
   });
 
   it('suppresses hurt while the player is invulnerable but still takes coins', () => {
     const enemies = [enemyAt(100, 100)];
     const coins = createCoins([{ x: 100, y: 100 }]);
     const body = { ...at(100 - ENEMY_W / 2 - 2, 100), vy: 0 };
-    expect(resolveContacts(body, enemies, coins, 0.5)).toEqual([{ kind: 'coin', index: 0 }]);
+    expect(resolveContacts(body, bottom(body), enemies, coins, 0.5)).toEqual([{ kind: 'coin', index: 0 }]);
   });
 
   it('ignores a dead enemy', () => {
     const enemies = [enemyAt(100, 100)];
     enemies[0].alive = false;
-    expect(resolveContacts({ ...at(100, 100), vy: 0 }, enemies, [], 0)).toEqual([]);
+    expect(resolveContacts({ ...at(100, 100), vy: 0 }, 111, enemies, [], 0)).toEqual([]);
   });
 });

@@ -13,9 +13,10 @@ import {
 import { flagpoleAt, grabsPole, SLIDE_SPEED, type Flagpole } from './flagpole';
 import { TILE, type Vec2 } from './level';
 import {
-  applyImpulse, createBodyState, spikeOverlap, stepBody, BODY_H, STEP, type BodyState, type Input,
+  applyImpulse, createBodyState, spikeOverlap, stepBody, STEP, type BodyState, type Input,
 } from './physics';
 import { createAnimState, nextAnimState, type AnimState } from './animState';
+import { CLIPS } from './clips';
 import type { SoundName } from './sfx';
 import { WORLD } from './worldLevel';
 
@@ -26,6 +27,8 @@ const HEALTHCARE_CALLOUT_TTL = 1.6;
 /** An enemy hit's push away from the enemy: its speed, and how long it holds. */
 const KNOCKBACK_SPEED = 120;
 const KNOCKBACK_CARRY = 0.2;
+/** Seconds the player stays in the hurt pose: the whole clip, recovery included. */
+const HURT_HOLD = CLIPS.hurt.duration / 1000;
 /** Seconds of screen shake after a first or second bonk. */
 export const SHAKE_DURATION = 0.25;
 /** World units of camera jitter at the shake's peak. */
@@ -106,10 +109,10 @@ export const freshGame = (): GameRefs => ({
 
 /** Every hit the player takes says so, from just above the player's head. */
 function sayOw(g: GameRefs): void {
-  const { x, y } = g.player.body;
+  const { x, y, height } = g.player.body;
   g.callouts = pushCallout(g.callouts, {
     text: 'ow',
-    anchor: { kind: 'world', at: { x, y: y - BODY_H / 2 } },
+    anchor: { kind: 'world', at: { x, y: y - height / 2 } },
     bornAt: g.clock,
     ttl: OW_CALLOUT_TTL,
   });
@@ -117,6 +120,7 @@ function sayOw(g: GameRefs): void {
 
 /** One fixed step of simulation. Mutates `g` in place. */
 export function stepWorld(g: GameRefs, step: Input, hooks: WorldHooks): void {
+  const prevBottom = g.player.body.y + g.player.body.height / 2;
   g.player = stepBody(g.player, WORLD, step, STEP);
   if (g.player.jumped) hooks.sound('jump', 0.6);
   if (g.player.landed) hooks.sound('land', 0.5);
@@ -153,7 +157,7 @@ export function stepWorld(g: GameRefs, step: Input, hooks: WorldHooks): void {
 
   g.enemies = g.enemies.map((e) => stepEnemy(e, WORLD, STEP));
 
-  for (const hit of resolveContacts(g.player.body, g.enemies, g.coins, g.invuln)) {
+  for (const hit of resolveContacts(g.player.body, prevBottom, g.enemies, g.coins, g.invuln)) {
     if (hit.kind === 'coin') {
       g.coins[hit.index].taken = true;
       g.score++;
@@ -214,7 +218,7 @@ export function stepWorld(g: GameRefs, step: Input, hooks: WorldHooks): void {
       onGround: g.player.body.onGround,
       vx: g.player.body.vx,
       vy: g.player.body.vy,
-      hurt: g.invuln > INVULN - 0.2,
+      hurt: g.invuln > INVULN - HURT_HOLD,
       onPole: g.slide !== null,
     },
     STEP,
@@ -224,13 +228,17 @@ export function stepWorld(g: GameRefs, step: Input, hooks: WorldHooks): void {
 export const POLE: Flagpole = flagpoleAt(WORLD.goal);
 
 /**
- * The run is over; only the flagpole slide still moves. Kept apart from
+ * The run is over; only the flagpole slide and the player's grip on it still move. Kept apart from
  * `stepWorld` because it must keep running after the simulation stops.
  */
 export function stepEnding(g: GameRefs, dt: number, hooks: WorldHooks): void {
   g.clock += dt;
   g.shake = Math.max(0, g.shake - dt);
   g.callouts = stepCallouts(g.callouts, g.clock);
+  if (g.slide) {
+    // The grip goes on settling after the feet are down.
+    g.anim = nextAnimState(g.anim, { onGround: false, vx: 0, vy: 0, hurt: false, onPole: true }, dt);
+  }
   if (!g.slide || g.slide.done) {
     // `ended` drives the ending card's fade, so it starts at the landing rather
     // than at the impact — the slide is the beat, and a card over it hides it.
@@ -238,17 +246,12 @@ export function stepEnding(g: GameRefs, dt: number, hooks: WorldHooks): void {
     return;
   }
 
-  const floor = POLE.baseY - BODY_H / 2;
+  const floor = POLE.baseY - g.player.body.height / 2;
   const sliding = Math.min(Math.max((floor - g.slide.y) / SLIDE_SPEED, 0), dt);
   const y = Math.min(g.slide.y + SLIDE_SPEED * dt, floor);
   g.slide = { y, done: y >= floor };
   if (g.slide.done) g.ended += dt - sliding;
   g.player = { ...g.player, body: { ...g.player.body, y, x: POLE.x } };
-  g.anim = nextAnimState(
-    g.anim,
-    { onGround: false, vx: 0, vy: 0, hurt: false, onPole: true },
-    dt,
-  );
   if (g.slide.done) hooks.sound('goal', 0.9);
 }
 

@@ -9,8 +9,8 @@ export interface AnimState {
   current: ClipName;
   /** How many times the clip has changed, so a change away and back between two reads shows. */
   switches: number;
-  /** `current`'s weight over what was on screen when it took over: 0 at the switch, 1 once
-   *  faded in. */
+  /** `current`'s weight over what was on screen when it took over: 1 once faded in. The step that
+   *  switches counts toward it, so it is never seen at 0. */
   fade: number;
   /** Playhead into `current`, in milliseconds. */
   phase: number;
