@@ -10,8 +10,9 @@
 
 import type { PaintedCursorState } from './paintedCursorState';
 
-type PaintedOverride = ReturnType<PaintedCursorState['getOverride']>;
 import type { ResolvedCursor } from './resolve';
+
+type PaintedOverride = ReturnType<PaintedCursorState['getOverride']>;
 
 /** The one writer of a surface's cursor: a base slot and an override slot that wins while set. */
 export interface CursorSink {
@@ -35,6 +36,78 @@ export interface CursorSinkTarget {
   } } | null | undefined;
   /** The painted tier's state, read at each write. Without one, a painted cursor shows its fallback. */
   painted: () => PaintedCursorState | undefined;
+}
+
+/** What a sink has written to one painted state. */
+interface Attachment {
+  /** Whether the base there is the sink's, which makes the override slot its own too. */
+  base: boolean;
+  /** The override the sink last wrote, and the one it replaced, which clearing puts back unless other code has
+   *  written one since. */
+  override: { readonly wrote: PaintedOverride; readonly prior: PaintedOverride } | null;
+}
+
+/** What a sink wants a painted state to show. */
+interface PaintedWant {
+  readonly ownsBase: boolean;
+  readonly base: ResolvedCursor | null;
+  readonly override: ResolvedCursor | null;
+}
+
+/**
+ * Brings painted states to what a sink wants: `painted` to `want`, and every other it wrote to back to what it held.
+ * A state's subscribers run on each write and may write the sink again. The records are therefore updated before each
+ * write, so the nested call finishes the whole job from them, and this one stops as soon as one has run. Answers
+ * whether none did.
+ */
+function paintedWriter(): (painted: PaintedCursorState | undefined, want: PaintedWant) => boolean {
+  const attachments = new Map<PaintedCursorState, Attachment>();
+  let writes = 0;
+
+  const clearOverride = (store: PaintedCursorState, at: Attachment): void => {
+    const owned = at.override;
+    at.override = null;
+    if (at.base) store.setOverride(null);
+    else if (owned && store.getOverride() === owned.wrote) store.setOverride(owned.prior);
+  };
+  const clearBase = (store: PaintedCursorState, at: Attachment): void => {
+    if (!at.base) return;
+    at.base = false;
+    store.setBase(null);
+  };
+  const writeOverride = (store: PaintedCursorState, at: Attachment, cursor: ResolvedCursor): void => {
+    const now = store.getOverride();
+    const prior = at.base ? null : at.override && now === at.override.wrote ? at.override.prior : now;
+    // A CSS override silences the layer too, or a painted base keeps drawing
+    // under the native cursor.
+    const wrote = cursor.kind === 'painted' ? cursor : 'none';
+    at.override = { wrote, prior };
+    store.setOverride(wrote);
+  };
+
+  return (painted, want) => {
+    const write = ++writes;
+    const superseded = (): boolean => write !== writes;
+    for (const [store, at] of attachments) {
+      if (store === painted) continue;
+      clearOverride(store, at);
+      if (superseded()) return false;
+      clearBase(store, at);
+      if (superseded()) return false;
+      attachments.delete(store);
+    }
+    if (!painted) return true;
+    const at = attachments.get(painted) ?? { base: false, override: null };
+    attachments.set(painted, at);
+    if (want.ownsBase) {
+      at.base = true;
+      painted.setBase(want.base?.kind === 'painted' ? want.base : null);
+    } else clearBase(painted, at);
+    if (superseded()) return false;
+    if (want.override) writeOverride(painted, at, want.override);
+    else clearOverride(painted, at);
+    return !superseded();
+  };
 }
 
 /** A painted cursor is two writes: the native one gets out of the way, and
@@ -66,12 +139,9 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
   let rest = '';
   let override: ResolvedCursor | null = null;
   let ownsBase = false;
-  /** The painted override the sink last wrote, and the one it replaced, which clearing puts back unless other code
-   *  has written one since. */
-  let paintedOverride: { wrote: PaintedOverride; prior: PaintedOverride } | null = null;
   /** The element the sink last wrote, what it showed before, and what the sink wrote there. */
   let written: { el: El; prior: Declaration; wrote: Declaration } | null = null;
-  let paintedTo: PaintedCursorState | undefined;
+  const writePainted = paintedWriter();
 
   const giveBack = (): void => {
     if (!written) return;
@@ -82,41 +152,13 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
     else el.style.cursor = prior.css;
   };
 
-  const dropOverride = (painted: PaintedCursorState): void => {
-    const owned = paintedOverride;
-    paintedOverride = null;
-    if (ownsBase) painted.setOverride(null);
-    else if (owned && painted.getOverride() === owned.wrote) painted.setOverride(owned.prior);
-  };
-
-  const writePainted = (): void => {
-    const painted = target.painted();
-    if (paintedTo && paintedTo !== painted) {
-      if (ownsBase) paintedTo.setBase(null);
-      if (ownsBase || paintedOverride) dropOverride(paintedTo);
-    }
-    paintedTo = painted;
-    if (!painted) return;
-    if (ownsBase) painted.setBase(base?.kind === 'painted' ? base : null);
-    if (override !== null) {
-      const now = painted.getOverride();
-      const prior = ownsBase ? null : paintedOverride && now === paintedOverride.wrote ? paintedOverride.prior : now;
-      // A CSS override silences the layer too, or a painted base keeps drawing
-      // under the native cursor.
-      const wrote = override.kind === 'painted' ? override : 'none';
-      paintedOverride = { wrote, prior };
-      painted.setOverride(wrote);
-    } else if (ownsBase || paintedOverride) {
-      dropOverride(painted);
-    }
-  };
-
   const write = (): void => {
-    writePainted();
+    const painted = target.painted();
+    if (!writePainted(painted, { ownsBase, base, override })) return;
     const el = target.element();
     if (written && written.el !== el) giveBack();
     if (!el) return;
-    const layer = paintedTo !== undefined;
+    const layer = painted !== undefined;
     const css = override ? cssOf(override, layer) : ownsBase ? (base ? cssOf(base, layer) : rest) : null;
     if (css === null) {
       giveBack();
@@ -146,7 +188,6 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
       ownsBase = false;
       base = null;
       rest = '';
-      paintedTo?.setBase(null);
       write();
     },
   };

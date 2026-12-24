@@ -34,6 +34,10 @@ export interface PaintedCursorState {
   getOverride(): PaintedCursor | 'none' | null;
   /** Canvas-local CSS px. */
   setPointer(x: number, y: number): void;
+  /** Says how to find the pointer, for a pointer path that measures nothing while nothing is painted: `read` runs
+   *  only when `current()` has a cursor to draw, and answers null where the pointer maps to nowhere. It holds until
+   *  the next `setPointer` or `clearPointer`. */
+  setPointerFrom(read: () => PaintedCursorFrame['at'] | null): void;
   /** Pointer left the surface: nothing to draw until it returns. */
   clearPointer(): void;
   /**
@@ -41,7 +45,7 @@ export interface PaintedCursorState {
    *
    * Lets the pointer path skip measuring the canvas rect on every move in the
    * overwhelmingly common case where the compositor is drawing the cursor and
-   * nothing here needs its position.
+   * nothing here needs its position: it leaves a `setPointerFrom` instead.
    */
   active(): boolean;
   /** What the layer should draw this frame, or null for none. */
@@ -76,26 +80,21 @@ function same(a: PaintedCursor | 'none' | null, b: PaintedCursor | 'none' | null
 export function createPaintedCursorState(): PaintedCursorState {
   let base: PaintedCursor | null = null;
   let override: PaintedCursor | 'none' | null = null;
-  let at: { x: number; y: number } | null = null;
+  let at: PaintedCursorFrame['at'] | (() => PaintedCursorFrame['at'] | null) | null = null;
   const changed = createEmitter();
   const notify = changed.emit;
   const shown = (): PaintedCursor | null => (override === 'none' ? null : override ?? base);
-  // The pointer path stops writing the position while nothing is painted, so one kept past then is stale.
-  const changedShown = (): void => {
-    if (!shown()) at = null;
-    notify();
-  };
 
   return {
     setBase(cursor) {
       const drawn = same(base, cursor);
       base = cursor;
-      if (!drawn) changedShown();
+      if (!drawn) notify();
     },
     setOverride(cursor) {
       const drawn = same(override, cursor);
       override = cursor;
-      if (!drawn) changedShown();
+      if (!drawn) notify();
     },
     getOverride() {
       return override;
@@ -104,8 +103,13 @@ export function createPaintedCursorState(): PaintedCursorState {
       // A moved pointer only matters while something is being painted; a
       // notify per pointermove otherwise would request a redraw per event
       // for a cursor the compositor is drawing itself.
-      if (at && sameNumber(at.x, x) && sameNumber(at.y, y)) return;
+      if (at && typeof at !== 'function' && sameNumber(at.x, x) && sameNumber(at.y, y)) return;
       at = { x, y };
+      if (shown()) notify();
+    },
+    setPointerFrom(read) {
+      if (at === read) return;
+      at = read;
       if (shown()) notify();
     },
     clearPointer() {
@@ -118,8 +122,8 @@ export function createPaintedCursorState(): PaintedCursorState {
     },
     current() {
       const cursor = shown();
-      if (!cursor || !at) return null;
-      return { cursor, at };
+      const point = cursor && (typeof at === 'function' ? at() : at);
+      return point ? { cursor, at: point } : null;
     },
     subscribe: changed.subscribe,
   };

@@ -1973,6 +1973,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   browser drop the whole declaration. Since cursor audit 88 (2026-11-25) every fallback is checked: one that is not
   a cursor keyword, optionally after `url(…)` or `image-set(…)` entries with a hotspot, throws too (`image-set` since audit 89); CSS-wide keywords such as `inherit`
   are refused, since a cursor list cannot end in one.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): that check reads the math in a fallback as CSS types it. A
+  hotspot may be any number-valued expression, and an `image-set` resolution any resolution-valued one; a sum of
+  unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. A
+  product of two units is refused even where a later division would cancel one.
 - 2026-11-25 (my call, cursor audit 86): `resolveCursor` throws that `RangeError` on every tier, a painted spec
   included, so whether a spec is valid does not turn on its size. A painted cursor carries its fallback, which a
   cursor sink with no painted layer shows in place of `none` (cursor audit 88).
@@ -1996,6 +2000,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   before the next layer, and a composed mark occupies the last layer.
 - 2026-12-22 (cursor audit 1018): Baked glyphs with fixed chrome line weight get whole-pixel padding when
   their paint extends beyond the box. The image and viewBox grow together to preserve the glyph scale.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): that padding also holds a hotspot outside the box, as a turn can
+  carry one, so the baked glyph sits under the pointer where the painted one does. A padded image past the 128 px cap
+  throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): a painted cursor shown again under a resting pointer draws at
+  once, at the pointer, where it had waited for the next move. While nothing is painted the hover pump leaves the
+  store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.
 - 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
   size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
   a valid world radius precedence over a fixed size.

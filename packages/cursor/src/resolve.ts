@@ -1,4 +1,4 @@
-import { bakeFallback, paintAngleFor } from './bake';
+import { bakeFallback, bakeFrame, paintAngleFor, quantizeCursorAngle } from './bake';
 import { worldCursorPx } from './paint';
 import { cursorFor, cursorGlyph } from './registry';
 import type { CursorGlyphSelection } from './glyphs';
@@ -59,7 +59,7 @@ const positive = (n: number | undefined): number | undefined =>
  * Resolve a spec to the tier that can actually draw it.
  *
  * Escalates to painted when the glyph is sized in world units, or when its
- * fixed size is past {@link CURSOR_MAX_CSS_PX} — above which the browser drops
+ * image, the padding its halo and hotspot need included, is past {@link CURSOR_MAX_CSS_PX} — above which the browser drops
  * the image and silently falls back to the keyword. Throws, on every tier, for an infinite size or world radius, for a world radius whose drawn size overflows, for a
  * glyph the set lacks, for a mark
  * on a glyph with no slot, for a fallback no cursor value holds, and for an angle that would turn part of the glyph out
@@ -87,8 +87,9 @@ export function resolveCursor(spec: CursorSpec): ResolvedCursor {
   if (worldRadius !== undefined) {
     return { kind: 'painted', ...selection, angle, worldRadius, fallback: fallbackCss };
   }
-  if (size !== undefined && size > CURSOR_MAX_CSS_PX) {
-    return { kind: 'painted', ...selection, angle, size, fallback: fallbackCss };
+  const drawn = size ?? 24;
+  if (drawn > CURSOR_MAX_CSS_PX || bakeFrame(named, drawn, quantizeCursorAngle(angle)).imageSize > CURSOR_MAX_CSS_PX) {
+    return { kind: 'painted', ...selection, angle, size: drawn, fallback: fallbackCss };
   }
   const options = { ...(size === undefined ? {} : { size }), fallback: fallbackCss, angle };
   return {

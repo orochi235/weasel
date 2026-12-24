@@ -1,4 +1,4 @@
-import { tokenizePathData } from '@weasel-js/geom';
+import { readCursorPath } from './path';
 
 /**
  * A cursor glyph: SVG path `d` strings tagged with a paint role, plus the
@@ -26,7 +26,8 @@ export interface CursorGlyph {
   readonly over?: readonly (readonly CursorPath[])[];
 }
 
-function glyphPaths(glyph: CursorGlyph): readonly CursorPath[] {
+/** Every path of a glyph, its `over` layers included. */
+export function glyphPaths(glyph: CursorGlyph): readonly CursorPath[] {
   return [...glyph.paths, ...(glyph.over ?? []).flat()];
 }
 
@@ -82,76 +83,72 @@ export const CURSOR_ANGLE_STEPS = 16;
  */
 export const CURSOR_MAX_CSS_PX = 128;
 
-/** Visits endpoints and the requested extrema of absolute M, L, A, and Z paths. */
-function walk(
-  d: string,
-  see: (x: number, y: number) => void,
-  extrema: (x: number, y: number) => readonly number[],
-): void {
+type See = (x: number, y: number) => void;
+/** The angles, about an arc's center, where a visitor's measure can peak. */
+type Extrema = (x: number, y: number) => readonly number[];
+
+/** Visits the extrema of the circular arc from `(cx, cy)`, then its end. `arc` is one group of an `A`'s arguments. */
+function walkArc(d: string, cx: number, cy: number, arc: readonly number[], see: See, extrema: Extrema): void {
+  const [rx, ry, , largeArc, sweep, x, y] = arc as [number, number, number, number, number, number, number];
+  // A zero radius draws a line to the arc's end, and an arc ending where it starts has no extent.
+  if (rx === 0 || ry === 0 || (x === cx && y === cy)) {
+    see(x, y);
+    return;
+  }
+  if (Math.abs(rx) !== Math.abs(ry)) throw new Error(`cursor glyph path has an elliptical arc (${rx} by ${ry}): ${d}`);
+  const dx = x - cx;
+  const dy = y - cy;
+  const half = Math.hypot(dx, dy) / 2;
+  // SVG scales a radius too short for its chord up to half the chord.
+  const r = Math.max(Math.abs(rx), half);
+  // Centre sits off the chord midpoint by this much, perpendicular to it.
+  const off = Math.sqrt(Math.max(0, r * r - half * half));
+  const sign = largeArc === sweep ? -1 : 1;
+  const ux = half > 0 ? -dy / (half * 2) : 0;
+  const uy = half > 0 ? dx / (half * 2) : 0;
+  const ox = (cx + x) / 2 + sign * off * ux;
+  const oy = (cy + y) / 2 + sign * off * uy;
+  const start = Math.atan2(cy - oy, cx - ox);
+  const end = Math.atan2(y - oy, x - ox);
+  const direction = sweep ? 1 : -1;
+  const turn = 2 * Math.PI;
+  const distance = (angle: number): number => ((direction * (angle - start) % turn) + turn) % turn;
+  for (const angle of extrema(ox, oy)) {
+    if (distance(angle) <= distance(end)) see(ox + r * Math.cos(angle), oy + r * Math.sin(angle));
+  }
+  see(x, y);
+}
+
+/** Visits what a path paints: the endpoints and requested extrema of every segment. A move alone paints nothing. */
+function walk(d: string, see: See, extrema: Extrema): void {
   let cx = 0;
   let cy = 0;
   let sx = 0;
   let sy = 0;
-  for (const { cmd, args: nums } of tokenizePathData(d)) {
-    if (cmd !== cmd.toUpperCase()) {
-      throw new Error(`cursor glyph path uses a relative command '${cmd}': ${d}`);
+  for (const { cmd, args } of readCursorPath(d)) {
+    if (cmd === 'M') {
+      [sx, sy] = args as [number, number];
+      cx = sx;
+      cy = sy;
+      if (args.length === 2) continue;
     }
-    const arity = cmd === 'M' || cmd === 'L' ? 2 : cmd === 'A' ? 7 : cmd === 'Z' ? 0 : -1;
-    if (arity < 0) throw new Error(`cursor glyph path uses '${cmd}', outside the M, L, A and Z the fit guards read: ${d}`);
-    if (arity > 0 && (nums.length === 0 || nums.length % arity !== 0)) {
-      throw new Error(`cursor glyph path '${cmd}' has ${nums.length} numbers, which are not whole points: ${d}`);
-    }
+    // Every other command draws from here, a close included: its round cap paints even with no length.
+    see(cx, cy);
     if (cmd === 'Z') {
       cx = sx;
       cy = sy;
-      continue;
-    }
-    if (cmd === 'A') {
-      for (let i = 0; i + 7 <= nums.length; i += 7) {
-        const [rx, ry, , largeArc, sweep, x, y] = nums.slice(i, i + 7) as [number, number, number, number, number, number, number];
-        // SVG draws an arc with a zero radius as a line to its end, and leaves out one that ends where it starts.
-        if (rx === 0 || ry === 0 || (x === cx && y === cy)) {
-          cx = x;
-          cy = y;
-          see(cx, cy);
-          continue;
-        }
-        if (Math.abs(rx) !== Math.abs(ry)) throw new Error(`cursor glyph path has an elliptical arc (${rx} by ${ry}): ${d}`);
-        const dx = x - cx;
-        const dy = y - cy;
-        const half = Math.hypot(dx, dy) / 2;
-        // SVG scales a radius too short for its chord up to half the chord.
-        const r = Math.max(Math.abs(rx), half);
-        // Centre sits off the chord midpoint by this much, perpendicular to it.
-        const off = Math.sqrt(Math.max(0, r * r - half * half));
-        const sign = largeArc === sweep ? -1 : 1;
-        const ux = half > 0 ? -dy / (half * 2) : 0;
-        const uy = half > 0 ? dx / (half * 2) : 0;
-        const ox = (cx + x) / 2 + sign * off * ux;
-        const oy = (cy + y) / 2 + sign * off * uy;
-        const start = Math.atan2(cy - oy, cx - ox);
-        const end = Math.atan2(y - oy, x - ox);
-        const direction = sweep ? 1 : -1;
-        const turn = 2 * Math.PI;
-        const distance = (angle: number): number => ((direction * (angle - start) % turn) + turn) % turn;
-        for (const angle of extrema(ox, oy)) {
-          if (distance(angle) <= distance(end)) see(ox + r * Math.cos(angle), oy + r * Math.sin(angle));
-        }
-        see(x, y);
-        cx = x;
-        cy = y;
+    } else if (cmd === 'A') {
+      for (let i = 0; i + 7 <= args.length; i += 7) {
+        const arc = args.slice(i, i + 7);
+        walkArc(d, cx, cy, arc, see, extrema);
+        [cx, cy] = arc.slice(5) as [number, number];
       }
-      continue;
-    }
-    // M and L: plain coordinate pairs.
-    for (let i = 0; i + 2 <= nums.length; i += 2) {
-      cx = nums[i]!;
-      cy = nums[i + 1]!;
-      if (cmd === 'M' && i === 0) {
-        sx = cx;
-        sy = cy;
+    } else {
+      // Pairs past a move's first are lines.
+      for (let i = cmd === 'M' ? 2 : 0; i + 2 <= args.length; i += 2) {
+        [cx, cy] = args.slice(i, i + 2) as [number, number];
+        see(cx, cy);
       }
-      see(cx, cy);
     }
   }
 }

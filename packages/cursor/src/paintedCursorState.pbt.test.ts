@@ -1,7 +1,7 @@
 /**
  * Stateful test of the painted-cursor store: random base and override writes (fresh objects of equal value among
  * them), pointer moves, and leaves, against a model of what the layer should draw. Every step checks `current()`
- * and `active()`, that a write leaving nothing painted forgets the pointer, that a change to what is drawn notifies once, and that a write changing nothing drawn by value,
+ * and `active()`, that a change to what is drawn notifies once, and that a write changing nothing drawn by value,
  * or a pointer move with nothing painted, does not notify.
  */
 import { describe, expect, it } from 'vitest';
@@ -23,12 +23,14 @@ type Op =
   | { op: 'base'; c: PaintedCursor | null }
   | { op: 'override'; c: PaintedCursor | 'none' | null }
   | { op: 'pointer'; x: number; y: number }
+  | { op: 'from'; x: number; y: number }
   | { op: 'leave' };
 
 const op: fc.Arbitrary<Op> = fc.oneof(
   fc.option(cursor, { nil: null }).map((c) => ({ op: 'base' as const, c })),
   fc.oneof(fc.option(cursor, { nil: null }), fc.constant('none' as const)).map((c) => ({ op: 'override' as const, c })),
   fc.record({ x: fc.integer({ min: 0, max: 3 }), y: fc.integer({ min: 0, max: 3 }) }).map((p) => ({ op: 'pointer' as const, ...p })),
+  fc.record({ x: fc.integer({ min: 0, max: 3 }), y: fc.integer({ min: 0, max: 3 }) }).map((p) => ({ op: 'from' as const, ...p })),
   fc.constant({ op: 'leave' as const }),
 );
 
@@ -44,6 +46,7 @@ describe('createPaintedCursorState, against a model of what it draws', () => {
       let base: PaintedCursor | null = null;
       let override: PaintedCursor | 'none' | null = null;
       let at: { x: number; y: number } | null = null;
+      let lazy = false;
       const shown = () => (override === 'none' ? null : override ?? base);
       const json = (c: unknown) => JSON.stringify(c);
       for (const o of ops) {
@@ -55,18 +58,23 @@ describe('createPaintedCursorState, against a model of what it draws', () => {
             quiet = json(base) === json(o.c);
             state.setBase(o.c && { ...o.c });
             base = o.c;
-            if (!quiet && shown() === null) at = null;
             break;
           case 'override':
             quiet = json(override) === json(o.c);
             state.setOverride(o.c && (o.c === 'none' ? 'none' : { ...o.c }));
             override = o.c;
-            if (!quiet && shown() === null) at = null;
             break;
           case 'pointer':
-            quiet = shown() === null || (at !== null && at.x === o.x && at.y === o.y);
+            quiet = shown() === null || (!lazy && at !== null && at.x === o.x && at.y === o.y);
             state.setPointer(o.x, o.y);
             at = { x: o.x, y: o.y };
+            lazy = false;
+            break;
+          case 'from':
+            quiet = shown() === null;
+            state.setPointerFrom(() => ({ x: o.x, y: o.y }));
+            at = { x: o.x, y: o.y };
+            lazy = true;
             break;
           case 'leave':
             quiet = at === null;

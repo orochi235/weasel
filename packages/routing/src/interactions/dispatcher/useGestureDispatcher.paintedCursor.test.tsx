@@ -2,7 +2,7 @@
  * The hover-cursor pump and the painted tier: a cursor the layer draws has to
  * survive a gesture, has to get out of the way of a CSS cursor, and goes with the listeners.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { createPaintedCursorState, type PaintedCursorState } from '@weasel-js/cursor';
@@ -111,6 +111,39 @@ describe('hover-cursor pump, painted tier', () => {
     overHandle = false;
     fire('pointermove', { clientX: 7, clientY: 7 });
     expect(painted.current()?.cursor).toEqual(PAINTED_RING);
+  });
+});
+
+describe('a painted cursor shown again under a resting pointer', () => {
+  const measured = (canvas: HTMLCanvasElement) => {
+    const rect = vi.fn(() => new DOMRect(10, 20, 400, 400));
+    canvas.getBoundingClientRect = rect;
+    return rect;
+  };
+
+  it('draws at the pointer when the CSS override clears, and measures nothing before', () => {
+    const { painted, canvas, fire } = mount(brush({}));
+    const rect = measured(canvas);
+    painted.setBase(PAINTED_RING as never);
+    painted.setOverride('none');
+    fire('pointermove', { clientX: 30, clientY: 50 });
+    fire('pointermove', { clientX: 40, clientY: 60 });
+    const before = rect.mock.calls.length;
+    expect(painted.current()).toBeNull();
+    expect(rect).toHaveBeenCalledTimes(before);
+    act(() => { painted.setOverride(null); });
+    expect(painted.current()?.at).toEqual({ x: 30, y: 40 });
+  });
+
+  it('draws a base set with no move after, as a keyboard tool switch sets one, and none once the pointer left', () => {
+    const { painted, canvas, fire } = mount(brush({}));
+    measured(canvas);
+    fire('pointermove', { clientX: 40, clientY: 60 });
+    act(() => { painted.setBase(PAINTED_RING as never); });
+    expect(painted.current()?.at).toEqual({ x: 30, y: 40 });
+    fire('pointerleave');
+    act(() => { painted.setBase(null); painted.setBase(PAINTED_RING as never); });
+    expect(painted.current()).toBeNull();
   });
 });
 
