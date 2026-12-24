@@ -7779,3 +7779,15 @@ Calls the lanes made without a ruling:
   committed pose, each in its own color, so a broken panel snaps back to green's pose at the next corner press, and
   the median recovers size and rotation on every resize. A body drag still moves each panel from its own pose.
   Rewording the median's caption to claim the first resize only was the alternative (apps.site.demos_19 D19).
+
+## Audit scour fix 1677 (2026-12-24): the guide's routing lab
+
+- 2026-12-24 (the ruling's direction): an elbow in Chapters 33 and 34 keeps its three legs where they clear both boxes,
+  and otherwise goes around them, 24 units off, with a pinned side and stub kept. The automatic stub is half of any
+  positive gap, rounded down. Shortening a pinned stub that overshoots was the alternative
+  (apps.guide-stoat.src.steps.part1_3 D5, D12, D15).
+- 2026-12-24 (the fixer's call): where a pinned stub ends inside the second box, so no way around is clear, the elbow
+  goes around anyway rather than back over itself. Overlapping boxes keep the three legs (D15).
+- 2026-12-24 (the ruling's direction): a link's sides stay the page's left, right, top, and bottom when its box is
+  turned, and it ends where a line from the box's middle leaves the turned box. Sides that turn with the box, or ends on
+  its bounding box, were the alternatives (D7).
