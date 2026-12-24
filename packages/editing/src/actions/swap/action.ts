@@ -1,6 +1,6 @@
 import type { ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
-import { operandContent, requiresOperands, swappable } from '@weasel-js/core';
+import { operandContent, requiresOperands, swappable, swapLocked } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { SWAP_GROUP } from '../../actionGroups';
 import { swapOps } from './swapOps';
@@ -43,6 +43,8 @@ export const swapAction = defineAction({
   enabled: (deps) => {
     const needs = requiresOperands(deps);
     if (needs !== true) return needs;
+    const ids = operandContent(deps!);
+    if (ids.length === 2 && deps!.scene && swapLocked(deps!.scene, ids[0]!, ids[1]!)) return ActionDisabledReason.Locked;
     const pair = pairOf(deps!);
     const ops = pair === null ? null : swapOps(deps!.scene!, pair[0], pair[1], deps!);
     return ops === null ? ActionDisabledReason.NotApplicable : transformAnswer(deps!, deps!.scene!, ops, 'Swap');

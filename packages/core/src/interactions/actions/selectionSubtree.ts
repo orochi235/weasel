@@ -58,6 +58,28 @@ export function moveSources(scene: AnyScene, ids: readonly string[]): string[] {
 }
 
 /**
+ * The nodes outside `ids`' subtrees that a copy of them copies too: everything a copied pose deriving from an id list
+ * is drawn from, through any depth, so the copy follows copies and lands where it is put. A node reached that way
+ * which derives only its path is left out, as {@link moveSources} leaves it, and is followed where it is.
+ */
+export function derivedSources(scene: AnyScene, ids: readonly string[]): NodeId[] {
+  const copied = new Set<string>();
+  for (const root of rootsAmong(scene, ids)) for (const id of subtreeIds(scene, root)) copied.add(id);
+  const out = new Set<string>();
+  const walked = new Set<string>();
+  const visit = (id: string, reached: boolean): void => {
+    if (walked.has(id) || (reached && derivesPathOnly(scene, id))) return;
+    walked.add(id);
+    const node = scene.get(asNodeId(id));
+    if (node === undefined) return;
+    if (reached && !copied.has(id)) out.add(id);
+    if (node.derivePose !== undefined && Array.isArray(node.dependsOn)) for (const dep of node.dependsOn) visit(dep, true);
+  };
+  for (const id of copied) visit(id, false);
+  return [...out].map((id) => asNodeId(id));
+}
+
+/**
  * The nodes that shape `ids`, whether or not one is stored in another's
  * frame: for an edit that holds a written frame's contents where they draw,
  * as a resize does, and so writes each of them itself. A
@@ -104,6 +126,39 @@ export function uncarried<T extends string>(frame: PoseFrame<unknown>, ids: read
     }
     return true;
   });
+}
+
+/** Every node writing `id` moves besides itself: what it holds, and what it is drawn from where its pose derives
+ *  from an id list, through any depth of either. */
+export function reachedBy(scene: AnyScene, id: string): Set<string> {
+  const seen = new Set<string>();
+  const stack = [id];
+  const step = (next: string): void => {
+    if (next === id || seen.has(next)) return;
+    seen.add(next);
+    stack.push(next);
+  };
+  while (stack.length > 0) {
+    const at = stack.pop()!;
+    for (const child of scene.childrenOf(asNodeId(at))) step(child);
+    const node = scene.get(asNodeId(at));
+    if (node?.derivePose !== undefined && Array.isArray(node.dependsOn)) {
+      for (const dep of node.dependsOn) if (!derivesPathOnly(scene, dep)) step(dep);
+    }
+  }
+  return seen;
+}
+
+/**
+ * The items an arrangement of `ids` acts on, whatever their order: `ids` less each one another of them holds,
+ * carries in its frame, or is drawn from, since writing that other already moves it. A derived node or a group
+ * selected with what it moves then acts as one unit about its own box. Of two that reach each other, the first stays.
+ */
+export function independentItems<T extends string>(scene: AnyScene, frame: PoseFrame<unknown>, ids: readonly T[]): T[] {
+  const base = uncarried(frame, ids);
+  if (base.length < 2) return base;
+  const reach = base.map((id) => reachedBy(scene, id));
+  return base.filter((x, i) => !base.some((y, j) => j !== i && reach[j]!.has(x) && (j < i || !reach[i]!.has(y))));
 }
 
 /** `id` and everything under it, a parent ahead of its children. */

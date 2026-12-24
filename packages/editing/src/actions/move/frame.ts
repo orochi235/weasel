@@ -22,17 +22,13 @@ function foldBehaviors(
   gctx.pointer = pointerStateOf(moveCtx.drag!.current, moveCtx);
   gctx.view = readers.view();
   gctx.plane = readers.plane();
-  // `current` is pre-populated from the snapped delta BEFORE
-  // any behavior shapes `transform`. Unlike `onEnd`, it is NOT
-  // refreshed after each behavior runs — so onMove behaviors
-  // should derive position from `origin` + the `proposed`
-  // GroupTransform arg, NOT from `ctx.current` (which reflects
-  // the snapped, unshaped delta at this frame's start).
-  const current = new Map<string, unknown>();
-  for (const [id, ori] of session.startPoses) {
-    current.set(id as string, draggedStoredPose(session, id, ori, dx, dy));
-  }
-  gctx.current = current;
+  // Each behavior reads `current` at the transform it is handed.
+  const place = (t: { dx: number; dy: number }): void => {
+    const current = new Map<string, unknown>();
+    for (const [id, ori] of session.startPoses) current.set(id as string, draggedStoredPose(session, id, ori, t.dx, t.dy));
+    gctx.current = current;
+  };
+  place({ dx, dy });
   let transform: GroupTransform = { kind: 'translate', dx, dy };
   let cursor: CursorSpec | undefined;
   for (const b of session.behaviors) {
@@ -42,7 +38,10 @@ function foldBehaviors(
     if (r.opaque) for (const id of r.opaque) opaque.add(id as NodeId);
     if (r.overlays) overlays.push(...r.overlays);
     if (r.cursor !== undefined) cursor = r.cursor;
-    if (r.transform) transform = r.transform;
+    if (r.transform) {
+      transform = r.transform;
+      place(transform);
+    }
     if (r.snap !== undefined) gctx.snap = r.snap;
   }
   return { dx: transform.dx, dy: transform.dy, posed, opaque, overlays, ...(cursor !== undefined ? { cursor } : {}) };

@@ -108,8 +108,8 @@ export function moveNodesOps(
 
 /**
  * The ops that move each entry of `moves` by its own delta, each as
- * {@link moveNodesOps} moves it. A node two entries reach takes the first
- * one's delta, and every pose is read before any op is applied. None when
+ * {@link moveNodesOps} moves it. A node two entries reach takes the delta of
+ * the first that moves it, and every pose is read before any op is applied. None when
  * a pose would leave the double range.
  */
 export function moveEachOps(
@@ -123,10 +123,11 @@ export function moveEachOps(
   const claimed = new Set<NodeId>();
   const ops: Op[] = [];
   for (const { ids, dx, dy, lead: given } of moves) {
+    // A move that goes nowhere claims nothing, so another entry sharing its sources still moves them.
+    if (dx === 0 && dy === 0) continue;
     const sources = moveSources(scene, ids);
     const targets = translateTargets(scene, frame, sources).filter((id) => !claimed.has(id));
     for (const id of targets) claimed.add(id);
-    if (dx === 0 && dy === 0) continue;
     // The first one leads the rest, as in a drag: each is moved by its world change.
     const first = leadingTarget(sources, targets);
     const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, dx, dy));

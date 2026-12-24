@@ -296,15 +296,15 @@ export function polygonContainsPath(
  * Returns true if any of `path` meets the closed `polygon`, edges included: its
  * filled region, or the line of an open subpath, which encloses nothing. With
  * `filled: false` a closed subpath is a line too. Beziers are flattened, so a
- * control point off the curve never counts. The companion of
- * {@link polygonContainsPath}; a lasso touching a shape asks this.
+ * control point off the curve never counts. Two vertices are a flat polygon, which meets what its line crosses.
+ * The companion of {@link polygonContainsPath}; a lasso touching a shape asks this.
  */
 export function polygonIntersectsPath(
   polygon: readonly Point[],
   path: Path,
   opts: PolygonIntersectsPathOptions = {},
 ): boolean {
-  if (polygon.length < 3) return false;
+  if (polygon.length < 2) return false;
   const q = polygonRegion(polygon);
   if (opts.filled !== false) return path.kind === 'rect' ? rectMeets(path, q) : fillMeets(path, q, opts);
   const { closed, open } = drawnRuns(path, false, opts);

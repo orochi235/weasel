@@ -221,7 +221,9 @@ become the selection, as one undo entry labeled `'Clone'`.
   Alt is held because of it.
 - **The press selects an unselected body** as a move's does, and declines with no selection.
 - **The source stays visible**, and stays a snap target: the copy can line up with what it was copied from.
-- **A zero-delta drag makes no copy**, and cancels its behaviors.
+- **A press that never moves makes no copy**, and cancels its behaviors. A drag that moved and came back to a
+  zero delta still asks its behaviors for the commit, so a container can take a copy at its source's position;
+  with no behavior placing one, it makes no copy.
 - **Behaviors are `CloneBehavior`s**, the `clone` parts of the move options' behaviors. One that claims the
   commit uses `end.copyOps({ parentId, poses })` to drop the copies into a container
   ([§5.8](../05-input/08-behaviors.md#clone)). The clone's commit is never transient.
@@ -350,14 +352,15 @@ Horizontal") and `y` ("Flip Vertical").
 | `FlipParams` field | Default | Meaning |
 |---|---|---|
 | `axis` | `'x'` | `FlipAxis`. `'x'` mirrors left to right, `'y'` top to bottom. |
-| `pivot` | `'each'` | `FlipPivot`. `'each'`: each node mirrors in place about its own box. `'union'`: every node mirrors about the selection's drawn union box, so nodes swap sides as well. A `SpatialReference` (`'pointer'`, a world point or rect, or `{ node }`): about the center of what it names; one that resolves to nothing flips nothing. |
+| `pivot` | `'each'` | `FlipPivot`. `'each'`: each node mirrors in place about its own box. `'union'`: every node mirrors about the selection's drawn union box, so nodes swap sides as well. A `SpatialReference` (`'pointer'`, a world point or rect, or `{ node }`): about the center of what it names; one that resolves to nothing flips nothing. A `{ node }` key stays as it is, and so does any node whose flip would carry it (`movesKey`). |
 | `world` | the `pointer` dep | The point a `'pointer'` pivot resolves to. |
 
 - **A rotation is negated**, and a `transform` mirrored, since a mirror reverses the sense of a turn.
 - **Data-held geometry** is mirrored about the same pivot, conjugated by the node's frame, so an asymmetric shape
   in a turned group reflects across the right line. For a bare box pose this data op is the only change.
 - **A group whose pose derives from its children** flips by flipping them, about the group's own box under
-  `'each'`. Under `'union'`, a derived node's own box is the pivot.
+  `'each'`. Under `'union'`, a derived node's own box is the pivot. A node selected with a group or derived node that
+  moves it is part of that item, whichever was selected first (`independentItems`).
 - **A mirror image past the double range** cancels the flip.
 - **`enabled`** answers not applicable when nothing would change, and `Locked` when the finished batch would
   rewrite a locked node.

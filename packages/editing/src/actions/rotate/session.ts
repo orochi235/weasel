@@ -35,6 +35,8 @@ export interface RotateSession {
   readonly scene: Scene<unknown, string, unknown>;
   readonly ids: readonly NodeId[];
   readonly turn: Turn;
+  /** The pivot the binding asked for, which Transform Again replays whatever the selection. */
+  readonly pivot: 'union' | 'each';
   /** World reads and local writes over the scene's composition strategy. */
   readonly poseFrame: PoseFrame<unknown>;
   readonly view: unknown;
@@ -86,19 +88,20 @@ function captureOrigins(
     const node = scene.get(id);
     if (!node) continue;
     const g = descriptorOf(id);
-    if (!g.withRotation || g.supportsRotation?.(node.pose) === false) continue;
-    originPoses.set(id, node.pose);
     // The pivot is a world point, so every measurement the gesture orbits
     // is taken from the world pose, not the stored one — carried into the
     // plane the edit is measured in, where the pointer's angle is read.
     const world = carryPose(g, poseFrame.world(id), invertPlane(planeOf(view, node.layer)));
+    const drawn = boxes.aabb(id, world);
+    // A member that cannot turn stays still, but the selection box the pointer orbits still holds it.
+    visual.push(drawn);
+    if (!g.withRotation || g.supportsRotation?.(node.pose) === false) continue;
+    originPoses.set(id, node.pose);
     origins.set(id, {
       world,
       center: centerOf(g.getBounds(world)),
       rotation: g.getRotation?.(world) ?? 0,
     });
-    const drawn = boxes.aabb(id, world);
-    visual.push(drawn);
     if (!isNoInkExtents(boxes.extents(id, world))) inked.set(id, drawn);
   }
   return { originPoses, origins, visual, inked };
@@ -204,8 +207,9 @@ export function beginRotate(
   const ids = shapeSources(scene, selected) as NodeId[];
   if (ids.length === 0) return null;
 
+  const pivotMode = params?.pivot === 'each' ? 'each' : 'union';
   const captured = captureTurn(
-    scene, selected, ids, ctx.deps, params?.pivot === 'each' ? 'each' : 'union', 'refuse',
+    scene, selected, ids, ctx.deps, pivotMode, 'refuse',
     poseDescriptorForGesture(poseDescriptorOf(ctx.deps.poseDescriptor)),
   );
   if (!captured) return null;
@@ -228,6 +232,7 @@ export function beginRotate(
     scene,
     ids,
     turn,
+    pivot: pivotMode,
     poseFrame,
     view: ctx.deps.view,
     originPoses,

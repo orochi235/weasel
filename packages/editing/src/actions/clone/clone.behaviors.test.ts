@@ -8,7 +8,7 @@ import { cloneAction } from './action';
 
 const MODS = { alt: true, ctrl: false, meta: false, shift: false };
 
-function fixture(behavior: CloneBehavior<RectPose>) {
+function fixture(behavior: CloneBehavior<RectPose> | CloneBehavior<RectPose>[]) {
   const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const a = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 10, height: 10 } });
   let selected: NodeId[] = [a];
@@ -19,7 +19,7 @@ function fixture(behavior: CloneBehavior<RectPose>) {
     world: { x, y: 0 },
     drag: { start: { x: 0, y: 0 }, current: { x, y: 0 }, delta: { x, y: 0 } },
   }) as unknown as InvocationCtx;
-  const opts = { behaviors: [behavior] } as BindingOptions;
+  const opts = { behaviors: Array.isArray(behavior) ? behavior : [behavior] } as BindingOptions;
   const start = () => (cloneAction.invoker as OngoingInvoker).start(base as unknown as InvocationCtx, opts) as OngoingHandle;
   const copies = () => [...scene.renderOrder()].filter((id) => id !== a).map((id) => scene.get(id)!.pose);
   return { scene, a, start, at, copies };
@@ -33,6 +33,18 @@ describe('cloneAction behaviors', () => {
     expect(handle.previewPose!(f.a)).toMatchObject({ x: 20, y: 0 });
     handle.onEnd!(f.at(13), 'commit');
     expect(f.copies()).toEqual([{ x: 20, y: 0, width: 10, height: 10 }]);
+  });
+
+  it('shows a later behavior the landing an earlier one shaped', () => {
+    let seen: RectPose | undefined;
+    const f = fixture([
+      { onMove: () => ({ transform: { kind: 'translate', dx: 20, dy: 0 } }) },
+      { onMove: (ctx) => { seen = ctx.current.get(f.a); } },
+    ]);
+    const handle = f.start();
+    handle.onMove!(f.at(13));
+    expect(seen).toMatchObject({ x: 20, y: 0 });
+    handle.onEnd!(f.at(13), 'cancel');
   });
 
   it('takes a move behavior', () => {

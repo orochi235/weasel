@@ -160,7 +160,21 @@ describe('pathfinder enabled asks what run would do', () => {
     const adapter = adapterOver({ a: square(0), b: square(5) });
     let applied = 0;
     adapter.applyOps = () => { applied++; };
-    const scene = { isLocked: (id: string) => id === 'a' };
+    const scene = { isLocked: (id: string) => id === 'a', removalClosure: (ids: string[]) => ids };
+    expect(pathfinderUnionAction.enabled!({ booleansAdapter: adapter, scene } as never)).toBe(ActionDisabledReason.Locked);
+    (pathfinderUnionAction.invoker as ImmediateInvoker).run({ booleansAdapter: adapter, scene } as never);
+    expect(applied).toBe(0);
+  });
+
+  it('is locked, and run changes nothing, while removing an operand would remove a locked dependent', () => {
+    const adapter = adapterOver({ a: square(0), b: square(5) });
+    let applied = 0;
+    adapter.applyOps = () => { applied++; };
+    // `fx` derives from `a`, so deleting `a` removes it too.
+    const scene = {
+      isLocked: (id: string) => id === 'fx',
+      removalClosure: (ids: string[]) => (ids.includes('a') ? [...ids, 'fx'] : ids),
+    };
     expect(pathfinderUnionAction.enabled!({ booleansAdapter: adapter, scene } as never)).toBe(ActionDisabledReason.Locked);
     (pathfinderUnionAction.invoker as ImmediateInvoker).run({ booleansAdapter: adapter, scene } as never);
     expect(applied).toBe(0);

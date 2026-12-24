@@ -1,6 +1,6 @@
 import type { IconRef } from '@weasel-js/icons';
 import type { OperandsDep, Scene, Op } from '@weasel-js/core';
-import { drawnBoxes, scenePoseFrame, moveEachOps, uncarried, withoutPageStructure } from '@weasel-js/core';
+import { drawnBoxes, scenePoseFrame, moveEachOps, independentItems, withoutPageStructure } from '@weasel-js/core';
 import type { DistributeAxis, DistributeMode } from './distribute';
 import { planDistribute } from './plan';
 import type { Action, ActionDeps } from '@weasel-js/routing';
@@ -38,7 +38,7 @@ function distributeOps(
   mode: DistributeMode,
 ): Op[] {
   const frame = scenePoseFrame(scene);
-  const ids = uncarried(frame, withoutPageStructure(scene, selection.get()));
+  const ids = independentItems(scene, frame, withoutPageStructure(scene, selection.get()));
   if (ids.length < 3) return [];
   const boxes = drawnBoxes(deps, frame);
 

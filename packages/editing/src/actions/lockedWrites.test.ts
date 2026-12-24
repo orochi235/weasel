@@ -15,6 +15,8 @@ import { swapAction } from './swap/action';
 import { rotateAction } from './rotate/action';
 import { transformAgainAction } from './transformAgain/action';
 import { recordTransform } from '@weasel-js/core';
+import * as ops from '@weasel-js/core/ops';
+import { writesLocked } from './lockedWrites';
 
 function makeScene() {
   const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
@@ -65,5 +67,18 @@ describe('commands over an envelope with a locked source', () => {
     const invoker = rotateAction.invoker!;
     if (invoker.timing !== 'ongoing') throw new Error('expected ongoing');
     expect(invoker.start(ctx, undefined).onEnd).toBeUndefined();
+  });
+});
+
+describe('writesLocked', () => {
+  it('counts the subtree a layer change carries', () => {
+    const scene = createScene<object, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+    const g = scene.add({ kind: 'group', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 40, height: 40 } });
+    const child = scene.add({ kind: 'mark', layer: 'main', parent: g, data: {}, pose: { x: 5, y: 5, width: 10, height: 10 } });
+    const relayer = [ops.setLayer({ id: g, from: 'main', to: 'top' })];
+    const s = scene as never as Parameters<typeof writesLocked>[0];
+    expect(writesLocked(s, relayer)).toBe(false);
+    scene.setLocked(child, true);
+    expect(writesLocked(s, relayer)).toBe(true);
   });
 });

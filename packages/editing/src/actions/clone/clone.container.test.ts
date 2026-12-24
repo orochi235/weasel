@@ -12,7 +12,7 @@ const MODS = { alt: true, ctrl: false, meta: false, shift: false };
 const BIN = { x: 100, y: 0, width: 50, height: 50 };
 const SLOT = { x: 110, y: 10, width: 10, height: 10 };
 
-function fixture() {
+function fixture(slot = SLOT) {
   const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const bin = scene.add({ kind: 'group', layer: 'main', data: {}, pose: BIN });
   const token = scene.add({ kind: 'mark', layer: 'main', data: { color: 'green' }, pose: { x: 0, y: 0, width: 10, height: 10 } });
@@ -30,7 +30,7 @@ function fixture() {
       isInstant: () => true,
       findTarget: (_id, wx, wy) =>
         wx >= BIN.x && wx <= BIN.x + BIN.width && wy >= BIN.y && wy <= BIN.y + BIN.height
-          ? { parentId: bin, slotPose: SLOT }
+          ? { parentId: bin, slotPose: slot }
           : null,
     }),
     snapBackOrDelete<RectPose>({ radius: 30, onFreeRelease: 'snap-back' }),
@@ -54,6 +54,16 @@ describe('cloneAction with container behaviors', () => {
     expect(copy.data).toEqual({ color: 'green' });
     expect(f.scene.get(f.token)).toMatchObject({ parent: null, pose: { x: 0, y: 0 } });
     expect(f.selected()).toEqual([copy.id]);
+  });
+
+  it('drops the copy into a container whose slot is where the source already sits', () => {
+    const f = fixture({ x: 0, y: 0, width: 10, height: 10 });
+    const handle = f.start();
+    handle.onMove!(f.at(125, 25));
+    handle.onEnd!(f.at(125, 25), 'commit');
+    const [copy] = f.copies();
+    expect(f.copies()).toHaveLength(1);
+    expect(copy.parent).toBe(f.bin);
   });
 
   it('makes no copy when released off every container', () => {

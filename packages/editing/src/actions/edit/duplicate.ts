@@ -1,6 +1,6 @@
 import { ActionDisabledReason, type Action, type ActionDeps, type ActionUnavailable } from '@weasel-js/routing';
 import { commitOps, leadUnder, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, scenePoseFrame, type TranslateLead } from '@weasel-js/core/engine';
-import { copyOps, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET } from '@weasel-js/core';
+import { copyOps, derivedSources, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs-schema';
@@ -49,7 +49,8 @@ export function copySelection(
   const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(deps.poseDescriptor));
   const frame = scenePoseFrame(scene);
   // As a drag moves them: a child is left to its frame, unless its group is not one, as a boolean group isn't.
-  const targets = translateTargets(scene, frame, ids);
+  // What a copy derives from is copied and offset with it, so the copy lands offset too.
+  const targets = translateTargets(scene, frame, [...ids, ...derivedSources(scene, ids)]);
   const moved = new Set(targets);
   const first = leadingTarget(ids, targets);
   const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, dx, dy));

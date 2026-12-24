@@ -14,10 +14,10 @@ import type { Rect } from '@weasel-js/geom';
  *  selection write under this same key. */
 export const LASSO_VERTICES = scratchKey<ReadonlyArray<{ x: number; y: number }>>('lassoSelect.vertices');
 
-/** Whether a lasso through `vertices` reads as a click: only the press, so the pointer never got a vertex spacing
- *  away from it. A lasso flat on one axis still crosses what lies along it, as a marquee does. */
+/** Whether a lasso through `vertices` reads as a click: every vertex is the press, so it has no extent, however
+ *  many samples a zero spacing recorded. A lasso flat on one axis still crosses what lies along it, as a marquee does. */
 export function isTinyLasso(vertices: ReadonlyArray<{ x: number; y: number }>): boolean {
-  return vertices.length < 2;
+  return vertices.every((v) => v.x === vertices[0].x && v.y === vertices[0].y);
 }
 
 /** The axis-aligned bounds of `pts`, or null for none: the rect a lasso falls back to when its host has no

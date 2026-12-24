@@ -184,6 +184,18 @@ describe('lassoSelectAction descriptor', () => {
     expect(run({ params: () => ({ mode: 'centers' }) })).toBe('centers');
   });
 
+  it('reads a zero-spacing lasso that never left the press as a click', () => {
+    const invoker = getOngoingInvoker(lassoSelectAction);
+    const dep = makeLassoSelectDep(['hit'], ['old']);
+    delete (dep as Partial<LassoSelectDep>).hitTestLasso;
+    const press = { x: 0, y: 0 };
+    const handle = invoker.start(makeCtx(dep, press), { params: { minVertexSpacing: 0 } });
+    handle.onMove!(makeCtx(dep, press));
+    handle.onEnd!(makeCtx(dep, press), 'commit');
+    expect(dep.calls.hitTestArea).toEqual([]);
+    expect(dep.calls.setSelection).toEqual([[]]);
+  });
+
   it("spaces vertices by the binding's params.minVertexSpacing, 2 world-px when none is given", () => {
     const invoker = getOngoingInvoker(lassoSelectAction);
     const run = (opts: Parameters<typeof invoker.start>[1]) => {
@@ -452,6 +464,23 @@ describe('lassoSelectAction release point', () => {
     handle.onEnd!(release as InvocationCtx, 'commit');
     const { polygon } = dep.calls.hitTestLasso[0] as { polygon: { x: number; y: number }[] };
     expect(polygon.at(-1)).toEqual({ x: 0, y: 40 });
+  });
+
+  it('closes its overlay and cancels its behaviors when the release sample throws', () => {
+    const dep = makeLassoSelectDep(['a']);
+    const seen: string[] = [];
+    let moves = 0;
+    const behavior: LassoSelectBehavior = {
+      onMove: () => { if (++moves > 1) throw new Error('boom'); },
+      onCancel: () => { seen.push('cancel'); },
+      onSettled: (_ctx, committed) => { seen.push(`settled ${committed}`); },
+    };
+    const handle = getOngoingInvoker(lassoSelectAction).start(makeCtx(dep, { x: 0, y: 0 }), { behaviors: [behavior] });
+    handle.onMove!(makeCtx(dep, { x: 40, y: 0 }));
+    const release = { ...makeCtx(dep, { x: 0, y: 40 }), drag: { start: { x: 0, y: 0 }, current: { x: 0, y: 40 }, delta: { x: 0, y: 40 } } };
+    expect(() => handle.onEnd!(release as InvocationCtx, 'commit')).toThrow('boom');
+    expect(handle.overlay!()).toBeNull();
+    expect(seen).toEqual(['cancel', 'settled false']);
   });
 });
 

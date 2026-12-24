@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, type RectPose } from '@weasel-js/core/engine';
 import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
-import { actionItems } from '@weasel-js/routing';
+import { actionItems, ActionDisabledReason } from '@weasel-js/routing';
 import { swapAction } from './action';
 
 const box = (x: number, y: number, w = 10, h = 10): RectPose => ({ x, y, width: w, height: h });
@@ -31,6 +31,18 @@ describe('swapAction', () => {
     expect(swapAction.enabled!(deps)).not.toBe(true);
     select(a, wide);
     expect(swapAction.enabled!(deps)).not.toBe(true);
+  });
+
+  it('answers Locked for groups on two layers when one holds a locked child, and swaps nothing', () => {
+    const scene = createScene<object, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+    const g1 = scene.add({ kind: 'group', layer: 'main', data: {}, pose: box(0, 0, 40, 40) });
+    const g2 = scene.add({ kind: 'group', layer: 'top', data: {}, pose: box(100, 0, 40, 40) });
+    const child = scene.add({ kind: 'mark', layer: 'main', parent: g1, data: {}, pose: box(5, 5) });
+    scene.setLocked(child, true);
+    const deps = { scene, operands: { get: () => [g1, g2] } } as unknown as ActionDeps;
+    expect(swapAction.enabled!(deps)).toBe(ActionDisabledReason.Locked);
+    run(deps);
+    expect(scene.get(g1)).toMatchObject({ layer: 'main', pose: box(0, 0, 40, 40) });
   });
 
   it('asks the canSwap dep', () => {

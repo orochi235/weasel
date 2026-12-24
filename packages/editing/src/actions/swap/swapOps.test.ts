@@ -35,6 +35,37 @@ describe('swapOps', () => {
     expect(scene.roots).toEqual([b, m, a]);
   });
 
+  it('keeps data-held geometry with the pose when the two cross parents, a turned one included', () => {
+    type Pt = { x: number; y: number };
+    const projection = {
+      transform: (node: { data: unknown }, m: readonly number[]) => {
+        const p = (node.data as { pt: Pt }).pt;
+        return { pt: { x: m[0]! * p.x + m[2]! * p.y + m[4]!, y: m[1]! * p.x + m[3]! * p.y + m[5]! } };
+      },
+    };
+    const scene = sceneWith(true);
+    const g1 = scene.add({ kind: 'group', layer: 'main', data: {}, pose: box(100, 100, 100, 100) });
+    const g2 = scene.add({ kind: 'group', layer: 'main', data: {}, pose: { ...box(300, 0, 100, 100), rotation: Math.PI / 2 } });
+    const a = scene.add({ kind: 'mark', layer: 'main', parent: g1, data: { pt: { x: 10, y: 10 } }, pose: box(10, 10, 20, 20) });
+    const b = scene.add({ kind: 'mark', layer: 'main', parent: g2, data: { pt: { x: 40, y: 50 } }, pose: box(40, 50, 20, 20) });
+    const ops = swapOps(scene as never, a, b, { geometryProjection: projection as never });
+    scene.applyBatch(ops!, 'Swap', defaultCommitAdapter(scene as never));
+    // Each point sat on its pose's top-left corner in its parent's frame; it lands on the corner it is carried to.
+    const corner = (id: string): Pt => {
+      const n = scene.get(id as NodeId)! as unknown as { pose: RectPose & { rotation?: number } };
+      const r = n.pose.rotation ?? 0;
+      const cx = n.pose.x + n.pose.width / 2, cy = n.pose.y + n.pose.height / 2;
+      const hx = -n.pose.width / 2, hy = -n.pose.height / 2;
+      return { x: cx + Math.cos(r) * hx - Math.sin(r) * hy, y: cy + Math.sin(r) * hx + Math.cos(r) * hy };
+    };
+    for (const id of [a, b]) {
+      const pt = (scene.get(id)!.data as { pt: Pt }).pt;
+      const c = corner(id);
+      expect(pt.x).toBeCloseTo(c.x, 6);
+      expect(pt.y).toBeCloseTo(c.y, 6);
+    }
+  });
+
   it('moves each into the other’s parent and slot under composed frames, children riding along', () => {
     const scene = sceneWith(true);
     const g1 = scene.add({ kind: 'group', layer: 'main', data: {}, pose: box(100, 100, 100, 100) });

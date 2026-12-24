@@ -67,7 +67,11 @@ export function startCloneBehaviors(
       for (const b of list) {
         const r: CloneBehaviorResult<unknown> | void = b.onMove?.(gctx, transform);
         if (!r) continue;
-        if (r.transform) transform = r.transform;
+        if (r.transform) {
+          transform = r.transform;
+          // The next behavior reads the landing this transform makes.
+          place(transform);
+        }
         if (r.snap !== undefined) gctx.snap = r.snap;
       }
       return { dx: transform.dx, dy: transform.dy };

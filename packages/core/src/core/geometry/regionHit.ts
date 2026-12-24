@@ -70,9 +70,10 @@ export function regionOf(
   };
 }
 
-/** A lasso's region, or `null` for fewer than three vertices. */
+/** A lasso's region, or `null` for fewer than two distinct vertices. Two make a flat region that meets what its
+ *  line crosses and encloses nothing. */
 export function polygonRegion(polygon: ReadonlyArray<Vec2>): SelectRegion | null {
-  if (polygon.length < 3) return null;
+  if (polygon.every((p) => p.x === polygon[0].x && p.y === polygon[0].y)) return null;
   const coords: number[] = [];
   for (const p of polygon) coords.push(p.x, p.y);
   return regionOf(coords);

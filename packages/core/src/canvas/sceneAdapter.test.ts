@@ -130,8 +130,12 @@ describe('sceneToAdapter', () => {
     // Wide polygon — both fully inside.
     const wide = [{ x: -5, y: -5 }, { x: 35, y: -5 }, { x: 35, y: 15 }, { x: -5, y: 15 }];
     expect(adapter.hitTestLasso!(wide, 'enclosed').sort()).toEqual([a, b].sort());
+    // Two vertices are the line between them: it meets what it crosses and encloses nothing.
+    const line = [{ x: 0, y: 0 }, { x: 1, y: 1 }];
+    expect(adapter.hitTestLasso!(line, 'intersect')).toEqual([a]);
+    expect(adapter.hitTestLasso!(line, 'enclosed')).toEqual([]);
     // Degenerate.
-    expect(adapter.hitTestLasso!([{ x: 0, y: 0 }, { x: 1, y: 1 }], 'intersect')).toEqual([]);
+    expect(adapter.hitTestLasso!([{ x: 1, y: 1 }, { x: 1, y: 1 }], 'intersect')).toEqual([]);
   });
 
   describe('hitTestLasso answers as the live lasso does', () => {

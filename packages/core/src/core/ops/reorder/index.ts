@@ -19,9 +19,37 @@ interface ReorderAdapter {
   getParent(id: string): string | null;
   getChildren(parentId: string | null): string[];
   setChildOrder(parentId: string | null, ids: string[]): void;
+  getNode?(id: string): { layer?: string } | undefined;
 }
 
 type ReorderFn = (list: string[], ids: string[]) => string[];
+
+/**
+ * `children` reordered by `direction` for `moving`, each layer apart: paint order is layer-major, so a step passes the
+ * next sibling on the same layer, and siblings on other layers keep their slots. `layerOf` answering `undefined`
+ * throughout (a store with no layers) reorders the list whole.
+ */
+export function reorderSiblings(
+  children: readonly string[],
+  moving: readonly string[],
+  direction: ReorderDirection,
+  layerOf: (id: string) => string | undefined,
+): string[] {
+  const { fn } = REORDER_DIRECTIONS[direction];
+  const slots = new Map<string | undefined, number[]>();
+  children.forEach((id, i) => {
+    const layer = layerOf(id);
+    const held = slots.get(layer);
+    if (held) held.push(i);
+    else slots.set(layer, [i]);
+  });
+  const out = children.slice();
+  for (const indices of slots.values()) {
+    const after = fn(indices.map((i) => children[i]), moving as string[]);
+    indices.forEach((slot, k) => { out[slot] = after[k]; });
+  }
+  return out;
+}
 
 /** One parent's child order before a reorder, kept so undo can restore it. */
 export interface ReorderRestoreEntry {
@@ -41,7 +69,7 @@ export interface ReorderArgs {
 
 /**
  * Build an op that, on apply, partitions `ids` by their current parent,
- * runs `fn(currentChildren, idsForParent)` per parent, and writes the
+ * runs {@link reorderSiblings} per parent, and writes the
  * result back via setChildOrder. Records before-state per parent so invert
  * is exact.
  *
@@ -53,11 +81,10 @@ export interface ReorderArgs {
 function createPartitionedReorderOp(args: {
   ids: string[];
   direction: ReorderDirection;
-  fn: ReorderFn;
   label?: string;
   prevOrders?: ReorderRestoreEntry[];
 }): Op {
-  const { ids, direction, fn, label, prevOrders } = args;
+  const { ids, direction, label, prevOrders } = args;
   const argsForSerial: ReorderArgs = {
     ids,
     direction,
@@ -73,6 +100,7 @@ function createPartitionedReorderOp(args: {
     label,
     apply(adapter) {
       const a = adapter as ReorderAdapter;
+      const layerOf = (id: string): string | undefined => a.getNode?.(id)?.layer;
       // Partition ids by current parent.
       const byParent = new Map<string | null, string[]>();
       for (const id of ids) {
@@ -85,7 +113,7 @@ function createPartitionedReorderOp(args: {
       writeWithRollback((onRollback) => {
         for (const [parentId, parentIds] of byParent) {
           const before = a.getChildren(parentId).slice();
-          const after = fn(before, parentIds);
+          const after = reorderSiblings(before, parentIds, direction, layerOf);
           if (sameList(before, after)) continue;
           a.setChildOrder(parentId, after);
           onRollback(() => a.setChildOrder(parentId, before));
@@ -105,7 +133,7 @@ function createPartitionedReorderOp(args: {
         }),
         invert: () =>
           createPartitionedReorderOp({
-            ids, direction, fn, label, prevOrders: captured ?? undefined,
+            ids, direction, label, prevOrders: captured ?? undefined,
           }),
       };
     },
@@ -123,7 +151,8 @@ const REORDER_DIRECTIONS: Record<ReorderDirection, { fn: ReorderFn; defaultLabel
 };
 
 /**
- * Op: shift each id within its parent's child order per `direction`:
+ * Op: shift each id within its parent's child order per `direction`, among the siblings on its own layer
+ * (read through the adapter's `getNode`), siblings on other layers keeping their slots:
  *   - `'forward'`  — bump one step toward the top
  *   - `'backward'` — bump one step toward the bottom
  *   - `'front'`    — move to the top, preserving relative order
@@ -131,9 +160,9 @@ const REORDER_DIRECTIONS: Record<ReorderDirection, { fn: ReorderFn; defaultLabel
  */
 export function createReorderOp(args: ReorderArgs): Op {
   const { ids, direction, label, prevOrders } = args;
-  const { fn, defaultLabel } = REORDER_DIRECTIONS[direction];
+  const { defaultLabel } = REORDER_DIRECTIONS[direction];
   return createPartitionedReorderOp({
-    ids, direction, fn, label: label ?? defaultLabel, prevOrders,
+    ids, direction, label: label ?? defaultLabel, prevOrders,
   });
 }
 

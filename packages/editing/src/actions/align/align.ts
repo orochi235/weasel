@@ -31,6 +31,8 @@ export function alignTargetBounds(
 /** Adapter for `useAlign`. */
 export interface AlignAdapter<TPose> {
   getSelection(): NodeId[];
+  /** The node, or `undefined` when it is not in the scene: a selected or reference id that is gone is skipped. */
+  getNode(id: NodeId): { id: string } | undefined | null;
   /** The pose as stored — local to the node's parent. */
   getPose(id: NodeId): TPose;
   /** The node's container, `null` for a root: the chain a pose is composed
@@ -130,7 +132,7 @@ export function useAlign<TPose>(
       },
       o.composition ?? (IDENTITY_POSE_COMPOSITION as PoseComposition<TPose>),
     );
-    const sel = uncarried(frame as PoseFrame<unknown>, a.getSelection());
+    const sel = uncarried(frame as PoseFrame<unknown>, a.getSelection().filter((id) => a.getNode(id)));
     const boxOf = alignBoxReader(o, geom, frame.world);
     const poses = sel.map((id) => frame.world(id));
     const bounds = poses.map((p, i) => boxOf(sel[i]!, p));
@@ -139,7 +141,7 @@ export function useAlign<TPose>(
         const p = pointerRef.current?.get();
         return p ? p.world : null;
       },
-      nodeBounds: (id) => boxOf(id, frame.world(id)),
+      nodeBounds: (id) => (a.getNode(id) ? boxOf(id, frame.world(id)) : null),
     });
     if (target === null) return;
     const ops: Op[] = [];

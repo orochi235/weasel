@@ -102,6 +102,18 @@ describe('clipboardCutAction (descriptor)', () => {
     expect(deleted).toHaveLength(1);
   });
 
+  it('hands a custom commit the operands Delete would, page included', () => {
+    const { scene } = makeStubScene(['page', 'a']);
+    (scene.get('page' as NodeId) as { page?: unknown }).page = {};
+    const clipboard = makeClipboard();
+    const commit = vi.fn();
+    (createClipboardCutAction({ commit }).invoker as ImmediateInvoker).run({
+      clipboard, scene, operands: makeSelection(['page', 'a']), applyOps: vi.fn(),
+    } as never);
+    expect(clipboard.copy).toHaveBeenCalledWith(['a']);
+    expect(commit).toHaveBeenCalledWith(['page', 'a'], expect.anything());
+  });
+
   it('deletes nothing when the copy took nothing', () => {
     const { scene, applyBatchLog } = makeStubScene(['a']);
     const clipboard = makeClipboard();

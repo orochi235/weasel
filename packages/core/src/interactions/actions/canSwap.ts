@@ -5,6 +5,7 @@ import { isPageStructure } from 'core/scene/nodeGates';
 import { admitsChild } from './admitsChild';
 import { nodeDescriptors, poseDescriptorOf } from './poseDescriptorDep';
 import { scenePoseFrame } from './poseFrame';
+import { subtreeIds } from './selectionSubtree';
 
 /**
  * Whether the nodes `a` and `b` may trade places: a swap drop or the `swap`
@@ -30,6 +31,20 @@ function within(scene: Scene<unknown, string, unknown>, id: NodeId, of: NodeId):
 }
 
 /**
+ * Whether a lock bars `a` and `b` from trading places: either is locked, or they sit on two layers and a node
+ * inside either is locked, which the scene refuses to move to another layer.
+ */
+export function swapLocked(scene: Scene<unknown, string, unknown>, a: string, b: string): boolean {
+  const ia = asNodeId(a);
+  const ib = asNodeId(b);
+  if (scene.isLocked(ia) || scene.isLocked(ib)) return true;
+  const na = scene.get(ia);
+  const nb = scene.get(ib);
+  if (na === undefined || nb === undefined || na.layer === nb.layer) return false;
+  return [ia, ib].some((root) => subtreeIds(scene, root).some((id) => scene.isLocked(id)));
+}
+
+/**
  * The one rule for whether `a` and `b` can trade places, by a drop or the `swap` command. Two different
  * nodes, neither inside the other, neither locked, neither a page or the page run, and, under two parents, each
  * one a child the other's parent takes (`childVerdict`, with the `canDropInto` dep). Then the `canSwap`
@@ -48,7 +63,7 @@ export function swappable(
   const nb = scene.get(ib);
   if (na === undefined || nb === undefined || a === b) return false;
   if (isPageStructure(na) || isPageStructure(nb)) return false;
-  if (scene.isLocked(ia) || scene.isLocked(ib)) return false;
+  if (swapLocked(scene, a, b)) return false;
   if (within(scene, ia, ib) || within(scene, ib, ia)) return false;
   const pa = na.parent ?? null;
   const pb = nb.parent ?? null;
