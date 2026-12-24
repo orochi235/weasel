@@ -38,10 +38,15 @@ export const DENSITY_GLOBAL: GlobalDeclaration = {
   options: ['compact', 'comfortable', 'roomy'].map((value) => ({ value, label: capitalize(value) })),
 };
 
+/** The name of the theme the Theme global picks; a value nothing is registered under takes the default. */
+export function trialThemeName(globals: StoryContext['globals']): string {
+  const name = String(globals.theme);
+  return Object.hasOwn(THEMES, name) ? name : DEFAULT_THEME;
+}
+
 /** The theme and density the Theme and Density globals pick; a value nothing is registered under takes the default. */
 export function trialChoice(globals: StoryContext['globals']): { theme: Theme; density: string } {
-  const themeName = String(globals.theme);
-  const theme = Object.hasOwn(THEMES, themeName) ? THEMES[themeName]! : THEMES[DEFAULT_THEME]!;
+  const theme = THEMES[trialThemeName(globals)]!;
   const named = DENSITY_GLOBAL.options.find((o) => o.value === globals.density);
   const density = named?.value ?? DENSITY_GLOBAL.default;
   return { theme, density };

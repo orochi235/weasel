@@ -2438,7 +2438,7 @@ Written up: [The component workshop](reference/13-app-frames/03-the-component-wo
 - **Where a story renders.** A host element with its own theme and portals, or, for a story that declares
   `isolate`, an iframe of `/frame.html`. Routes: `storyHref`, `parseRoute`, `knobsToParams`.
 - **Config modules, knobs in the URL, timelines, the loupe.** Shell config globals (`GlobalDeclaration`,
-  `FOLLOW_APP`, pins under `$globals`); `FrameSetup.icons`; `ShellConfig`'s `labTheme`, `pages`, `path`,
+  `FOLLOW_APP`, pins under `$globals`); `FrameSetup.icons`; `ShellConfig`'s `labTheme`, `trialTheme`, `pages`, `path`,
   `loupe.modeGlobal`.
 - **Index pages, galleries, and labs.**
 - **Capture.** The Pixels endpoint (`<base>__forge/capture`) and its limits.

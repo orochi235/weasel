@@ -3,6 +3,7 @@ import { THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import type { PutResult, ThemeApi } from '@weasel-js/theme/engine';
 import { describe, expect, it, vi } from 'vitest';
 import type { CssOverrides } from './overrides';
+import { DEFAULT_THEME, useTrialTheme } from './trialTheme';
 import { useThemeSave } from './useThemeSave';
 import type { VarsHistory, VarsState } from './varsHistory';
 
@@ -50,8 +51,8 @@ function fakeHistory(overrides: CssOverrides): VarsHistory & { reset: ReturnType
   };
 }
 
-function mount(api: ThemeApi, overrides: CssOverrides, history = fakeHistory(overrides)) {
-  const { result } = renderHook(() => useThemeSave({ globals: {}, themeApi: api, scales: [], overrides, history }));
+function mount(api: ThemeApi, overrides: CssOverrides, history = fakeHistory(overrides), theme = DEFAULT_THEME) {
+  const { result } = renderHook(() => useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, scales: [], overrides, history }));
   const save = () => act(() => result.current.save());
   return { result, history, save };
 }

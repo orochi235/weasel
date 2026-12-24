@@ -3,7 +3,8 @@ import { THEME_SOURCES, TOKEN_MANIFEST } from '@weasel-js/theme';
 import { scale as generateScale } from '@weasel-js/theme/engine';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { overrideValue } from './overrides';
-import { THEME_NAME, TOKEN_PREFIX, type UnsavedScale } from './useThemeSave';
+import { DEFAULT_THEME, TOKEN_PREFIX } from './trialTheme';
+import type { UnsavedScale } from './useThemeSave';
 
 const MANIFEST = new Map(TOKEN_MANIFEST.map((token) => [token.name, token]));
 
@@ -19,7 +20,7 @@ interface ScaleSource {
 const literal = (v: unknown): v is number => typeof v === 'number';
 
 /** The weasel theme's scales, as the panel can regenerate them. */
-const SCALE_SOURCES: readonly ScaleSource[] = Object.entries(THEME_SOURCES[THEME_NAME]?.scales ?? {}).flatMap(([name, def]) => {
+const SCALE_SOURCES: readonly ScaleSource[] = Object.entries(THEME_SOURCES[DEFAULT_THEME]?.scales ?? {}).flatMap(([name, def]) => {
   if (!Array.isArray(def.steps)) return [];
   const steps = def.steps as readonly string[];
   const tokens = steps.map((step) => `${TOKEN_PREFIX}${name}-${step}`);

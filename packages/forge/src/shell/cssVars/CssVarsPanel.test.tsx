@@ -536,6 +536,19 @@ describe('CssVarsPanel', () => {
     expect(body.definition.seeds['ui-base']).toEqual({ ...uiBase, compact: 16 });
   });
 
+  it('offers no save while the trial shows a theme with no definition file, and says so', async () => {
+    location.hash = '#/x--a';
+    const theme = { label: 'Theme', default: 'win9x', options: ['weasel', 'win9x'].map((value) => ({ value, label: value })) };
+    const config = { globals: { theme }, trialTheme: (globals: Readonly<Record<string, unknown>>) => String(globals.theme) };
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" config={config} storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    expect(vars().queryByText('This theme has no file to save to.')).toBeNull();
+    await editToken('--wzl-gray-50', '#111111');
+    expect(setsOf(received)).toHaveLength(1);
+    expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
+    expect(vars().getByText('This theme has no file to save to.')).toBeInTheDocument();
+  });
+
   it('reports a file changed on disk and keeps the edit', async () => {
     location.hash = '#/x--a';
     stubStore({ status: 409, body: { status: 'conflict', hash: 'h9' } });

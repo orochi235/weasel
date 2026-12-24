@@ -1,28 +1,12 @@
-import { type AxisDefs, THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import { httpThemeApi, type ThemeApi } from '@weasel-js/theme/engine';
 import { useMemo, useState } from 'react';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { TokenScale } from '@weasel-js/labkit';
-import type { StoryGlobals } from '../../protocol/messages';
 import { type CssOverrides, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEdit } from './saveScales';
 import { applyTokenEdits, canSave, unpinTokens } from './saveTokens';
-import { useTrialSelection } from './useTrialSelection';
+import { fileOf, isKnown, noteWritten, TOKEN_PREFIX, type TrialTheme } from './trialTheme';
 import type { VarsHistory, VarsState } from './varsHistory';
-
-export const THEME_NAME = 'weasel';
-export const TOKEN_PREFIX = '--wzl-';
-const NO_AXES: AxisDefs = {};
-
-const FILE = `themes/${THEME_NAME}.json`;
-
-/**
- * The definition this page last wrote. A save whose tokens were not regenerated leaves `THEME_SOURCES` behind the
- * file, so the file holding what this page wrote does not mean someone else changed it.
- */
-let lastWritten: ThemeDefinition | undefined;
-const isKnown = (definition: ThemeDefinition) =>
-  deepEqual(definition, THEME_SOURCES[THEME_NAME]) || (lastWritten !== undefined && deepEqual(definition, lastWritten));
 
 type Notice = { readonly outcome: 'saved' | 'error'; readonly text: string };
 
@@ -30,7 +14,7 @@ type Notice = { readonly outcome: 'saved' | 'error'; readonly text: string };
 type Stage = 'read' | 'edit' | 'write' | 'clear';
 
 /** What a save that threw at `stage` says. Only a request that never reached the dev server is one it did not answer. */
-function failure(stage: Stage, error: unknown): string {
+function failure(stage: Stage, error: unknown, file: string): string {
   const why = error instanceof Error ? error.message : String(error);
   switch (stage) {
     case 'read':
@@ -38,11 +22,11 @@ function failure(stage: Stage, error: unknown): string {
       // fetch rejects with a TypeError when no answer comes; an answer it could not use is any other error.
       return error instanceof TypeError
         ? `Saving needs forge's dev server, which did not answer: ${why}`
-        : `forge's dev server could not ${stage} ${FILE}: ${why}`;
+        : `forge's dev server could not ${stage} ${file}: ${why}`;
     case 'edit':
-      return `The edits could not be applied to ${FILE}, so nothing was written: ${why}`;
+      return `The edits could not be applied to ${file}, so nothing was written: ${why}`;
     case 'clear':
-      return `Saved to ${FILE}, but the trial’s edits could not be cleared: ${why}`;
+      return `Saved to ${file}, but the trial’s edits could not be cleared: ${why}`;
   }
 }
 
@@ -58,8 +42,8 @@ export interface UnsavedScale {
 }
 
 export interface ThemeSaveOptions {
-  /** The globals the trial renders under, which pick the axis values a save writes into. */
-  readonly globals: StoryGlobals;
+  /** The theme the trial shows, whose definition a save writes into at the axis values the trial shows. */
+  readonly theme: TrialTheme;
   /** Where a save goes. Defaults to the dev server's theme store. */
   readonly themeApi: ThemeApi | undefined;
   readonly scales: readonly UnsavedScale[];
@@ -70,6 +54,8 @@ export interface ThemeSaveOptions {
 export interface ThemeSave {
   /** Whether any edit has a place in the definition to be saved to. */
   readonly pending: boolean;
+  /** Whether there are theme edits and the trial's theme has no definition file to save them to. */
+  readonly unsavable: boolean;
   readonly saving: boolean;
   readonly notice: Notice | null;
   save(): Promise<void>;
@@ -78,11 +64,12 @@ export interface ThemeSave {
 /**
  * Saves a trial's edits into the theme's definition file: each scale edit, and each token edited by hand, written where
  * the definition writes its value out or pinned over what it derives. An override the theme has no token for, or one
- * whose branch the trial's globals do not pick, stays the trial's own.
+ * whose branch the trial's globals do not pick, stays the trial's own, as every edit does under a theme with no
+ * definition file.
  */
-export function useThemeSave({ globals, themeApi, scales, overrides, history }: ThemeSaveOptions): ThemeSave {
-  const definition = THEME_SOURCES[THEME_NAME];
-  const selection = useTrialSelection(definition?.axes ?? NO_AXES, globals);
+export function useThemeSave({ theme, themeApi, scales, overrides, history }: ThemeSaveOptions): ThemeSave {
+  const { name: themeName, definition, selection } = theme;
+  const file = fileOf(themeName);
   const tokens = useMemo(() => {
     if (!definition) return {};
     const generated = new Set(scales.flatMap((scale) => scale.tokens));
@@ -105,10 +92,10 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
     const before = history.current();
     try {
       const api = themeApi ?? httpThemeApi();
-      const stored = await api.get(THEME_NAME);
+      const stored = await api.get(themeName);
       stage = 'edit';
-      if (!isKnown(stored.definition)) {
-        setNotice({ outcome: 'error', text: `${FILE} has changed since this page loaded. Reload to edit against it.` });
+      if (!isKnown(themeName, stored.definition)) {
+        setNotice({ outcome: 'error', text: `${file} has changed since this page loaded. Reload to edit against it.` });
         return;
       }
       const scaled = applyScaleEdits(stored.definition, Object.fromEntries(scales.map((s) => [s.name, s.edit])), selection);
@@ -121,20 +108,20 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
         return;
       }
       stage = 'write';
-      const result = await api.put(THEME_NAME, next.definition, stored.hash);
+      const result = await api.put(themeName, next.definition, stored.hash);
       if (result.status === 'conflict') {
-        setNotice({ outcome: 'error', text: `${FILE} changed on disk while saving. Nothing was written; reload to edit against it.` });
+        setNotice({ outcome: 'error', text: `${file} changed on disk while saving. Nothing was written; reload to edit against it.` });
         return;
       }
       if (result.status === 'invalid') {
         setNotice({ outcome: 'error', text: result.message });
         return;
       }
-      lastWritten = next.definition;
+      noteWritten(themeName, next.definition);
       if (!result.regenerated && result.problems.length > 0) {
         // The trial's frame still has the old tokens, so its overrides are all that shows the edits.
         const why = result.problems.join('; ');
-        setNotice({ outcome: 'error', text: `Saved to ${FILE}, but the tokens were not regenerated: ${why}. The edits stay in the trial.` });
+        setNotice({ outcome: 'error', text: `Saved to ${file}, but the tokens were not regenerated: ${why}. The edits stay in the trial.` });
         return;
       }
       stage = 'clear';
@@ -156,16 +143,17 @@ export function useThemeSave({ globals, themeApi, scales, overrides, history }: 
       // Straight to `now`: going by `base` would clear an in-flight edit from the frame, then put it back.
       if (deepEqual(base, now)) history.reset(now);
       else history.reset(now, base);
-      setNotice({ outcome: 'saved', text: `Saved to ${FILE}.` });
+      setNotice({ outcome: 'saved', text: `Saved to ${file}.` });
     } catch (e) {
-      setNotice({ outcome: 'error', text: failure(stage, e) });
+      setNotice({ outcome: 'error', text: failure(stage, e, file) });
     } finally {
       setSaving(false);
     }
   };
 
   return {
-    pending: scales.length > 0 || Object.keys(tokens).length > 0,
+    pending: definition !== undefined && (scales.length > 0 || Object.keys(tokens).length > 0),
+    unsavable: definition === undefined && Object.entries(overrides).some(([name, value]) => name.startsWith(TOKEN_PREFIX) && !isUnset(value)),
     saving,
     notice,
     save,

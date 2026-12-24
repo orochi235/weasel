@@ -1,0 +1,44 @@
+import { type AxisChoice, type AxisDefs, THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
+import { deepEqual, getOwn } from '@weasel-js/registry';
+import { useMemo } from 'react';
+import type { StoryGlobals } from '../../protocol/messages';
+import { useTrialSelection } from './useTrialSelection';
+
+/** The theme a trial shows when the shell config names none, and the one whose tokens the panel lists. */
+export const DEFAULT_THEME = 'weasel';
+export const TOKEN_PREFIX = '--wzl-';
+const NO_AXES: AxisDefs = {};
+
+/** The definition file a save of `theme` writes. */
+export const fileOf = (theme: string): string => `themes/${theme}.json`;
+
+/**
+ * The definition of each theme this page last wrote. A save whose tokens were not regenerated leaves `THEME_SOURCES`
+ * behind the file, so the file holding what this page wrote does not mean someone else changed it.
+ */
+const written = new Map<string, ThemeDefinition>();
+
+/** Whether `definition`, read from `theme`'s file, is the one this page was built from or last wrote. */
+export function isKnown(theme: string, definition: ThemeDefinition): boolean {
+  const last = written.get(theme);
+  return deepEqual(definition, getOwn(THEME_SOURCES, theme)) || (last !== undefined && deepEqual(definition, last));
+}
+
+export function noteWritten(theme: string, definition: ThemeDefinition): void {
+  written.set(theme, definition);
+}
+
+/** The theme a trial shows, and the axis values it shows it at. */
+export interface TrialTheme {
+  readonly name: string;
+  /** Undefined for a theme with no definition file, which nothing can be saved into. */
+  readonly definition: ThemeDefinition | undefined;
+  readonly selection: AxisChoice;
+}
+
+/** The theme `name` as a trial rendering under `globals` shows it. */
+export function useTrialTheme(name: string, globals: StoryGlobals): TrialTheme {
+  const definition = getOwn(THEME_SOURCES, name);
+  const selection = useTrialSelection(definition?.axes ?? NO_AXES, globals);
+  return useMemo(() => ({ name, definition, selection }), [name, definition, selection]);
+}

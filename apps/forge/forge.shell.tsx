@@ -4,7 +4,7 @@ import { FORGE_LAB, LABS } from '@shared/labs';
 import { DEVTOOLS_GLOBALS } from './devtools';
 import { FONT_GLOBALS, fontTheme, loadWebFonts } from './fonts';
 import { LIBRARIES } from './libraries';
-import { chromeTheme, DENSITY_GLOBAL, THEME_GLOBAL } from './themes';
+import { chromeTheme, DENSITY_GLOBAL, THEME_GLOBAL, trialThemeName } from './themes';
 
 if (typeof document !== 'undefined') {
   loadWebFonts(document);
@@ -35,6 +35,7 @@ export default defineShellConfig({
     ...FONT_GLOBALS,
     ...DEVTOOLS_GLOBALS,
   },
+  trialTheme: trialThemeName,
   labTheme: (globals) => fontTheme(chromeTheme, globals),
   // loadWebFonts' stylesheet and the faces it names, so a capture renders the fonts the screen does.
   capture: { allowOrigins: ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'] },
