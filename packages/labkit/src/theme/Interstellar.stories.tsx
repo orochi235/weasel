@@ -4,6 +4,7 @@ import { useTheme } from '@weasel-js/theme/react';
 import { PropertyField, PropertyList, PropertyPanel } from '@weasel-js/ui/components/Properties';
 import './Interstellar.stories.less';
 import { decimal } from '@weasel-js/quantity';
+import { useState } from 'react';
 
 const meta: Meta = {
   title: 'labkit/Themes/Interstellar',
@@ -115,6 +116,11 @@ function TypographySample() {
 }
 
 function LivePanelPreview() {
+  const [opacity, setOpacity] = useState(0.65);
+  const [fill, setFill] = useState('#b08adb');
+  const [stroke, setStroke] = useState('#1a1428');
+  const [name, setName] = useState('Untitled');
+  const [visible, setVisible] = useState(true);
   return (
     <div>
       <h3 className="lk-theme-doc__heading">Live panel</h3>
@@ -124,17 +130,17 @@ function LivePanelPreview() {
             kind="number"
             control="slider"
             label="Opacity"
-            value={0.65}
+            value={opacity}
             min={0}
             max={1}
             step={0.01}
-            onChange={() => {}}
+            onChange={setOpacity}
             display={decimal({ places: 2 })}
           />
-          <PropertyField kind="color" label="Fill" value="#b08adb" onChange={() => {}} />
-          <PropertyField kind="color" label="Stroke" value="#1a1428" onChange={() => {}} />
-          <PropertyField kind="string" label="Name" value="Untitled" onChange={() => {}} />
-          <PropertyField kind="boolean" label="Visible" value={true} onChange={() => {}} />
+          <PropertyField kind="color" label="Fill" value={fill} onChange={setFill} />
+          <PropertyField kind="color" label="Stroke" value={stroke} onChange={setStroke} />
+          <PropertyField kind="string" label="Name" value={name} onChange={setName} />
+          <PropertyField kind="boolean" label="Visible" value={visible} onChange={setVisible} />
         </PropertyList>
       </PropertyPanel>
     </div>
