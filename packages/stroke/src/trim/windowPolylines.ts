@@ -60,7 +60,9 @@ export function windowPolylines(
     const lo = head?.length ?? 0;
     const hi = tail?.length ?? total;
     if (hi - lo <= EPS) {
-      const polyline = shortStretch(pl, span, head, tail);
+      // Both ends' curve points, a run's own end included, so the stretch is drawn where the positions hold length.
+      const ends = (at: CurvePosition, own: boolean) => (own ? place(r, at) : null);
+      const polyline = shortStretch(pl, span, head ?? ends(span.from, r === span.from.run), tail ?? ends(span.to, r === span.to.run));
       if (polyline) out.push({ polyline, fromClosed: pl.closed, dashPhase: lo, cutAtStart: head !== null });
       continue;
     }
