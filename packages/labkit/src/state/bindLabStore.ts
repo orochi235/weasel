@@ -11,7 +11,7 @@ import {
 } from './labRecordWrites';
 import { clearOwnUndo, ownUndoOf } from './ownUndo';
 import type { LabStore } from './store';
-import type { TrialRecord } from './types';
+import type { LabMode, TrialRecord } from './types';
 import { onUndoSteps } from './watchTrialHistories';
 
 type LabState = ReturnType<LabStore['getState']>;
@@ -20,7 +20,7 @@ export interface BindOptions {
   orders: Map<string, number>;
   /** What the store holds that the records do not: written once, at binding. */
   unsaved?: UnsavedState;
-  /** Records written as they are at binding, ahead of `unsaved`. */
+  /** Records written as they were read, ahead of everything else binding writes. */
   rewrite?: [string, unknown][];
   /** Other writers' changes the records took before binding, applied to the store at binding. */
   heard?: readonly RecordChange[];
@@ -98,11 +98,15 @@ export function bindLabStore(
   try {
     // A trial built before binding takes its place after the stored ones, before anything writes it.
     for (const id of options.unsaved?.trials ?? []) orderOf.set(id, nextOrderIn(orderOf));
+    // First, so whatever changed since the lab was read replaces it.
+    if (records.writable) writeRewrite(records, store.getState().mode, options);
     if (options.since && records.writable) {
       writeStoreChanges(records, store.getState(), options.since, orderOf, writeTrial);
     }
     takeRemote(options.heard ?? []);
-    if (records.writable) writeAtBinding(records, store.getState(), options, orderOf, writeTrial);
+    if (options.unsaved && records.writable) {
+      writeUnsaved(records, store.getState(), options.unsaved, orderOf, writeTrial);
+    }
   } catch (error) {
     unbind();
     throw error;
@@ -110,19 +114,15 @@ export function bindLabStore(
   return unbind;
 }
 
-/** Write what binding owes the records: `rewrite`, but for a record another writer has changed since and with
- *  meta taking the store's mode, then `unsaved`. */
-function writeAtBinding(
+/** Write `rewrite`, but for a record another writer has changed since, with meta taking the store's `mode`. */
+function writeRewrite(
   records: RecordCache,
-  state: LabState,
-  options: BindOptions,
-  orderOf: Map<string, number>,
-  writeTrial: (trial: TrialRecord) => void,
+  mode: LabMode,
+  { rewrite = [], heard = [] }: BindOptions,
 ): void {
-  const heard = new Set(options.heard?.map((c) => c.name));
-  for (const [name, value] of options.rewrite ?? []) {
-    if (heard.has(name)) continue;
-    records.set(name, name === META_RECORD ? { ...(value as object), mode: state.mode } : value);
+  const changed = new Set(heard.map((c) => c.name));
+  for (const [name, value] of rewrite) {
+    if (changed.has(name)) continue;
+    records.set(name, name === META_RECORD ? { ...(value as object), mode } : value);
   }
-  if (options.unsaved) writeUnsaved(records, state, options.unsaved, orderOf, writeTrial);
 }

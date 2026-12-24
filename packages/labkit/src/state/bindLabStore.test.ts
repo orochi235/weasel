@@ -1,11 +1,18 @@
-import { createMemoryAdapter, type StorageAdapter } from '@weasel-js/storage';
+import {
+  createMemoryAdapter,
+  createRecordCache,
+  type RecordChange,
+  type StorageAdapter,
+} from '@weasel-js/storage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import type { TrialHistorySource } from '../trial/trialHistory';
+import { bindLabStore } from './bindLabStore';
 import { CURRENT_DOCUMENT_VERSION, labDocumentKey } from './document';
 import { LAYOUT_RECORD, labPrefix, META_RECORD, trialRecord } from './labRecords';
 import { openLabStore } from './openLabStore';
 import { holdOwnUndo, ownUndoOf } from './ownUndo';
+import { createLabStore } from './store';
 
 const P = labPrefix('test');
 const VIEW = { zoom: 1, pan: { x: 0, y: 0 } };
@@ -101,6 +108,97 @@ describe('bindLabStore — an edit made as a late read merges', () => {
     off();
     await opened.close();
     expect(backing.get(P + trialRecord('s1'))).toMatchObject({ title: 'named' });
+  });
+});
+
+describe('bindLabStore — records from an older labkit read late', () => {
+  /** A version-4 lab of trials `a` and `b` whose first read fails. */
+  async function late() {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    backing.set(P + trialRecord('a'), { ...trial('a'), title: 'old', order: 0 });
+    backing.set(P + trialRecord('b'), { ...trial('b'), title: 'old', order: 1 });
+    backing.set(P + META_RECORD, { version: 4, mode: 'light' });
+    const memory = createMemoryAdapter(backing);
+    const storage: StorageAdapter = {
+      ...memory,
+      list: vi.fn(memory.list).mockImplementationOnce(async () => {
+        throw new Error('storage is away');
+      }),
+    };
+    const opened = await openLabStore({ storageKey: 'test', storage });
+    const arrive = async () => {
+      await opened.records.read();
+      await wait(10);
+      await opened.close();
+    };
+    return { backing, store: opened.store, arrive };
+  }
+
+  it('keep an edit, a removal, and a mode a subscriber answers the merge with', async () => {
+    const { backing, store, arrive } = await late();
+    let answered = false;
+    store.subscribe((s) => {
+      if (answered || s.trials.length < 2) return;
+      answered = true;
+      s.setTrialTitle('a', 'new');
+      s.removeTrial('b');
+      s.setMode('dark');
+    });
+    await arrive();
+    expect(answered).toBe(true);
+    const again = await openLabStore({ storageKey: 'test', storage: createMemoryAdapter(backing) });
+    const { trials, mode } = again.store.getState();
+    expect(trials.map((t) => [t.id, t.title])).toEqual([['a', 'new']]);
+    expect(mode).toBe('dark');
+    expect(backing.get(P + META_RECORD)).toEqual({
+      version: CURRENT_DOCUMENT_VERSION,
+      mode: 'dark',
+    });
+    await again.close();
+  });
+});
+
+describe('bindLabStore — what binding writes', () => {
+  /** A store of trials `a` and `b` over their records, the first two arguments of a binding. */
+  function unbound() {
+    const records = createRecordCache({ storage: createMemoryAdapter(), prefix: P });
+    const store = createLabStore();
+    for (const id of ['a', 'b']) store.getState().addTrial(trial(id));
+    const rewrite: [string, unknown][] = [
+      [trialRecord('a'), { ...trial('a'), order: 0 }],
+      [trialRecord('b'), { ...trial('b'), order: 1 }],
+      [META_RECORD, { version: CURRENT_DOCUMENT_VERSION, mode: 'auto' }],
+    ];
+    const orders = new Map([
+      ['a', 0],
+      ['b', 1],
+    ]);
+    return { records, store, rewrite, orders };
+  }
+
+  it('keeps an edit made in answer to a change heard before binding over the rewrite', async () => {
+    const { records, store, rewrite, orders } = unbound();
+    store.subscribe((s) => {
+      if (s.layout.x && !s.trials[0]?.title) s.setTrialTitle('a', 'new');
+    });
+    const heard: RecordChange[] = [{ name: LAYOUT_RECORD, value: { x: 1 }, origin: 'remote' }];
+    bindLabStore(store, records, { orders, rewrite, heard })();
+    expect(records.get(trialRecord('a'))).toMatchObject({ title: 'new' });
+    await records.close();
+  });
+
+  it("sends none of the rewrite when a newer labkit's meta was heard before binding", async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const backing = new Map<string, unknown>();
+    const { store, rewrite, orders } = unbound();
+    const records = createRecordCache({ storage: createMemoryAdapter(backing), prefix: P });
+    const newer = { version: CURRENT_DOCUMENT_VERSION + 1, mode: 'auto' };
+    const heard: RecordChange[] = [{ name: META_RECORD, value: newer, origin: 'remote' }];
+    bindLabStore(store, records, { orders, rewrite, heard })();
+    await records.close();
+    expect(records.writable).toBe(false);
+    expect(backing.size).toBe(0);
   });
 });
 
