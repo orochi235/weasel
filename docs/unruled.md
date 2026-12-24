@@ -7218,3 +7218,10 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the ruling's direction, built by the fixer): a value handed to a `stubMatchMedia` setter from inside a
   `change` listener takes effect once every list has heard the running change, as a browser reports it in a later update
   (D58, D65).
+
+## Audit scour fix 1273 (2026-12-23): forge's CSS Vars panel
+
+- 2026-12-23 (the ruling's direction, built by the fixer): saving refuses to change a scale's rule between factors,
+  ratio, and step when its base differs by an axis, as the font scale's does by density. A definition holds one rule
+  for every density, so the switch would regenerate the others from bases set for the old rule
+  (`forge.shell.cssVars~b1` D32).
