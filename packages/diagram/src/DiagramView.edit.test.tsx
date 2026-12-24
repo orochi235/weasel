@@ -102,6 +102,19 @@ describe('DiagramView editing', () => {
     expect(onConnect).toHaveBeenCalledWith({ from: 'a', fromPort: expect.any(String), to: 'c', router: 'orthogonal' });
   });
 
+  it('takes only a router a data edge can name, and reports none for any other', () => {
+    const onConnect = vi.fn();
+    // @ts-expect-error a misspelled router
+    const portOptions: DiagramViewProps['portOptions'] = { router: 'ortogonal' };
+    const { canvas } = mount({ onConnect, connectBodies: true, portOptions });
+    act(() => {
+      pointer(canvas, 'pointerdown', 100, 20);
+      pointer(canvas, 'pointermove', 350, 220);
+      pointer(canvas, 'pointerup', 350, 220);
+    });
+    expect(onConnect).toHaveBeenCalledWith({ from: 'a', fromPort: expect.any(String), to: 'c' });
+  });
+
   it('reports a double-click on an edge for its label', () => {
     const onEditLabel = vi.fn();
     const { canvas } = mount({ onEditLabel });
