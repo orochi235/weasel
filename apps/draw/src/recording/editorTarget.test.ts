@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { asNodeId, createScene, ops, type ToolsApi } from '@weasel-js/core';
+import { asNodeId, createScene, defaultCommitAdapter, type ToolsApi } from '@weasel-js/core';
+import * as ops from '@weasel-js/core/ops';
 import { createModeMachine, DEFAULT_MODES } from '@weasel-js/modes';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
 import { baselineOf, type AfterPlay } from './baseline';
@@ -14,8 +15,8 @@ function editor(afterPlay: AfterPlay = 'restore', tools: ToolsApi | null = null)
   const machine = createModeMachine({ modes: DEFAULT_MODES, history: scene.history });
   scene.setActiveJournalAccessor(() => machine.getActiveJournal());
   scene.applyBatch([ops.insert({
-    kind: 'mark', layer: 'default', id: asNodeId('rect'), pose: { x: 0, y: 0, width: 10, height: 10 }, data: {},
-  })], 'Draw rectangle');
+    node: { kind: 'mark', layer: 'default', id: asNodeId('rect'), pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} },
+  })], 'Draw rectangle', defaultCommitAdapter(scene));
   const saves = { held: 0, released: 0 };
   const holdSave = () => { saves.held += 1; return () => { saves.released += 1; }; };
   const parts = editorRecordingParts(scene, machine, tools, holdSave);
