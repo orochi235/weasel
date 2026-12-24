@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { SOLID, TILE, tileAt, toCol, toRow } from '../platformer/level';
 import { WORLD } from '../platformer/worldLevel';
-import { advanceWorld, frameWorld, freshGame, NO_HOOKS, stepEnding, stepWorld, type GameRefs } from '../platformer/world';
+import { advanceWorld, frameWorld, freshGame, NO_HOOKS, POLE, stepEnding, stepWorld, type GameRefs } from '../platformer/world';
 import { BODY_H, STEP } from '../platformer/physics';
 
 describe('WORLD', () => {
@@ -177,6 +177,35 @@ describe('stepEnding', () => {
   });
 });
 
+describe('stepEnding on the slide', () => {
+  /** A won run with the player `above` world units over the foot of the pole. */
+  const sliding = (above: number) => {
+    const g = freshGame();
+    g.outcome = 'won';
+    g.slide = { y: POLE.baseY - BODY_H / 2 - above, done: false };
+    return g;
+  };
+
+  it('starts the ending clock at the landing, however the time is cut into frames', () => {
+    // 1.8 units take 0.02 s at 90 a second.
+    for (const frames of [[0.1], [0.015, 0.045, 0.04]]) {
+      const g = sliding(1.8);
+      let goals = 0;
+      const hooks = { ...NO_HOOKS, sound: (name: string) => { if (name === 'goal') goals++; } };
+      for (const dt of frames) stepEnding(g, dt, hooks);
+      expect(g.ended).toBeCloseTo(0.08, 9);
+      expect(goals).toBe(1);
+    }
+  });
+
+  it('holds the ending clock at 0 until the slide lands', () => {
+    const g = sliding(60);
+    stepEnding(g, 0.1, NO_HOOKS);
+    expect(g.slide!.done).toBe(false);
+    expect(g.ended).toBe(0);
+  });
+});
+
 describe('frameWorld', () => {
   it('spends a jump pressed while paused instead of firing it on the resume', () => {
     const g = freshGame();
@@ -191,5 +220,25 @@ describe('frameWorld', () => {
     expect(frameWorld(g, STEP, false, input, hooks)).toBe(false);
     for (let i = 0; i < 30; i++) frameWorld(g, STEP, true, input, hooks);
     expect(jumps).toBe(0);
+  });
+
+  const idle = { left: false, right: false, jumpHeld: false, jumpPressed: false };
+
+  it('answers that the run is live on a frame too short for a step, and not while paused', () => {
+    const g = freshGame();
+    expect(frameWorld(g, STEP / 2, true, () => idle, NO_HOOKS)).toBe(true);
+    expect(g.elapsed).toBe(0);
+    expect(frameWorld(g, STEP / 2, false, () => idle, NO_HOOKS)).toBe(false);
+  });
+
+  it('answers that the run is over on the frame that decides it, reading input once', () => {
+    const g = freshGame();
+    g.lives = 1;
+    const { x, y } = g.player.body;
+    g.enemies = [{ x, y, vx: 0, alive: true, phase: 0 }];
+    let reads = 0;
+    expect(frameWorld(g, STEP, true, () => { reads++; return idle; }, NO_HOOKS)).toBe(false);
+    expect(g.outcome).toBe('lost');
+    expect(reads).toBe(1);
   });
 });

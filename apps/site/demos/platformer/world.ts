@@ -49,8 +49,8 @@ export interface GameRefs {
   shake: number;
   /** Non-null once the pole is caught: the descent, in world units. */
   slide: { y: number; done: boolean } | null;
-  /** Seconds since the run was decided. Its own clock: `elapsed` stops with the
-   *  simulation, and the ending needs to keep fading after that. */
+  /** Seconds since the run was lost, or since the slide reached the ground. Its own clock: `elapsed`
+   *  stops with the simulation, and the ending needs to keep fading after that. */
   ended: number;
   /** Seconds of presentation time: it advances in `stepWorld` and `stepEnding`
    *  alike, so what moves on it (callouts, the shake's jitter) keeps moving
@@ -239,8 +239,10 @@ export function stepEnding(g: GameRefs, dt: number, hooks: WorldHooks): void {
   }
 
   const floor = POLE.baseY - BODY_H / 2;
+  const sliding = Math.min(Math.max((floor - g.slide.y) / SLIDE_SPEED, 0), dt);
   const y = Math.min(g.slide.y + SLIDE_SPEED * dt, floor);
   g.slide = { y, done: y >= floor };
+  if (g.slide.done) g.ended += dt - sliding;
   g.player = { ...g.player, body: { ...g.player.body, y, x: POLE.x } };
   g.anim = nextAnimState(
     g.anim,
@@ -275,8 +277,9 @@ export function advanceWorld(
 
 /**
  * One frame of the run: the ending once it is decided, the simulation while it
- * plays and is `running`. Returns whether the simulation stepped. A frame that
- * does not step still reads the input, so a jump pressed while paused is spent
+ * plays and is `running`. Returns whether the run is live after it: running and
+ * undecided, even on a frame too short to reach a fixed step. A frame that does
+ * not simulate still reads the input, so a jump pressed while paused is spent
  * there rather than fired on the resume.
  */
 export function frameWorld(
@@ -287,8 +290,7 @@ export function frameWorld(
   hooks: WorldHooks,
 ): boolean {
   if (g.outcome !== 'playing') stepEnding(g, frame, hooks);
-  const simulating = running && g.outcome === 'playing';
-  if (simulating) advanceWorld(g, frame, nextInput, hooks);
+  if (running && g.outcome === 'playing') advanceWorld(g, frame, nextInput, hooks);
   else nextInput();
-  return simulating;
+  return running && g.outcome === 'playing';
 }

@@ -4,16 +4,12 @@ import { bindClip } from '@weasel-js/animator';
 import type { Animator, EventBookingHandle, TimelineHandle } from '@weasel-js/animator';
 import { createAudioEngine, createPatternPlayer } from '@weasel-js/audio';
 import type { AudioEngine, PatternPlayer } from '@weasel-js/audio';
-import { MOVE_SPEED } from './physics';
+import { runRate } from './animState';
 import { playSound, type SoundName } from './sfx';
 import { BED_BUS, BED_STEPS, BED_TEMPO, bedDetune, bedEvents } from './bed';
-import { CLIPS } from './clips';
 import { FOOTSTEPS, STEP } from './footsteps';
+import { createFootstepStats } from './footstepStats';
 import type { GameRefs, WorldHooks } from './world';
-
-/** A footfall pair spanning a time-scale change is still accelerating, not
- *  steady — the gap would measure speed change, not scheduling jitter. */
-const JITTER_SCALE_TOLERANCE = 0.02;
 
 /** Voices per bus. The bed's busiest moment has to fit under it, or its hits
  *  steal each other's tails. */
@@ -39,9 +35,9 @@ export interface PlatformerAudio {
   /** Call at the top of every frame, simulating or not: moves the listener to
    *  the player and runs the flag impact's delayed music cut. */
   beginFrame: (g: GameRefs) => void;
-  /** Call after the frame's simulation step. Paces the run cycle — and so the
-   *  footsteps it books — from the player's ground speed, and pauses it
-   *  whenever the world is not simulating. */
+  /** Call after the frame's simulation step. Keeps the run cycle — and so the
+   *  footsteps it books — in step with the run clip on screen, and pauses it
+   *  whenever that is not playing. */
   endFrame: (g: GameRefs, simulating: boolean) => void;
   /** One stomp per point, staggered, so a crowd arriving is audible. */
   swarm: (points: readonly { x: number; y: number }[]) => void;
@@ -73,7 +69,9 @@ export function usePlatformerAudio(animator: Animator, onBonk: () => void): Plat
   // What the loop writes and the footstep handler reads back to know the
   // interval a given tick implies.
   const runScale = useRef(1);
-  const stepStats = useRef({ count: 0, lastAt: 0, lastScale: 1, spread: 0 });
+  /** `anim.switches` at the run the cycle was last put in phase with. */
+  const runSwitch = useRef(-1);
+  const [stepStats] = useState(createFootstepStats);
   /** The pending restore after a music duck. */
   const unduck = useRef<number | undefined>(undefined);
 
@@ -126,35 +124,24 @@ export function usePlatformerAudio(animator: Animator, onBonk: () => void): Plat
   }, []);
 
   useEffect(() => {
-    // Booked ahead of its frame, at the time on the engine's clock the foot lands. Returning the
-    // voices lets a pause or a change of run speed retract a step that has not sounded yet.
-    const step = (when: number): EventBookingHandle | void => {
-      const a = audio.current;
-      const s = stepStats.current;
+    // Booked ahead of its frame, at the time on the booking clock the foot lands. The handle lets a
+    // pause, a jump or a change of run speed retract a step that has not fallen yet; it is booked
+    // again wherever the cycle next reaches it.
+    const step = (when: number): EventBookingHandle => {
+      const engine = audio.current?.engine;
       const scale = runScale.current;
-      s.count++;
-      if (!a || a.engine.state() !== 'running') {
-        s.lastAt = 0;
-        return;
+      if (engine?.state() !== 'running') {
+        // A suspended engine's clock stands still, so a silent step waits out its lead on the page's.
+        const now = () => performance.now();
+        const due = engine ? now() + when - engine.now() : when;
+        return { stop: stepStats.book({ due, now, scale, audible: false }) };
       }
-      // While the player is still accelerating, the scale at this footfall
-      // differs from the one recorded at the last — skip those pairs so the
-      // spread reflects steady-state scheduling, not a changing run speed.
-      if (s.lastAt && Math.abs(scale - s.lastScale) <= JITTER_SCALE_TOLERANCE) {
-        const expected = (CLIPS.run.duration / 2) / Math.max(scale, 0.01);
-        s.spread = Math.max(s.spread, Math.abs(when - s.lastAt - expected));
-      }
-      const prev = { lastAt: s.lastAt, lastScale: s.lastScale };
-      s.lastAt = when;
-      s.lastScale = scale;
-      const voices = playSound(a.engine, 'step', { bus: 'sfx', gain: 0.35, when });
-      // A jump or a change of run speed retracts a step that has not
-      // sounded; it is booked again wherever the cycle next reaches it.
+      const retract = stepStats.book({ due: when, now: () => engine.now(), scale, audible: true });
+      const voices = playSound(engine, 'step', { bus: 'sfx', gain: 0.35, when });
       return {
         stop: () => {
+          retract();
           for (const v of voices) v.stop();
-          s.count--;
-          Object.assign(s, prev);
         },
       };
     };
@@ -172,7 +159,7 @@ export function usePlatformerAudio(animator: Animator, onBonk: () => void): Plat
       handle.cancel();
       runCycle.current = null;
     };
-  }, [animator]);
+  }, [animator, stepStats]);
 
   const fire = (name: SoundName, gain = 0.8) => {
     const a = audio.current;
@@ -224,20 +211,25 @@ export function usePlatformerAudio(animator: Animator, onBonk: () => void): Plat
   const endFrame = useCallback((g: GameRefs, simulating: boolean) => {
     const cycle = runCycle.current;
     if (!cycle) return;
-    const speed = Math.abs(g.player.body.vx);
-    if (simulating && g.player.body.onGround && speed > 1) {
-      runScale.current = Math.max(speed / MOVE_SPEED, 0.2);
+    if (simulating && g.anim.current === 'run') {
+      runScale.current = runRate(g.player.body.vx);
       cycle.setTimeScale(runScale.current);
+      // The simulation owns the playhead, and starts the run clip over at each switch into it. By
+      // now it is past the contact at 0, which is the landing or the standing foot, not a step.
+      if (runSwitch.current !== g.anim.switches) {
+        runSwitch.current = g.anim.switches;
+        cycle.seek(g.anim.phase);
+        stepStats.breakPairing();
+      }
       if (cycle.isPaused()) cycle.resume();
     } else if (!cycle.isPaused()) {
       // The animator ticks the cycle independently of the world, so it has to
       // be stopped here or footsteps keep firing after a pause or a death.
       cycle.pause();
-      // The pause retracts what it unbooks first; after it, the next footfall
-      // pairs with none, or the jitter readout would measure the pause.
-      stepStats.current.lastAt = 0;
+      // Or the jitter readout would measure the pause.
+      stepStats.breakPairing();
     }
-  }, []);
+  }, [stepStats]);
 
   const swarm = useCallback((points: readonly { x: number; y: number }[]) => {
     const a = audio.current;
@@ -252,11 +244,10 @@ export function usePlatformerAudio(animator: Animator, onBonk: () => void): Plat
     );
   }, []);
 
-  const stats = useCallback(() => ({
-    voices: audio.current?.engine.activeVoices() ?? 0,
-    steps: stepStats.current.count,
-    spread: stepStats.current.spread,
-  }), []);
+  const stats = useCallback(() => {
+    const { count, spread } = stepStats.read();
+    return { voices: audio.current?.engine.activeVoices() ?? 0, steps: count, spread };
+  }, [stepStats]);
 
   return { hooks, audioState, musicOn, enableAudio, toggleMusic, beginFrame, endFrame, swarm, stats };
 }

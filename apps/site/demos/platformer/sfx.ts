@@ -44,15 +44,15 @@ export const SYNTH_SOUNDS = {
 } satisfies Record<string, readonly TimedVoice[]>;
 export type SoundName = keyof typeof SYNTH_SOUNDS;
 
+/** What every voice of a sound honors: notes take no `rate`, and neither they nor noise a `loop`. */
+export type SoundOptions = Omit<PlayOptions, 'rate' | 'loop'>;
+
 /** Play a sound by name. `opts` applies to every voice, with `gain` scaling
- *  each voice's own. */
-export function playSound(engine: AudioEngine, name: SoundName, opts: PlayOptions = {}): VoiceHandle[] {
+ *  each voice's own; `onDone` and `onDrop` are called once per voice. */
+export function playSound(engine: AudioEngine, name: SoundName, opts: SoundOptions = {}): VoiceHandle[] {
   const t0 = opts.when ?? engine.now();
-  const { loop: _loop, ...shared } = opts;
   return (SYNTH_SOUNDS[name] as readonly TimedVoice[]).map(({ at = 0, ...voice }) => {
-    const booked = { ...shared, gain: (voice.gain ?? 1) * (opts.gain ?? 1), when: t0 + at };
-    if ('noise' in voice) return engine.playNoise({ ...voice, ...booked });
-    const { rate: _rate, ...note } = booked;
-    return engine.playNote({ ...voice, ...note });
+    const booked = { ...opts, gain: (voice.gain ?? 1) * (opts.gain ?? 1), when: t0 + at };
+    return 'noise' in voice ? engine.playNoise({ ...voice, ...booked }) : engine.playNote({ ...voice, ...booked });
   });
 }

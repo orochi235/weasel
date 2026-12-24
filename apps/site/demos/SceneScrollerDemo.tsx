@@ -59,7 +59,8 @@ export function SceneScrollerDemo() {
 
 function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
   const animator = useAnimator();
-  // The game's keys are live only while focus is on the stage, so the page scrolls and the toolbar's buttons work.
+  // The game's keys are live only while focus is on the canvas, so the page scrolls, and the toolbar's buttons and
+  // the stage's resize handle keep their own.
   const stage = useRef<HTMLDivElement>(null);
   const input = usePlatformerInput(stage);
   const [initialGame] = useState(freshGame);
@@ -154,7 +155,7 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
       // A simulation step is not an edit, so it records nothing: one notify
       // and one repaint per frame, however many nodes moved.
       player.sync(g.anim);
-      scene.untracked(() => syncScene(scene, g, player.read()));
+      scene.untracked(() => syncScene(scene, g, POLE, player.read()));
       writes.current++;
 
       // The camera is the canvas view, so scene nodes and the parallax bands
@@ -285,8 +286,8 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
         <Button onClick={onRestart}>restart</Button>
         <span className={`ckd-readout ${num.numeric}`}>zoom {CAM_SCALE}x</span>
       </div>
-      <div ref={stage}>
-        <DemoStage width={W} height={H}>
+      <DemoStage width={W} height={H}>
+        <div ref={stage} className={css.game}>
           <SceneCanvas
             className="ckd-canvas"
             scene={scene}
@@ -310,8 +311,8 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
               selectionOverlay: null,
             }}
           />
-        </DemoStage>
-      </div>
+        </div>
+      </DemoStage>
       <div className="ckd-toolbar">
         <Checkbox isSelected={showBoxes} onChange={setShowBoxes}>collision boxes</Checkbox>
         <Button onClick={swarm}>swarm +40</Button>
@@ -325,8 +326,9 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
       <div className="ckd-hint">
         A platformer built as a load test for the animation timeline, the audio
         engine, and the scene graph: every tile, coin, enemy, and bone is a scene
-        node, and the camera is the canvas view. Arrow keys or WASD to move,
-        space to jump.
+        node, and the camera is the canvas view. Move and jump with the arrow keys,
+        or with the keys where WASD sits on a US keyboard (ZQSD on a French one).
+        Space jumps too.
       </div>
     </div>
   );

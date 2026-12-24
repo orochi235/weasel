@@ -1,4 +1,5 @@
 // apps/site/demos/platformer/level.ts
+import { polygonFromPoints } from '@weasel-js/geom';
 
 /** Side length of one tile, in world units. */
 export const TILE = 24;
@@ -11,6 +12,13 @@ export const SPIKE = 3;
  *  cell a ceiling hit landed on so the demo can tell a bonk from ordinary
  *  ceiling. */
 export const QUESTION = 4;
+
+/** A spike's outline within its tile: what is drawn, and what hurts. */
+export const SPIKE_PATH = polygonFromPoints([
+  { x: 0, y: TILE },
+  { x: TILE / 2, y: TILE * 0.15 },
+  { x: TILE, y: TILE },
+]);
 
 export interface Vec2 {
   x: number;

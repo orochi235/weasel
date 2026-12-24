@@ -7611,3 +7611,14 @@ Calls the lanes made without a ruling:
   side gap grows by one. Two halves of a fan that only meet at a shared port still share (diagram.clusters D4, D10).
 - 2026-12-24 (the ruling's direction): a reorder drop reports nothing when the held member's parent, or that parent's
   member set, changed mid-drag. Reporting the order captured at press was the alternative (diagram.clusters D7).
+
+## Audit scour fix 1634 (2026-12-24): the platformer demo
+
+- 2026-12-24 (the ruling's direction): the platformer's spike hurts where its triangle is drawn, so the air above the
+  tip and beside the slopes is safe. Damage anywhere in the spike's tile was the alternative (platformer.physics D2).
+- 2026-12-24 (the ruling's direction): the platformer's `playSound` takes no `rate` or `loop`, which some or all of a
+  sound's voices would ignore. Implementing both for sounds made of several one-shots was the alternative
+  (platformer.physics D4).
+- 2026-12-24 (the ruling's direction): the platformer's `frameWorld` answers whether the run is live, true on a frame
+  too short for a fixed step and false on the one that decides the run. Answering whether a step ran was the
+  alternative, and would pause the footsteps between steps on a fast display (platformer.world D7).

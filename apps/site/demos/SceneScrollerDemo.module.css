@@ -4,3 +4,9 @@
   min-width: 6ch;
   text-align: end;
 }
+
+/* The canvas's box, without the stage's resize handles. */
+.game {
+  width: 100%;
+  height: 100%;
+}

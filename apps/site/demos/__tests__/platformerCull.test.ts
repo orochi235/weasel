@@ -3,6 +3,7 @@ import {
   createScene, defaultDrawOne, nodeShapeEntries, RIGID_POSE_COMPOSITION, sceneToAdapter,
   type DrawCommand, type RectPose, type View,
 } from '@weasel-js/core';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
 import { buildSceneLayer } from 'canvas/buildSceneLayer';
 import { mergeLayersWithDefaults } from 'canvas/SceneCanvas';
 import { WORLD } from '../platformer/worldLevel';
@@ -10,7 +11,7 @@ import { freshGame, POLE } from '../platformer/world';
 import { cameraView } from '../platformer/camera';
 import { TILE } from '../platformer/level';
 import {
-  boneNodes, coinId, entityNodes, flagpoleNodes, syncScene, tileNodes,
+  boneNodes, coinId, entityNodes, FLAG_ID, flagpoleNodes, syncScene, tileNodes,
   type WorldData, type WorldLayer,
 } from '../platformer/sceneWorld';
 
@@ -27,7 +28,7 @@ function demoWorld() {
   for (const spec of [
     ...tileNodes(WORLD), ...entityNodes(game.coins, game.enemies), ...flagpoleNodes(POLE), ...boneNodes(),
   ]) scene.add(spec);
-  syncScene(scene, game, {});
+  syncScene(scene, game, POLE, {});
   return { game, scene };
 }
 
@@ -67,16 +68,43 @@ describe('the side-scroller with view culling', () => {
   });
 });
 
+describe('the spike and the flag', () => {
+  it('are drawn across the whole of their pose boxes', () => {
+    const nodes = [...tileNodes(WORLD), ...flagpoleNodes(POLE)].filter((n) => 'path' in n.data);
+    expect(nodes.map((n) => n.id)).toEqual(expect.arrayContaining(['tile:20:14', 'flag']));
+    for (const node of nodes) {
+      const painter = nodeShapeEntries().find((p) => p.matches(node as never))!;
+      const drawn = boundsOfPath(painter.silhouette!(node as never, node.pose) as Path);
+      for (const k of ['x', 'y', 'width', 'height'] as const) expect(drawn[k], `${node.id} ${k}`).toBeCloseTo(node.pose[k], 3);
+    }
+  });
+});
+
 describe('syncScene', () => {
+  it('keeps the flag on the pole the scene was built with', () => {
+    const pole = { ...POLE, x: POLE.x - 10 * TILE };
+    const scene = createScene<WorldData, WorldLayer, RectPose>({
+      systemLayers: [{ id: 'tiles' }, { id: 'entities' }, { id: 'player' }],
+    });
+    for (const spec of flagpoleNodes(pole)) scene.add(spec);
+    const built = scene.get(FLAG_ID)!.pose;
+    const game = freshGame();
+    syncScene(scene, game, pole, {});
+    expect(scene.get(FLAG_ID)!.pose).toEqual(built);
+    game.slide = { y: pole.baseY - 60, done: false };
+    syncScene(scene, game, pole, {});
+    expect(scene.get(FLAG_ID)!.pose).toEqual({ ...built, y: pole.baseY - 60 });
+  });
+
   it('keeps the coins spinning after the run is decided', () => {
     const { game, scene } = demoWorld();
     const width = () => scene.get(coinId(0))?.pose.width;
     game.outcome = 'won';
     game.clock = 0.3;
-    syncScene(scene, game, {});
+    syncScene(scene, game, POLE, {});
     const before = width();
     game.clock = 0.6;
-    syncScene(scene, game, {});
+    syncScene(scene, game, POLE, {});
     expect(width()).not.toBeCloseTo(before ?? 0, 3);
   });
 });

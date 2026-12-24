@@ -4,10 +4,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
 import type { View } from '@weasel-js/core';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
+import { DemoFrame } from '../../DemoFrame';
 import { SceneScrollerDemo } from '../SceneScrollerDemo';
 import { WORLD } from '../platformer/worldLevel';
 import { tileNodes } from '../platformer/sceneWorld';
 import { CAM_SCALE } from '../platformer/camera';
+import type { Input } from '../platformer/physics';
 
 // The callouts layer is the demo's own window onto the camera: the canvas
 // hands it the view it is painting with. Wrapping it counts paints and
@@ -29,6 +31,13 @@ let gamesBuilt = 0;
 vi.mock('../platformer/world', async (importOriginal) => {
   const real = await importOriginal<typeof import('../platformer/world')>();
   return { ...real, freshGame: () => { gamesBuilt++; return real.freshGame(); } };
+});
+
+// The demo's own input reader, as its frame loop calls it.
+let readInput!: () => Input;
+vi.mock('../platformer/useInput', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../platformer/useInput')>();
+  return { usePlatformerInput: (...args: Parameters<typeof real.usePlatformerInput>) => (readInput = real.usePlatformerInput(...args)) };
 });
 
 // The demo keeps its scene to itself; capture it to read the history.
@@ -150,6 +159,19 @@ describe('SceneScrollerDemo', () => {
     expect(canvas).toBeTruthy();
     fireEvent.focus(canvas!);
     expect(toggle().textContent).toBe('click to pause');
+  });
+
+  it('takes keys typed on the canvas, and leaves the resize handle its own', () => {
+    runFramesVirtually();
+    const { container } = render(<DemoFrame><SceneScrollerDemo /></DemoFrame>);
+    const press = (el: Element) => {
+      fireEvent.keyDown(el, { code: 'ArrowRight', key: 'ArrowRight' });
+      fireEvent.keyDown(el, { code: 'Space', key: ' ' });
+    };
+    press(container.querySelector('.ckd-demo-resize[data-axis="both"]')!);
+    expect(readInput()).toEqual({ left: false, right: false, jumpHeld: false, jumpPressed: false });
+    press(container.querySelector('canvas')!);
+    expect(readInput()).toEqual({ left: false, right: true, jumpHeld: true, jumpPressed: true });
   });
 
   it('advances the camera without re-rendering the demo', async () => {

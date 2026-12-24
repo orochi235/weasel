@@ -1,7 +1,7 @@
 // apps/site/demos/__tests__/platformerPhysics.test.ts
 import { describe, it, expect } from 'vitest';
 import { parseLevel, TILE } from '../platformer/level';
-import { BODY_H, COYOTE, JUMP_BUFFER, STEP, applyImpulse, createBodyState, spikeOverlap, stepBody, type BodyState, type Input } from '../platformer/physics';
+import { BODY_H, BODY_W, COYOTE, JUMP_BUFFER, STEP, applyImpulse, createBodyState, spikeOverlap, stepBody, type BodyState, type Input } from '../platformer/physics';
 
 /** A geometry fixture: no spawn or goal needed. */
 const fixture = (rows: string[]) => parseLevel(rows, { markers: 'optional' });
@@ -202,6 +202,25 @@ describe('jump feel', () => {
     expect(jumpedAfterLanding).toBe(true);
   });
 
+  it('launches a jump whose buffer is still open at touchdown, and none that closed before it', () => {
+    const start = createBodyState({ x: 2 * TILE, y: 0 });
+    let landing = 0;
+    for (let s = start; !s.landed; landing++) s = stepBody(s, FLAT, IDLE, STEP);
+    /** Whether a press made `lead` steps before the touchdown step launches. */
+    const launches = (lead: number) => {
+      let s = start;
+      for (let i = 1; i <= landing + 2; i++) {
+        s = stepBody(s, FLAT, { ...IDLE, jumpPressed: i === landing - lead }, STEP);
+        if (s.jumped) return true;
+      }
+      return false;
+    };
+    const open = Math.floor(JUMP_BUFFER / STEP);
+    expect(landing).toBeGreaterThan(open + 1);
+    expect(launches(open)).toBe(true);
+    expect(launches(open + 1)).toBe(false);
+  });
+
   it('cuts the jump short when the button is released', () => {
     let tall = createBodyState({ x: 3 * TILE, y: 5 * TILE });
     for (let i = 0; i < 120; i++) tall = stepBody(tall, WALLS, IDLE, STEP);
@@ -234,6 +253,19 @@ describe('spikeOverlap', () => {
     const off = createBodyState({ x: 0.5 * TILE, y: 1.5 * TILE });
     expect(spikeOverlap(on.body, SPIKY)).toBe(true);
     expect(spikeOverlap(off.body, SPIKY)).toBe(false);
+  });
+
+  it('spares a body in the air above the drawn spike or beside its slopes', () => {
+    const SPIKY = fixture(['.....', '..^..', '#####']);
+    /** A body with its feet `feet` below the spike tile's top. */
+    const at = (x: number, feet: number) => createBodyState({ x, y: TILE + feet - BODY_H / 2 }).body;
+    // The tip is 3.6 below the tile's top.
+    expect(spikeOverlap(at(2.5 * TILE, 3), SPIKY)).toBe(false);
+    expect(spikeOverlap(at(2.5 * TILE, 5), SPIKY)).toBe(true);
+    // Reaching 3 units into the tile, over the foot of the slope.
+    const beside = 2 * TILE + 3 - BODY_W / 2;
+    expect(spikeOverlap(at(beside, 12), SPIKY)).toBe(false);
+    expect(spikeOverlap(at(beside, TILE), SPIKY)).toBe(true);
   });
 });
 

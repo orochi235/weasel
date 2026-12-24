@@ -34,6 +34,9 @@ function pick(ctx: AnimCtx): ClipName {
   return Math.abs(ctx.vx) > 1 ? 'run' : 'idle';
 }
 
+/** The run cycle's rate at ground speed `vx`: 1 at full speed, with a floor so it never stalls. */
+export const runRate = (vx: number): number => Math.max(Math.abs(vx) / MOVE_SPEED, 0.15);
+
 /**
  * Airborne clips are seeked by velocity, not played: the jump clip runs from
  * launch to apex as upward speed bleeds off, and the fall clip runs from apex to
@@ -50,7 +53,7 @@ function advance(name: ClipName, prevPhase: number, ctx: AnimCtx, dt: number): n
     const u = Math.min(Math.max(ctx.vy, 0) / MAX_FALL, 1);
     return u * clip.duration;
   }
-  const rate = name === 'run' ? Math.max(Math.abs(ctx.vx) / MOVE_SPEED, 0.15) : 1;
+  const rate = name === 'run' ? runRate(ctx.vx) : 1;
   const next = prevPhase + dt * 1000 * rate;
   return name === 'run' || name === 'idle' ? next % clip.duration : Math.min(next, clip.duration);
 }

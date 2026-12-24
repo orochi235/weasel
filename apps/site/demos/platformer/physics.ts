@@ -1,5 +1,6 @@
 // apps/site/demos/platformer/physics.ts
-import { blocksMotion, ONEWAY, QUESTION, SPIKE, TILE, tileAt, toCol, toRow, type Level, type Vec2 } from './level';
+import { pathIntersectsRect } from '@weasel-js/geom';
+import { blocksMotion, ONEWAY, QUESTION, SPIKE, SPIKE_PATH, TILE, tileAt, toCol, toRow, type Level, type Vec2 } from './level';
 
 /** Fixed simulation step, in seconds. The render loop accumulates into it. */
 export const STEP = 1 / 120;
@@ -161,6 +162,8 @@ function resolveY(b: Body, level: Level, prevBottom: number): YHit | null {
 
 export function stepBody(s: BodyState, level: Level, input: Input, dt: number): BodyState {
   const b: Body = { ...s.body };
+  // The launch reads both windows as the step finds them, so one still open at touchdown is open here.
+  const launch = (input.jumpPressed || s.jumpBuffer > 0) && (b.onGround || s.coyote > 0);
   let coyote = b.onGround ? COYOTE : Math.max(0, s.coyote - dt);
   let jumpBuffer = input.jumpPressed ? JUMP_BUFFER : Math.max(0, s.jumpBuffer - dt);
   let jumped = false;
@@ -171,7 +174,7 @@ export function stepBody(s: BodyState, level: Level, input: Input, dt: number): 
   const carry = Math.max(0, s.carry - dt);
   if (dir !== 0) b.facing = dir > 0 ? 1 : -1;
 
-  if (jumpBuffer > 0 && coyote > 0) {
+  if (launch) {
     b.vy = -JUMP_SPEED;
     jumped = true;
     cuttable = true;
@@ -198,10 +201,15 @@ export function stepBody(s: BodyState, level: Level, input: Input, dt: number): 
   };
 }
 
+/** Whether the body meets a spike as drawn; the air beside its slopes is safe. */
 export function spikeOverlap(b: Body, level: Level): boolean {
   for (let cy = toRow(top(b)); cy <= toRow(bottom(b) - 0.001); cy++) {
     for (let cx = toCol(left(b)); cx <= toCol(right(b) - 0.001); cx++) {
-      if (tileAt(level, cx, cy) === SPIKE) return true;
+      if (tileAt(level, cx, cy) !== SPIKE) continue;
+      const box = {
+        x: left(b) - cx * TILE, y: top(b) - cy * TILE, width: b.width - 0.001, height: b.height - 0.001,
+      };
+      if (pathIntersectsRect(SPIKE_PATH, box)) return true;
     }
   }
   return false;

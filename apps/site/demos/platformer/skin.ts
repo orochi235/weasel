@@ -1,6 +1,7 @@
 // apps/site/demos/platformer/skin.ts
 import { polygonFromPoints, rectPath, textCommandFromRuns } from '@weasel-js/core';
 import { createTiledLayer } from '@weasel-js/parallax';
+import { measureTextBounds } from '@weasel-js/text';
 import type { Dims, DrawCommand, RenderLayer, View } from '@weasel-js/core';
 import { calloutAge, calloutScreenPos, type Callout } from './callouts';
 
@@ -117,6 +118,23 @@ export function drawCallouts(callouts: Callout[], view: View, dims: Dims, now: n
   });
 }
 
+/** Clear space kept each side of the ending title. */
+const ENDING_MARGIN = 8;
+
+/** The ending title's style at `size`, or smaller where the stage is too narrow for it. */
+function endingStyle(text: string, size: number, width: number) {
+  const at = (fontSize: number) => ({
+    fontFamily: 'Georgia, "Times New Roman", serif',
+    fontSize,
+    align: 'center' as const,
+    letterSpacing: fontSize * 0.14,
+  });
+  const full = at(size);
+  // The tracking is a share of the size, so the width scales with it.
+  const fit = Math.max(width - 2 * ENDING_MARGIN, 0) / measureTextBounds(text, full).width;
+  return fit < 1 ? at(size * fit) : full;
+}
+
 /**
  * The ending card. Two ramps rather than one: the ground darkens first and the
  * lettering arrives behind it, which is what makes the beat land instead of
@@ -131,7 +149,6 @@ export function drawEnding(
     Math.max(0, Math.min((since - start) / over, 1));
   const won = outcome === 'won';
   const text = won ? 'GOAL REACHED' : 'YOU DIED';
-  const size = won ? 46 : 60;
   return [
     {
       kind: 'group',
@@ -146,12 +163,7 @@ export function drawEnding(
           dims.width / 2,
           0,
           [{ text, fill: { paint: solid(won ? COLORS.endingWon : COLORS.endingLost) } }],
-          {
-            fontFamily: 'Georgia, "Times New Roman", serif',
-            fontSize: size,
-            align: 'center',
-            letterSpacing: size * 0.14,
-          },
+          endingStyle(text, won ? 46 : 60, dims.width),
           undefined,
           dims.height,
           'center',
