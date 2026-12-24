@@ -2263,9 +2263,9 @@ One kind of schema describes every setting in weasel.
 Written up: [Schemas](reference/12-settings/01-schemas.md).
 
 - **Leaves.** `pref` builders that return plain literals (`group`, `section`, `number`, `boolean`, `string`,
-  `color`, `enum`, `ramp`, `action`, `actions`, `label`, `separator`); the other built-in kinds (paint, object,
-  list, map, union, field, alias) are written as literals. Custom kinds (`PrefCustom`, `isBuiltinPref`,
-  `PREF_KINDS`).
+  `color`, `quantity`, `enum`, `ramp`, `action`, `actions`, `label`, `separator`); the other built-in kinds (paint,
+  object, list, map, union, field, alias) are written as literals. A quantity keeps the unit it was given in.
+  Custom kinds (`PrefCustom`, `isBuiltinPref`, `PREF_KINDS`), and `registerPrefKind`, which says how one behaves.
 - **What a leaf carries.** Name, description, default, tags, units, ranges (`endless`, `minAt`/`maxAt`,
   `infinity`), icon, pairing, `auto`, `encoding`, `clearable`, `absentIsDefault`, `readout`, `stops`, `scale`,
   `measure`, `meta`, and hints for drawing it; `prefDisplayBounds`, `PX_UNIT`.

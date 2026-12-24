@@ -367,7 +367,7 @@ and `presets/` (`index.ts`, `baseline.ts`, `chrome.ts`, `toolDriven.ts`, `view.t
 `packages/editing/src/presets/` (`select.ts`, `selection.ts`, `selectionChrome.ts`, `transform.ts`, `edit.ts`,
 `arrange.ts`, `pathfinder.ts`, `booleans.ts`, `ingest.ts`, `insert.ts`, `composites.ts`, `tools.ts`),
 `packages/editing/src/presets.ts`, `namedPresets.ts`, `index.ts`, and `selection/useSelection.ts`;
-`packages/editing/package.json`; `packages/prefs-schema/src/presets.ts`; `packages/path-tools/src/presets.ts` and
+`packages/editing/package.json`; `packages/prefs-kernel/src/presets.ts`; `packages/path-tools/src/presets.ts` and
 `index.ts`; `packages/text-tools/src/presets.ts`; `packages/guides/src/grid/index.ts` and `spacingHints/index.ts`;
 `packages/diagram/src/index.ts` (2026-12-12).
 

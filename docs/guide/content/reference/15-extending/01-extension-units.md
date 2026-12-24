@@ -22,7 +22,7 @@ imported from core's root needs it, although a registering function such as `reg
 | `@weasel-js/stroke` | Markers | None |
 | `@weasel-js/export` | Export formats | Its own code uses none, but it imports core's root, which does. |
 | `@weasel-js/quantity` | Display kinds, units | None |
-| `@weasel-js/prefs-schema` | Custom pref kinds (a type, not a registration) | None |
+| `@weasel-js/prefs-schema` | Custom pref kinds (`registerPrefKind`) | None |
 | `@weasel-js/icons` | Icon tables | Root: none. `/react` (`IconRegistryProvider`) needs it. |
 | `@weasel-js/cursor` | Cursor glyphs (authored, not registered) | None |
 | `@weasel-js/modes` | Modes | Root: none. `/react` needs it, as an optional peer. |
@@ -207,12 +207,12 @@ useDepSource('recording', () => session);
 
 | Unit | Implement | Register with | Page |
 |---|---|---|---|
-| A pref kind | A leaf whose `kind` is outside the built-ins: a `PrefCustom` | No registration. Each surface takes a `LeafRenderer` for it in `renderers`, keyed by kind; `repairPrefValue` takes a `PrefValidator` for it | [§12.1](../12-settings/01-schemas.md#custom-kinds), [§12.4](../12-settings/04-one-schema-every-surface.md) |
+| A pref kind | A leaf whose `kind` is outside the built-ins: a `PrefCustom` | `registerPrefKind(kind, def)` from `@weasel-js/prefs-schema`, for how its values are checked, compared, and laid out; optional. Each surface takes a `LeafRenderer` for it in `renderers`, keyed by kind | [§12.1](../12-settings/01-schemas.md#custom-kinds), [§12.4](../12-settings/04-one-schema-every-surface.md) |
 | A quantity display kind | `DisplayKind` (`kind`, `format`; optional `speak`, `parse`, `mathml`, `nextChange`) | `registerDisplayKind(kind)` from `@weasel-js/quantity` | [§2.5](../02-foundations/05-numbers-with-units.md#kinds) |
 | A unit | `UnitDefinition` (`name`, `symbol`; optional `compact`, `intl`, `spoken`, `css`) | `registerUnit(def)` from `@weasel-js/quantity` | [§2.5](../02-foundations/05-numbers-with-units.md#the-catalog) |
 
-- **A custom pref kind is stored as given** unless a validator for its kind is passed; `isBuiltinPref(leaf)`
-  narrows a leaf to the built-ins so a renderer's switch can tell them apart.
+- **A custom pref kind is stored as given** unless its registration has a `check` or a validator for its kind is
+  passed; `isBuiltinPref(leaf)` narrows a leaf to the built-ins so a renderer's switch can tell them apart.
 - **An unknown display kind resolves to `decimal`** and keeps its tag, so a document saved with a custom kind
   opens without it. `registerDisplayKind` can replace a built-in, and its disposer restores what it shadowed.
 

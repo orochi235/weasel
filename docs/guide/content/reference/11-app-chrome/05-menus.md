@@ -312,7 +312,7 @@ and `textWidth`. The options are in [§5.21](../05-input/21-menus-on-a-canvas.md
 `hover.ts`, `carryStack.ts`, `heldValues.ts`, `keys.ts`, `keyPlan.ts`, `typeahead.ts`, `access.ts`, `triangle.ts`,
 `placement.ts`, `dismiss.ts`, `links.ts`, `numberText.ts`, and `numberValues.ts`;
 `packages/ui-input/src/scheduler.ts`, `typeahead.ts`, and `list.ts` (`firstStop`, `stepStop`, `rovingKey`,
-`arrowDir`); `packages/quantity/src/localized.ts` (`defaultLocale`); `packages/prefs-schema/src/groups.ts` (its head)
+`arrowDir`); `packages/quantity/src/localized.ts` (`defaultLocale`); `packages/prefs-kernel/src/groups.ts` (its head)
 and `action.ts`; `packages/routing/src/interactions/actions/useCommand.ts` (its doc comment);
 `packages/ui/src/components/Menu/ContextMenuHost.tsx`, `MenuPanel.tsx`, `MenuRow.tsx`, `MenuValue.tsx`,
 `MenuColorValue.tsx`, `AccessLabel.tsx`, `useDismiss.ts`, `useMenuTrigger.tsx`, `menuUnder.ts`, and `index.ts`;
