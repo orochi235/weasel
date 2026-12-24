@@ -7492,3 +7492,7 @@ Calls the lanes made without a ruling:
   but not on its current one, the trial loads and keeps that opening config as stored, with a warning. Leaving the
   trial out, as for its own config, was the alternative. Nothing is filled into it from the defaults, which would pin
   fields that open on auto.
+- 2026-12-24 (the ruling's direction): opening a lab with no records of its own first folds any lab from before records
+  whose unencoded keys sit among them (`a%3Ab` for `a:b`, `a:trial` or `a:save` for `a`) into that lab's own records. If
+  that cannot be confirmed, the lab opens empty and does not persist. A layout with no `workspaces` beside it stays the
+  opening lab's.
