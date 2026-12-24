@@ -79,8 +79,8 @@ const Metal: EffectModule<BadgeMetalEffectParams> = {
     const lowerBrightColor = `color-mix(in srgb, ${accent} ${lowerBrightMix}%, white)`;
 
     const glossAlpha = cfg.glossAlphaTop * spec;
-    const bezelAlpha = cfg.bezelAlpha * (0.4 + 0.6 * spec);
-    const rimAlpha = cfg.rimAlpha * (0.6 + 0.4 * spec);
+    const bezelAlpha = cfg.bezelAlpha * spec;
+    const rimAlpha = cfg.rimAlpha * spec;
 
     return (
       <>

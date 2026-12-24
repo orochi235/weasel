@@ -7649,3 +7649,9 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): an in-place edit of a chart's or a sequence's text declines styling, since both
   keep their text as strings. Storing styled text in every sequence and chart spec was the alternative
   (apps.chart.src.workspace D16).
+
+## Badge effects (2026-12-24)
+
+- 2026-12-24 (the ruling's direction, scour fix 1665): a `metal` Badge effect multiplies `bezelAlpha` and `rimAlpha`
+  by `specularity`, as its docs say, so 0 draws neither stroke and the default 0.6 draws both lighter than before.
+  Keeping the old floors of 40% and 60% and rewriting the docs to match was the alternative.

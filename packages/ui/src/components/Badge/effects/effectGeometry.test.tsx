@@ -44,6 +44,15 @@ describe('a Badge effect stroke', () => {
   });
 });
 
+describe('a metal effect', () => {
+  it('draws no bezel or rim at zero specularity', () => {
+    const opacities = [...draw(Metal, { specularity: 0 }).querySelectorAll('path[stroke]')]
+      .map((p) => Number(p.getAttribute('stroke-opacity')));
+    expect(opacities.length).toBeGreaterThan(0);
+    for (const o of opacities) expect(o).toBe(0);
+  });
+});
+
 describe('a glassy effect gloss', () => {
   it('fades out `glossExtent` units down', () => {
     for (const effect of [Aqua, Metal] as EffectModule<{ glossExtent: number; specularity?: number }>[]) {
