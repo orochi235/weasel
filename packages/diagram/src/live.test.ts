@@ -342,7 +342,7 @@ describe('a live layout in a paged scene', () => {
     const written = paged();
     layoutDiagram(written, sceneParticipants<RectPose>(written as never), algorithm);
     const clock = makeClock();
-    const { result } = renderHook(() => useLiveLayout<RectPose>({ scene: s as never, source: sceneParticipants<RectPose>(s as never), algorithm, ...clock }));
+    const { result } = renderHook(() => useLiveLayout<RectPose>({ scene: s as never, source: sceneParticipants<RectPose>(s as never), algorithm, requestFrame: clock.requestFrame, cancelFrame: clock.cancelFrame }));
     act(() => { result.current.start(); clock.frames(40); });
     expect(result.current.isRunning()).toBe(false);
     poses(s).forEach((pose, i) => {
@@ -357,7 +357,7 @@ describe('a live layout in a paged scene', () => {
     const alone = paged();
     alone.removeMany(['a2' as NodeId, 'b2' as NodeId]);
     for (const at of [s, alone]) {
-      const { result } = renderHook(() => useLiveLayout<RectPose>({ scene: at as never, source: sceneParticipants<RectPose>(at as never), algorithm: 'force', ...clock }));
+      const { result } = renderHook(() => useLiveLayout<RectPose>({ scene: at as never, source: sceneParticipants<RectPose>(at as never), algorithm: 'force', requestFrame: clock.requestFrame, cancelFrame: clock.cancelFrame }));
       act(() => { result.current.start(); clock.frames(2000); });
       expect(result.current.isRunning()).toBe(false);
     }

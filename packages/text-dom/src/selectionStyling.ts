@@ -7,7 +7,7 @@ import {
 } from '@weasel-js/text';
 import { armedOver, armPatch } from './armedStyle';
 import { domToRuns, type OverlayRunBase } from './domRuns';
-import { savedBy, type EditDraft, type EditSavers } from './overlayDraft';
+import { isPlainText, savedBy, type EditDraft, type EditSavers } from './overlayDraft';
 import type { OverlayHistory } from './overlayHistory';
 import { readSelectionOffsets, restoreOverlayFocus, writeRunsPreservingSelection } from './overlaySelection';
 import { styleAtCaret } from './publishedRange';
@@ -182,7 +182,7 @@ export function useSelectionStyling(host: SelectionStylingHost) {
    *  Plain text takes none. */
   const applyStyleToSelection = useCallback((patch: RunStylePatch) => {
     const id = editingIdRef.current;
-    if (id !== null && optsRef.current.isPlain?.(id) === true) return;
+    if (id !== null && isPlainText(optsRef.current, id)) return;
     historyRef.current?.before('other');
     applyStyle(patch);
     historyRef.current?.after();

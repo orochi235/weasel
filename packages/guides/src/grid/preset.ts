@@ -1,4 +1,5 @@
 import type { FeaturePreset } from '@weasel-js/core';
+import type { Point } from '@weasel-js/geom';
 import { gridSnapSource, type GridSnapSourceOptions } from '../sources/grid';
 import { createGridLayer, type GridLayerOptions } from './layer';
 
@@ -11,7 +12,7 @@ export interface GridPresetOptions extends GridLayerOptions {
    *  with `regions` from `sceneGridRegions` with the same `gridOf`, so what is
    *  drawn is what snaps). `origin` here stands in for the grid's own when
    *  that is absent. `false` draws the grid without snapping to it. Default on. */
-  snap?: false | Pick<GridSnapSourceOptions, 'origin' | 'gridOf'>;
+  snap?: false | (Pick<GridSnapSourceOptions, 'gridOf'> & { origin?: Point });
 }
 
 /**
