@@ -7817,3 +7817,22 @@ Calls the lanes made without a ruling:
   Adding the nudge to the drag was the alternative (D13).
 - 2026-12-24 (the fixer's call): two boxes dragged at once by two pointers make one undo step, settled when the last
   pointer lets go. A step per pointer was the alternative, and would leave an undo stopping at a half-dragged box (D3).
+
+## Audit scour fix 1686 (2026-12-24): PDF gradients, rasters, and color matrices
+
+- 2026-12-24 (the ruling's direction): what a PDF cannot draw goes to `rasterize` whole, inside one group holding the
+  transform, alpha, and color matrix of every group around it, and its pixels are placed as they come. Folding those
+  into the finished bitmap was the alternative, and wrong for a shader that reads them and for clear pixels under an
+  alpha offset (pdf.objects D4, D5, D7, D11, D16).
+- 2026-12-24 (the ruling's direction): an isolated group, or an image enlarged past its pixels, whose color matrix
+  clips, reads alpha, or changes alpha is drawn through `rasterize`, so an isolated group's text is an image there. A
+  matrix that does none of these, or only fades an isolated group, stays vector. With no hook the output is as before
+  and reported (pdf.objects D3, D8).
+- 2026-12-24 (the fixer's call): a group whose transform, alpha, or color matrix holds a number that is not finite is
+  left out of a PDF whole and reported once, whatever way it would have been drawn. Reporting each child was the
+  alternative, and left an empty group unreported.
+- 2026-12-24 (the fixer's call): a raster that fails for one use of a command leaves out that use alone from a later
+  composite's backdrop, so what is left out is known by place and not by the command object (pdf.objects D6).
+- 2026-12-24 (the fixer's call): a linear PDF gradient whose first color differs from the ramp just inside it, as a
+  transparent first stop does under an alpha offset, carries that color before its start, mirroring the ruled piece past
+  its end (pdf.resources D5).

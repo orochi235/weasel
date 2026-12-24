@@ -45,7 +45,7 @@ export function foldsBeforeBlend(m: readonly number[] | null): boolean {
 export function splitFade(m: readonly number[] | null): { alpha: number; colorMatrix: number[] | null } | null {
   if (!m) return { alpha: 1, colorMatrix: null };
   const alpha = m[18];
-  const colorMatrix = m.with(18, 1);
+  const colorMatrix = [...m.slice(0, 18), 1, m[19]];
   return alpha >= 0 && alpha <= 1 && foldsBeforeBlend(colorMatrix) ? { alpha, colorMatrix } : null;
 }
 

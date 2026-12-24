@@ -255,11 +255,13 @@ describe('writeGroup', () => {
 
   describe('an isolated group under a color matrix', () => {
     const identity = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+    /** The identity but for one entry. */
+    const but = (at: number, v: number) => identity.map((x, i) => (i === at ? v : x));
     const iso = (colorMatrix: number[]): DrawCommand => ({ kind: 'group', isolate: true, colorMatrix, children: [red, red] });
 
     it('stays a form where the matrix gives the same surface through its children, a fade on the form', async () => {
       const rasterize = vi.fn(async () => pixels());
-      for (const matrix of [GRAY, identity.with(18, 0.5)]) {
+      for (const matrix of [GRAY, but(18, 0.5)]) {
         const { s, skipped } = await render([iso(matrix)], { rasterize });
         expect(skipped).toEqual([]);
         expect(s).toContain('/S /Transparency');
@@ -269,7 +271,7 @@ describe('writeGroup', () => {
     });
 
     it('is rasterized whole where it would not, and approximated and reported with no hook', async () => {
-      for (const matrix of [identity.with(19, 0.2), identity.with(0, 2), identity.with(3, 0.5), identity.with(18, 2)]) {
+      for (const matrix of [but(19, 0.2), but(0, 2), but(3, 0.5), but(18, 2)]) {
         const rasterize = vi.fn(async () => pixels());
         const cmd = iso(matrix);
         expect((await render([cmd], { rasterize })).skipped).toEqual([]);

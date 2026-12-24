@@ -44,7 +44,8 @@ export interface WritePdfOptions {
   /**
    * Draws `commands`, which are in the page's frame, in order onto a clear raster of `rect` at `scale`
    * pixels per point. `view` is the page's `PdfPage.view`: what a `world`-unit paint in `commands`
-   * resolves through. For a group with its own `composite`, `commands` are the page up to and including
+   * resolves through. A command from inside a group comes in one holding the transform, alpha, and color matrix
+   * of all the groups around it, and the pixels are placed as they come. For a group with its own `composite`, `commands` are the page up to and including
    * that group, so the raster is the group composited onto what it was drawn over.
    */
   rasterize?: (commands: readonly DrawCommand[], rect: Rect, scale: number, view: GlMat3 | undefined) => Promise<RasterPixels>;
