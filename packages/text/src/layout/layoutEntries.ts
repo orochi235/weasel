@@ -152,7 +152,7 @@ function measureInto(
     const runBase = srcIndex;
     const map = run.srcMap;
     const clusterEnds = graphemeEnds(run.text, scratch.run);
-    const shaped = shapeRun(run, resolved, shaper);
+    const shaped = shapeRun(runs, runIndex, resolved, shaper);
     let cluster = 0;
     let clusterStart = 0;
     /** The color glyph of the cluster being walked, when it has one. */

@@ -1693,7 +1693,7 @@ Written up: [Shaping and direction](reference/07-text/04-shaping-and-direction.m
 - **Packages.** The seams that plug both in (`registerShaper`, `registerBidi`) are in `text`.
 - **Shaping.** HarfBuzz through `loadShaper` and `registerShaper` (`TextShaper`, `ShapedGlyph`,
   `ShapedCluster`): joining, conjuncts, marks, and ligatures from HarfBuzz's defaults; small capitals (`smcp`);
-  language forms from `lang`. Each resolved run is shaped alone, so letters do not join across runs.
+  language forms from `lang`. Letters join across runs, and a ligature forms only within one.
 - **Bidi.** `analyze` per paragraph, `reorder` per line, mirroring (`mirrorOf`, `pairedBracket`); the UAX #9
   rules it implements, from Unicode 16.0.0 (`UNICODE_VERSION`); `registerBidi` (`BidiEngine`).
 - **What each needs.** Outlines (a face with a font file) for shaping; bidi alone for non-joining scripts; a

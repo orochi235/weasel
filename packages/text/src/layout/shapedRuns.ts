@@ -15,6 +15,7 @@ import type { ResolveResult } from '@weasel-js/font';
 import type { ResolvedRun } from '../runs/resolveRuns';
 import type { ShapedCluster, ShapedGlyph, TextShaper } from './shaperSeam';
 import { shapingFace } from './shaperRegistry';
+import { joiningContext } from '../joiningRuns';
 import { graphemeEnds } from '../measure/graphemes';
 
 /** What one code point of a shaped run takes. */
@@ -44,8 +45,10 @@ const atlasSlotsOf = new WeakMap<readonly ShapedGlyph[], ShapedRun>();
 const fmt = (v: number): string => String(Math.round(v * 1e5) / 1e5);
 
 /**
- * `run`'s shaping by `shaper` in the face `resolved` landed on, or null when
- * it is not shaped: no shaper, or a face with no bytes a shaper reads.
+ * The shaping of `runs[index]` by `shaper` in the face `resolved` landed on, or null when
+ * it is not shaped: no shaper, or a face with no bytes a shaper reads. It is
+ * shaped on its own, so no cluster holds two runs' paints, with the letters it
+ * joins in the runs around it as context.
  *
  * A cluster holding `.notdef` is left out, so its code points go to the
  * fallback ladder as unshaped text does rather than drawing the face's box.
@@ -53,13 +56,14 @@ const fmt = (v: number): string => String(Math.round(v * 1e5) / 1e5);
  * point's own glyph where the pen is keeps only the advance the shaper gave it.
  */
 export function shapeRun(
-  run: ResolvedRun, resolved: ResolveResult, shaper: TextShaper | null,
+  runs: readonly ResolvedRun[], index: number, resolved: ResolveResult, shaper: TextShaper | null,
 ): ShapedRun | null {
   if (shaper === null) return null;
   const embedding = shapingFace(resolved);
   if (embedding === null) return null;
   const face = embedding.sfnt;
-  const glyphs = shaper.shape(face, run.text, run.fontFeatures, run.lang);
+  const run = runs[index];
+  const glyphs = shaper.shape(face, run.text, run.fontFeatures, run.lang, joiningContext(runs, index));
   const cache = resolved.source === 'outline' ? slotsOf : atlasSlotsOf;
   let slots = cache.get(glyphs);
   if (slots) return slots;

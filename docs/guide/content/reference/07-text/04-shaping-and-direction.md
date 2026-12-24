@@ -13,7 +13,7 @@ registers, so an app that sets only Latin text never downloads HarfBuzz or the U
 
 | Import | Carries | Needs |
 |---|---|---|
-| `@weasel-js/text-shaping` | `loadShaper`, and the types `TextShaper` and `ShapedGlyph`. | `harfbuzzjs` 1.6.4 and `@weasel-js/bidi` as dependencies. Importing it loads nothing; `loadShaper` fetches HarfBuzz's WebAssembly, about 450 kB. |
+| `@weasel-js/text-shaping` | `loadShaper`, and the types `TextShaper`, `ShapedGlyph`, and `ShapingContext`. | `harfbuzzjs` 1.6.4 and `@weasel-js/bidi` as dependencies. Importing it loads nothing; `loadShaper` fetches HarfBuzz's WebAssembly, about 450 kB. |
 | `@weasel-js/bidi` | The algorithm, its character data, and `bidi`, the engine object. | No dependencies. |
 | `@weasel-js/text` | The seams: `registerShaper`, `registerBidi`, the warnings, `paragraphDirection`, and the contract types. | `@weasel-js/font` as a peer, which supplies the font bytes a shaper reads. |
 | `@weasel-js/text/test-seams` | `_resetShapingWarningForTests` and `_resetBidiWarningForTests`, which re-arm the once-per-process warnings. | As above. |
@@ -60,7 +60,10 @@ Shaping reaches only text whose face has TrueType or OpenType bytes behind it:
   asks for it; until it lands the run lays out unshaped, and lays out again when the face moves
   `faceGeneration()`.
 
-Each resolved run is shaped on its own, so letters on two sides of a run boundary do not join.
+Each resolved run is shaped on its own, with the letters it joins in the runs on either side as context: a word whose
+letters differ in color, size, or face still joins, and no glyph spans two runs. A ligature therefore does not form
+across a run boundary (a lam and an alef in two runs are drawn as two joined letters), and a mark that opens a run is
+not placed on the letter before it.
 
 ## Shaping
 
@@ -89,7 +92,7 @@ OpenType, not WOFF). Pass the same `ArrayBuffer` for the same face every time: t
 
 | Method | Answers |
 |---|---|
-| `shape(face, text, features?, language?)` | `readonly ShapedGlyph[]` in logical order: clusters by ascending `cluster`, and one cluster's glyphs in the order they are drawn, left to right. The array is shared with later calls asking the same; never mutate it. |
+| `shape(face, text, features?, language?, context?)` | `readonly ShapedGlyph[]` in logical order: clusters by ascending `cluster`, and one cluster's glyphs in the order they are drawn, left to right. The array is shared with later calls asking the same; never mutate it. |
 | `glyphD(face, gid, dx = 0, dy = 0)` | Em-space SVG path data for glyph `gid`, moved by `(dx, dy)` ems, y down, origin the pen on the baseline; `null` for a glyph with no contours. |
 | `hasFeature(face, tag)` | Whether the face lists OpenType feature `tag` (`'smcp'`, `'liga'`) in its `GSUB` or `GPOS` table. |
 
@@ -109,6 +112,11 @@ Rules for `shape`:
   direction, which is where joining, conjuncts, mark placement, and ligatures come from.
 - **`language`** is a BCP 47 tag (`'sr'`, `'ur'`) selecting the face's forms for that language: Serbian Cyrillic
   italics, Urdu digits. `''` and absent mean the face's default forms. A tag holding anything outside ASCII throws.
+- **`context`** is a `ShapingContext`, `{ before?, after? }`: the text around `text`, for a stretch cut out of a longer
+  one. A letter at either end takes the form that joins it to its neighbor there. The context adds no glyph, and
+  `cluster` and a feature's range (`'smcp[0:1]'`) still count from the start of `text`. The nearest 5 characters on
+  each side are read. Layout passes only a letter that joins across a run boundary, so Latin text is shaped without
+  one.
 - **Script pieces.** HarfBuzz shapes one script in one direction at a time, so the text is cut where its Unicode
   script changes and each piece is shaped with the rest of the text as context. Following UAX #24, a character
   every script shares (space, digits, punctuation, a combining mark: Common, Inherited, or Unknown) stays in the
@@ -130,7 +138,7 @@ read as a command. A non-finite `dx` or `dy` throws a `RangeError`.
 ### Shaping inside a layout
 
 `layoutRuns` takes `opts.shaper`, else the registered one ([§7.2](02-layout-and-paint.md#layout)), and shapes
-each run with its `fontFeatures` and `lang`. Layout keeps one entry per code point, which carets, wrapping, and
+each run with its `fontFeatures` and `lang`, and the letters it joins across its boundaries. Layout keeps one entry per code point, which carets, wrapping, and
 bidi index, and lays the shaper's clusters over them:
 
 - **The code point opening a cluster** draws all of its glyphs, set from its pen. The other code points of the
