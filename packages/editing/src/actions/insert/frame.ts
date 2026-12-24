@@ -33,7 +33,7 @@ function shapeEndpoints(
     gctx.pointer = pointerStateOf(raw.pointer, moveCtx);
     gctx.view = readers.view();
     gctx.plane = readers.plane();
-    gctx.current.set(GESTURE_KEY, current);
+    gctx.current = new Map<string, unknown>([[GESTURE_KEY, current]]);
     const mode = effectiveOriginMode(resolved?.['originMode'], raw.altHeld);
     let shapedEnd = false;
     for (const b of session.behaviors) {

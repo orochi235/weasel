@@ -1,13 +1,14 @@
 import type { Action, DragSample, InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
 import { defineAction, resolveParams } from '@weasel-js/routing';
 import type { ModSpec } from '@weasel-js/gestures';
-import { shapeKindInfo, runBehaviorSettled, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf, finiteFrame } from '@weasel-js/core';
+import { shapeKindInfo, runBehaviorCancel, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf } from '@weasel-js/core';
 import { SNAP_ROLE_MODS, SNAP_ROLES, poseDescriptorOf } from '@weasel-js/core/engine';
-import { cancelInsert, commitInsert } from './commit';
+import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
+import { closeInsert, commitInsert } from './commit';
 import { carryStart, nextFrame } from './frame';
 import type { InsertLiveGesture } from './live';
 import { insertParams } from './params';
-import { beginInsert, restoreSelection } from './session';
+import { beginInsert } from './session';
 import { insertKind, insertShape } from './shape';
 import { insertLanding } from './lands';
 import type { InsertPoint } from '@weasel-js/core/engine';
@@ -62,9 +63,14 @@ export const insertAction: Action = inPlane(defineAction({
       if (live) live.gesture = gesture;
       const scene = ctx.deps.scene;
 
+      // The move the last frame was tried for, accepted or not, and whether one came since the press.
+      let tried: InvocationCtx = ctx;
+      let sampled = false;
       const step = (moveCtx: InvocationCtx): void => {
+        tried = moveCtx;
+        sampled = true;
         const carried = { to: null as InsertPoint | null };
-        const next = finiteFrame(frame, moveCtx, () => {
+        const next = acceptFrame(frame, session.gestureCtx, moveCtx, () => {
           if (gesture.repositioning) {
             carryStart(session, frame.pointer, moveCtx.world, moveCtx);
             carried.to = { x: moveCtx.world.x, y: moveCtx.world.y };
@@ -109,21 +115,23 @@ export const insertAction: Action = inPlane(defineAction({
           gesture.open = false;
           if (live?.gesture === gesture) live.gesture = null;
           let committed = false;
+          // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
+          let told = false;
           try {
-            if (reason === 'cancel') cancelInsert(session);
-            else {
-              // A release past the last move gets a frame of its own, so the shape lands where it let go.
-              if (endCtx.drag && (endCtx.world.x !== frame.pointer.x || endCtx.world.y !== frame.pointer.y)) step(endCtx);
+            if (reason === 'commit') {
+              if (endCtx.drag && releaseMoved(tried, endCtx, sampled)) step(endCtx);
               trail = endCtx.drag?.points ?? frame.points;
-              try {
-                committed = commitInsert(session, frame, trail, gesture.userRotation);
-              } finally {
-                if (!committed) restoreSelection(session);
-              }
+              committed = commitInsert(session, frame, trail, gesture.userRotation, () => { told = true; });
+            } else {
+              told = true;
+              runBehaviorCancel(session.behaviors, session.gestureCtx);
             }
+          } catch (err) {
+            // A release that threw before the behaviors heard of it cancels them, so their timers end with the gesture.
+            if (!told) cancelQuietly(session.behaviors, session.gestureCtx);
+            throw err;
           } finally {
-            session.snap.close();
-            runBehaviorSettled(session.behaviors, session.gestureCtx, committed);
+            closeInsert(session, committed);
           }
         },
         // A behavior's answer is its own to make once, so only a plain insert replays.
