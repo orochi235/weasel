@@ -7480,3 +7480,10 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+
+## Audit scour fix 1475 (2026-12-24): action buttons, bars, and settings
+
+- 2026-12-24 (the ruling's direction, minor changeset): outside dispatch, an `eligible` rule is asked in the view the
+  run would take, an action's tunings included, as `enabled` already was. `trigger`, `begin`, `preview`, the last
+  operation's rerun, buttons, palette rows, and menu rows all read it so. A tuning's thunk that throws names no view
+  (ui.components.actions~b1 D24).

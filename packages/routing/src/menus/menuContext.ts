@@ -13,7 +13,7 @@ import type { MenuAccess } from './compoundRows';
 export interface MenuSources {
   actions(): readonly Action[];
   depsFor(action: Action): ActionDeps | undefined;
-  /** Whether `action`'s `eligible` rule lets it run now, in the view `viewId` where the row's params name one. A row it
+  /** Whether `action`'s `eligible` rule lets it run now, in the view `viewId` where the row's params or the action's tunings name one. A row it
    *  refuses is disabled. Absent, every action may. */
   eligible?(action: Action, viewId?: string | null): boolean;
   trigger(id: string, params?: Record<string, unknown>): boolean;

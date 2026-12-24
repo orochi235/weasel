@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 import { memo } from 'react';
-import { render, screen } from '@testing-library/react';
-import { DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';
-import type { Action, ActionItem, DepName } from '@weasel-js/routing';
-import { ActionDisabledReason } from '@weasel-js/routing';
+import { act, render, screen } from '@testing-library/react';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepSource } from '@weasel-js/routing/react';
+import type { Action, ActionItem, ActionsRegistry, DepName } from '@weasel-js/routing';
+import { actionItems, ActionDisabledReason, dynamicActionId } from '@weasel-js/routing';
 import { getOwn } from '@weasel-js/registry';
+import { usePaletteItems } from '../CommandPalette/usePaletteItems';
+import { useRegisteredActions } from '../Prefs/registeredActions';
 import { useActionStates } from './useActionStates';
 
 const action: Action = {
@@ -108,4 +110,30 @@ it('shows each new reason when the joined reasons read the same before and after
   const { rerender } = render(view('locked,true/undefined/remote', 'offline'));
   rerender(view('locked', 'remote,true/undefined/offline'));
   expect(screen.getByTestId('reasons').textContent).toBe('locked|remote,true/undefined/offline');
+});
+
+it("agrees with trigger, as the palette does, on the point and view an action's tuning supplies", () => {
+  const viewed = { viewId: 'minimap' } as never;
+  let reg!: ActionsRegistry;
+  let asked!: () => { button: boolean; palette: boolean; trigger: boolean };
+  function Chrome() {
+    reg = useActionsRegistry()!;
+    useDepSource('ruleCtx', () => () => ({ viewId: null }) as never);
+    const items = useRegisteredActions().flatMap(actionItems);
+    const states = useActionStates(items);
+    const palette = usePaletteItems(true, '');
+    asked = () => ({
+      button: !states[0]!.disabled,
+      palette: palette.enabledOf(items[0]!).enabled,
+      trigger: reg.trigger(dynamicActionId('dropPin')),
+    });
+    return null;
+  }
+  render(<DepRegistryProvider><ActionsProvider><Chrome /></ActionsProvider></DepRegistryProvider>);
+  const all = (on: boolean) => ({ button: on, palette: on, trigger: on });
+  act(() => { reg.register({ ...placed, eligible: { when: (ctx) => ctx.viewId === 'minimap' } }); });
+  act(() => { reg.tune('dropPin', { params: { world: { x: 1, y: 2 } } }); });
+  expect(asked()).toEqual(all(false));
+  act(() => { reg.tune('dropPin', { params: viewed }); });
+  expect(asked()).toEqual(all(true));
 });
