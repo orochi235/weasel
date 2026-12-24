@@ -42,43 +42,44 @@ as far as ready for the next batch. If the type slots do not survive the `.d.ts`
   that stayed there had only their imports rewritten.
 - A quantity's `min` and `max` are in its base unit, conditions compare the base unit, and picking another unit keeps the
   amount. A bare number stays bare while it is in the base unit. CSS leaves out a quantity whose unit CSS lacks.
+- `lacks.test.ts` in `prefs-schema` gained a `['units', leaf('quantity')]` row, the second existing test edited: a quantity
+  cannot be read without its `units`.
+- `ui` and `editor` declare the kernel in place of `prefs-schema`, which nothing they ship names (both still depend on
+  `prefs`). `hud`'s `quantity` moved to devDependencies for the same reason.
+- `tests/consumers/prefs-kernel-app` is left out of the root `tsconfig.json`: it types the kernel's `icon` slot its own way,
+  which would clash with weasel's there. `smoke-consumer-install.mjs` typechecks it, installed alone from a tarball.
 
-**State.** The split, the quantity kind, its control, menu rows, editor arms, story, and tests are written and committed.
-The second fleet job (`5a830b81`, on `d553d87fc4`) built all 69 packages, and 3852 of 3854 tests passed in the touched
-packages. It failed overall, on three things:
+**The slots question is answered: they survive.** A walk of the built `.d.ts` files (fleet job `6760c6d8`) found 303 type
+entries, 114 reaching the kernel, and every one of those reaching `prefs-schema` too, except the kernel's own two and the
+non-public `prefs-schema/internal`. So the approved stop does not apply, and the 14 packages whose types import the kernel
+(`prefs-schema` among them) declare it. Nothing in CI repeats the walk.
 
-- **Tests:** two failed. One is `prefField.quantity.test.tsx`, which asked for a `textbox` where the field is a
-  `spinbutton`; that is fixed and not rerun. The log cut the other's name off, so it is unknown.
-- **`check:idle-deps`:** 13 packages (core, ui, routing, labkit, and others) ship an import of `@weasel-js/prefs-kernel`
-  without declaring it, and `editor` and `ui` no longer name `prefs-schema`. The check reads built files; its header says
-  TypeScript writes an inferred type as an import from the package that defines it.
-- **`typecheck`:** many errors in `packages/ui`, such as `"@weasel-js/registry" has no exported member 'getOwn'`, for exports
-  that do exist in this checkout. Cause not known. A guess, not tested: stale `.tsbuildinfo` on the node's reused tree. The
-  log kept only the last part, so errors of our own may be hidden among them.
+**State.** Written and committed: all of the above; `check:react-free` failing if the kernel depends on anything
+(`alone: true` in `scripts/react-free-entries.mjs`); the outside consumer; `scripts/bench-repair-pref.mjs`; the guide pages,
+READMEs, and three changesets; each kind's lookup kept in one plain map (`KNOWN` in `kinds.ts`). The old `packages/ui`
+typecheck errors came from running it without `CI=1` on a node.
 
-**The slots question is only half answered.** The augmentation is in `prefs-schema/dist/index.d.ts`. But the packages above
-now take their types straight from the kernel, so a program that loads `ui`'s types without ever loading `prefs-schema`'s
-may see the slots unfilled. Nothing has tested that. If it is so and has no clean fix, that is the approved stop: tell Mike.
+**Benchmark so far** (measured on studio, 15 rounds, fleet job `fe8bd899`; median ns per `repairPrefValue` call; "before" is
+the merge-base, run twice): plain kinds unchanged. Color 31 and 32 before, 113 after the split, 51 with the first lookup
+fix. Paint 29 and 28, then 92, then 43. An app's own kind 21, then 32, then 32. A list of 100 colors 7590, then 16784, then
+10524. The minified bundle went from 115,985 to 118,687 bytes. The second lookup fix (`ed03c3a5dc`) is being measured.
 
-The job scripts are in `/private/tmp/claude-501/s/205430823875/scratchpad/`. `run.sh job2 prefs-kernel-prove 8m test` sends the
-same job again, logging to `job2.log`, and now prints every failure rather than a tail. `commit.sh <message-file> <path>...`
-commits by path, retrying past the short-lived index locks something polling this worktree takes.
+Two fleet jobs were sent from `ecdd125617` and had not reported when this was written. Scripts and logs are in
+`/private/tmp/claude-501/s/063966275243/scratchpad/`: `job4` (task `prefs-kernel-prove`: lint, typecheck, package checks,
+needs, treeshake, unnameable, outside consumers, jsdom tests, `paramsTextSize` in a browser) and `bench1` (task
+`prefs-kernel-bench`; `bench0.log` is the first run). `run.sh <script> <task> <expect> <kind> --about "<why>"` sends one
+again. `commit.sh <message-file> <path>...` commits past the short-lived index locks something polling this worktree takes.
 
 **Next, in order:**
 
-1. Settle the slots first, since the answer decides the shape: from the built packages, typecheck a small consumer that
-   imports only `@weasel-js/ui` and reads a leaf's `icon`. Then either declare the kernel in the 13 packages or keep the
-   published types pointing at `prefs-schema`. Rerun `typecheck` with `.tsbuildinfo` cleared, find the second failing test,
-   and rerun the job until it is green.
-2. Run the `*.browser.test.*` files the diff touches on the fleet (`paramsTextSize`), and look at the new story,
-   `ui/Properties/QuantityField`.
-3. Add the check that the kernel has no weasel dependency. Add a type-level test that fills the slots from outside, as an
-   app would.
-4. Benchmark `repairPrefValue` at the merge-base and at the tip, on one node, with `--kind bench`.
-5. Write the changesets (the new package, the quantity kind and its control, `registerPrefKind`) after reading "Writing a
-   changeset" in `docs/releasing.md`. Update `prefs-schema`'s README.
-6. Run `typecheck:packages` for the touched packages, `check:unnameable -- --build <dirs>`, `check:treeshake`, `check:size`,
-   `check:changesets`, and eslint on the named files. Then report the branch ready for the batch.
+1. Read `job4.log` (`VERDICT`, then `part-fail`), fix every failure, and rerun until green.
+2. Read `bench1.log`. Save the rows of both logs (the lines after `ROWS`) to `scripts/bench-repair-pref.runs.jsonl` and
+   commit them. If color or paint is still slower than before past the noise, remove it or argue it in the report.
+3. Look at the story `ui/Properties/QuantityField` in forge (`emilia up dev:forge` needs an install in this worktree, which
+   has none; `npm run dev:fleet` serves it from a node).
+4. Run `npm run typecheck:packages` on the fleet for the touched packages, and `check:size` once for new files over the limit.
+5. Report the branch ready for the batch, with the calls above, the benchmark, and the reminder that Mike does
+   `prefs-kernel`'s first npm publish before the next weasel release.
 
 **Overlaps:** the ramp arc below changes `prefs-schema/src/build.ts`, and
 `docs/superpowers/specs/2026-12-24-prefs-lineage-design.md` (unbuilt, waiting on Mike's review) covers the same packages.
