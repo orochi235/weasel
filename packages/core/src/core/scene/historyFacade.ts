@@ -32,6 +32,8 @@ export interface SceneHistoryEnv {
   restoring<T>(restore: () => T): T;
   notify(): void;
   refuseUntracked(verb: string): void;
+  /** Apply ops as part of the open `batch`'s entry, where a throw takes them back with it; false, applying none, outside one. */
+  joinApplying(ops: Op[]): boolean;
   /** Put already-applied ops in the open `batch`'s entry; false, taking none, outside one. */
   joinApplied(ops: readonly Op[]): boolean;
   /** Run an op-driven edit with its arrivals settled into the same batch. */
@@ -51,17 +53,19 @@ export type SceneHistoryMethods = Pick<
   | 'jumpToHistoryIndex' | 'serializeHistory' | 'restoreHistory'
 >;
 
-/** Apply `ops` as one entry on `journal`, else the engine. `one` carries the label
+/** Apply `ops` as one entry on `journal`, else the engine, or as part of the open `batch`'s. `one` carries the label
  *  `history.apply` was called with, which the engine reads an op's own label in place of. */
 function applyEdit(
   env: SceneHistoryEnv, journal: Journal | null, ops: Op[], label: string, one?: { given: string | undefined },
 ): void {
   env.labeled(label, () => env.runArrivalEdit(ops, (all) => {
-    env.applying(() => {
-      if (journal) journal.applyOps(all.map(env.causing), label);
-      else if (one && all.length === 1) env.engine.apply(env.causing(all[0]!), one.given);
-      else env.engine.applyOps(all.map(env.causing), label);
-    });
+    if (!env.joinApplying(all)) {
+      env.applying(() => {
+        if (journal) journal.applyOps(all.map(env.causing), label);
+        else if (one && all.length === 1) env.engine.apply(env.causing(all[0]!), one.given);
+        else env.engine.applyOps(all.map(env.causing), label);
+      });
+    }
     env.notify();
   }));
 }

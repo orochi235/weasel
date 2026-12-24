@@ -23,7 +23,14 @@ function setup() {
     op.apply(undefined);
     return op;
   };
-  return { scene, id, beside, applied, x: () => scene.get(id)!.pose.x };
+  const pose = (x: number): Op => {
+    let held = POSE;
+    return {
+      apply: () => { held = scene.get(id)!.pose; scene.setPose(id, { ...POSE, x }); },
+      invert: () => pose(held.x),
+    };
+  };
+  return { scene, id, beside, applied, move, pose, x: () => scene.get(id)!.pose.x };
 }
 
 describe('scene.history.recordEntry inside scene.batch', () => {
@@ -71,5 +78,40 @@ describe('scene.history.recordEntry inside scene.batch', () => {
     expect(journal.entries().undo.map((e) => e.label)).toEqual(['Edit']);
     journal.undo();
     expect([beside.at, x()]).toEqual([80, 0]);
+  });
+});
+
+describe.each(['apply', 'applyOps', 'journal'] as const)('scene.history ops applied inside scene.batch, through %s', (through) => {
+  function open() {
+    const s = setup();
+    const journal = through === 'journal' ? s.scene.history.beginJournal({ label: 'session' }) : null;
+    const apply = (ops: Op[]) => {
+      if (through === 'apply') for (const op of ops) s.scene.history.apply(op, 'Ops');
+      else (journal ?? s.scene.history).applyOps(ops, 'Ops');
+    };
+    return { ...s, stack: journal ?? s.scene.history, apply };
+  }
+
+  it('join the batch as one step', () => {
+    const { scene, id, beside, stack, apply, move, pose, x } = open();
+    scene.batch('Edit', () => {
+      apply([pose(5), move(140)]);
+      scene.setPose(id, { ...POSE, x: 9 });
+    });
+    expect(stack.entries().undo.map((e) => e.label)).toEqual(['Edit']);
+    stack.undo();
+    expect([beside.at, x()]).toEqual([80, 0]);
+    stack.redo();
+    expect([beside.at, x()]).toEqual([140, 9]);
+  });
+
+  it('are taken back, writes and entry, when the batch throws', () => {
+    const { scene, beside, stack, apply, move, pose, x } = open();
+    expect(() => scene.batch('Edit', () => {
+      apply([pose(5), move(140)]);
+      throw new Error('refused');
+    })).toThrow('refused');
+    expect([beside.at, x()]).toEqual([80, 0]);
+    expect(stack.canUndo()).toBe(false);
   });
 });

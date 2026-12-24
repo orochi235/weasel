@@ -12,6 +12,7 @@ function journals() {
     causing: (op) => op,
     replay: (step) => step(),
     restoring: (restore) => restore(),
+    joinApplying: () => false,
     joinApplied: () => false,
     notify: () => {},
     refuseUntracked: () => {},

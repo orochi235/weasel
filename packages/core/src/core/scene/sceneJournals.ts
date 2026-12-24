@@ -18,19 +18,20 @@ interface OpenJournals {
  *  re-enter scene mutation methods the way the facade's do. */
 function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Journal {
   const { replay, notify } = env;
+  /** Whether edits go here now, and so the entry of an open `batch` does. */
+  const isTarget = (): boolean => env.activeJournal() === wrapped;
   const wrapped: Journal = {
     targetId: raw.targetId,
     forkedAtEntryId: raw.forkedAtEntryId,
     applyOps(ops, label) {
       env.refuseUntracked('journal.applyOps');
       env.labeled(label, () => env.runArrivalEdit(ops, (all) => {
-        env.applying(() => raw.applyOps(all.map(env.causing), label));
+        if (!isTarget() || !env.joinApplying(all)) env.applying(() => raw.applyOps(all.map(env.causing), label));
         notify();
       }));
     },
     recordEntry(ops, label, options) {
-      // Only the journal edits go to now is where the batch's entry lands.
-      if (env.activeJournal() !== wrapped || !env.joinApplied(ops)) raw.recordEntry(ops, label, options);
+      if (!isTarget() || !env.joinApplied(ops)) raw.recordEntry(ops, label, options);
       notify();
     },
     undo() {

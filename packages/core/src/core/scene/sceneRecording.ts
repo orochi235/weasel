@@ -152,6 +152,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     applying: (step) => atomically(() => engineDriven(step), () => true),
     causing: outer.causing,
     replay,
+    joinApplying: (ops) => recorder.joins() && (recorder.join(ops, undefined), true),
     joinApplied: recorder.joinApplied,
     restoring: lineage.adopting,
     notify,
