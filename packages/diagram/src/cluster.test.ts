@@ -104,6 +104,15 @@ describe('expandClusterEdges', () => {
     expect(expandClusterEdges([{ id: 'e', from: 'G', to: 'g1' }], clusters)).toEqual([]);
   });
 
+  it('gives stand-ins ids no other edge has', () => {
+    const one = [{ id: 'G', members: ['g0'], inset: insetOf(0) }];
+    const out = expandClusterEdges([
+      { id: 'link', from: 'G', to: 'x' }, { id: 'link#0', from: 'x', to: 'y' },
+    ], one);
+    expect(new Set(out.map((e) => e.id)).size).toBe(2);
+    expect(out.find((e) => e.from === 'g0')?.origin?.id).toBe('link');
+  });
+
   describe('with an edge inside a cluster that ends at a nested one', () => {
     const nest = (parents: Record<string, string>, members: Record<string, string[]>) =>
       Object.entries(members).map(([id, m]) => ({ id, members: m, inset: insetOf(0), ...(id in parents ? { parent: parents[id]! } : {}) }));

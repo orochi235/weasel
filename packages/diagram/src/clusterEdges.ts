@@ -70,6 +70,7 @@ export function expandClusterEdges(
   const byId = new Map(clusters.map((g) => [g.id, g]));
   if (byId.size === 0) return [...edges];
   const endsOf = endResolver(edges, byId);
+  const taken = new Set(edges.map((e) => e.id));
 
   const out: GraphEdge[] = [];
   for (const e of edges) {
@@ -82,6 +83,12 @@ export function expandClusterEdges(
     const ends = endsOf(e);
     if (ends === null) continue;
     let k = 0;
+    const nextId = (): string => {
+      let id = `${e.id}#${k++}`;
+      while (taken.has(id)) id = `${e.id}#${k++}`;
+      taken.add(id);
+      return id;
+    };
     // A port names a place on a node, so only a node end keeps its own.
     const ports = {
       ...(fromNode && e.fromPort !== undefined ? { fromPort: e.fromPort } : {}),
@@ -93,7 +100,7 @@ export function expandClusterEdges(
       ...(e.authored ? { authored: true } : {}),
     };
     for (const from of ends.froms) {
-      for (const to of ends.tos) out.push({ id: `${e.id}#${k++}`, from, to, ...ports, origin: { id: e.id, from: e.from, to: e.to } });
+      for (const to of ends.tos) out.push({ id: nextId(), from, to, ...ports, origin: { id: e.id, from: e.from, to: e.to } });
     }
   }
   return out;
