@@ -195,8 +195,13 @@ describe('a decoration on an outline that reaches past the viewBox', () => {
 
   it('the aqua and metal gloss starts at the outline top', () => {
     for (const effect of [Aqua, Metal] as EffectModule<{ glossExtent: number; specularity?: number }>[]) {
-      const rect = drawTall(effect, { glossExtent: 50, specularity: 1 }).querySelector('rect[clip-path]')!;
+      const c = drawTall(effect, { glossExtent: 50, specularity: 1 });
+      const rect = c.querySelector('rect[clip-path]')!;
       expect(boxOf(rect)).toEqual([-10, -20, 120, 70]);
+      const id = rect.getAttribute('fill')!.match(/url\(#(.+)\)/)![1];
+      const grad = [...c.querySelectorAll('linearGradient')].find((g) => g.id === id)!;
+      expect(grad.getAttribute('y1')).toBe('-20');
+      expect(grad.getAttribute('y2')).toBe('50');
     }
   });
 });

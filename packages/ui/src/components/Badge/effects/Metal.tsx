@@ -92,7 +92,7 @@ const Metal: EffectModule<BadgeMetalEffectParams> = {
             <stop offset={`${equatorHi}%`} style={{ stopColor: lowerBrightColor }} />
             <stop offset="100%" style={{ stopColor: baseDarkColor }} />
           </linearGradient>
-          <linearGradient id={glossGradId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={cfg.glossExtent}>
+          <linearGradient id={glossGradId} gradientUnits="userSpaceOnUse" x1="0" y1={region.y} x2="0" y2={cfg.glossExtent}>
             <stop offset="0%" style={{ stopColor: 'white', stopOpacity: glossAlpha }} />
             <stop offset="100%" style={{ stopColor: 'white', stopOpacity: 0 }} />
           </linearGradient>
