@@ -88,7 +88,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   // The page the view shows most of, or the last it did, fitted whole. Going to another page is the frame's.
   useCommand('stoat.fitPage', 'Fit page', () => {
     if (pages.shown) pages.goTo(pages.shown.id);
-  }, { icon: icon('ui:fit') });
+  }, { icon: icon('ui:fit'), enabled: () => pages.shown !== null || 'There are no pages' });
   useCommand('stoat.actualSize', '100%', () => onView(HOME_VIEW), { icon: icon('ui:reset') });
   useCommand('stoat.recolor', 'Recolor', () => recolor(scene));
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
