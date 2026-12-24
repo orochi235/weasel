@@ -94,7 +94,8 @@ export function createOpTable(env: OpTableEnv): OpTable {
     if (env.skips(memory, forward)) return 'noop';
     memory.running(forward);
     env.touching(kind, payload);
-    (forward ? handler.apply : handler.revert)(payload);
+    if (forward) handler.apply(payload);
+    else handler.revert(payload);
     env.touched(kind, payload);
     memory.ran(forward);
     env.applied(memory, !forward);

@@ -70,7 +70,8 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
             try {
               op.running(reverted);
               env.touching(kind, payload);
-              (reverted ? handler.apply : handler.revert)(payload);
+              if (reverted) handler.apply(payload);
+              else handler.revert(payload);
               env.touched(kind, payload);
               op.ran(reverted);
             } catch (back) {
