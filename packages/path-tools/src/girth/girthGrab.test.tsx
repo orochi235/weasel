@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, PathBuilder, type Path } from '@weasel-js/geom';
+import { nearestStrokeEdge } from '@weasel-js/stroke';
 import { centerOf, setup } from './girthTool.fixture';
 import { isWidthSet } from './widthEdit';
 
@@ -61,6 +62,44 @@ describe('the width point a Girth press takes', () => {
     const t = setup(undefined, { paint: { color: '#000' }, width: 4, dash: [10, 30] });
     t.drag([[25, 2], [25, 10]]);
     expect(t.widths()![1]).toBe(20);
+  });
+});
+
+describe('a width beside a closed curve, which stores its first anchor twice', () => {
+  const K = 27.6;
+  const circle = () => new PathBuilder().moveTo(100, 50).curveTo(100, 50 + K, 50 + K, 100, 50, 100).curveTo(50 - K, 100, 0, 50 + K, 0, 50)
+    .curveTo(0, 50 - K, 50 - K, 0, 50, 0).curveTo(50 + K, 0, 100, 50 - K, 100, 50).close();
+  const ink = { color: '#000' };
+  const drawnAt = (t: ReturnType<typeof setup>, x: number, y: number) => nearestStrokeEdge(t.data().path!, t.data().stroke!, x, y)!;
+
+  it('widens the anchor pulled on a later subpath, and an Alt-click there clears it', () => {
+    const path = circle().moveTo(200, 0).lineTo(300, 0).lineTo(300, 40).build();
+    const t = setup(path, { paint: ink, width: 4 }, { x: 0, y: 0, width: 300, height: 100 });
+    t.drag([[200, -2], [200, -12]]);
+    expect(t.widths()).toHaveLength(8);
+    expect(drawnAt(t, 200.01, -13).left).toBeCloseTo(12, 1);
+    expect(drawnAt(t, 101, 50).right + drawnAt(t, 101, 50).left).toBeCloseTo(4, 5);
+    t.altClick(200, 9);
+    expect(t.widths()).toBeUndefined();
+  });
+
+  it('widens both ends of the curve at the anchor it closes on', () => {
+    const t = setup(circle().build(), { paint: ink, width: 4 }, { x: 0, y: 0, width: 100, height: 100 });
+    t.drag([[102, 50], [112, 50]]);
+    for (const y of [49, 51]) expect(drawnAt(t, 105, y).left).toBeGreaterThan(11);
+    t.altClick(108, 50);
+    expect(t.widths()).toBeUndefined();
+  });
+
+  it('keeps each anchor\'s width when it adds a point on the closing curve', () => {
+    const path = circle().moveTo(200, 0).lineTo(300, 0).build();
+    const t = setup(path, { paint: ink, width: 4, vertexWidths: [NaN, NaN, NaN, NaN, NaN, NaN, 20] }, { x: 0, y: 0, width: 300, height: 100 });
+    // On the outer edge at 45 degrees, on the curve that closes the circle.
+    const out = (r: number): [number, number] => [50 + r * Math.SQRT1_2, 50 - r * Math.SQRT1_2];
+    t.drag([out(52), out(60)]);
+    expect(t.widths()).toHaveLength(8);
+    expect(drawnAt(t, 299.99, 12).right).toBeCloseTo(10, 1);
+    expect(drawnAt(t, ...out(61)).left).toBeCloseTo(10, 0);
   });
 });
 

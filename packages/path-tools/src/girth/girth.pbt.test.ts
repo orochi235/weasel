@@ -7,12 +7,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { anchorsToPath, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
+import { anchorsToPath, countPathAnchors, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import { vertexHalfWidths, type Stroke } from '@weasel-js/paint';
 import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
 import { asNodeId, createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type Op, type AnyScene } from '@weasel-js/core';
 import { createGirthActions, GIRTH_CLEAR_ID, GIRTH_DRAG_ID, type GirthFocus } from './girthActions';
-import { anchorNormals } from './widthEdit';
+import { anchorNormals } from './girthPath';
 import { checkPath, densePath, penPath, runs, snap, tally, timeoutFor } from '../pbt.fixture';
 
 const VIEW = { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }) };
@@ -42,7 +42,7 @@ function checkScene(h: H): void {
     checkPath(path);
     const widths = (n.data as Data).stroke.vertexWidths;
     if (!widths) continue;
-    expect(widths.length, 'one width entry per anchor').toBe(pathToAnchors(path).anchors.flat().length);
+    expect(widths.length, 'one width entry per anchor').toBe(countPathAnchors(path));
     for (const w of widths) {
       const { left, right } = vertexHalfWidths(w, NaN);
       for (const side of [left, right]) {

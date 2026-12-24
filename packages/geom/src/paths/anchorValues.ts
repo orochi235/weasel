@@ -5,7 +5,8 @@
 
 import { PATH_C, PATH_Q, PATH_Z, forEachSegment } from '../commands';
 import type { PolygonPath } from '../path';
-import type { PointOrigin } from './anchorOrigins';
+import { heldBy, type PointOrigin } from './anchorOrigins';
+import { pathToAnchors } from './anchors';
 import { lerp } from '../scalar';
 
 /** For each point of `path`, the index of the anchor it ends, as `countPathAnchors` counts
@@ -19,6 +20,20 @@ function anchorOfPoint(path: PolygonPath): Int32Array {
     owner[(ci + n - 2) >> 1] = anchor++;
   }, { x: 0, y: 0 });
   return owner;
+}
+
+/**
+ * For each anchor `pathToAnchors` answers for `path`, by flat index, the entries that hold it in an array kept per
+ * anchor as `countPathAnchors` counts them: its own, then, where its subpath's closing curve ends on it, that end's. An
+ * anchor no command stores, where a drawing command opens a subpath without an `M`, reads the entry of the anchor the
+ * pen sat on, or entry 0 before any.
+ */
+export function anchorEntriesOf(path: PolygonPath): number[][] {
+  const owner = anchorOfPoint(path);
+  return heldBy(path, pathToAnchors(path)).flat().map(({ point, pen, closing }) => {
+    const own = owner[point >= 0 ? point : pen ?? 0] ?? 0;
+    return closing === undefined ? [Math.max(own, 0)] : [Math.max(own, 0), owner[closing]];
+  });
 }
 
 /**

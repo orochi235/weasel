@@ -2,12 +2,12 @@ import type { Action, ActionDeps, ImmediateParams, OngoingInvoker } from '@wease
 import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/routing';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
 import { isFiniteNumber } from '@weasel-js/registry';
-import { meanScale, pathToAnchors, type PolygonPath, type Point } from '@weasel-js/geom';
+import { anchorEntriesOf, meanScale, type PolygonPath, type Point } from '@weasel-js/geom';
 import type { VertexWidth } from '@weasel-js/paint';
 import type { StrokeSide } from '@weasel-js/stroke';
 import { commitOps, reshapeTo, type AnyScene } from '@weasel-js/core';
 import {
-  draggedWidth, gripAt, gripFollower, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf, type GirthGrip, type GirthTarget,
+  draggedWidths, gripAt, gripFollower, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf, type GirthGrip, type GirthTarget,
 } from './widthEdit';
 
 /** What the Girth tool last touched, which its overlay reads the marks from as the scene and the view stand when it
@@ -26,9 +26,9 @@ export interface GirthFocus {
 /** A drag's edit as the overlay marks it: the stroke's world path and widths with it, and the edge it holds. */
 export interface GirthDragShown {
   path: PolygonPath;
-  /** One entry per anchor of `path`; `NaN` takes the stroke's own width. */
+  /** One entry per anchor of `path` as `countPathAnchors` counts them; `NaN` takes the stroke's own width. */
   widths: readonly VertexWidth[];
-  /** The width point dragged, and the unit normal its grabbed edge moves along. */
+  /** The width point dragged, by flat `pathToAnchors` index, and the unit normal its grabbed edge moves along. */
   index: number;
   side: StrokeSide;
   normal: Point;
@@ -122,9 +122,7 @@ function gripFor(
 /** The widths `grip` leaves with the pointer at `p`, one-sided when `params` says so, Alt flipping that. */
 function widthsAt(grip: GirthGrip, press: Point, p: Point, alt: boolean, params: Readonly<GirthDragParams> | undefined) {
   const moved = movedSide(grip, (p.x - press.x) * grip.normal.x + (p.y - press.y) * grip.normal.y);
-  const widths = [...grip.widths];
-  widths[grip.index] = draggedWidth(grip, moved, (params?.oneSided === true) !== alt);
-  return widths;
+  return draggedWidths(grip, moved, (params?.oneSided === true) !== alt);
 }
 
 /** The set width point a click at the press in `params` clears: its stroke, the stroke's widths, and its index. */
@@ -137,7 +135,7 @@ function planClear(
   const hit = setWidthPointAt(at.scene, press.x, press.y, at.scale, at.reach);
   if (!hit) return null;
   const { target, index } = hit;
-  return { scene: at.scene, target, widths: widthsOf(target, pathToAnchors(target.path).anchors.flat().length), index };
+  return { scene: at.scene, target, widths: widthsOf(target), index };
 }
 
 /** The pointer and what a drag read with it, at a move or the release. */
@@ -257,9 +255,10 @@ export function createGirthActions(env: GirthEnv): Action[] {
           const plan = planClear(deps, env, params);
           if (!plan) return;
           const { scene, target, widths, index } = plan;
-          widths[index] = NaN;
+          const entries = anchorEntriesOf(target.path)[index];
+          for (const e of entries) widths[e] = NaN;
           const grip: GirthGrip = {
-            target, path: target.path, widths, index, at: { x: 0, y: 0 }, inserted: false,
+            target, path: target.path, widths, index, entries, at: { x: 0, y: 0 }, inserted: false,
             side: 'right', normal: { x: 0, y: 1 }, start: { left: 0, right: 0 }, factor: 1,
           };
           commit(deps, grip, widths);
