@@ -120,11 +120,15 @@ and V (a canvas under it leaves out the `clipboard` preset, which registers the 
 
 The write goes through `navigator.clipboard.write` with one `ClipboardItem`; where either is missing nothing is
 written. `text/plain`, `text/html`, and `image/png` are written under their own names, and every other MIME,
-the kit's own included, with Chromium's `web ` prefix, without which `ClipboardItem` throws.
+the kit's own included, with Chromium's `web ` prefix, without which `ClipboardItem` throws; a
+key that already carries the prefix is written as it is.
 
 When a write fails it tries again in steps: without any promised flavor that rejected, then with the well-known
 flavors alone, then gives up with a debug warning and the copy stays in memory. A rejected flavor costs only
 itself: Chromium writes nothing when one flavor rejects, so the rest are retried rather than lost.
+
+A newer copy anywhere on the page ends an older one still waiting on a promised flavor: the older copy neither
+lands nor retries, so the clipboard keeps the newer.
 
 Every flavor's payload is text, so a binary flavor cannot ride `produceFlavors`. `rasterToPng(image)` (core)
 encodes a `RasterImage` as a PNG `Blob`, through `OffscreenCanvas` where there is one, else a DOM canvas; it
@@ -149,13 +153,17 @@ shape. `adapter` is typically `useSceneAdapter(scene, …)`.
 A paste builds its batch with the shared paste recipe, the same one the weasel-JSON content handler uses, so a
 paste from memory and one from the system clipboard are indistinguishable in history:
 
-1. The offset is `adapter.getPasteOffset(snapshot)`, or `{ dx: 0, dy: 0 }` without one.
+1. The offset is one more `adapter.getPasteOffset(snapshot)` step (`{ dx: 0, dy: 0 }` without one) than the
+   last paste of this copy that made something. A paste with no point after one with a point gets that point plus
+   the steps since as its `dropPoint`.
 2. `adapter.commitPaste(snapshot, offset, ctx)` makes the nodes, `ctx` carrying `dropPoint` when there is one and
    `onOmit` when someone listens. An adapter with no `commitPaste`, or one that makes nothing, ends the paste.
 3. The ops are one `ops.insert` per node made, in order, then one `ops.setSelection` from the current selection
    to the new ids. They go to `dispatchApplyBatch(adapter, ops, pasteLabel)`.
-4. The new ids are snapshotted again and held for the next paste. An adapter over React state has not flushed
-   the insert yet and answers nothing; the created nodes are held instead and snapshotted at the next paste.
+4. The copy is held unchanged for the next paste, and the run of steps advances. Nothing is read back from what
+   the paste made, so an adapter over React state that has not flushed the insert pastes the same, and an edit
+   to the pasted nodes or a node a paste left out does not change what the next paste makes. A new copy starts
+   the run over.
 
 ## Copy and paste over a scene
 
@@ -166,7 +174,7 @@ paste from memory and one from the system clipboard are indistinguishable in his
 |---|---|
 | `snapshotSelection(ids)` | Captures `ids` and their subtrees as a `ClipboardSnapshot`. Pure. |
 | `commitPaste(snapshot, offset, ctx?)` | Mints fresh nodes from it, parents before children, and answers them. Pure: it never touches the scene, and the caller inserts them with ops. |
-| `getPasteOffset()` | `{ dx: DUPLICATE_OFFSET, dy: DUPLICATE_OFFSET }`: 12 world units on each axis, every time. The step-on comes from pasting the last paste's copies. |
+| `getPasteOffset()` | `{ dx: DUPLICATE_OFFSET, dy: DUPLICATE_OFFSET }`: 12 world units on each axis, every time. The paste recipe sums one step per paste of a copy. |
 
 Two `useSceneAdapter` options steer where a paste lands, and `<SceneCanvas>` passes both: `pasteInto()`, the
 container a paste lands in, read at each paste (the canvas passes the `insertInto` dep's), and `canDropInto()`,
@@ -258,9 +266,10 @@ declines that copy's SVG flavor, so it is not pasted twice ([§5.20](../05-input
 The handler path is [§5.20](../05-input/20-content-arriving.md)'s; what it shares with this page:
 
 - **It builds the same batch** as `useClipboardOps`, labeled `'Paste'`, and makes the new nodes the operands.
-- **A run of Cmd/Ctrl+V steps on.** Per adapter, the handler remembers the last wire text it pasted and the
-  copies it made; pasting the same text again pastes those copies, one `getPasteOffset` further on. A paste
-  arrives with no point, so it lands by offset; a drop lands at its point.
+- **A run of Cmd/Ctrl+V steps on.** Per adapter, the handler remembers the last wire text it pasted and how far
+  its run of pastes has stepped; pasting the same text again pastes it one `getPasteOffset` further on. A paste
+  arrives with no point, so it lands by offset; a drop lands at its point and neither reads nor moves the run, so
+  a paste after it steps on from the last paste.
 - **`<SceneCanvas ingestion={{ clipboard }}>`** gives the handler its `reviver`, its `onOmitted`, and
   `enabled: false` to turn it off ([§5.20](../05-input/20-content-arriving.md#on-a-canvas)).
 

@@ -9,8 +9,9 @@ import { defaultFlavors, writeOsClipboard, type ClipboardFlavors } from './osCli
 /** What a paste wrote: the new nodes' ids, and the copies the next paste of this clipboard starts from. */
 export interface PastedItems<TItem> {
   ids: string[];
-  /** Shaped like what `copy` returns. Pasting again pastes these, so a run of pastes steps on from the last one
-   *  instead of stacking on the first. */
+  /** Shaped like what `copy` returns: what the next paste hands `paste`. Handing back the same `items` keeps the
+   *  copy as taken, so `paste` can tell a run of pastes of it and step each one on from the last (as
+   *  `useClipboardOps` does with its paste run) instead of stacking them on the first. */
   items: readonly TItem[];
 }
 

@@ -4,7 +4,8 @@ import type { NodeId } from '@weasel-js/core';
 import { dispatchApplyBatch } from '@weasel-js/core';
 import type { ClipboardSnapshot, InsertAdapter, PasteOmission } from '@weasel-js/core/engine';
 import type { WorldPoint } from '@weasel-js/routing';
-import { materializePaste, pasteAgainSource, rememberPaste, type PastedRun } from './materializePaste';
+import { materializePaste } from './materializePaste';
+import type { PasteRun } from './pasteRun';
 import type { ClipboardFlavors } from './osClipboard';
 import { useClipboard } from './useClipboard';
 
@@ -60,25 +61,25 @@ export function useClipboardOps<TNode extends { id: string }>(
 ): UseClipboardOpsReturn {
   const { getSelection, onPaste, onPasteOmitted, pasteLabel = 'Paste', getDropPoint, produceFlavors, jsonReplacer } = options;
   const live = useLatest({ adapter, getSelection, onPasteOmitted, pasteLabel });
-  // The last paste, while `useClipboard` still holds the items it handed back.
-  const last = useRef<PastedRun | null>(null);
+  // Every paste places the copy as it was taken, in world, one step on from the last paste of it that made something.
+  const run = useRef<PasteRun | null>(null);
   const copy = useCallback((ids: readonly string[]) => {
     const snap = live.current.adapter.snapshotSelection;
     return snap ? snap.call(live.current.adapter, [...ids]).items : null;
   }, [live]);
   const paste = useCallback((items: readonly unknown[], at: { dropPoint?: WorldPoint }) => {
     const { adapter: a, getSelection: selected, onPasteOmitted: omitted, pasteLabel: label } = live.current;
-    const source = last.current?.items === items ? pasteAgainSource(a, last.current) : items;
-    last.current = null;
-    const result = materializePaste(a, { items: [...source] }, {
+    const result = materializePaste(a, { items: [...items] }, {
       currentSelection: selected(),
       dropPoint: at.dropPoint,
       onOmitted: omitted,
+      run: run.current,
+      key: items,
     });
     if (!result) return null;
     dispatchApplyBatch(a, result.ops, label);
-    last.current = rememberPaste(a, result);
-    return { ids: result.newIds, items: last.current.items };
+    run.current = result.run;
+    return { ids: result.newIds, items };
   }, [live]);
   return useClipboard<unknown>({
     getSelection,
@@ -90,4 +91,3 @@ export function useClipboardOps<TNode extends { id: string }>(
     ...(jsonReplacer ? { jsonReplacer } : {}),
   });
 }
-

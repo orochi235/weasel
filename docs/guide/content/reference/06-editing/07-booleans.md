@@ -92,7 +92,8 @@ labeled with the undo label above:
 3. **The pieces take their sources' slots.** Pieces are grouped by their source's parent, and each group lands as
    one block, in piece order, in the slot of the topmost source in that parent (`ops.moveToIndex`). A piece whose
    source its parent does not list stays where the insert put it.
-4. **The selection becomes the pieces** (`ops.setSelection`), so undo restores the operands' selection.
+4. **The selection becomes the pieces** (`ops.setSelection`), so undo restores the selection just before the
+   commit.
 
 ## The adapter and the pure core
 
@@ -112,8 +113,11 @@ registers after the presets' components. `useBooleansAdapter` does nothing outsi
 | `createPathNode(path, producedBy, sourceId, paint?)` | Mint a node for a result path; answers it, `{ id }` at least. Give it `sourceId`'s parent, or the reorder cannot find it. When `paint` is passed the source's stroke is part of `path` now, and the node wears `paint` as given; without it, the source's paint. Anything else to keep of the source, a name say, is the adapter's to copy: the kit never reads `data`. |
 | `getNode(id)` | The full object, which a delete captures. |
 | `getParent(id)`, `getChildren(parentId)`, `setChildOrder(parentId, ids)` | The tree. `defaultCommitAdapter` supplies these and `getNode`. |
-| `applyOps?(ops, label?)` | The commit. Absent, the ops are applied to the adapter itself (`applyOpsTo`), outside any history. |
-| `setSelection?`, `insertNode?`, `removeNode?` | Optional. The kit's own adapter supplies none of them. |
+| `applyOps(ops, label?)` | The commit. An adapter without it has the next row instead. |
+| `setSelection`, `insertNode`, `removeNode` | Required when `applyOps` is absent: the ops are applied to the adapter itself (`applyOpsTo`), outside any history, and call these. The kit's own adapter has `applyOps` and none of them. |
+
+The commit half is `NodeReplaceCommit`, which path-tools' `CreateOutlinesAdapter` shares; the rest is
+`BooleansReads`, which is all `previewBooleanOp` and `resolveBooleanOperands` take.
 
 ### The scene's adapter
 
@@ -155,6 +159,8 @@ operands, applier, poseDescriptor?)` answers those reads over the latest values 
 | `'include'` | What it paints: fill and stroke united, or the stroke alone when it has no fill. |
 
 - **A stroke with no paint draws nothing** and counts as no stroke.
+- **An operand that paints nothing**, with no fill and no stroke that covers anything, is no operand under
+  `'include'`. Under `'unfilled'` it keeps its path, since only a stroke that inks something stands in for one.
 - **A stroke that went into the geometry moves into the fill.** The piece wears `{ fill }`, the operand's fill or
   else its stroke's paint, so the stroke is not drawn a second time.
 - **The defaults differ.** The pure functions and `useBooleans` default to `'ignore'`; the Pathfinder actions and
@@ -169,8 +175,8 @@ operands, applier, poseDescriptor?)` answers those reads over the latest values 
 |---|---|
 | `applyBooleanOp(adapter, op, opts?)` | Runs `op` over `getSelection()` and commits ([The commit](#the-commit)): a `BooleanOpResult`. |
 | `previewBooleanOp(adapter, op, opts?)` | What `applyBooleanOp` would make, minting and committing nothing: `{ kind: 'pieces', pieces }` of `BooleanPreviewPiece` (`path`, `sourceId`, `paint?`), or the `noop` or `failed` result. |
-| `resolveBooleanOperands(adapter, opts?, ids?)` | The operands among `ids` (default the selection), back to front: `BooleanOperands` (`selection`, `sources` of `BooleanSource`: `id`, `path` in world, `paint?`), or why there are fewer than two. |
-| `commitBooleanPieces(adapter, operands, pieces, label)` | Replaces `operands`' sources with `pieces` (`BooleanCommitPiece`: `path`, `source` index, `producedBy`) as the Pathfinder commits, labeled `label`: `{ kind: 'applied', resultIds }`. An empty `pieces` deletes every source. |
+| `resolveBooleanOperands(adapter, opts?, ids?)` | The operands among `ids` (default the selection), back to front: `BooleanOperands` (`selection`, `options` it resolved with, `sources` of `BooleanSource`: `id`, `path` in world, `paint?`), or why there are fewer than two. |
+| `commitBooleanPieces(adapter, operands, pieces, label)` | Replaces `operands`' sources with `pieces` (`BooleanCommitPiece`: `path`, `source` index, `producedBy`) as the Pathfinder commits, labeled `label`: `{ kind: 'applied', resultIds }`. An empty `pieces` deletes every source. Each source is resolved again first: when one is gone, no longer an operand, or gives another path or paint, nothing changes and it answers `operands-changed`. A rename or a restack still commits. |
 
 `resolveBooleanOperands` and `commitBooleanPieces` are the seam for an operation of your own: resolve, cut the
 sources' paths as you like, and commit. The Shape Builder is built on them.
@@ -181,6 +187,7 @@ sources' paths as you like, and commit. The Shape Builder is built on them.
 | `{ kind: 'noop', reason: 'no-paths' }` | Fewer than two operands, or none. |
 | `{ kind: 'noop', reason: 'too-few-for-subtract' }` | Subtract with one operand. |
 | `{ kind: 'noop', reason: 'empty-result' }` | The operation left no piece. |
+| `{ kind: 'noop', reason: 'operands-changed' }` | `commitBooleanPieces` found a source changed since its operands were read. Nothing changed: the pieces were cut from the old geometry. |
 | `{ kind: 'failed', reason: 'outlines', error }` | An operand's outline could not be built (`NodeOutlineError`). Nothing changed: dropping the operand would commit a different shape than asked. |
 
 ### `useBooleans` { .react }

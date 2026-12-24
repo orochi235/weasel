@@ -125,8 +125,7 @@ describe('useClipboardOps', () => {
     act(() => { result.current.copy(); });
     act(() => { result.current.paste(); });
     act(() => { result.current.paste(); });
-    // First paste: n0 at (1,1). Second paste should snapshot the just-pasted
-    // n0 and offset by (1,1) again → n1 at (2,2).
+    // Each paste places the copy again, one step further on: n0 at (1,1), n1 at (2,2).
     const made = helpers.inserts.filter((o) => o.id.startsWith('n'));
     expect(made.map((o) => ({ x: o.x, y: o.y }))).toEqual([
       { x: 1, y: 1 },
@@ -241,10 +240,9 @@ describe('useClipboardOps', () => {
   });
 
   it('multiple pastes work when adapter state lags inserts (React-state adapter)', () => {
-    // Regression: a React-backed adapter doesn't flush `setItems` synchronously
-    // inside dispatchApplyBatch, so `snapshotSelection(newIds)` right after
-    // commit would return empty. The hook must use `created` directly for the
-    // next cascade source, not re-snapshot through the adapter.
+    // A React-backed adapter doesn't flush `setItems` synchronously inside
+    // dispatchApplyBatch, so `snapshotSelection(newIds)` right after commit
+    // would return empty. The hook never reads back what a paste made.
     let nextId = 0;
     const inserts: { id: string; x: number; y: number }[] = [];
     // `snapshotSelection` reads `pool`, which is intentionally NOT updated by
@@ -374,6 +372,73 @@ describe('useClipboardOps', () => {
     act(() => { result.current.copy(); });
     act(() => { result.current.paste(); });
     expect(helpers.pasteCtxLog).toEqual([{ dropPoint: { x: 1, y: 2 } }]);
+  });
+});
+
+describe('useClipboardOps — a run of pastes places the copy as it was taken', () => {
+  type Obj = { id: string; x: number; y: number };
+  /** The copies land in a container at world x = 100, so commitPaste hands back local poses. `decline` makes the
+   *  next paste make nothing; `omit` leaves that id out of the next paste. */
+  function setup() {
+    let nextId = 0;
+    const inserts: Obj[] = [];
+    const pool: Obj[] = [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 5, y: 0 }];
+    const flags = { decline: false, omit: null as string | null };
+    const adapter: InsertAdapter<Obj> = {
+      ...rootsTree<Obj>(),
+      commitInsert: () => null,
+      commitPaste: (clipboard, offset) => {
+        if (flags.decline) return [];
+        return (clipboard.items as Obj[]).filter((src) => src.id !== flags.omit).map((src) => ({
+          id: `n${nextId++}`, x: src.x + offset.dx - 100, y: src.y + offset.dy,
+        }));
+      },
+      snapshotSelection: (ids) => ({ items: pool.filter((p) => ids.includes(p.id)) }),
+      getPasteOffset: () => ({ dx: 1, dy: 1 }),
+      // Never added to `pool`: the adapter has not flushed any paste.
+      insertNode: (o) => { inserts.push(o); },
+      setSelection: () => {},
+      getSelection: () => [],
+    };
+    const { result } = renderHook(() => useClipboardOps(adapter, { getSelection: () => [asNodeId('a'), asNodeId('b')] }));
+    act(() => { result.current.copy(); });
+    const paste = () => act(() => { result.current.paste(); });
+    return { inserts, pool, flags, paste, xs: () => inserts.map((o) => o.x) };
+  }
+
+  it('steps each paste on from the last in world, before the adapter flushes either', () => {
+    const h = setup();
+    h.paste();
+    h.paste();
+    expect(h.xs()).toEqual([-99, -94, -98, -93]);
+  });
+
+  it('takes the step a declined paste would have taken on the next paste', () => {
+    const h = setup();
+    h.paste();
+    h.flags.decline = true;
+    h.paste();
+    h.flags.decline = false;
+    h.paste();
+    expect(h.xs()).toEqual([-99, -94, -98, -93]);
+  });
+
+  it('pastes the copy, not an edit made to the pasted nodes since', () => {
+    const h = setup();
+    h.paste();
+    h.inserts.splice(1, 1);
+    h.inserts[0]!.x = 500;
+    h.paste();
+    expect(h.xs()).toEqual([500, -98, -93]);
+  });
+
+  it('pastes a node an earlier paste left out once it can', () => {
+    const h = setup();
+    h.flags.omit = 'b';
+    h.paste();
+    h.flags.omit = null;
+    h.paste();
+    expect(h.xs()).toEqual([-99, -98, -93]);
   });
 });
 

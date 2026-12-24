@@ -42,10 +42,11 @@ describe('applyBooleanOp: trim and merge', () => {
   });
 
   it('merge: unites the sources that wear one fill, and trims the rest', () => {
+    // One fill, written with its fields in another order and its color spelled another way.
     const h = harness([
-      { id: 'a', path: rect(0, 0, 10, 10), paint: { fill: { paint: { color: '#f00' } } } },
+      { id: 'a', path: rect(0, 0, 10, 10), paint: { fill: { paint: { color: '#f00', opacity: 0.8 } } } },
       { id: 'b', path: rect(20, 0, 10, 10), paint: { fill: { paint: BLUE } } },
-      { id: 'c', path: rect(5, 0, 10, 10), paint: { fill: { paint: { color: '#f00' } } } },
+      { id: 'c', path: rect(5, 0, 10, 10), paint: { fill: { paint: { opacity: 0.8, color: '#ff0000' } } } },
     ]);
     expect(applyBooleanOp(h.adapter, 'merge').kind).toBe('applied');
     expect(h.made.map((m) => [m.source, m.span])).toEqual([['b', '20..30'], ['c', '0..15']]);

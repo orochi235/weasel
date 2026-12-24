@@ -2511,9 +2511,11 @@ Calls the lanes made without a ruling:
 
 ## Audit round seventeen (2026-11-12): persistence
 
-- Pasting again from a canvas's in-memory clipboard re-snapshots what the last paste made, falling back to the
-  made nodes only when the adapter's snapshot comes back empty (a React-state adapter not yet flushed), so the
-  next paste reads them in world as a copy does (2026-11-12).
+- Pasting again, from a canvas's in-memory clipboard or with Cmd+V, places the copy as it was taken, in world, one
+  `getPasteOffset` step further on than the last paste of it that made something; a paste with no point after one
+  with a point lands that point plus the steps since (2026-12-23, scour fix 1175, replacing the 2026-11-12 call to
+  re-snapshot what the last paste made). An edit to the pasted nodes, or a node a paste left out, no longer
+  changes what the next paste makes.
 - draw's SVG Save writes a node's Layers-panel name as `wd:label` and its lock as `wd:locked="true"`, and Open and
   Import restore both, locking after the nodes are added (2026-11-12).
 - `nodeSpecsFromSnapshot`'s new `systemLayers` builds the specs into a scene of those layers to prove they load,
@@ -7279,3 +7281,21 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a sidebar section torn out into the workspace and then hidden, suppressed, or gone from
   its instrument keeps its stored undock record and its tile's extent, so showing it again brings its panel back where
   it was. Docking it as it hides was the alternative, and would have lost that place (`labkit.trial.chrome` D3).
+## Audit scour fix 1175 (2026-12-23): editing's Boolean operations
+
+- 2026-12-23 (the fixer's call, scour fix 1175): under `strokes: 'unfilled'`, an unfilled operand whose stroke inks
+  nothing (no paint, or a ribbon that covers nothing) keeps its path, so an unpainted cutter shape still cuts in the
+  Pathfinder actions. Under `'include'` the same operand gives nothing.
+- 2026-12-23 (the fixer's call, scour fix 1175): `commitBooleanPieces` refuses saved operands whose sources changed
+  since they were resolved, answering `noop` with `operands-changed`: each source is resolved again with the options
+  it was read with, and its path and paint compared by value. Recomputing the pieces was not open, since the caller
+  cut them; committing them anyway would overwrite the edit.
+
+## Audit scour fix 1175 (2026-12-23): editing's active paints
+
+- 2026-12-23 (the fixer's call, scour fix 1175): `ActivePaintsProvider` reads `initialFill`, `initialStroke`, and
+  `initialFocus` once, on mount, and reads `defaults` each time a reset or the none toggle uses it; its paints are
+  new only when `paints` or `values` is. It writes the starting paints into `values` in a layout effect, so a render
+  that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
+  `seed: false`.
+
