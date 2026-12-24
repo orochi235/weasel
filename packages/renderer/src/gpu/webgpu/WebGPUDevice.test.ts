@@ -42,6 +42,32 @@ describe('a second WebGPU renderer on a canvas', () => {
   });
 });
 
+describe('a WebGPU renderer whose constructor throws once it has the canvas', () => {
+  const refuse = () => { throw new Error('refused'); };
+
+  it.each([
+    ['sizing the canvas', (fake: ReturnType<typeof fakeGpuDevice>) => vi.spyOn(fake.canvas, 'width', 'set').mockImplementationOnce(refuse)],
+    ['making its programs', (fake: ReturnType<typeof fakeGpuDevice>) => {
+      const make = fake.device.createShaderModule.bind(fake.device);
+      // The device's own clear and mip modules, made as it opens the canvas, go through.
+      vi.spyOn(fake.device, 'createShaderModule').mockImplementationOnce(make).mockImplementationOnce(make).mockImplementationOnce(refuse);
+    }],
+  ] as const)('gives up the canvas and what it made, on %s', (_when, fail) => {
+    const fake = fakeGpuDevice();
+    const width = fake.canvas.width;
+    Object.defineProperty(fake.canvas, 'width', { configurable: true, get: () => width, set: () => {} });
+    const open = () => new WeaselRenderer({
+      gpu: { device: fake.device, canvas: fake.canvas as unknown as HTMLCanvasElement, context: fake.context },
+      width: width * 2, height: 64, dpr: 1,
+    });
+    fail(fake);
+    expect(open).toThrow('refused');
+    expect((fake.context as unknown as { configured: boolean }).configured).toBe(false);
+    expect([...fake.buffers, ...fake.textures].filter((o) => !o.destroyed && o.label !== 'context').map((o) => o.label)).toEqual([]);
+    open().dispose();
+  });
+});
+
 describe('a WebGPU renderer', () => {
   it('destroys every buffer and texture it made when disposed', () => {
     const { fake, r } = renderer();

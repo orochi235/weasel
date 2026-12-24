@@ -948,9 +948,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   a `Display` kind that both formats and parses, and parse typed text through it. Closes when a test typing into a
   field whose `format` scales its value writes the unscaled value.
 
-- **(P3) [agent] No test covers a `WeaselRenderer` constructor that throws after `openWebGPU` returns releasing its
-  canvas (found beside scour fix 775).** Closes when a test that makes the constructor throw can open the same canvas
-  again.
 - **(P3) [agent] A hot-replaced shader shows on WebGPU only at the next frame the host happens to draw: nothing asks
   for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
   test sees an idle renderer draw after a replacement.
