@@ -75,7 +75,9 @@ describe('textLineBounds and CRLF', () => {
   });
 
   it('counts a CRLF split across runs as one break', () => {
-    expect(height(pose('A\r\nB', { runs: [{ text: 'A\r' }, { text: '\nB' }] }))).toBe(height(pose('A\nB')));
+    // Two runs either way, since a line of several may stand taller.
+    expect(height(pose('A\r\nB', { runs: [{ text: 'A\r' }, { text: '\nB' }] })))
+      .toBe(height(pose('A\nB', { runs: [{ text: 'A\n' }, { text: 'B' }] })));
   });
 
   it('counts a lone CR, and a CR the text ends on, as a break', () => {
