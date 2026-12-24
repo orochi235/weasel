@@ -22,6 +22,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4087948,
+   "minutes": 1.8969166666666668,
+   "at": "2026-12-24T01:54:44.120Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4547772,
+   "minutes": 1.9743166666666667,
+   "at": "2026-12-24T01:56:45.374Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4444743,
+   "minutes": 2.1132666666666666,
+   "at": "2026-12-24T01:58:55.680Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3650432,
+   "minutes": 1.58595,
+   "at": "2026-12-24T02:00:31.953Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.34490869999999996,
+   "minutes": 1.2864333333333333,
+   "at": "2026-12-24T02:01:50.198Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -225,6 +280,378 @@
      17
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "Deleting the hovered node during the swap dwell crashes the timer callback",
+   "where": "packages/editing/src/actions/move/behaviors/swapOnDrop.ts:140 (swapBehavior)",
+   "severity": "medium",
+   "scenario": "Start a swap dwell over a mark and delete that mark through a scene update before the timer fires, with the pointer stationary. The callback still calls arm with the deleted ID, where reading the target's layer throws. The swap should remain unarmed.",
+   "fix": [
+    "packages/editing/src/actions/move/behaviors/swapOnDrop.ts"
+   ],
+   "size": "function",
+   "cause": "dwell callback uses an unchecked hit",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Swap leaves data-held paths in the old parent frame",
+   "where": "packages/editing/src/actions/move/commit/geometryData.ts:65 (landingDataOps)",
+   "severity": "medium",
+   "scenario": "Dwell-swap two equal-size marks storing paths in data.path under two translated groups, with PATH_GEOMETRY_PROJECTION enabled. swapOps translates each pose and path in its old frame, then reparents and rebases the pose to the new frame. The existing setData causes landingDataOps to skip the mark entirely, leaving the path at its intermediate coordinates and the pose at its final coordinates.",
+   "fix": [
+    "packages/editing/src/actions/swap/swapOps.ts",
+    "packages/editing/src/actions/move/commit/geometryData.ts"
+   ],
+   "size": "function",
+   "cause": "intermediate data write suppresses final geometry update",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A page crossing suppresses reparent-on-drop for a selected node nested inside a group",
+   "where": "packages/editing/src/actions/move/commit/pageDrop.ts:193 (pageDropOps)",
+   "severity": "medium",
+   "scenario": "With reparent-on-drop enabled, drag a direct child of page A and a mark nested under another group on A onto an accepting group on page B. The direct child moves to the group on B. The nested mark receives the plain translation under its old parent because the page drop claims the batch. Dragged alone, that mark would reparent into the group on B.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/pageDrop.ts",
+    "packages/editing/src/actions/move/commit/layoutRelease.ts",
+    "packages/editing/src/actions/move/commit/reparent.ts",
+    "packages/editing/src/actions/move/behaviors/pageDrop.ts"
+   ],
+   "size": "design",
+   "cause": "one page placement claims all residual roots",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An exit-claimed connector can receive a second pose and data write from the plain-root pass",
+   "where": "packages/editing/src/actions/move/commit/layoutRelease.ts:184 (layoutReleaseOps)",
+   "severity": "medium",
+   "scenario": "Drag a layout child, its selected path-derived connector, and an unrelated plain root together. The child exits onto another page, and the connector follows it through followerOpsFor. If the plain root does not claim a drop, the fallback still includes that connector and translates its pose and geometry from the old frame after the follower operations have rebased it.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutRelease.ts"
+   ],
+   "size": "function",
+   "cause": "follower writes excluded from neither residual root selection nor fallback translation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A second release hook sees stale sibling poses after the first release rearranges them",
+   "where": "packages/editing/src/actions/move/commit/layoutRelease.ts:79 (releaseFrom)",
+   "severity": "medium",
+   "scenario": "Release two selected children outside a layout whose releaseDrop returns a child to the first free slot and may shift occupying siblings to open that slot. When the first release shifts an existing sibling, the next hook invocation receives the original sibling pose plus the first child's new pose. Its slot calculation can place the second child on an occupied slot.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutRelease.ts"
+   ],
+   "size": "function",
+   "cause": "cumulative strategy state only tracks the returned child",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Page drops discard same-parent sibling ordering in a mixed-page selection",
+   "where": "packages/editing/src/actions/move/commit/pageDrop.ts:124 (pageDrops)",
+   "severity": "medium",
+   "scenario": "With reparentOnDrop set to above, drop two selected marks over a sibling on page B. One mark already belongs to page B and overlaps it after the drag, while the other comes from page A and also overlaps B. The crossing mark is stacked above the hit sibling, while the resident mark keeps its old sibling slot because its parent matches the target. Both should participate in the above placement.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/pageDrop.ts"
+   ],
+   "size": "function",
+   "cause": "same-parent drop ignores above placement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A connector goes to the page run when both of its endpoints move to the same page",
+   "where": "packages/editing/src/actions/move/commit/layoutRelease.ts:181 (layoutReleaseOps)",
+   "severity": "medium",
+   "scenario": "Drag a layout child and a plain page child connected by a wire from the same page to a second page. The layout exit computes follower homes before the plain child lands, so the wire is sent to the page run as if its endpoints were now on different pages. The plain page drop independently computes follower homes before the layout child lands and also sees split endpoints. Both endpoints end on the second page, where the wire should also land.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutRelease.ts",
+    "packages/editing/src/actions/move/commit/pageDrop.ts",
+    "packages/editing/src/actions/move/commit/reparent.ts"
+   ],
+   "size": "design",
+   "cause": "follower homes computed from partial landings",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Locking a layout destination between the last move and the release can make the drop throw",
+   "where": "packages/editing/src/actions/move/commit/layoutDrop.ts:40 (layoutDropOps)",
+   "severity": "medium",
+   "scenario": "Drag a shape onto an accepting layout, then lock the destination while the pointer is stationary and release at the same point. The action reuses the accepted pass and this function checks only that the destination exists before emitting a reparent the scene rejects by throwing. The destination should have to remain eligible at release so the drop can be refused normally.",
+   "fix": [
+    "packages/editing/src/actions/move/behaviors/layoutDrop.ts",
+    "packages/editing/src/actions/move/commit/layoutDrop.ts"
+   ],
+   "size": "function",
+   "cause": "commit trusts destination admission from the last pointer frame",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Selecting a follower changes how a page drop rebases it",
+   "where": "packages/editing/src/actions/move/commit/pageDrop.ts:179 (pageDropOps)",
+   "severity": "medium",
+   "scenario": "Select a connector along with both shapes it follows and move the shapes to another page. The connector's computed home enters drops, but selection skips the follower path that preserves its world pose and sends it through the root landing path, adding the pointer delta to its stored geometry. This also shifts any free geometry the connector stores, unlike a layout or plain reparent drop, which excludes already rehomed followers from the selection translation.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/pageDrop.ts"
+   ],
+   "size": "function",
+   "cause": "a selected follower's home is treated as an ordinary dragged-root drop",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Landing geometry omits shear and reflection stored in a pose",
+   "where": "packages/editing/src/actions/move/commit/geometryData.ts:15 (landingAffine)",
+   "severity": "medium",
+   "scenario": "Reparent an asymmetric path under a skewed or reflected group while keeping its displayed pose. Rebasing can change the rectangular pose's transform matrix without changing its bounds or rotation, for example with a centered shear along the x axis. The affine is then returned as identity and data.path stays in the old frame. The geometry projection should receive the stored-frame change including the linear transform.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/geometryData.ts"
+   ],
+   "size": "function",
+   "cause": "affine is reconstructed using only bounds and rotation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Swap preview outlines the unscrolled location of a target inside scrolled content",
+   "where": "packages/editing/src/actions/move/behaviors/swapOnDrop.ts:80 (arm)",
+   "severity": "medium",
+   "scenario": "Dwell over a mark shown at x=55 inside a group scrolled 50 units from its document position at x=105. The hit lands on the visible mark, but arm measures it through documentOf, which omits scrolling, and draws the target outline 50 units away. The check that keeps the swap armed also uses that misplaced outline.",
+   "size": "function",
+   "cause": "target feedback uses the document frame instead of the displayed frame",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A layout drop can store a destination-local pose while leaving the child under another parent",
+   "where": "packages/editing/src/actions/move/commit/layoutDrop.ts:46 (layoutDropOps)",
+   "severity": "medium",
+   "scenario": "Preview a reorder inside layout A, then reparent the dragged child into B through another scene edit while the pointer is still. Release at the last accepted pointer position so the cached pass is reused. The saved source is A, so the commit skips reparenting, but rebases the transform into A's frame. The child stays under B and its pose is interpreted in the wrong frame.",
+   "size": "function",
+   "cause": "reparent eligibility uses cached source while pose rebasing uses the destination",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Automatic follower departures invalidate the sibling index used for a page drop",
+   "where": "packages/editing/src/actions/move/commit/pageDrop.ts:182 (pageDropOps)",
+   "severity": "medium",
+   "scenario": "With the pasteboard on, drag a root onto a page from its left while dragging a selected endpoint off that page's right edge. In above mode the incoming root should land just above the hit mark. A connector earlier in sibling order than that mark moves to the run because only one endpoint remains on the page. Its reparent op runs first, but the incoming root's index still counts the connector, so the root can land one sibling too high.",
+   "size": "function",
+   "cause": "follower reparents are omitted from the simulated child lists",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/move/commit/pageDrop.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A behavior's data edit suppresses projection of geometry it leaves untouched",
+   "where": "packages/editing/src/actions/move/commit/geometryData.ts:59 (landingDataOps)",
+   "severity": "medium",
+   "scenario": "A custom layout commit uses the declared Op[] return to position a path-bearing child and update a slot field in its data, spreading the original data so its path is preserved. The generic setData write makes the projection skip the node, so the stored path stays at its old coordinates while the pose changes. The landing needs to preserve the slot edit and update the path.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/geometryData.ts"
+   ],
+   "size": "design",
+   "cause": "arbitrary data writes treated as geometry writes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A group can refuse a page drop that would never land in it",
+   "where": "packages/editing/src/actions/move/commit/pageDrop.ts:104 (pageDrops)",
+   "severity": "low",
+   "scenario": "Grab a page child near its edge and release with the pointer over a refusing group just inside a neighboring page. Snapping or a drag constraint can leave the entire dragged box on the original page even while the pointer is over the group. The drop returns the group's refusal before checking overlap, although the per-root page rule would keep the shape on its original page and never ask that group to take it.",
+   "size": "function",
+   "cause": "group refusal is evaluated before identifying roots that land on the pointer page",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -404,8 +831,27 @@
     "at": "2026-11-26T17:32:45.207Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3108
  },
  "lines": 935,
- "firstArea": "editing.actions.move_2"
+ "firstArea": "editing.actions.move_2",
+ "reviewAt": "aec1a2f7ada0e27090f2f98ba16e6b7742cbd937",
+ "fixMoves": [
+  {
+   "run": 634,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "7679f7352df27d24c16415943ad347501e8825df",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "7679f7352df27d24c16415943ad347501e8825df",
+   "to": "aec1a2f7ada0e27090f2f98ba16e6b7742cbd937",
+   "kept": 0.949
+  }
+ ]
 }
