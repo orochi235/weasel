@@ -120,6 +120,43 @@ describe('coalescing (coalesceWindowMs)', () => {
     expect(cell.y).toBe(0);
   });
 
+  it('a registered op runs with its handler as `this` when recorded alone and through undo and redo', () => {
+    const s = timedScene();
+    const handler = {
+      value: 0,
+      apply(p: { to: number }) { this.value = p.to; },
+      revert(_p: { to: number }) { this.value = 0; },
+    };
+    s.registerOp('setValue', handler);
+    s.recordOp({ kind: 'setValue', payload: { to: 3 } });
+    expect(handler.value).toBe(3);
+    s.undo();
+    expect(handler.value).toBe(0);
+    s.redo();
+    expect(handler.value).toBe(3);
+  });
+
+  it('two op kinds whose kind and key run together still coalesce apart', () => {
+    const s = timedScene();
+    const cell = { shape: 0, border: 0 };
+    s.registerOp<{ from: number; to: number }>('app:style', {
+      apply: (p) => { cell.shape = p.to; },
+      revert: (p) => { cell.shape = p.from; },
+      coalesceKey: () => 'border:box1',
+    });
+    s.registerOp<{ from: number; to: number }>('app:style:border', {
+      apply: (p) => { cell.border = p.to; },
+      revert: (p) => { cell.border = p.from; },
+      coalesceKey: () => 'box1',
+    });
+    s.recordOp({ kind: 'app:style', payload: { from: 0, to: 1 } });
+    vi.advanceTimersByTime(100);
+    s.recordOp({ kind: 'app:style:border', payload: { from: 0, to: 2 } });
+    expect(s.historyEntries()).toHaveLength(2);
+    s.undo();
+    expect(cell).toEqual({ shape: 1, border: 0 });
+  });
+
   it('loadScene forwards coalesceWindowMs', () => {
     const src = createScene<Data, Layer>({
       systemLayers: [

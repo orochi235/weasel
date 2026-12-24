@@ -69,5 +69,51 @@ describe('a group inside a boolean group', () => {
     const p = pathOf(scene, group);
     expect([covers(p, 25, 50), covers(p, 75, 50), covers(p, 350, 50)]).toEqual([true, false, true]);
   });
-});
 
+  describe('whose clip shows none of its children', () => {
+    /** A boolean group of a square at (0, 0) and a group clipped to (300, 0)–(350, 100) whose square sits at (0, 0); `clippedFirst` puts the group at the back. */
+    function clippedAway(op: string, clippedFirst = false) {
+      const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      const group = scene.add({ ...booleanGroupFields<RectPose>(), layer: 'main', pose: box(0, 0, 0, 0), data: { boolean: op } });
+      const addSquare = () => scene.add({ kind: 'mark', layer: 'main', parent: group, pose: box(0, 0), data: { shape: 'rect' } });
+      const addClipped = () => {
+        const clipped = scene.add({ kind: 'group', layer: 'main', parent: group, pose: box(300, 0, 50, 100), data: {}, clip: 'outline' });
+        scene.add({ kind: 'mark', layer: 'main', parent: clipped, pose: box(0, 0), data: { shape: 'rect' } });
+      };
+      if (clippedFirst) { addClipped(); addSquare(); } else { addSquare(); addClipped(); }
+      return pathOf(scene, group);
+    }
+
+    it('makes an intersection empty', () => {
+      expect(covers(clippedAway('intersect'), 50, 50)).toBe(false);
+    });
+
+    it('makes a subtraction empty when it is backmost', () => {
+      expect(covers(clippedAway('subtract', true), 50, 50)).toBe(false);
+    });
+
+    it('takes nothing from a subtraction in front', () => {
+      expect(covers(clippedAway('subtract'), 50, 50)).toBe(true);
+    });
+
+    it.each(['union', 'exclude'])('leaves %s with the other operand', (op) => {
+      expect(covers(clippedAway(op), 50, 50)).toBe(true);
+      expect(covers(clippedAway(op, true), 50, 50)).toBe(true);
+    });
+  });
+
+  it('follows a clip set on it, undone, and redone', () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const group = scene.add({ ...booleanGroupFields<RectPose>(), layer: 'main', pose: box(0, 0, 0, 0), data: { boolean: 'union' } });
+    const inner = scene.add({ kind: 'group', layer: 'main', parent: group, pose: box(0, 0, 50, 100), data: {} });
+    scene.add({ kind: 'mark', layer: 'main', parent: inner, pose: box(0, 0), data: { shape: 'rect' } });
+    const overhang = () => covers(pathOf(scene, group), 75, 50);
+    expect(overhang()).toBe(true);
+    scene.setClip(inner, 'outline');
+    expect(overhang()).toBe(false);
+    scene.undo();
+    expect(overhang()).toBe(true);
+    scene.redo();
+    expect(overhang()).toBe(false);
+  });
+});

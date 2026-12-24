@@ -35,7 +35,7 @@
     "build:guide": "node scripts/guide-figures.mjs && uv run --project docs/guide properdocs build --strict -f docs/guide/properdocs.yml && vite build --config apps/guide-stoat/vite.config.ts --base ./ --outDir \"$PWD/docs/guide/site/stoat\"",
     "dev:theme-editor": "vite --config apps/theme-editor/vite.config.ts",
     "dev:ui-lab": "vite --config apps/ui-lab/vite.config.ts",
-    "build": "node scripts/build-workspaces.mjs",
+    "build": "alpo released -- node scripts/build-workspaces.mjs",
     "build:demo": "vite build && npm run build:api",
     "build:apps": "node scripts/build-apps.mjs",
     "build:draw": "vite build --config apps/draw/vite.config.ts",
@@ -157,7 +157,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
-    "@msb235/alpo": "0.4.3",
+    "@msb235/alpo": "0.5.0",
     "@playwright/test": "^1.66.1",
     "@resvg/resvg-js": "2.6.2",
     "@testing-library/dom": "^10.4.2",

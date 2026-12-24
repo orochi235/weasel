@@ -158,6 +158,15 @@ export function sameDeps<TPose>(
   return true;
 }
 
+/** {@link sameDeps} for a caller handed the dependencies already resolved, as a derivation is. */
+export function sameDepsOf<TPose>(record: DepRecord<TPose>, deps: readonly (DerivedDep<TPose> | undefined)[]): boolean {
+  if (record.nodes.length !== deps.length) return false;
+  if (record.outside !== null && record.outside !== outsideGeneration()) return false;
+  for (let i = 0; i < deps.length; i++) if (!sameDep(record, i, deps[i])) return false;
+  if (record.outside !== null) noteOutsideRead();
+  return true;
+}
+
 /** Whether `dep` resolves to what `record` took at `i`, its children too where they were read. */
 function sameDep<TPose>(record: DepRecord<TPose>, i: number, dep: DerivedDep<TPose> | undefined): boolean {
   if (record.nodes[i] !== (dep === undefined ? undefined : dep.node)) return false;

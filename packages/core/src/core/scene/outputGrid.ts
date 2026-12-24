@@ -10,6 +10,7 @@ import { createSetDataOp } from 'core/ops/setData';
 import { createSetPoseOp } from 'core/ops/setPose';
 import type { Op } from 'core/ops/types';
 import type { SceneEditPass } from './editPass';
+import { isNodeLocked, type GatedLayer, type GatedNode } from './nodeGates';
 import type { AddNodeSpec, NodeId, RectPose, Scene } from './types';
 import type { QuantizeRule } from './useSceneOptions';
 
@@ -73,7 +74,7 @@ export function quantizePass<TData, TPose>(
     for (const id of ids) {
       const node = scene.get(id);
       if (!node || scene.isLocked(id)) continue;
-      const next = storedOf(rule, node, grid);
+      const next = storedOf(rule, node, grid, summary.poseAnchors.get(id));
       if (!next) continue;
       if (next.pose !== node.pose) ops.push(createSetPoseOp({ id, from: node.pose, to: next.pose, coalesceKey: `quantize:${id}` }));
       if (next.data !== node.data) ops.push(createSetDataOp({ id, from: node.data, to: next.data }));
@@ -91,19 +92,27 @@ export function installQuantize<TData, TLayer extends string, TPose>(
   doc: Readonly<Record<string, unknown>> | undefined,
 ): readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined {
   if (rule) scene.addEditPass(quantizePass(scene, rule), { order: QUANTIZE_PASS_ORDER });
-  return quantizedSpecs(initial, rule, doc);
+  return quantizedSpecs(initial, rule, doc, scene.layers);
 }
 
 /** `specs` with `stored` run over each, for a document being constructed or
- *  loaded with the document values `doc`. */
+ *  loaded with the document values `doc` on `layers`. A spec locked as
+ *  `Scene.isLocked` reads it (by its own flag, an ancestor's, or its layer's)
+ *  keeps what it holds, as the edit pass leaves a locked node. */
 export function quantizedSpecs<T extends readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined, TData, TLayer extends string, TPose>(
   specs: T,
   rule: QuantizeRule<TData, TPose> | undefined,
   doc: Readonly<Record<string, unknown>> | undefined,
+  layers: readonly GatedLayer[],
 ): T {
   const grid = doc?.[OUTPUT_GRID_KEY] as OutputGrid | undefined;
   if (!specs || !rule?.stored || !grid) return specs;
-  return specs.map((spec) => {
+  // An id-less spec is no one's parent, so a key no id can be stands for it.
+  const keys = specs.map((spec, i) => spec.id ?? `\u0000${i}`);
+  const byKey = new Map<string, GatedNode>(keys.map((key, i) => [key, specs[i] as GatedNode]));
+  const source = { layers, get: (id: NodeId) => byKey.get(id) };
+  return specs.map((spec, i) => {
+    if (isNodeLocked(source, keys[i] as NodeId)) return spec;
     const next = storedOf(rule, spec, grid);
     return next ? { ...spec, pose: next.pose, data: next.data } : spec;
   }) as unknown as T;

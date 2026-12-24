@@ -4,6 +4,9 @@ plugin: node
 # the browser project in a vitest process beside the rest, and merges both into one bar.
 # The projects are package.json's `test` plus `gate`, the typecheck, lint, and check:* steps CI runs.
 # Start a run with `npm run test:fleet`, which tests a commit and not the working tree.
-# ALPO=npm: against the libraries npm installed, whatever checkouts the node has.
-run: env ALPO=npm node scripts/vitest-overlap.mjs run --project=core --project=site --project=weasel-ui --project=draw --project=labkit --project=forge --project=forge-node --project=smoke --project=browser --project=forge-stories --project=gate
+# CI=1: against the libraries npm installed, whatever checkouts the node has. Not ALPO=npm, which only
+# overrides this run's vite: it leaves alpo's generated tsconfig paths alone, so the gate's typecheck read
+# whatever an earlier run there wrote, a node's stale ~/src/blits included. Under CI alpo rewrites them without
+# subscriptions.
+run: env CI=1 node scripts/vitest-overlap.mjs run --project=core --project=site --project=weasel-ui --project=draw --project=labkit --project=forge --project=forge-node --project=smoke --project=browser --project=forge-stories --project=gate
 runner: vitest

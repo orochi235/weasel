@@ -231,6 +231,13 @@ describe('sceneToAdapter', () => {
     expect(after.find((l) => l.id === 'fg')?.visible).toBe(true);
   });
 
+  it('getLayers carries each layer\'s lock', () => {
+    const scene = makeScene();
+    const adapter = sceneToAdapter(scene);
+    scene.setLayerLocked('bg', true);
+    expect(adapter.getLayers!().map((l) => l.locked)).toEqual([true, false]);
+  });
+
   it('applyOps records the batch as a single undo entry', () => {
     const scene = makeScene();
     const id = scene.add({ kind: 'mark', layer: 'bg', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { label: 'x' } });

@@ -220,7 +220,7 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     ...scenePoseReads(scene),
     untracked: (fn) => scene.untracked(fn),
     poseTarget: (id, descriptor) => scenePoseTarget(scene, id, descriptor ?? d),
-    getLayers: () => scene.layers.map((l) => ({ id: l.id, visible: l.visible, parallax: l.parallax })),
+    getLayers: () => scene.layers.map((l) => ({ id: l.id, visible: l.visible, locked: l.locked, parallax: l.parallax })),
     pickIdOf: (id) => scenePickIds(scene).pickIdOf(id),
     incarnation: (id) => scene.incarnation(asNodeId(id)),
     subscribeLayers: (listener) => scene.subscribe(listener),

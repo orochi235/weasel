@@ -10,7 +10,7 @@
  */
 import type { InheritedPaint } from './inheritedPaint';
 import {
-  PATH_Z, cubicContoursToPath, joinPaths, pathSignedArea, pathToCubicContours, reversePath, splitSubpaths,
+  PATH_Z, cubicContoursToPath, fillsOpenSubpaths, joinPaths, pathSignedArea, pathToCubicContours, reversePath, splitSubpaths,
   type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { pathUnion } from '@weasel-js/geom/booleans';
@@ -64,12 +64,14 @@ export function derivedPartsOf(path: Path | null | undefined): readonly DerivedP
 }
 
 /** The parts' outlines as one, each part keeping the area its own fill rule
- *  gives it. Parts whose contours each wind one way are wound alike and
- *  joined under `nonzero`; a set holding a part filling `evenodd`, or one
- *  with a hole, is unioned instead, with every open subpath kept as outline. */
+ *  and open-fill policy give it. Parts whose contours each wind one way, and
+ *  whose open subpaths all fill or all do not, are wound alike and joined under
+ *  `nonzero`; a set holding a part filling `evenodd`, one with a hole, or parts
+ *  disagreeing on whether open subpaths fill, is unioned instead, with every
+ *  open subpath kept as outline. */
 function concatPaths(paths: readonly Path[]): PolygonPath {
   const polys = paths.map((p) => (p.kind === 'rect' ? cubicContoursToPath(pathToCubicContours(p)) : p));
-  if (!polys.some((p) => p.fillRule === 'evenodd')) {
+  if (!polys.some((p) => p.fillRule === 'evenodd') && openFillsAgree(polys)) {
     const windings = polys.map(windingOf);
     if (!windings.includes(null)) return joinPaths(polys.map((p, i) => (windings[i]! < 0 ? reversePath(p) : p)));
   }
@@ -77,6 +79,18 @@ function concatPaths(paths: readonly Path[]): PolygonPath {
   const union = pathUnion(...polys);
   // A union keeps only area, so an open line would drop out; it rides along filling nothing.
   return opens.length === 0 ? union : joinPaths([union, ...opens.map((o) => ({ ...o, openFill: 'none' as const }))]);
+}
+
+/** Whether every part holding an open subpath follows the same open-fill policy, as `joinPaths` keeps only one. */
+function openFillsAgree(polys: readonly PolygonPath[]): boolean {
+  let fills: boolean | undefined;
+  for (const p of polys) {
+    if (!splitSubpaths(p).some(isOpen)) continue;
+    const f = fillsOpenSubpaths(p);
+    if (fills === undefined) fills = f;
+    else if (fills !== f) return false;
+  }
+  return true;
 }
 
 /** The sign of the way every contour of `path` that encloses area winds, 0

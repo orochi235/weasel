@@ -1,6 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import type { KitOpsEnv } from './kitOps';
-import { dropPoseKeyedMemoSlots } from './nodeMemo';
 import type { AddNodeSpec, Node, NodeId, Scene } from './types';
 
 const fields = [
@@ -49,9 +48,8 @@ export function registerSpecShape<TData, TLayer extends string, TPose>(
       if (value === undefined) Reflect.deleteProperty(node, field);
       else setOwn(node, field, value);
     }
-    dropPoseKeyedMemoSlots(node);
     env.invalidateOrder();
-    env.store.invalidateDependents(id);
+    env.store.fieldWritten(id);
   };
   env.register(op, {
     apply(payload) {

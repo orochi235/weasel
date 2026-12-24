@@ -5,7 +5,7 @@
  */
 import { composeWorldPose, type PoseAdapter, type PoseComposition } from './composeFrame';
 import { scenePoseAdapter } from './scenePoseAdapter';
-import { definesFrame } from './effectivePose';
+import { definesFrame, effectivePose, type PosedNode, type PoseSource } from './effectivePose';
 import type { NodeId, Scene } from './types';
 
 /** What localizing reads of a node: where it sits, its pose, and whether it is a frame. */
@@ -49,12 +49,64 @@ export function localizeWorldPoses<TPose, TSpec extends PlacedSpec<TPose>>(
   specs: readonly TSpec[],
   composition: PoseComposition<TPose>,
 ): TSpec[] {
+  return localizeAgainstDrawn(specs, composition);
+}
+
+/** {@link localizeWorldPoses}, with the ids in `settled` already at the pose they draw at, so not derived again. */
+function localizeAgainstDrawn<TPose, TSpec extends PlacedSpec<TPose>>(
+  specs: readonly TSpec[],
+  composition: PoseComposition<TPose>,
+  settled?: ReadonlySet<string>,
+): TSpec[] {
   const byId = specsById(specs);
+  const drawn = drawnResolver(byId, (spec) => spec.pose, settled);
   return specs.map((spec) => {
     const frame = frameSpecOf(spec, byId);
-    const local = frame === null ? null : composition.decompose(frame.pose, spec.pose);
+    const local = frame === null ? null : composition.decompose(drawn(frame), spec.pose);
     return local === null ? spec : { ...spec, pose: local };
   });
+}
+
+/**
+ * `(spec) => the pose it draws at`, where `worldOf` answers each spec's world pose: what its `derivePose` makes of
+ * its dependencies' drawn poses, by the scene's own resolver, or the given pose where it derives nothing. Every pose
+ * read is world, so the derivation reads them as they are. A cycle answers the given pose where it closes.
+ */
+function drawnResolver<TPose, TSpec extends PlacedSpec<TPose>>(
+  byId: ReadonlyMap<string, TSpec>,
+  worldOf: (spec: TSpec) => TPose,
+  settled?: ReadonlySet<string>,
+): (spec: TSpec) => TPose {
+  const kids = new Map<string, NodeId[]>();
+  for (const [id, spec] of byId) {
+    if (spec.parent == null) continue;
+    const list = kids.get(spec.parent) ?? [];
+    list.push(id as NodeId);
+    kids.set(spec.parent, list);
+  }
+  const posed = new Map<string, PosedNode<TPose>>();
+  const get = (id: string): PosedNode<TPose> | undefined => {
+    let node = posed.get(id);
+    if (node !== undefined) return node;
+    const spec = byId.get(id);
+    if (spec === undefined) return undefined;
+    const { derivePose, ...rest } = spec as TSpec & { derivePose?: PosedNode<TPose>['derivePose'] };
+    node = {
+      ...(rest as object), id: id as NodeId, parent: (spec.parent ?? null) as NodeId | null, pose: worldOf(spec),
+      ...(derivePose !== undefined && settled?.has(id) !== true ? { derivePose } : {}),
+    } as PosedNode<TPose>;
+    posed.set(id, node);
+    return node;
+  };
+  const source: PoseSource<TPose> = {
+    overrides: { read: () => undefined },
+    get: (id) => get(id),
+    childrenOf: (id) => kids.get(id) ?? [],
+  };
+  return (spec) => {
+    const node = spec.id === undefined ? undefined : get(spec.id);
+    return node === undefined ? worldOf(spec) : effectivePose(source, node);
+  };
 }
 
 /**
@@ -66,19 +118,24 @@ export function worldPosesOf<TPose, TSpec extends PlacedSpec<TPose>>(
   specs: readonly TSpec[],
   composition: PoseComposition<TPose>,
 ): Map<string, TPose> {
-  const byId = new Map<string, TSpec>();
-  for (const spec of specs) if (spec.id !== undefined) byId.set(spec.id, spec);
-  return new Map([...byId.keys()].map((id) => [id, composeWorldPose({
-    getPose: (at) => byId.get(at)!.pose,
-    getParent: (at) => {
-      const parent = byId.get(at)?.parent;
-      return parent == null || !byId.has(parent) ? null : parent;
-    },
-    definesFrame: (at) => {
-      const spec = byId.get(at);
-      return spec === undefined || definesFrame(spec);
-    },
-  }, id, composition.compose)]));
+  const byId = specsById(specs);
+  const world = new Map<string, TPose>();
+  const busy = new Set<string>();
+  const worldOf = (spec: TSpec): TPose => {
+    const id = spec.id;
+    if (id === undefined) return spec.pose;
+    const known = world.get(id);
+    if (known !== undefined) return known;
+    if (busy.has(id)) return spec.pose;
+    busy.add(id);
+    const frame = frameSpecOf(spec, byId);
+    const pose = frame === null ? spec.pose : composition.compose(drawn(frame), spec.pose);
+    busy.delete(id);
+    world.set(id, pose);
+    return pose;
+  };
+  const drawn = drawnResolver(byId, worldOf);
+  return new Map([...byId.values()].map((spec) => [spec.id as string, worldOf(spec)]));
 }
 
 /**
@@ -105,6 +162,7 @@ export function localizeInScene<TPose, TSpec extends PlacedSpec<TPose>>(
   };
   for (const spec of specs) reach(spec.parent);
   if (above.size === 0) return localizeWorldPoses(specs, scene.composition);
-  const all = localizeWorldPoses<TPose, PlacedSpec<TPose>>([...above.values(), ...specs], scene.composition);
+  // Those carry the world pose they are drawn at already, and their dependencies may not be in the list.
+  const all = localizeAgainstDrawn<TPose, PlacedSpec<TPose>>([...above.values(), ...specs], scene.composition, new Set(above.keys()));
   return all.slice(above.size) as TSpec[];
 }

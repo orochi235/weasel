@@ -123,7 +123,7 @@ export interface LayoutContainer {
  *  {@link LayoutStrategy.arrive} and {@link LayoutStrategy.depart}. */
 export interface LayoutArrival<TPose> {
   /** World poses to write — the arrivals', and any sibling the strategy moves
-   *  to make room. A child left out keeps its pose. */
+   *  to make room. A child left out keeps its world pose, however the container changes. */
   poses: Map<string, TPose>;
   /** The container's new world bounds, when the arrangement needs a
    *  different extent. Absent keeps the container as it is. */

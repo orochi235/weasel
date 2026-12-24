@@ -33,6 +33,9 @@ export interface BendAlongPathOptions {
   /** How far the refit curves may stray from the exact bend, in world
    *  units. Default 0.5. */
   tolerance?: number;
+  /** The box the shape's x and y are read against, so several shapes bent
+   *  with one box bend as one. Default the shape's own bounds. */
+  frame?: { x: number; y: number; width: number; height: number };
 }
 
 /**
@@ -48,7 +51,7 @@ export function bendAlongPath(shape: Path, spine: Path, opts: BendAlongPathOptio
   const contours = pathToCubicContours(shape, { keepDots: true });
   if (contours.length === 0) return null;
 
-  const box = boundsOf(contours);
+  const box = opts.frame ?? boundsOf(contours);
   const stretch = (opts.fit ?? 'stretch') === 'stretch';
   const bend: Bend = {
     measure,

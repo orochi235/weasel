@@ -38,7 +38,7 @@ export interface SceneEditsEnv<TData, TLayer extends string, TPose> {
   fnFields: readonly NodeFnField[];
   ops: Pick<OpTable, 'register' | 'run'>;
   recorder: Pick<Recorder, 'record' | 'edit' | 'batch'>;
-  arrivals: Pick<ArrivalWindow<TPose>, 'noteArrival' | 'noteDeparture' | 'noteChange' | 'layoutDeclared'>;
+  arrivals: Pick<ArrivalWindow<TPose>, 'noteArrival' | 'noteDeparture' | 'noteChange' | 'layoutDeclared' | 'handlerInstalled'>;
   layoutFrame: ResolvedLayoutFrame<TPose>;
   generateId(): NodeId;
   narrowSelection(gone?: ReadonlySet<NodeId>): void;
@@ -112,7 +112,7 @@ export function createSceneEdits<TData, TLayer extends string, TPose>(
     requireNode: store.requireNode,
     record: recorder.record,
     narrowSelection: () => env.narrowSelection(),
-    invalidateDependents: store.invalidateDependents,
+    fieldWritten: store.fieldWritten,
     noteWritten: locks.noteWritten,
   });
 
@@ -121,7 +121,7 @@ export function createSceneEdits<TData, TLayer extends string, TPose>(
     requireNode: store.requireNode,
     refuse: locks.refuse,
     record: recorder.record,
-    invalidateDependents: store.invalidateDependents,
+    fieldWritten: store.fieldWritten,
   });
 
   const doc = createSceneDoc({ values: state.docValues, register: env.ops.register, record: recorder.record });

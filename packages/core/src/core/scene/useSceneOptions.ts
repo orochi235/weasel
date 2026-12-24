@@ -8,11 +8,34 @@ import type { OpRegistry } from 'core/ops/registry';
 import type { InitialPages } from 'core/pages/pageNodes';
 
 /** Options for `useScene` — the layers the scene has, what it starts out
- *  holding, and how its history behaves. A scene whose `TPose` is not a
- *  {@link RectPose} has no default composition and must name one. */
+ *  holding, and how its history behaves. A scene whose `TPose` the default
+ *  rigid composition cannot fold into a `TPose` again (see
+ *  {@link FoldsRigidly}) has no default composition and must name one. */
 export type UseSceneOptions<TData, TLayer extends string, TPose = RectPose> =
   & SceneOptions<TData, TLayer, TPose>
-  & ([TPose] extends [RectPose] ? unknown : { composition: PoseComposition<TPose> });
+  & (FoldsRigidly<TPose> extends true ? unknown : { composition: PoseComposition<TPose> });
+
+/**
+ * `true` when the default rigid composition, folding a `TPose` through
+ * another, always gives back a `TPose`: it is a {@link RectPose} whose `x` and
+ * `y` take any number, whose `rotation` takes any number where it is present,
+ * and whose `transform` takes any four numbers and may be absent, since the
+ * fold writes all of those and drops a `transform` it leaves plain. Fields of
+ * its own, and `width` and `height`, the fold carries from the child as they
+ * are.
+ */
+export type FoldsRigidly<TPose> = [TPose] extends [RectPose]
+  ? [
+    'x' extends keyof TPose ? ([number] extends [TPose['x' & keyof TPose]] ? true : false) : false,
+    'y' extends keyof TPose ? ([number] extends [TPose['y' & keyof TPose]] ? true : false) : false,
+    'rotation' extends keyof TPose ? ([number] extends [NonNullable<TPose['rotation' & keyof TPose]>] ? true : false) : true,
+    'transform' extends keyof TPose
+      ? (Partial<Pick<TPose, 'transform' & keyof TPose>> extends Pick<TPose, 'transform' & keyof TPose>
+        ? ([[number, number, number, number]] extends [NonNullable<TPose['transform' & keyof TPose]>] ? true : false)
+        : false)
+      : true,
+  ] extends [true, true, true, true] ? true : false
+  : false;
 
 /** Everything `useScene` takes, with `composition` optional. */
 export interface SceneOptions<TData, TLayer extends string, TPose = RectPose> {
@@ -77,7 +100,8 @@ export interface SceneOptions<TData, TLayer extends string, TPose = RectPose> {
  * - `stored` answers the values the document holds on the grid, or null when
  *   none change. The scene runs it on every committed write (after every edit
  *   pass, in the same undo entry), over every node when the grid changes, on a
- *   document it constructs or loads, and on a resize's or a move's live
+ *   document it constructs or loads, never on a locked node (by its own flag,
+ *   an ancestor's, or its layer's), and on a resize's or a move's live
  *   preview, so the release commits the pose the preview showed. It is handed
  *   the node's stored pose, and for a resize the side the drag holds
  *   (`anchor`; absent, the top-left). It must be idempotent: run on its own
