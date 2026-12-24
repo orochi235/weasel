@@ -28,20 +28,23 @@ const INTER_TTF = `${import.meta.env.BASE_URL}inter/inter.ttf`;
 const FAMILY = 'Weasel Outline Demo';
 const VARIANT = { weight: 400, style: 'normal' } as const;
 
-/** Load the face into the document so canvas 2D — and therefore the dynamic
- *  SDF tier — can rasterize it, and only then enroll the family in that tier, so
- *  nothing is baked from a stand-in face. Idempotent across HMR re-evaluations. */
-let facePromise: Promise<void> | null = null;
-function loadDemoFace(): Promise<void> {
-  facePromise ??= new FontFace(FAMILY, `url(${INTER_TTF})`).load().then((face) => {
+/**
+ * Load the face into the document so canvas 2D — and therefore the dynamic SDF tier — can rasterize
+ * it, and only then enroll the family in that tier, so nothing is baked from a stand-in face. Returns
+ * the cleanup that takes both back out; a load that settles after it registers nothing.
+ */
+function holdDemoFace(): () => void {
+  let live = true;
+  let release: (() => void) | undefined;
+  new FontFace(FAMILY, `url(${INTER_TTF})`).load().then((face) => {
+    if (!live) return;
     document.fonts.add(face);
-    registerCanvasFont(FAMILY);
+    const off = registerCanvasFont(FAMILY);
+    release = () => { off(); document.fonts.delete(face); };
   }, (err: unknown) => {
-    // Forgotten, so the next mount tries again.
-    facePromise = null;
-    throw err;
+    if (live) console.warn(`[TextOutlinesDemo] ${FAMILY} did not load`, err);
   });
-  return facePromise;
+  return () => { live = false; release?.(); };
 }
 
 type LayerId = 'default';
@@ -86,9 +89,7 @@ export function TextOutlinesDemo() {
   const [zoom, setZoom] = useState(1);
   const [status, setStatus] = useState('loading');
 
-  useEffect(() => {
-    loadDemoFace().catch((err: unknown) => { console.warn(`[TextOutlinesDemo] ${FAMILY} did not load`, err); });
-  }, []);
+  useEffect(holdDemoFace, []);
 
   // Paint is the node's, not the style's. `null` is an explicit no-fill, the
   // same value every other node kind reads.
