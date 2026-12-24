@@ -184,6 +184,18 @@ describe('lassoSelectAction descriptor', () => {
     expect(run({ params: () => ({ mode: 'centers' }) })).toBe('centers');
   });
 
+  it('reads a zero-spacing lasso that never left the press as a click', () => {
+    const invoker = getOngoingInvoker(lassoSelectAction);
+    const dep = makeLassoSelectDep(['hit'], ['old']);
+    delete (dep as Partial<LassoSelectDep>).hitTestLasso;
+    const press = { x: 0, y: 0 };
+    const handle = invoker.start(makeCtx(dep, press), { params: { minVertexSpacing: 0 } });
+    handle.onMove!(makeCtx(dep, press));
+    handle.onEnd!(makeCtx(dep, press), 'commit');
+    expect(dep.calls.hitTestArea).toEqual([]);
+    expect(dep.calls.setSelection).toEqual([[]]);
+  });
+
   it("spaces vertices by the binding's params.minVertexSpacing, 2 world-px when none is given", () => {
     const invoker = getOngoingInvoker(lassoSelectAction);
     const run = (opts: Parameters<typeof invoker.start>[1]) => {
