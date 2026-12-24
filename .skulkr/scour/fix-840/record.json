@@ -1,0 +1,240 @@
+{
+ "run": 840,
+ "areas": [
+  {
+   "area": "apps.ui-lab.src",
+   "ledgerCommit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8eb8200b0d36499a0dc4e6ac3131b55ed9bfcf7e",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/button/ButtonLabView.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/button/ButtonLabView.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/button/ButtonLabView.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/slider/SliderArcView.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/slider/SliderArcView.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/slider/SliderArcView.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/bar/useBarMeasure.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/bar/useBarMeasure.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/bar/BarArcView.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/button/buttonLabConfig.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/button/buttonLabExport.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/segmented/SegmentsArcView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Sample size, scour | fixed `9cc05edf18`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Clipboard feedback, scour | fixed `f360e9f751`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Stale export text, scour | fixed `f360e9f751`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Straight slider length, scour | fixed `cc1ede8630`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Thumb values after unlinking, scour | fixed `653532e795`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Unlinked mismatch styling, scour | fixed `0d8085fc7e`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Offset with partially clipped items, scour | fixed `1e16cd8b53`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Fractional widths in offset measurement, scour | fixed `1e16cd8b53`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] RTL bar measurements, scour | fixed `c67a874860`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Accent knob availability, scour | fixed `5c766b37a6`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Segmented height and font exports, scour | fixed `b3a42a368d`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Selection after segments return, scour | fixed `c90216002b`",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour840-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 25,
+       "total": 25
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3140281,
+     "minutes": 7.821733333333333
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.13-bindings",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8eb8200b0d36499a0dc4e6ac3131b55ed9bfcf7e",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/13-bindings/file.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "question",
+       "line": "[D12] Foreign node data on Open, scour | question (still applies. The approved decoder change and migration of every Stoat reader remain unfinished.)",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour840-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 25,
+       "total": 25
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  }
+ ],
+ "commit": "8eb8200b0d36499a0dc4e6ac3131b55ed9bfcf7e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T12:04:31.646Z"
+}

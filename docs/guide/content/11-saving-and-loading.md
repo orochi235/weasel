@@ -243,7 +243,9 @@ shape of every field above.
 This step is Chapter 10's app with a File menu. `saveToFile` encodes the scene and its history as an envelope and
 offers it as `stoat.json`. `openFromFile` asks for a file, decodes it, loads its scene into Stoat's scene in
 place, and restores its history, then answers a line for the status at the end of the toolbar: "Opened boxes.json,
-history restored", or why it could not open. The grid's spacing is the document value `stoat:grid`, starting at
+history restored", or why it could not open. When a second file is chosen while the first is still being read, only the
+second one loads. "Save" refuses while Start's color slider is held, since the color being tried is in the scene and
+not yet in its history. The grid's spacing is the document value `stoat:grid`, starting at
 20, which the "Grid" select sets to 10, 20, or 50 as one undo step. Stoat also hands the scene an adapter for the
 restored ops that need one.
 
@@ -258,6 +260,7 @@ stand-ins that keep the saved file and hand it back. The first test paints Start
 opening the file brings the paint back, and one "Undo" takes it away again, which only a restored history can do,
 since loading empties the history. The second saves at one grid spacing, changes it, and opens the file to find the
 saved spacing. The kit's select is a button named for its value and its label, and its list opens in a layer over
-the page, so the test looks for the options in the document's body. They run in a real browser because jsdom has no
+the page, so the test looks for the options in the document's body. The third narrows the window and finds the panels
+still in it and the whole page on the canvas beside them. They run in a real browser because jsdom has no
 WebGL, and `expect.poll` waits for the frame that paints after each change, and for the open, which finishes after
 the click.

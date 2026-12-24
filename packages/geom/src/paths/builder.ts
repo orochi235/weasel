@@ -59,7 +59,7 @@ export class PathBuilder {
       if (opens) { b.startX = penX + ox; b.startY = penY + oy; }
       if (cmd === PATH_M) { b.startX = path.coords[ci] + ox; b.startY = path.coords[ci + 1] + oy; }
       b.closed = cmd === PATH_Z;
-    });
+    }, { x: 0, y: 0 });
     return b;
   }
 

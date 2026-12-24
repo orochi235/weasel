@@ -1,10 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/core';
+import { createScene, overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/core';
 import { createReconnectAction, createDiagramEdgeEndsContribution, type EndChange, type ReconnectOptions } from './reconnect';
-import { EDGE_END_AFFORDANCE_KIND, createEdgeEndAffordance } from './edgeEndLayer';
-import { EDGE_DERIVE_PATH } from './edge';
+import { EDGE_END_AFFORDANCE_KIND, createEdgeEndAffordance, createEdgeEnds } from './edgeEndLayer';
+import { EDGE_DERIVE_PATH, edgeDerivePath, edgeRouter, orthogonal } from './edge';
+import { routeStateOf } from './waypointLayer';
 import type { GraphNodeLike } from './graph';
 import type { LayoutFrame } from './layoutFrame';
+
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 interface Rect { x: number; y: number; width: number; height: number }
 
@@ -143,6 +147,25 @@ describe('createReconnectAction', () => {
     expect(previewPoints(handle).flatMap((p) => [p.x, p.y])).toEqual([...drawn.coords]);
   });
 
+  it('shares the edge’s private router between the reconnect preview and waypoint handles', () => {
+    const derivePath = edgeDerivePath<Rect>({ routers: { private: orthogonal } });
+    const participants = () => PARTICIPANTS().map((p) => p.node.id !== 'ab' ? p : {
+      ...p,
+      node: { ...p.node, derivePath, data: { diagram: { from: { port: 'e' }, to: { port: 'w' }, router: 'private' } } },
+    });
+    const ends = createEdgeEnds(participants)('ab')!;
+    expect(routeStateOf(ends).router).toBe(orthogonal);
+    expect(routeStateOf(ends).handles[0]?.kind).toBe('segment');
+
+    const invoker = createReconnectAction<Rect>({ participants, selected: () => ['ab'] }).invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(300, 20, endPress('to')));
+    handle.onMove!(ctxAt(200, 100));
+    expect(previewPoints(handle)).toEqual([
+      { x: 100, y: 20 }, { x: 200, y: 20 }, { x: 200, y: 100 },
+    ]);
+  });
+
   it('previews through the edge\'s waypoints', () => {
     const bent = () => PARTICIPANTS().map((p) => p.node.id !== 'ab' ? p : {
       ...p,
@@ -155,6 +178,37 @@ describe('createReconnectAction', () => {
     expect(previewPoints(handle)).toEqual([
       { x: 100, y: 20 }, { x: 200, y: 100 }, { x: 200, y: 400 },
     ]);
+  });
+
+  it('aims a fixed named port at the same site as the drawn edge', () => {
+    const participants = () => PARTICIPANTS().map((p) => p.node.id !== 'A' ? p : {
+      ...p,
+      node: { ...p.node, data: { diagram: {
+        ports: [{ id: 'e', at: { u: 0.5, v: 1 }, sites: [{ u: 0.5, v: 0 }] }],
+      } } },
+    });
+    const invoker = createReconnectAction<Rect>({ participants, selected: () => ['ab'] }).invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(300, 20, endPress('to')));
+    handle.onMove!(ctxAt(200, -100));
+    expect(previewPoints(handle)[0]).toEqual({ x: 50, y: 0 });
+    handle.onMove!(ctxAt(200, 100));
+    expect(previewPoints(handle)[0]).toEqual({ x: 50, y: 40 });
+  });
+
+  it('previews a multi-site landing at the site the completed connector uses', () => {
+    const participants = () => PARTICIPANTS().map((p) => p.node.id !== 'C' ? p : {
+      ...p,
+      node: { ...p.node, data: { diagram: {
+        ports: [{ id: 'w', at: { u: 0.5, v: 1 }, sites: [{ u: 0.5, v: 0 }] }],
+      } } },
+    });
+    const handle = open({ participants });
+    handle.onMove!(ctxAt(350, 240));
+    const [a, , c, edge] = participants();
+    const route = edgeRouter<Rect>()(edge!.node, [a, c] as never);
+    expect(route?.to.point).toEqual({ x: 350, y: 200 });
+    expect(previewPoints(handle)).toEqual(route?.points);
   });
 
   it('aims a fixed body end at the first waypoint, as the committed edge does, not at the pointer', () => {
@@ -222,6 +276,35 @@ describe('createReconnectAction', () => {
     expect(invoker.start(ctxAt(10, 10, { kind: 'handle:top-left' }))).toEqual({});
   });
 
+  it.each(['node', 'layer', 'deleted'])('declines reconnect when the edge becomes unavailable through its %s', (change) => {
+    const scene = createScene<unknown, 'main', Rect>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: 'ab' as never, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} });
+    const commit = vi.fn();
+    const invoker = createReconnectAction<Rect>({ participants: PARTICIPANTS, selected: () => ['ab'], commit }).invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start({ ...ctxAt(300, 20, endPress('to')), deps: { scene } });
+    handle.onMove!(ctxAt(350, 220));
+    if (change === 'node') scene.setLocked('ab' as never, true);
+    else if (change === 'layer') scene.setLayerLocked('main', true);
+    else scene.remove('ab' as never);
+    expect(overlaysOf(handle)).toEqual([]);
+    handle.onEnd!(ctxAt(350, 220), 'commit');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('clears the preview when the participant source locks the edge', () => {
+    let locked = false;
+    const commit = vi.fn();
+    const participants = () => PARTICIPANTS().map((p) => ({ ...p, locked: p.node.id === 'ab' && locked }));
+    const handle = open({ participants, commit });
+    handle.onMove!(ctxAt(350, 220));
+    expect(previewPoints(handle).length).toBeGreaterThan(0);
+    locked = true;
+    expect(overlaysOf(handle)).toEqual([]);
+    handle.onEnd!(ctxAt(350, 220), 'commit');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('commits with the deps handed to `start`', () => {
     const seen: unknown[] = [];
     const invoker = createReconnectAction<Rect>({
@@ -229,7 +312,7 @@ describe('createReconnectAction', () => {
       commit: (_change, ctx) => seen.push(ctx.deps['scene']),
     }).invoker!;
     if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
-    const marker = { iAmTheScene: true };
+    const marker = { get: () => ({}), isLocked: () => false };
     const start = ctxAt(300, 20, endPress('to'));
     (start as { deps: Record<string, unknown> }).deps = { scene: marker };
     invoker.start(start).onEnd!(ctxAt(350, 220), 'commit');
@@ -244,7 +327,7 @@ describe('the edge-end affordance', () => {
   };
 
   it('puts a handle on each end of a selected edge, carrying the edge and the end', () => {
-    const regions = createEdgeEndAffordance(PARTICIPANTS, () => ['ab']).regions(state as never);
+    const regions = createEdgeEndAffordance(PARTICIPANTS, () => ['ab']).regions(state as never, AT_ONE);
     expect(regions.map((r) => r.shape)).toMatchObject([
       { kind: 'point', x: 100, y: 20 },
       { kind: 'point', x: 300, y: 20 },
@@ -256,7 +339,7 @@ describe('the edge-end affordance', () => {
   });
 
   it('puts no handles on an edge that is not selected', () => {
-    expect(createEdgeEndAffordance(PARTICIPANTS, () => []).regions(state as never)).toEqual([]);
+    expect(createEdgeEndAffordance(PARTICIPANTS, () => []).regions(state as never, AT_ONE)).toEqual([]);
   });
 
   it('comes with a contribution that binds the drag to the reconnect action', () => {

@@ -178,10 +178,15 @@ export interface NodeShapeEntry<TData = unknown, TPose = unknown> {
  *
  *  Reach is per-side because `align` decides which side the ribbon lands on:
  *  a centered stroke straddles the outline, `'inner'` puts nothing outside it,
- *  `'outer'` nothing inside. */
+ *  `'outer'` nothing inside. Unfilled ink with no reach on any side paints
+ *  nothing, and is never picked, whatever the tolerance. */
 export interface NodeInk {
   /** True when the silhouette's interior is painted, and so grabbable. */
   filled: boolean;
+  /** True where `filled` only keeps the interior grabbable and nothing paints
+   *  it, so what lies behind shows through: a selection outline follows the
+   *  stroke's inner edge too, and covers nothing there. */
+  hollow?: boolean;
   /** How far the ink reaches outside the outline. World units, independent of
    *  the view: a reach measured on screen goes in `outsetPx`. Pick indexes box
    *  nodes once for every zoom, so an `outset` that changes with `scale` goes

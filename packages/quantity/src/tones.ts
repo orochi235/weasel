@@ -38,17 +38,27 @@ export function withTones<D extends Display>(display: D, tones: Tones): D {
 }
 
 /** `tones` for values carried through `map`, an affine map such as a unit conversion, `decreasing` when it reverses
- *  order: the range its stops are placed over moved with them, or the stops themselves when they are values, so
- *  every amount keeps its tone. Reversed, a stepped color starts at its band's mapped far end, and a blended one
- *  stays on its own mapped stop. */
+ *  order. A reversing conversion preserves stop order by mapping a directed range, so every amount keeps its tone. */
 export function rescaledTones(tones: Tones, map: (n: number) => number, decreasing: boolean): Tones {
   const { over, stops } = tones;
-  if (over !== undefined) return { ...tones, over: [map(over[0]), map(over[1])] };
-  const mapped = stops.map((stop) => ({ ...stop, from: map(stop.from) }));
-  if (!decreasing) return { ...tones, stops: mapped };
-  if (tones.blend) return { ...tones, stops: mapped.reverse() };
-  const last = mapped.length - 1;
-  return { ...tones, stops: mapped.map((stop, i) => ({ ...stop, from: mapped[Math.min(i + 1, last)]!.from })).reverse() };
+  if (over !== undefined && (!decreasing || over[0] !== over[1])) {
+    return { ...tones, over: [map(over[0]), map(over[1])] };
+  }
+  if (!decreasing) return { ...tones, stops: stops.map((stop) => ({ ...stop, from: map(stop.from) })) };
+
+  const absolute = over === undefined ? stops : stops.map((stop) => ({ ...stop, from: over[0] }));
+  const finite = absolute.filter((stop) => Number.isFinite(stop.from));
+  const first = finite[0]?.from ?? 0;
+  const last = finite.at(-1)?.from ?? first;
+  const end = last === first ? first + Math.max(1, Math.abs(first) * Number.EPSILON) : last;
+  return {
+    ...tones,
+    over: [map(first), map(end)],
+    stops: absolute.map((stop) => ({
+      ...stop,
+      from: Number.isFinite(stop.from) ? (stop.from - first) / (end - first) : stop.from,
+    })),
+  };
 }
 
 const warn = createWarnOnce();

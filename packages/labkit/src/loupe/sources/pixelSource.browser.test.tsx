@@ -3,6 +3,7 @@ import '../../styles.less';
 import { type CanvasSource, createCanvasSource } from '@weasel-js/loupe';
 import { afterEach, expect, test } from 'vitest';
 import type { LoupeSource } from '../sourceLens';
+import { captureOrigin } from './captureRect';
 import type { LensCapture, LensSourceHandle, LensSourceRequest } from './lensSource';
 import { createPixelSource } from './pixelSource';
 
@@ -76,6 +77,7 @@ const request = (x: number, y: number): LensSourceRequest<null> => ({
   reticle: { x, y },
   factor: 4,
   size: { width: LENS, height: LENS },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 1,
 });
@@ -211,4 +213,37 @@ test('reads a plain 2D canvas directly, with no capture', async () => {
   await frames(2);
   const { slot } = lensOver(() => canvas, 50, 25);
   await until(() => expect(lensPixel(slot, 20, 20)).toEqual([255, 0, 255, 255]));
+});
+
+test('enlarges each pixel from where the pixel grid draws its line, whatever DPR the lens asks for', async () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = CSS_W;
+  canvas.height = CSS_H;
+  canvas.style.cssText = `display:block;position:fixed;left:0;top:0;width:${CSS_W}px;height:${CSS_H}px`;
+  document.body.append(canvas);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no 2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, CSS_W, CSS_H);
+  ctx.fillStyle = '#000';
+  for (let x = 1; x < CSS_W; x += 2) ctx.fillRect(x, 0, 1, CSS_H);
+  const asked = { ...request(50.3, 25), factor: 8, dpr: 3 };
+  const { slot, handle, pixels } = lensOver(() => canvas, 50, 25);
+  handle.update(asked);
+  const got = await pixels.capture?.(asked);
+  if (!got || 'reason' in got) throw new Error('no capture');
+  await frames(3);
+  const lens = slot.querySelector<HTMLCanvasElement>('.lk-loupe__canvas');
+  const row = lens?.getContext('2d')?.getImageData(0, 4, lens.width, 1).data;
+  if (!lens || !row) throw new Error('no lens');
+  const origin = captureOrigin(LENS, got.at.x, asked.factor, devicePixelRatio);
+  const first = Math.floor(50.3 - LENS / 8 / 2);
+  const drawn: boolean[] = [];
+  const gridded: boolean[] = [];
+  for (let i = 0; i < lens.width; i++) {
+    drawn.push((row[i * 4] ?? 0) < 128);
+    const pixel = first + Math.floor(((i + 0.5) / devicePixelRatio - origin) / asked.factor);
+    gridded.push(pixel % 2 === 1);
+  }
+  expect(drawn).toEqual(gridded);
 });

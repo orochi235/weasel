@@ -1,5 +1,6 @@
 import { forwardRef, type InputHTMLAttributes, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { useObjectRef } from 'react-aria';
+import { isContextPress, isPrimaryPress } from '@weasel-js/gestures';
 import {
   TextField,
   Label,
@@ -74,9 +75,10 @@ export const Input = forwardRef(function Input(
   } = hold.rest;
   const sized = useFieldSizeClass(size, className);
   const input = useObjectRef(ref);
-  // The frame's padding and the space around the text box are the field too: a press there edits the text.
+  // The frame's padding and the space around the text box are the field too: a primary press there edits the text, and
+  // one that opens the context menu leaves focus where it was.
   const pressFrame = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget || !input.current) return;
+    if (e.target !== e.currentTarget || !input.current || !isPrimaryPress(e) || isContextPress(e)) return;
     e.preventDefault();
     input.current.focus();
   };
@@ -93,7 +95,7 @@ export const Input = forwardRef(function Input(
       {shows(label) && <Label className={f.label}>{label}</Label>}
       <div className={`${f.frame} ${s.frame}`} onPointerDown={pressFrame}>
         {shows(leadingAdornment) && <Adornment>{leadingAdornment}</Adornment>}
-        <RACInput ref={input} enterKeyHint={enterKeyHint} autoCapitalize={autoCapitalize} placeholder={mixed ? MIXED_HINT : placeholder} />
+        <RACInput ref={input} {...hold.focus} enterKeyHint={enterKeyHint} autoCapitalize={autoCapitalize} placeholder={mixed ? MIXED_HINT : placeholder} />
         {shows(trailingAdornment) && <Adornment>{trailingAdornment}</Adornment>}
       </div>
       <FieldFoot description={description} errorMessage={errorMessage} />

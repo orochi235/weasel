@@ -147,10 +147,27 @@ function tailCubic(sub: readonly PenAnchor[]): [PenAnchor, Point, Point, PenAnch
   return cubicEndingAt(sub, sub.length - 1);
 }
 
+/** Stored zero-extent cubics between the segment supplying the frame and the end. */
+export function pathEndTrailingCurves(set: AnchorSet, end: OpenPathEnd): number | undefined {
+  return atTail(set, end, (sub) => {
+    const result = tailFrameWithSegment(sub);
+    if (!result) return undefined;
+    let trailing = 0;
+    for (let i = result.index + 1; i < sub.length; i++) {
+      if (!isStraightSegment(sub[i - 1], sub[i])) trailing++;
+    }
+    return trailing;
+  });
+}
+
 function tailFrame(sub: readonly PenAnchor[]): PathEndFrame | null {
+  return tailFrameWithSegment(sub)?.frame ?? null;
+}
+
+function tailFrameWithSegment(sub: readonly PenAnchor[]): { frame: PathEndFrame; index: number } | null {
   for (let i = sub.length - 1; i >= 1; i--) {
     const frame = segmentFrame(sub, i);
-    if (frame || i < 2) return frame;
+    if (frame) return { frame, index: i };
     // A segment with no extent at all (a doubled end anchor) leaves its heading to the one before it.
     const [p0, p1, p2, p3] = cubicEndingAt(sub, i);
     if (![p0, p1, p2].every((q) => q.x === p3.x && q.y === p3.y)) return null;

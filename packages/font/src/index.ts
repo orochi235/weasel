@@ -40,7 +40,7 @@ export type { FontFallbackPolicy } from './fallback';
 export { subscribeGlyphReady, glyphGeneration, faceGeneration } from './glyphReady';
 
 export { cssFontFamily, cssFontFamilyLoading } from './domFace';
-export { cssFamilyName, cssString, cssUnescape, fontFamilies, isGenericFamily } from './cssFamily';
+export { cssFamilyName, cssString, cssUnescape, fontFamilies, isGenericFamily, serializeFontFamilies } from './cssFamily';
 
 export {
   registerCanvasFont,
@@ -97,6 +97,7 @@ export {
   parseFontStyle,
 } from './outline/localFonts';
 export type {
+  HeldLocalFontOutlines,
   LocalFontOutlinesOptions,
   LocalFontOutlinesResult,
 } from './outline/localFonts';
@@ -104,6 +105,7 @@ export {
   MACHINE_FONT_CANDIDATES,
   disableMachineFontOutlines,
   enableMachineFontOutlines,
+  holdMachineFontOutlines,
   installedFamiliesIn,
   registerAvailableFonts,
 } from './machineFonts';

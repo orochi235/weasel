@@ -9,7 +9,7 @@ import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot, type PlotData } from '../plotData';
 import { markSpecs, plotMarkOf, plotRootOf, plotSizeOf, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
 import { plotEditorOf } from './editors';
-import { createPlotFrame, plotHandleScratchOf, type PlotFrame } from './handleLayer';
+import { createPlotFrame, isPlotNodeEditable, plotHandleScratchOf, type PlotFrame } from './handleLayer';
 import { redrawnMarks } from './redrawn';
 
 /** The action that drags a plot's handle. */
@@ -41,6 +41,7 @@ interface PlotPress {
   /** From the world to the plot's coordinates, the grab offset included. */
   toPlot: (world: PlotPoint) => PlotPoint;
   redraw: (data: PlotData) => PlotSpec<string>[];
+  isCurrent: () => boolean;
   deps: InvocationCtx['deps'];
 }
 
@@ -52,7 +53,18 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
   const mark = plotMarkOf(pressed === null ? undefined : scene?.get(pressed.markId as NodeId));
   const editor = trait && plotEditorOf(trait.data);
   if (pressed === null || scene === undefined || root === undefined || trait === null || mark === null || editor === null) return null;
+  const rootId = root.id;
+  const markId = pressed.markId as NodeId;
+  const editable = () => isPlotNodeEditable(scene, rootId) && isPlotNodeEditable(scene, markId)
+    && scene.get(markId)?.parent === rootId;
+  if (!editable()) return null;
   const size = plotSizeOf(root);
+  const isCurrent = () => {
+    const current = scene.get(rootId);
+    if (current === undefined || plotRootOf(current) !== trait || !editable()) return false;
+    const { width, height } = plotSizeOf(current);
+    return width === size.width && height === size.height;
+  };
   const propose = editor.drag(trait.data, mark, size, trait.theme, measure, pressed.part);
   if (propose === null) return null;
   const hold = editor.hold?.(trait.data);
@@ -69,6 +81,7 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
     toPlot: (w) => { const p = at(w); return { x: p.x + grab.x, y: p.y + grab.y }; },
     // Drawn on the axis the pointer is read through, held from the press; the commit fits it afresh.
     redraw: (data) => markSpecs(pressed.rootId, root.layer, compilePlot(data, size, trait.theme, measure, hold)),
+    isCurrent,
     deps: ctx.deps,
   };
 }
@@ -104,12 +117,11 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
         let added: ProposedNode[] = [];
         let open = true;
         const scene = ctx.deps.scene as AnyScene;
-        // A spec put in the root since the press (new data from the host) outdates the drag, which then commits nothing.
-        const current = () => plotRootOf(scene.get(p.rootId as NodeId))?.data === p.data;
-        const previewing = () => (open && next !== null && current() ? shown : null);
+        const previewing = () => (open && next !== null && p.isCurrent() ? shown : null);
         return {
           kind: 'plot-drag-value',
           onMove(moveCtx: InvocationCtx): void {
+            if (!p.isCurrent()) return;
             next = p.propose(p.toPlot(moveCtx.world));
             ({ shown, dropped, added } = redrawnMarks(scene, p.rootId, p.redraw(next)));
           },
@@ -122,7 +134,7 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           previewAdds: () => (previewing() === null ? null : added),
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
-            if (reason !== 'commit' || next === null || !current()) return;
+            if (reason !== 'commit' || next === null || !p.isCurrent()) return;
             const data = p.propose(p.toPlot(endCtx.world));
             if (data !== p.data) commit({ rootId: p.rootId, data }, { ...endCtx, deps: p.deps });
           },

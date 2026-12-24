@@ -4,8 +4,7 @@ import { useLeafAction } from './useLeafAction';
 import { ActionSettingsPopover } from '../ActionSettings/ActionSettingsPopover';
 import { ActionButton } from '../ActionButton/ActionButton';
 import { drawsBarForm, useControlForm, type ControlForm } from '../ActionButton/controlForm';
-import bar from '../Bar/Bar.module.css';
-import prefs from './Prefs.module.css';
+import { ActionsRun } from './ActionsRun';
 
 /** Props for {@link ActionLeaf}. */
 export interface ActionLeafProps {
@@ -29,9 +28,9 @@ export function ActionLeaf(props: ActionLeafProps) {
   const variants = actionLeafVariants(leaf, useRegisteredActions());
   if (!variants) return <ActionLeafButton leaf={leaf} path={path} disabled={disabled} active={active} form={form} />;
   return (
-    <span className={drawsBarForm(form) ? bar.actions : prefs.actionRows}>
+    <ActionsRun form={form}>
       {variants.map((one, i) => <ActionLeafButton key={one.action} leaf={one} path={`${path}.${i}`} disabled={disabled} active={active} form={form} />)}
-    </span>
+    </ActionsRun>
   );
 }
 

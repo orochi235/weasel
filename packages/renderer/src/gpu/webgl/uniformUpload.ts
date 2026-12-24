@@ -27,19 +27,14 @@ const UPLOADS: Readonly<Record<GpuUniformType, { fn: UniformCall; matrix?: true 
  *  components, or all of it. */
 export function setUniformData(
   gl: WebGL2RenderingContext, loc: WebGLUniformLocation, type: GpuUniformType,
-  data: GpuUniformData, offset?: number, count?: number,
+  data: GpuUniformData, offset: number | undefined, length: number,
 ): void {
   const upload = UPLOADS[type];
   const fn = gl[upload.fn] as (...args: unknown[]) => void;
   data = asDeclared(upload.fn, data);
-  const ranged = offset !== undefined || count !== undefined;
+  const ranged = offset !== undefined || length !== data.length;
   const args: unknown[] = upload.matrix ? [loc, false, data] : [loc, data];
-  if (ranged) {
-    const length = count ?? data.length - (offset ?? 0);
-    // GL reads a zero length as the rest of the array.
-    if (length <= 0) return;
-    args.push(offset ?? 0, length);
-  }
+  if (ranged) args.push(offset ?? 0, length);
   fn.apply(gl, args);
 }
 

@@ -56,6 +56,27 @@ describe('compileXyChart', () => {
     expect(layout.plot.x + layout.plot.width).toBe(SIZE.width - 12);
   });
 
+  it('keeps the labels along x apart and on the chart, insetting the plot for a long label at either end', () => {
+    const categories = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'September forecast'];
+    const data: XyChartData = { kind: 'xychart', x: { kind: 'band', categories }, series: [{ kind: 'bar', values: [1, 2, 3, 4, 5, 6, 7, 8] }] };
+    for (const orientation of ['vertical', 'horizontal'] as const) {
+      const size = { width: 320, height: 240 };
+      const { marks } = compileXyChart({ ...data, orientation }, size, PLOT_THEME, measure);
+      const along = marks.filter((m) => m.key.startsWith(orientation === 'vertical' ? 'axis:category:label:' : 'axis:value:label:'));
+      expect(along.length).toBeGreaterThan(0);
+      for (const label of along) {
+        expect(label.pose.x).toBeGreaterThanOrEqual(12 - 1e-9);
+        expect(label.pose.x + label.pose.width).toBeLessThanOrEqual(size.width - 12 + 1e-9);
+      }
+      for (let i = 1; i < along.length; i++) expect(along[i]!.pose.x).toBeGreaterThan(along[i - 1]!.pose.x + along[i - 1]!.pose.width);
+    }
+    // Wide enough to write every label: the plot gives up room on the right so the last one stays on the chart.
+    const wide = compileXyChart(data, { width: 900, height: 400 }, PLOT_THEME, measure);
+    const last = wide.marks.find((m) => m.key === 'axis:category:label:7')!;
+    expect(last.pose.x + last.pose.width).toBeCloseTo(900 - 12);
+    expect(wide.layout.plot.x + wide.layout.plot.width).toBeLessThan(900 - 12);
+  });
+
   it('fits a missing value range to the values, zero included', () => {
     expect(xyValueDomain({ kind: 'xychart', series: [{ kind: 'bar', values: [3, 97] }] })).toEqual([0, 100]);
     expect(xyValueDomain({ kind: 'xychart', series: [{ kind: 'bar', values: [-12, 40] }] })).toEqual([-20, 40]);

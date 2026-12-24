@@ -27,7 +27,100 @@
    "minutes": 0.09516666666666666,
    "at": "2026-11-25T21:16:44.962Z",
    "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.126614,
+   "minutes": 0.10976666666666667,
+   "at": "2026-12-05T02:57:57.271Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.17952310000000002,
+   "minutes": 0.8783,
+   "at": "2026-12-20T06:20:27.626Z",
+   "findings": 3
   }
  ],
- "defects": []
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The architecture Disk tool shows a database cylinder",
+   "where": "packages/diagram/src/stencils/architecture.ts:14 (ARCHITECTURE_STENCILS)",
+   "severity": "low",
+   "scenario": "Open the Architecture palette and compare Disk with Database. Both tools show the same database-cylinder glyph, but Disk inserts the drive case and platter from the disk outline. The Disk glyph should identify the drive that the tool inserts.",
+   "fix": [
+    "packages/diagram/src/icons.gen.ts"
+   ],
+   "size": "line",
+   "cause": "Disk reuses the Database glyph",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The stencil fixture checks header text against the wrong area",
+   "where": "packages/diagram/src/stencils/stencils.fixture.ts:64 (expectStencilBuilds)",
+   "severity": "low",
+   "scenario": "Pass the fixture a 160 × 100 diamond stencil with only a header row containing “Table” and the aside “T”. The builder places the header and aside in a band at the top, with text starting 4 px below the top. The fixture tests them against the diamond's inset content box and fails even though both text nodes are correctly placed in their header band.",
+   "size": "function",
+   "cause": "Header bands and body content share one containment check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The C4 palette omits component databases and queues",
+   "where": "packages/diagram/src/stencils/c4.ts:43 (C4_STENCILS)",
+   "severity": "low",
+   "scenario": "Author a C4 component diagram and try to place a component database or component queue from the palette. The group promises the store and queue variants C4 supports, but offers only a plain Component. Choosing a Container database or queue instead creates the wrong kind. The Mermaid adapter already reads and writes ComponentDb and ComponentQueue.",
+   "size": "line",
+   "cause": "Component variants absent from the stencil catalog",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 460,
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "drifts": [
+  {
+   "after": 2,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.991
+  }
+ ]
 }

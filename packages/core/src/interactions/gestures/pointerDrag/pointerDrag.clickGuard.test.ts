@@ -25,16 +25,16 @@ function firePointer(type: string, init: Partial<PointerEvent> = {}) {
 }
 
 /** Press on a fresh row and drag it past the threshold. */
-function startDrag() {
+function startDrag(pointerType = 'mouse') {
   const { result, unmount } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
   const row = document.createElement('div');
   document.body.appendChild(row);
   const onClick = vi.fn();
   row.addEventListener('click', onClick);
   result.current.onPointerDown({
-    pointerType: 'mouse', button: 0, pointerId: 1, clientX: 0, clientY: 0, currentTarget: row, target: row,
+    pointerType, buttons: 1, button: 0, pointerId: 1, clientX: 0, clientY: 0, currentTarget: row, target: row,
   } as unknown as React.PointerEvent<HTMLElement>);
-  firePointer('pointermove', { clientX: 50, clientY: 0 });
+  firePointer('pointermove', { clientX: 50, clientY: 0, pointerType, buttons: 1 });
   return { row, onClick, unmount };
 }
 
@@ -94,4 +94,42 @@ describe('useDragHandle click guard', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     row.remove();
   });
+});
+
+it('lifts a blurred touch drag guard when a new primary touch starts', () => {
+  const { row, onClick } = startDrag('touch');
+  window.dispatchEvent(new Event('blur'));
+  firePointer('pointerdown', { pointerType: 'touch', pointerId: 2, isPrimary: false });
+  firePointer('pointerdown', { pointerType: 'touch', pointerId: 3, isPrimary: true });
+  row.click();
+  expect(onClick).toHaveBeenCalledOnce();
+  row.remove();
+});
+
+it('lifts a blurred mouse drag guard on a move with no buttons', () => {
+  const { row, onClick } = startDrag();
+  window.dispatchEvent(new Event('blur'));
+  firePointer('pointermove', { buttons: 0 });
+  row.click();
+  expect(onClick).toHaveBeenCalledOnce();
+  row.remove();
+});
+
+it('leaves the second handle clickable when another pointer owns the ghost', () => {
+  const first = startDrag('touch');
+  const second = document.body.appendChild(document.createElement('div'));
+  const onClick = vi.fn();
+  second.addEventListener('click', onClick);
+  const { result } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['b'] })));
+  result.current.onPointerDown({
+    pointerType: 'touch', buttons: 1, button: 0, pointerId: 2,
+    clientX: 0, clientY: 0, currentTarget: second, target: second,
+  } as unknown as React.PointerEvent<HTMLElement>);
+  firePointer('pointermove', { pointerId: 2, clientX: 50, buttons: 1, pointerType: 'touch' });
+  firePointer('pointerup', { pointerId: 2, clientX: 50, pointerType: 'touch' });
+  second.click();
+  expect(onClick).toHaveBeenCalledOnce();
+  firePointer('pointercancel', { pointerType: 'touch' });
+  second.remove();
+  first.row.remove();
 });

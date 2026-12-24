@@ -31,6 +31,73 @@
    "minutes": 0.14358333333333334,
    "at": "2026-11-25T21:19:02.597Z",
    "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2384772,
+   "minutes": 0.08655,
+   "at": "2026-12-20T05:24:16.763Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4480692,
+   "minutes": 1.3232666666666666,
+   "at": "2026-12-20T05:25:36.754Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4648162,
+   "minutes": 1.2867833333333332,
+   "at": "2026-12-20T05:26:54.547Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4010137,
+   "minutes": 1.6600833333333331,
+   "at": "2026-12-22T21:08:02.171Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3585429,
+   "minutes": 1.5725333333333333,
+   "at": "2026-12-22T21:09:40.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4096141,
+   "minutes": 1.6038166666666667,
+   "at": "2026-12-22T21:11:20.593Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -78,6 +145,477 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Pin warp meshes the original path without expanding corner specs, so the mesh covers space outside a visibly rounded corner and a pin there can be treated as interior instead of snapping to the visible outline",
+   "where": "packages/geom/src/warp/pinWarpMesh.ts (ringsOf)",
+   "severity": "medium",
+   "scenario": "A path with corner specs is pin-warped with a pin placed outside the visibly rounded corner but inside the original outline; the mesh covers that space and the pin can be treated as an interior pin instead of snapping to the visible outline",
+   "cause": "pin meshing flattens the original path without expanding corner specs, unlike the renderer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Nearby interior pins miss their targets",
+   "where": "packages/geom/src/warp/pinWarpMesh.ts:116 (placePin)",
+   "severity": "medium",
+   "scenario": "In a 100 by 100 square, hold an interior pin at (50,50) and drag one at (50,1) horizontally. The latter is inside the fill but falls inside the default 1.25-unit snap band, so it constrains a boundary vertex instead of its own location. The mapped point at the pin is unconstrained despite the documented exact interior placement.",
+   "fix": [
+    "packages/geom/src/warp/pinWarp.ts"
+   ],
+   "size": "function",
+   "cause": "interior pins are routed through boundary snapping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Large self-crossing even-odd fills can disappear from the pin mesh",
+   "where": "packages/geom/src/warp/pinWarpMesh.ts:53 (ringsOf)",
+   "severity": "medium",
+   "scenario": "Build a closed even-odd bow tie and subdivide each of its four straight sides into 300 equal line segments. The renderer fills the two lobes by parity. The crossing rules out the simple-ring path and the edge count exceeds the resolver's work cap. The fallback passes the self-crossing contour straight to nesting, and the two lobes' signed areas cancel, so regionsOf skips the ring and the warp translates by its first pin instead of deforming the filled lobes.",
+   "fix": [
+    "packages/geom/src/tessellate/crossings.ts"
+   ],
+   "size": "design",
+   "cause": "unresolved crossing contours are treated as simple rings",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A closed cubic loop with one anchor disappears under an identity warp",
+   "where": "packages/geom/src/warp/warpPath.ts:49 (warpSubpath)",
+   "severity": "medium",
+   "scenario": "Warp M 0 0 C 100 0 0 100 0 0 Z with the identity map. pathToAnchors folds the closing cubic into one anchor carrying both handles. warpSubpath treats the subpath as having zero segments and returns just the mapped anchor, so serialization produces M 0 0 Z and loses the entire loop.",
+   "fix": [
+    "packages/geom/src/warp/warpPath.ts"
+   ],
+   "size": "function",
+   "cause": "segment counting omits closed one-anchor curves",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Inspecting a pin solve exposes the live cached rig to mutation",
+   "where": "packages/geom/src/warp/pinWarp.ts:107 (pinWarpSolve)",
+   "severity": "medium",
+   "scenario": "Get a solve for a two-pin square and subtract the first vertex from every rest coordinate in the returned mesh to display it in a local preview. A subsequent solve or map for the same source and pin positions reuses that mesh, while the factorization and lookup bounds still describe its previous coordinates. The local preview edit changes later warps and can even make a previously cached point map differently from a fresh lookup.",
+   "fix": [
+    "packages/geom/src/warp/pinWarp.ts"
+   ],
+   "size": "function",
+   "cause": "public result aliases the cached mutable mesh arrays",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The pin map jumps between independently moving pieces outside the fill",
+   "where": "packages/geom/src/warp/meshMap.ts:90 (meshLocator)",
+   "severity": "medium",
+   "scenario": "Take a path with two disjoint squares separated horizontally by a gap. Put one pin in each and translate only the right square up by 20. Sample the map across the middle of the gap. The locator switches from a triangle of the left square to one of the right square at the equidistant line. Each interpolant extends its own square's translation exactly, so the returned y jumps by 20 across an arbitrarily short step. An open stroke crossing the gap in the same path can acquire a sharp jump when refitted.",
+   "fix": [
+    "packages/geom/src/warp/pinWarp.ts",
+    "packages/geom/src/warp/cloughTocher.ts",
+    "packages/geom/src/warp/meshMap.ts"
+   ],
+   "size": "design",
+   "cause": "nearest-triangle extrapolants are switched without a continuous extension",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The untangler stores gradient changes from different objectives as curvature",
+   "where": "packages/geom/src/warp/arap.ts:194 (createArapSolver)",
+   "severity": "medium",
+   "scenario": "On a hard pull that flips a triangle, a successful descent step remembers the gradient at the old softening. The next round computes its gradient at the reduced softening and L-BFGS treats their difference as curvature along the step. Even the first barrier-only round can use that mixed pair to scale its direction, so a positive pair can bend or shrink the search for reasons unrelated to the current energy and consume the round cap.",
+   "fix": [
+    "packages/geom/src/warp/lbfgs.ts",
+    "packages/geom/src/warp/injective.ts"
+   ],
+   "size": "function",
+   "cause": "curvature history persists across objective changes",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The bare warp entry requires earcut even for quad maps",
+   "where": "packages/geom/src/warp/index.ts:11 (module exports)",
+   "severity": "medium",
+   "scenario": "A consumer installs geom without the optional earcut peer and imports only bilinearQuad from the published warp entry using native ESM. The static re-exports load pinWarpMesh and its earcut import before any quad map can run. The entry documents earcut as needed for pin triangulation.",
+   "fix": [
+    "packages/geom/package.json",
+    "packages/geom/src/warp/pathWarp.ts",
+    "packages/geom/src/warp/pinWarpMesh.ts"
+   ],
+   "size": "design",
+   "cause": "dependency-free maps and triangulation share an eager entry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The off-mesh extension uses an interior barycentric clamp in place of the closest boundary point",
+   "where": "packages/geom/src/warp/cloughTocher.ts:161 (cloughTocherMap)",
+   "severity": "low",
+   "scenario": "For a triangle with vertices (0,0), (10,0), (0,10), query (5,-5). The nearest point is (5,0), but clamping weights (1,0.5,-0.5) and renormalizing starts the tangent extension at (10/3,0). Under a non-affine pin warp the position and derivative along that edge vary, so the result differs from the documented nearest-boundary tangent continuation.",
+   "fix": [
+    "packages/geom/src/warp/meshMap.ts"
+   ],
+   "size": "function",
+   "cause": "barycentric renormalization does not project in world space",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An isolated anchor loses its corner data under an identity warp",
+   "where": "packages/geom/src/warp/warpPath.ts:50 (warpSubpath)",
+   "severity": "low",
+   "scenario": "Warp an editable path containing a move-only subpath with a stored corner setting using the identity map. Normal segment endpoints copy the setting with keepCorner, but the move-only path returns the mapped coordinates alone, losing the setting when the anchors are written back.",
+   "size": "line",
+   "cause": "move-only branch bypasses corner restoration",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Pins placed on a straight outline can miss their drag targets",
+   "where": "packages/geom/src/warp/pinWarpMesh.ts:134 (placePin)",
+   "severity": "medium",
+   "scenario": "Pin a 100 × 100 square at (1, 0) and (0, 0), then hold the corner and drag the other pin. With the default lattice spacing of 5, both pins are assigned the corner vertex and their drags are averaged. The distinct points on the outline should each hold their own target as described by pinWarpMesh.",
+   "size": "function",
+   "cause": "endpoint snap merges distinct outline points",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/geom/src/warp/pinWarp.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Warp fits the bare anchors and applies corner rounding to the result in output units, instead of warping the rounded outline",
+   "where": "packages/geom/src/warp/warpPath.ts:40 (warpPath)",
+   "severity": "medium",
+   "scenario": "Warp a 100-unit square with 10-unit rounded corners through a plane warp that doubles both axes. The visible corner should scale to a 20-unit radius, with its tangent point 20 units from the mapped vertex. The refitter samples the bare square and copies the original 10-unit corner spec back, leaving a visible discrepancy well above the default 0.5 tolerance. The pin mesher resolves these same corners before building its fill.",
+   "size": "design",
+   "cause": "fit samples omit resolved corner geometry",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A projective pole on the source path reaches the refitter as nonfinite coordinates",
+   "where": "packages/geom/src/warp/pathWarp.ts:98 (pathWarpMap)",
+   "severity": "medium",
+   "scenario": "Lay a perspective warp over a unit box with corners (0,0), (1,0), (0.75,1), (0.25,1), and apply it to an open segment from (0.5,−1) to (0.5,0). The homography has denominator 1+v, so the mapped starting anchor has nonfinite coordinates even though the quad passes the convexity check. The path-level API should handle a source crossing the pole explicitly instead of feeding the refitter an invalid endpoint.",
+   "fix": [
+    "packages/geom/src/warp/quad.ts"
+   ],
+   "size": "design",
+   "cause": "convexity check covers only the reference square",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A factored ARAP solver mixes old and new rest coordinates when the caller reuses the input buffer",
+   "where": "packages/geom/src/warp/arap.ts:157 (createArapSolver)",
+   "severity": "low",
+   "scenario": "Factor a mesh with two disconnected triangles and a single pin on each. Reuse its mutable vertex buffer to construct a translated mesh for another solver, then solve the original rig with its original targets. Each original pin now misses its target by the translation applied to the input buffer. The first rig should use the same rest positions it captured when factored, or expose a borrowed immutable input contract. Pieces with two pins already use captured rest geometry.",
+   "size": "function",
+   "cause": "carried pieces read live coordinates against captured pin positions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Duplicate pin indices give unpinned islands a different motion from the pinned island",
+   "where": "packages/geom/src/warp/arap.ts:150 (createArapSolver)",
+   "severity": "low",
+   "scenario": "Pin the same vertex twice, with rest position (0,0) and targets (10,0) and (20,0), in a mesh with two disconnected triangles. The pinned triangle translates by 10 because the first index wins in pinAt, but the unpinned triangle translates by 15 because the whole-mesh fit includes both entries. The islands should follow the same effective pin set.",
+   "size": "function",
+   "cause": "duplicate pins removed from only one fit",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Smooth interpolation can fold a strip whose mesh triangles all retain their winding",
+   "where": "packages/geom/src/warp/cloughTocher.ts:38 (vertexDerivatives)",
+   "severity": "medium",
+   "scenario": "Triangulate three adjacent unit squares with the same diagonal in each. Keep y fixed and move their column x positions from [0,1,2,3] to [0,1,1.1,2.1]. All triangles still have positive area. The bottom edge of the squeezed square has x secant 0.1, but its two endpoint x derivatives sum to 1.1 because each averages in the adjacent unstretched square. The cubic's midpoint x derivative is 1.5 × 0.1 − 0.25 × 1.1 = −0.125, so the rendered outline doubles back on an edge that the mesh solver leaves forward.",
+   "size": "design",
+   "cause": "unconstrained averaging of derivatives across a compressed span",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Inverse lookup stalls even when a flattened warp has an exact preimage",
+   "where": "packages/geom/src/warp/pinWarp.ts:160 (unwarpPoint)",
+   "severity": "low",
+   "scenario": "Map a box to the line (0,x), which a bilinear plane warp can do by aligning its corner controls. Invert target (0,5) from the default guess (0,5). The Jacobian is singular and the fallback steps only in y, which the map ignores. Every trial has the original miss and the function returns the starting point, even though (5,5) maps to the target exactly.",
+   "size": "function",
+   "cause": "singular fallback uses output-space error as input-space direction",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The injectivity check misses a connected mesh that overlaps itself",
+   "where": "packages/geom/src/warp/injective.ts:200 (turnedOver)",
+   "severity": "low",
+   "scenario": "Triangulate the ring between two concentric regular octagons by splitting each of the eight sectors into two triangles. Pin its vertices and double every vertex's polar angle while keeping its radius. Each sector now covers 90 degrees and every triangle still has its original winding, but opposite sectors land on top of each other. The check reports no fold, so the solve exposes neither the overlap nor the impossibility of an injective result with those pins.",
+   "fix": [
+    "packages/geom/src/warp/arap.ts"
+   ],
+   "size": "design",
+   "cause": "local orientation used as a global injectivity test",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The rig keeps using the old default open-fill rule",
+   "where": "packages/geom/src/warp/pinWarp.ts:39 (ensureRig)",
+   "severity": "medium",
+   "scenario": "Warp an unclosed triangle with two moving pins and no explicit openFill while the default is close. Call setDefaultOpenFill('none') and make a new warp map for the same path and pin locations. The cached rig still deforms a filled triangle. A fresh rig under the new rule has no filled triangles and uses the first pin's translation.",
+   "size": "line",
+   "cause": "rig key omits effective open-fill rule",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "reviewAt": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+ "fixMoves": [
+  {
+   "run": 683,
+   "after": 1,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "89cc8547d2873003568d097714143c77af8cafc6",
+   "changed": true
+  },
+  {
+   "run": 820,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "89cc8547d2873003568d097714143c77af8cafc6",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  },
+  {
+   "after": 4,
+   "from": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "to": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+   "kept": 1
+  }
+ ],
+ "lines": 2482,
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+   "to": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+   "changed": false
   }
  ]
 }

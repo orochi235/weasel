@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GLYPHS } from './glyphs';
 import { bakeCursor } from './bake';
 import type { CursorGlyph } from './types';
 
@@ -137,6 +138,15 @@ describe('bakeCursor', () => {
   });
 });
 
+it('refuses an image its halo padding carries past the cap', () => {
+  const ring = (box: number): CursorGlyph => ({
+    box, hotspot: [128, 128], radius: 125,
+    paths: [{ role: 'stroke', d: 'M 128 3 A 125 125 0 1 0 128 253 A 125 125 0 1 0 128 3 Z', width: 3.4 }],
+  });
+  expect(() => bakeCursor(ring(256), { size: 128 })).toThrow(RangeError);
+  expect(decodeURIComponent(bakeCursor(ring(256), { size: 124 }))).toContain('width="128"');
+});
+
 const ARROW: CursorGlyph = {
   box: 24,
   hotspot: [12, 4],
@@ -160,6 +170,17 @@ describe('bakeCursor rotation', () => {
     expect(bakeCursor(ARROW, { angle: Math.PI / 2, size: 24 })).toContain('") 20 12,');
   });
 
+  it('pads the image to hold a hotspot the turn carries out of the box', () => {
+    const offset: CursorGlyph = { box: 24, hotspot: [2, 2], paths: [{ role: 'ink', d: 'M 10 10 L 14 10 L 12 14 Z' }] };
+    const css = bakeCursor(offset, { angle: Math.PI / 4 });
+    // The corner lands at (12, -2.14): three pixels of padding, then rounded to a pixel.
+    expect(decodeURIComponent(css)).toContain('width="30" height="30" viewBox="-3 -3 30 30"');
+    expect(css).toContain('") 15 1,');
+    expect(() => bakeCursor(offset, { size: 128, angle: Math.PI / 4 })).toThrow(RangeError);
+    // A quarter turn lands on the box's edge, which the image already holds.
+    expect(decodeURIComponent(bakeCursor({ ...offset, hotspot: [12, 0] }, { angle: Math.PI / 2 }))).toContain('width="24"');
+  });
+
   it('quantizes to 22.5 degrees', () => {
     // Finer steps make the cursor snap visibly against a smoothly rotating
     // selection; coarser gains nothing. 16 steps is the whole cache bound.
@@ -175,5 +196,72 @@ describe('bakeCursor rotation', () => {
     expect(bakeCursor(ARROW, { angle: -Math.PI / 2 })).toBe(
       bakeCursor(ARROW, { angle: (3 * Math.PI) / 2 }),
     );
+  });
+});
+
+it.each([[1, 7], [10, 14], [23, 25], [24, 24], [10.5, 14.5]])(
+  'fits the halo of a %spx brush ring in a %spx image', (size, imageSize) => {
+    const css = decodeURIComponent(bakeCursor(GLYPHS.brush, { size }));
+    const center = Math.round(imageSize / 2);
+    expect(css).toContain(`width="${imageSize}" height="${imageSize}"`);
+    expect(css).toContain(`") ${center} ${center}, default`);
+  },
+);
+
+it.each([
+  'image-set(), auto',
+  'image-set("a.png",), auto',
+  'image-set(,"a.png"), auto',
+  'image-set(linear-gradient(white, black) 1x), auto',
+  'image-set(linear-gradient(rgb(255, 255, 255), black) 1x), auto',
+])('rejects malformed or unsupported image sets in %s', (fallback) => {
+  expect(() => bakeCursor(PENCIL, { fallback })).toThrow(RangeError);
+});
+
+it.each([
+  'url("a.png"), /* keyword */ crosshair',
+  'url(a.png) 1/**/2, auto',
+  'image-set(/* image */ "a.png" calc((1 + 2) * 1x)), auto',
+])('keeps valid fallback tokens in %s', (fallback) => {
+  expect(bakeCursor(PENCIL, { fallback })).toContain(fallback);
+});
+
+it.each([
+  '\\70\r\nointer',
+  'url(icon\\2E png), pointer',
+  'url(icon\\2e\r\npng), pointer',
+])('reads the escapes of %j as CSS does', (fallback) => {
+  expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
+});
+
+describe('math in a fallback', () => {
+  const taken = (fallback: string): boolean => {
+    try {
+      return bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`);
+    } catch (e) {
+      expect(e).toBeInstanceOf(RangeError);
+      return false;
+    }
+  };
+
+  it.each([
+    ['calc(2 + 3)', true], ['calc(2 +3)', false], ['calc(2/**/+/**/3)', false], ['calc(2*3)', true],
+    ['calc(1x)', false], ['calc(4x / 2x)', true], ['calc(4 / 2x)', false], ['calc(pi)', true], ['calc()', false],
+    ['calc(1, 2)', false], ['clamp(1, 2, 3)', true], ['clamp(1, 2)', false], ['min(1, 2, 3)', true], ['pow(2)', false],
+    ['round(up, 2.5)', true], ['round(up 2.5)', false], ['mod(5, 2x)', false], ['sin(45deg)', true], ['asin(1)', false],
+    ['sin(asin(1))', true], ['sign(-2px)', true], ['(2)', false], ['2px', false],
+  ])('takes a hotspot of %s: %s', (x, ok) => {
+    expect(taken(`url(cursor.png) ${x} 4, crosshair`)).toBe(ok);
+    expect(taken(`url(cursor.png) 4 ${x}, crosshair`)).toBe(ok);
+  });
+
+  it.each([
+    ['calc(1x + 1)', false], ['calc(1x + 1dppx)', true], ['calc(2 * 1x)', true], ['calc(1x * 1x)', false],
+    ['calc(2x / 2)', true], ['calc(2x / 2x)', false], ['calc(1dppx +)', false], ['max(1x, 96dpi)', true],
+    ['max(1x, 2)', false], ['round(1.5x)', false], ['round(1.5x, 1x)', true], ['-1x', false], ['2', false], ['calc(2)', false],
+  ])('takes an image-set resolution of %s: %s', (resolution, ok) => {
+    for (const option of [resolution, `${resolution} type("image/png")`, `type("image/png") ${resolution}`]) {
+      expect(taken(`image-set(url("a.png") ${option}), crosshair`)).toBe(ok);
+    }
   });
 });

@@ -4,6 +4,7 @@
  "files": [
   "packages/ui/src/components/TokenPanel/Scale.module.css",
   "packages/ui/src/components/TokenPanel/Scale.tsx",
+  "packages/ui/src/components/TokenPanel/ScaleSlider.tsx",
   "packages/ui/src/components/TokenPanel/TokenControl.tsx",
   "packages/ui/src/components/TokenPanel/TokenPanel.module.css"
  ],
@@ -62,6 +63,105 @@
    "at": "2026-12-06T03:29:33.704Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3311659,
+   "minutes": 1.2088,
+   "at": "2026-12-22T23:58:07.382Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3580007,
+   "minutes": 1.42945,
+   "at": "2026-12-22T23:59:40.744Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.38491319999999996,
+   "minutes": 1.4956166666666668,
+   "at": "2026-12-23T00:01:12.390Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.36309389999999997,
+   "minutes": 1.6431,
+   "at": "2026-12-23T00:02:55.409Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3205508,
+   "minutes": 1.2655333333333332,
+   "at": "2026-12-23T00:04:15.859Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.38303999999999994,
+   "minutes": 1.5910833333333334,
+   "at": "2026-12-23T00:05:53.821Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3095584,
+   "minutes": 1.0695666666666668,
+   "at": "2026-12-23T00:07:05.863Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3359565,
+   "minutes": 1.3049000000000002,
+   "at": "2026-12-23T00:08:25.845Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.388271,
+   "minutes": 1.7809166666666665,
+   "at": "2026-12-23T00:10:15.194Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -553,6 +653,489 @@
      4
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "Completing a numeric value in a scalar text input can unmount the focused text editor, losing focus.",
+   "where": "packages/ui/src/components/TokenPanel/TokenControl.tsx:33 (TokenControl)",
+   "severity": "medium",
+   "scenario": "In a controlled panel with two pixel dimensions and an unset dimension in the same group, type `12px` into the unset row. As soon as the value parses (already at the numeric prefix), itemsOf reaches the default three-step threshold and replaces the rows with a scale. The focused Input unmounts before the rest of the value can be typed, even though TokenControl tracks text focus to keep the editor open through the edit.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/items.ts",
+    "packages/ui/src/components/TokenPanel/TokenPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "live grouping ignores the active text editor",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Arrow steps and pointer drags write values at different resolutions.",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:66 (ScaleSlider)",
+   "severity": "low",
+   "scenario": "In a dimension scale with 8px, 16px, and 2000px steps, the amount precision is whole pixels. An arrow can move the large step by one pixel, but the fixed 0.001 log-coordinate drag snap creates gaps of about 1.39px near 2000px, so some whole-pixel amounts cannot be reached by a normal drag even with an arbitrarily precise pointer.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/ScaleSlider.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed log snap before rounding in amount space",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Browser-only color conversion makes the hydrated markup differ from the server-rendered markup.",
+   "where": "packages/ui/src/components/TokenPanel/TokenControl.tsx:29 (TokenControl)",
+   "severity": "medium",
+   "scenario": "Server-render and hydrate a panel with the `color(display-p3 1 0 0)` token produced by the DTCG flattener. Without a document, toHex returns null and the server renders a span swatch. In a browser that converts this color through canvas, the first client render creates a native color input in the same slot. React encounters a hydration mismatch and regenerates that subtree instead of attaching to the server markup.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+   ],
+   "size": "function",
+   "cause": "environment-dependent rendering before hydration completes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A scale wholly below the slider's write precision cannot be dragged.",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:40 (ScaleSlider)",
+   "severity": "low",
+   "scenario": "Give the same dimension group three very fine positive tracking values such as 0.00001em, 0.000015em, and 0.00002em, using the same fine-em input path exercised by Scale.test.tsx. The track extends only to 0.00003em. Every position rounds to zero at four places, and useScaleEdits rejects zero, so all three visible thumbs are dead to dragging. The track should either support writable values or omit a drag control that cannot edit them.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/ScaleSlider.tsx"
+   ],
+   "size": "function",
+   "cause": "track range sits entirely below the decimal write grid",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A scale thumb can report a value outside its accessible range during a drag",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:46 (ScaleSlider)",
+   "severity": "medium",
+   "scenario": "Drag the lowest step of an 8px, 16px, 31.5px scale to the left edge without a host preview callback. The held lower bound is about 5.333px, but the one-decimal writer rounds that to 5.3px. Slider clamps the thumb's painted position to the rail and exposes log2(5.3) as aria-valuenow, below aria-valuemin. The editable value should stay within the announced range.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+   ],
+   "size": "function",
+   "cause": "unrounded endpoints bound rounded previews",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Equal steps make all but the topmost thumb unavailable to the pointer",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:51 (ScaleSlider)",
+   "severity": "medium",
+   "scenario": "Set a generated scale's step rule to zero with an 8px base. All positive steps draw at log2(8), with identical thumb boxes. Clicking the pile always targets the topmost thumb instead of letting a pointer user choose which token to adjust. The separated readouts identify the tokens but do not select their thumbs. The step fields and keyboard still allow individual edits.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "design",
+   "cause": "coincident thumb hit targets",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Scale refits treat amounts in different units as directly comparable",
+   "where": "packages/ui/src/components/TokenPanel/Scale.tsx:136 (Scale)",
+   "severity": "medium",
+   "scenario": "A generated duration group with steps shown as 100ms and 0.2s switches from factors to step. The panel fits the raw numbers 100 and 0.2, producing a step of −99.8 even though the durations increase by 100ms. The rule switch needs comparable values in the generator's unit or needs to refuse the refit when it cannot establish them.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/tokenTypes.ts"
+   ],
+   "size": "design",
+   "cause": "refit drops units before comparing quantities",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The color picker is announced as editable in a read-only panel",
+   "where": "packages/ui/src/components/TokenPanel/TokenControl.tsx:95 (ColorInput)",
+   "severity": "medium",
+   "scenario": "In a read-only panel, tab to the picker beside a hex color. It is a focusable native input with no held state exposed to assistive technology, but activating it does nothing. It should expose the hold like the native picker in ColorField.",
+   "size": "line",
+   "cause": "native hold omits the changes flag",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Scale readouts bypass the field locale",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:55 (ScaleSlider)",
+   "severity": "low",
+   "scenario": "In a German locale, a 1.25rem step is shown as 1,25 in its editable number field, while the slider prints 1.25 and supplies 1.25rem as its spoken value. The slider's visual and spoken amounts should use the same decimal convention as the adjacent field.",
+   "size": "function",
+   "cause": "custom readouts stringify raw numbers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An overridden step can lose visible digits in the default scale grid",
+   "where": "packages/ui/src/components/TokenPanel/TokenPanel.module.css:236 (.steps)",
+   "severity": "medium",
+   "scenario": "At a typical 16px root font size, a 300px-wide scale grid packs six columns of about 48px each. In a cell for an overridden 120px step, the 16px reset and 2px gap leave about 30px for the number field. Its two 8px padding edges and frame border leave about 12px for digits, so the value is clipped even before a mixed-unit suffix takes space. Each cell needs room for its displayed value and controls.",
+   "size": "function",
+   "cause": "grid minimum ignores field chrome and reset width",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Resetting a scale group can leave overrides in another section",
+   "where": "packages/ui/src/components/TokenPanel/Scale.tsx:127 (Scale)",
+   "severity": "low",
+   "scenario": "Supply one generated group and use the supported categorize callback to split its overridden steps across Size and Type. Both rows offer a reset named for the same group. Pressing either resets only its section's steps, leaving part of the named group overridden. The group reset should use the same group membership that the rule editor uses.",
+   "size": "line",
+   "cause": "group reset uses the local section's token subset",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Pressing Home can write a value below the slider's minimum",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:46 (ScaleSlider)",
+   "severity": "low",
+   "scenario": "In an ordinary dimension group with 5px, 8px, and 12px steps, the slider chooses integer writes and sets its minimum to 5 / 1.5, or about 3.333px. Home on the 5px thumb reaches that minimum, but the edit rounds it to 3px, outside the track's stated range. The lower stop should correspond to the lowest value the slider will write.",
+   "size": "function",
+   "cause": "track endpoints calculated before quantization",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "Scale thumbs use tab geometry even though the slider requests dots",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:55 (ScaleSlider)",
+   "severity": "low",
+   "scenario": "Open an ordinary 8px, 16px, 32px scale. Every thumb's custom shape overrides the slider's dot shape, so the thumbs use the default geometry that spans the track and the slider omits the clearance reserved for dots. Suppressing thumb text should preserve the requested dot geometry.",
+   "fix": [
+    "packages/ui/src/components/Slider/types.ts",
+    "packages/ui/src/components/Slider/SliderThumb.tsx",
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "design",
+   "cause": "custom rendering and thumb geometry use the same option",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A numeric token can stay in text mode after a focused editor is replaced",
+   "where": "packages/ui/src/components/TokenPanel/TokenControl.tsx:33 (TokenControl)",
+   "severity": "low",
+   "scenario": "Focus the text editor of a dimension token whose value is calc(1rem + 2px). Update the same token to fontWeight while it has focus, then update it back to a dimension with value 12px. The select replaces the text input and removing that focused node does not deliver its blur handler. The retained focus flag makes 12px reopen in text mode until the user focuses and blurs it again.",
+   "size": "function",
+   "cause": "focus flag survives replacement of its input",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Typed scale edits are discarded when the result rounds to the previous display",
+   "where": "packages/ui/src/components/TokenPanel/Scale.tsx:190 (ScaleStep)",
+   "severity": "medium",
+   "scenario": "In the fine-grained scale exercised by TokenPanel.test.tsx, change a step from 0.03125 to 0.03129. Both display as 0.0313, so the callback drops the explicit edit even though the step advertises exact typed values. The same guard at lines 55 and 78 drops changes to a base or rule parameter within a display bucket. Untouched blur needs suppression, but an actual edit should commit its parsed value.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx",
+    "packages/ui/src/components/TokenPanel/TokenControl.tsx"
+   ],
+   "size": "design",
+   "cause": "display equality used to detect an untouched field",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Font-weight edits can make a valid weight disappear from the editor",
+   "where": "packages/ui/src/components/TokenPanel/TokenControl.tsx:53 (TokenControl)",
+   "severity": "medium",
+   "scenario": "The bundled theme uses weight 350 for `--wzl-font-weight-medium`. A consumer can supply 350 as the current value of a font-weight token whose default is 400. Select 500 and feed the new value back into the panel. The option for 350 disappears, and Reset would go to 400. The user should still be able to enter the valid weight 350.",
+   "size": "design",
+   "cause": "custom weights are only available while selected",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A rule-only preview callback is silently dropped",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:47 (ScaleSlider)",
+   "severity": "medium",
+   "scenario": "A TokenPanel supplies onScaleInput and onScaleChange for an unoverridden factors scale, leaving the independently optional onInput unset. Dragging updates the local display and commits the rule on release, but the host receives no rule preview.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+   ],
+   "size": "function",
+   "cause": "the preview handler is registered only when the token preview callback exists",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Step readouts overlap when two sizes coincide",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:70 (ScaleSlider)",
+   "severity": "medium",
+   "scenario": "Type 16px into the 8px field of an 8px, 16px, 32px scale. The first two thumbs now share one coordinate and the slider places both readouts there, rendering the two step names on top of one another. Equal sizes are also possible directly from a generated scale with a step of zero.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/Scale.module.css"
+   ],
+   "size": "function",
+   "cause": "every readout is centered at its thumb with no collision handling",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Dragging a factor can replace an override in another section",
+   "where": "packages/ui/src/components/TokenPanel/Scale.tsx:145 (Scale)",
+   "severity": "medium",
+   "scenario": "Use the split-section setup from TokenPanel.test.tsx with 4px in Size and an overridden 20px in Other, generated from base 4 and factors [1, 3]. Drag the 4px thumb. Scale gives the slider only the Size tokens, so the edit treats the rule as matching every step and sends a new rule. A host that regenerates the rule's tokens, as the panel documents and Scale.test.tsx demonstrates, replaces the untouched 20px override with 12px. This should be a token-only edit, as it would be with both steps in one section.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/ScaleSlider.tsx",
+    "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+   ],
+   "size": "function",
+   "cause": "Factor edit eligibility checks only the section's visible steps.",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Resetting the scale restores earlier pinned overrides when it removes later ones.",
+   "where": "packages/ui/src/components/TokenPanel/Scale.tsx:127 (Scale)",
+   "severity": "medium",
+   "scenario": "In Theme Editor's Pins layer, pin three numeric steps of one scale and activate the group reset. Scale sends three synchronous callbacks. TokenLayer computes each removal from the same rendered draft and useLabHistory.update replaces the whole document with each result. Only the last pin stays removed. A group reset should remove all three pins in one operation.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+    "apps/theme-editor/src/TokenLayer.tsx"
+   ],
+   "size": "design",
+   "cause": "group reset fans out into edits computed against the same draft snapshot",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A controlled slider preview can change the drag's write precision mid-gesture.",
+   "where": "packages/ui/src/components/TokenPanel/ScaleSlider.tsx:40 (ScaleSlider)",
+   "severity": "medium",
+   "scenario": "Render a controlled 8px, 16.5px, 32px scale whose documented onInput callback feeds the preview back into tokens. Drag the middle step to exactly 16px, then continue toward 16.4px before releasing. Once the preview reaches 16px, all incoming amounts are integers and places drops to zero, so 16.4px still writes 16px. With the same pointer path and local preview, the slider keeps its tenths and writes 16.4px. Both preview modes should retain the original drag precision.",
+   "fix": [
+    "packages/ui/src/components/TokenPanel/useScaleEdits.ts"
+   ],
+   "size": "function",
+   "cause": "quantization is re-derived from live preview props",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -568,9 +1151,18 @@
    "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
    "to": "78bcdf3851a202ccdf8b9e2044e4771aa3f804f8",
    "changed": true
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "32efc8f764a0dbe93fa5ecd8296176db49181261",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
   }
  ],
- "reviewAt": "988bba1b143414008d5c9b8b7a7a9ffc2549a4e6",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
  "fixMoves": [
   {
    "run": 551,
@@ -578,6 +1170,22 @@
    "from": "78bcdf3851a202ccdf8b9e2044e4771aa3f804f8",
    "to": "988bba1b143414008d5c9b8b7a7a9ffc2549a4e6",
    "changed": true
+  },
+  {
+   "run": 582,
+   "after": 5,
+   "from": "988bba1b143414008d5c9b8b7a7a9ffc2549a4e6",
+   "to": "7f1ffe15de5d4f620ce61a72678900ad3aa42bc5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "7f1ffe15de5d4f620ce61a72678900ad3aa42bc5",
+   "to": "32efc8f764a0dbe93fa5ecd8296176db49181261",
+   "kept": 0.982,
+   "gained": 1
   }
  ]
 }

@@ -1,0 +1,432 @@
+{
+ "run": 971,
+ "areas": [
+  {
+   "area": "ui.components.GradientEditor",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c9ef08a54e62b2ac0c3eaf68e771c0f681be7ba",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/useTrackEdit.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+        "packages/ui/src/components/Slider/sliderDrags.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/useTrackEdit.ts",
+        "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts",
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+        "packages/ui/src/components/GradientEditor/useTrackEdit.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Native color pick can restore the previous gradient kind (scour) | fixed `c184f1a95b`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] A second pointer can interrupt an opacity drag (scour) | fixed `52e632baa6`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Track insertion can disrupt a pending position edit (scour) | fixed `b38836d4e2`",
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Keyboard users cannot add a stop (scour) | fixed `404691b159`. The final stop uses its previous neighbor, as recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A refused removal can leave a focus request pending (scour) | fixed `1e750903c5`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Position keys can commit during a range press (scour) | fixed `acf55e75b1`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] The Remove button can lose focus when its stop changes index (scour) | fixed `1e750903c5`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A replacement paint can inherit its predecessor’s drag (scour) | fixed `1b5b9edaae`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Cloning the previous stops can discard a delayed addition’s selection (scour) | fixed `1e750903c5`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Rounding a deferred addition can discard its focus and selection (scour) | fixed `1e750903c5`",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] An unrelated gradient can inherit a removal’s focus and selection (scour) | fixed `859897925f`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] A delayed deletion can override a newer stop selection (scour) | fixed `1e750903c5`",
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] A delayed insertion can pull focus out of a field (scour) | fixed `1e750903c5`",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] An unrelated edit can inherit a declined insertion’s focus request (scour) | fixed `1e750903c5`",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] A later edit can retarget a pending stop selection (scour) | fixed `1e750903c5`",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] A synchronous preview can consume an insertion before focus lands (scour) | fixed `1e750903c5`",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour971-ui.components.GradientEditor-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1266,
+       "total": 1266
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9022019,
+     "minutes": 12.127783333333333
+    },
+    {
+     "n": 2,
+     "on": "f4b88c90841b045960f04af92aef450785fe4522",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientEditor.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.module.css"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/handleOverlay.module.css"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/stopTrack.tsx",
+        "packages/ui/src/components/GradientEditor/stopTrack.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Coincident linear endpoint separation (scour) | fixed d05f4773b9",
+       "sha": "d05f4773b9"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Overlapping linear endpoint hit testing (scour) | fixed 6b9597043a and e6e161ac1c",
+       "sha": "6b9597043a"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Zero-radius keyboard steps under rotation (scour) | fixed d05f4773b9",
+       "sha": "d05f4773b9"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Perpendicular radial drag changes radius (scour) | fixed 63944ae761",
+       "sha": "63944ae761"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Radius jumps when crossing the centerline (scour) | fixed 63944ae761",
+       "sha": "63944ae761"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Returning a conic handle changes its angle by a full turn (scour) | fixed 0d9acaa8d5",
+       "sha": "0d9acaa8d5"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Drag distance in a scaled SVG overlay (scour) | fixed fcce354b0f",
+       "sha": "fcce354b0f"
+      },
+      {
+       "id": "D32",
+       "verdict": "not a defect",
+       "line": "[D32] Kind and blend-space switches skip preview (scour) | not a defect (no longer applies). Both switches now send `onInput` before `onChange` through the edit protocol. Outside this area, PaintInput finishes an open color pick but still sends ordinary kind switches directly to `onChange`.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Drag remains open after a same-kind target change (scour) | fixed 562d79aca2",
+       "sha": "562d79aca2"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Selected gradient stop stacks below a neighbor (scour) | fixed 31d9fb6bcc",
+       "sha": "31d9fb6bcc"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Unreachable geometry handles intercept canvas presses (scour) | fixed ddda7f3b96",
+       "sha": "ddda7f3b96"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Curved checker track misreads `rem` sizes (scour) | fixed 80936efb1a",
+       "sha": "80936efb1a"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour971-ui.components.GradientEditor-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1266,
+       "total": 1266
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.9496188,
+     "minutes": 8.446133333333334
+    }
+   ]
+  }
+ ],
+ "commit": "0c9ef08a54e62b2ac0c3eaf68e771c0f681be7ba",
+ "on": "main",
+ "started": "2026-12-22T21:08:30.843Z"
+}

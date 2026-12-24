@@ -11,6 +11,7 @@ import { flushSync } from 'react-dom';
 import { registerCanvasFont } from '@weasel-js/font';
 import type { TextStyle } from '@weasel-js/text';
 import { useTextEdit } from '@weasel-js/text-dom';
+import { overlayScroll } from './overlayScroll';
 import type { TextEditScreenPose, UseTextEditReturn } from './textEditTypes';
 import { overlayReady } from '@weasel-js/text-dom/testing/overlayReady';
 
@@ -113,9 +114,11 @@ describe('editing a clipped node whose text overflows', () => {
   });
 
   it('keeps the caret in view while typing at the end of the text', async () => {
-    const { box } = await open({ text: 'short', caret: 5 });
-    const more = ' and then a good deal more text, enough to run past the bottom of a small note';
-    await userEvent.keyboard(more + more + more);
+    // Six lines, all the box holds: each typed key is two round trips to the browser, slow on a busy machine.
+    const text = 'one\ntwo\nthree\nfour\nfive\nsix';
+    const { box } = await open({ text, caret: text.length });
+    expect(box.scrollTop).toBe(0);
+    await userEvent.keyboard(' and more text, past the bottom of it');
     await frame();
     expect(box.scrollTop).toBeGreaterThan(0);
     const c = caretRect();
@@ -151,5 +154,42 @@ describe('editing a clipped node whose text overflows', () => {
     const b = box.getBoundingClientRect();
     expect(c.bottom).toBeLessThanOrEqual(b.bottom);
     expect(rectOf(box)).toEqual(before);
+  });
+});
+
+describe('revealing a caret between two runs', () => {
+  /** One unwrapped line of `runs` in a 100px box, turned by `turn`, with the caret between the first two. */
+  function reveal(runs: string[], turn = 0): { box: HTMLElement; overlay: HTMLElement; done: () => void } {
+    const box = document.createElement('div');
+    box.style.cssText = `position:absolute;left:80px;top:80px;width:100px;height:40px;overflow:hidden;transform:rotate(${turn}rad)`;
+    const overlay = document.createElement('div');
+    overlay.contentEditable = 'true';
+    overlay.style.cssText = 'white-space:pre;width:max-content;font:20px/24px Arial';
+    for (const text of runs) overlay.appendChild(document.createElement('span')).textContent = text;
+    box.appendChild(overlay);
+    host.appendChild(box);
+    const scroll = overlayScroll(box, overlay);
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    scroll.rebase(0, 0, {
+      width: 100, height: 40, inset: { top: 0, right: 0, bottom: 0, left: 0 }, zoom: 1, lineHeight: 24, frame: [cos, sin, -sin, cos],
+    });
+    overlay.dispatchEvent(new Event('beforeinput'));
+    getSelection()!.collapse(overlay, 1);
+    scroll.reveal();
+    return { box, overlay, done: () => { scroll.dispose(); box.remove(); } };
+  }
+
+  it('goes to the right end of a right-to-left run the caret opens', () => {
+    const { box, overlay, done } = reveal(['a', '\u05d0\u05d1\u05d2\u05d3'.repeat(12)]);
+    const run = overlay.lastElementChild!.getBoundingClientRect();
+    expect(run.width).toBeGreaterThan(200);
+    expect(Math.abs(run.right - box.getBoundingClientRect().right)).toBeLessThan(2);
+    done();
+  });
+
+  it('leaves a caret in view where it is beside a long run in a turned box', () => {
+    const { box, done } = reveal(['a', 'long '.repeat(40)], Math.PI / 4);
+    expect([box.scrollLeft, box.scrollTop]).toEqual([0, 0]);
+    done();
   });
 });

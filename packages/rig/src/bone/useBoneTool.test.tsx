@@ -112,6 +112,20 @@ describe('useBoneTool', () => {
     expect(t.state.active()).toBe('joint2');
   });
 
+  it('draws where it is pressed on a node turned, skewed, and mirrored', () => {
+    const t = setup(undefined, { x: 100, y: 100, width: 200, height: 100, rotation: 0.6, transform: [-1.5, 0.2, 0.4, 1] });
+    t.drag([120, 150], [200, 150]);
+    t.drag([120, 150], [130, 170]);
+    expect(t.joints()).toEqual([['joint', 130, 170], ['joint2', 210, 170]]);
+    expect(t.scene.get(t.rig)!.data.skeleton!.frame).toBeUndefined();
+  });
+
+  it('draws nothing on a node flattened to a line', () => {
+    const t = setup(undefined, { x: 100, y: 100, width: 200, height: 100, transform: [1, 0, 0, 0] });
+    const shape = t.tool().actions!.find((a) => a.id === 'bone.shape')!;
+    expect(shape.enabled!({} as ActionDeps)).not.toBe(true);
+  });
+
   it('draws the next bone from the active joint, wherever the press lands', () => {
     const t = setup();
     t.drag([120, 150], [200, 150]);

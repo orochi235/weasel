@@ -18,6 +18,8 @@ export interface DomItemListState {
   /** The size of what `renderGroup` draws for `group`, inside the head's padding, where its text content does not say,
    *  as an icon or a control does not. Absent, each head is measured as its text content, wrapped at the list's width. */
   headSize?(group: CutGroup): { width: number; height: number };
+  /** The size inside the empty state's padding for content that cannot be measured as plain text. */
+  emptySize?(): { width: number; height: number };
 }
 
 /** What `state`'s list shows, as `measureRowList` reads it: each row's label by `labelText`, by default its text
@@ -33,7 +35,7 @@ export function itemListFaceOf(state: DomItemListState): RowListFace {
     rows: props.rows.map((r) => ({
       id: r.id, label: state.labelText?.(r) ?? nodeText(r.label), leadingWidth: width(r, 'leading'), trailingWidth: width(r, 'trailing'),
     })),
-    ...(props.empty != null ? { empty: nodeText(props.empty) } : {}),
+    ...(props.empty != null ? { empty: state.emptySize?.() ?? nodeText(props.empty) } : {}),
     ...(props.axis ? { axis: props.axis } : {}),
     ...(props.cuts?.length ? {
       cuts: {

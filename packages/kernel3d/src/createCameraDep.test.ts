@@ -58,6 +58,89 @@ describe('createCameraDep', () => {
     expect(dep.get()).toBe(other);
   });
 
+  describe('over a host that lands its writes later', () => {
+    /** A host whose `land` shows the oldest write it has not shown, answering each read with a copy when `copies`. */
+    function lagging(copies: boolean) {
+      let shown: Camera3d = createCamera({ distance: 10 });
+      const queue: Camera3d[] = [];
+      const dep = createCameraDep(
+        { viewport: (): Viewport3d => ({ camera: copies ? { ...shown, target: { ...shown.target } } : shown, width: 800, height: 600 }) },
+        { set: (c) => { queue.push(c); } },
+      );
+      const deps = { camera3d: dep } as unknown as ActionDeps;
+      return {
+        dep, deps, queue,
+        land: () => { shown = queue.shift()!; },
+        show: (c: Camera3d) => { shown = c; },
+        wheel: () => (cameraDollyAction.invoker as ImmediateInvoker).run(deps, { deltaY: 100 }),
+      };
+    }
+    const after = (samples: number) => 10 * Math.exp(samples * 100 * DOLLY_RATE);
+
+    for (const copies of [false, true]) {
+      it(`counts every wheel sample while an earlier write lands, ${copies ? 'reading copies' : 'reading its own object'}`, () => {
+        const host = lagging(copies);
+        host.wheel();
+        host.wheel();
+        host.land();
+        host.wheel();
+        expect(host.queue.at(-1)!.distance).toBeCloseTo(after(3), 9);
+        host.land();
+        host.land();
+        expect(host.dep.get().distance).toBeCloseTo(after(3), 9);
+      });
+
+      it(`takes another writer's camera mid-sequence, ${copies ? 'reading copies' : 'reading its own object'}`, () => {
+        const host = lagging(copies);
+        host.wheel();
+        host.wheel();
+        const other = createCamera({ distance: 50, yaw: 1 });
+        host.show(other);
+        expect(host.dep.get()).toEqual(other);
+        host.wheel();
+        expect(host.queue.at(-1)).toMatchObject({ yaw: 1, distance: expect.closeTo(50 * Math.exp(100 * DOLLY_RATE), 9) });
+      });
+    }
+
+    it('drags as one gesture over a host that copies and lags', () => {
+      const steady = lagging(false);
+      const host = lagging(true);
+      const [a, b] = [steady, host].map(({ deps }) => {
+        const ctx = { world: { x: 0, y: 0 }, screen: { x: 0, y: 0 }, modifiers: NO_MODS, deps } as InvocationCtx;
+        return (cameraPanAction.invoker as OngoingInvoker).start(ctx, undefined);
+      });
+      const at = (x: number) => ({ drag: { delta: { x, y: 0 }, screenDelta: { x, y: 0 } } }) as unknown as InvocationCtx;
+      for (const x of [10, 25, 60]) {
+        a!.onMove!(at(x));
+        b!.onMove!(at(x));
+        if (x === 25) host.land();
+      }
+      expect(host.queue.at(-1)).toEqual(steady.queue.at(-1));
+    });
+  });
+
+  it('reads a viewport that hands out copies of its camera as unchanged until it shows another', () => {
+    let shown: Camera3d = createCamera({ distance: 10 });
+    const dep = createCameraDep(
+      { viewport: (): Viewport3d => ({ camera: { ...shown, target: { ...shown.target } }, width: 800, height: 600 }) },
+      { set: () => {} },
+    );
+    const next = createCamera({ distance: 20 });
+    dep.set(next);
+    expect(dep.get()).toBe(next);
+    shown = createCamera({ distance: 30 });
+    expect(dep.get().distance).toBe(30);
+  });
+
+  it('answers the world once a write has landed, though the world goes back to the camera it showed before', () => {
+    const first = createCamera({ distance: 10 });
+    let shown = first;
+    const dep = createCameraDep({ viewport: (): Viewport3d => ({ camera: shown, width: 800, height: 600 }) }, { set: (c) => { shown = c; } });
+    dep.set(createCamera({ distance: 20 }));
+    shown = first;
+    expect(dep.get()).toBe(first);
+  });
+
   it('calls its options as methods of the options object, so they keep their receiver', () => {
     const opts = {
       camera: createCamera({ yaw: 1 }),

@@ -1,17 +1,18 @@
 /** An xychart compiled to its scales and marks. */
 import type { PlotHold } from '../hold';
-import { minOf, maxOf, type Rect } from '@weasel-js/geom';
-import { axisMarks, axisRoom } from '../axes';
+import { maxOf, type Rect } from '@weasel-js/geom';
+import { alongLabels, axisMarks, axisRoom, type AxisOptions } from '../axes';
+import { fitLabels, type AlongLabel } from '../axisLabels';
 import { barMark, pointMark } from '../marks/boxes';
 import { lineMark } from '../marks/paths';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
-import { clipPolyline, rectArea } from '../marks/clip';
+import { clippedXyLine, xyBarEnd, xyLineRuns, xyPoint } from './geometry';
 import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { bandScale } from '@weasel-js/scale';
 import { linearScale, niceDomain, type LinearScale } from '@weasel-js/scale';
 import type { Scale } from '@weasel-js/scale';
-import { seriesColor, type PlotTheme } from '../theme';
+import { seriesColor, type PlotFont, type PlotTheme } from '../theme';
 import type { XyChartData } from './types';
 import { appendMarks } from '../marks/append';
 
@@ -103,30 +104,70 @@ export function compileXyChart(
   return { marks, layout };
 }
 
-/** An xychart's title and axes, and where they leave its series. */
+/** An xychart's title and axes, and where they leave its series. The axis along x writes only the labels that stand
+ *  apart, and the plot is inset so the first and last of them stay inside the chart's padding. */
 export function xyFrame(
   data: XyChartData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, hold?: PlotHold,
 ): { marks: PlotMark[]; layout: XyLayout } {
   const vertical = data.orientation !== 'horizontal';
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
-  const base = { theme, measure, at: 0 };
-  const valueTitle = data.y?.title !== undefined ? { title: data.y.title } : {};
-  const categoryTitle = data.x?.title !== undefined ? { title: data.x.title } : {};
+  const base = { theme, measure: remembered(measure), at: 0 };
+  const valueAxis = { ...base, ...(data.y?.title !== undefined ? { title: data.y.title } : {}), side: vertical ? 'left' : 'bottom' } as const;
+  const categoryAxis = { ...base, ...(data.x?.title !== undefined ? { title: data.x.title } : {}), side: vertical ? 'bottom' : 'left' } as const;
   const probe = xyScales(data, [0, 1], [0, 1], hold?.domain);
-  const valueRoom = axisRoom({ ...base, ...valueTitle, scale: probe.value, side: vertical ? 'left' : 'bottom' });
-  const categoryRoom = axisRoom({ ...base, ...categoryTitle, scale: probe.category as Scale<unknown>, side: vertical ? 'bottom' : 'left' });
-  const left = PAD + (vertical ? valueRoom : categoryRoom);
-  const bottom = size.height - PAD - (vertical ? categoryRoom : valueRoom);
-  const plot = { x: left, y: top, width: Math.max(1, size.width - PAD - left), height: Math.max(1, bottom - top) };
-  const right = plot.x + plot.width;
+  const alongX = alongLabels(vertical ? { ...categoryAxis, scale: probe.category as Scale<unknown> } : { ...valueAxis, scale: probe.value as Scale<unknown> });
+  const axes = (scales: XyScales) => {
+    const value = { ...valueAxis, scale: scales.value as Scale<unknown> };
+    const category = { ...categoryAxis, scale: scales.category as Scale<unknown> };
+    return vertical ? { x: category, y: value } : { x: value, y: category };
+  };
+  const place = (room: { x: number; y: number }) => xyPlace(data, size, top, room, alongX, vertical, hold);
+  // Which labels an axis writes depends on the room the other leaves it, so take room until each has what it draws.
+  let room = { x: 0, y: 0 };
+  let placed = place(room);
+  for (let pass = 0; pass < 4; pass++) {
+    const { x, y } = axes(placed.scales);
+    const took = { x: axisRoom(x), y: axisRoom(y) };
+    if (took.x <= room.x && took.y <= room.y) break;
+    room = { x: Math.max(room.x, took.x), y: Math.max(room.y, took.y) };
+    placed = place(room);
+  }
+
+  const { plot, scales } = placed;
+  const { x, y } = axes(scales);
+  const [left, right, foot] = [plot.x, plot.x + plot.width, plot.y + plot.height];
+  const valueAt: Pick<AxisOptions<unknown>, 'at' | 'gridTo'> = vertical ? { at: left, gridTo: right } : { at: foot, gridTo: top };
+  appendMarks(marks, axisMarks({ ...(vertical ? y : x), ...valueAt, key: 'axis:value' }));
+  appendMarks(marks, axisMarks({ ...(vertical ? x : y), at: vertical ? foot : left, key: 'axis:category' }));
+  const { value, slots, slotWidth } = scales;
+  return { marks, layout: { orientation: vertical ? 'vertical' : 'horizontal', plot, value, slots, slotWidth } };
+}
+
+/** The plot area and scales of an xychart whose axes take `room` below and left of it, under a title ending at `top`:
+ *  inset along x so the labels `alongX` keeps at either end stay inside the padding. */
+function xyPlace(
+  data: XyChartData, size: { width: number; height: number }, top: number, room: { x: number; y: number },
+  alongX: readonly AlongLabel[], vertical: boolean, hold: PlotHold | undefined,
+): { plot: Rect; scales: XyScales } {
+  const { left, right } = fitLabels(alongX, { from: PAD + room.y, to: size.width - PAD, min: PAD, max: size.width - PAD });
+  const bottom = size.height - PAD - room.x;
+  const plot = { x: left, y: top, width: right - left, height: Math.max(1, bottom - top) };
   // The plot's own foot, which a box too short for its axes holds below its top.
   const foot = plot.y + plot.height;
+  return { plot, scales: xyScales(data, vertical ? [foot, top] : [left, right], vertical ? [left, right] : [top, foot], hold?.domain) };
+}
 
-  const { value, category, slots, slotWidth } = xyScales(data, vertical ? [foot, top] : [left, right], vertical ? [left, right] : [top, foot], hold?.domain);
-  appendMarks(marks, axisMarks({ ...base, ...valueTitle, key: 'axis:value', scale: value, side: vertical ? 'left' : 'bottom', at: vertical ? left : foot, gridTo: vertical ? right : top }));
-  appendMarks(marks, axisMarks({ ...base, ...categoryTitle, key: 'axis:category', scale: category as Scale<unknown>, side: vertical ? 'bottom' : 'left', at: vertical ? foot : left }));
-
-  return { marks, layout: { orientation: vertical ? 'vertical' : 'horizontal', plot, value, slots, slotWidth } };
+/** `measure`, remembering what it gave for each text in each face, since an axis's labels are measured on every pass
+ *  of its layout. */
+function remembered(measure: PlotMeasure): PlotMeasure {
+  const faces = new Map<PlotFont, Map<string, { width: number; height: number }>>();
+  return (text, font) => {
+    let sizes = faces.get(font);
+    if (sizes === undefined) faces.set(font, (sizes = new Map()));
+    let size = sizes.get(text);
+    if (size === undefined) sizes.set(text, (size = measure(text, font)));
+    return size;
+  };
 }
 
 /** Where a bar rises from on the value axis: zero, or the end of the domain nearest it. */
@@ -137,13 +178,6 @@ export function xyBaseline({ domain: [d0, d1] }: Pick<LinearScale, 'domain'>): n
 /** The bars, lines and points of every series, in series order. */
 function seriesMarks(data: XyChartData, layout: XyLayout, theme: PlotTheme): PlotMark[] {
   const { value, slots, slotWidth } = layout;
-  const vertical = layout.orientation === 'vertical';
-  // Data is cut to the plot area here, so no renderer or export draws past it.
-  const [lo, hi] = [minOf(value.range), maxOf(value.range)];
-  const { plot } = layout;
-  const area = rectArea(vertical ? { x: plot.x, y: lo, width: plot.width, height: hi - lo } : { x: lo, y: plot.y, width: hi - lo, height: plot.height });
-  const place = (v: number) => Math.min(hi, Math.max(lo, value.position(v)));
-  const at = (along: number, v: number) => (vertical ? { x: along, y: value.position(v) } : { x: value.position(v), y: along });
   const [d0, d1] = value.domain;
   const inside = (v: number) => v >= Math.min(d0, d1) && v <= Math.max(d0, d1);
   const baseline = value.position(xyBaseline(value));
@@ -160,17 +194,21 @@ function seriesMarks(data: XyChartData, layout: XyLayout, theme: PlotTheme): Plo
       const j = barSlot[s]!;
       for (const { v, i } of placed) {
         marks.push(barMark({
-          key: `bar:${s}:${i}`, x: slots[i]! - slotWidth / 2 + j * barWidth, width: barWidth, from: baseline, to: place(v), color,
+          key: `bar:${s}:${i}`, x: slots[i]! - slotWidth / 2 + j * barWidth, width: barWidth, from: baseline, to: xyBarEnd(layout, v), color,
           datum: datum(i), orient: layout.orientation,
         }));
       }
       return;
     }
-    clipPolyline(area, placed.map(({ v, i }) => at(slots[i]!, v))).forEach((run, k) => {
-      marks.push(lineMark({ key: k === 0 ? `line:${s}` : `line:${s}:${k}`, points: run, color, datum: { series: s } }));
-    });
+    let k = 0;
+    for (const run of xyLineRuns(series.values, layout)) {
+      for (const points of clippedXyLine(run, layout)) {
+        marks.push(lineMark({ key: k === 0 ? `line:${s}` : `line:${s}:${k}`, points, color, datum: { series: s } }));
+        k++;
+      }
+    }
     for (const { v, i } of placed) {
-      if (inside(v)) marks.push(pointMark({ key: `point:${s}:${i}`, ...at(slots[i]!, v), radius: 3.5, color, datum: datum(i) }));
+      if (inside(v)) marks.push(pointMark({ key: `point:${s}:${i}`, ...xyPoint(layout, slots[i]!, v), radius: 3.5, color, datum: datum(i) }));
     }
   });
   return marks;

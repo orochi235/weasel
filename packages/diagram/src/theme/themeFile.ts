@@ -3,6 +3,7 @@
  * as JSON, and checked on the way back in.
  */
 import { tryParseColor } from '@weasel-js/core';
+import { isMarker } from './markerCheck';
 import type { DiagramTheme } from './types';
 import { isPlainObject } from '@weasel-js/registry';
 
@@ -21,8 +22,6 @@ function isColor(v: unknown): boolean {
 const isLength = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const isTrimAt = (v: unknown): boolean => isLength(v) || (isPlainObject(v) && Object.keys(v).length === 1
   && ['length', 'anchor', 'subpath'].some((k) => Object.hasOwn(v, k) && isLength(v[k])));
-const isMarker = (v: unknown): boolean => v === null || (typeof v === 'string' && v !== '')
-  || (isPlainObject(v) && typeof v.key === 'string' && v.key !== '');
 const isTrim = (v: unknown): boolean => isPlainObject(v)
   && (v.start === undefined || isTrimAt(v.start)) && (v.end === undefined || isTrimAt(v.end))
   && (v.pace === undefined || v.pace === 'length' || v.pace === 'anchor');

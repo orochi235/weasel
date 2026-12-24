@@ -1,4 +1,4 @@
-import { sameList } from '@weasel-js/registry';
+import { writeWithRollback } from '../writeWithRollback';
 import type { Op } from '../types';
 import { registerKitOpFactory } from '../registry';
 
@@ -17,7 +17,7 @@ export interface ChildOrder {
 export interface SetChildOrderArgs {
   orders: ChildOrder[];
   label?: string;
-  /** Each parent's order before the write. Filled in on first apply;
+  /** Each parent's order before the write. Refreshed after each successful apply;
    *  arrives populated when the op is rebuilt from a snapshot. */
   prevOrders?: ChildOrder[];
 }
@@ -35,24 +35,21 @@ export function createSetChildOrderOp(args: SetChildOrderArgs): Op {
     label,
     apply(adapter) {
       const a = adapter as ChildOrderAdapter;
-      if (before === null) {
-        before = orders.map((o) => ({ parentId: o.parentId, ids: a.getChildren(o.parentId).slice() }));
-        argsForSerial.prevOrders = before;
-      }
-      const written: ChildOrder[] = [];
-      try {
-        for (const o of orders) {
-          const held = a.getChildren(o.parentId);
-          if (sameList(held, o.ids)) continue;
-          a.setChildOrder(o.parentId, o.ids.slice());
-          written.push({ parentId: o.parentId, ids: held });
+      const snapshots = writeWithRollback((onRollback) => {
+        const written = new Map<string | null, ChildOrder>();
+        for (const { parentId, ids } of orders) {
+          const held = a.getChildren(parentId).slice();
+          if (ids.every((id, index) => held[index] === id)) continue;
+          a.setChildOrder(parentId, ids.slice());
+          onRollback(() => a.setChildOrder(parentId, held));
+          if (!written.has(parentId)) written.set(parentId, { parentId, ids: held });
         }
-      } catch (err) {
-        // All or nothing: a refused parent leaves none reordered.
-        for (const w of written.reverse()) a.setChildOrder(w.parentId, w.ids);
-        throw err;
-      }
-      return written.length > 0;
+        return [...written.values()];
+      });
+      if (snapshots.length === 0) return false;
+      before = snapshots;
+      argsForSerial.prevOrders = snapshots;
+      return true;
     },
     invert: () => createSetChildOrderOp({ orders: before ?? [], label, prevOrders: orders }),
   };

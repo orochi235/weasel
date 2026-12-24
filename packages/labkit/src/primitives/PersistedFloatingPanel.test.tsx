@@ -103,6 +103,29 @@ describe('PersistedFloatingPanel', () => {
     expect(panelIn(container)?.style.left).toBe('12px');
   });
 
+  it('starts at its anchor under a name that has stored nothing, wherever the last name left it', async () => {
+    const backing = new Map<string, unknown>();
+    const storage = createMemoryAdapter(backing);
+    const panel = (persist: string) => (
+      <Persistence storageKey="fp" storage={storage}>
+        <div>
+          <PersistedFloatingPanel className={PANEL} persist={persist}>
+            x
+          </PersistedFloatingPanel>
+        </div>
+      </Persistence>
+    );
+    const { container, rerender } = render(panel('legend'));
+    await waitFor(() => expect(panelIn(container)?.style.top).toBe('248px'));
+    drag(panelIn(container) as HTMLElement);
+    const dragged = panelIn(container)?.style.top;
+    expect(dragged).not.toBe('248px');
+    rerender(panel('scale'));
+    expect(panelIn(container)?.style.top).toBe('248px');
+    rerender(panel('legend'));
+    expect(panelIn(container)?.style.top).toBe(dragged);
+  });
+
   it('writes nothing without a persist name', async () => {
     const backing = new Map<string, unknown>();
     const { container, unmount } = persisted(

@@ -8,6 +8,7 @@
  * the surrounding text style instead of forcing uppercase / 10px / extra
  * tracking. Consumers can still override via className on Powerline. */
 .segment {
+  composes: powerline from '../Badge/Badge.module.css';
   font-size: inherit;
   text-transform: none;
   letter-spacing: normal;

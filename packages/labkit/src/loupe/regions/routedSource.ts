@@ -3,6 +3,7 @@ import type { LensSourceKind, LoupePoint } from '../lens/lensTypes';
 import type { Remeasurable } from '../lens/useLensRemeasure';
 import type {
   LensCapture,
+  LensSampler,
   LensSource,
   LensSourceHandle,
   LensSourceRequest,
@@ -10,7 +11,7 @@ import type {
 } from '../sources/lensSource';
 import { NO_CAPTURE } from '../sources/lensSource';
 import type { LensRegions } from './lensRegions';
-import { LENS_COPY_ATTR, probeUnderLens } from './probeUnderLens';
+import { elementsBeneath } from './probeUnderLens';
 
 /** Why a routed source has nothing to show: no region offers its kind, and it has no fallback. */
 export const noRegionOffers = (kind: LensSourceKind): string => `nothing here offers ${kind}`;
@@ -32,12 +33,7 @@ function chooseAt<C>(
   slot: HTMLElement | null,
   client: LoupePoint,
 ): LensSource<C> | null {
-  const stack = probeUnderLens(
-    anchorOf(doc, slot),
-    'beneath',
-    () => doc.elementsFromPoint?.(client.x, client.y) ?? [],
-  );
-  const top = stack.find((el) => !el.closest(`[${LENS_COPY_ATTR}]`)) ?? null;
+  const top = elementsBeneath(anchorOf(doc, slot), doc, client)[0] ?? null;
   for (let r = regions.regionOf(top); r; r = regions.regionOf(r.element.parentElement)) {
     const source = r.sources[kind];
     if (source && !(slot && r.element.contains(slot))) return source;
@@ -55,8 +51,8 @@ interface RoutedCell<C> {
 
 /**
  * A source of `kind` that hands each lens cell to whichever region lies under its reticle, and to `fallback` over
- * none: so a lab's lenses show each trial through the source the trial declared. Its label, sample and capture
- * follow the region chosen. `remeasure` routes each lens again, for when what lies under a still reticle changed.
+ * none: so a lab's lenses show each trial through the source the trial declared. Its label and capture follow the
+ * region chosen, as a sample through a lens does; a sample with no lens reads the region under its point. `remeasure` routes each lens again, for when what lies under a still reticle changed.
  */
 export function createRoutedSource<C>(
   regions: LensRegions<C>,
@@ -85,9 +81,9 @@ export function createRoutedSource<C>(
   // A remeasure that hands a lens to another source changes its label, which only a subscriber's render shows.
   const rerouted = createEmitter();
   /** The source a lens shows now: its cell's, or what lies under its reticle when it has no cell attached. */
-  const shownFor = (request: LensSourceRequest<C>) => {
-    for (const cell of cells) if (cell.request.lensId === request.lensId) return cell.chosen;
-    return choose(null, request.reticle);
+  const shownFor = ({ lensId, reticle }: LensSampler) => {
+    for (const cell of cells) if (cell.request.lensId === lensId) return cell.chosen;
+    return choose(null, reticle);
   };
 
   // A region mounting or leaving under a still lens changes what it shows.
@@ -103,14 +99,13 @@ export function createRoutedSource<C>(
     }
   };
 
-  const source: LensSource<C> & Remeasurable = {
+  const source: Omit<LensSource<C>, 'produces' | 'capture'> & Remeasurable = {
     kind,
     remeasure() {
       let changed = false;
       for (const cell of cells) changed = place(cell) || changed;
       if (changed) rerouted.emit();
     },
-    produces: kind === 'live' ? 'dom' : 'pixels',
     label: (request) => shownFor(request)?.label(request) ?? '',
     status(): LensSourceStatus {
       if (fallback?.status() === true) return true;
@@ -139,7 +134,8 @@ export function createRoutedSource<C>(
         for (const off of offs) off();
       };
     },
-    sample: (client) => choose(null, client)?.sample?.(client) ?? null,
+    sample: (client, through) =>
+      (through ? shownFor(through) : choose(null, client))?.sample?.(client, through) ?? null,
     attach(slot, request) {
       const cell: RoutedCell<C> = { slot, request, chosen: null, handle: null };
       cells.add(cell);
@@ -148,7 +144,7 @@ export function createRoutedSource<C>(
       return {
         update(next) {
           cell.request = next;
-          place(cell);
+          if (place(cell)) rerouted.emit();
         },
         detach() {
           if (!cells.delete(cell)) return;
@@ -160,11 +156,14 @@ export function createRoutedSource<C>(
       };
     },
   };
-  if (kind !== 'live')
-    source.capture = async (request): Promise<LensCapture | { reason: string }> => {
+  if (kind === 'live') return { ...source, produces: 'dom' };
+  return {
+    ...source,
+    produces: 'pixels',
+    async capture(request): Promise<LensCapture | { reason: string }> {
       const shown = shownFor(request);
       if (!shown) return { reason: noRegionOffers(kind) };
       return shown.capture ? shown.capture(request) : { reason: NO_CAPTURE };
-    };
-  return source;
+    },
+  };
 }

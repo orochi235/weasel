@@ -8,20 +8,28 @@
  * per-vertex widths, the nib, the alignment, and the trim ride in the private namespace. Straight after
  * it comes the stroke's outline as a filled path in the stroke's paint, marked
  * so the parser drops it and reads the stroke back off the path instead. The
- * outline draws the marker heads, so the path carries its markers in the
+ * outline draws the marker heads, a head with a paint of its own as elements
+ * after it marked the same (`strokeOutlineHeads.ts`), so the path carries its markers in the
  * private namespace, where no viewer draws them a second time. A node with an
  * opacity wraps the two in one group holding it, so they composite as one
  * layer.
+ *
+ * A see-through stroke SVG would draw as more than one element (markers over
+ * several subpaths, or a trim cut into runs) is written as its outline too,
+ * so it blends once where its parts overlap, as the renderer draws it: see
+ * `outlinedStroke.ts`, which decides which strokes are outlined.
  */
 import {
-  dashPattern, isSolidPaint, strokeToPath, vertexHalfWidths, type MarkerPaint, type Paint, type Stroke, type VertexWidth,
+  dashPattern, isSolidPaint, paintToLocalUnits, strokeToPath, vertexHalfWidths, type Paint, type Stroke, type VertexWidth,
 } from '@weasel-js/core';
-import { markerHeads, strokeAtScale } from '@weasel-js/stroke';
-import { pathToD, type Path } from '@weasel-js/geom';
+import { boundsOfPath, pathToD, type Path } from '@weasel-js/geom';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
+import { setsOwn } from './cascade';
 import { corePaint } from './readPaint';
-import { trimNumber } from './transform';
-import type { SvgNode, SvgPaint, SvgStroke } from './types';
+import { headParts, withoutHeadsApart, type HeadPart } from './strokeOutlineHeads';
+import { formatMatrix, trimNumber } from './transform';
+import { instanceParentOf } from './useInstances';
+import type { Matrix, SvgGroupNode, SvgInherits, SvgNode, SvgPaint, SvgStroke } from './types';
 
 const VERTEX_WIDTHS = 'vertex-widths';
 const NIB = 'nib';
@@ -52,12 +60,6 @@ export function writesOutline(stroke: SvgStroke | undefined): boolean {
     || (stroke?.dash !== undefined && dashPattern(stroke.dash) === 'non-finite');
 }
 
-/** Whether any path under `nodes` writes an outline, and so needs the
- *  private namespace declared. */
-export function writesOutlines(nodes: readonly SvgNode[]): boolean {
-  return nodes.some((n) => (n.kind === 'group' ? writesOutlines(n.children) : n.kind === 'path' && writesOutline(n.stroke)));
-}
-
 /** One entry as a token: a width, `left/right` for a pair, `-` for unset. */
 function widthToken(entry: VertexWidth): string {
   const { left, right } = vertexHalfWidths(entry, NaN);
@@ -79,18 +81,31 @@ export function nibAttr(nib: NonNullable<SvgStroke['nib']>): string {
   return `${WEASEL_NS_PREFIX}:${NIB}="${String(nib.angle)} ${String(nib.ratio)}"`;
 }
 
+/** A dash with a non-finite entry, which no SVG dash list holds, in the private namespace, each entry as written. */
+export function nonFiniteDashAttr(dash: readonly number[]): string {
+  return `${WEASEL_NS_PREFIX}:${DASH}="${dash.map(String).join(' ')}"`;
+}
+
+/** `stroke` with the dash {@link nonFiniteDashAttr} wrote restored, off `el` or the nearest element above it that
+ *  sets a dash, as the native one inherits. */
+export function withNonFiniteDash(el: Element, stroke: SvgStroke): SvgStroke {
+  for (let at: Element | null = el; at; at = instanceParentOf(at)) {
+    const text = attrOf(at, DASH)?.trim();
+    if (text) return { ...stroke, dash: text.split(/[\s,]+/).map(Number) };
+    if (setsOwn(at, 'stroke-dasharray')) break;
+  }
+  return stroke;
+}
+
 /** `strokeAttrs` for an outlined stroke: the drawn width zeroed, the
  *  markers moved aside, and what the outline was made from beside them. */
 export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly string[]): string[] {
   const width = typeof stroke.width === 'number' ? stroke.width : stroke.width.px;
-  const nonFinite = stroke.dash !== undefined && dashPattern(stroke.dash) === 'non-finite';
   const out = [
-    ...strokeAttrs.filter((a) => !(nonFinite && a.startsWith(`${DASH}=`))).map((a) => (a.startsWith('stroke-width=') ? 'stroke-width="0"'
+    ...strokeAttrs.map((a) => (a.startsWith('stroke-width=') ? 'stroke-width="0"'
       : MARKER_ATTR.test(a) ? `${WEASEL_NS_PREFIX}:${a}` : a)),
     `${WEASEL_NS_PREFIX}:${WIDTH}="${trimNumber(width)}"`,
   ];
-  // A non-finite dash is no SVG dash list, so it rides in the private namespace, each entry as written.
-  if (nonFinite) out.push(`${WEASEL_NS_PREFIX}:${DASH}="${stroke.dash!.map(String).join(' ')}"`);
   out.push(...varyingAttrs(stroke));
   if (stroke.nib) out.push(nibAttr(stroke.nib));
   if (stroke.align === 'inner' || stroke.align === 'outer') out.push(`${WEASEL_NS_PREFIX}:${ALIGN}="${stroke.align}"`);
@@ -137,9 +152,11 @@ function trimOfText(text: string): Trim | undefined {
   return { start: from, end: to, ...(pace ? { pace } : {}) };
 }
 
-/** `stroke` as the kit's `Stroke`: its geometry, and its paint where it has one, which a marker's callback may read. */
+/** `stroke` as the kit's `Stroke`: its geometry, and its paint where it has one, at the stroke's own opacity where it
+ *  states one, which a marker's callback may read. */
 export function kitStroke(stroke: SvgStroke): Stroke {
-  const paint = corePaint(stroke.paint);
+  const own = corePaint(stroke.paint);
+  const paint = own && stroke.opacity !== undefined ? { ...own, opacity: stroke.opacity } : own;
   return {
     ...(paint ? { paint } : {}),
     width: stroke.width,
@@ -159,21 +176,43 @@ export function kitStroke(stroke: SvgStroke): Stroke {
   };
 }
 
-/** The outline element drawn for an outlined stroke along `path`, its marker heads painted in the line's paint
- *  unioned into it, and after it each head painted apart, as its own path. `fillAttrs` paint the outline in the
- *  stroke's paint, `paintFill` a head in its own; `transform` is the path's own. */
+/** The elements drawn for an outlined stroke along `path`: its outline, the marker heads painted in the line's paint
+ *  alone unioned into it, then each part of every other head. `fillAttrs` paint in the stroke's paint, `paintAttrs` in
+ *  a head's own; `transform` is the path's own. */
 export function strokeOutlineXml(
-  path: Path, stroke: SvgStroke, fillAttrs: readonly string[], transform: string | null, paintFill: (paint: SvgPaint) => string[],
+  path: Path, stroke: SvgStroke, fillAttrs: readonly string[], transform: string | null,
+  paintAttrs: (paint: SvgPaint, name: 'fill' | 'stroke') => string[],
 ): string {
   const kit = kitStroke(stroke);
-  const outline = strokeToPath(path, kit, { markers: 'line' });
-  const xml = (drawn: Path, fills: readonly string[]): string => {
-    const attrs = [`d="${pathToD(drawn)}"`, ...fills, 'stroke="none"'];
-    if (transform) attrs.push(transform);
+  const xml = (drawn: Path, paints: readonly string[], placed: string | null): string => {
+    const attrs = [`d="${pathToD(drawn)}"`, ...paints];
+    if (drawn.kind === 'polygon' && drawn.fillRule === 'evenodd') attrs.push('fill-rule="evenodd"');
+    if (placed) attrs.push(placed);
     attrs.push(`${WEASEL_NS_PREFIX}:${ROLE}="${OUTLINE}"`);
     return `<path ${attrs.join(' ')}/>`;
   };
-  return [xml(outline, fillAttrs), ...ownPaintHeads(path, kit).map((h) => xml(h.path, paintFill(svgPaintOf(h.paint))))].join('');
+  const inLine = (drawn: Path): string => xml(drawn, [...fillAttrs, 'stroke="none"'], transform);
+  const part = (p: HeadPart): string => {
+    if (p.paint === 'line') return inLine(p.path);
+    const paint = svgPaintOf(boxed(p.paint, p.path));
+    const paints = p.ring === undefined ? [...paintAttrs(paint, 'fill'), 'stroke="none"']
+      : ['fill="none"', ...paintAttrs(paint, 'stroke'), `stroke-width="${trimNumber(p.ring)}"`, 'stroke-linecap="round"', 'stroke-linejoin="round"'];
+    return xml(p.path, paints, under(transform, p.map));
+  };
+  return inLine(strokeToPath(path, withoutHeadsApart(kit))) + headParts(path, kit).map(part).join('');
+}
+
+/** `transform`, a path's own attribute, with `map` applied first. */
+function under(transform: string | null, map: Matrix): string | null {
+  const matrix = formatMatrix(map);
+  if (!matrix) return transform;
+  return transform ? transform.replace(/"$/, ` ${matrix}"`) : `transform="${matrix}"`;
+}
+
+/** `paint` placed on `shape`'s box where that has no width or no height, which SVG paints no box-relative paint on. */
+function boxed(paint: Paint, shape: Path): Paint {
+  const box = boundsOfPath(shape);
+  return box.width > 0 && box.height > 0 ? paint : paintToLocalUnits(paint, box);
 }
 
 /** A head's own paint as the serializer writes paints. */
@@ -182,31 +221,30 @@ function svgPaintOf(paint: Paint): SvgPaint {
   return paint.opacity != null ? { kind: 'solid', color: paint.color, opacity: paint.opacity } : { kind: 'solid', color: paint.color };
 }
 
-/** Each marker head's fill and outline that `kit` draws along `path` in a paint of its own, not the line's. */
-function ownPaintHeads(path: Path, kit: Stroke): { path: Path; paint: Paint }[] {
-  const sized = strokeAtScale(kit, 1);
-  const out: { path: Path; paint: Paint }[] = [];
-  const own = (paint: MarkerPaint | undefined): paint is Paint => paint !== undefined && paint !== 'line' && paint !== 'none';
-  for (const { entry, path: head, size } of markerHeads(path, sized, sized.width, undefined)) {
-    if (own(entry.fill)) out.push({ path: head, paint: entry.fill });
-    const ring = entry.outline;
-    if (ring && own(ring.paint)) out.push({ path: strokeToPath(head, { width: ring.width * size, cap: 'round', join: 'round' }), paint: ring.paint });
-  }
-  return out;
-}
-
 /** `pathXml` and its outline in one group carrying `opacity`. */
 export function strokeGroupXml(opacity: string, inner: string): string {
   return `<g ${opacity} ${WEASEL_NS_PREFIX}:${ROLE}="${GROUP}">${inner}</g>`;
 }
 
-/** The path a parsed {@link strokeGroupXml} group holds, carrying the
- *  group's opacity; anything else as it is. */
+/** The fields of a parsed {@link strokeGroupXml} group that its child already holds, or takes as it stands in for it. */
+const CARRIED: ReadonlySet<string> = new Set<keyof SvgGroupNode>(['kind', 'children', 'opacity', 'fill', 'stroke', 'inherits']);
+
+/** The path or text a parsed {@link strokeGroupXml} group holds, carrying the group's opacity; the group itself where
+ *  it holds more, such as a clip an editor put on it; anything else as it is. */
 export function unwrapStrokeGroup(el: Element, node: SvgNode | SvgNode[] | null): SvgNode | SvgNode[] | null {
   if (attrOf(el, ROLE) !== GROUP || !node || Array.isArray(node) || node.kind !== 'group') return node;
   const [only] = node.children;
   if (node.children.length !== 1 || (only.kind !== 'path' && only.kind !== 'text')) return node;
-  return node.opacity != null ? { ...only, opacity: node.opacity * (only.opacity ?? 1) } : only;
+  if (Object.entries(node).some(([field, value]) => value !== undefined && !CARRIED.has(field))) return node;
+  // A paint the group itself sets is the child's own once the group is gone.
+  const { inherits: taken, ...rest } = only;
+  const inherits: SvgInherits = {
+    ...(taken?.fill && node.inherits?.fill ? { fill: true } : {}), ...(taken?.stroke && node.inherits?.stroke ? { stroke: true } : {}),
+  };
+  return {
+    ...rest, ...(inherits.fill || inherits.stroke ? { inherits } : {}),
+    ...(node.opacity != null ? { opacity: node.opacity * (only.opacity ?? 1) } : {}),
+  };
 }
 
 /** Whether `el` is an outline written for an outlined stroke, or a carrier of a cut shaft's mid markers
@@ -239,22 +277,20 @@ export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], trans
 export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
   const width = parseFloat(attrOf(el, WIDTH) ?? '');
   if (!stroke) return stroke;
-  const out: SvgStroke = { ...stroke };
+  const out: SvgStroke = { ...withNonFiniteDash(el, stroke) };
   // A text stroke keeps these with no outline beside it.
   const [angle, ratio] = (attrOf(el, NIB) ?? '').trim().split(/\s+/).map(Number);
   if (Number.isFinite(angle) && Number.isFinite(ratio)) out.nib = { angle: angle!, ratio: ratio! };
   const list = attrOf(el, VERTEX_WIDTHS);
   if (list) out.vertexWidths = list.trim().split(/\s+/).map(widthOfToken);
   const threshold = parseFloat(attrOf(el, JOIN_THRESHOLD) ?? '');
-  if (Number.isFinite(threshold)) out.varyingWidthJoinThreshold = threshold;
+  if (!Number.isNaN(threshold)) out.varyingWidthJoinThreshold = threshold;
   const trim = trimOfText(attrOf(el, TRIM) ?? '');
   if (trim) out.trim = trim;
   if (!Number.isFinite(width)) return withPrivateMarkers(el, out);
   out.width = typeof stroke.width === 'number' ? width : { px: width };
   const align = attrOf(el, ALIGN);
   if (align === 'inner' || align === 'outer') out.align = align;
-  const dash = attrOf(el, DASH)?.trim().split(/[\s,]+/).map(Number);
-  if (dash && dash.length > 0) out.dash = dash;
   return withPrivateMarkers(el, out);
 }
 

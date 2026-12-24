@@ -4,6 +4,7 @@
  * the input is and what the keymap's `unbound` rule says — nothing, or every
  * binding but the keymap's.
  */
+import { canLongPress, isContextPress } from '@weasel-js/gestures';
 import type { InputEvent } from './matcher';
 import type { DispatcherContext } from './dispatcherApi';
 import { capabilitiesAllowed, type CapabilityTag } from '@weasel-js/modes';
@@ -44,15 +45,19 @@ const STROKES: ReadonlySet<InputEvent['kind']> = new Set([
 const isPlainEscape = (e: InputEvent): boolean =>
   e.kind === 'key' && e.key === 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
 
-/** What a primary press may yet become, and a keymap may bind, once the recognizer settles it. */
-const SETTLES_INTO: readonly InputEvent['kind'][] = ['click', 'doubleclick', 'longpress', 'contextmenu'];
-/** A secondary press becomes only its context menu, and a middle one only ever a drag. */
-const SECONDARY_SETTLES_INTO: readonly InputEvent['kind'][] = ['contextmenu'];
-
-function settlesInto(press: InputEvent & { kind: 'pointerdown' }): readonly InputEvent['kind'][] {
+/** What `press` may yet become, and a keymap may bind, once the recognizer settles it. A secondary press becomes only
+ *  its context menu, and a middle one only ever a drag. A primary one becomes a long-press, or the context menu that
+ *  falls back to, only from a pointer that can hold one, as one of unknown type may; a mouse's opens the context menu
+ *  only where the platform makes it the secondary click. */
+function settlesInto(press: InputEvent & { kind: 'pointerdown' }, apple: boolean): readonly InputEvent['kind'][] {
   const button = press.pointerButton ?? 'primary';
-  if (button === 'primary') return SETTLES_INTO;
-  return button === 'secondary' ? SECONDARY_SETTLES_INTO : [];
+  if (button === 'middle') return [];
+  if (button === 'secondary') return ['contextmenu'];
+  if (press.pointerType === undefined || canLongPress(press.pointerType)) {
+    return ['click', 'doubleclick', 'longpress', 'contextmenu'];
+  }
+  return isContextPress({ button: 0, ctrlKey: press.ctrlKey }, apple)
+    ? ['click', 'doubleclick', 'contextmenu'] : ['click', 'doubleclick'];
 }
 
 /** `event` as the `kind` a press or click may yet settle into, for asking whether the keymap binds it. A double click
@@ -155,7 +160,7 @@ export function routeThroughKeymap(
   }
 
   // A press the keymap may yet take as a click is kept from the drag a tool would start on it.
-  if (event.kind === 'pointerdown' && settlesInto(event).some((kind) => passes.binds(settled(event, kind)))) {
+  if (event.kind === 'pointerdown' && settlesInto(event, ctx.apple).some((kind) => passes.binds(settled(event, kind)))) {
     return 'unhandled';
   }
 
@@ -171,19 +176,21 @@ export function routeThroughKeymap(
 }
 
 /**
- * Whether the open keymaps keep `event` from the bindings outside them: a binding of the innermost matches it,
- * whatever its gates would say, or the keymap closes on it or swallows it. False with no keymap open, or for an input
- * it passes on.
+ * Whether the open keymaps keep the key `event` from the bindings outside them, as dispatching it now would: a binding
+ * of the innermost `fires` on it, its gates asked, or the keymap closes on it or swallows it. False with no keymap
+ * open, or for a key it passes on.
  */
-export function keptByKeymap(event: InputEvent, ctx: DispatcherContext, binds: (event: InputEvent) => boolean): boolean {
+export function keptByKeymap(
+  event: InputEvent & { kind: 'key' }, ctx: DispatcherContext, fires: (event: InputEvent) => boolean,
+): boolean {
   let passedOn = false;
   const outcome = routeThroughKeymap(event, ctx, {
     run: (pass, ev) => {
       if (pass === 'none') passedOn = true;
-      return pass === 'only' && binds(ev) ? 'handled' : 'unhandled';
+      return pass === 'only' && fires(ev) ? 'handled' : 'unhandled';
     },
-    binds,
-    fires: binds,
+    binds: fires,
+    fires,
     engaged: () => false,
     quiet: true,
   });

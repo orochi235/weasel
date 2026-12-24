@@ -91,3 +91,31 @@ describe('startCutDrag', () => {
     expect(h.onCutsChange).toHaveBeenCalledWith(['c']);
   });
 });
+
+it('cancels when the cut stops drawing, even if the owner retains its name', () => {
+  const h = hostOf({ cuts: ['c'] });
+  const ids = h.ids;
+  const drag = startCutDrag(() => h, 'c', 'ltr');
+  drag.follow(gap(3));
+  h.ids = ids.filter((id) => id !== 'c');
+  h.spans = stacked(h.ids);
+  drag.sync();
+  expect(drag.over).toBe(true);
+  h.ids = ids;
+  h.spans = stacked(ids);
+  drag.end('commit');
+  expect(h.onCutsChange).not.toHaveBeenCalled();
+});
+
+it('updates the stationary preview against new row geometry', () => {
+  const h = hostOf({ cuts: ['c'] });
+  const drag = startCutDrag(() => h, 'c', 'ltr');
+  drag.follow(gap(4));
+  h.ids = ['x', ...h.ids];
+  h.spans = () => [
+    { start: 0, end: ROW * 2 },
+    ...stacked(h.ids.slice(1))().map(({ start, end }) => ({ start: start + ROW * 2, end: end + ROW * 2 })),
+  ];
+  drag.sync();
+  expect(h.onPreview).toHaveBeenLastCalledWith({ cuts: ['c'], slot: 0 });
+});

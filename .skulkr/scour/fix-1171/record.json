@@ -1,0 +1,316 @@
+{
+ "run": 1171,
+ "areas": [
+  {
+   "area": "diagram.offPage",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "17680a465421069f957a5bd749a6cff835ca4507",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/follow.ts",
+        "packages/diagram/src/offPage/install.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/install.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/install.ts",
+        "packages/diagram/src/offPage/trait.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/install.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/install.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/offPage/install.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/install.ts",
+        "packages/diagram/src/offPage/follow.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/mirrorSelection.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/mirrorSelection.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/moveLabelAction.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/moveLabelAction.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/onOutline.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/onOutline.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/portLayer.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/portLayer.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/marks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] following a stale tag passed an undefined shape (scour): fixed 153d515402",
+       "sha": "153d515402"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] clearing the connector trait left its tags behind (scour): fixed 02badf8cbe. `offPageOps(…, 'all')` now also deletes stray tags, and the pass runs when only orphaned tags are left.",
+       "sha": "02badf8cbe"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] a node at a generated tag id got retexted or deleted (scour): fixed 02badf8cbe. Tags are now owned by their trait plus their first dependency, not by id. A new tag goes under a free id, and the choice is recorded in `docs/unruled.md`.",
+       "sha": "02badf8cbe"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] tags kept the connector's old layer (scour): fixed 02badf8cbe",
+       "sha": "02badf8cbe"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] hiding a split connector left its tags visible (scour): fixed 02badf8cbe",
+       "sha": "02badf8cbe"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] renaming a page replaced a tag's authored paints (scour): fixed 02badf8cbe",
+       "sha": "02badf8cbe"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] removing one dependency left the tags and the ref active (scour): fixed 02badf8cbe",
+       "sha": "02badf8cbe"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] a duplicate controlled id left an unrelated node selected (scour): fixed 5c76fbd097",
+       "sha": "5c76fbd097"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] a replacement selection store never got the unchanged `selected` (scour): fixed adea1c5128",
+       "sha": "adea1c5128"
+      },
+      {
+       "id": "D18",
+       "verdict": "not a defect",
+       "line": "- [D18] a label drag committed after its edge became locked (scour): not a defect (no longer applies). Commit 22996897bd already checks that both the label and the edge are editable at release, and the new locked-edge test passes on the old code. The rest of the ruling (a label hidden mid-drag, no path, no preview while declining) went in with D22's fix.",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] a dragged label committed against the old route (scour): fixed b90c0aab80",
+       "sha": "b90c0aab80"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] rounded corners on a custom polygon put ports outside the drawn shape (scour): fixed 761eab30e1",
+       "sha": "761eab30e1"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] a path starting with L or C lost or shifted its implicit start (scour): fixed 761eab30e1. The open-run rule from the same ruling (D17's) is in, and recorded in `docs/unruled.md`.",
+       "sha": "761eab30e1"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] the documented minimal participant scene threw when iterated (scour): fixed 3af556e833. The fix is at the source: core's `scenePoseFrame` now takes any pose source and uses `IDENTITY_POSE_COMPOSITION` when it has no composition. This is a core changeset.",
+       "sha": "3af556e833"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] ports stayed put when a container scrolled (scour): fixed 3b07762032",
+       "sha": "3b07762032"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] a drawn mark kept its old size when its node resized (scour): fixed d382da2ae3",
+       "sha": "d382da2ae3"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1171-diagram.offPage-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2991,
+       "total": 2991
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.129608999999999,
+     "minutes": 24.829066666666666
+    },
+    {
+     "n": 2,
+     "on": "eda8560b592c374f7ac8d73ff955bc96bd092f59",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/ports.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/portAffordance.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/portLabels.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "not a defect",
+       "line": "[D17] Outline ray attaches a port to an invisible closing segment (scour): not a defect (no longer applies). It was already fixed in 136e9b58d1 on this branch: `flattenRings` now calls geom's `flatSubpaths` and closes an open run only when `fillsOpenSubpaths(path)` says so. That commit has the docs/unruled.md entry and tests for rounded corners, paths starting with L or C away from the origin, and both `openFill` values.",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Replacing an outline leaves cached ports on the old shape (scour): fixed 163e7215d9. The held ports and the hit index now share one key, the participants' generation plus `outlineRegistry.getVersion()`, and a source with no generation still has no index. The new test shadows `parallelogram` with no scene edit and checks the painted port position and the hit test after registering and again after disposing. Without the fix it fails.",
+       "sha": "163e7215d9"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] An upward-sloping wire can cross its perimeter port label (scour): fixed 18205b4b81. `portLabelBox` now puts a side port's label below the wire when the wire rises, and a top or bottom port's label left of the wire when it leans right. Axis-aligned, exact-diagonal and null normals keep their pinned boxes. I added a property test over 360 headings that checks the ray never enters the label, plus the scenario from the ledger. Both new tests fail without the fix.",
+       "sha": "18205b4b81"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour1171-diagram.offPage-b2",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2991,
+       "total": 2991
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2019344000000003,
+     "minutes": 8.682266666666667
+    }
+   ]
+  }
+ ],
+ "commit": "17680a465421069f957a5bd749a6cff835ca4507",
+ "on": "main",
+ "started": "2026-12-23T15:43:25.745Z",
+ "ready": "scour1171-diagram.offPage-b2",
+ "finished": "2026-12-23T16:22:22.108Z",
+ "landing": "main merged f7e5bc9232 by hand"
+}

@@ -1,11 +1,13 @@
 /* The app: its toolbars over the canvas, spaced on the kit's scale. It fills the frame it is given, so the panels
    beside the canvas scroll in a pane of their own. */
 .stoat {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
   box-sizing: border-box;
   height: 100%;
+  overflow: auto;
   padding: var(--wzl-space-3);
 }
 
@@ -18,13 +20,15 @@
   color: var(--wzl-fg);
 }
 
-/* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
+/* The canvas fills this box, 560 by 320 where there is room for it and narrower where there is not. The caption is
+   positioned against it, and clipped with the canvas when the page's corner leaves it: `clip`, so nothing scrolls it. */
 .stoat-stage {
   position: relative;
   flex-shrink: 0;
-  align-self: flex-start;
-  width: fit-content;
-  overflow: hidden;
+  width: 100%;
+  max-width: 560px;
+  height: 320px;
+  overflow: clip;
 }
 
 /* Stoat has no host around its canvas, so the canvas is the workspace: the theme's stripes where the page is not. */
@@ -45,12 +49,13 @@
   pointer-events: none;
 }
 
-/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. */
+/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. In a short frame it keeps
+   room for the canvas and the log's least height, and the app scrolls to reach it. */
 .stoat-body {
   display: flex;
   flex: 1;
   align-items: stretch;
-  min-height: 0;
+  min-height: calc(320px + var(--wzl-space-2) + 6rem);
 }
 
 /* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
@@ -84,16 +89,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
-  width: min-content;
-  margin-inline-end: auto;
+  flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 
 /* The log scrolls in its own box, newest record first. Contained, its grids never widen the column past the canvas. */
 .stoat-dispatches {
   contain: inline-size;
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 6rem;
+  min-height: 6rem;
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -133,4 +138,20 @@
   left: 0;
   margin: var(--wzl-space-2);
   pointer-events: none;
+}
+
+/* In a very narrow frame the panels go under the canvas. */
+@container (width < 364px) {
+  .stoat-body {
+    display: block;
+    flex: none;
+  }
+
+  .stoat-body .stoat-seam {
+    display: none;
+  }
+
+  .stoat-body .stoat-side {
+    width: 100%;
+  }
 }

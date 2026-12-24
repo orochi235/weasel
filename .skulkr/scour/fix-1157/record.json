@@ -1,0 +1,132 @@
+{
+ "run": 1157,
+ "areas": [
+  {
+   "area": "font.outline.parser",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/sfnt.ts",
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] W0 and W1 compete for the 100 slot (scour): fixed 17ed1cf1d4. W1 wins in either query order, and W0 takes the slot only when it is alone. The `docs/unruled.md` line is extended to say so.",
+       "sha": "17ed1cf1d4"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] Case in requested family names (scour): fixed e560ad9123. Families match without regard to case, and each face registers under every spelling requested.",
+       "sha": "e560ad9123"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] \"Demi Cond\" read as normal width (scour): fixed db980a0a83. Joined forms such as \"ExtraWide\" are also caught now.",
+       "sha": "db980a0a83"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] Disposable hold drops permanently enabled outlines (scour): fixed ad9aafd3c3. `docs/unruled.md` records that a replacement inherits the holds of the face it replaces. As a result, `disableMachineFontOutlines` leaves faces that `enableLocalFontOutlines` also registered.",
+       "sha": "ad9aafd3c3"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] Named instances inside variable collections (scour): fixed feb3252fb7. The new `faceNamed` in `namedFace.ts` resolves a name to a member and an instance for single fonts and collections alike.",
+       "sha": "feb3252fb7"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] Derived instance name beats a stated one (scour): fixed feb3252fb7, by the same resolver as D14.",
+       "sha": "feb3252fb7"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Glyph-ready subscriber makes registration reject (scour): fixed 9a1f0c1bb2.",
+       "sha": "9a1f0c1bb2"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1157-font.outline.parser-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4204,
+       "total": 4204
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.3679498,
+     "minutes": 21.99885
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T11:59:19.721Z",
+ "landing": "main merged 596a2e73e4 by hand"
+}

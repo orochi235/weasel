@@ -68,7 +68,7 @@ function cellsEqual(
 /** Track which grid cell the pointer is over; pairs with `createCellHighlightLayer`.
  *  The cell follows the pointer, and is read again from where it last was
  *  each render (new `spacing`, `regions`…) and each `getCell()` call (a
- *  paint after a pan or zoom). Listeners follow `ref.current` as it stands
+ *  paint after a pan or zoom), and holds while a transform flattens the element. Listeners follow `ref.current` as it stands
  *  after each render, so a remounted element is bound once this component
  *  renders. */
 export function useGridCellHover(opts: UseGridCellHoverOptions): UseGridCellHoverReturn {
@@ -92,8 +92,9 @@ export function useGridCellHover(opts: UseGridCellHoverOptions): UseGridCellHove
     const at = pointer.current;
     if (!el || !at) return;
     const o = optsRef.current;
-    const [sx, sy] = clientToCanvas(el, at.x, at.y);
-    const [wx, wy] = screenToWorld(sx, sy, o.view());
+    const local = clientToCanvas(el, at.x, at.y);
+    if (!local) return;
+    const [wx, wy] = screenToWorld(local[0], local[1], o.view());
     const scoped = { ...(o.scopes ? { scopes: o.scopes } : {}), ...(o.regions ? { regions: o.regions() } : {}) };
     update(pointToGridCell({ x: wx, y: wy }, o.spacing, o.unitSystem, o.origin, scoped));
   }, [optsRef, update]);

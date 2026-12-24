@@ -13,6 +13,7 @@ import type { Graph, GraphCluster } from '../graph';
 import type { Bounds } from '../outline';
 import { unionRects } from '@weasel-js/geom';
 import { boxAround } from '../cluster';
+import { entersBox } from '../avoid/segmentBox';
 import { grownBy } from '../footprint';
 import { center, coordOf, extent, pointOn, type LayoutAxes, type LayoutDirection, type LayoutPorts, type PlaneAxis } from '../layout';
 import { FACES, hasCompassPort, type Compass } from '../route';
@@ -68,15 +69,26 @@ export function levelRoutes(input: LevelInput): LevelRoutes {
     if (!overlaps(spanOf(a, axes.rank), spanOf(b, axes.rank)) || overlaps(spanOf(a, axes.cross), spanOf(b, axes.cross))) continue;
     const others = [...boxes].filter(([n]) => n !== from && n !== to).map(([, box]) => box);
     for (const { cluster, box } of clusters) if (!cluster.members.includes(from) && !cluster.members.includes(to)) others.push(box);
-    const ends = [endOnRank(graph, from, a, e.origin === undefined ? e.fromPort : undefined, axes), endOnRank(graph, to, b, e.origin === undefined ? e.toPort : undefined, axes)] as const;
-    if (between(a, b, ends, others, axes)) {
-      const face = FACES[input.direction ?? 'down'].out;
+    const sides = SIDES[axes.cross];
+    const ahead = center(a, axes.cross) < center(b, axes.cross);
+    const facing = [ahead ? sides.high : sides.low, ahead ? sides.low : sides.high] as const;
+    const faces = FACES[input.direction ?? 'down'];
+    const clear = (points: readonly Vec2[]) => points.slice(1).every((p, i) => !others.some((o) => entersBox(points[i]!, p, o)));
+    const ends = (f: Compass, t: Compass) => [
+      endPoint(graph, from, a, e.origin === undefined ? e.fromPort : undefined, f),
+      endPoint(graph, to, b, e.origin === undefined ? e.toPort : undefined, t),
+    ] as const;
+    if (clear(ends(...facing))) {
+      out.ports.set(id, named(graph, [from, facing[0]], [to, facing[1]]));
+      continue;
+    }
+    for (const [face, sign] of [[faces.out, axes.sign], [faces.in, -axes.sign]] as const) {
+      const [start, end] = ends(face, face);
+      const waypoints = around(a, b, start, end, others, axes, sign, input.rankGap);
+      if (!clear([start, ...waypoints, end])) continue;
       out.ports.set(id, named(graph, [from, face], [to, face]));
-      out.waypoints.set(id, around(a, b, others, axes, input.rankGap));
-    } else {
-      const sides = SIDES[axes.cross];
-      const ahead = center(a, axes.cross) < center(b, axes.cross);
-      out.ports.set(id, named(graph, [from, ahead ? sides.high : sides.low], [to, ahead ? sides.low : sides.high]));
+      out.waypoints.set(id, waypoints);
+      break;
     }
   }
   return out;
@@ -110,24 +122,15 @@ function named(graph: Graph, [from, f]: [string, Compass], [to, t]: [string, Com
   return { ...(has(from, f) ? { from: f } : {}), ...(has(to, t) ? { to: t } : {}) };
 }
 
-/** Where an edge meets node `id`, standing at `box`, along the rank axis: at the port it names, else the middle. */
-function endOnRank(graph: Graph, id: string, box: Bounds, port: string | undefined, axes: LayoutAxes): number {
-  const node = port === undefined ? undefined : graph.node(id);
-  const site = node === undefined ? undefined : graphPortSites(node, box, port!)[0];
-  return site === undefined ? center(box, axes.rank) : coordOf(site.point, axes.rank);
-}
-
-/** Whether a box sits on the straight run from `a`'s facing side to `b`'s:
- *  across, the gap between them; along the rank axis, from where the edge
- *  meets one (`ends`) to where it meets the other. */
-function between(a: Bounds, b: Bounds, [ma, mb]: readonly [number, number], others: readonly Bounds[], axes: LayoutAxes): boolean {
-  const [ca, cb] = [spanOf(a, axes.cross), spanOf(b, axes.cross)];
-  const gap = ca.hi <= cb.lo ? { lo: ca.hi, hi: cb.lo } : { lo: cb.hi, hi: ca.lo };
-  const run = { lo: Math.min(ma, mb), hi: Math.max(ma, mb) };
-  return others.some((o) => {
-    const r = spanOf(o, axes.rank);
-    return overlaps(spanOf(o, axes.cross), gap) && r.lo <= run.hi && r.hi >= run.lo;
-  });
+/** The authored port or the facing port the new layout would use. */
+function endPoint(graph: Graph, id: string, box: Bounds, authored: string | undefined, face: Compass): Vec2 {
+  const node = graph.node(id);
+  const port = authored ?? face;
+  const site = node === undefined ? undefined : graphPortSites(node, box, port)[0];
+  if (site !== undefined) return site.point;
+  const axis = face === 'e' || face === 'w' ? 0 : 1;
+  const span = spanOf(box, axis);
+  return pointOn(axis, face === 'e' || face === 's' ? span.hi : span.lo, center(box, axis === 0 ? 1 : 0));
 }
 
 /**
@@ -136,10 +139,10 @@ function between(a: Bounds, b: Bounds, [ma, mb]: readonly [number, number], othe
  * middle: half `rankGap` out, or half way to the nearest box beyond in the way
  * of the run.
  */
-function around(a: Bounds, b: Bounds, others: readonly Bounds[], axes: LayoutAxes, rankGap: number): Vec2[] {
-  const ahead = (box: Bounds) => (axes.sign === 1 ? spanOf(box, axes.rank).hi : -spanOf(box, axes.rank).lo);
-  const behind = (box: Bounds) => (axes.sign === 1 ? spanOf(box, axes.rank).lo : -spanOf(box, axes.rank).hi);
-  const [ma, mb] = [center(a, axes.cross), center(b, axes.cross)];
+function around(a: Bounds, b: Bounds, start: Vec2, end: Vec2, others: readonly Bounds[], axes: LayoutAxes, sign: number, rankGap: number): Vec2[] {
+  const ahead = (box: Bounds) => (sign === 1 ? spanOf(box, axes.rank).hi : -spanOf(box, axes.rank).lo);
+  const behind = (box: Bounds) => (sign === 1 ? spanOf(box, axes.rank).lo : -spanOf(box, axes.rank).hi);
+  const [ma, mb] = [coordOf(start, axes.cross), coordOf(end, axes.cross)];
   const run = { lo: Math.min(ma, mb), hi: Math.max(ma, mb) };
   const inRun = others.filter((o) => {
     const c = spanOf(o, axes.cross);
@@ -157,7 +160,7 @@ function around(a: Bounds, b: Bounds, others: readonly Bounds[], axes: LayoutAxe
     const room = behind(o) - edge;
     if (room > 0) standoff = Math.min(standoff, room / 2);
   }
-  const rank = axes.sign * (edge + standoff);
+  const rank = sign * (edge + standoff);
   const point = (cross: number): Vec2 => pointOn(axes.cross, cross, rank);
   return [point(ma), point(mb)];
 }

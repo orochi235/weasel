@@ -5,10 +5,10 @@
  *  - Order and modifiers are exact: they are properties of the bindings themselves.
  *  - Target is caveated. It stands in for a real hit-test, so a `kindOf` predicate can outrun the
  *    synthesized hit; predicate rows carry a `?`.
- *  - `disabled` reasons are caveated. `enabled()` runs against a stub DepRegistry that resolves every dep
+ *  - In the standalone catalog, `disabled` reasons are caveated. `enabled()` runs against a stub DepRegistry that resolves every dep
  *    to undefined, so `requiresOperands` reports "selection-required" whatever is really selected. Those
  *    rows carry a `?` too.
- *  - `ineligible` never appears: no `getRuleCtx` is supplied, so the eligibility gate is skipped.
+ *  - In the standalone catalog, `ineligible` never appears: no `getRuleCtx` is supplied, so the eligibility gate is skipped.
  */
 import {
   type Action,
@@ -23,8 +23,8 @@ import { overriddenBindings } from '@weasel-js/routing';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
-import { isApplePlatform } from '@weasel-js/gestures';
-import { type ReactElement, useMemo, useState } from 'react';
+import { isApplePlatform, type InputEvent } from '@weasel-js/gestures';
+import { type ReactElement, useLayoutEffect, useMemo, useState } from 'react';
 import { panelClassFor, SPECIFICITY_HEADER, withUniqueIds } from './gridCells';
 import { ResolutionControls, type ResolutionPicks } from './ResolutionControls';
 import { isPredicateTarget, keyNamesOf, synthesizeInput, targetOptionsFor } from './resolutionInput';
@@ -46,6 +46,8 @@ export interface ResolutionViewProps {
   /** The binding overrides in force (the actions registry's `bindingOverrides()`), laid over the tools'
    *  bindings as the live dispatcher lays them. */
   bindingOverrides?: ResolvedBindingOverrides | undefined;
+  /** Resolve through a live canvas instead of the standalone binding catalog. */
+  resolve?: (input: InputEvent) => ResolvedCandidate[];
   className?: string;
 }
 
@@ -69,6 +71,7 @@ export function ResolutionView({
   hotkeyStack = NO_HELD,
   apple = isApplePlatform(),
   bindingOverrides = NO_OVERRIDES,
+  resolve,
   className,
 }: ResolutionViewProps): ReactElement {
   const [picked, setPicked] = useState<ResolutionPicks>(FIRST_PICKS);
@@ -89,21 +92,34 @@ export function ResolutionView({
   const picks: ResolutionPicks = { ...picked, target, ...(key !== undefined ? { key } : {}) };
   const { gesture, mods, direction, button } = picks;
 
-  const candidates = useMemo(() => createDispatcher().resolveAll(
+  const input = useMemo(() =>
     synthesizeInput({ gesture, target, mods, direction, button, ...(key !== undefined ? { key } : {}) }),
-    {
-      actions: { list: () => actions },
-      depRegistry: STUB_DEP_REGISTRY,
-      activeToolId,
-      hotkeyStack,
-      entriesById: new Map(tools.map((t) => [t.id, t])),
-      apple,
-      bindingOverrides: () => bindingOverrides,
-    },
-    // On the default walk everything below the winner reads `shadowed`. Evaluating past the winner
-    // tells "outranked" from "outranked and disabled".
-    { evaluateShadowed: true },
-  ), [gesture, target, mods, key, direction, button, actions, activeToolId, hotkeyStack, tools, apple, bindingOverrides]);
+  [gesture, target, mods, direction, button, key]);
+  const [liveCandidates, setLiveCandidates] = useState<ResolvedCandidate[]>([]);
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The canvas publishes its context at commit.
+    if (resolve) setLiveCandidates(resolve(input));
+  }, [resolve, input, actions, activeToolId, hotkeyStack, tools, bindingOverrides]);
+
+  const catalogCandidates = useMemo(() => {
+    if (resolve) return [];
+    return createDispatcher().resolveAll(
+      input,
+      {
+        actions: { list: () => actions },
+        depRegistry: STUB_DEP_REGISTRY,
+        activeToolId,
+        hotkeyStack,
+        entriesById: new Map(tools.map((t) => [t.id, t])),
+        apple,
+        bindingOverrides: () => bindingOverrides,
+      },
+      // On the default walk everything below the winner reads `shadowed`. Evaluating past the winner
+      // tells "outranked" from "outranked and disabled".
+      { evaluateShadowed: true },
+    );
+  }, [resolve, input, actions, activeToolId, hotkeyStack, tools, apple, bindingOverrides]);
+  const candidates = resolve ? liveCandidates : catalogCandidates;
 
   return (
     <PropertyPanel stance="debug" className={panelClassFor(className)} title={`Resolution · ${candidates.length}`}>
@@ -121,6 +137,7 @@ export function ResolutionView({
             rows={withUniqueIds(candidates.map((c, i) => ({
               key: `${c.scope}|${c.ownerId ?? ''}|${c.actionId}`,
               rank: i + 1,
+              live: resolve !== undefined,
               candidate: c,
             })))}
             columns={RESOLUTION_COLUMNS}
@@ -132,7 +149,7 @@ export function ResolutionView({
   );
 }
 
-interface ResolutionRow { id: string; rank: number; candidate: ResolvedCandidate }
+interface ResolutionRow { id: string; rank: number; live: boolean; candidate: ResolvedCandidate }
 
 const RESOLUTION_COLUMNS: readonly DataGridColumn<ResolutionRow>[] = [
   { id: 'rank', header: '#', sortable: false },
@@ -161,10 +178,10 @@ const RESOLUTION_COLUMNS: readonly DataGridColumn<ResolutionRow>[] = [
     id: 'verdict',
     header: 'Verdict',
     sortable: false,
-    render: ({ candidate: c }) => (
+    render: ({ candidate: c, live }) => (
       <>
         {verdictText(c.verdict)}
-        {c.verdict.kind === 'disabled' && (
+        {!live && c.verdict.kind === 'disabled' && (
           <Caveat text="`enabled()` ran against a synthesized context with no deps wired, so this reason reflects an empty selection / scene rather than the live one." />
         )}
       </>
@@ -187,8 +204,11 @@ function verdictClass(kind: ResolvedCandidate['verdict']['kind']): string {
   return own.blocked;
 }
 
+const CANNOT_RUN = { 'wrong-stage': 'wrong stage of the carry', misbound: 'an ongoing action on a hover' } as const;
+
 function verdictText(verdict: ResolvedCandidate['verdict']): string {
   if (verdict.kind === 'would-fire') return 'fires';
   if (verdict.kind === 'shadowed') return 'shadowed';
+  if (verdict.kind === 'cannot-run') return `cannot run: ${CANNOT_RUN[verdict.reason]}`;
   return `${verdict.kind}: ${verdict.reason}`;
 }

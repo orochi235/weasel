@@ -1,7 +1,7 @@
 /** Moves the sweep property test shrank to. */
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { InvocationCtx, OngoingInvoker } from '../actions/invoker';
-import { createSweepAction } from './sweep';
+import { createSweepAction, createSweepDrag, type SweepRun } from './sweep';
 
 afterEach(() => { delete (document as { elementFromPoint?: unknown }).elementFromPoint; });
 
@@ -32,4 +32,67 @@ it('hit-tests a jump a long way off at a bounded number of points, and lands whe
   const { entered, hits } = sweepRow([0, 1e12, 15]);
   expect(Math.max(...hits)).toBeLessThanOrEqual(4096);
   expect(entered.at(-1)).toBe('b');
+});
+
+function sweepRun(makeRun: (cancel: () => void) => SweepRun<number>, control: boolean) {
+  const host = document.createElement('div');
+  const cells = Array.from({ length: 5 }, () => host.appendChild(document.createElement('span')));
+  document.elementFromPoint = (x: number) => cells[Math.floor(x / 10)] ?? null;
+  const point = (x: number) => ({ x, y: 0 });
+  const ctx = (x: number) => ({ world: point(x), modifiers: {}, deps: {} }) as InvocationCtx;
+  let cancel = (): void => {};
+  const opts = {
+    surface: () => host,
+    keyOf: (el: Element) => {
+      const key = cells.findIndex((cell) => cell === el);
+      return key < 0 ? undefined : key;
+    },
+    begin: () => makeRun(() => { cancel(); }),
+  };
+  if (control) {
+    const handle = createSweepDrag(opts).begin({ at: point(0), element: cells[0]!, event: new PointerEvent('pointerdown') }, ctx(0))!;
+    cancel = () => { handle.end('cancel', undefined, 'lost'); };
+    return {
+      move: (x: number) => { handle.move(point(x), ctx(x)); },
+      release: (x: number) => { handle.end('commit', { at: point(x), moved: true, ctx: ctx(x) }, 'release'); },
+    };
+  }
+  const handle = (createSweepAction(opts).invoker as OngoingInvoker).start(ctx(0));
+  cancel = () => { handle.onEnd?.(ctx(0), 'cancel'); };
+  return {
+    move: (x: number) => { handle.onMove?.(ctx(x)); },
+    release: (x: number) => { handle.onEnd?.(ctx(x), 'commit'); },
+  };
+}
+
+it.each([
+  { control: true, at: 0 },
+  { control: true, at: 1 },
+  { control: false, at: 1 },
+])('stops sampling when an enter callback cancels at item $at (control=$control)', ({ control, at }) => {
+  const entered: number[] = [];
+  const end = vi.fn();
+  const handle = sweepRun((cancel) => ({
+    enter({ key }) {
+      entered.push(key);
+      if (key === at) cancel();
+    },
+    end,
+  }), control);
+  handle.move(39);
+  expect(entered).toEqual(at === 0 ? [0] : [0, 1]);
+  expect(end.mock.calls).toEqual([['cancel']]);
+});
+
+it.each([true, false])('finalizes when an enter callback throws on release (control=%s)', (control) => {
+  const end = vi.fn();
+  const handle = sweepRun(() => ({
+    enter({ key }) {
+      if (key === 1) throw new Error('release failed');
+    },
+    end,
+  }), control);
+  handle.move(1);
+  expect(() => { handle.release(19); }).toThrow('release failed');
+  expect(end.mock.calls).toEqual([['commit']]);
 });

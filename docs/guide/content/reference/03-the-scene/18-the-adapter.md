@@ -65,8 +65,8 @@ and wraps each in an insert op.
 | `insertNode(node, index?)` | What an insert op writes through. `index` is the node's place among its siblings. A delete op captures it and its inverse passes it back, so an implementation that drops it restores an undone delete at the top. Omit it only for an unordered store. |
 | `commitInsert(bounds)` | Makes a node from a drag's bounds, or answers `null` to abort. |
 | `snapshotSelection(ids)` | The selection as a `ClipboardSnapshot`. Needed for copy, cut, and clone. |
-| `commitPaste(clipboard, offset, ctx?)` | Makes the pasted nodes, in order. What it returns becomes the clipboard the next paste reads, so each node has to be shaped like an item `snapshotSelection` produces. |
-| `getPasteOffset(clipboard)` | The `{ dx, dy }` a paste is shifted by. |
+| `commitPaste(clipboard, offset, ctx?)` | Makes the pasted nodes, in order. `clipboard` is the copy as it was taken; `offset` is the steps the run of pastes of it has taken, and `ctx.dropPoint`, when present, where it lands instead. |
+| `getPasteOffset(clipboard)` | One step of a run of pastes: the nth paste of a copy is shifted by n of them. |
 
 A `ClipboardSnapshot` is `{ items: unknown[] }`; the kit never looks inside. `PasteCtx` carries an optional
 `dropPoint` and `onOmit`, called once per copied node the paste leaves out with a `PasteOmission`:
@@ -93,7 +93,7 @@ A `ClipboardSnapshot` is `{ items: unknown[] }`; the kit never looks inside. `Pa
 
 The outline is the drawn silhouette, rotation included. `view` is a `PickingView`: `get()` answers the camera
 the region was drawn under, so a node on a parallax layer is tested where that camera paints it;
-`layerIsPainted(layer)` says whether that view paints a layer at all; and `viewId` names the asking view, or
+`layerIsPainted(layer)` says whether that view paints a layer at all; `layerRanks()` says where in its order it paints each; and `viewId` names the asking view, or
 `null` for the surface's own camera.
 
 The select tool's marquee does not read these methods. The area select action reads the `areaSelect` dep,
@@ -145,14 +145,14 @@ What it answers, where that is not what the document holds:
 - **`hitTestArea` and `hitTestLasso` answer groups as well as marks.**
 - **`commitInsert` makes a node and does not add it.** It returns a mark on `insertLayer` with a minted id
   when the factory names none; the insert op's `insertNode` is the one path into the scene.
-- **`getPasteOffset` is constant:** 12 world units on each axis. Each paste re-snapshots what it made, so
-  repeated pastes step one offset further.
+- **`getPasteOffset` is constant:** 12 world units on each axis. The paste recipe sums one step per paste of a
+  copy, so repeated pastes step one offset further.
 - **`poseTarget`** is the scene's own target for the node, under the adapter's descriptor when the caller
   passes none.
 
 Beyond the slices it carries the writes each kit op applies through (`removeNode`, `setData`, `setLayout`,
-`setLayer`, `setDependsOn`, `setHidden`, `setLocked`), `getRemovalClosure(ids)`, `definesFrame(id)`, and
-`pickIdOf(id)`. `composePose` is present only when the composition composes, and `childFrame` only when it
+`setLayer`, `setDependsOn`, `setHidden`, `setLocked`), `getRemovalClosure(ids)`, `definesFrame(id)`,
+`incarnation(id)` (the scene's own), and `pickIdOf(id)`. `composePose` is present only when the composition composes, and `childFrame` only when it
 can scroll; the render walk checks for each.
 
 ### The hook { .react }
@@ -199,10 +199,11 @@ it from the adapter's `poseTarget`.
 | `read()` | The pose the store holds for the node, or `undefined` once the node is gone. |
 | `write(pose)` | Writes the node's pose to the store. |
 | `descriptor` | Supplies the pose's axes. |
-| `onRest()` | Called each time the node comes to rest. |
+| `onRest()` | Called each time the node comes to rest after moving. |
 
 - While the node moves, the target keeps the committed pose itself and writes the store the pose on screen
   each frame. At rest the store holds the committed pose again.
+- A node deleted from the store mid-flight is not written back.
 - Something else writing the store mid-flight is not seen, and the next frame writes over it.
 - It answers `null` for a node the store does not hold, and for a pose with no axes.
 

@@ -1,25 +1,46 @@
 import type { NodeId } from '@weasel-js/core';
-import { createKeyedEmitter, type KeyedEmitter } from '@weasel-js/registry';
 
-/** Per scene, the nodes a `.remove()` transition will delete when it ends,
- *  each with the cancels that keep it. Keyed weakly so a dropped scene takes
- *  its entries with it. */
-const PENDING_REMOVALS = new WeakMap<object, KeyedEmitter<NodeId>>();
+const PENDING_REMOVALS = new WeakMap<object, Map<NodeId, Set<() => void>>>();
 
-/** Hold `cancel` as one of the removals pending for `id`. Returns the release. */
-export function registerRemoval(scene: object, id: NodeId, cancel: () => void): () => void {
+/** Hold `cancel` as one of the removals pending for `id`. The release reports whether it still held the registration. */
+export function registerRemoval(scene: object, id: NodeId, cancel: () => void): () => boolean {
   let removals = PENDING_REMOVALS.get(scene);
   if (!removals) {
-    removals = createKeyedEmitter<NodeId>();
+    removals = new Map();
     PENDING_REMOVALS.set(scene, removals);
   }
-  return removals.subscribe(id, cancel);
+  let held = removals.get(id);
+  if (!held) {
+    held = new Set();
+    removals.set(id, held);
+  }
+  const stop = () => cancel();
+  held.add(stop);
+  return () => {
+    if (!held.delete(stop)) return false;
+    if (held.size === 0 && removals.get(id) === held) removals.delete(id);
+    return true;
+  };
 }
 
-/**
- * @internal Stop every transition chain that would remove `id` when it ends,
- * for that node only, so the node stays in the scene.
- */
-export function cancelPendingRemoval(scene: object, id: NodeId): void {
-  PENDING_REMOVALS.get(scene)?.emit(id);
+/** Cancel the removals held at the join's write, once that write has succeeded. */
+export function snapshotPendingRemovals(scene: object, ids: readonly NodeId[]): () => void {
+  const removals = PENDING_REMOVALS.get(scene);
+  const snapshots: Array<{ held: Set<() => void>; stops: Array<() => void> }> = [];
+  for (const id of ids) {
+    const held = removals?.get(id);
+    if (held) snapshots.push({ held, stops: [...held] });
+  }
+  return () => {
+    for (const { held, stops } of snapshots) {
+      for (const stop of stops) {
+        if (!held.has(stop)) continue;
+        try {
+          stop();
+        } catch (err) {
+          console.error('d3Bind.join: a pending removal could not be canceled', err);
+        }
+      }
+    }
+  };
 }

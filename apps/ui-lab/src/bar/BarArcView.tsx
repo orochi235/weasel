@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { arcShape, type Point } from '@weasel-js/geom';
+import { arcShape } from '@weasel-js/geom';
 import { rowRun } from '@weasel-js/ui/components/Along';
 import { Along, arcInBox } from '@weasel-js/ui/components/Along';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
@@ -31,14 +31,13 @@ export function BarArcView({ config, onPreset }: { config: BarArcConfig; onPrese
   const { center, measure, sweep, length, direction, inset, size } = config.arc;
   const arc = useMemo(() => arcOf({ center, measure, sweep, length, direction, inset }), [center, measure, sweep, length, direction, inset]);
   const shape = useMemo(() => arcShape(arcInBox(arc, { width: size, height: size })), [arc, size]);
-  const run = useMemo(() => rowRun(shape), [shape]);
-  const reading = useCallback((p: Point) => run.nearest(p, { open: true }).f * run.length, [run]);
   const schema = useMemo(() => barSchema(config.items), [config.items]);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [pressed, setPressed] = useState<string[]>([]);
   const onPress = useCallback((key: string) => setPressed((prev) => [...prev.slice(-4), key]), []);
   const root = useRef<HTMLDivElement>(null);
-  const m = useBarMeasure(root, shape, reading);
+  const m = useBarMeasure(root, shape);
+  const run = rowRun(shape, m.direction);
   const more = m.placed.find((p) => p.kind === 'more');
   const vars = { '--box': `${size}px` } as CSSProperties;
 
@@ -46,7 +45,7 @@ export function BarArcView({ config, onPreset }: { config: BarArcConfig; onPrese
     { id: 'run', label: 'run length', value: `${num(run.length, 6, 0)} px` },
     { id: 'flipped', label: 'flipped', value: String(run.flipped) },
     { id: 'scrolls', label: 'scrolls', value: m.scrolls ? 'yes' : 'no' },
-    { id: 'offset', label: 'scroll offset', value: `${num(m.offset, 6, 1)} px` },
+    { id: 'offset', label: 'scroll offset', value: m.offset === null ? '—' : `${num(m.offset, 6, 1)} px` },
     { id: 'more', label: 'More', value: more ? `${num(more.at, 6, 0)} px, opens ${more.side}` : '—' },
     // react-aria turns a popover to the opposite side when the asked one has no room, so only a quarter turn is wrong.
     {

@@ -24,13 +24,12 @@ export function splitCubicPoints(
 
 /** Unit direction of travel along the cubic (p0, p1, p2, p3) at t, or null for one that never moves. Where the
  *  derivative vanishes (a handle on its end, a cusp, a reversal), the next derivative that does not gives the travel
- *  just after t, or just before it at t = 1. */
-export function cubicTravelAt(p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point | null {
+ *  just after t, or just before it when `arriving` (except at t = 0) or at t = 1. */
+export function cubicTravelAt(p0: Point, p1: Point, p2: Point, p3: Point, t: number, arriving = false): Point | null {
   const ax = p1.x - p0.x, ay = p1.y - p0.y;
   const bx = p2.x - p1.x, by = p2.y - p1.y;
   const cx = p3.x - p2.x, cy = p3.y - p2.y;
-  const eps = 1e-9 * (Math.hypot(ax, ay) + Math.hypot(bx, by) + Math.hypot(cx, cy));
-  if (!(eps > 0)) return null;
+  const eps = Number.EPSILON * (Math.hypot(ax, ay) + Math.hypot(bx, by) + Math.hypot(cx, cy));
   const u = 1 - t;
   const along = (x: number, y: number, sign: number): Point | null => {
     const l = Math.hypot(x, y);
@@ -38,6 +37,19 @@ export function cubicTravelAt(p0: Point, p1: Point, p2: Point, p3: Point, t: num
   };
   // Each derivative up to a positive factor: B' / 3, B'' / 6, B''' / 6.
   return along(u * u * ax + 2 * u * t * bx + t * t * cx, u * u * ay + 2 * u * t * by + t * t * cy, 1)
-    ?? along(u * (bx - ax) + t * (cx - bx), u * (by - ay) + t * (cy - by), t >= 1 ? -1 : 1)
+    ?? along(u * (bx - ax) + t * (cx - bx), u * (by - ay) + t * (cy - by), (arriving && t > 0) || t >= 1 ? -1 : 1)
     ?? along(cx - 2 * bx + ax, cy - 2 * by + ay, 1);
+}
+
+/** The controls' distances along and across the chord, in path units. */
+export function cubicChordControls(c: CubicCoords) {
+  const dx = c[6] - c[0], dy = c[7] - c[1];
+  const length = Math.hypot(dx, dy);
+  if (!(length > 0)) return null;
+  const ux = dx / length, uy = dy / length;
+  const project = (x: number, y: number) => ({
+    along: (x - c[0]) * ux + (y - c[1]) * uy,
+    off: Math.abs((x - c[0]) * uy - (y - c[1]) * ux),
+  });
+  return { length, a: project(c[2], c[3]), b: project(c[4], c[5]) };
 }

@@ -74,6 +74,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32436529999999997,
+   "minutes": 1.4380000000000002,
+   "at": "2026-12-22T23:19:03.719Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3489354,
+   "minutes": 1.4619833333333334,
+   "at": "2026-12-22T23:20:37.603Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.33374190000000004,
+   "minutes": 1.47945,
+   "at": "2026-12-22T23:22:11.407Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.35612089999999996,
+   "minutes": 1.7520666666666669,
+   "at": "2026-12-22T23:23:59.128Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.261883,
+   "minutes": 1.07285,
+   "at": "2026-12-22T23:25:09.989Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -342,6 +397,317 @@
      6
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Live ELK plans leave free route endpoints on node margins instead of on the node's box",
+   "where": "packages/diagram-elk/src/elkPlan.ts:149 (elkPlanner)",
+   "severity": "medium",
+   "scenario": "Lay out an ordinary unnamed edge between nodes with label margins through DiagramView.layout(elkPlanner()). The live path calls plannerPlan first, which replaces each node with its footprint and removes its margin. The nested elkPlan then sees that footprint as the real box, so boxOf never pulls the ELK endpoints onto the actual nodes. plannerPlan converts the moves back but leaves routes, waypoints and port selection as computed against the footprint. Calling elkPlan on the original graph pulls the same endpoints onto the real boxes.",
+   "fix": [
+    "packages/diagram/src/live.ts",
+    "packages/diagram/src/layout.ts",
+    "packages/diagram/src/footprint.ts"
+   ],
+   "size": "design",
+   "cause": "planner receives footprints before its own margin handling",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Inferred ports can make an orthogonal ELK route diagonal",
+   "where": "packages/diagram-elk/src/elkPlan.ts:200 (planFrom)",
+   "severity": "medium",
+   "scenario": "A box fans out to several targets through unnamed ends. ELK can leave its bottom face off center, then turn sideways at the first bend. The plan keeps that bend and selects the default south port at the center of the face. Applying the ports and waypoints draws the first leg diagonally from center to the old bend, while the returned route still runs vertically from ELK's original departure point.",
+   "size": "function",
+   "cause": "inferred port substitution leaves ELK endpoint geometry unchanged",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "ELK fixes a multi-site port at its primary site even when the diagram uses another site",
+   "where": "packages/diagram-elk/src/toElk.ts:168 (leafOf)",
+   "severity": "medium",
+   "scenario": "Give a named port a primary site on the west side of a node and an alternate site on its east side, then route an edge from that port to a node on the east. ELK receives only the west site. The diagram's endpoint resolver can select the east site for the same port ID, leaving ELK's west-side approach waypoints attached to the east-side endpoint. The router and renderer need to agree on a site for the laid-out route.",
+   "fix": [
+    "packages/diagram-elk/src/elkPlan.ts",
+    "packages/diagram/src/edge.ts"
+   ],
+   "size": "design",
+   "cause": "fixed port encoding drops alternate attachment sites",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Edges between a cluster and its own member never reach ELK",
+   "where": "packages/diagram-elk/src/toElk.ts:55 (drawnEdges)",
+   "severity": "medium",
+   "scenario": "Create a diagram with an edge from a cluster boundary to a node inside the cluster and pass buildGraph's result to elkPlan. expandClusterEdges drops that edge to avoid introducing member-to-member rank constraints. drawnEdges can reconstruct an original edge only from surviving stand-ins, so ELK never receives this drawn connection and cannot supply a route or label position for it.",
+   "fix": [
+    "packages/diagram/src/graph.ts",
+    "packages/diagram/src/cluster.ts"
+   ],
+   "size": "design",
+   "cause": "drawn connectivity is reconstructed from a lossy ranking graph",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An incoming-only section chain can be stitched in the wrong order",
+   "where": "packages/diagram-elk/src/fromElk.ts:56 (sectionOrder)",
+   "severity": "low",
+   "scenario": "A caller-supplied ElkRunner returns three sections A, B and C in array order C, B, A, where B declares incoming A and C declares incoming B. Outgoing section lists are optional. The reader finds A, follows no outgoing link and appends C then B. The resulting route jumps from A to C and ends on B instead of reaching the target at the end of C.",
+   "size": "function",
+   "cause": "traversal uses outgoing links alone",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An orthogonal jog into the upper-left corner makes endPorts pick the top port although the route approaches leftward",
+   "where": "packages/diagram-elk/src/elkPlan.ts:242 (endPorts)",
+   "severity": "medium",
+   "scenario": "In the margin-jog test's geometry, b has footprint origin (0, 200), its box begins at (40, 230), and ELK arrives vertically at (10, 200). pulledOnto adds (40, 200) as its last waypoint and meets the corner at (40, 230), so top is appropriate in that case. Rotate the approach so ELK runs horizontally into the footprint at (0, 210). The jog goes via (0, 230) and enters the same corner horizontally from the left. faceOf still picks top, and the applied polyline switches to the top-center port instead of the left-center port.",
+   "size": "function",
+   "cause": "corner tie ignores the direction of the final segment",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Edge labels ELK left unplaced are read as boxes at the origin",
+   "where": "packages/diagram-elk/src/fromElk.ts:46 (fromElk)",
+   "severity": "low",
+   "scenario": "An injected ElkRunner returns routed sections and leaves the input label objects intact, as a runner that only lays out nodes and routes can do with the declared ElkNode type. The input labels have sizes and no coordinates. fromElk manufactures (0, 0), and planFrom projects that fabricated box center onto the route, typically putting the label near an endpoint. The plan should omit the label position so diagram placement can take over.",
+   "size": "line",
+   "cause": "missing label coordinates default to zero",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Move tolerance lets ELK publish routes for positions the diagram never applies",
+   "where": "packages/diagram-elk/src/elkPlan.ts:191 (planFrom)",
+   "severity": "low",
+   "scenario": "Use a documented nondefault tolerance of 12 and lay out an existing diagram where ELK moves a node 8 units horizontally. movesFrom omits that move, while planFrom publishes the points and label station from the unfiltered placement. An orthogonal end leg at the planned x can become diagonal after applyLayout resolves its port at the retained x. The same threshold also lets an 8-unit discrepancy on a pinned node bypass the displaced-end check.",
+   "size": "function",
+   "cause": "route materialization uses the placement before move filtering",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Port inference can send a bent route back across its endpoint node",
+   "where": "packages/diagram-elk/src/elkPlan.ts:240 (endPorts)",
+   "severity": "medium",
+   "scenario": "Use a custom rectangular node with only a west port and let ELK approach its unnamed end from the east. If the last bend is east of the box at mid-height, `endPorts` falls back to the west port when it finds no port on the east face. The output keeps the eastern waypoint, while applying the plan names the west port. The rendered last segment crosses the entire node. An inferred port should preserve a clear approach, or the approach needs rerouting when a port on the opposite face is selected.",
+   "fix": [
+    "packages/diagram-elk/src/toElk.ts"
+   ],
+   "size": "function",
+   "cause": "nearest-port fallback ignores the final segment's approach",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Separately laid-out clusters lose the model-order options, so their ordered members are not kept in order",
+   "where": "packages/diagram-elk/src/toElk.ts:140 (toElk)",
+   "severity": "medium",
+   "scenario": "Give a layered cluster an explicit member order and set `elk.hierarchyHandling` to `SEPARATE_CHILDREN`. Its children are sorted in the input, but the model-order strategy and force flag are added solely to the root after the options for each separately laid-out compound graph have already been computed. ELK can therefore reorder the cluster's rank during crossing minimization. The independent layout of the ordered cluster needs those controls too.",
+   "size": "function",
+   "cause": "derived model-order options added after inheritance",
+   "confidence": "likely",
+   "recurs": "D10",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The package README gives outdated instructions for ordered clusters",
+   "where": "packages/diagram-elk/src/toElk.ts:114 (toElk)",
+   "severity": "low",
+   "scenario": "A caller reads the README to decide whether to pass a cluster's `ordered` member list. The README says the adapter ignores the list under elkjs 0.12. The adapter sorts the compound node's children and enables ELK model order at the root, and the ordered-cluster test verifies a rank follows the requested order. The table should describe the implemented support.",
+   "fix": [
+    "packages/diagram-elk/README.md"
+   ],
+   "size": "line",
+   "cause": "README predates model-order support",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Port inference leaves the plan's full route inconsistent with the applied route",
+   "where": "packages/diagram-elk/src/elkPlan.ts:197 (planFrom)",
+   "severity": "medium",
+   "scenario": "Two automatic orthogonal edges leave different x positions on the bottom face of the same box. With the default compass ports both can be assigned the centered south port. The full routes and label projections still use ELK's two original x positions, while applying the plan joins the actual centered port directly to the unchanged first bends. An originally vertical first leg can become diagonal, and consumers of `plan.routes` see a different line from the one drawn after applying the same plan.",
+   "size": "function",
+   "cause": "ports are selected after routes and labels are finalized",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The ELK adapter accepts grid settings in its layout options and silently ignores them",
+   "where": "packages/diagram-elk/src/elkPlan.ts:37 (ElkLayoutOptions)",
+   "severity": "low",
+   "scenario": "A caller can pass a valid grid configuration with columns and item spans to elkPlan or elkLayout. The adapter returns the same layout as when the configuration is absent. The ELK-specific options type should exclude grid settings just as it excludes chain settings.",
+   "size": "design",
+   "cause": "algorithm-specific grid options leak through LayoutOptions",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Cluster member lists can be ignored during ELK conversion",
+   "where": "packages/diagram-elk/src/toElk.ts:107 (toElk)",
+   "severity": "medium",
+   "scenario": "Give a graph a cluster with members ['a', 'b'] and give those nodes ordinary bounds with no optional cluster field. GraphCluster declares both nodes inside, a shape used by diagram layout fixtures such as grid.test.ts. toElk puts both nodes at the root and emits an empty cluster, leaving no compound placement around its declared members.",
+   "size": "function",
+   "cause": "containment is read only from the optional node-side field",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -362,7 +728,33 @@
    "after": 5,
    "from": "a254a566143356220823a18baeb4fe84125e793b",
    "to": "a254a566143356220823a18baeb4fe84125e793b"
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "10946cad846abef71598bb338fa02e12a642f812",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
   }
  ],
- "reviewAt": "a254a566143356220823a18baeb4fe84125e793b"
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "fixMoves": [
+  {
+   "run": 758,
+   "after": 6,
+   "from": "a254a566143356220823a18baeb4fe84125e793b",
+   "to": "782bdcc73273934370e309decae47f5b85029b82",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "782bdcc73273934370e309decae47f5b85029b82",
+   "to": "10946cad846abef71598bb338fa02e12a642f812",
+   "kept": 1
+  }
+ ]
 }

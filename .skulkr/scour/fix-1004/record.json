@@ -1,0 +1,302 @@
+{
+ "run": 1004,
+ "areas": [
+  {
+   "area": "renderer.gpu",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a398442d4bb873ccec459cf05492448856d958a3",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glResources.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Unloaded image sizing, scour | fixed b4c6d12f24 | verified with a throwaway probe.",
+       "sha": "b4c6d12f24"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1004-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3576,
+       "total": 3576
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.06636962,
+     "minutes": 1.1976811111111112
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu.webgpu.device",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a398442d4bb873ccec459cf05492448856d958a3",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuTargets.ts",
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/requestRendererDevice.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuFrame.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/customShader.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgslNames.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Readback staging buffer limit, scour | fixed f89ad9fa36",
+       "sha": "f89ad9fa36"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Stale canvas frame after resizing, scour | fixed aa461c5716, f44314ebae",
+       "sha": "aa461c5716"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Already-lost device returned to callers, scour | fixed 2ad4670e5a",
+       "sha": "2ad4670e5a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Repeated disposal revokes the replacement canvas, scour | fixed 07bb2e6d70",
+       "sha": "07bb2e6d70"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Resumed pass picks up mutated rectangles, scour | fixed 0000c4ca1a",
+       "sha": "0000c4ca1a"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Nested uniform arrays report too few elements, scour | fixed ad3cdea01d",
+       "sha": "ad3cdea01d"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Sampler array names shadow declared textures, scour | fixed 1e75a3b017, 8b6ac8aead",
+       "sha": "1e75a3b017"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Texture setters bypass uniform lookup, scour | fixed 1f736c6dc9",
+       "sha": "1f736c6dc9"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1004-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3576,
+       "total": 3576
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.53095696,
+     "minutes": 9.58144888888889
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu.webgpu.resources",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a398442d4bb873ccec459cf05492448856d958a3",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+        "packages/renderer/src/targetRect.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/types.ts",
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
+        "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgslLexical.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Empty targets undercount allocated bytes, scour | fixed 2501352fea",
+       "sha": "2501352fea"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Fully clipped resolve allocates an intermediate, scour | fixed c023f90645",
+       "sha": "c023f90645"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Pre-resize canvas pixels reappear, scour | fixed aa461c5716, f44314ebae",
+       "sha": "aa461c5716"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Multisampled resolve destination fails after encoding, scour | fixed c023f90645",
+       "sha": "c023f90645"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Spaced WGSL attributes evade reflection, scour | fixed 9ea1f8bef9",
+       "sha": "9ea1f8bef9"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Comment semicolons truncate WGSL directives, scour | fixed 3a59bb973a",
+       "sha": "3a59bb973a"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1004-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3576,
+       "total": 3576
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.39821772,
+     "minutes": 7.186086666666666
+    }
+   ]
+  }
+ ],
+ "commit": "a398442d4bb873ccec459cf05492448856d958a3",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T22:31:10.948Z"
+}

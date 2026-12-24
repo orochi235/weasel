@@ -65,7 +65,7 @@ export function mergeCoincident(edges: readonly Edge[], snap: number): Edge[] {
     const list = byEnds.get(key) ?? [];
     const twin = list.find((f) => coincide(f, e, snap));
     if (twin) {
-      (twin.also ??= []).push({ operand: e.operand, sign: twin.from === e.from ? 1 : -1 });
+      (twin.also ??= []).push({ operand: e.operand, sign: relativeDirection(twin, e) });
       continue;
     }
     list.push(e);
@@ -73,4 +73,17 @@ export function mergeCoincident(edges: readonly Edge[], snap: number): Edge[] {
     out.push(e);
   }
   return out;
+}
+
+function relativeDirection(a: Edge, b: Edge): 1 | -1 {
+  if (a.from !== b.from) return -1;
+  if (a.from !== a.to) return 1;
+  let forward = 0, backward = 0;
+  for (const t of SAMPLES) {
+    const p = evalSeg(a.seg, t);
+    const q = evalSeg(b.seg, t), r = evalSeg(b.seg, 1 - t);
+    forward += Math.hypot(p.x - q.x, p.y - q.y);
+    backward += Math.hypot(p.x - r.x, p.y - r.y);
+  }
+  return forward <= backward ? 1 : -1;
 }

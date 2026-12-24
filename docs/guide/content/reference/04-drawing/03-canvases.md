@@ -105,7 +105,7 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 | `backgroundFill` | `Paint` | | Fills the canvas beneath every layer, in screen space. |
 | `decorationLayer` | `RenderLayer` | | A mode's decoration, above every slot and custom layer, beneath a tool's `'top'` overlays. |
 | `layerGroups` | `readonly LayerGroup[]` | | Runs of layers composited as one, such as a blurred world under sharp chrome. |
-| `clientToWorld` | `(canvas, cx, cy) => [x, y]` | the element's rect and the view | Pointer-to-world override, for a canvas under a CSS transform. |
+| `clientToWorld` | `(canvas, cx, cy) => [x, y]` | the element's rect and the view | Pointer-to-world override, for a canvas under a CSS transform. `null` says the point maps nowhere. |
 | `paintInto` | `{ canvas, x, y }` | | Paint at a rect of a caller-owned canvas, so several canvases share one context and buffer. Needs `width`, `height`, and `inputElement`; nothing renders without the latter. |
 | `inputElement` | `HTMLElement | null` | | Where input, focus, and the cursor live under `paintInto`. Read only alongside it. |
 | `className`, `style`, `tabIndex`, `aria-label` | | `tabIndex` 0 | On the `<canvas>`. Not applied under `paintInto`, where only the tool's cursor is written to the input element. |
@@ -149,7 +149,7 @@ Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-
 | `claimKeys` | `boolean` | `false` | Take the keyboard on mount. Otherwise keys go to the canvas last pressed or scrolled in, and to none before that ([§5.9](../05-input/09-keys.md)). |
 | `enableGestureDispatcher` | `boolean` | `true` | `false` mounts no dispatcher, for code that drives actions another way. |
 | `yoke` | `Yoke` | its own | Canvases on one yoke share the active tool and the gesture in flight, and history when they show one scene ([§5.10](../05-input/10-input-scopes.md)). |
-| `modes` | `ModeRegistry` | the normal mode | Gates chrome, tool activation, and dispatch on the active mode ([§5.19](../05-input/19-modes-and-capabilities.md)). |
+| `modes` | `ReadonlyModeRegistry` | the normal mode | Gates chrome, tool activation, and dispatch on the active mode ([§5.19](../05-input/19-modes-and-capabilities.md)). |
 
 ### Selection, picking, and pointer
 
@@ -230,8 +230,9 @@ rather than from props: `getView()` is the value the next paint uses.
 | `element` | Where input, focus, and the cursor live: the `<canvas>`, or `inputElement` under `paintInto`. `null` until mounted. |
 | `surface` | The canvas pixels land on; under `paintInto`, the shared one. |
 | `getSurfaceRect()` | The rect of `surface` this canvas paints into, in its CSS pixels. Read live. |
-| `clientToWorld(clientX, clientY)` | A client point in world coordinates, as the canvas converts for hover and hit tests. Unchanged before mount. |
+| `clientToWorld(clientX, clientY)` | A client point in world coordinates, as the canvas converts for hover and hit tests. Unchanged before mount, and `null` while a transform flattens the canvas. |
 | `getView()`, `setView(next)`, `subscribeView(fn)` | The view; [§4.7](07-the-view.md#a-canvass-view). `setView` on a controlled canvas goes out through `onViewChange` only, and warns once per mount. |
+| `resolveAll(input, options?)` | Lists matching bindings in dispatch order using the root surface’s live context. Pass `{ evaluateShadowed: true }` to evaluate candidates after the winner. |
 | `requestRedraw()` | Marks the canvas dirty ([§4.4](04-the-paint-loop.md)). |
 | `subscribeFrame(fn)`, `subscribeBeforePaint(fn)`, `subscribeResume(fn)` | After every paint, before every paint, and when the frame loop resumes. Each returns an unsubscribe; a subscriber that throws is logged and skipped. [§4.4](04-the-paint-loop.md). |
 | `getPaintedVersion()` | The `contentVersion` the current pixels came from: on `<SceneCanvas>`, the scene version. 0 before the first paint. [§4.4](04-the-paint-loop.md). |

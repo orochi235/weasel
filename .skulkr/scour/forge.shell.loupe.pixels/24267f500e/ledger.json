@@ -42,6 +42,39 @@
    "at": "2026-12-20T06:03:45.645Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4094202,
+   "minutes": 2.0386333333333333,
+   "at": "2026-12-22T20:32:24.452Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.37304020000000004,
+   "minutes": 2.1847166666666666,
+   "at": "2026-12-22T20:34:36.709Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3294857,
+   "minutes": 1.63785,
+   "at": "2026-12-22T20:36:16.512Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -141,7 +174,8 @@
    "scenario": "A story declares color: var(--wzl-brand, var(--wzl-default)) and both tokens are defined. The readout links both tokens even though only --wzl-brand supplies the color. If --wzl-brand is missing, the same traversal drops that missing link without distinguishing the fallback from a second active reference.",
    "fix": [
     "packages/forge/src/frame/cssVarUse.ts",
-    "packages/forge/src/shell/loupe/readouts.tsx"
+    "packages/forge/src/shell/loupe/readouts.tsx",
+    "packages/forge/src/shell/loupe/tokenChain.ts"
    ],
    "size": "design",
    "cause": "syntactic references are followed without resolving fallback branches",
@@ -149,12 +183,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     5,
+     6
     ]
    }
   },
@@ -170,14 +210,23 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     5,
+     6
     ]
-   }
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/tokenChain.ts"
+   ]
   },
   {
    "id": "D7",
@@ -191,14 +240,23 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     5,
+     6
     ]
-   }
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/tokenChain.ts"
+   ]
   },
   {
    "id": "D8",
@@ -212,14 +270,23 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     5,
+     6
     ]
-   }
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/tokenChain.ts"
+   ]
   },
   {
    "id": "D9",
@@ -233,14 +300,23 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     5,
+     6
     ]
-   }
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/tokenChain.ts"
+   ]
   },
   {
    "id": "D10",
@@ -302,6 +378,319 @@
      3
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Failed Difference captures leave entries in the side index, which grows without bound",
+   "where": "packages/forge/src/shell/loupe/pixelsSource.ts:127 (createPixelsSource.capture)",
+   "severity": "medium",
+   "scenario": "Open Difference lenses over a capturable trial while the capture endpoint's POSTs fail after a successful status check, then close them. Difference calls capture without attaching, and ask records both side keys before the POST. Rejection or refusal leaves their entries in newest. Eviction only visits shots and detach never runs for those sides, so repeating with new lenses grows the index beyond the loose-shot limit.",
+   "size": "function",
+   "cause": "request metadata survives failed capture-only sides",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsSource.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Contrast displays the previous aim's verdict while the new aim is pending",
+   "where": "packages/forge/src/shell/loupe/readouts.tsx:175 (ContrastReadout)",
+   "severity": "medium",
+   "scenario": "Enable Contrast on a Pixels lens over black text on white, then move the reticle to a different trial or off the story. The old pass verdict stays visible during the rest delay and the next capture, potentially indefinitely if the request hangs. The verdict should disappear until there is a result for the current request, as GridCanvas does for its sample.",
+   "size": "function",
+   "cause": "reading state has no request identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Live contrast ignores painted opacity, so it can pass text that fails AA as drawn",
+   "where": "packages/forge/src/shell/loupe/readouts.tsx:88 (contrastAt)",
+   "severity": "medium",
+   "scenario": "Aim at ordinary black text on a white story background when the text's span has opacity: 0.4, a common disabled-state treatment. Computed color is opaque black and the readout reports 21:1. The displayed foreground is gray with roughly 2.85:1 contrast.",
+   "size": "design",
+   "cause": "element and group opacity omitted from contrast inputs",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/readouts.tsx",
+    "packages/forge/src/shell/loupe/tokenChain.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Live contrast measures text against a background color that a gradient hides",
+   "where": "packages/forge/src/shell/loupe/readouts.tsx:86 (contrastAt)",
+   "severity": "medium",
+   "scenario": "Aim at black text on an element styled with background-color: white and background-image: linear-gradient(black, black). The readout reports 21:1 against white while the foreground blends into the visible black background. Report an unavailable reading when the background cannot be determined from the supported layers.",
+   "fix": [
+    "packages/forge/src/shell/loupe/tokenChain.ts",
+    "packages/forge/src/shell/loupe/readouts.tsx"
+   ],
+   "size": "function",
+   "cause": "background images ignored by background lookup",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Token's sheet cache misses nested CSSOM rule replacement and serves stale rules",
+   "where": "packages/forge/src/shell/loupe/tokenChain.ts:281 (sheetShape)",
+   "severity": "low",
+   "scenario": "Read a label styled by a rule inside an active @media block, then use the grouping rule's deleteRule and insertRule to replace the label's rule with one using an equal-valued token. The top-level rule objects remain the same and no mutation record fires, so the chain continues to link the removed token.",
+   "size": "function",
+   "cause": "top-level-only invalidation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Live copies round away layout dimensions that Pixels preserves",
+   "where": "packages/forge/src/shell/loupe/trialAt.ts:38 (trialAt)",
+   "severity": "low",
+   "scenario": "A splitter leaves a trial 399.75 CSS px wide. Pixels captures its measured layout width, while LiveCopies sizes the copy from the rounded offsetWidth of 400. A story using a container query with min-width: 400px switches to the wide branch in the Live copy while the trial and Pixels still show the narrow branch.",
+   "size": "line",
+   "cause": "returned dimensions discard the fractional layout box",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A stationary Pixels lens misses paused playhead changes and keeps showing the old frame",
+   "where": "packages/forge/src/shell/loupe/usePixelsSource.ts:25 (usePixelsSource)",
+   "severity": "medium",
+   "scenario": "Pause an in-document timed story, aim a Pixels lens at it, and scrub to another time without moving the lens. CaptureInputs publishes a playhead getter and depends on clock identity, which stays the same on seek. The source only subscribes to registry publications, and the existing layout and revision signals need not fire, leaving the old frame until another event triggers capture.",
+   "fix": [
+    "packages/forge/src/shell/loupe/CaptureInputs.tsx",
+    "packages/forge/src/shell/loupe/captureContext.ts"
+   ],
+   "size": "design",
+   "cause": "capture invalidation omits clock changes",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Story edits orphan the side keys of successful Difference captures",
+   "where": "packages/forge/src/shell/loupe/pixelsSource.ts:89 (revised)",
+   "severity": "low",
+   "scenario": "With an attached Pixels lens open, take a successful Difference capture in a second lens, then close the Difference lens and edit a story. The edit drains shots without clearing the corresponding newest entries. Repeat with distinct Difference lenses and edits. The side keys left by successful captures cannot be reached by later shot eviction, so the metadata grows despite the loose-shot limit.",
+   "size": "line",
+   "cause": "revision clears images without clearing request metadata",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Contrast can prevent a Pixels lens from painting its first capture",
+   "where": "packages/forge/src/shell/loupe/pixelsSource.ts:143 (createPixelsSource.capture)",
+   "severity": "medium",
+   "scenario": "Enable Contrast on a Pixels lens and move it onto a different trial. The attached canvas and Contrast independently request the same side after resting. If Contrast starts its request second and its response arrives after the attached request, the attached response is discarded and measure sees no fresh shot. Contrast stores its later result without notifying the canvas, which must wait for another measure or another capture to paint.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsSource.ts",
+    "packages/forge/src/shell/loupe/pixelsLens.ts"
+   ],
+   "size": "design",
+   "cause": "capture-only and attached consumers share request sequencing but lack a shared completion notification",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Polling a Live readout generates the mutations that poll it again",
+   "where": "packages/forge/src/shell/loupe/tokenChain.ts:34 (topmostIn)",
+   "severity": "medium",
+   "scenario": "Turn on Token or Contrast over a Live story. Each snapshot adds and removes the probe attribute on the host. The Live source observes attributes on the main host or the subtree containing the compared host, so it schedules another notification. React checks the snapshot again on that notification and writes the attribute again, even when the pointer and story remain still and the snapshot string is unchanged.",
+   "fix": [
+    "packages/forge/src/shell/loupe/tokenChain.ts",
+    "packages/forge/src/shell/loupe/liveSource.ts"
+   ],
+   "size": "function",
+   "cause": "probe mutations feed back into the Live readout subscription",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Pixels Contrast keeps a verdict from before a story edit",
+   "where": "packages/forge/src/shell/loupe/readouts.tsx:175 (ContrastReadout)",
+   "severity": "medium",
+   "scenario": "With a passing Pixels Contrast reading visible, edit the story so its contrast fails. The source invalidates the old image and the readout schedules a new capture, but the previous passing verdict remains visible during the wait. If the capture stalls, it remains visible indefinitely. Switching from Pixels to Live and back can also briefly expose the previous Pixels verdict.",
+   "fix": [
+    "packages/forge/src/shell/loupe/readouts.tsx"
+   ],
+   "size": "function",
+   "cause": "displayed reading is untied to source invalidation or request identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Difference-only captures survive a story revision when no lenses are attached",
+   "where": "packages/forge/src/shell/loupe/pixelsSource.ts:109 (createPixelsSource.attach)",
+   "severity": "medium",
+   "scenario": "Capture a large story in Difference, then close the lens and edit the story with no regular Pixels lens attached. Difference never calls attach, so the revision cleanup never runs. The closed lens's stale bitmaps remain owned by the source until a later successful capture triggers eviction. Capture-only slots can retain several large screenshots this way.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsSource.ts",
+    "packages/forge/src/shell/loupe/usePixelsSource.ts"
+   ],
+   "size": "design",
+   "cause": "bitmap invalidation is tied to attached lens lifetime",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Live Contrast measures text against the background color of an element whose background is invisible, so it can pass white text against a black that is not drawn",
+   "where": "packages/forge/src/shell/loupe/readouts.tsx:85 (contrastAt)",
+   "severity": "medium",
+   "scenario": "A heading sits on an element with black background-color and an opaque white CSS gradient as its background-image. White text is painted on white, but Contrast uses the black fallback color and reports 21:1 and AAA pass. The readout should use the painted backdrop or report that it cannot determine the ratio.",
+   "fix": [
+    "packages/forge/src/shell/loupe/tokenChain.ts"
+   ],
+   "size": "design",
+   "cause": "background lookup ignores painted background images",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Token reads rules inside @scope blocks whose scope does not contain the element, so an out-of-scope rule can take credit for the color",
+   "where": "packages/forge/src/shell/loupe/tokenChain.ts:144 (collect)",
+   "severity": "medium",
+   "scenario": "Two cards contain identical .label elements, and a later @scope (.featured) rule assigns a different token to .label. Aiming at the ordinary card reports the featured token because the collector passes the unqualified inner selector to Element.matches.",
+   "size": "design",
+   "cause": "scoped rules flattened without scope boundaries",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -325,13 +714,75 @@
  },
  "lines": 781,
  "firstArea": "forge.shell.loupe_3",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
  "drifts": [
   {
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.997
+  },
+  {
+   "after": 3,
+   "from": "588d0292a13cdc349ea6ef2c9484afdf72961b8e",
+   "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "kept": 0.999
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 774,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "588d0292a13cdc349ea6ef2c9484afdf72961b8e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "changed": false
   }
  ]
 }

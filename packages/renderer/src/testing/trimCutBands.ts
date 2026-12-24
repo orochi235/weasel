@@ -1,0 +1,95 @@
+import { lengthAtCurve, pathLengthTable, pointAtLength, type Affine, type Path } from '@weasel-js/geom';
+import { polylineAtCurve } from '@weasel-js/geom/tessellate';
+import { trimSpan, type ClipRibbon } from '@weasel-js/stroke';
+import type { StrokeTrim } from '@weasel-js/paint';
+
+export interface CutBand {
+  x: number;
+  y: number;
+  reach: number;
+  drift: number;
+  outlines: number[];
+}
+
+function chordAt(points: readonly number[], distance: number) {
+  let remaining = distance;
+  for (let i = 0; i + 3 < points.length; i += 2) {
+    const x = points[i], y = points[i + 1];
+    const dx = points[i + 2] - x, dy = points[i + 3] - y;
+    const length = Math.hypot(dx, dy);
+    if (length > 0 && remaining <= length) {
+      const t = Math.max(0, remaining) / length;
+      return { x: x + dx * t, y: y + dy * t, dx, dy };
+    }
+    remaining -= length;
+  }
+  return undefined;
+}
+
+type Cap = ClipRibbon['style']['cap'];
+type Point = readonly [x: number, y: number];
+
+/** The end a ribbon `half` wide each side draws at `center`, facing along (dx, dy), from one side round to the other. */
+function capPoints([x, y]: Point, [dx, dy]: Point, half: number, cap: Cap): Point[] {
+  const local: Point[] = [[0, -half]];
+  if (cap === 'square') local.push([half, -half], [half, half]);
+  if (cap === 'round') {
+    for (let i = 1; i < 18; i++) {
+      const a = Math.PI * (i / 18 - 0.5);
+      local.push([half * Math.cos(a), half * Math.sin(a)]);
+    }
+  }
+  local.push([0, half]);
+  const length = Math.hypot(dx, dy);
+  const c = dx / length, s = dy / length;
+  return local.map(([u, v]) => [x + c * u - s * v, y + s * u + c * v]);
+}
+
+const apart = ([ax, ay]: Point, [bx, by]: Point): number => Math.hypot(ax - bx, ay - by);
+const segments = (points: readonly Point[]): number[] => points.slice(1).flatMap((point, i) => [...points[i], ...point]);
+
+/** Into the space `ribbon` is built in from its polylines' own, and from there onto the screen as its mesh goes. */
+function spacesOf(ribbon: ClipRibbon, [a, b, c, d, e, f]: Affine) {
+  const { p, q, r } = ribbon.metric ?? { p: 1, q: 0, r: 1 };
+  const ox = ribbon.mesh.origin?.x ?? 0, oy = ribbon.mesh.origin?.y ?? 0;
+  return {
+    into: (x: number, y: number): Point => [p * x + q * y, q * x + r * y],
+    onScreen: ([u, v]: Point): Point => {
+      const x = r * u - q * v + ox, y = p * v - q * u + oy;
+      return [a * x + c * y + e, b * x + d * y + f];
+    },
+  };
+}
+
+/** Screen-space end bands for the uniform-width, open curved strokes in the comparison. */
+export function trimCutBands(path: Path, trim: StrokeTrim, ribbon: ClipRibbon, view: Affine): CutBand[] {
+  const span = trimSpan(path, trim);
+  if (!span) return [];
+  const table = pathLengthTable(path);
+  const { into, onScreen } = spacesOf(ribbon, view);
+  const { width, cap } = ribbon.style;
+  return [span.from, span.to].flatMap((at, end) => {
+    const length = lengthAtCurve(table, at);
+    if (length <= table.runStart[at.run] || length >= table.runStart[at.run + 1]) return [];
+    const polyline = ribbon.subpaths[at.run]?.polyline;
+    if (!polyline || polyline.closed) return [];
+    const place = polylineAtCurve(polyline, at.segment, at.t, table.runs[at.run]);
+    const chord = chordAt(polyline.points, place.length);
+    if (!chord) return [];
+
+    const { tangent: [tx, ty] } = pointAtLength(table, length);
+    const out = end === 0 ? -1 : 1;
+    const outline = (center: Point, dx: number, dy: number) =>
+      capPoints(center, into(dx * out, dy * out), width / 2, cap).map(onScreen);
+    const center = into(place.x, place.y);
+    const onCurve = outline(center, tx, ty);
+    const onChord = outline(into(chord.x, chord.y), chord.dx, chord.dy);
+    const [x, y] = onScreen(center);
+    return [{
+      x, y,
+      reach: Math.max(...onCurve.map((point) => apart(point, [x, y]))),
+      drift: Math.max(...onCurve.map((point, i) => apart(point, onChord[i]))),
+      outlines: [...segments(onCurve), ...segments(onChord)],
+    }];
+  });
+}

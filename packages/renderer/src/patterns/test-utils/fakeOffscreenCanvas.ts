@@ -26,6 +26,8 @@ export function makeOffCtx(calls: OffCall[]): CanvasRenderingContext2D {
     set fillStyle(v: string) { state.fillStyle = v; },
     get lineWidth() { return state.lineWidth; },
     set lineWidth(v: number) { state.lineWidth = v; },
+    lineCap: 'butt',
+    setLineDash: rec('setLineDash'),
     beginPath: rec('beginPath'),
     moveTo: rec('moveTo'),
     lineTo: rec('lineTo'),

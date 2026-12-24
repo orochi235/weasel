@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ActionDisabledReason, createScene, type ImmediateInvoker, type RectPose } from '@weasel-js/core';
 import { installAvoidRouting } from './avoid/install';
-import { EDGE_DERIVE_PATH, withDiagramRegistry } from './edge';
+import { EDGE_DERIVE_PATH, edgeDerivePath, orthogonal, withDiagramRegistry } from './edge';
 import type { DiagramEdge } from './edgeTrait';
 import { sceneParticipants } from './portLayer';
 import { createSetRouterAction, SET_ROUTER_ACTION_IDS } from './routerCommands';
@@ -62,6 +62,32 @@ describe('the router commands', () => {
     expect(createSetRouterAction('straight', opts).enabled!({} as never)).toBe(true);
     run('orthogonal');
     expect(scene.historyEntries()).toHaveLength(0);
+  });
+
+  it('show Straight active for a connector whose router is unavailable', () => {
+    const { opts } = load('private');
+    const straight = createSetRouterAction('straight', opts);
+    expect(straight.active!()).toBe(true);
+    expect(straight.enabled!({} as never)).toBe(ActionDisabledReason.NotApplicable);
+  });
+
+  it('uses a selected connector’s private registry unless the command supplies one', () => {
+    const { opts } = load('private');
+    const derivePath = edgeDerivePath<RectPose>({ routers: { private: orthogonal } });
+    const participants = () => Array.from(opts.participants(), (p) =>
+      p.node.id === 'ab' ? { ...p, node: { ...p.node, derivePath } } : p);
+    expect(createSetRouterAction('straight', { ...opts, participants }).active!()).toBe(false);
+    expect(createSetRouterAction('straight', { ...opts, participants, routers: {} }).active!()).toBe(true);
+  });
+
+  it('honor participant locks even with a custom commit', () => {
+    const { scene, opts } = load('orthogonal');
+    const commit = vi.fn();
+    const participants = () => Array.from(opts.participants(), (p) => ({ ...p, locked: p.node.id === 'ab' }));
+    const action = createSetRouterAction('straight', { ...opts, participants, commit });
+    expect(action.enabled!({ scene } as never)).toBe(ActionDisabledReason.Locked);
+    (action.invoker as ImmediateInvoker).run({ scene } as never, undefined);
+    expect(commit).not.toHaveBeenCalled();
   });
 
   it('are disabled, and change nothing, where they would change a locked connector', () => {

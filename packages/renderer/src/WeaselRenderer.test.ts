@@ -3,6 +3,7 @@ import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import { imageSourceInLatestFrame, maxImageTextureSide } from './cache/GLImageCache';
 import { registerProgram, _resetProgramRegistryForTests } from './shaders/registerProgram';
+import { registerTexture, unregisterTexture } from './textures/registerTexture';
 import { mat3 } from '@weasel-js/geom';
 import type { DrawCommand } from './DrawCommand';
 import { stencilledEvenOdd } from './testing/stencilledEvenOdd';
@@ -172,6 +173,71 @@ describe('WeaselRenderer context loss', () => {
     r.dispose();
   });
 
+  it('skips drawing when WebGL reports a loss before the event arrives', () => {
+    let lost = false;
+    const gl = new Proxy(recorder.gl, {
+      get(target, prop) {
+        return prop === 'isContextLost' ? () => lost : Reflect.get(target, prop);
+      },
+    });
+    const r = new WeaselRenderer({ gl, width: 10, height: 10, dpr: 1 });
+    lost = true;
+    recorder.reset();
+    expect(r.isContextLost()).toBe(true);
+    r.render([]);
+    expect(recorder.calls.some((call) => call.name === 'clear')).toBe(false);
+    r.dispose();
+  });
+
+  it('leaves the canvas dimensions alone when resized after disposal', () => {
+    const canvas = makeFakeCanvas();
+    const r = new WeaselRenderer({ canvas, width: 10, height: 20, dpr: 2 });
+    r.dispose();
+    r.resize({ width: 100, height: 200, dpr: 1 });
+    expect([canvas.width, canvas.height]).toEqual([20, 40]);
+  });
+
+  it('counts the images of a retained group as drawn while its surface stands in for it', () => {
+    const r = new WeaselRenderer({ gl: recorder.gl, width: 10, height: 10, dpr: 1 });
+    const image = { width: 2, height: 2 } as ImageBitmap;
+    const tile = { width: 2, height: 2 } as ImageBitmap;
+    const texture = registerTexture(tile);
+    const group: DrawCommand = {
+      kind: 'group', retain: 'g', children: [
+        { kind: 'image', image, x: 0, y: 0, width: 2, height: 2 },
+        { kind: 'path', path: { kind: 'rect', x: 2, y: 2, width: 6, height: 6 }, fill: { paint: { kind: 'texture', texture } } },
+      ],
+    };
+    const drawn = () => [image, tile].map(imageSourceInLatestFrame);
+    r.render([group]);
+    expect(r.lastFrameStats().retained.redrawn).toBe(1);
+    r.render([group]);
+    expect(r.lastFrameStats().retained).toMatchObject({ composited: 1, redrawn: 0 });
+    expect(drawn()).toEqual([true, true]);
+    r.render([]);
+    expect(drawn()).toEqual([false, false]);
+    r.dispose();
+    unregisterTexture(texture);
+  });
+
+  it('keeps the latest canvas image usage through an ID frame', () => {
+    const r = new WeaselRenderer({ gl: recorder.gl, width: 10, height: 10, dpr: 1 });
+    const visible = { width: 2, height: 2 } as ImageBitmap;
+    const offscreen = { width: 2, height: 2 } as ImageBitmap;
+    const image = (source: ImageBitmap): DrawCommand => ({
+      kind: 'image', image: source, x: 0, y: 0, width: 2, height: 2,
+    });
+    r.render([image(visible)]);
+    r.renderIds([{ kind: 'group', pickId: 1, children: [image(offscreen)] }]);
+    expect(imageSourceInLatestFrame(visible)).toBe(true);
+    expect(imageSourceInLatestFrame(offscreen)).toBe(false);
+    const baked = { width: 2, height: 2 } as ImageBitmap;
+    expect(r.tiles.bake([image(baked)], 8)).not.toBeNull();
+    expect(imageSourceInLatestFrame(baked)).toBe(false);
+    expect(imageSourceInLatestFrame(visible)).toBe(true);
+    r.dispose();
+  });
+
   it('reinitializes after webglcontextrestored', () => {
     const canvas = makeFakeCanvas();
     const r = new WeaselRenderer({ canvas, width: 100, height: 100, dpr: 1 });
@@ -240,6 +306,9 @@ describe('WeaselRenderer context loss', () => {
   // A proxy, as with registerProgram below: the recorder answers every lookup,
   // so this proves only that the recompiled program asked for the vertex name.
   it('looks up vertex-stage uniforms when it recompiles a program after restore', () => {
+    recorder = createGLRecorder({ activeUniforms: [
+    { name: 'u_restoredModel', type: 35675, size: 1 },
+  ] });
     const canvas = makeFakeCanvas();
     const r = new WeaselRenderer({ canvas, width: 100, height: 100, dpr: 1 });
     const vert = `#version 300 es
@@ -420,7 +489,10 @@ describe('dispose', () => {
   });
 
   it('looks up a uniform the program declares in its own vertex shader', () => {
-    const rec = createGLRecorder();
+    const rec = createGLRecorder({ activeUniforms: [
+    { name: 'u_model', type: 35675, size: 1 },
+    { name: 'u_ownMatrix', type: 35675, size: 1 },
+  ] });
     const r = new WeaselRenderer({ gl: rec.gl, width: 10, height: 10, dpr: 1 });
     const vert = `#version 300 es
 in vec2 a_position;

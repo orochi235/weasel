@@ -1,0 +1,208 @@
+{
+ "run": 858,
+ "areas": [
+  {
+   "area": "diagram.effect.runner",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ffb55dc31e24f30205c40de4cb834177035f1dbe",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/run.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/run.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/types.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/types.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/order.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/useEffectRunner.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Disposed passes leak late outputs (scour) | fixed a3368b01f5",
+       "sha": "a3368b01f5"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Settings changes free inputs during evaluation (scour) | fixed a3368b01f5",
+       "sha": "a3368b01f5"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] A step can republish after reset (scour) | fixed dfd0cb60ef. Verified with a temporary timing test.",
+       "sha": "dfd0cb60ef"
+      },
+      {
+       "id": "D12",
+       "verdict": "question",
+       "line": "[D12] An intermediate draw closes a newer run’s preview (scour) | question. Can the preview ownership change include a public acknowledgement token that identifies the cleared frame? The ruling groups this fix with D11 and D16.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] A many-input sink passes an array to scalar display callbacks (scour) | fixed b94d492b6b",
+       "sha": "b94d492b6b"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] An aborted empty pipeline resolves successfully (scour) | fixed cb48791935",
+       "sha": "cb48791935"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Concurrent pass steps skip dependent stages (scour) | fixed ac8b1ad429",
+       "sha": "ac8b1ad429"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Run labels detach from clustered stages (scour) | fixed ba28d2721e",
+       "sha": "ba28d2721e"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Run labels can duplicate scene IDs (scour) | fixed 16c35b9b53",
+       "sha": "16c35b9b53"
+      },
+      {
+       "id": "D11",
+       "verdict": "question",
+       "line": "[D11] A failed preview closes a bitmap still held by the run (scour) | question. The shared preview owner specified by the ruling also needs the cleared-frame identity in D16.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "not a defect",
+       "line": "[D7] Preview failure documentation misstates downstream behavior (scour) | not a defect (no longer applies). The public comment now says that valid outputs still feed downstream stages when display fails.",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Deep pipelines overflow cycle detection (scour) | fixed 8c74ef94b7",
+       "sha": "8c74ef94b7"
+      },
+      {
+       "id": "D16",
+       "verdict": "question",
+       "line": "[D16] A delayed clear acknowledgement closes newer previews (scour) | question. `drawn(undefined)` cannot identify which reset was drawn when multiple resets occur before acknowledgement. Can the exported acknowledgement contract carry that identity?",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour858-diagram.effect.runner-b1",
+     "verify": {
+      "ok": true,
+      "files": 15,
+      "testFiles": {
+       "failed": 0,
+       "passed": 88,
+       "total": 88
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5149308,
+     "minutes": 8.501833333333334
+    }
+   ]
+  }
+ ],
+ "commit": "ffb55dc31e24f30205c40de4cb834177035f1dbe",
+ "on": "main",
+ "started": "2026-12-22T14:15:30.794Z"
+}

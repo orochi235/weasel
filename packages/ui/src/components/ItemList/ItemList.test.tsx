@@ -92,11 +92,6 @@ describe('ItemList', () => {
     expect(list.firstElementChild).toContainElement(drop);
   });
 
-  it('drops the overlay when there are no rows — there is nothing to drop onto', () => {
-    render(<ItemList rows={[]} overlay={<div data-testid="drop" />} />);
-    expect(screen.queryByTestId('drop')).toBeNull();
-  });
-
   describe('drop indicator', () => {
     const css = readFileSync(resolve(__dirname, 'ItemList.module.css'), 'utf8');
     const ROWS = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }];
@@ -506,4 +501,77 @@ describe('ItemList under useReorderDragList', () => {
     fireEvent.pointerUp(document, { pointerId: 1, clientX: 100, clientY: 45 });
     expect(onReorder).toHaveBeenCalledWith(['a'], 2);
   });
+});
+
+it('gives a reorder-only list a keyboard entry point', () => {
+  const onNudge = vi.fn();
+  render(<ItemList rows={[{ id: 'a', label: 'One' }]} onNudge={onNudge} />);
+  const cell = screen.getByRole('gridcell');
+  expect(cell).toHaveAttribute('tabindex', '0');
+  fireEvent.keyDown(cell, { key: 'ArrowDown', altKey: true });
+  expect(onNudge).toHaveBeenCalledWith('a', 0, 1);
+});
+
+it('keeps the overlay mounted when the last row is filtered out', () => {
+  const overlay = <span>Drop here</span>;
+  const { rerender } = render(<ItemList rows={[{ id: 'a', label: 'One' }]} overlay={overlay} />);
+  const hint = screen.getByText('Drop here');
+  rerender(<ItemList rows={[]} overlay={overlay} />);
+  expect(screen.getByText('Drop here')).toBe(hint);
+});
+
+it('moves focus to the current target when a surviving row changes roles', () => {
+  const rows = [{ id: 'a', label: 'One' }, { id: 'b', label: 'Two' }];
+  const { rerender } = render(<ItemList rows={rows} selectionMode="single" />);
+  act(() => { screen.getByRole('option', { name: 'One' }).focus(); });
+  rerender(<ItemList rows={rows} selectionMode="single" cuts={['b']} />);
+  expect(screen.getByRole('gridcell', { name: 'One' })).toHaveFocus();
+  rerender(<ItemList rows={rows} selectionMode="single" />);
+  expect(screen.getByRole('option', { name: 'One' })).toHaveFocus();
+});
+
+it('enters a row’s own trailing cell with a nested grid in its label', () => {
+  const inner = <ItemList rows={[{ id: 'i', label: 'Inner', trailing: <button type="button">Inner control</button> }]} />;
+  render(<ItemList rows={[{ id: 'o', label: inner, trailing: <button type="button">Outer control</button> }]} />);
+  const outer = screen.getAllByRole('gridcell')[0]!;
+  const button = screen.getByRole('button', { name: 'Outer control' });
+  expect(button).toHaveAttribute('tabindex', '-1');
+  act(() => { outer.focus(); });
+  fireEvent.keyDown(outer, { key: 'ArrowRight' });
+  expect(button).toHaveFocus();
+});
+
+it('leaves clicks on nested interactive rows and cuts with the nested item list', () => {
+  const outerAction = vi.fn();
+  const innerAction = vi.fn();
+  const inner = (
+    <ItemList
+      rows={[{ id: 'a', label: 'Inner A' }, { id: 'b', label: 'Inner B' }]}
+      cuts={['b']}
+      onCutsChange={() => {}}
+      onAction={innerAction}
+    />
+  );
+  render(<ItemList rows={[{ id: 'o', label: inner }]} onAction={outerAction} />);
+  fireEvent.click(screen.getByText('Inner A'));
+  fireEvent.click(screen.getByRole('separator'));
+  expect(innerAction).toHaveBeenCalledTimes(1);
+  expect(outerAction).not.toHaveBeenCalled();
+});
+
+it('lets a row focus handler veto the tab stop when it redirects focus', () => {
+  render(<ItemList
+    selectionMode="single"
+    rows={[
+      { id: 'a', label: 'One' },
+      { id: 'b', label: 'Two', rowProps: { onFocus: (e) => {
+        e.preventDefault();
+        screen.getByRole('option', { name: 'One' }).focus();
+      } } },
+    ]}
+  />);
+  const one = screen.getByRole('option', { name: 'One' });
+  act(() => { screen.getByRole('option', { name: 'Two' }).focus(); });
+  expect(one).toHaveFocus();
+  expect(one).toHaveAttribute('tabindex', '0');
 });

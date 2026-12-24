@@ -257,7 +257,8 @@ For each field, each value is set alone on `base`, written, and compared with `b
 | Rule | Must hold |
 |---|---|
 | `'kept'` | every `changes` value alters the text **or** the warnings, and at least one alters the text |
-| `lost` | the sentence appears, and does not where `unless` excuses the value |
+| `lost` | the sentence appears, does not where `unless` excuses the value, and is not given by the item without the field; the text is unchanged, unless the writer says it fell back to another way of drawing (`fallback`) |
+| `'warned'` | at least one `changes` value alters the warnings, and none is lost without a word |
 | `inert` | text and warnings are both unchanged |
 | any | every `same` value leaves both unchanged: no false warning |
 

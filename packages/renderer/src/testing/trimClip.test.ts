@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createGLRecorder } from './glRecorder';
-import { disposeAfterEach, paint } from './trimClip';
+import { pathFromD, type Path } from '@weasel-js/geom';
+import { cutsOf, edgesOf, offCuts, paint } from './trimClip';
 
 let lost = 0;
 const loseContext = (): void => { lost++; };
@@ -9,22 +10,78 @@ beforeAll(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
     const { gl } = createGLRecorder();
     return new Proxy(gl, {
-      get: (target, prop) => (prop === 'getExtension'
-        ? (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null)
-        : Reflect.get(target, prop)),
+      get(target, prop) {
+        if (prop === 'getExtension') return (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null);
+        if (prop === 'getParameter') return (parameter: number) => (parameter === gl.SAMPLES ? 0 : undefined);
+        return Reflect.get(target, prop);
+      },
     }) as never;
   });
 });
 afterAll(() => { vi.restoreAllMocks(); });
 
-disposeAfterEach();
-
-it('paints on a context of its own', () => {
+it('releases each context as soon as its pixels have been copied', () => {
   paint([], false, false);
+  expect(lost).toBe(1);
   paint([], false, true);
-  expect(lost).toBe(0);
+  expect(lost).toBe(2);
 });
 
-it('lets go of each context once the test that painted on it ends', () => {
-  expect(lost).toBe(2);
+it('says when the browser gives no context', () => {
+  vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValueOnce(null);
+  expect(() => paint([], false, true)).toThrow('no WebGL2 context');
+});
+
+it('rejects a single-sampled drawing buffer for a multisample comparison', () => {
+  const before = lost;
+  expect(() => paint([], true, true)).toThrow('drawing buffer sample count');
+  expect(lost).toBe(before + 1);
+});
+
+it('locates cuts using the stroke trim’s distance and anchor pacing', () => {
+  const path = pathFromD('M0 0 L100 0 L100 20');
+  expect(cutsOf(path, { start: { length: 40 }, end: 0.5, pace: 'anchor' })).toEqual([
+    { x: 40, y: 0 }, { x: 100, y: 0 },
+  ]);
+  expect(cutsOf(pathFromD(''), { end: 0.5 })).toEqual([]);
+});
+
+it('only excuses edges on the visible side of a trim window', () => {
+  const path = pathFromD('M0 50 L100 50');
+  const edges = edgesOf(path, { width: 4, cap: 'butt', paint: { color: '#fff' }, trim: { end: 0.23 } });
+  const xs = edges.filter((_, i) => i % 2 === 0);
+  expect(Math.max(...xs)).toBeCloseTo(23);
+});
+
+it('excuses a curved cut outline without hiding missing interior pixels', () => {
+  const expected = new Uint8Array(200 * 160 * 4);
+  const actual = expected.slice();
+  const row = (159 - 50) * 200;
+  actual[(row + 46) * 4] = 255;
+  actual[(row + 50) * 4] = 255;
+  const cut = { x: 50, y: 50.5, reach: 4.5, drift: 0.75, outlines: [50, 46, 50, 55] };
+  expect(offCuts(actual, expected, [cut], [], 1 / 16)).toEqual(['46.5,50.5']);
+});
+
+it('rejects a frame that is not whole, on either side or both', () => {
+  const row = new Uint8Array(200 * 4);
+  const frame = new Uint8Array(200 * 160 * 4);
+  for (const [a, b] of [[row, frame], [frame, row], [row, row]]) {
+    expect(() => offCuts(a, b, [], [], 0)).toThrow(RangeError);
+  }
+});
+
+it('reports a wrong pixel inside a stroke, beside a triangle’s diagonal or a buried join, and excuses one on its outline', () => {
+  const at = (x: number, y: number) => ((159 - y) * 200 + x) * 4;
+  const off = (path: Path, x: number, y: number) => {
+    const actual = new Uint8Array(200 * 160 * 4);
+    actual[at(x, y)] = 255;
+    const edges = edgesOf(path, { width: 20, cap: 'butt', join: 'round', paint: { color: '#fff' } });
+    return offCuts(actual, new Uint8Array(actual.length), [], edges, 0.75);
+  };
+  const line = pathFromD('M0 50 L100 50');
+  expect(off(line, 50, 50)).toEqual(['50.5,50.5']);
+  expect(off(line, 50, 40)).toEqual([]);
+  // The first segment's end edge runs down x = 100 to y = 60, under the second segment.
+  expect(off(pathFromD('M0 50 L100 50 L100 150'), 100, 56)).toEqual(['100.5,56.5']);
 });

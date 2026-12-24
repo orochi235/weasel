@@ -28,6 +28,7 @@ export function closeContours(d: string): string {
       // grows by the way back, so every contour after it stays where it was.
       out += `${closeOne(contour)}m${num(move.dx + move.penX - move.startX)} ${num(move.dy + move.penY - move.startY)}`;
       start = move.firstPairEnd;
+      if (d[start] === '.') out += ' ';
     }
   }
   return out + closeOne(d.slice(start).trimEnd());

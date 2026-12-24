@@ -6,7 +6,7 @@
 
 // --- Commands ----------------------------------------------------------------
 export { useCommand } from '@weasel-js/routing/react';
-export type { CommandOptions, CommandSettings } from '@weasel-js/routing/react';
+export type { CommandBaseOptions, CommandOptions, CommandSettings } from '@weasel-js/routing/react';
 
 // --- Context menu --------------------------------------------------------------
 export { contextMenuAction, openContextMenu } from '../interactions/actions/defaults/contextMenu';
@@ -24,7 +24,7 @@ export type { MenuDef, MenuHit, MenuHost, MenuOpenRequest, MenuSources, MenuCust
 export { resolveSchemaMenu } from '@weasel-js/routing';
 export type { ActionEntry, ActionsProp, ActionsRegistry, UiOngoingControl } from '@weasel-js/routing';
 export { actionCursor } from '@weasel-js/routing';
-export type { Action, ActionDispatch, ActionPresentation, ActionSettings, ActionSettingsState } from '@weasel-js/routing';
+export type { Action, ActionDispatch, ActionForm, ActionLabeling, ActionPresentation, ActionSettings, ActionSettingsState } from '@weasel-js/routing';
 export { actionSettingsParams, readActionSettings } from '@weasel-js/routing';
 export type { LastOperation, LastOperationStore, SelectionSnapshotDep } from '@weasel-js/routing';
 export { lastOperationOf, useLastOperation, useLastOperationStore } from '@weasel-js/routing/react';
@@ -47,7 +47,7 @@ export type {
 } from '../interactions/actions/actionParamSchema';
 export { bindAction, defineAction, dynamicActionId, bindingOptionsOf } from '@weasel-js/routing';
 export type {
-  ActionOf, ActionParamsOf, ActionSettingsOf, ActionVariantOf, BindingOf, DynamicActionId, EveryActionParams, InvokeParams,
+  ActionMembersOf, ActionOf, ActionParamsOf, ActionSettingsOf, ActionVariantOf, BindingOf, DynamicActionId, EveryActionParams, InvokeParams,
   KnownActionId, NoParams,
 } from '@weasel-js/routing';
 export { eligibleNow, checkActive, checkEnabled, createActionDeps } from '@weasel-js/routing';
@@ -95,7 +95,7 @@ export { defaultCommitAdapter, operandMethods, type CommitSelectionMethods } fro
 
 // ─── Invoker / GestureBinding / ActiveToolContext ───
 export { overlaysOf, resolveParams } from '@weasel-js/routing';
-export type { Point2, WorldPoint, ImmediateParams, DragSample, InvocationCtx, BindingOptions, ActionDeps, AffordanceHit, OngoingHandle, OngoingOverlay, ProposedNode, OverlayRole, ImmediateInvoker, OngoingInvoker, Invoker } from '@weasel-js/routing';
+export type { Point2, WorldPoint, ImmediateParams, DragSample, InvocationCtx, BindingOptions, ActionDeps, AffordanceHit, OngoingHandle, OngoingOverlay, ProposedNode, ProposedNodeFields, OverlayRole, ImmediateInvoker, OngoingInvoker, Invoker } from '@weasel-js/routing';
 export type { GestureBinding } from '@weasel-js/routing';
 export { ActiveToolContextProvider, ActiveToolContextProviderIfRoot, useActiveToolContext, useOptionalActiveToolContext } from '@weasel-js/routing/react';
 export type { ActiveToolContextValue, ActiveToolContextProviderProps } from '@weasel-js/routing/react';
@@ -167,7 +167,7 @@ export { createDispatcher, // The precedence rule itself, so reflection surfaces
   // binding outranks another instead of re-deriving the tuple.
   specificity } from '@weasel-js/routing';
 export { useGestureDispatcher, usePageActions } from '@weasel-js/routing/react';
-export type { Dispatcher, DispatcherContext, KeyReach, InputEvent, BindingScope, ScopedBinding, MatchResult, ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, CancelAllOptions } from '@weasel-js/routing';
+export type { Dispatcher, DispatcherContext, KeyReach, UiOngoingStart, InputEvent, BindingScope, ScopedBinding, MatchResult, ResolveOnlyResult, ResolvedCandidate, ResolveAllOptions, CancelAllOptions } from '@weasel-js/routing';
 export type {
   DispatchRecord, DispatchRecordInput, RecordCandidate, DroppedCandidate,
   RankedCandidate, PlacedBy, WalkStep, SpecificityPart,

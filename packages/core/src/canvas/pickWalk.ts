@@ -70,6 +70,8 @@ export interface PickSource<TPose> {
   /** Whether this layer reaches the screen in the asking view. Omit for a
    *  source with no layers. */
   layerIsPainted?(layer: string): boolean;
+  /** Where the asking view paints each layer: see {@link ViewPickGates.layerRanks}. */
+  layerRanks?(): ReadonlyMap<string, number> | null;
   /** Whether the node is locked — painted, but not something a pointer can
    *  take. Omit for a source with no lock concept. */
   isLocked?(node: PickCandidate<TPose>): boolean;
@@ -134,6 +136,9 @@ export interface PickQuery<TPose> {
   /** Default `false`. Every selecting or editing query passes over locked
    *  nodes; one that only samples what is painted can take them back. */
   includeLocked?: boolean;
+  /** Default `false`. A query that looks for what is painted at the region rather than what a press takes, such as
+   *  the text to edit there, sets it to be asked about `pickable: false` nodes too. */
+  includeUnpickable?: boolean;
   /** Default `false`. A query with an extent sets it: a node under several
    *  clips is drawn only where they all cover, and each clip meeting the
    *  region does not mean their common part does, so the walk asks
@@ -184,7 +189,8 @@ interface CommonMemo { path?: Path; next: Map<Path, CommonMemo> }
 /**
  * Collect every candidate the query hits, back-to-front — the last element is
  * the topmost, which is the order `topmostOf` expects. Under a container that draws copies, a
- * node ranks where the last of it the query lands on was painted.
+ * node ranks where the last of it the query lands on was painted. Under a view that moves its layers, the
+ * layers' order there comes first.
  */
 export function pickWalk<TPose>(
   src: PickSource<TPose>,
@@ -261,9 +267,11 @@ export function pickWalk<TPose>(
   const { lod, overOf } = src;
   // Only what tree order does not place: null while it places every hit.
   let places: Map<string, PaintPlace> | null = null;
+  const ranks = src.layerRanks?.() ?? null;
+  const layers = new Map<string, string | undefined>();
   for (const node of visit) {
     if (!includeGroups && node.kind === 'group' && lod?.skips(node.id) !== true) continue;
-    if (!passesPickGates(src, node, q.includeLocked === true)) continue;
+    if (!passesPickGates(src, node, q.includeLocked === true, q.includeUnpickable === true)) continue;
 
     const query = queryFor(node.layer);
     if (query === null) continue;
@@ -276,6 +284,7 @@ export function pickWalk<TPose>(
     // Not drawn, or drawn as part of a collapsed ancestor, which answers for it as its own candidate.
     if (lod !== undefined && (lod.rungOf(node.id) === 'none' || lod.collapsedAbove(src.parentsOf(node)) !== null)) continue;
     out.push(node.id);
+    if (ranks !== null) layers.set(node.id, node.layer);
     if (passes !== AS_AUTHORED) (places ??= new Map()).set(node.id, { passes, over: false });
     if (overOf === undefined) continue;
     const over = overOf(node);
@@ -286,7 +295,10 @@ export function pickWalk<TPose>(
     if (on !== null && paintedLater(on, passes)) (places ??= new Map()).set(node.id, { passes: on, over: true });
   }
 
-  return places === null ? out : inPaintOrder(out, visit, places, parentsOf);
+  const hits = places === null ? out : inPaintOrder(out, visit, places, parentsOf);
+  if (ranks === null) return hits;
+  const rankOf = (id: string): number => ranks.get(layers.get(id) ?? '') ?? Infinity;
+  return hits.sort((a, b) => rankOf(a) - rankOf(b));
 }
 
 /** Whether any of `nodes` draws copies. A plain loop: it runs over the whole scene. */
@@ -311,10 +323,11 @@ export function passesPickGates<TPose>(
   src: PickSource<TPose>,
   node: PickCandidate<TPose>,
   includeLocked = false,
+  includeUnpickable = false,
 ): boolean {
   // Transparent to picking: the click belongs to whatever is behind it,
   // which for a label inside a box is the box.
-  if (node.pickable === false) return false;
+  if (node.pickable === false && !includeUnpickable) return false;
   if (src.isHidden?.(node) === true) return false;
   if (node.layer !== undefined && src.layerIsPainted?.(node.layer) === false) return false;
   if (src.alphaOf !== undefined && src.alphaOf(node.id) <= 0) return false;
@@ -322,9 +335,9 @@ export function passesPickGates<TPose>(
 }
 
 /**
- * The two answers a pick needs from the view it is asked for rather than from
- * the data behind it: how that view paints a node, and whether it paints a
- * layer at all. A scene and a bare adapter take the same pair.
+ * The answers a pick needs from the view it is asked for rather than from
+ * the data behind it: how that view paints a node, whether it paints a
+ * layer at all, and in what order. A scene and a bare adapter take the same ones.
  */
 export interface ViewPickGates {
   /** Painted alpha: the view's `alphaFor` times any per-node override alpha.
@@ -332,6 +345,9 @@ export interface ViewPickGates {
   alphaOf?: (id: string) => number;
   /** Whether a node's `layer` reaches the screen in the asking view. */
   layerIsPainted?: (layer: string) => boolean;
+  /** Where the asking view paints each layer, higher being later, so nearer the top; asked once per pick.
+   *  Null, or left out, where it paints them in the document's order. */
+  layerRanks?: () => ReadonlyMap<string, number> | null;
 }
 
 /** The gates a bare adapter takes from its view, plus how that view's camera

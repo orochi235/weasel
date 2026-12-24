@@ -1,0 +1,534 @@
+{
+ "area": "plot.part1_1",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/plot/src/PlotView.tsx",
+  "packages/plot/src/axes.ts",
+  "packages/plot/src/chartTitle.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3374072,
+   "minutes": 1.4373833333333335,
+   "at": "2026-12-22T22:46:40.333Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.34518930000000003,
+   "minutes": 1.5486666666666666,
+   "at": "2026-12-22T22:48:15.523Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3114248,
+   "minutes": 1.40165,
+   "at": "2026-12-22T22:49:49.440Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.37293960000000004,
+   "minutes": 1.9814,
+   "at": "2026-12-22T22:51:57.651Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2707935,
+   "minutes": 1.01525,
+   "at": "2026-12-22T22:53:00.205Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A whitespace-only title is drawn and given room, though every edit path treats it as no title",
+   "where": "packages/plot/src/chartTitle.ts:16 (chartTitle)",
+   "severity": "low",
+   "scenario": "`data.title = '   '` (from props or a host's schema write bypassing `withTitle`) → `!title` is false, so an empty-looking bold mark is made and the chart starts `CHART_PAD + height + GAP` down; `withTitle`/`titleField` trim and would drop it. Two answers to \"is there a title\"; chartTitle should test `title?.trim()`.",
+   "size": "line",
+   "cause": "untrimmed emptiness test",
+   "confidence": "sure",
+   "fix": [
+    "packages/plot/src/chartTitle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "plot.editing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [
+     1,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "PlotView rebuilds its editing contribution on every render when `measure` is passed inline",
+   "where": "packages/plot/src/PlotView.tsx:54 (Inner)",
+   "severity": "low",
+   "scenario": "`<PlotView measure={(t, f) => …} />` → `measure` is a new function each render, so `editing`, `ambient` and the handle layer are recreated and re-registered on every parent render, including mid-drag re-renders from `onChange`; the active action/layer identity churns. Should hold measure via a ref (`useLatest`) or document identity stability.",
+   "size": "line",
+   "cause": "memo keyed on callback identity",
+   "confidence": "likely",
+   "fix": [
+    "packages/plot/src/PlotView.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "plot.editing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     1,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The bold chart title is measured at regular weight, so the space reserved for it is the wrong size",
+   "where": "packages/plot/src/chartTitle.ts:17 (chartTitle)",
+   "severity": "medium",
+   "scenario": "any titled chart → `textMark` measures `title` with `theme.font` (no weight; `PlotMeasure` has no weight input) but paints it with `fontWeight: 700`; the bold glyphs are wider than the mark's pose width, so the box (used for hit-testing the double-click text edit and for centering) is narrower than the drawn text, and a renderer laying out to the box width can wrap or clip a long title. Should measure with the weight it paints.",
+   "fix": [
+    "packages/plot/src/marks/text.ts",
+    "packages/plot/src/measure.ts",
+    "packages/plot/src/theme.ts"
+   ],
+   "size": "design",
+   "cause": "measure ignores bold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "plot.editing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "After its chart is deleted, PlotView ignores subsequent data props.",
+   "where": "packages/plot/src/PlotView.tsx:30 (FEATURES)",
+   "severity": "medium",
+   "scenario": "Focus an editable PlotView, select all and press Delete. The general editing preset deletes the plot root. The view neither reports a new spec nor redraws when its parent supplies fresh data, because the prop synchronizer returns early without a root. Chart edits exposed by the view should preserve its ability to display the supplied chart.",
+   "size": "line",
+   "cause": "general scene mutation shortcuts enabled for a derived chart scene",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "plot.editing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D18",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Clearing a required title returns an object that violates the caller's type.",
+   "where": "packages/plot/src/chartTitle.ts:29 (withTitle)",
+   "severity": "low",
+   "scenario": "Call the exported helper as `withTitle({ title: 'Sales', id: 1 }, '').title.toUpperCase()`. TypeScript accepts the call because the generic promises the same required-title type, but the helper removes the field and the call throws. The return type should reflect that clearing may remove the title.",
+   "size": "design",
+   "cause": "assertion narrows a modified object back to its input type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "plot.editing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Resizing a PlotView can discard its chart edits",
+   "where": "packages/plot/src/PlotView.tsx:54 (Inner)",
+   "severity": "medium",
+   "scenario": "Mount a chart with a stable data prop and omit the optional onChange. Drag a bar to change its value, then change the view width. PlotView passes the original prop and the new size to usePlotPropsSync, whose prop effect redraws the original data at the new width. A size-only update should lay out the edited spec at the new width.",
+   "fix": [
+    "packages/plot/src/plotViewSync.ts"
+   ],
+   "size": "function",
+   "cause": "drawing changes share the external spec replacement path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Axis room reserves space for absent ticks and labels",
+   "where": "packages/plot/src/axes.ts:57 (axisRoom)",
+   "severity": "low",
+   "scenario": "Lay out a categorical axis using bandScale with an empty domain, as can happen when a chart is cleared. axisMarks emits only the axis rule if there is no title, but axisRoom still consumes 9 pixels for ticks and label spacing. With a title it starts the title 13 pixels away even though nothing lies between the rule and title. The axis should reserve space for the elements it draws.",
+   "fix": [
+    "packages/plot/src/axes.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional tick and label spacing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Chart titles can extend beyond both sides of the canvas",
+   "where": "packages/plot/src/chartTitle.ts:17 (chartTitle)",
+   "severity": "medium",
+   "scenario": "Give a 240-pixel-wide PlotView a report title that measures 340 pixels at the theme font. chartTitle centers its full-width text box at x=120, so the canvas cuts off 50 pixels on each side. Resizing to a narrow pane or editing a short title into a longer one should still leave readable title text within the chart.",
+   "fix": [
+    "packages/plot/src/chartTitle.ts"
+   ],
+   "size": "function",
+   "cause": "title width is never constrained to the available chart width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "withTitle can return a title outside its declared type",
+   "where": "packages/plot/src/chartTitle.ts:27 (withTitle)",
+   "severity": "low",
+   "scenario": "A caller with a typed report template `{ id: string; title?: 'Sales' | 'Costs' }` can call withTitle(template, 'Revenue'). The constraint accepts this optional title, and the return type still promises only Sales or Costs when present, but the returned object contains Revenue. The setter should reject the incompatible text or return a type that reflects the widened title.",
+   "fix": [
+    "packages/plot/src/chartTitle.ts"
+   ],
+   "size": "design",
+   "cause": "cast preserves a narrower title type after replacement",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "PlotView's text editor can open offset from the title",
+   "where": "packages/plot/src/PlotView.tsx:70 (Inner)",
+   "severity": "medium",
+   "scenario": "Mount the README's PlotView in an ordinary static page with the browser's default body margin and double-click its title → the canvas editor resolves the canvas's offset parent to the body and subtracts the body's client origin, while the absolute overlay it appends there is positioned against the initial containing block. The editor is shifted by the body margin instead of replacing the title at its painted position. PlotView's wrapper should supply the positioned containing block required by the editor.",
+   "size": "line",
+   "cause": "static editor host",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Axis labels are painted over their neighbors when categories are close",
+   "where": "packages/plot/src/axes.ts:79 (axisMarks)",
+   "severity": "medium",
+   "scenario": "Render a 400 px XY chart with 12 monthly categories spelled out → the band scale returns every category tick, each label is centered in its band, and month names wider than the roughly 28 px between ticks overlap and become unreadable. The label layout should keep displayed names legible while preserving the tick positions.",
+   "size": "function",
+   "cause": "label placement ignores along-axis extents",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Dense xycharts in PlotView lose drag editing",
+   "where": "packages/plot/src/PlotView.tsx:58 (Inner)",
+   "severity": "medium",
+   "scenario": "Mount a 600-pixel-wide PlotView on a 1× display with a daily line series of 365 values. The aggregate painter replaces the unselected point marks with a summary. The drag handle layer filters out marks the view skipped, so pressing where a point stood no longer starts an edit. PlotView exposes no aggregation option for a host that needs to keep those points editable.",
+   "size": "design",
+   "cause": "automatic aggregation without a route back to editable detail",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Clearing an already empty title leaves the title field present instead of removing it",
+   "where": "packages/plot/src/chartTitle.ts:31 (withTitle)",
+   "severity": "low",
+   "scenario": "Load a chart whose spec has title equal to the empty string, then clear the title through the chart schema's titleField setter. The setter calls withTitle with an empty string, and the equality shortcut returns the original spec with its title field still present. Clearing should remove the field as documented, so the field getter reports undefined.",
+   "size": "line",
+   "cause": "equality shortcut conflates absent and empty titles",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A category label near the end of an XY axis can run off the canvas",
+   "where": "packages/plot/src/axes.ts:83 (axisMarks)",
+   "severity": "medium",
+   "scenario": "Put eight monthly categories in a 320px-wide vertical bar chart and name the final category \"September forecast\". The last tick is roughly half a band plus the 12px chart padding from the right edge. The centered label extends by half its measured width, carrying its final characters past that edge. The layout reserves space below the axis for the label's height but never accounts for its overhang along the axis.",
+   "fix": [
+    "packages/plot/src/xychart/compile.ts"
+   ],
+   "size": "design",
+   "cause": "axis layout accounts only for perpendicular label extent",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "plot.part1",
+ "carried": {
+  "area": "plot.editing",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "7f678bf3147500b613c6e6b93587af919d05efeb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.1356226,
+    "minutes": 1.7770666666666668,
+    "at": "2026-12-04T18:03:47.069Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0308844000000001,
+    "minutes": 2.1390333333333333,
+    "at": "2026-12-04T18:05:57.136Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.604516,
+    "minutes": 1.3508,
+    "at": "2026-12-04T18:07:18.963Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.5449298,
+    "minutes": 1.33815,
+    "at": "2026-12-04T18:08:39.869Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.549009,
+    "minutes": 1.1552833333333332,
+    "at": "2026-12-04T18:09:49.537Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.5546868,
+    "minutes": 1.1243833333333333,
+    "at": "2026-12-04T18:10:57.584Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.8326543999999999,
+    "minutes": 1.255,
+    "at": "2026-12-04T18:12:13.613Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.0157036,
+    "minutes": 0.14121666666666666,
+    "at": "2026-12-05T17:39:02.178Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.296862,
+    "minutes": 1.8741833333333333,
+    "at": "2026-12-05T17:40:56.434Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   }
+  ],
+  "after": 9,
+  "lines": 825
+ },
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "5eae1b4097ab8bf2452dfc011d03c61c7ae57042",
+   "kept": 1
+  }
+ ],
+ "lines": 215,
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "5eae1b4097ab8bf2452dfc011d03c61c7ae57042",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ]
+}

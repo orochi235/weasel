@@ -19,7 +19,7 @@ import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portal
 import { Caret } from '../Caret';
 import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
-import { useRacHold } from '../Disabled/racHold';
+import { useRacHold, type RacHold } from '../Disabled/racHold';
 import type { ListOption } from '../listOption';
 import { assertDistinctValues, elementKeyFor, type OptionKey } from '../../optionKey';
 import { useRacField } from '../Field/racField';
@@ -188,6 +188,7 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
         pickRef={pickRef}
         repickRef={repickRef}
         held={hold.access.state !== 'enabled'}
+        holdAttrs={hold.focus}
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
         onCommitText={onCommit && rest.allowsCustomValue ? (text) => onCommit({ source: 'text', text }) : undefined}
       >
@@ -223,6 +224,7 @@ function ComboBoxFrame({
   pickRef,
   repickRef,
   held,
+  holdAttrs,
   onCommitOption,
   onCommitText,
   children,
@@ -237,6 +239,8 @@ function ComboBoxFrame({
   repickRef: RefObject<Key | null>;
   /** Read-only, or disabled for a reason: React Aria refuses every change, so the kit commits nothing either. */
   held: boolean;
+  /** What the input says of its hold. */
+  holdAttrs: RacHold<object>['focus'];
   onCommitOption?: (key: Key) => void;
   onCommitText?: (text: string) => void;
   children?: ReactNode;
@@ -288,6 +292,7 @@ function ComboBoxFrame({
     <div className={`${f.frame} ${s.frame}`}>
       <RACInput
         ref={inputRef}
+        {...holdAttrs}
         placeholder={placeholder}
         aria-busy={loading || undefined}
         onKeyDownCapture={onKeyDownCapture}

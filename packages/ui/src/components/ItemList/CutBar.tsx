@@ -32,7 +32,8 @@ export interface CutBarProps {
  * A cut between two groups of a list's rows: a thin bar with a grip, `role="separator"`, whose value is
  * the gap it sits in. It is dragged by the list's `list.cut.move`, which finds it by its slot.
  */
-export function CutBar({ slot, range, axis, label, busy, editable, reachable, movable, dragging, held, onKey, barRef }: CutBarProps): ReactNode {
+export function CutBar({ slot, range, axis, label: givenLabel, busy, editable, reachable, movable, dragging, held, onKey, barRef }: CutBarProps): ReactNode {
+  const label = givenLabel && /[^ \t\n\r\f]/.test(givenLabel) ? givenLabel : undefined;
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!movable) return;
     const key = cutKey(e, range, axis, inlineDirection(e.currentTarget));

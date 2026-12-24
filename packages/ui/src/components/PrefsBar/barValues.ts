@@ -1,15 +1,9 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { prefReader, prefValueAt, sourceResetPlan, writeResetPlan, type PrefGroup, type PrefLeafStatus, type PrefsSource, type PrefSection } from '@weasel-js/prefs';
 
-/** The value a condition reads at `path`: the entry there, else the part of an entry above it that the rest of the path names. */
+/** The value at `path` after applying dotted overrides. */
 export function valueAt(values: Readonly<Record<string, unknown>> | undefined, path: string): unknown {
-  if (values === undefined) return undefined;
-  if (Object.hasOwn(values, path)) return getOwn(values, path);
-  for (let dot = path.lastIndexOf('.'); dot > 0; dot = path.lastIndexOf('.', dot - 1)) {
-    const head = path.slice(0, dot);
-    if (Object.hasOwn(values, head)) return prefValueAt(getOwn(values, head), path.slice(dot + 1));
-  }
-  return undefined;
+  return prefValueAt(nestedValues(values), path);
 }
 
 /** What a bar over `schema` shows at `path`, as its conditions read it: what a form over the same values,
@@ -21,6 +15,15 @@ export function barReader(
   return prefReader(schema, nestedValues(values), over);
 }
 
+function copyContainer(value: unknown): Record<string, unknown> {
+  if (Array.isArray(value)) {
+    const copy = new Array<unknown>(value.length) as unknown as Record<string, unknown>;
+    for (const [key, item] of Object.entries(value)) setOwn(copy, key, item);
+    return copy;
+  }
+  return value !== null && typeof value === 'object' ? { ...value } : {};
+}
+
 /** `values`, each entry nested at its dotted path: a form's value tree. A deeper entry is written over a shallower one. */
 export function nestedValues(values: Readonly<Record<string, unknown>> | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -28,8 +31,7 @@ export function nestedValues(values: Readonly<Record<string, unknown>> | undefin
     const segments = path.split('.');
     let at = out;
     for (const segment of segments.slice(0, -1)) {
-      const next = getOwn(at, segment);
-      const step: Record<string, unknown> = next !== null && typeof next === 'object' ? { ...(next as Record<string, unknown>) } : {};
+      const step = copyContainer(getOwn(at, segment));
       setOwn(at, segment, step);
       at = step;
     }

@@ -70,3 +70,19 @@ describe('createNotices, on a root whose label changes alone', () => {
     expect(sent).toEqual([expect.objectContaining({ type: 'root-added', root: expect.objectContaining({ label: 'renamed' }) })]);
   });
 });
+
+describe('createNotices, when announcing a root removes it', () => {
+  it('sends no change notice for the removed root', () => {
+    const root = fakeRoot();
+    const sent: PageMessage[] = [];
+    let live: DevtoolsRoot | undefined = root;
+    const notices = createNotices(() => live, (f) => f(), (m) => {
+      sent.push(m);
+      if (m.type === 'root-added') { live = undefined; notices.unfollow('r'); }
+    });
+    notices.follow(root);
+    root.label = 'renamed';
+    root.change('scene');
+    expect(sent.map((m) => m.type)).toEqual(['root-added']);
+  });
+});

@@ -77,7 +77,10 @@ export function MenuTextValue({ entry: e, rowId, controller: c }: {
         onChange={setDraft}
         onBlur={() => end(editEnd('blur'))}
         onKeyDown={(ev) => {
-          if (!imeKey(ev.nativeEvent)) end(editEnd({ key: ev.key, shift: ev.shiftKey }));
+          if (!imeKey(ev.nativeEvent)) {
+            if (ev.key === 'Enter') ev.preventDefault();
+            end(editEnd({ key: ev.key, shift: ev.shiftKey }));
+          }
           ev.continuePropagation();
         }}
         disabled={e.disabled}

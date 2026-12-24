@@ -2,9 +2,6 @@
  "area": "ui.components.Along.textRuns",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/ui/src/components/Along/lab/trackDraw.ts",
-  "packages/ui/src/components/Along/lab/trackGeometry.ts",
-  "packages/ui/src/components/Along/lab/useEventLog.ts",
   "packages/ui/src/components/Along/onRun.module.css",
   "packages/ui/src/components/Along/placeOnRun.ts",
   "packages/ui/src/components/Along/rowRun.ts",
@@ -75,6 +72,72 @@
    "at": "2026-12-06T02:54:43.447Z",
    "matcher": "gpt-6.2-sol",
    "findings": 17
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3585986,
+   "minutes": 1.7033333333333334,
+   "at": "2026-12-22T20:38:19.413Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3351335,
+   "minutes": 1.6713166666666668,
+   "at": "2026-12-22T20:40:02.712Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3608753,
+   "minutes": 1.6045166666666668,
+   "at": "2026-12-22T20:41:40.726Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3476172,
+   "minutes": 1.1446166666666668,
+   "at": "2026-12-22T20:42:51.933Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3893736,
+   "minutes": 1.5817,
+   "at": "2026-12-22T20:44:27.775Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.39362930000000007,
+   "minutes": 1.9360833333333334,
+   "at": "2026-12-22T20:46:29.359Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -118,6 +181,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src.along",
+    "id": "D1"
    }
   },
   {
@@ -139,6 +206,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src.along",
+    "id": "D2"
    }
   },
   {
@@ -164,6 +235,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src.along",
+    "id": "D3"
    }
   },
   {
@@ -187,6 +262,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src.along",
+    "id": "D4"
    }
   },
   {
@@ -603,6 +682,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src.along",
+    "id": "D5"
    }
   },
   {
@@ -686,6 +769,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src.along",
+    "id": "D6"
    }
   },
   {
@@ -788,6 +875,739 @@
      5
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "Slot ownership changes can leave the old host's layout in place.",
+   "where": "packages/ui/src/components/Along/runSlots.ts:143 (useRunSlotHost)",
+   "severity": "low",
+   "scenario": "A descendant renders its own root with data-run-host conditionally on an existing element. Its existing slots keep their keys and sizes. The outer host's slotItems would now exclude them, but the observer ignores RUN_HOST changes, so the outer host still budgets space for those slots until a separate update.",
+   "size": "line",
+   "cause": "ownership marker omitted from mutation filter",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Bent labels lose CSS text transformations.",
+   "where": "packages/ui/src/components/Along/runText.ts:274 (lay)",
+   "severity": "medium",
+   "scenario": "A curved tab label styled with text-transform: uppercase displays mixed case after bending. The range measures the transformed HTML, but the SVG text path receives the original string and SVG text layout does not apply the HTML text transformation. The visible copy must match the glyphs it replaces.",
+   "size": "function",
+   "cause": "source text reused as rendered text",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Bent text can stay detached after its parent replaces its children.",
+   "where": "packages/ui/src/components/Along/runText.ts:105 (bendText)",
+   "severity": "low",
+   "scenario": "A rich label updates by moving an existing Text node out of its parent, clearing the element, and putting the same node back before the observer callback. Its copy span was removed, but the cached Bend still names the same parent. The redraw reuses the detached span and hides the live label again, leaving the text invisible.",
+   "size": "line",
+   "cause": "cache checks parent identity only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Curved text does not redraw when a label's layout changes without a DOM mutation.",
+   "where": "packages/ui/src/components/Along/runText.ts:57 (useRunText)",
+   "severity": "medium",
+   "scenario": "A fixed-size run item has a two-line label whose line-height changes on hover through CSS. Its outer box stays the same size and the row does not commit. The original glyph baselines move, while the copied SVG paths retain the prior line positions. The same stale geometry can arise when a media query changes an internal text indent.",
+   "size": "design",
+   "cause": "redraw triggers omit CSS-only text layout changes",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Bent glyph placement uses the run item's rotation for every descendant.",
+   "where": "packages/ui/src/components/Along/runText.ts:113 (bendText)",
+   "severity": "medium",
+   "scenario": "A curved item contains a visible label span with its own rotate or scale transform. The overlay lives inside the transformed label, but lay only inverts the item rotation. The descendant transform is applied again to geometry derived from the already transformed range, moving the visible text away from its label and off the intended curve.",
+   "size": "design",
+   "cause": "incomplete local-to-run transform",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A row can draw a nested row's text a second time.",
+   "where": "packages/ui/src/components/Along/runText.ts:94 (bendText)",
+   "severity": "medium",
+   "scenario": "A nested curved row sits in an unplaced wrapper under an outer slot host, alongside the outer host's placed slots. Both hooks find the inner row's item class, and the outer hook's check only excludes items inside another placed item. Both draw copies for the inner labels, including copies projected onto the outer curve. Text ownership should follow the row boundary even when no outer item encloses the nested row.",
+   "fix": [
+    "packages/ui/src/components/Along/useRunRow.tsx"
+   ],
+   "size": "design",
+   "cause": "item ancestry substituted for row ownership",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A calculated percentage gap becomes zero on a curved row.",
+   "where": "packages/ui/src/components/Along/useItemLengths.ts:129 (gapPx)",
+   "severity": "medium",
+   "scenario": "Set column-gap to calc(5% + 4px) on a curved bar with a 200px content box. The computed style retains a calc expression because the percentage is unresolved. It fails the percent suffix check and cssPx parses the leading calc token as zero. The row packs items without the 14px gap and can incorrectly decide that scrolling is unnecessary.",
+   "size": "function",
+   "cause": "computed gap parsed as a bare number or percentage",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A rotated row interprets horizontal wheel movement in its local direction.",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:116 (useRunScroll)",
+   "severity": "medium",
+   "scenario": "Rotate an overflowing curved bar 180 degrees through an ancestor. Its reading end now appears to the left of its start, while screenDirection still sees the original local endpoint order. Horizontal wheel input scrolls opposite the displayed order even though the same row maps drag input through its SVG screen matrix.",
+   "fix": [
+    "packages/ui/src/components/Along/rowRun.ts"
+   ],
+   "size": "function",
+   "cause": "local endpoint order used as screen order",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A new slot can make focus reveal scroll to a different item.",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:135 (useRunScroll)",
+   "severity": "medium",
+   "scenario": "Insert a slot before existing tabs and focus it in the child's commit, such as when opening a new page. The focus handler enumerates the newly committed DOM order, while the spots and lengths still describe the host's previous seen.keys. The new tab can therefore reveal the old tab at its index, or do nothing when appended. The later slot measurement updates placement without replaying that focus event.",
+   "fix": [
+    "packages/ui/src/components/Along/runSlots.ts",
+    "packages/ui/src/components/Along/useRunRow.tsx"
+   ],
+   "size": "design",
+   "cause": "live DOM indices paired with committed placement arrays",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A retained row loses text observation when its root is replaced.",
+   "where": "packages/ui/src/components/Along/runText.ts:72 (useRunText)",
+   "severity": "medium",
+   "scenario": "A curved Bar changes its status role, switching its root between div and footer while retaining BarAlong and its root ref. The layout effect draws the new root once, but the mutation observer is still attached to the detached root because the ref object did not change. Later child-only label edits on the replacement root leave its copies stale.",
+   "size": "design",
+   "cause": "observer lifetime keyed by ref identity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/useItemLengths.ts",
+    "packages/ui/src/components/Along/useRowRun.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Centered arc overflow reports the inside of a bend the item never follows.",
+   "where": "packages/ui/src/components/Along/runBend.ts:23 (insideOf)",
+   "severity": "medium",
+   "scenario": "A centered overflow places an item's center just past the end of a shallow lower arc. useRunRow draws the item on the straight tangent with the endpoint's angle, but the slot metadata asks insideOf for the extended arc's curvature and upright turn. Since that arc bends toward the item's up, the slot reports top where the drawn straight extension should default to bottom.",
+   "fix": [
+    "packages/ui/src/components/Along/runSlots.ts",
+    "packages/ui/src/components/Along/useRunRow.tsx",
+    "packages/ui/src/components/Along/runBend.ts"
+   ],
+   "size": "function",
+   "cause": "inside metadata uses different past-end geometry than placement",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "CSS direction changes leave the run reading in the old direction",
+   "where": "packages/ui/src/components/Along/useRowRun.ts:34 (dirChangesIn)",
+   "severity": "medium",
+   "scenario": "A parent toggles a class setting direction: rtl on a memoized Tabs subtree without changing its size or committing the tab list. The browser switches the tab list's computed direction, but the run still places the first tab on its LTR end until a later commit. The same switch via a dir attribute updates the run.",
+   "size": "design",
+   "cause": "direction watcher observes only dir attributes",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A small overflow can collapse an end item's spacing",
+   "where": "packages/ui/src/components/Along/useRunRow.tsx:78 (useRunRow)",
+   "severity": "low",
+   "scenario": "An arc row in default scroll mode overflows by 8 px and has a 2 px final item after a gap. The row does not scroll or fade, but the last item's center falls beyond the endpoint and hold clamps its placement to the endpoint. Its reported center remains beyond it. The unscrolled, centered row should draw the full sequence at its measured spacing.",
+   "size": "line",
+   "cause": "hold placement selected for rows that do not scroll",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Tangent-extended labels are redrawn back on the curve",
+   "where": "packages/ui/src/components/Along/runText.ts:254 (lay)",
+   "severity": "medium",
+   "scenario": "Give a curved Jog or a menu-overflow Bar an item centered beyond the end of its arc. The row places the item's box along the end tangent, but the label projects back to the extended arc and follows it. The visible text can leave its own button and overlap other items while its accessible text remains in the button.",
+   "fix": [
+    "packages/ui/src/components/Along/useRunRow.tsx"
+   ],
+   "size": "design",
+   "cause": "text path ignores the row's past-end placement mode",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A selected label keeps its normal glyph color",
+   "where": "packages/ui/src/components/Along/runText.ts:198 (make)",
+   "severity": "low",
+   "scenario": "Select a selectable curved label whose stylesheet sets a contrasting ::selection foreground. The HTML text has the selection, but the visible text in the aria-hidden SVG does not. The visible glyphs retain their normal color against the selection background and can become unreadable.",
+   "size": "design",
+   "cause": "SVG copy does not track the source selection",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Moving focus between descendants of a wide item scrolls it back and forth",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:140 (reveal)",
+   "severity": "medium",
+   "scenario": "A Bar item with several focusable controls is wider than its scrollable run, for example after narrowing the box. At the item's leading edge, focus moving into a control makes reveal align its trailing edge. On the next focus within the same item, its leading edge is past the start, so reveal aligns that edge instead. It can scroll the newly focused control off the run.",
+   "size": "function",
+   "cause": "whole-item reveal alternates edges for an item too wide to fit",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A curved label loses inherited text-fill colors.",
+   "where": "packages/ui/src/components/Along/runText.module.css:8 (descendant text-fill reset)",
+   "severity": "low",
+   "scenario": "Style a curved tab's label wrapper with an inherited -webkit-text-fill-color and a different color. The source becomes transparent and the SVG copy takes currentColor. The same reset changes the fill of unbent descendants that inherit the wrapper's text-fill color.",
+   "fix": [
+    "packages/ui/src/components/Along/runText.ts"
+   ],
+   "size": "design",
+   "cause": "original text fill replaced with currentColor",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Curved labels discard significant spaces.",
+   "where": "packages/ui/src/components/Along/runText.ts:157 (linesIn)",
+   "severity": "low",
+   "scenario": "Give a curved button label white-space: pre-wrap and a multiline string containing multiple spaces between words on its second line. The HTML reserves their full width, but the SVG whitespace rules can collapse them when drawing the copy. The copy then has different word positions despite being centered on the original line's box.",
+   "fix": [
+    "packages/ui/src/components/Along/runText.module.css"
+   ],
+   "size": "function",
+   "cause": "unconditional trimming of visual lines",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The straight text's shadow can remain visible behind the curved copy.",
+   "where": "packages/ui/src/components/Along/runText.ts:109 (bendText)",
+   "severity": "low",
+   "scenario": "Style a curved button label with text-shadow. Hiding the source with transparent text fill leaves its shadow in place and the SVG copy inherits the text-shadow, so the old straight shadow remains behind the curved glyphs.",
+   "fix": [
+    "packages/ui/src/components/Along/runText.module.css"
+   ],
+   "size": "function",
+   "cause": "only the source fill is hidden",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Replacing a slot host's root leaves independent slot mutations unwatched.",
+   "where": "packages/ui/src/components/Along/runSlots.ts:138 (useRunSlotHost)",
+   "severity": "medium",
+   "scenario": "Replace a host's DOM element while retaining its ref object, then let a child collection commit a reorder of the same tab elements without rerendering the host. The observer still watches the old root. The new order is never read, and the existing slots keep their old visual positions even though their document and keyboard order changed.",
+   "size": "function",
+   "cause": "mutation observation keyed by ref identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Replacing the run root loses gap updates from the new root.",
+   "where": "packages/ui/src/components/Along/useItemLengths.ts:111 (useRunGap)",
+   "severity": "medium",
+   "scenario": "Replace the row element under its existing ref, then toggle a density attribute on the replacement so its column-gap changes with fixed-size items. The commit reads the gap once, but the resize and attribute watchers are still on the old root. The replacement keeps its previous spacing until another host commit.",
+   "size": "design",
+   "cause": "resize and style subscriptions keyed by ref identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Along/useItemLengths.ts",
+    "packages/ui/src/components/Along/useRowRun.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "A touch drag's dead zone persists after reversing at the scroll limit.",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:191 (scrollDrag)",
+   "severity": "medium",
+   "scenario": "With 60 px of scroll range, drag 100 px toward the end in one press, then reverse by 20 px. The row stays at 60 because the desired position is still 80. The first 40 px of reversal are lost even though the finger is moving back into scrollable territory.",
+   "size": "function",
+   "cause": "clamped offset does not rebase drag travel",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A drag can jump on a near-complete arc when it reaches the other endpoint.",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:246 (positionAt)",
+   "severity": "medium",
+   "scenario": "On the 185° to 175° arc in useRunScroll.test.tsx, continue that test's drag from 170° through 185° and onto 186°. In the gap, the pointer is read beyond the endpoint it left. Once the point falls just inside the other end, the interior early return switches branches and jumps nearly the full run length in one move, potentially taking the row to the opposite scroll limit.",
+   "size": "design",
+   "cause": "continuity heuristic applies only in the gap",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A nested non-scrolling item can suppress touch panning outside the scroll band.",
+   "where": "packages/ui/src/components/Along/runRow.module.css:59 (scrolling touch-action rule)",
+   "severity": "low",
+   "scenario": "A scrolling row contains a nested curved row whose items hang outside the outer band. The descendant selector applies touch-action: none to the inner row's items merely because the outer row scrolls. Where an inner item owns its press, the outer scroll handler declines it, but browser panning is still suppressed by the outer rule.",
+   "size": "design",
+   "cause": "touch-action selector crosses run boundaries",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A scroll drag stays captured after the row stops overflowing.",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:193 (scrollDrag)",
+   "severity": "medium",
+   "scenario": "During a captured drag on a curved bar, resize it so its run fits all the items. The hook removes the scroll drag from the offered drags, but the existing run has no live predicate. The drag dispatcher therefore keeps the active run and its root pointer capture until release. The old run can also start moving the bar again if it overflows before release.",
+   "size": "line",
+   "cause": "active drag never checks whether scrolling is still enabled",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Ellipsized labels are copied in full onto the curve and can paint over their neighbors.",
+   "where": "packages/ui/src/components/Along/runText.ts:140 (linesIn)",
+   "severity": "medium",
+   "scenario": "Give a curved toolbar chip a fixed-width label with overflow hidden, white-space nowrap and text-overflow ellipsis. The native line is hidden and the SVG receives the complete string, centered on the full Range bounds. The SVG paints the undisplayed characters up to the clipping boundary and loses the ellipsis.",
+   "size": "design",
+   "cause": "DOM Range measures logical text instead of the rendered truncation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A text node's SVG can be positioned against an ancestor outside its angled item frame, misplacing the curved text.",
+   "where": "packages/ui/src/components/Along/runText.ts:263 (lay)",
+   "severity": "low",
+   "scenario": "Put a rotated inline-block label inside a curved chip, for example a small caption tilted another 15 degrees. Its Range reflects both rotations and its copy inherits both transforms, but the path is mapped back through only the item's rotation. The extra tilt is applied again to the path and skews its alignment on the run.",
+   "size": "function",
+   "cause": "copy coordinates use the item turn instead of the copy's actual coordinate transform",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Curved copies can lose the styling that made the original labels legible.",
+   "where": "packages/ui/src/components/Along/runText.ts:230 (sheetFor)",
+   "severity": "medium",
+   "scenario": "Style curved-bar label text with a dark color and a light -webkit-text-fill-color for a dark theme. The visible copy uses the dark currentColor even though the original rendered light glyphs. This can make the label unreadable against its background.",
+   "fix": [
+    "packages/ui/src/components/Along/runText.module.css"
+   ],
+   "size": "function",
+   "cause": "copy hard-codes currentColor and original fill is overwritten",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Inserting the curved text copies changes which selectors match the existing label, altering its styling.",
+   "where": "packages/ui/src/components/Along/runText.ts:198 (make)",
+   "severity": "medium",
+   "scenario": "A toolbar item contains direct label text followed by a shortcut badge span styled via :first-child, or a parent style using a direct-child span selector. Injecting the bend span changes which element matches, or applies the badge styling to the copy host itself. Bending the label should preserve the original child styling.",
+   "size": "design",
+   "cause": "copy host is inserted into the consumer's light-DOM sibling list",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Text at a point where the track crosses itself can bend along the other branch.",
+   "where": "packages/ui/src/components/Along/runText.ts:253 (lay)",
+   "severity": "medium",
+   "scenario": "Lay labels along a figure-eight path supplied to Along. When a label sits near the crossing, its baseline offset can put its center closer to the other branch. The copy follows that branch even though the item was placed on the first one.",
+   "fix": [
+    "packages/ui/src/components/Along/useRunRow.tsx"
+   ],
+   "size": "design",
+   "cause": "text placement infers the branch from global proximity without the item's run distance",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A drag that reaches an in-flight wheel target can leave the glide running.",
+   "where": "packages/ui/src/components/Along/useRunScroll.ts:98 (scrollTo)",
+   "severity": "low",
+   "scenario": "A scroll moves by wheel, then a press stops the glide and begins dragging. Another wheel event during the held drag sets a glide target at the scroll boundary. The pointer then moves far enough to reach the same boundary. The jump returns early because the target already matches, so the displayed offset continues easing instead of following the drag immediately.",
+   "size": "function",
+   "cause": "equality uses the destination even for immediate moves",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Tab rules bridge the gaps between disconnected path segments.",
+   "where": "packages/ui/src/components/Along/runBend.ts:30 (runStretchD)",
+   "severity": "medium",
+   "scenario": "Tabs follow a path made from two separated straight segments, such as M 0 30 L 80 30 M 140 30 L 220 30. The rule samples both segments into one polyline and draws a line through the 60 px pen lift. The run band uses separate SVG subpaths and leaves that gap empty.",
+   "size": "function",
+   "cause": "sampling discards pen lifts",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A label's explicit text fill can defeat the hiding rule and leave both the straight and curved copies visible.",
+   "where": "packages/ui/src/components/Along/runText.module.css:2 ([data-run-text-hides])",
+   "severity": "medium",
+   "scenario": "A styled curved tab label sets WebkitTextFillColor on its inline style. The attribute rule cannot override that declaration, so the original straight glyphs stay visible beneath the bent SVG glyphs. The copy also uses currentColor even when the explicit fill is a different color.",
+   "fix": [
+    "packages/ui/src/components/Along/runText.ts"
+   ],
+   "size": "function",
+   "cause": "copy and masking assume the default text fill",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -807,8 +1627,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 2713
  },
  "lines": 1361,
- "firstArea": "ui.components.Along_2"
+ "firstArea": "ui.components.Along_2",
+ "reviewAt": "2833ac1ce9c310d110d96146814f878762031446",
+ "fixMoves": [
+  {
+   "run": 417,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f928e917884e8646f28ca25f7a5cac2e10635b86",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "f928e917884e8646f28ca25f7a5cac2e10635b86",
+   "to": "2833ac1ce9c310d110d96146814f878762031446",
+   "kept": 0.913,
+   "lost": 3
+  }
+ ]
 }

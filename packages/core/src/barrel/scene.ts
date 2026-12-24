@@ -149,6 +149,7 @@ export type {
   SceneEditPass,
   SceneEditPassOptions,
   SceneEditSummary,
+  SceneHistory,
   ScenePoseReports,
   SceneRegistry,
   NodeUpgrade,

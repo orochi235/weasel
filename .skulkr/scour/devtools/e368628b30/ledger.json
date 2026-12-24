@@ -186,6 +186,61 @@
    "at": "2026-12-05T19:09:08.597Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3958351,
+   "minutes": 1.7666833333333332,
+   "at": "2026-12-22T15:19:43.026Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.29929510000000004,
+   "minutes": 1.3083833333333335,
+   "at": "2026-12-22T15:21:04.079Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3337407,
+   "minutes": 1.2602166666666665,
+   "at": "2026-12-22T15:22:20.762Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.29686540000000006,
+   "minutes": 0.9701000000000001,
+   "at": "2026-12-22T15:23:21.168Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.313166,
+   "minutes": 1.2950833333333334,
+   "at": "2026-12-22T15:24:42.482Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -800,6 +855,253 @@
      15
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "The panel promises history navigation but only displays history",
+   "where": "packages/devtools/src/DevtoolsPanel.tsx:23 (DevtoolsPanel)",
+   "severity": "low",
+   "scenario": "After making an edit, open History to step backward as the component documentation promises. HistoryView displays the records and undo availability but offers no undo, redo, or jump control. The panel should describe the history inspection it actually provides.",
+   "size": "line",
+   "cause": "documentation describes a steering capability absent from HistoryView",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The client discards extension-generated errors and canvas removals",
+   "where": "packages/devtools/src/client.ts:132 (createDevtoolsClient.receive)",
+   "severity": "high",
+   "scenario": "Open the browser extension on a tagged page and inspect a canvas in an iframe. Navigate or remove the iframe while a read is in flight. The relay emits untagged request errors and root removals, which the client ignores, leaving a departed canvas selectable and an unanswered read pending. Likewise, when a second extension panel replaces the first, portTransport emits an untagged terminal error and the first panel still reports itself connected even though its transport has closed. Locally generated notices need to reach the active client.",
+   "fix": [
+    "apps/devtools-extension/src/background/relay.ts",
+    "apps/devtools-extension/src/panel/portTransport.ts"
+   ],
+   "size": "design",
+   "cause": "extension-generated messages omit the active session tag",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A late greeting revives a timed-out client without reopening it",
+   "where": "packages/devtools/src/client.ts:138 (createDevtoolsClient.receive)",
+   "severity": "medium",
+   "scenario": "Open the extension while the inspected page's main thread is busy for over five seconds. The client enters error and rejects pending requests, but a delayed greeting for the same session then switches it back to connected. The documented terminal error should persist until the caller closes and opens the client.",
+   "size": "function",
+   "cause": "receive still handles greetings after a terminal error",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A greeting can reject a request made by a newly reopened connection",
+   "where": "packages/devtools/src/client.ts:141 (createDevtoolsClient.receive)",
+   "severity": "low",
+   "scenario": "A subscriber hears a greeting with no roots, closes the client, reopens it, then requests a previously known root while the second greeting is in flight. The first greeting resumes after the subscriber and rejects the fresh request against its own empty root list. Only requests pending in the connection that received the first greeting should be checked against that list.",
+   "size": "function",
+   "cause": "pending requests are filtered after publishing to reentrant subscribers",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An outgoing request can be answered by the panel session that replaced its sender",
+   "where": "packages/devtools/src/client.ts:181 (createDevtoolsClient.request)",
+   "severity": "medium",
+   "scenario": "Two clients use the same asynchronous window transport. As the second client opens, the first submits an overlay change before it receives the replacement notification. The page processes the second greeting first, then applies the first client's untagged request to the second session. An old panel's request should have no effect on the replacement session.",
+   "fix": [
+    "packages/devtools/src/page/protocol.ts",
+    "packages/devtools/src/page/messageShape.ts",
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "design",
+   "cause": "session identity travels on greetings and replies but is absent from requests",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An untagged in-page panel can close the tagged panel that replaced it",
+   "where": "packages/devtools/src/inPageTransport.ts:29 (createInPagePanelTransport.send)",
+   "severity": "low",
+   "scenario": "An in-page inspector using the supported untagged greeting shares a transport with a DevtoolsPanel that opens afterward. When the first inspector unmounts and sends its untagged bye, the page session accepts it and the transport also clears its current connection. The replacement panel still displays its roots, but its next read gets no reply. Teardown for a replaced inspector should leave the newer session open.",
+   "fix": [
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "function",
+   "cause": "a missing session tag is treated as matching a tagged session on bye",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Handling a root removal can reject requests issued after a subscriber reconnects during the notification",
+   "where": "packages/devtools/src/client.ts:146 (createDevtoolsClient.receive)",
+   "severity": "low",
+   "scenario": "On root-removed, a state subscriber closes and reopens the same client, and requests the canvas again on a new connection that already lists the same root ID. With an asynchronous reply, the old removal handler resumes and rejects the new request. The old sup handler can similarly reject new requests for roots absent from its own snapshot.",
+   "size": "function",
+   "cause": "pending requests filtered after synchronous state notification",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Toggling history entries also changes reads that are already queued",
+   "where": "packages/devtools/src/history.ts:23 (followHistory)",
+   "severity": "low",
+   "scenario": "Call read(), then setHistoryEntries(true), then read() again in the same turn. Both reads request entries because the flag is consulted in the queued promise callback. The first was issued before the toggle, which is documented to apply from the next read.",
+   "size": "function",
+   "cause": "option read at dispatch instead of at call time",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Enabling coordinate records changes trace reads that are already queued",
+   "where": "packages/devtools/src/trace.ts:32 (followTrace)",
+   "severity": "low",
+   "scenario": "Call read() with coords off, then setCoords(true) and read() again before the first promise callback runs. The first read requests and consumes the retained coordinate records, so the first read issued after enabling them starts after those records instead of at the oldest retained record.",
+   "size": "function",
+   "cause": "queued reads choose the coordinate run at dispatch time",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Changing the number of query dependencies can clear the answer without reading again",
+   "where": "packages/devtools/src/hooks.ts:68 (useRootQuery)",
+   "severity": "low",
+   "scenario": "A hook caller passes [] for an unfiltered read and [filter] after a filter is enabled. The render-time comparison sees the added dependency and clears data and error. React compares the common prefix of the effect dependency arrays and can retain the current subscription without running its initial ask. A view with no poll or subsequent notice stays empty until refreshed.",
+   "size": "function",
+   "cause": "variable-length effect dependencies disagree with the query identity check",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The connection error message is cut off when the panel is short",
+   "where": "packages/devtools/src/DevtoolsPanel.module.css:9 (.panel)",
+   "severity": "low",
+   "scenario": "A devtools panel docked in a short container fails to connect. The toolbar and empty-state padding can fill the available height before the error paragraph fits. The outer panel clips the paragraph and provides no scrollable error body, so the user cannot read the connection failure.",
+   "fix": [
+    "packages/devtools/src/DevtoolsPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "clipped overflow around unscrollable error content",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "lines": 911,
@@ -830,5 +1132,22 @@
    "changed": true
   }
  ],
- "reviewAt": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7"
+ "reviewAt": "6272faa5350f20d0b81b6537433665d444a6d116",
+ "fixMoves": [
+  {
+   "run": 598,
+   "after": 15,
+   "from": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+   "to": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 15,
+   "from": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+   "to": "6272faa5350f20d0b81b6537433665d444a6d116",
+   "kept": 0.998
+  }
+ ]
 }

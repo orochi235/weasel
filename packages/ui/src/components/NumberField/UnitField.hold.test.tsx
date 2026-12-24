@@ -1,0 +1,58 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { UnitField } from './UnitField';
+
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const up = () => screen.getByRole('button', { name: /^Increase/ });
+const down = () => screen.getByRole('button', { name: /^Decrease/ });
+const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+function setup() {
+  const onChange = vi.fn();
+  const field = (maxValue?: number) => <UnitField value={1} maxValue={maxValue} steppers onChange={onChange} aria-label="Width" />;
+  const { rerender } = render(field());
+  return { onChange, limit: (max?: number) => rerender(field(max)) };
+}
+
+describe('UnitField, a held stepper and other pointers', () => {
+  it('ignores a second pointer, whose press, release, and leaving neither step nor end the hold', () => {
+    const { onChange } = setup();
+    fireEvent.pointerDown(up(), { pointerId: 1 });
+    fireEvent.pointerDown(down(), { pointerId: 2 });
+    fireEvent.pointerUp(down(), { pointerId: 2 });
+    fireEvent.pointerLeave(down(), { pointerId: 2 });
+    fireEvent.pointerCancel(up(), { pointerId: 2 });
+    expect(onChange.mock.calls).toEqual([[2]]);
+    wait(1000);
+    expect(onChange.mock.calls.length).toBeGreaterThan(2);
+    expect(onChange).not.toHaveBeenCalledWith(0);
+  });
+
+  it.each([
+    ['is released', () => fireEvent.pointerUp(up(), { pointerId: 1 })],
+    ['is canceled', () => fireEvent.pointerCancel(up(), { pointerId: 1 })],
+    ['leaves the button', () => fireEvent.pointerLeave(up(), { pointerId: 1 })],
+  ])('ends the hold when its own pointer %s, and takes the next press', (_, end) => {
+    const { onChange } = setup();
+    fireEvent.pointerDown(up(), { pointerId: 1 });
+    end();
+    wait(1000);
+    expect(onChange.mock.calls).toEqual([[2]]);
+    fireEvent.pointerDown(down(), { pointerId: 2 });
+    expect(onChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it('does not resume a hold whose button was disabled for a moment', () => {
+    const { onChange, limit } = setup();
+    fireEvent.pointerDown(up(), { pointerId: 1 });
+    limit(1);
+    limit();
+    wait(1000);
+    expect(onChange.mock.calls).toEqual([[2]]);
+  });
+});

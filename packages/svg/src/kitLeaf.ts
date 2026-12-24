@@ -103,9 +103,9 @@ function runInPoseFrame(run: StyledRun, toFrame: (p: Paint) => Paint): StyledRun
  * An `'inherit'` fill or stroke is none here, with no container to read;
  * {@link svgNodesFromKit} resolves it first.
  *
- * A fill or stroke that paints nothing is written `none`. A stroked path
- * under a pose `transform` that skews or scales unevenly keeps the pose's
- * frame as its `frame`, so its stroke stretches with it as the canvas draws it.
+ * A fill or stroke that paints nothing is written `none`. A path with a stroke
+ * or a radial gradient under a pose `transform` that skews or scales unevenly
+ * keeps the pose's frame as its `frame`, so both stretch with it as the canvas draws them.
  */
 export function svgLeafFromKit(
   data: SvgKitLeafData,
@@ -157,12 +157,14 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
   // A rotation written on the element would turn a document-space paint with it, so that pose is baked too.
   const held = heldStill(node.fill) || (stroke !== undefined && heldStill(stroke.paint));
   const frame = (poseLinearOf(pose) || (pose.rotation && held)) && poseFrameOf(pose);
-  if (frame && needsFrame(stroke, frame)) {
-    // SVG strokes the path before the frame, so the stroke stretches with it as the canvas draws it.
+  const moved = (p: SvgPaint): SvgPaint => (heldStill(p) ? { kind: 'none' } : p);
+  if (frame && needsFrame({ fill: moved(node.fill), stroke: stroke && { ...stroke, paint: moved(stroke.paint) } }, frame)) {
+    // SVG strokes and paints the path before the frame, so both stretch with it as the canvas draws them.
     const back = invert(frame)!;
     const inFrame = (p: SvgPaint): SvgPaint => (heldStill(p) ? paintThroughMatrix(p, back) : p);
     return withFrame({
-      ...node, path: stroke!.trim ? asPolygonPath(node.path) : node.path, fill: inFrame(node.fill), stroke: { ...stroke!, paint: inFrame(stroke!.paint) },
+      ...node, path: stroke?.trim ? asPolygonPath(node.path) : node.path, fill: inFrame(node.fill),
+      ...(stroke ? { stroke: { ...stroke, paint: inFrame(stroke.paint) } } : {}),
     }, frame);
   }
   if (frame) {

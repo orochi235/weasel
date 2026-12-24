@@ -249,6 +249,14 @@ describe('hover-cursor pump', () => {
     expect(canvas.style.cursor).toBe('');
   });
 
+  it('passes the screen point to a click cursor callback', () => {
+    const action: Action = { ...altClickAction, cursor: (params) => params?.clientX === 10 ? 'copy' : 'crosshair' };
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    act(() => { fire(canvas, 'pointermove', { clientX: 10, clientY: 10, altKey: true }); });
+    expect(canvas.style.cursor).toBe('copy');
+  });
+
   it('asks the click action\u2019s gate about the hovered point', () => {
     const { container } = render(<Harness><Probe actionDef={altClickAction} /></Harness>);
     const canvas = container.querySelector('canvas')!;
@@ -280,6 +288,16 @@ describe('hover-cursor pump', () => {
     expect(canvas.style.cursor).toBe('grab');
     act(() => { fire(canvas, 'pointerleave', { pointerId: 1 }); });
     expect(canvas.style.cursor).toBe('');
+  });
+
+  it('falls back to the resting pointer when the latest pointer leaves', () => {
+    const { container } = render(<Harness><Probe actionDef={altClickAction} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    act(() => { fire(canvas, 'pointermove', { pointerId: 1, clientX: 10, altKey: true }); });
+    act(() => { fire(canvas, 'pointermove', { pointerId: 2, clientX: 40, altKey: true }); });
+    expect(canvas.style.cursor).toBe('');
+    act(() => { fire(canvas, 'pointerleave', { pointerId: 2 }); });
+    expect(canvas.style.cursor).toBe('copy');
   });
 
   it('shows the idle cursor again on a hover-only surface once a window blur lets go of a held button', () => {

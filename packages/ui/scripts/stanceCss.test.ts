@@ -90,7 +90,7 @@ describe('stance rules', () => {
     expect(text).toContain("@property --wzl-accent { syntax: '<color>'; inherits: true; initial-value: CanvasText; }");
     expect(text).toContain('  --_s-recolor: var(--wzl-stance-debug-accent, var(--_s-unset));\n}');
     expect(text).toContain('  --_s-recolor: var(--wzl-stance-debug-nested-accent, var(--wzl-stance-debug-accent, var(--_s-unset)));\n}');
-    const stanced = text.indexOf(':where(.panel[data-motif][data-stance]) {\n  --wzl-accent: var(--_s-recolor);');
+    const stanced = text.indexOf(':where(.panel[data-motif][data-stance]:not([data-tint-accent])) {\n  --wzl-accent: var(--_s-recolor);');
     expect(stanced).toBeGreaterThan(-1);
     expect(text.indexOf('.panel[data-motif][data-tint]:not(:where([data-tint-accent])) {\n  --wzl-accent:')).toBeGreaterThan(stanced);
     // Each name reads the stance accent itself, so an unset one leaves every name to inherit.

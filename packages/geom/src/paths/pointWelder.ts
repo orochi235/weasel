@@ -2,8 +2,8 @@
 
 type Pt = [number, number];
 
-/** A map from a point to the first point it was given within `snap` of it,
- *  or to itself when there is none: the same answer every time it is asked. */
+/** A map from a point to the earliest representative within `snap`.
+ *  A point with no match becomes a representative. Repeated inputs keep their first answer. */
 export function welder(snap: number): (p: Pt) => Pt {
   if (!(snap > 0)) return (p) => p;
   const grid = new Map<string, Pt[]>();

@@ -62,6 +62,7 @@ export type {
   NamespaceMeta,
   NamespacedContent,
   NamespacedElement,
+  NamespacedRef,
   ParseOptions,
   ParseResult,
   SerializeOptions,

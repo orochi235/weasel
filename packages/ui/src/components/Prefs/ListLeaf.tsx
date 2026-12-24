@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { prefValueOrDefault, type PrefList, type PrefString } from '@weasel-js/prefs';
+import { prefStringHeld, prefValueOrDefault, type PrefList, type PrefString } from '@weasel-js/prefs';
 import { ListEditor, type ListEditorProps } from '../ListEditor';
 import { TokenField } from '../TokenField';
 import { entriesDisabled, entryDisabledAt } from './entry';
@@ -16,10 +16,12 @@ export function prefListIsText(pref: PrefList, drawn: boolean): boolean {
 }
 
 /** The entries of a text list as `ListEditor` takes them: anything that is not a string reads as the default of
- *  `pref`'s item, which is what a new entry starts as, or as empty with no `pref`. */
+ *  `pref`'s item, which is what a new entry starts as, or as empty with no `pref`. One past the item's `maxLength`
+ *  reads cut to it, as a string setting's own value does. */
 export function prefListTexts(value: unknown, pref?: PrefList): string[] {
   const empty = prefListTextDefault(pref);
-  return (Array.isArray(value) ? value : []).map((e) => (typeof e === 'string' ? e : empty));
+  const held = (text: string): string => (pref === undefined ? text : prefStringHeld(pref.item as PrefString, text));
+  return (Array.isArray(value) ? value : []).map((e) => (typeof e === 'string' ? held(e) : empty));
 }
 
 const prefListTextDefault = (pref: PrefList | undefined): string =>
@@ -31,10 +33,20 @@ export type PrefTextListProps = Pick<
   'value' | 'onChange' | 'minItems' | 'maxItems' | 'placeholder' | 'disabled' | 'readOnly' | 'entryDisabled' | 'aria-label'
 > & { pref: PrefList };
 
-/** A text list's control: a field per entry, or a chip per entry where the list's `control` is `tokens`. */
-export function PrefTextList({ pref, entryDisabled, ...props }: PrefTextListProps) {
-  if (pref.control === 'tokens') return <TokenField {...props} reorder locked={entryDisabled} />;
-  return <ListEditor {...props} entryDisabled={entryDisabled} newEntry={() => prefListTextDefault(pref)} />;
+/** A text list's control: a field per entry, or a chip per entry where the list's `control` is `tokens`. An entry
+ *  follows the list's item: its `maxLength`, its `placeholder` where none is given, and its `readout`, under which its
+ *  text is fixed while the list still adds and removes. */
+export function PrefTextList({ pref, entryDisabled, placeholder, readOnly, ...props }: PrefTextListProps) {
+  const item = pref.item as PrefString;
+  const fixed = isReadout(item);
+  const shared = {
+    ...props,
+    placeholder: placeholder ?? item.placeholder,
+    maxLength: item.maxLength,
+    readOnly: readOnly === true || isReadout(pref),
+  };
+  if (pref.control === 'tokens') return <TokenField {...shared} reorder locked={fixed ? () => true : entryDisabled} />;
+  return <ListEditor {...shared} entryReadOnly={fixed} entryDisabled={entryDisabled} newEntry={() => prefListTextDefault(pref)} />;
 }
 
 /** What an entry of a list reads as: one holding nothing is the item's default, which is what a new entry starts as. */
@@ -64,7 +76,6 @@ export function ListLeaf({
     minItems: pref.minItems,
     maxItems: pref.maxItems,
     disabled: entriesDisabled(ctx),
-    readOnly: isReadout(pref),
   };
   if (prefListIsText(pref, drawsStrings)) {
     const texts = prefListTexts(ctx.value, pref);
@@ -73,6 +84,7 @@ export function ListLeaf({
   return (
     <ListEditor<unknown>
       {...shared}
+      readOnly={isReadout(pref)}
       value={Array.isArray(ctx.value) ? (ctx.value as unknown[]) : []}
       newEntry={() => item.default}
       // An entry is not pinned on its own: it shares the auto state of its list.

@@ -57,10 +57,21 @@ function vertexSample(
  *  `Float32Array` lengths and the same length summed in doubles can disagree by. */
 const ROUNDING = 4 * 2 ** -23;
 
-/** Whether sample `s` lies within rounding of point `i`, for a run `total` long. */
-function nearVertex(pl: Polyline, s: Sample, i: number, total: number): boolean {
+/** Whether sample `s` lies within `slack` of point `i`. */
+function nearVertex(pl: Polyline, s: Sample, i: number, slack: number): boolean {
   const x = pl.points[i * 2], y = pl.points[i * 2 + 1];
-  return Math.hypot(s.x - x, s.y - y) <= ROUNDING * total;
+  return Math.hypot(s.x - x, s.y - y) <= slack;
+}
+
+/** Each point's length along `pl` from its first. */
+function lengthsOf(pl: Polyline): Float64Array {
+  const cum = new Float64Array(pl.points.length / 2);
+  for (let i = 1; i < cum.length; i++) {
+    const dx = pl.points[i * 2] - pl.points[(i - 1) * 2];
+    const dy = pl.points[i * 2 + 1] - pl.points[(i - 1) * 2 + 1];
+    cum[i] = cum[i - 1] + Math.hypot(dx, dy);
+  }
+  return cum;
 }
 
 /**
@@ -69,7 +80,10 @@ function nearVertex(pl: Polyline, s: Sample, i: number, total: number): boolean 
  *
  * Returns `pl` itself when there is nothing to do (both insets zero, or the
  * subpath is closed and so has no free ends), and `null` when the insets
- * consume the whole run — a caller should then draw no ribbon at all.
+ * consume the whole run — a caller should then draw no ribbon at all. An inset
+ * may come from `Float32Array` lengths, so what it leaves is empty, and a cut
+ * is on a vertex, when within a float32's rounding of the whole run; a cut
+ * measured in doubles takes {@link cutPolyline}.
  */
 export function trimPolyline(
   pl: Polyline,
@@ -80,9 +94,37 @@ export function trimPolyline(
   const to = Math.max(0, endInset);
   if (from <= 0 && to <= 0) return pl;
   if (pl.closed) return pl;
+  if (pl.points.length < 4) return null;
+  const cum = lengthsOf(pl);
+  const total = cum[cum.length - 1];
+  return cutBetween(pl, cum, from, to > 0 ? total - to : Infinity, ROUNDING * total);
+}
 
-  const n = pl.points.length / 2;
-  if (n < 2) return null;
+/**
+ * The part of open `pl` between two distances along it from its first point,
+ * with anchor parameters, widths and offsets interpolated at the cuts. A
+ * `from` of 0 or less leaves the start uncut, and a `to` at or past the length
+ * the end; `pl` itself comes back when neither end is cut or it is closed, and
+ * `null` when nothing lies between them. A cut within a double's rounding of a
+ * vertex is on it, however long the run.
+ */
+export function cutPolyline(pl: Polyline, from: number, to: number): Polyline | null {
+  if (pl.closed) return pl;
+  if (pl.points.length < 4) return from <= 0 && to >= 0 ? pl : null;
+  const cum = lengthsOf(pl);
+  const total = cum[cum.length - 1];
+  if (from <= 0 && to >= total) return pl;
+  const reach = pl.points.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  const slack = 4 * Number.EPSILON * (cum.length * total + reach);
+  return cutBetween(pl, cum, Math.max(0, from), to >= total ? Infinity : to, slack);
+}
+
+/** `pl`, whose points sit at lengths `cum`, between lengths `from` and `to`, uncut at 0 and at `Infinity`. Two
+ *  lengths within `slack` count as one. */
+function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, slack: number): Polyline | null {
+  const n = cum.length;
+  const cutsEnd = to !== Infinity;
+  if ((cutsEnd ? to : cum[n - 1]) - from <= slack) return null;
 
   const A = pl.anchorA ?? new Uint32Array(n);
   const B = pl.anchorB ?? new Uint32Array(n);
@@ -90,26 +132,15 @@ export function trimPolyline(
   const W = pl.widths;
   const O = pl.offsets;
 
-  const cum = new Float64Array(n);
-  for (let i = 1; i < n; i++) {
-    const dx = pl.points[i * 2] - pl.points[(i - 1) * 2];
-    const dy = pl.points[i * 2 + 1] - pl.points[(i - 1) * 2 + 1];
-    cum[i] = cum[i - 1] + Math.hypot(dx, dy);
-  }
-  const total = cum[n - 1];
-  const cutA = from;
-  const cutB = total - to;
-  if (cutB - cutA <= ROUNDING * total) return null;
-
   // An end not cut keeps every point to it, a last chord too short to sample along included.
-  const head = from > 0 ? sampleAt(pl, cum, A, B, T, W, O, cutA, true) : { ...vertexSample(pl, A, B, T, W, O, 0), next: 0 };
-  const tail = to > 0 ? sampleAt(pl, cum, A, B, T, W, O, cutB, false) : { ...vertexSample(pl, A, B, T, W, O, n - 1), next: n };
-  // A cut within float rounding of a kept vertex is that vertex: the sliver
+  const head = from > 0 ? sampleAt(pl, cum, A, B, T, W, O, from, true) : { ...vertexSample(pl, A, B, T, W, O, 0), next: 0 };
+  const tail = cutsEnd ? sampleAt(pl, cum, A, B, T, W, O, to, false) : { ...vertexSample(pl, A, B, T, W, O, n - 1), next: n };
+  // A cut within rounding of a kept vertex is that vertex: the sliver
   // between them has a direction made of noise, which skews a cap or a head.
   const interior = tail.next - head.next;
-  const headOnVertex = from <= 0 || (interior > 0 && nearVertex(pl, head, head.next, total));
-  const tailOnVertex = to <= 0
-    || (interior > 0 && nearVertex(pl, tail, tail.next - 1, total) && interior + (headOnVertex ? 0 : 1) >= 2);
+  const headOnVertex = from <= 0 || (interior > 0 && nearVertex(pl, head, head.next, slack));
+  const tailOnVertex = !cutsEnd
+    || (interior > 0 && nearVertex(pl, tail, tail.next - 1, slack) && interior + (headOnVertex ? 0 : 1) >= 2);
 
   const points: number[] = [];
   const aOut: number[] = [];
@@ -135,6 +166,7 @@ export function trimPolyline(
 
   return {
     points,
+    ...(pl.origin ? { origin: pl.origin } : {}),
     closed: false,
     anchorA: new Uint32Array(aOut),
     anchorB: new Uint32Array(bOut),

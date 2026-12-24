@@ -1,7 +1,7 @@
 import { ActionDisabledReason, eligibleNow, type Action, type ActionDeps, type ActionUnavailable, BETWEEN_GESTURES } from '@weasel-js/routing';
 import type { Scene } from '@weasel-js/core/engine';
-import { copySelection, duplicateAction } from '../edit/duplicate';
-import { DUPLICATE_OFFSET, operandContent, requiresContent, requiresOperands, lastTransform, recordTransform, type RepeatableTransform } from '@weasel-js/core';
+import { copyAnswer, copySelection, duplicateAction } from '../edit/duplicate';
+import { DUPLICATE_OFFSET, operandContent, requiresOperands, lastTransform, recordTransform, type RepeatableTransform } from '@weasel-js/core';
 import { selectionTransformAnswer, selectionTransformOps } from './transformSelection';
 import { icon } from '../../icons.gen';
 import { commitTransform } from '../lockedWrites';
@@ -15,12 +15,12 @@ const FIRST: RepeatableTransform = { kind: 'duplicate', dx: DUPLICATE_OFFSET, dy
 type AnyScene = Scene<unknown, string, unknown>;
 
 /** Whether repeating `t` now would change anything: a duplicate where the
- *  mode lets Duplicate run and the selection holds content, a transform
+ *  mode lets Duplicate run and Duplicate itself is enabled, a transform
  *  where it builds a batch the followers accept. */
 function canRepeat(deps: ActionDeps, t: RepeatableTransform): true | ActionUnavailable {
   if (t.kind === 'duplicate') {
     if (!eligibleNow(duplicateAction, deps.ruleCtx)) return ActionDisabledReason.NotApplicable;
-    return requiresContent(1)(deps);
+    return copyAnswer(deps);
   }
   return selectionTransformAnswer(deps, t, LABEL);
 }

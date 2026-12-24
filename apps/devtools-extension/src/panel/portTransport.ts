@@ -4,7 +4,7 @@
  * opens another and says `yo` again, so the page starts a fresh session. A
  * transport another panel replaced goes for good.
  */
-import { DEVTOOLS_PROTOCOL, isPageMessage, type PageMessage, type PanelMessage, type PanelTransport } from '@weasel-js/devtools/protocol';
+import { DEVTOOLS_PROTOCOL, isPageMessage, type DevtoolsTransport, type PageMessage, type PanelMessage } from '@weasel-js/devtools/protocol';
 import { after, createEmitter } from '@weasel-js/registry';
 import type { PortLike } from '../browserApi';
 import { PORT_PANEL, isReplaced, type PanelHello } from '../envelope';
@@ -13,7 +13,7 @@ import { PORT_PANEL, isReplaced, type PanelHello } from '../envelope';
 export const RETRY_MS = 250;
 export const RETRY_MAX_MS = 30_000;
 
-export interface PortTransport extends PanelTransport {
+export interface PortTransport extends DevtoolsTransport<PanelMessage, PageMessage> {
   /** Disconnect for good. */
   close(): void;
 }
@@ -33,8 +33,12 @@ export function createPortTransport(tabId: number, connect: (name: string) => Po
    */
   const asked = new Map<number, { requestId: number; rootId: string }>();
   let nextId = 1;
+  const notify = (message: PageMessage): void => {
+    const session = yo?.session;
+    listeners.emit(session === undefined ? message : { ...message, session });
+  };
   const answer = (requestId: number, message = 'weasel devtools: the connection to the page restarted'): void =>
-    listeners.emit({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message });
+    notify({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message });
   const answerAll = (message?: string): void => {
     const lost = [...asked.values()];
     asked.clear();
@@ -58,7 +62,7 @@ export function createPortTransport(tabId: number, connect: (name: string) => Po
     port = null;
     p.disconnect();
     answerAll(message);
-    listeners.emit({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message });
+    notify({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message });
   };
 
   const open = (): PortLike | null => {

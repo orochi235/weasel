@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { createRecent } from './recent';
 import type { RecordChange } from './records';
 import type { StorageChange } from './types';
 
@@ -19,7 +20,8 @@ export interface RemoteOptions {
   same(held: unknown, read: unknown): boolean | Promise<boolean>;
   /** `same` without waiting, false where it cannot tell. */
   sameNow(held: unknown, read: unknown): boolean;
-  /** The wait before a failed read is tried again, doubling up to `retryMaxMs`; `false` waits for our next write. */
+  /** The wait before a failed read is tried again, doubling up to `retryMaxMs`; `false` never tries it, and the cache
+   *  catches up at its next write to the record or the next change heard. */
   retryMs: number | false;
   retryMaxMs: number;
   applied(changes: RecordChange[]): void;
@@ -31,6 +33,8 @@ export interface RemoteOptions {
 export interface Remote {
   apply(changes: StorageChange[]): void;
   settled(name: string): void;
+  /** Read `keys` back from storage and take what it holds, as for a change that cannot be ordered against a write. */
+  readBack(keys: string[]): void;
   /** Say the cache changed `name` itself, so a read-back of it on its way does not undo that. */
   supersede(name: string): void;
   /** How many names it holds state for: a read-back, a contest, or a retry. */
@@ -45,21 +49,25 @@ export function createRemote(o: RemoteOptions): Remote {
   const contested = new Set<string>();
   // Each read-back on its way, marked once another writer's change to its name is taken, so it does not undo that.
   const reading = new Map<string, { overtaken: boolean }>();
-  const retryWait = new Map<string, number>();
-  const cancelRetry = new Map<string, () => void>();
-  // Names a write of ours has reached storage for in the last `retryMaxMs`, each with the cancel of its forgetting. A
-  // change heard for one may have been made before ours landed and reached us after, so storage, which holds whichever
-  // landed last, is read rather than the change taken. Forgotten after that wait (ruled 2026-12-06), so the set stays
-  // bounded: a notice delayed longer is taken as it comes.
-  const written = new Map<string, () => void>();
+  const retries = createRetries(o.retryMs, o.retryMaxMs);
+  // Names a write of ours has reached storage for in the last `retryMaxMs`. A change heard for one may have been made
+  // before ours landed and reached us after, so storage, which holds whichever landed last, is read rather than the
+  // change taken. A notice delayed longer is taken as it comes (ruled 2026-12-06).
+  const written = createRecent(o.retryMaxMs);
 
   const supersede = (name: string): void => {
     const read = reading.get(name);
     if (read) read.overtaken = true;
   };
 
+  const clearFailure = (name: string): void => {
+    contested.delete(name);
+    retries.forget(name);
+  };
+
   const take = (name: string, value: unknown, applied: RecordChange[]): void => {
     supersede(name);
+    clearFailure(name);
     if (value === undefined) {
       if (!o.values.has(name)) return;
       o.values.delete(name);
@@ -85,7 +93,17 @@ export function createRemote(o: RemoteOptions): Remote {
       else take(name, value, applied);
     }
     if (overruled.length > 0) o.overruled(overruled);
-    if (applied.length > 0) o.applied(applied);
+    const current = stillHeld(applied, o.values);
+    if (current.length > 0) o.applied(current);
+  };
+
+  const readKeys = (keys: string[]): void => {
+    for (const key of keys) {
+      // A write of ours lands after whatever is there; one already on its way reads the record back once it has.
+      const name = key.slice(o.prefix.length);
+      if (!o.owns(name)) void reconcile(name);
+      else if (!o.queued(name)) contested.add(name);
+    }
   };
 
   async function reconcile(name: string): Promise<void> {
@@ -108,12 +126,15 @@ export function createRemote(o: RemoteOptions): Remote {
       if (!mine.overtaken) retry(name);
       return;
     }
-    retryWait.delete(name);
     const stale = (): boolean => !o.live() || o.owns(name) || mine.overtaken;
     if (stale()) return;
     const held = o.values.has(name);
-    if (value === undefined ? !held : held && (await o.same(o.values.get(name), value))) return;
+    const unchanged = value === undefined ? !held : held && (await o.same(o.values.get(name), value));
     if (stale()) return;
+    if (unchanged) {
+      clearFailure(name);
+      return;
+    }
     const applied: RecordChange[] = [];
     take(name, value, applied);
     if (applied.length > 0) o.applied(applied);
@@ -121,8 +142,7 @@ export function createRemote(o: RemoteOptions): Remote {
 
   const settled = (name: string): void => {
     if (!o.live()) return;
-    written.get(name)?.();
-    written.set(name, after(o.retryMaxMs, () => written.delete(name)));
+    written.add(name);
     if (!contested.has(name) || o.owns(name)) return;
     contested.delete(name);
     void reconcile(name);
@@ -130,28 +150,57 @@ export function createRemote(o: RemoteOptions): Remote {
 
   function retry(name: string): void {
     if (!o.live()) return;
-    contested.add(name);
-    if (o.retryMs === false) return;
-    const wait = retryWait.get(name) ?? o.retryMs;
-    retryWait.set(name, Math.min(wait * 2, o.retryMaxMs));
-    cancelRetry.get(name)?.();
-    cancelRetry.set(
-      name,
-      after(wait, () => {
-        cancelRetry.delete(name);
-        if (o.live()) settled(name);
-      }),
-    );
+    const waiting = retries.start(name, () => {
+      if (o.live()) settled(name);
+    });
+    if (waiting) contested.add(name);
   }
 
   const stop = (): void => {
-    for (const cancel of cancelRetry.values()) cancel();
-    cancelRetry.clear();
-    for (const forget of written.values()) forget();
+    retries.stop();
     written.clear();
     contested.clear();
-    retryWait.clear();
   };
 
-  return { apply, settled, supersede, stop, tracked: () => reading.size + contested.size + retryWait.size };
+  return { apply, settled, readBack: readKeys, supersede, stop, tracked: () => reading.size + contested.size + retries.size() };
+}
+
+/** The `changes` that `values` still holds. An overruled listener may write to a record the same batch changed, which
+ *  the cache has reported by the time the batch is. */
+function stillHeld(changes: RecordChange[], values: Map<string, unknown>): RecordChange[] {
+  return changes.filter(({ name, value }) => Object.is(values.get(name), value));
+}
+
+/** A timer per name, its wait doubling up to `maxMs` each time it starts until the name is forgotten. `start` answers
+ *  whether one is waiting: with a `firstMs` of `false` none ever is. */
+function createRetries(firstMs: number | false, maxMs: number) {
+  const waits = new Map<string, number>();
+  const cancels = new Map<string, () => void>();
+  return {
+    size: () => waits.size,
+    start: (name: string, run: () => void): boolean => {
+      if (firstMs === false) return false;
+      const wait = waits.get(name) ?? firstMs;
+      waits.set(name, Math.min(wait * 2, maxMs));
+      cancels.get(name)?.();
+      cancels.set(
+        name,
+        after(wait, () => {
+          cancels.delete(name);
+          run();
+        }),
+      );
+      return true;
+    },
+    forget: (name: string): void => {
+      waits.delete(name);
+      cancels.get(name)?.();
+      cancels.delete(name);
+    },
+    stop: (): void => {
+      for (const cancel of cancels.values()) cancel();
+      cancels.clear();
+      waits.clear();
+    },
+  };
 }

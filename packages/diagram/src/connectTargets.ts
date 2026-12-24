@@ -9,7 +9,7 @@ import { refusalOf, type DerivedDep, type DropVerdict, type OngoingOverlay } fro
 import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
 import { pathContainsPoint, rectContainsPoint, type Rect } from '@weasel-js/geom';
 import { endAims, resolveEnd, type Router } from './edge';
-import { boxCenter, frameFor } from './layoutFrame';
+import { centerOfBounds, frameFor } from './layoutFrame';
 import { diagramEdgeOf } from './edgeTrait';
 import { diagramClusterOf } from './clusterBox';
 import { diagramLabelOf } from './labelTrait';
@@ -200,22 +200,14 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
     return undefined;
   }
 
-  /** The center an end is aimed by, as the edge router takes it: its node's,
-   *  else its own point. */
-  function centerOf(end: ConnectEnd): Vec2 {
-    const participant = participantOf(end.nodeId);
-    return participant === undefined ? end.point : boxCenter(frame, participant.pose);
-  }
-
-  /** The port an end is drawn to: itself, or for a body, the port facing
-   *  `toward` — the one the committed edge will resolve to. */
-  function portFor(end: ConnectEnd, toward: Vec2): Port | null {
-    if (!isBodyEnd(end)) return end;
-    const participant = participantOf(end.nodeId);
-    if (participant === undefined) return null;
+  /** Resolve the same port and site the committed edge uses for this aim. */
+  function portFor(end: ConnectEnd, toward: Vec2, participant: ParticipantPose<TPose> | undefined): Port | null {
+    const body = isBodyEnd(end);
+    const fallback = body ? null : end;
+    if (participant === undefined) return fallback;
     const dep = { node: participant.node, pose: participant.pose } as unknown as DerivedDep<TPose>;
     const all = (d: DerivedDep<TPose>): Port[] => shownPorts(d.node, d.pose);
-    return resolveEnd({}, dep, toward, portOpts, all) ?? null;
+    return resolveEnd(body ? {} : { port: end.id }, dep, toward, portOpts, all) ?? fallback;
   }
 
   /**
@@ -235,19 +227,24 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
     waypoints: readonly Vec2[] = [],
   ): readonly Vec2[] {
     const landed = landing(fixed, at, view)?.end ?? null;
-    const [fixedCenter, landedCenter] = [centerOf(fixed), landed === null ? at : centerOf(landed)];
+    const fixedPart = participantOf(fixed.nodeId);
+    const landedPart = landed === null ? undefined : participantOf(landed.nodeId);
+    const fixedBox = fixedPart === undefined ? undefined : frame.box(fixedPart.pose);
+    const landedBox = landedPart === undefined ? undefined : frame.box(landedPart.pose);
+    const fixedCenter = fixedBox === undefined ? fixed.point : centerOfBounds(fixedBox);
+    const landedCenter = landedBox === undefined ? landed?.point ?? at : centerOfBounds(landedBox);
     const aims = moving === 'to'
       ? endAims(fixedCenter, landedCenter, waypoints)
       : endAims(landedCenter, fixedCenter, waypoints);
     const [fixedAim, landedAim] = moving === 'to' ? [aims.from, aims.to] : [aims.to, aims.from];
     const free = landed === null
       ? { id: '', nodeId: '', point: at, normal: null }
-      : portFor(landed, landedAim);
-    const anchored = portFor(fixed, fixedAim);
+      : portFor(landed, landedAim, landedPart);
+    const anchored = portFor(fixed, fixedAim, fixedPart);
     if (free === null || anchored === null) return [];
     return moving === 'to'
-      ? route({ from: anchored, to: free, waypoints })
-      : route({ from: free, to: anchored, waypoints });
+      ? route({ from: anchored, to: free, waypoints, fromBox: fixedBox, toBox: landedBox })
+      : route({ from: free, to: anchored, waypoints, fromBox: landedBox, toBox: fixedBox });
   }
 
   /** The box of `nodeId`'s participant on the plane, or `null`. */
@@ -256,6 +253,6 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
     return participant === undefined ? null : frame.box(participant.pose);
   }
 
-  return { target, landing, bodyEndAt, portFor, preview, boxOf };
+  return { target, landing, bodyEndAt, preview, boxOf };
 }
 

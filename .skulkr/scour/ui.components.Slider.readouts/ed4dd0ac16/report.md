@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.Slider.readouts` (7 files, 961
 `ed4dd0ac16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.17. `skulkr scour report ui.components.Slider.readouts` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.16. `skulkr scour report ui.components.Slider.readouts` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,8 +21,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |       10 |   2 |       16 |   7 |   5 |       19.7 |    3.7 |    15.8% | $0.22 |    $0.04 |     1.7 |
 |   5 | codex  |       10 |   1 |       17 |   5 |   4 |       19.5 |    2.5 |     8.9% | $0.17 |    $0.05 |     1.4 |
 |   6 | codex  |        7 |   7 |       24 |  12 |   4 |       39.0 |   15.0 |    22.5% | $0.49 |    $0.06 |     2.9 |
-|   7 | codex  |        9 |   4 |       28 |  12 |   8 |       35.7 |    7.7 |    17.5% | $0.56 |    $0.07 |     2.7 |
-|   8 | codex  |        6 |   3 |       31 |  14 |   5 |       48.1 |   17.1 |    19.8% | $0.53 |    $0.08 |     2.0 |
+|   7 | codex  |        9 |   4 |       28 |  12 |   8 |       35.7 |    7.7 |    17.9% | $0.56 |    $0.07 |     2.7 |
+|   8 | codex  |        6 |   3 |       31 |  14 |   5 |       48.1 |   17.1 |    20.2% | $0.53 |    $0.08 |     2.0 |
+|   9 | codex  |        4 |   4 |       35 |  18 |   5 |       63.8 |   28.8 |    25.1% | $0.38 |    $0.08 |     1.6 |
+|  10 | codex  |        4 |   2 |       37 |  18 |   7 |       57.8 |   20.8 |    23.3% | $0.32 |    $0.09 |     1.3 |
+|  11 | codex  |        4 |   2 |       39 |  19 |   7 |       62.4 |   23.4 |    23.6% | $0.35 |    $0.09 |     1.4 |
+|  12 | codex  |        3 |   2 |       41 |  21 |   7 |       69.9 |   28.9 |    25.4% | $0.34 |    $0.09 |     1.6 |
+|  13 | codex  |        6 |   3 |       44 |  24 |   5 |       97.2 |   53.2 |    27.6% | $0.40 |    $0.10 |     2.0 |
 
 ## Estimates
 
@@ -31,7 +36,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         8 |       31 |        8.0 |   17.1 |    19.8% |       – |
+| all sources | Chao2     |        13 |       44 |       13.0 |   53.2 |    27.6% |       – |
 
 ## Defects
 
@@ -49,7 +54,7 @@ Each source's column counts the occasions that found the defect.
 | D8  | The playback rate story overstates how many stops crowd the start of a linear track.                                                  | packages/ui/src/components/Slider/Slider.detents.stories.tsx:39 (DetentsPlaybackRate)                                                                           |     2 |     3 | low      |
 | D9  | Bordered straight thumbs overshoot the track at its inside-fit maximum.                                                               | packages/ui/src/components/Slider/Slider.module.css:101 (.thumb)                                                                                                |     3 |     2 | low      |
 | D10 | Straight below-thumb readouts span a wider area than the thumb rail.                                                                  | packages/ui/src/components/Slider/Slider.module.css:152 (.readoutsBelow)                                                                                        |     3 |     2 | low      |
-| D11 | The log-scale story accepts domains that crash the preview.                                                                           | packages/ui/src/components/Slider/Slider.stories.tsx:258 (RegionsOnALogScale)                                                                                   |     3 |     4 | medium   |
+| D11 | The log-scale story accepts domains that crash the preview.                                                                           | packages/ui/src/components/Slider/Slider.stories.tsx:258 (RegionsOnALogScale)                                                                                   |     3 |     3 | medium   |
 | D12 | The log-scale story shows a grab cursor on regions that cannot move.                                                                  | packages/ui/src/components/Slider/Slider.stories.module.css:16 (.region)                                                                                        |     3 |     1 | low      |
 | D13 | The active-range examples hatch over the selected interval after the thumbs cross.                                                    | packages/ui/src/components/Slider/Slider.stories.tsx:237 (ActiveRangeHatchStory), packages/ui/src/components/Slider/Slider.stories.tsx:306 (HueAlongADialStory) |     3 |     2 | low      |
 | D14 | The detent examples overflow narrow preview panels.                                                                                   | packages/ui/src/components/Slider/Slider.detents.stories.module.css:5 (.wide)                                                                                   |     3 |     1 | low      |
@@ -70,3 +75,16 @@ Each source's column counts the occasions that found the defect.
 | D29 | A large dot thumb on a curved slider covers the curved readouts below it.                                                             | packages/ui/src/components/Slider/Slider.module.css:371 (curved readout rule)                                                                                   |     8 |     1 | medium   |
 | D30 | Shrinking the Playground range leaves existing thumbs and their readouts outside the new range, because their values are not clamped. | packages/ui/src/components/Slider/Slider.stories.tsx:370 (PlaygroundView)                                                                                       |     8 |     1 | low      |
 | D31 | Switching the Playground to ordered keeps thumbs that are already out of order, so the ordered constraint is broken from the start.   | packages/ui/src/components/Slider/Slider.stories.tsx:370 (PlaygroundView)                                                                                       |     8 |     1 | low      |
+| D32 | An empty straight readout pushes visible text into another row                                                                        | packages/ui/src/components/Slider/ReadoutsBelow.tsx:27 (stagger)                                                                                                |     9 |     5 | medium   |
+| D33 | Removing a thumb transfers custom readout state to its neighbor                                                                       | packages/ui/src/components/Slider/ReadoutsBelow.tsx:61 (ReadoutsBelow)                                                                                          |     9 |     1 | low      |
+| D34 | The Single story can display a value outside the edited domain                                                                        | packages/ui/src/components/Slider/Slider.stories.tsx:70 (Wrapper)                                                                                               |     9 |     1 | low      |
+| D35 | A wide end stop label spills across the opposite edge of the track                                                                    | packages/ui/src/components/Slider/Slider.module.css:251 (stopLabel edge rules)                                                                                  |     9 |     3 | low      |
+| D36 | A tall curved readout can move an earlier readout into a row that is already occupied, so the two overlap                             | packages/ui/src/components/Slider/ReadoutsAlong.tsx:51 (ReadoutsAlong)                                                                                          |    10 |     1 | medium   |
+| D37 | The log-scale story displays zero for every region boundary when the domain is fractional                                             | packages/ui/src/components/Slider/Slider.stories.tsx:281 (RegionsOnALogScale)                                                                                   |    10 |     3 | low      |
+| D38 | Curved stop labels at the two ends of a full ring print over each other at the seam                                                   | packages/ui/src/components/Slider/Slider.module.css:354 (.curved .stopLabel)                                                                                    |    11 |     1 | medium   |
+| D39 | Switching the Playground to ordered during a drag can make the live drag move a different thumb                                       | packages/ui/src/components/Slider/Slider.stories.tsx:378 (thumbsFor)                                                                                            |    11 |     1 | low      |
+| D40 | Changing the Playground thumb count interrupts a drag on a thumb that survives the change                                             | packages/ui/src/components/Slider/Slider.stories.tsx:353 (evenlySpacedThumbs), packages/ui/src/components/Slider/Slider.stories.tsx:360 (withThumbInWidestGap)  |    12 |     1 | low      |
+| D41 | Straight endpoint readouts spill out of the slider even when they would fit inside its width                                          | packages/ui/src/components/Slider/Slider.module.css:162 (.readoutBelow)                                                                                         |    12 |     1 | medium   |
+| D42 | Curved readouts can overlap stop labels at nearby positions                                                                           | packages/ui/src/components/Slider/Slider.module.css:375 (.readoutsAlong > .readoutAlong)                                                                        |    13 |     1 | medium   |
+| D43 | Adding a Playground thumb can transfer focus to a different thumb                                                                     | packages/ui/src/components/Slider/Slider.stories.tsx:366 (withThumbInWidestGap)                                                                                 |    13 |     1 | medium   |
+| D44 | A slider with stop labels adds label padding to sliders nested inside it                                                              | packages/ui/src/components/Slider/Slider.module.css:225 (.withStopLabels .row)                                                                                  |    13 |     1 | medium   |

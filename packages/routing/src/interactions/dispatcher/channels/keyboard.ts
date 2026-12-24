@@ -1,25 +1,23 @@
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
-import { focusedElementOf } from '@weasel-js/gestures';
-import { flatParentOf } from '../../elementAt';
+import { focusedElementOf, menuOwnsKeys } from '@weasel-js/gestures';
 import { fieldChord, focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../dispatcherApi';
 import { keptByHeldKeymap } from './keymapHolders';
 import { keymapKeys } from './keymapKeys';
-import { codeOf, pressKeystroke } from './keystroke';
+import { keptByKeymap } from '../keymapRoute';
+import { firesInKeymap } from '../predict';
+import { codeOf, keystrokeEvents, pressKeystroke } from './keystroke';
 import { passOn, type TakeKey } from './keyPeers';
 import { inModalOver } from './modal';
 import { keysDown, physicalKey } from './keysDown';
-import { followPointer, stillHeld, type DownKey } from './overKeys';
+import { followPointer, stillHeld, takesRepeat, type DownKey } from './overKeys';
 
 /** The Alt and Ctrl a keystroke reports, as pressed. */
-const typedMods = (e: KeyboardEvent) => ({ altKey: e.altKey, ctrlKey: e.ctrlKey });
+const TEXT_MODS = { altKey: false, ctrlKey: false };
+const NONE_ENGAGED: ReadonlySet<string> = new Set();
 
-/** True inside an open ARIA menu, which owns every key typed in it, a shadow root's host counting as around it. */
-function inMenu(t: Element | null): boolean {
-  for (let el = t; el; el = flatParentOf(el)) if (el.matches('[role="menu"]')) return true;
-  return false;
-}
+const typedMods = (e: KeyboardEvent) => ({ altKey: e.altKey, ctrlKey: e.ctrlKey });
 
 /** How `e` went down, for the pointer's arrival to press it again the same way. */
 function downOf(e: KeyboardEvent): DownKey {
@@ -31,6 +29,7 @@ function downOf(e: KeyboardEvent): DownKey {
 
 /** What the keyboard channel hands its listeners and the surface's peers. */
 export interface KeyboardInput {
+  keeps: (e: KeyboardEvent) => boolean;
   onKeyDown: (e: KeyboardEvent) => void;
   /** A key came up. Heard ahead of every element, so a widget that stops the keyup still releases the key. */
   onKeyUp: (e: KeyboardEvent) => void;
@@ -46,16 +45,36 @@ export interface KeyboardInput {
   at: (e: PointerEvent) => void;
 }
 
+function keyView(core: DispatchCore) {
+  let pointer: Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'> | null = null;
+  return {
+    set(e: PointerEvent): void { pointer = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; },
+    clear(): void { pointer = null; },
+    /** Run `run` in the view under the pointer, whichever bindings it asks. */
+    run<T>(run: () => T): T {
+      if (!core.pointerOver() || pointer === null) return run();
+      const routed = core.routedView();
+      core.routeAt(pointer.pointerId, pointer.clientX, pointer.clientY);
+      try {
+        return run();
+      } finally {
+        core.setRoutedView(routed);
+      }
+    },
+  };
+}
+
 /**
  * `page` for a channel listening in the document's bubble phase (`keyboard: 'page'`), which lets focused handlers act
- * first: a keystroke a peer hands on while capturing waits for this channel's own listener, and goes no further if a
- * handler prevented it meanwhile. `yieldToKeymaps` for a channel with no canvas under `yieldKeys`, which leaves a
- * keystroke to the canvas holding the keys when a keymap open there keeps it.
+ * first: a keystroke a peer hands on while capturing waits for that phase, and goes no further if a handler prevented
+ * it meanwhile. `yieldsOn` the window a channel with no canvas under `yieldKeys` listens on: it
+ * leaves a keystroke to the canvas holding the keys there when a keymap open on it keeps it.
  */
 export function keyboardInput(
   core: DispatchCore,
-  { page = false, yieldToKeymaps = false }: { page?: boolean; yieldToKeymaps?: boolean } = {},
+  { page = false, yieldsOn }: { page?: boolean; yieldsOn?: Window | undefined } = {},
 ): KeyboardInput {
+  const view = keyView(core);
   const keymaps = keymapKeys(core.keymaps);
   const keys = keysDown(core, keymaps);
   const { down: downKeys, held: heldKeys } = keys;
@@ -63,24 +82,20 @@ export function keyboardInput(
   const taken = new WeakSet<Event>();
   // Keystrokes this channel's own listener already offered its `over` bindings, which a peer's offer leaves.
   const askedOver = new WeakSet<Event>();
-  // Keystrokes a peer handed on while capturing, which this page-mode channel takes when its own listener hears them.
-  const owed = new WeakSet<Event>();
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Meta') keys.cmdDown();
     // A key that something focused or modal owns is not this page's to press again when the pointer arrives.
     const focused = focusedElementOf(e.target);
-    if (inMenu(focused) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
+    if (menuOwnsKeys(focused) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
     if (inModalOver(focused, core.canvas)) return;
     // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
     if (e.defaultPrevented && !eventTaken(e)) return;
-    downKeys.set(physicalKey(e), downOf(e));
-    if (owed.delete(e) && !e.defaultPrevented) {
-      take(e);
-      return;
-    }
+    const physical = physicalKey(e);
+    // A repeat after Shift came up reports another `key`; the press is still the one that went down.
+    if (!e.repeat || !downKeys.has(physical)) downKeys.set(physical, downOf(e));
     if (e.defaultPrevented || taken.has(e)) return;
-    if (yieldToKeymaps && keptByHeldKeymap(e)) return;
+    if (yieldsOn && keptByHeldKeymap(e, yieldsOn)) return;
     // Every dispatcher hears keys on window. The one holding them acts, and so
     // does the one under the pointer, for its `over` bindings alone.
     const reach: KeyReach = { held: core.holdsKeys(), over: core.pointerOver() };
@@ -91,43 +106,45 @@ export function keyboardInput(
   };
 
   const take: TakeKey = (e) => {
-    if (page && e.eventPhase === Event.CAPTURING_PHASE) {
-      owed.add(e);
-      return;
-    }
     taken.add(e);
+    if (page && e.eventPhase === Event.CAPTURING_PHASE) return 'waits';
     consider(e, { held: true, over: core.pointerOver() && !askedOver.has(e) });
+    return 'had';
   };
 
-  // Where the pointer last was on the surface: what an `over` key resolves under, though a timer or another pointer
-  // has routed elsewhere since.
-  let pointerAt: { x: number; y: number } | null = null;
   const consider = (e: KeyboardEvent, reach: KeyReach): void => {
-    if (!reach.over || pointerAt === null) {
-      considerHere(e, reach);
-      return;
-    }
-    const routed = core.routedView();
-    core.routeAt(null, pointerAt.x, pointerAt.y);
-    try {
-      considerHere(e, reach);
-    } finally {
-      core.setRoutedView(routed);
-    }
+    view.run(() => { considerHere(e, reach); });
+  };
+
+  /** Whether `e` repeats a key this surface already took, within the reach of what took it. A keymap's is the held keys'. */
+  const quietRepeat = (e: KeyboardEvent, reach: KeyReach): boolean => {
+    if (!e.repeat) return false;
+    const physical = physicalKey(e);
+    const holding = heldKeys.get(physical);
+    return (holding !== undefined && stillHeld(holding) && takesRepeat(core, holding, reach))
+      || (reach.held && keymaps.quiet(physical));
+  };
+
+  const keymapMods = (e: KeyboardEvent, held: boolean) =>
+    held && core.keymaps()?.innermost() && typedWithAltGraph(e) ? TEXT_MODS : typedMods(e);
+
+  const keeps = (e: KeyboardEvent): boolean => {
+    if (!core.holdsKeys()) return false;
+    const over = core.pointerOver();
+    return view.run(() => {
+      if (quietRepeat(e, { held: true, over })) return true;
+      if (isEditableTarget(e.target) || !core.keymaps()?.innermost()) return false;
+      const { keyEv } = keystrokeEvents(e, keymapMods(e, true));
+      const ctx = { ...core.ctxNow(), keyReach: { held: true, over } };
+      return keptByKeymap(keyEv, ctx, (ev) => firesInKeymap(ev, ctx, NONE_ENGAGED));
+    });
   };
 
   const considerHere = (e: KeyboardEvent, reach: KeyReach): void => {
-    // Autorepeat for a key that's already engaged a key-held binding is
-    // suppressed entirely — no dispatch (no trace flood) and the
-    // browser default is blocked. Holding Space-for-hand otherwise
-    // streamed an 'unhandled' immediate-`key` trace entry per repeat.
-    // Autorepeat for a key that ISN'T held still dispatches normally,
-    // so things like Cmd+= step-zoom keep auto-repeating.
     const physical = physicalKey(e);
     const holding = heldKeys.get(physical);
-    // A cancel-all or tool switch may have ended its gesture: the repeat presses it again.
     if (holding !== undefined && !stillHeld(holding)) heldKeys.delete(physical);
-    if (e.repeat && (heldKeys.has(physical) || keymaps.quiet(physical))) {
+    if (quietRepeat(e, reach)) {
       takeEvent(e);
       e.preventDefault();
       return;
@@ -141,11 +158,9 @@ export function keyboardInput(
     // The chord as reported comes first, so a binding that names Ctrl+Alt keeps it —
     // except in an open keymap, which would swallow it before the character typed could try. A key heard only
     // because the pointer is over this surface never reaches its keymap.
-    const altGr = typedWithAltGraph(e);
-    const typed = { altKey: false, ctrlKey: false };
-    keymaps.press(e, physicalKey(e), () => core.batch(() => (altGr && reach.held && core.keymaps()?.innermost()
-      ? press(e, typed, reach)
-      : press(e, { altKey: e.altKey, ctrlKey: e.ctrlKey }, reach) || (altGr && press(e, typed, reach)))));
+    const mods = keymapMods(e, reach.held);
+    keymaps.press(e, physical, () => core.batch(() =>
+      press(e, mods, reach) || (mods !== TEXT_MODS && typedWithAltGraph(e) && press(e, TEXT_MODS, reach))));
   };
 
   const press = (e: KeyboardEvent, mods: { altKey: boolean; ctrlKey: boolean }, reach: KeyReach): boolean =>
@@ -153,13 +168,13 @@ export function keyboardInput(
 
   const { arrive, leave, cross } = followPointer(core, downKeys, heldKeys);
   return {
-    onKeyDown, onKeyUp: keys.up, take, releaseAll: keys.releaseAll, arrive,
+    keeps, onKeyDown, onKeyUp: keys.up, take, releaseAll: keys.releaseAll, arrive,
     leave: () => {
-      pointerAt = null;
+      view.clear();
       leave();
     },
     at: (e) => {
-      pointerAt = { x: e.clientX, y: e.clientY };
+      view.set(e);
       if (core.pointerOver()) cross(e);
     },
   };

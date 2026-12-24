@@ -9,7 +9,7 @@ vi.mock('@weasel-js/text', async (importOriginal) => {
     layoutRuns: (...args: Parameters<typeof text.layoutRuns>) => {
       const out = text.layoutRuns(...args);
       const line = out.lines[0];
-      return { ...out, lines: Array.from({ length: LINES }, (_, i) => ({ ...line, x0: i === LINES - 1 ? -7 : 0 })) };
+      return { ...out, lines: Array.from({ length: LINES }, (_, i) => ({ ...line, glyphs: [], x0: i === LINES - 1 ? -7 : 0 })) };
     },
   };
 });

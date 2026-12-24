@@ -18,7 +18,9 @@ export interface HudTextEdit {
   caret: number;
   anchor: number;
   onNext?: true;
+  anchorOnNext?: true;
   preedit?: string;
+  compositionRange?: [number, number];
   kill?: string;
 }
 
@@ -98,19 +100,19 @@ function splice(edit: HudTextEdit, from: number, to: number, text: string): HudT
   const draft = [...chars.slice(0, from), text, ...chars.slice(to)].join('');
   const after = from + Array.from(text).length;
   const caret = clusterStops(draft).find((stop) => stop >= after) ?? after;
-  const { preedit: _, onNext: __, ...rest } = edit;
+  const { preedit: _, onNext: __, anchorOnNext: ___, compositionRange: ____, ...rest } = edit;
   return { ...rest, draft, caret, anchor: caret };
 }
 
 /** `edit` composing `text`, or with no composition when `text` is empty. */
 export function composeEdit(edit: HudTextEdit, text: string): HudTextEdit {
-  const { preedit: _, ...rest } = edit;
-  return text ? { ...rest, preedit: text } : rest;
+  const { preedit: _, compositionRange, ...rest } = edit;
+  return text ? { ...rest, preedit: text, compositionRange: compositionRange ?? selectionOf(edit) } : rest;
 }
 
 /** `edit` with `text` in place of the selection and any composition, as a finished composition enters it. */
 export function insertText(edit: HudTextEdit, text: string): HudTextEdit {
-  const [from, to] = selectionOf(edit);
+  const [from, to] = edit.compositionRange ?? selectionOf(edit);
   return splice(edit, from, to, text);
 }
 
@@ -118,10 +120,10 @@ export function insertText(edit: HudTextEdit, text: string): HudTextEdit {
  *  preedit covers. The span is the preedit's own, even where it joins a mark after it into one cluster. */
 export function shownEdit(edit: HudTextEdit): { edit: HudTextEdit; preedit?: [number, number] } {
   if (!edit.preedit) return { edit };
-  const [from, to] = selectionOf(edit);
+  const [from, to] = edit.compositionRange ?? selectionOf(edit);
   const chars = Array.from(edit.draft);
   const end = from + Array.from(edit.preedit).length;
-  const { preedit: _, onNext: __, ...rest } = edit;
+  const { preedit: _, onNext: __, anchorOnNext: ___, compositionRange: ____, ...rest } = edit;
   const draft = [...chars.slice(0, from), edit.preedit, ...chars.slice(to)].join('');
   return { edit: { ...rest, draft, caret: end, anchor: end }, preedit: [from, end] };
 }
@@ -131,7 +133,7 @@ export function shownEdit(edit: HudTextEdit): { edit: HudTextEdit; preedit?: [nu
 export function draftOffset(edit: HudTextEdit, at: number): number {
   const { preedit } = shownEdit(edit);
   if (!preedit || at <= preedit[0]) return at;
-  const [from, to] = selectionOf(edit);
+  const [from, to] = edit.compositionRange ?? selectionOf(edit);
   return at >= preedit[1] ? at - (preedit[1] - preedit[0]) + (to - from) : from;
 }
 
@@ -139,8 +141,13 @@ export function draftOffset(edit: HudTextEdit, at: number): number {
 function moveTo(edit: HudTextEdit, to: CaretPlace, extend: boolean): HudTextEdit {
   const n = Array.from(edit.draft).length;
   const caret = Math.max(0, Math.min(n, to.at));
-  const { onNext: _, ...rest } = edit;
-  return { ...rest, caret, anchor: extend ? edit.anchor : caret, ...(to.onNext && caret === to.at ? { onNext: true } : {}) };
+  const { onNext: _, anchorOnNext, ...rest } = edit;
+  const onNext = to.onNext && caret === to.at ? true : undefined;
+  const anchorSide = extend ? anchorOnNext : onNext;
+  return {
+    ...rest, caret, anchor: extend ? edit.anchor : caret,
+    ...(onNext ? { onNext } : {}), ...(anchorSide ? { anchorOnNext: anchorSide } : {}),
+  };
 }
 
 /** `draft` set left to right in reading order, one unit a code point: how it lays out with no bidi engine. */
@@ -171,8 +178,8 @@ function moveFor(edit: HudTextEdit, key: string, mods: EditMods, laid: TextLine)
   if (mods.word) return { at: wordStop(Array.from(edit.draft), mods.shift ? edit.caret : on < 0 ? from : to, on) };
   const caret: CaretPlace = edit.onNext ? { at: edit.caret, onNext: true } : { at: edit.caret };
   if (mods.shift || from === to) return line.step(clusterStops(edit.draft), caret, dir);
-  const further = (line.xAt(caret.at, caret.onNext) - line.xAt(edit.anchor)) * dir >= 0;
-  return further ? caret : { at: edit.anchor };
+  const further = (line.xAt(caret.at, caret.onNext) - line.xAt(edit.anchor, edit.anchorOnNext)) * dir >= 0;
+  return further ? caret : { at: edit.anchor, ...(edit.anchorOnNext ? { onNext: edit.anchorOnNext } : {}) };
 }
 
 /** The key each of Apple's Ctrl text-editing letters stands for in a one-line field: Ctrl+A and Ctrl+E go to the
@@ -232,6 +239,7 @@ export function editKey(
 ): { edit: HudTextEdit | null; commit?: string } {
   const ends = editEnd({ key, shift: held.shift === true });
   if (ends) return ends === 'commit' ? { edit: null, commit: edit.draft } : { edit: null };
+  if (edit.preedit) return { edit };
   if (held.ctrl && /^[a-z]$/i.test(key)) return { edit: ctrlEdit(edit, key.toLowerCase(), held.shift === true, laid) };
   if (held.ctrl && !CTRL_PLAIN.has(key)) return { edit };
   // Cocoa reads Ctrl+Left and Ctrl+Right as the line's ends, and Ctrl with Backspace, Delete, Home or End as the key.
@@ -248,7 +256,10 @@ export function editKey(
   if (key === 'Delete') {
     return { edit: splice(edit, from, mods.line ? chars.length : mods.word ? wordStop(chars, from, 1) : clusterStep(edit.draft, from, 1), '') };
   }
-  if (mods.mod) return { edit: key.toLowerCase() === 'a' ? moveTo({ ...edit, anchor: 0 }, { at: chars.length }, true) : edit };
+  if (mods.mod) {
+    const { anchorOnNext: _, ...rest } = edit;
+    return { edit: key.toLowerCase() === 'a' ? moveTo({ ...rest, anchor: 0 }, { at: chars.length }, true) : edit };
+  }
   if (key !== '' && clusterStops(key).length === 2) return { edit: splice(edit, from, end, key) };
   return { edit };
 }
@@ -267,8 +278,8 @@ export function createTextEditor(
   const end = (commit?: string) => {
     const was = edit;
     edit = null;
-    if (was && commit !== undefined) c.setText(was.entry, commit);
-    changed();
+    // The edit is over even when the row's setter throws, so what is drawn has changed either way.
+    try { if (was && commit !== undefined) c.setText(was.entry, commit); } finally { changed(); }
   };
   const selectedText = () => {
     if (!edit) return '';
@@ -286,7 +297,7 @@ export function createTextEditor(
     /** When `e` is the row being typed into, put the caret at the place `at` finds in the edit's draft, or at the
      *  start of the cluster holding it: a caret never stands inside one. `at` gives undefined to leave the caret be. */
     place(e: MenuEntry | undefined, at: (edit: HudTextEdit) => CaretPlace | undefined) {
-      const to = edit && edit.entry === e ? at(edit) : undefined;
+      const to = edit && !edit.preedit && edit.entry === e ? at(edit) : undefined;
       if (!edit || to === undefined) return;
       let stop = 0;
       for (const s of clusterStops(edit.draft)) if (s <= to.at) stop = s;
@@ -294,10 +305,12 @@ export function createTextEditor(
       changed();
     },
     /** Keep typing into the row a redraw put in place of the one being typed into, as `find` names it, keeping the
-     *  draft. A row `find` gives nothing for keeps its edit, for the caller to end. */
+     *  draft while the replacement is enabled. A disabled replacement discards the draft. A row `find` gives nothing for keeps its edit, for the caller to end. */
     follow(find: (e: MenuTextEntry) => MenuEntry | undefined) {
       const to = edit && find(edit.entry);
-      if (edit && to?.kind === 'text' && to !== edit.entry) edit = { ...edit, entry: to };
+      if (!edit || to?.kind !== 'text') return;
+      if (to.disabled) end();
+      else if (to !== edit.entry) edit = { ...edit, entry: to };
     },
     /** End the edit keeping what was typed, as a blur does, unless it is `e`'s. */
     leave(e?: MenuEntry) { if (edit && edit.entry !== e) end(editEnd('blur') === 'commit' ? edit.draft : undefined); },

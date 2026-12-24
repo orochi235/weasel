@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_TEXT_STYLE } from '@weasel-js/text';
 import { domToRuns, normalizeSmallCaps, runsToDom } from './domRuns';
 
 describe('normalizeSmallCaps — a block inside a run span', () => {
@@ -70,5 +71,30 @@ describe('normalizeSmallCaps — a styling element nested in a run span', () => 
     expect(parent.contains(b)).toBe(true);
     expect(parent.querySelector('[data-small-caps]')).toBeNull();
     expect(domToRuns(parent).map((r) => r.text).join('')).toBe('abcd');
+  });
+});
+
+describe('normalizeSmallCaps — a <br> that ends its block', () => {
+  const read = (el: HTMLElement): string => domToRuns(el).map((r) => r.text).join('');
+
+  it('adds no line feed for one after newly typed text, in a run span or out of one', () => {
+    const base = { ...DEFAULT_TEXT_STYLE, fontVariantCaps: 'small-caps' as const };
+    for (const typed of ['hello<br>', '<span data-run="">hello<br></span>', '<b>hello</b><br>']) {
+      const parent = document.createElement('div');
+      parent.style.fontVariant = 'small-caps';
+      parent.innerHTML = `<div>${typed}</div>`;
+      expect(read(parent)).toBe('hello');
+      expect(normalizeSmallCaps(parent, base)).toBe(true);
+      expect(parent.querySelector('[data-small-caps]')?.textContent).toBe('hello');
+      expect(read(parent)).toBe('hello');
+    }
+  });
+
+  it('keeps the line feed of one with text after it', () => {
+    const parent = document.createElement('div');
+    parent.style.fontVariant = 'small-caps';
+    parent.innerHTML = '<div>one<br>two<br></div>';
+    expect(normalizeSmallCaps(parent)).toBe(true);
+    expect(read(parent)).toBe('one\ntwo');
   });
 });

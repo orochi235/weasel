@@ -42,12 +42,15 @@ describe('a story drawing one stateful instance passes its args to it', { timeou
     expect(screen.getByRole('button')).toBeDisabled();
   });
 
-  it.each([
-    ['HistoryList', 'Default', () => import('./HistoryList/HistoryList.stories')],
-    ['ZoomControl', 'Default', () => import('./ZoomControl/ZoomControl.stories')],
-  ] as const)('%s %s', async (_, name, load) => {
-    const mod = (await load()) as unknown as Record<string, Story>;
-    draw(mod[name], { className: 'arg-here' });
+  it('HistoryList Default', async () => {
+    const { Default } = await import('./HistoryList/HistoryList.stories');
+    draw(Default as Story, { className: 'arg-here' });
+    expect(document.querySelector('.arg-here')).not.toBeNull();
+  });
+
+  it('ZoomControl Default, at its meta args', async () => {
+    const mod = await import('./ZoomControl/ZoomControl.stories');
+    draw(mod.Default as Story, { ...mod.default.args, className: 'arg-here' });
     expect(document.querySelector('.arg-here')).not.toBeNull();
   });
 

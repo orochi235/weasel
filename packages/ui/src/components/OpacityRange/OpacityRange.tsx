@@ -22,10 +22,13 @@ const percent = (alpha: number): number => Math.round(alpha * 100);
 /** An alpha as the whole percent the range moves it by. The percent an edit began on writes the exact alpha it began
  *  from, so a cancel, or a drag back to the start, does not round it; and a caller that rounds a preview, to 8-bit alpha
  *  say, still holds the percent it was sent. */
-function percentPart(): EditPart<number, number> {
+function percentPart(previews: boolean): EditPart<number, number> {
   let from: number | null = null;
   return {
-    read: (alpha) => percent((from ??= alpha, alpha)),
+    read: (alpha) => {
+      from ??= alpha;
+      return previews ? percent(alpha) : alpha * 100;
+    },
     write: (_, pct) => (from !== null && pct === percent(from) ? from : pct / 100),
   };
 }
@@ -40,7 +43,7 @@ export function OpacityRange(props: OpacityRangeProps): ReactElement {
   const label = props['aria-label'];
   // Drawn here rather than inside the range, so the readout follows a commit-only caller's drag too.
   const { shown, edits } = useControlEdits<number>(value, { onInput, onChange, onCancel });
-  const range = edits.nested(edits, () => edits.begin(percentPart()));
+  const range = edits.nested(edits, () => edits.begin(percentPart(onInput !== undefined), { drawn: percent(value) }));
   const pct = percent(shown);
 
   return (

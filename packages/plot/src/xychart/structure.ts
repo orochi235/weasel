@@ -25,21 +25,22 @@ function reordered(values: readonly number[], order: readonly number[]): number[
 
 /** `data` with its rows rearranged by `rows`, run over the row indices with a new row as {@link NEW_ROW}, and the band
  *  labels through `names`, stretched to the chart's rows first. */
-function eachRow(data: XyChartData, rows: (list: number[]) => number[], names: (list: string[]) => string[]): XyChartData {
+function eachRow(data: XyChartData, rows: (list: number[]) => number[], names: (list: string[]) => string[], explicitLabel = false): XyChartData {
   const n = xyRows(data);
   const order = rows(Array.from({ length: n }, (_, i) => i));
   const series = data.series.map((s) => ({ ...s, values: reordered(s.values, order) }));
-  if (!labeled(data) || data.x?.kind !== 'band') return { ...data, series };
-  return { ...data, series, x: { ...data.x, categories: names(labels(data.x.categories, n)) } };
+  if (data.x?.kind === 'range' || (!explicitLabel && !labeled(data))) return { ...data, series };
+  const axis = data.x ?? { kind: 'band' as const, categories: [] };
+  return { ...data, series, x: { ...axis, categories: names(labels(axis.categories, n)) } };
 }
 
-/** `data` with a row before row `at`: a zero in every series that reaches it and, where rows are labeled, `label`
- *  (absent, a fresh one). */
+/** `data` with a row before row `at`: a zero in every series that reaches it and, on category axes, the supplied
+ *  `label` or a fresh one when the rows already have labels. */
 export function insertXyRow(data: XyChartData, at: number, label?: string): XyChartData {
   const n = xyRows(data);
   if (!Number.isInteger(at) || at < 0 || at > n) throw new Error(`insertXyRow: cannot insert at ${at} in ${n} rows`);
   const name = label ?? freshName('Category', data.x?.kind === 'band' ? data.x.categories : [], n + 1);
-  return eachRow(data, (list) => insertAt(list, at, NEW_ROW, 'insertXyRow'), (list) => insertAt(list, at, name, 'insertXyRow'));
+  return eachRow(data, (list) => insertAt(list, at, NEW_ROW, 'insertXyRow'), (list) => insertAt(list, at, name, 'insertXyRow'), label !== undefined);
 }
 
 /** `data` without row `at`, in every series and the labels. Throws on a row it does not hold. */
@@ -127,8 +128,11 @@ export function setXyAxisTitle(data: XyChartData, axis: 'x' | 'y', title: string
 /** `data` with its value axis `y`, or none when `y` holds nothing. */
 const withAxis = (data: XyChartData, y: XyValueAxis): XyChartData => withOptional(data, 'y', Object.keys(y).length === 0 ? undefined : y);
 
-/** `data` with the value axis's end `end` at `value`; `undefined` lets it fit the values. */
+/** `data` with the value axis's end `end` at `value`; `undefined` lets it fit the values. Throws if both explicit ends would be equal. */
 export function setXyValueBound(data: XyChartData, end: 'min' | 'max', value: number | undefined): XyChartData {
+  if (value !== undefined && value === data.y?.[end === 'min' ? 'max' : 'min']) {
+    throw new RangeError('The two explicit Y bounds must be different.');
+  }
   if (data.y?.[end] === value) return data;
   return withAxis(data, withOptional(data.y ?? {}, end, value));
 }

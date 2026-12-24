@@ -183,6 +183,61 @@
    "at": "2026-12-05T17:42:02.387Z",
    "matcher": "gpt-6.2-sol",
    "findings": 16
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.43409320000000007,
+   "minutes": 1.8763333333333332,
+   "at": "2026-12-20T16:23:04.275Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4269026,
+   "minutes": 2.0292,
+   "at": "2026-12-20T16:25:06.686Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.32530650000000005,
+   "minutes": 1.2806666666666668,
+   "at": "2026-12-20T16:26:24.191Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4076744,
+   "minutes": 1.9884166666666667,
+   "at": "2026-12-20T16:28:24.335Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.340411,
+   "minutes": 1.4083,
+   "at": "2026-12-20T16:29:49.499Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -317,11 +372,7 @@
     1,
     2,
     5,
-    7,
-    11,
-    12,
-    13,
-    14
+    7
    ],
    "sources": {
     "claude": [
@@ -329,12 +380,6 @@
      2,
      5,
      7
-    ],
-    "codex": [
-     11,
-     12,
-     13,
-     14
     ]
    },
    "carried": {
@@ -345,7 +390,13 @@
      5
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    11,
+    12,
+    13,
+    14
+   ]
   },
   {
    "id": "D5",
@@ -1129,6 +1180,420 @@
      15
     ]
    }
+  },
+  {
+   "id": "D38",
+   "claim": "jointAxes documentation promises selection by joint name, but that selection can throw",
+   "where": "packages/animator/src/rig/skeletonAxes.ts:17 (jointAxes)",
+   "severity": "low",
+   "scenario": "A rig has joints named arm and arm.rotation, as in this comment. Selecting arm.rotation through a hold on rig.target throws because that string also names arm's rotation axis. The comment directs readers to pass the joint names themselves and should show using the numeric indexes from jointAxes when names collide.",
+   "fix": [
+    "packages/animator/src/rig/skeletonAxes.ts",
+    "packages/animator/src/rig/solveIk.ts"
+   ],
+   "size": "line",
+   "cause": "joint-name example omits target axis ambiguity",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "solveIk can settle at a nonoptimal joint angle under an unevenly scaled parent",
+   "where": "packages/animator/src/rig/solveIk.ts:169 (createChain, aim)",
+   "severity": "medium",
+   "scenario": "Give the sole chain joint a parent scaled (2, 1), a unit tip along +x and a target at (1.5, 0.5) relative to its pivot. The target is inside the tip ellipse. Aiming along the inverse-transformed target ray puts the tip at about (1.664, 0.555), whereas turning to 0.65 radians puts it at about (1.592, 0.605), closer in skeleton space. Repeated sweeps return to the former angle.",
+   "fix": [
+    "packages/animator/src/rig/solveIk.ts"
+   ],
+   "size": "design",
+   "cause": "CCD minimizes angular error in parent space",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "solveIk cannot turn a child of a flattened parent even when the goal is reachable",
+   "where": "packages/animator/src/rig/solveIk.ts:170 (createChain, aim)",
+   "severity": "medium",
+   "scenario": "Set a parent joint's animated scaleY to zero while scaleX stays 1. Solve for its child at the parent's origin with a unit tip along +x and target (0.5, 0). The child can reach the goal by turning 60 degrees, but aiming always returns early when inverting the flattened parent, and the stalled pose is restored.",
+   "fix": [
+    "packages/animator/src/rig/solveIk.ts"
+   ],
+   "size": "design",
+   "cause": "aiming requires an invertible parent transform",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A delayed stagger item can make the stagger wait for its own completion, so it never finishes",
+   "where": "packages/animator/src/stagger.ts:279 (runStagger)",
+   "severity": "low",
+   "scenario": "Save the returned stagger handle and have a delayed factory return that handle, for example by returning the wrong captured handle while reusing a running animation. The supervisor owns that ID, so the item is counted as running and subscribes to the stagger's completion. The stagger stays active after every other item completes and can only be retired externally. The factory result should be rejected.",
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ],
+   "size": "line",
+   "cause": "ownership check allows the supervising handle itself",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Fluent stagger overloads accept targetless items in a mixed array",
+   "where": "packages/animator/src/staggerTypes.ts:96 (StaggerItemTweenOptions, StaggerItemSpringOptions)",
+   "severity": "medium",
+   "scenario": "Pass a (Target<number> | string)[] with one target and one label to stagger, then call tween({ to: 10, ms: 200 }) or spring({ to: 10 }). The target overload typechecks because the conditional type discards the string member, but the builder immediately throws because it needs a target for every item. The implicit-target overload should require every item to be a target.",
+   "fix": [
+    "packages/animator/src/staggerTypes.ts"
+   ],
+   "size": "design",
+   "cause": "conditional type distributes over item union",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A queued stagger start can still run after the animator is paused or reversed",
+   "where": "packages/animator/src/stagger.ts:130 (CompositeHandle.fireDue)",
+   "severity": "medium",
+   "scenario": "On the frame a delayed item becomes due, an animation tick or completion callback later in that frame pauses the animator or changes its global rate to negative. The supervisor already queued the stagger callback for after all ticks, and fireDue still starts the item from the old forward timestamp if another child is running. It should defer the start while paused and avoid starting pending items while rewinding.",
+   "fix": [
+    "packages/animator/src/stagger.ts",
+    "packages/animator/src/supervisor.ts"
+   ],
+   "size": "function",
+   "cause": "queued start only rechecks the local paused flag",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Skinning loses subpixel corners when it moves an already-rebased path far from its bind origin",
+   "where": "packages/animator/src/rig/skin.ts:103 (skinPath)",
+   "severity": "medium",
+   "scenario": "Use the far rectangle from skin.test.ts at x = 10,000,000.25 and width 1.25. Give all four points full weight on a joint that turns half a revolution around (0, 0). The result should still have width 1.25, but subtracting the old positive origin from the new negative positions yields local coordinates around -20 million, where Float32 rounds to multiples of 2. Choosing an origin near the moved corners preserves their spacing.",
+   "size": "function",
+   "cause": "bind origin reused after movement",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/animator/src/rig/skin.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "The documented joint weight fallback omits the unweighted result at zero",
+   "where": "packages/animator/src/rig/weightEdits.ts:8 (setJointWeights)",
+   "severity": "low",
+   "scenario": "Set the only joint's weight at a point to zero with no heir. The contract says the point goes wholly to that joint and still sums to 1. The implementation and test clear its binding, so skinning leaves the point at rest. Document the zero-weight exception so remove brush callers can predict when they need an heir.",
+   "size": "line",
+   "cause": "documentation omits zero-weight branch",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Pausing from an immediately due stagger item still starts the remaining items",
+   "where": "packages/animator/src/stagger.ts:289 (runStagger)",
+   "severity": "medium",
+   "scenario": "Start a keyed stagger with two items at delay 0. Inside the first factory call animator.pauseKey for the stagger. The second factory still runs immediately and can commit a target or run startup side effects while paused. Giving both factories the same positive delay instead causes fireDue to defer the second until resume.",
+   "size": "function",
+   "cause": "initial dispatch bypasses the pause check between items",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "A nested stagger that starts late can replay due factories out of chronological order",
+   "where": "packages/animator/src/stagger.ts:268 (runStagger)",
+   "severity": "medium",
+   "scenario": "Let an outer stagger item come due 12 ms before the current frame and return an inner stagger whose item delays are [10, 0]. Both inner items are already due. The inner factory for 10 ms runs first, then the one for 0 ms. An inner stagger started on time invokes the 0 ms factory first, and fireDue also sorts due items by delay. This changes the order of callbacks and target writes depending on frame timing.",
+   "size": "function",
+   "cause": "initial catch-up iterates input order instead of due-time order",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "A stagger factory error is replaced by an earlier child's cancellation error",
+   "where": "packages/animator/src/stagger.ts:278 (runStagger)",
+   "severity": "low",
+   "scenario": "Have the first factory return a running tween whose onCancel throws and the second factory throw while starting. The stagger cancels its children, and composite.cancel throws before the original factory error can be rethrown. The caller sees the cleanup failure despite the documented promise to propagate the factory failure.",
+   "size": "function",
+   "cause": "throwing cleanup precedes the original rethrow",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Implicit stagger target options accept values that only fit one member of a mixed target array",
+   "where": "packages/animator/src/staggerTypes.ts:96 (StaggerItemTweenOptions, StaggerItemSpringOptions)",
+   "severity": "medium",
+   "scenario": "Stagger an array inferred as (Target<number> | Target<{ x: number }>)[] and call .tween({ to: 10, ms: 100 }) or .spring({ to: 10 }). The options match the numeric member of the distributive conditional. Runtime applies the same numeric destination to the object target as well, whose axes reject it. Each accepted implicit-target option must work for all items or express the correspondence between each item and its destination.",
+   "size": "design",
+   "cause": "distributive options union validates against just one target type",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/animator/src/staggerTypes.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Rect polygons share a writable command buffer across conversions, so writing to one result's commands changes the others",
+   "where": "packages/animator/src/rig/skin.ts:47 (toSkinPolygon)",
+   "severity": "medium",
+   "scenario": "Convert a rect for path editing and change the last command on the returned polygon to open the contour. The next unrelated rect conversion returns that edited command too. Both use the same writable Uint8Array, so edits also retroactively affect earlier converted rects.",
+   "fix": [
+    "packages/animator/src/rig/skin.ts"
+   ],
+   "size": "line",
+   "cause": "shared writable command array",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A stagger factory that throws after starting its own animation can leave that animation running",
+   "where": "packages/animator/src/stagger.ts:274 (runStagger)",
+   "severity": "medium",
+   "scenario": "An item factory starts a tween, then invokes item setup that throws before the factory returns the tween's handle. The catch cancels the supervisor and the previously returned children, but the tween from the throwing item remains registered and keeps ticking. The factory contract says a throw cancels the stagger with every item it has started.",
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ],
+   "size": "design",
+   "cause": "child ownership begins only after the factory returns",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Straightening skips a joint that can swing the tip when the next pivot coincides with it",
+   "where": "packages/animator/src/rig/solveIk.ts:197 (straighten)",
+   "severity": "low",
+   "scenario": "Use a root and a child both at (0, 0), fix the child's rotation delta at 0, and give it local tip (10, 0). A target at (0, 20) should leave the tip at (0, 10). The root is asked to aim using the coincident child pivot and makes no turn. The child hits its limit and CCD can recover, but with the documented iterations: 0 the solver returns (10, 0) even though the root could perform the entire straightening turn.",
+   "fix": [
+    "packages/animator/src/rig/solveIk.ts"
+   ],
+   "size": "function",
+   "cause": "zero-length link used as aiming vector",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Rebasing a skinned path moves its implicit start to the new coordinate origin",
+   "where": "packages/animator/src/rig/skin.ts:103 (skinPath)",
+   "severity": "medium",
+   "scenario": "Skin a polygon whose command stream starts with L, with its only explicit point at (10, 0) and no origin. Geometry starts the segment at implicit (0, 0), as documented by geom's joinPaths implementation. Translate the weighted point to (20010, 0). Skinning assigns origin (20010, 0) and keeps the leading L, so the implicit start jumps to the endpoint and the segment collapses. The implicit start has no weight index and should stay in place.",
+   "fix": [
+    "packages/animator/src/rig/skin.ts"
+   ],
+   "size": "function",
+   "cause": "origin change with an implicit move",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Staggered callback springs drop their custom interpolator",
+   "where": "packages/animator/src/stagger.ts:361 (makeBuilder)",
+   "severity": "medium",
+   "scenario": "Use the callback form of .spring to animate an object with an interpolate function that defines how to blend its fields. The public options accept the function, but the child spring receives no interpolate option and cannot produce the caller's specified intermediate values.",
+   "size": "line",
+   "cause": "interpolate omitted when forwarding options",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1191,7 +1656,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 6
    }
-  ]
+  ],
+  "lines": 4153
  },
  "lines": 1305,
  "spotFixes": [
@@ -1220,8 +1686,34 @@
    "from": "51409c7aaec723e0cd379683acaf24684198cddb",
    "to": "af682529623f297042eb61cc5615ced83b3e480e",
    "changed": true
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "af682529623f297042eb61cc5615ced83b3e480e",
+   "to": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "changed": true
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
   }
  ],
- "reviewAt": "af682529623f297042eb61cc5615ced83b3e480e",
- "firstArea": "animator_2"
+ "reviewAt": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+ "firstArea": "animator_2",
+ "drifts": [
+  {
+   "after": 15,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+   "kept": 0.998
+  }
+ ]
 }

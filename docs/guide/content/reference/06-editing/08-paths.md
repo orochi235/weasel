@@ -344,7 +344,7 @@ replaces it and does nothing outside a `<DepRegistryProvider>`.
 | Sand | `sand` | Brush, through `useSandTool` in path edit | `radiusPx` (12, `SAND_RADIUS_PX`), `tolerance` (1) | Gathers the anchors a round brush passes over and refits each unbroken run as one span at `tolerance`, so only anchors the shape does not need go. Clears the selection. |
 | Tug | `tugPath` | Drag an open end, through `useTugTool` | `mode` (`'tangent'`; `'curvature'`, `'eased'`) | Grows the path from that end straight on, along an arc of the bend it has, or easing out of it; dragging back shortens it along itself. Shift flips tangent and curvature. A drag on any other anchor falls through to `editAnchors`. |
 | Reach | `reachToMeet` | Click, through `useReachTool`, or a command | `shape` (`'eased'`; `'straight'`), `easeTurn` (π/6), `radiusPx` (6) | Carries open ends on until each meets a stroke. From a click, the end nearest it of the topmost stroke within `radiusPx`; in path edit, the selected ends or all; else every open end of the selected paths. An end that meets nothing stays. |
-| Knead | `knead` | Brush, through `useKneadTool` | `radiusPx` (40), `strength` (0.6) | Pushes the outline under a round brush along with the pointer, most at its center, none at its rim, adding anchors where a long segment must bend. Acts on the selected paths and text, or every unlocked, shown one with none selected; a text node is converted to outlines when the brush first meets it. |
+| Knead | `knead` | Brush, through `useKneadTool` | `radiusPx` (40), `strength` (0.6) | Pushes the outline under a round brush along with the pointer, most at its center, none at its rim, adding anchors where a long segment must bend. The brush meets the outline as drawn: a corner it pushes becomes plain curves, and the others keep their radius. Acts on the selected paths and text, or every unlocked, shown one with none selected; a text node is converted to outlines when the brush first meets it. |
 | Bridge | `bridgePaths`, `bridgeAnchors` | Alt+J | `tension` (0.4) | [Path commands](#path-commands). |
 | Drape | none (an extension) | Every anchor drag, once added | `DrapeOptions` | [Aids](#aids). |
 | Fairing | `fairAnchors` | Command | none | Makes the selected smooth anchors, or all with none selected, curvature-continuous by their handle lengths. |
@@ -402,11 +402,12 @@ is drawn in, so `horizontal` on a rotated `data.path` node turns with it (`const
 
 `CONSTRAINT_KIND_LABELS` holds the labels. The constraints extension draws each constraint's mark in
 the theme's `canvas-constraint` color, or `canvas-constraint-conflict` for one that cannot hold, lets a click within 8 screen px select
-one, and finishes every edit so the list holds; `setConstraints(dep, list, label)` stores a list through the dep's
-`store` and answers the indices in conflict. A **constraint link** is a node of its own: its `dependsOn` names the
+one, and finishes every edit so the list holds; `setConstraints(dep, list, label)` commits a list as an edit
+of the open path and answers the indices in conflict, or `null` when it was not stored: the canvas has no constraints
+extension, or another refused the edit. A **constraint link** is a node of its own: its `dependsOn` names the
 nodes it ties, and `data.constraintLink` holds one constraint numbered over their anchors one after another. It is
 saved and undone with the scene, is deleted with a node it ties, draws nothing, and takes no clicks. An edit of a
-linked node solves every node the links reach; a move, resize, rotate, flip, or nudge carries the linked nodes along.
+linked node solves every node the links reach, and is refused where it would renumber or drop a locked link; a move, resize, rotate, flip, or nudge carries the linked nodes along.
 `createConstraintLinkMarks` marks broken links wherever they are.
 
 ## Fillets
@@ -482,7 +483,7 @@ selection, outside the canvas. Without one the canvas keeps its own.
 | `modes` | none | A registry (`PathEditModes`) that makes path edit a mode: a path counts as open only while it is in `mode`, opening one enters it, and closing leaves for `exitMode`. A mode left another way keeps its target. |
 | `mode` | `'path-edit'` | The path-edit mode's id, as `@weasel-js/modes`' `PATH_EDIT`. |
 | `exitMode` | `'normal'` | Where closing the path leaves the registry. |
-| `target` | none | A `PathEditModeTarget` (`get`, `open`, `close`) that holds the open path instead. |
+| `target` | none | A `PathEditModeTarget` (`get`, `open`, `close`) that holds the open path instead. `modes` then needs no `setMode` (`PathEditModeReader`), so a mode machine's registry fits. |
 | `editable` | every id | Whether an id has anchors to edit; the mode can sit on one that has none, and then no path is open. |
 
 `usePathEditMode` adds `id` (opens in the path-edit mode on it), `definitions` (default `DEFAULT_MODES`), and

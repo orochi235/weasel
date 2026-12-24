@@ -1,15 +1,15 @@
-import { viewToMat3, type DrawCommand } from '@weasel-js/renderer';
+import { isOwnComposite, leavesUncovered, viewToMat3, type DrawCommand, type Effect } from '@weasel-js/renderer';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
 import { effectsFor, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
 import { DEFAULT_LAYER_RETAIN, retainedId, type LayerRetainPolicy } from './retain';
-import type { RedrawSource } from './redrawSource';
+import type { RenderLayer } from './renderLayer';
 import type { Dims, LayerDims } from './dims';
 import type { TileHost } from './tileHost';
 import type { DrawDims, LayerTiles, TileOptions } from './tiles';
 import { sameList } from '@weasel-js/registry';
 
-export type { Dims, DrawDims, LayerDims, LayerTiles, LayerEffects, LayerGroup, LayerRetainPolicy };
+export type { Dims, DrawDims, LayerDims, LayerTiles, LayerEffects, LayerGroup, LayerRetainPolicy, RenderLayer };
 export { DEFAULT_LAYER_RETAIN };
 export { subscribeToSources, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
@@ -46,129 +46,6 @@ export type LayerCommandCache = Map<
     view?: View;
   }
 >;
-
-/**
- * One layer of a canvas: `draw` turns `data` and the view into draw commands;
- * the other fields control caching, visibility, coordinate space and hit-testing.
- *
- * @template TData - The data object passed to each draw call.
- */
-export interface RenderLayer<TData> {
-  /** Unique identifier used in visibility maps and ordering arrays. When a
-   *  cache is in use, an id must identify the same logical layer across
-   *  frames — reusing it for a different layer can serve cross-layer commands. */
-  id: string;
-  /** Human-readable name for UI toggles. */
-  label: string;
-  /**
-   * Emit a DrawCommand tree, in the coordinates `space` names. A world-space
-   * layer must NOT apply the view transform itself.
-   */
-  draw: (data: TData, view: View, dims: DrawDims) => DrawCommand[];
-  /**
-   * Optional cache key. When present and a `LayerCommandCache` is supplied to
-   * `drawLayers`, the layer's previous `DrawCommand[]` is reused as long as
-   * every entry is `Object.is`-equal to the previous call's. A layer with no
-   * `deps` rebuilds on every frame.
-   *
-   * **The returned commands must be treated as immutable.** A cached tree is
-   * handed to the renderer again on later frames, so mutating a tree you
-   * previously returned corrupts the cache silently rather than erroring.
-   *
-   * **Screen-space layers are not protected against a stale `view`/`dims`
-   * the way world-space layers are** (see `space` below) — include them in
-   * `deps` if `draw` reads them.
-   */
-  deps?: (data: TData, view: View, dims: LayerDims) => readonly unknown[];
-  /** Whether the layer is shown when no explicit visibility entry exists.
-   *  Defaults to `true` when absent. */
-  defaultVisible?: boolean;
-  /** When true, the layer is always drawn regardless of the visibility map. */
-  alwaysOn?: boolean;
-  /**
-   * Coordinate space the layer draws in.
-   *
-   * - `'world'` (default): the layer's `draw` returns world-space commands;
-   *   `drawLayers` wraps them in a `kind: 'group'` with `viewToMat3(view)`
-   *   automatically.
-   * - `'screen'`: the layer's `draw` returns screen-space (CSS-pixel)
-   *   commands; `drawLayers` passes them through unchanged. World-anchored
-   *   chrome inside a screen-space layer must call `worldToScreen` or wrap
-   *   the relevant subset with `viewToMat3(view)` manually.
-   */
-  space?: 'world' | 'screen';
-  /**
-   * Where the layer learns that state `draw` reads, outside the scene and the
-   * props, has changed. The canvas painting it subscribes while the layer is
-   * mounted and repaints on every notification.
-   */
-  subscribe?: RedrawSource['subscribe'];
-  /**
-   * Full-screen passes run over this layer's own pixels before it joins the
-   * frame. See `GroupDrawCommand.effects` for what a pass may read, and
-   * {@link LayerGroup} to run one chain over several layers at once. A function is read on every
-   * frame, outside `deps`, with the view and size the layer draws under. One that throws is
-   * reported under the layer's id, and the layer draws without effects.
-   */
-  effects?: LayerEffects;
-  /**
-   * Whether the renderer may keep this layer's pixels between frames and
-   * composite them as one quad instead of drawing its commands again — see
-   * {@link LayerRetainPolicy} for when `drawLayers` does. `false` never
-   * retains it, `true` retains it whatever its size; either way only a layer
-   * with `deps`, drawn through a cache.
-   */
-  retain?: boolean;
-  /**
-   * Keep this world-space layer as a tile pyramid: its pixels baked into tiles at power-of-two
-   * scales, so a zoom draws from tiles and bakes only what is missing, under the canvas's frame
-   * budget. See {@link TileOptions}. A screen-space layer cannot be tiled, and draws live with a
-   * warning; one with `effects` draws live. `deps` must not read the view: their moving stales every tile.
-   */
-  tiles?: TileOptions;
-  /** This layer draws layers of its own, some of them tiled: its `draw` is handed `dims.tiles` to draw them
-   *  through. Not for one with `deps`, whose kept commands would outlive the tiles they name. */
-  tilesWithin?: boolean;
-  /**
-   * Optional hit-test for **consumer-attached** layers.
-   *
-   * Layers registered through `CanvasExtensionApi.registerLayer` or carried
-   * in a `SurfaceContribution`'s `layers` are hit-tested last-registered-first,
-   * then the `layers` map's, topmost painted first, all ahead of the kit's own
-   * selection chrome. First non-null result wins; null means "I don't claim
-   * this hit, try the next layer."
-   *
-   * An overlay (`Tool.overlay`, a contribution's `overlay`) is painted but
-   * never hit-tested, so defining `hitTest` on one has no effect.
-   *
-   * Coordinates are world-space.
-   */
-  hitTest?: (
-    worldX: number,
-    worldY: number,
-    data: TData,
-    view: View,
-    dims: Dims,
-    /** Chrome-caps visibility predicate. When supplied, the layer must
-     *  not return a hit from any chrome element whose id reports
-     *  `false`. Absent → every element is hittable. */
-    isVisible?: (id: string) => boolean,
-  ) => import('../../affordances/types').LayerHit | null;
-  /**
-   * Called on every pointermove when no gesture is currently captured, so a
-   * layer can track hover state. Coords are world-space, and the layer does
-   * its own throttling.
-   */
-  onUncapturedMove?: (
-    worldX: number,
-    worldY: number,
-    evt: PointerEvent,
-    view: View,
-    dims: Dims,
-  ) => void;
-  /** Called when the cursor leaves the canvas element. */
-  onUncapturedLeave?: () => void;
-}
 
 /** Where one layer's commands landed in {@link drawLayers}' output,
  *  `[start, end)`, and the CPU milliseconds its `draw` took. A layer group's
@@ -222,7 +99,7 @@ export function drawLayers<TData>(
   }
 
   if (order) warnBadOrderIds(order, layerById);
-  const groupOf = groupMembership(groups, layerById.keys());
+  const groupOf = groupMembership(groups, order ? order.filter((id) => layerById.has(id)) : layerById.keys());
   const bracketed = new Set<LayerGroup>();
   let run: { group: LayerGroup; children: DrawCommand[]; buildMs: number } | null = null;
 
@@ -237,18 +114,20 @@ export function drawLayers<TData>(
   };
 
   for (const layer of paintedLayers(layers, visibility, order)) {
+    if (!layer.deps) cache?.delete(layer.id);
     const t0 = spans ? clockMs() : 0;
-    const cmds = tiledHere(layer) && tiles
-      ? drawTiledLayer(layer, data, v, dims, tiles, onLayerError)
+    const options = tileOptionsFor(layer);
+    const cmds = options && tiles
+      ? drawTiledLayer(layer, options, data, v, dims, tiles, onLayerError)
       : drawLayerOnce(layer, data, v, tiles && layer.tilesWithin && !layer.deps ? { ...dims, tiles: tilesUnder(tiles, layer.id) } : dims, cache, onLayerError, retain);
     const buildMs = spans ? clockMs() - t0 : 0;
-    // A layer that painted nothing neither joins a run nor breaks one.
-    if (cmds.length === 0) {
+    const group = groupOf?.get(layer.id);
+    const composite = group?.composite;
+    if (!cmds || (cmds.length === 0 && !(composite && isOwnComposite(composite) && !leavesUncovered(composite)))) {
       spans?.push({ id: layer.id, start: out.length, end: out.length, buildMs });
       continue;
     }
 
-    const group = groupOf?.get(layer.id);
     if (run && run.group !== group) closeRun();
     if (!group) {
       const start = out.length;
@@ -276,12 +155,12 @@ export function drawLayers<TData>(
   return out;
 }
 
-/** Whether `layer` asks to be tiled and can be: a screen-space one draws live, warned once, with a tile host or without. */
-function tiledHere<TData>(layer: RenderLayer<TData>): boolean {
-  if (!layer.tiles) return false;
-  if ((layer.space ?? 'world') !== 'screen') return true;
+/** A screen-space layer draws live and warns once, whether or not there is a tile host. */
+function tileOptionsFor<TData>(layer: RenderLayer<TData>): TileOptions | undefined {
+  const options = layer.tiles;
+  if (!options || layer.space !== 'screen') return options;
   warnLayersOnce(`[weasel] layer "${layer.id}" sets \`tiles\` but is screen-space, whose pixels do not stay put in the world; it draws live.`);
-  return false;
+  return undefined;
 }
 
 /** `tiles` for the layers `layerId` draws, whose ids are its own to choose. */
@@ -292,24 +171,26 @@ function tilesUnder(tiles: LayerTiles, layerId: string): LayerTiles {
 /** A tiled layer's frame, from its tiles, wrapped in the view its plane is seen through: `view`, for a layer with
  *  none. The frame's last tiled layer is followed by the host's `endFrame()`, which is the caller's. */
 function drawTiledLayer<TData>(
-  layer: RenderLayer<TData>, data: TData, view: View, dims: LayerDims, tiles: LayerTiles,
+  layer: RenderLayer<TData>, options: TileOptions, data: TData, view: View, dims: LayerDims, tiles: LayerTiles,
   onLayerError: (failure: LayerDrawFailure) => void,
-): DrawCommand[] {
+): DrawCommand[] | undefined {
   try {
-    const plane = layer.tiles!.plane;
-    const inner = plane ? plane(view) : view;
-    // A function that throws gives no effects here, and the live draw reports it.
+    const plane = options.plane;
+    const inner = plane ? plane.call(options, view) : view;
     let threw = false;
-    const effects = effectsFor(layer.effects, view, dims, () => { threw = true; });
+    const effects = effectsFor(layer, view, dims, (error) => {
+      threw = true;
+      onLayerError({ layerId: layer.id, error });
+    });
     if (effects || threw || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite))) {
-      return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false);
+      return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false, { effects });
     }
     const at: LayerDims = plane ? { ...dims, inPlane: true } : dims;
-    const cmds = tiles.layerFrame(layer.id, layer.tiles!, inner, at, (v, d) => layer.draw(data, v, d), layer.deps?.(data, inner, at));
+    const cmds = tiles.layerFrame(layer.id, options, inner, at, (v, d) => layer.draw(data, v, d), layer.deps?.(data, inner, at));
     return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
   } catch (error) {
     onLayerError({ layerId: layer.id, error });
-    return [];
+    return undefined;
   }
 }
 
@@ -336,8 +217,10 @@ export function drawOneLayer<TData>(
   onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
   tiles?: LayerTiles,
 ): DrawCommand[] {
-  if (tiles && tiledHere(layer)) return drawTiledLayer(layer, data, view, dims, tiles, onLayerError);
-  return drawLayerOnce(layer, data, view, dims, cache, onLayerError, false);
+  if (!layer.deps) cache?.delete(layer.id);
+  const options = tileOptionsFor(layer);
+  if (options && tiles) return drawTiledLayer(layer, options, data, view, dims, tiles, onLayerError) ?? [];
+  return drawLayerOnce(layer, data, view, dims, cache, onLayerError, false) ?? [];
 }
 
 function drawLayerOnce<TData>(
@@ -348,17 +231,18 @@ function drawLayerOnce<TData>(
   cache: LayerCommandCache | undefined,
   onLayerError: (failure: LayerDrawFailure) => void,
   retain: LayerRetainPolicy | false,
-): DrawCommand[] {
+  resolved?: { effects: readonly Effect[] | undefined },
+): DrawCommand[] | undefined {
   let cmds: DrawCommand[];
   try {
     cmds = layerCommands(layer, data, view, dims, cache);
   } catch (error) {
     cache?.delete(layer.id);
     onLayerError({ layerId: layer.id, error });
-    return [];
+    return undefined;
   }
   if (cmds.length === 0) return [];
-  const effects = effectsFor(layer.effects, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
+  const effects = resolved ? resolved.effects : effectsFor(layer, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
   const kept = retain && cache ? retainedId(layer, cache, view, retain, effects !== undefined) : undefined;
   const marked = kept ? { retain: kept } : {};
   if ((layer.space ?? 'world') === 'screen') {

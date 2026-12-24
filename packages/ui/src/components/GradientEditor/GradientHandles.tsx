@@ -50,7 +50,7 @@ export interface GradientHandlesProps extends HoldProps {
  *
  * Positioning is entirely the consumer's `toScreen` / `toLocal`, so the same
  * handles serve a node-local gradient, a world-space one, and a plain
- * unzoomed preview.
+ * unzoomed preview. Give the overlay a key per target when reusing it for different paints.
  *
  * The overlay ignores pointer events except on the handles themselves, so
  * it can sit over live canvas content without swallowing tool input.
@@ -59,7 +59,7 @@ export function GradientHandles(props: GradientHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
   const hold = useControlHold(ownHold(props), { readonlyRole: false });
   const { shown: value, edits } = useControlEdits<GradientPaint>(props.value, hold.callbacks(props), { refuses: hold.refuses });
-  const drags = useOverlayDrags();
+  const drags = useOverlayDrags(value.kind === 'linear-gradient');
   const handleRadius = handleHalf('--wzl-handle-size-lg', useTints().resolved);
 
   return (
@@ -98,12 +98,9 @@ function renderForKind(
   if (value.kind === 'linear-gradient') {
     const from = toScreen(value.from);
     const to = toScreen(value.to);
-    // A zero-length gradient has no direction, so an endpoint stays a pixel off the other, as the radius does: a pixel
-    // measured the way the point lies from the fixed end, since a transform can stretch one screen axis over another.
-    const away = (p: Point, fixed: Point, at: Point, other: Point): Point => {
-      const toward = unit(at, distance(p, at) > 0 ? p : toScreen(other));
-      return apart(toLocal(p), fixed, onePixel(at, toward, toLocal), unit(fixed, other));
-    };
+    const placePoint = (p: Point, original: Point, fixed: Point): Point =>
+      preserveAt(p, original, toScreen(original), () => separateEndpoint(p, fixed, original, toScreen, toLocal),
+        distance(toScreen(original), toScreen(fixed)) >= 1);
     return (
       <>
         <Guide x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
@@ -113,7 +110,7 @@ function renderForKind(
           label="Gradient start"
           edits={edits}
           part={LINEAR_FROM}
-          place={(p) => away(p, value.to, to, value.from)}
+          place={(p, original) => placePoint(p, original, value.to)}
         />
         <DragPoint
           radius={handleRadius}
@@ -121,7 +118,7 @@ function renderForKind(
           label="Gradient end"
           edits={edits}
           part={LINEAR_TO}
-          place={(p) => away(p, value.from, from, value.to)}
+          place={(p, original) => placePoint(p, original, value.from)}
         />
       </>
     );
@@ -131,7 +128,8 @@ function renderForKind(
     const center = toScreen(value.center);
     const edge = toScreen({ x: value.center.x + value.radius, y: value.center.y });
     // One pixel along the radius arm, which lies along the gradient's +x wherever that falls on screen.
-    const floor = onePixel(center, unit(center, toScreen({ x: value.center.x + 1, y: value.center.y })), toLocal);
+    const axis = unit(center, toScreen({ x: value.center.x + 1, y: value.center.y }));
+    const floor = onePixel(center, axis, toLocal);
     return (
       <>
         <path className={s.guide} d={circlePath(value.center, value.radius, toScreen)} />
@@ -141,29 +139,28 @@ function renderForKind(
           label="Gradient center"
           edits={edits}
           part={RADIAL_CENTER}
-          place={toLocal}
+          place={(p, from) => preserveAt(p, from, toScreen(from), () => toLocal(p))}
         />
         <DragPoint
           radius={handleRadius}
           at={edge}
           label="Gradient radius"
-          axis={unit(center, edge)}
+          axis={axis}
           edits={edits}
           part={RADIAL_RADIUS}
-          place={(p) => {
-            // The handle sits on the circle's +x side: a point past the center on the other side is a radius under
-            // the floor, not the distance to it.
-            const local = toLocal(p);
-            return Math.max(floor, local.x > value.center.x ? distance(local, value.center) : 0);
-          }}
+          place={(p, from) => preserveAt(p, from, toScreen({ x: value.center.x + from, y: value.center.y }),
+            () => Math.max(floor, toLocal(p).x - value.center.x), from >= floor)}
         />
       </>
     );
   }
 
   const center = toScreen(value.center);
-  const along = unit(center, toScreen({ x: value.center.x + Math.cos(value.angle), y: value.center.y + Math.sin(value.angle) }));
-  const tip = { x: center.x + along.x * CONIC_ARM, y: center.y + along.y * CONIC_ARM };
+  const tipAt = (angle: number): Point => {
+    const along = unit(center, toScreen({ x: value.center.x + Math.cos(angle), y: value.center.y + Math.sin(angle) }));
+    return { x: center.x + along.x * CONIC_ARM, y: center.y + along.y * CONIC_ARM };
+  };
+  const tip = tipAt(value.angle);
   const turn = toScreen({ x: value.center.x - Math.sin(value.angle), y: value.center.y + Math.cos(value.angle) });
   return (
     <>
@@ -174,7 +171,7 @@ function renderForKind(
         label="Gradient center"
         edits={edits}
         part={CONIC_CENTER}
-        place={toLocal}
+        place={(p, from) => preserveAt(p, from, toScreen(from), () => toLocal(p))}
       />
       <DragPoint
         radius={handleRadius}
@@ -183,14 +180,31 @@ function renderForKind(
         axis={unit(center, turn)}
         edits={edits}
         part={CONIC_ANGLE}
-        place={(p) => {
-          const local = toLocal(p);
-          // On the center the arm points nowhere, so the angle stays as it was.
-          return distance(local, value.center) > 0 ? Math.atan2(local.y - value.center.y, local.x - value.center.x) : value.angle;
-        }}
+        place={(p, from) => preserveAt(p, from, tipAt(from), () => angleAt(toLocal(p), value.center, from))}
       />
     </>
   );
+}
+
+function preserveAt<P>(p: Point, from: P, projected: Point, place: () => P, valid = true): P {
+  return valid && p.x === projected.x && p.y === projected.y ? from : place();
+}
+
+function angleAt(p: Point, center: Point, from: number): number {
+  if (p.x === center.x && p.y === center.y) return from;
+  const angle = Math.atan2(p.y - center.y, p.x - center.x);
+  const turn = 2 * Math.PI;
+  return angle + Math.round((from - angle) / turn) * turn;
+}
+
+function separateEndpoint(
+  p: Point, fixed: Point, original: Point, toScreen: (p: Point) => Point, toLocal: (p: Point) => Point,
+): Point {
+  const local = toLocal(p);
+  const along = unit(fixed, distance(local, fixed) > 0 ? local : original);
+  const step = { x: fixed.x + along.x, y: fixed.y + along.y };
+  const pixels = distance(toScreen(fixed), toScreen(step));
+  return apart(local, fixed, 1 / pixels, along);
 }
 
 /** The conic angle arm's length, in overlay pixels. */

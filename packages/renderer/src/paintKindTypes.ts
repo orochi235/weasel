@@ -20,6 +20,7 @@ export type PaintUniform = ShaderUniform | PaintTexture;
 export interface PaintBinding {
   /** A `registerProgram` id, typically one the kind's `programs` declares. */
   readonly program: string;
+  /** Omitted custom uniforms read as zero, and omitted samplers are unset. */
   readonly uniforms?: Readonly<Record<string, PaintUniform>>;
 }
 
@@ -113,7 +114,9 @@ export interface PaintDrawKind {
    * paints by drawing a quad over its glyphs' screen box into an offscreen
    * buffer and masking that with glyph coverage, so a paint must come from
    * `v_world` through `spaceInverse`, not from where `a_position` happens to
-   * lie.
+   * lie. For device-pixel coordinates relative to the renderer, subtract
+   * `u_fragOrigin` (vec2) from GLSL's `gl_FragCoord.xy`, or `kit.fragOrigin`
+   * from WGSL's `PaintVaryings.position.xy`.
    */
   bind?(ctx: PaintBindContext, fill: Paint): PaintBinding | null;
   /** Bounds frame → the frame the node is painted in. */
@@ -132,11 +135,12 @@ export interface PaintDrawKind {
    * set. WGSL supplies `fn fragment(in: PaintVaryings) -> vec4f` and, where
    * set, `vert`'s `fn vertex(v: PaintVertex) -> PaintVaryings`; the kit's
    * paint prelude declares both types, the `kit` uniforms and the entry
-   * points (`gpu/webgpu/wgsl/paintPrelude.ts`). WGSL declaring entry points of
-   * its own is compiled as it is.
+   * points (`gpu/webgpu/wgsl/paintPrelude.ts`). A WGSL `frag` containing a whole module
+   * with both `@vertex` and `@fragment` entry points is compiled as is, and
+   * `vert` is ignored. Other sources must provide `fn fragment`.
    */
   programs?: Readonly<Record<string, ProgramSource>>;
-  /** The fragment reads its screen position (WGSL's `PaintVaryings.screen`, GLSL's `gl_FragCoord`), so its output
+  /** The fragment reads its screen position (WGSL's `PaintVaryings.screen`, or fragment coordinates corrected as described by `bind`), so its output
    *  cannot move with a pan, whatever its `units`: a retained group painting with it is drawn again instead. */
   screenAnchored?: boolean;
 }

@@ -1,7 +1,10 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { layoutWidth } from './layoutWidth';
+import { watchStyled } from './watchRunStyle';
+import { gapPx, layoutWidth } from './layoutWidth';
 import { compositeKey } from '@weasel-js/registry';
-import { cssPx, useLatest, watchResize } from '@weasel-js/react';
+import { useLatest, useListenOn, watchResize } from '@weasel-js/react';
+
+export { watchStyled } from './watchRunStyle';
 
 const same = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean =>
   a.size === b.size && [...a].every(([key, length]) => b.get(key) === length);
@@ -87,15 +90,6 @@ export function useItemLengths(root: RefObject<HTMLElement | null>, keys: readon
   return lengths;
 }
 
-/** Calls `read` when an attribute changes on `el` or an ancestor, as a theme or density switch does: what its computed
- *  style may follow. Answers the stop. */
-export function watchStyled(el: Element, read: () => void): () => void {
-  if (typeof MutationObserver === 'undefined') return () => {};
-  const styled = new MutationObserver(read);
-  for (let at: Element | null = el; at !== null; at = at.parentElement) styled.observe(at, { attributes: true });
-  return () => styled.disconnect();
-}
-
 /**
  * The gap `root`'s stylesheet sets between two items along its line, read after every commit, when it resizes, and when
  * an attribute changes on it or an ancestor, as a theme or density switch does.
@@ -108,25 +102,15 @@ export function useRunGap(root: RefObject<HTMLElement | null>): number {
   };
   const latest = useLatest(measure);
   useLayoutEffect(() => latest.current());
-  useLayoutEffect(() => {
-    const el = root.current;
-    if (el === null) return;
+  useListenOn(root, (el) => {
     const read = (): void => latest.current();
+    read();
     const stop = watchResize(el, read);
     const unstyled = watchStyled(el, read);
     return () => {
       stop();
       unstyled();
     };
-  }, [root, latest]);
+  });
   return gap;
-}
-
-/** The px `el`'s `column-gap` comes to: a percentage is of its content box's width, as a straight row resolves it. */
-function gapPx(el: HTMLElement): number {
-  const style = getComputedStyle(el);
-  const gap = style.columnGap;
-  if (!gap.trim().endsWith('%')) return cssPx(gap);
-  const content = el.clientWidth - cssPx(style.paddingLeft) - cssPx(style.paddingRight);
-  return (cssPx(gap) / 100) * Math.max(0, content);
 }

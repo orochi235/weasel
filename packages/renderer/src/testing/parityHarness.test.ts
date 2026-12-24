@@ -1,23 +1,60 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeGpuDevice, type FakeGpuDevice } from './fakeGpuDevice';
 import { createGLRecorder } from './glRecorder';
 import { WeaselRenderer } from '../WeaselRenderer';
+import type { DrawCommand } from '../DrawCommand';
+import { registerPaintDrawKind } from '../paintKinds';
 
 const requested: FakeGpuDevice[] = [];
-vi.mock('../gpu/webgpu/requestRendererDevice', () => ({
-  requestRendererDevice: async () => {
-    const fake = fakeGpuDevice();
-    requested.push(fake);
-    return fake.device;
-  },
-}));
+beforeEach(() => {
+  vi.stubGlobal('navigator', {
+    gpu: {
+      requestAdapter: async () => ({
+        limits: { maxTextureDimension2D: 8192 },
+        requestDevice: async () => {
+          const fake = fakeGpuDevice();
+          requested.push(fake);
+          return fake.device;
+        },
+      }),
+    },
+  });
+});
 
-const { diff, openBackends, parityDevice, releaseDevice, renderEach, scoped } = await import('./parityHarness');
+function raise(device: GPUDevice, message: string): void {
+  device.dispatchEvent(Object.assign(new Event('uncapturederror'), { error: { message } }));
+}
+
+/** Canvases that open recorded contexts, and the `unconfigure` calls made on each WebGPU one. */
+function stubCanvases(fake: FakeGpuDevice) {
+  const unconfigured = new Map<HTMLCanvasElement, number>();
+  const contexts: ReturnType<typeof createGLRecorder>[] = [];
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((function (this: HTMLCanvasElement, kind: string) {
+    if (kind === 'webgl2') {
+      const recorder = createGLRecorder({ drawingBufferWidth: this.width, drawingBufferHeight: this.height });
+      contexts.push(recorder);
+      return recorder.gl;
+    }
+    const context = fake.contextOf(this);
+    if (!unconfigured.has(this)) {
+      unconfigured.set(this, 0);
+      const unconfigure = context.unconfigure.bind(context);
+      context.unconfigure = () => { unconfigured.set(this, unconfigured.get(this)! + 1); unconfigure(); };
+    }
+    return context;
+  }) as typeof HTMLCanvasElement.prototype.getContext);
+  return { unconfigured, contexts };
+}
+
+const { closeBackends, diff, openBackends, parityDevice, releaseDevice, renderEach, requireGpu, report, scoped, takeErrors } = await import('./parityHarness');
 
 afterEach(() => {
+  closeBackends();
   releaseDevice();
+  takeErrors();
   requested.length = 0;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('parityDevice', () => {
@@ -35,25 +72,54 @@ describe('parityDevice', () => {
     expect(await parityDevice()).not.toBe(first);
   });
 
+  it.each(['lost', 'released'])('hears nothing more from a device once it is %s', async (end) => {
+    await parityDevice();
+    if (end === 'lost') requested[0].lose('unknown');
+    else releaseDevice();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(takeErrors()).toEqual(end === 'lost' ? ['device lost: lost'] : []);
+    await parityDevice();
+    raise(requested[0].device, 'late');
+    expect(takeErrors()).toEqual([]);
+    raise(requested[1].device, 'current');
+    expect(takeErrors()).toEqual(['uncaptured: current']);
+  });
+
+  it("collects no browser copy into the canvas, but any scope's error whatever its label", async () => {
+    const device = await parityDevice();
+    raise(device, 'CopyTextureForBrowser: invalid texture');
+    expect(takeErrors()).toEqual([]);
+    requested[0].failPipelines = true;
+    await expect(scoped(device, 'CopyTextureForBrowser', () => device.createRenderPipeline({} as GPURenderPipelineDescriptor)))
+      .rejects.toThrow('invalid pipeline');
+  });
+
   it('keeps the device a call opened while an earlier, released one was still opening', async () => {
     const released = parityDevice();
     releaseDevice();
     const kept = await parityDevice();
-    await released;
+    expect(await released).not.toBe(kept);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(await parityDevice()).toBe(kept);
     expect(requested).toHaveLength(2);
   });
 });
 
+it('skips a test, naming both backends, where the device names no vendor', async () => {
+  stubCanvases(fakeGpuDevice());
+  const skip = vi.fn();
+  await requireGpu({ skip } as unknown as Parameters<typeof requireGpu>[0]);
+  expect(skip).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/WebGL: .*; WebGPU: fake device$/));
+});
+
 describe('renderEach', () => {
   it('destroys its readback buffer when mapping it fails', async () => {
     const fake = fakeGpuDevice(4, 4);
     fake.failMaps = true;
-    const { gl } = createGLRecorder();
+    const { gl } = createGLRecorder({ drawingBufferWidth: 4, drawingBufferHeight: 4 });
     const b = {
       gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 4, height: 4,
-      canvas: { getContext: () => fake.context },
+      canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
     } as unknown as Parameters<typeof renderEach>[0];
     await expect(renderEach(b, [])).rejects.toThrow();
     expect(fake.buffers.filter((o) => !o.destroyed)).toEqual([]);
@@ -101,5 +167,258 @@ describe('diff', () => {
   it('refuses readbacks of different sizes', () => {
     expect(() => diff(new Uint8Array(8), new Uint8Array(4), 2)).toThrow(/differ in size/);
     expect(() => diff(new Uint8Array(4), new Uint8Array(8), 1)).toThrow(/differ in size/);
+  });
+});
+
+it('attributes errors to overlapping scope callers on the same device', async () => {
+  const fake = fakeGpuDevice();
+  fake.failPipelines = true;
+  const [first, second] = await Promise.allSettled([
+    scoped(fake.device, 'first', async () => { await Promise.resolve(); }),
+    scoped(fake.device, 'second', async () => {
+      fake.device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }),
+  ]);
+  expect(first.status).toBe('fulfilled');
+  expect(second).toMatchObject({ status: 'rejected', reason: { message: 'second: invalid pipeline' } });
+  expect(takeErrors()).toEqual([]);
+});
+
+it('reports that WebGL2 could not open when there is no context', async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow(/would not open a WebGL2 context/);
+});
+
+it('destroys the staging buffer if command encoding throws', async () => {
+  const fake = fakeGpuDevice(4, 4);
+  const { gl } = createGLRecorder({ drawingBufferWidth: 4, drawingBufferHeight: 4 });
+  vi.spyOn(fake.device, 'createCommandEncoder').mockImplementation(() => { throw new Error('encoding failed'); });
+  const b = {
+    gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 4, height: 4,
+    canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
+  } as unknown as Parameters<typeof renderEach>[0];
+  await expect(renderEach(b, [])).rejects.toThrow('encoding failed');
+  expect(fake.buffers).toHaveLength(1);
+  expect(fake.buffers[0].destroyed).toBe(true);
+});
+
+it('compares the borders of a flat multisampled fill', () => {
+  const reference = new Uint8Array(3 * 3 * 4).fill(255);
+  const clipped = reference.slice();
+  clipped.fill(0, 2 * 3 * 4);
+  expect(diff(reference, clipped, 3, true).over).toBe(3);
+});
+
+it('unconfigures a canvas when renderer allocation fails after configuration', async () => {
+  const recorder = createGLRecorder();
+  const device = await parityDevice();
+  const fake = requested[0];
+  vi.spyOn(device, 'createBuffer').mockImplementation(() => { throw new Error('allocation failed'); });
+  const unconfigure = vi.fn();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((function (this: HTMLCanvasElement, kind: string) {
+    return kind === 'webgl2' ? recorder.gl : Object.assign(fake.contextOf(this), { unconfigure });
+  }) as typeof HTMLCanvasElement.prototype.getContext);
+  await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow('allocation failed');
+  expect(unconfigure).toHaveBeenCalledOnce();
+});
+
+it('uses current drawing buffer dimensions after resizing and rejects mismatched shapes', async () => {
+  const fake = fakeGpuDevice(4, 4);
+  const { gl, calls } = createGLRecorder({ drawingBufferWidth: 4, drawingBufferHeight: 4 });
+  const b = {
+    gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 4, height: 4,
+    canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
+  } as unknown as Parameters<typeof renderEach>[0];
+  fake.canvas.width = 8;
+  fake.canvas.height = 6;
+  Object.assign(gl.canvas, { width: 8, height: 6 });
+  const frame = await renderEach(b, []);
+  expect(frame.gl).toHaveLength(8 * 6 * 4);
+  expect(frame.gpu).toHaveLength(8 * 6 * 4);
+  expect(calls.find((call) => call.name === 'readPixels')?.args.slice(0, 4)).toEqual([0, 0, 8, 6]);
+  Object.assign(gl.canvas, { width: 6, height: 8 });
+  await expect(renderEach(b, [])).rejects.toThrow(/differ in size/);
+});
+
+it('resets pixel pack state before reading into a typed array', async () => {
+  const fake = fakeGpuDevice(4, 4);
+  const { gl, calls } = createGLRecorder({ drawingBufferWidth: 4, drawingBufferHeight: 4 });
+  const b = {
+    gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 4, height: 4,
+    canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
+  } as unknown as Parameters<typeof renderEach>[0];
+  await renderEach(b, []);
+  const read = calls.findIndex((call) => call.name === 'readPixels');
+  expect(calls.slice(0, read)).toContainEqual(expect.objectContaining({
+    name: 'bindBuffer', args: [gl.PIXEL_PACK_BUFFER, null],
+  }));
+});
+
+it('allows a scoped callback to await a nested scope on the same device', async () => {
+  const fake = fakeGpuDevice();
+  fake.failPipelines = true;
+  await scoped(fake.device, 'outer', async () => {
+    await expect(scoped(fake.device, 'inner', () => {
+      fake.device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+    })).rejects.toThrow('inner: invalid pipeline');
+  });
+  expect(takeErrors()).toEqual([]);
+});
+
+it('cancels an opening pair before acquiring contexts if teardown runs during device setup', async () => {
+  const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  const opening = openBackends({ width: 4, height: 4, dpr: 1 });
+  closeBackends();
+  await expect(opening).rejects.toThrow('backends closed during setup');
+  expect(getContext).not.toHaveBeenCalled();
+});
+
+it('disposes an opening pair during validation and rejects the open', async () => {
+  const { gl } = createGLRecorder();
+  const device = await parityDevice();
+  const fake = requested[0];
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((function (this: HTMLCanvasElement, kind: string) {
+    return kind === 'webgl2' ? gl : fake.contextOf(this);
+  }) as typeof HTMLCanvasElement.prototype.getContext);
+  const dispose = vi.spyOn(WeaselRenderer.prototype, 'dispose');
+  const popErrorScope = device.popErrorScope.bind(device);
+  let reachValidation!: () => void;
+  const validating = new Promise<void>((resolve) => { reachValidation = resolve; });
+  let finishValidation!: () => void;
+  const validation = new Promise<void>((resolve) => { finishValidation = resolve; });
+  vi.spyOn(device, 'popErrorScope').mockImplementationOnce(async () => {
+    const error = await popErrorScope();
+    reachValidation();
+    await validation;
+    return error;
+  });
+  const opening = openBackends({ width: 4, height: 4, dpr: 1 });
+  await validating;
+  closeBackends();
+  expect(dispose).toHaveBeenCalledTimes(2);
+  finishValidation();
+  await expect(opening).rejects.toThrow('backends closed during setup');
+  expect(dispose).toHaveBeenCalledTimes(2);
+});
+
+it('rejects a zero-area frame before acquiring a canvas texture', async () => {
+  const fake = fakeGpuDevice(0, 4);
+  const { gl } = createGLRecorder({ drawingBufferWidth: 0, drawingBufferHeight: 4 });
+  const b = {
+    gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 0, height: 4,
+    canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
+  } as unknown as Parameters<typeof renderEach>[0];
+  await expect(renderEach(b, [])).rejects.toThrow(/zero-area.*0×4/);
+  expect(fake.textures).toHaveLength(0);
+});
+
+it('refuses a parity verdict when the interior filter skips every pixel', () => {
+  const reference = Uint8Array.of(0, 0, 0, 255, 255, 255, 255, 255);
+  const result = diff(reference, new Uint8Array(8), 2, true);
+  expect(() => report('gradient', result, [])).toThrow(/no pixels compared/);
+});
+
+it('fails a matching comparison when the device raised a validation error', async () => {
+  const device = await parityDevice();
+  requested[0].failPipelines = true;
+  device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+  const pixel = new Uint8Array(4);
+  expect(() => report('matching frame', diff(pixel, pixel, 1))).toThrow(/WebGPU errors:.*invalid pipeline/);
+});
+
+it('resizes both parity drawing buffers with their renderers', async () => {
+  const { gl } = createGLRecorder();
+  await parityDevice();
+  const fake = requested[0];
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((function (this: HTMLCanvasElement, kind: string) {
+    if (kind !== 'webgl2') return fake.contextOf(this);
+    Object.defineProperties(gl, {
+      canvas: { configurable: true, value: this },
+      drawingBufferWidth: { configurable: true, get: () => this.width },
+      drawingBufferHeight: { configurable: true, get: () => this.height },
+    });
+    return gl;
+  }) as typeof HTMLCanvasElement.prototype.getContext);
+  const backends = await openBackends({ width: 4, height: 4, dpr: 1 });
+  for (const renderer of [backends.gl, backends.gpu]) renderer.resize({ width: 8, height: 6, dpr: 1 });
+  const frame = await renderEach(backends, []);
+  expect(frame.gl).toHaveLength(8 * 6 * 4);
+  expect(frame.gpu).toHaveLength(frame.gl.length);
+});
+
+describe('closeBackends', () => {
+  const FRAME = [{
+    kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { paint: { kind: 'leaky' } },
+  }] as unknown as DrawCommand[];
+
+  it('lets go of every pair when a paint throws on release, then throws what it threw', async () => {
+    await parityDevice();
+    const { unconfigured, contexts } = stubCanvases(requested[0]);
+    const unregister = registerPaintDrawKind({
+      id: 'leaky',
+      bind: (ctx) => { ctx.resources.onRelease(() => { throw new Error('release failed'); }); return null; },
+    });
+    try {
+      const pairs = [await openBackends({ width: 4, height: 4, dpr: 1 }), await openBackends({ width: 4, height: 4, dpr: 1 })];
+      for (const pair of pairs) pair.gl.render(FRAME);
+      expect(() => closeBackends()).toThrow(AggregateError);
+      expect([...unconfigured.values()]).toEqual([1, 1]);
+      for (const { calls } of contexts) {
+        expect(calls.some((c) => c.name === 'getExtension' && c.args[0] === 'WEBGL_lose_context')).toBe(true);
+      }
+      (await openBackends({ width: 4, height: 4, dpr: 1 })).gl.render(FRAME);
+      expect(() => closeBackends()).toThrow('release failed');
+    } finally {
+      unregister();
+    }
+  });
+});
+
+it('refuses a frame on a closed pair without configuring its canvas again', async () => {
+  await parityDevice();
+  stubCanvases(requested[0]);
+  const b = await openBackends({ width: 4, height: 4, dpr: 1 });
+  await renderEach(b, []);
+  closeBackends();
+  await expect(renderEach(b, [])).rejects.toThrow(/closed pair/);
+  expect((requested[0].contextOf(b.canvas) as unknown as { configured: boolean }).configured).toBe(false);
+});
+
+describe('a frame that raises a GPU error', () => {
+  const RECT: DrawCommand[] = [{
+    kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { paint: { color: '#ff0000' } },
+  }];
+
+  it('fails on a pipeline the renderer had refused, with no report', async () => {
+    vi.stubGlobal('GPUUncapturedErrorEvent', class extends Event {
+      readonly error: GPUError;
+      constructor(type: string, init: { error: GPUError }) {
+        super(type);
+        this.error = init.error;
+      }
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await parityDevice();
+    stubCanvases(requested[0]);
+    const b = await openBackends({ width: 4, height: 4, dpr: 1 });
+    requested[0].failPipelines = true;
+    await expect(renderEach(b, RECT)).rejects.toThrow(/WebGPU errors: uncaptured: invalid pipeline/);
+  });
+
+  it('leaves nothing for the next case when its readback fails', async () => {
+    const device = await parityDevice();
+    const fake = requested[0];
+    stubCanvases(fake);
+    const b = await openBackends({ width: 4, height: 4, dpr: 1 });
+    fake.failMaps = true;
+    raise(device, 'invalid copy');
+    await expect(renderEach(b, [])).rejects.toMatchObject({ name: 'OperationError' });
+    raise(device, 'after the frame');
+    closeBackends();
+    fake.failMaps = false;
+    const next = await openBackends({ width: 4, height: 4, dpr: 1 });
+    const { gl } = await renderEach(next, []);
+    expect(report('clean', diff(gl, gl, 4))).toMatch(/^parity clean: max 0/);
   });
 });

@@ -12,7 +12,7 @@ function segmentStarts(path: PolygonPath): Int32Array {
     const end = (ci + (cmd === PATH_C ? 6 : cmd === PATH_Q ? 4 : 2) - 2) >> 1;
     if (cmd !== PATH_M) starts[end] = last;
     last = end;
-  });
+  }, { x: 0, y: 0 });
   return starts;
 }
 
@@ -26,7 +26,7 @@ function subpathSpans(path: PolygonPath): Span[] {
     const last = spans.at(-1);
     if (last) { last.cmdEnd = k; last.coordEnd = ci; }
     spans.push({ cmd: k, coord: ci, cmdEnd: path.commands.length, coordEnd: path.coords.length });
-  });
+  }, { x: 0, y: 0 });
   return spans;
 }
 
@@ -43,7 +43,7 @@ function nearestOnOneSubpath(
     const cmds = whole.commands.subarray(span.cmd, span.cmdEnd), xy = from.subarray(span.coord, span.coordEnd);
     let cost = 0;
     const hits = points.map(({ x, y }) => {
-      const hit = nearestOnPath(cmds, xy, x, y);
+      const hit = nearestOnPath(cmds, xy, x, y, { x: 0, y: 0 });
       cost += hit ? hit.distance : Number.POSITIVE_INFINITY;
       return hit && { ...hit, commandIndex: hit.commandIndex + span.cmd, coordIndex: hit.coordIndex + span.coord };
     });
@@ -61,7 +61,7 @@ function pieceRuns(piece: PolygonPath): { p: number; x: number; y: number }[][] 
     const p = (ci + (cmd === PATH_C ? 6 : cmd === PATH_Q ? 4 : 2) - 2) >> 1;
     if (cmd === PATH_M || runs.length === 0) runs.push([]);
     runs.at(-1)!.push({ p, x: at[2 * p], y: at[2 * p + 1] });
-  });
+  }, { x: 0, y: 0 });
   return runs;
 }
 
@@ -79,7 +79,7 @@ export function pieceOrigins(whole: PolygonPath, piece: PolygonPath): (PointOrig
   forEachSegment(whole.commands, whole.coords, (cmd, ci, _x, _y, k) => {
     if (cmd === PATH_M) begun = ci >> 1;
     else if (cmd === PATH_Z) subStart.set(k, begun);
-  });
+  }, { x: 0, y: 0 });
   const starts = segmentStarts(whole);
   const spans = subpathSpans(whole);
   for (const run of pieceRuns(piece)) {

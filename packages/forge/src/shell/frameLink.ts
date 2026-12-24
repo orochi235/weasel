@@ -13,10 +13,12 @@ import {
 } from '../protocol/messages';
 import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
+import { changedOverrides } from './cssVars/changedOverrides';
+import type { CssOverrides } from './cssVars/overrides';
 import { isForgePath, storyConfig } from './globals';
 import { forgetFrameScroll, reportFrameScroll } from './loupe/frameScroll';
 import { type FrameReady, readyKey } from './readyKey';
-import { type A11yOutcome, type TrialFrames } from './trialFrames';
+import type { A11yOutcome, TrialFrames } from './trialFrames';
 import { setRoute } from './useRoute';
 
 const START_TIMEOUT_MS = 10_000;
@@ -26,6 +28,18 @@ let requests = 0;
 export interface Fault {
   phase: FaultPhase | null;
   message: string;
+}
+
+type LinkStatus =
+  | { kind: 'starting' | 'ready' | 'rendered' }
+  | { kind: 'faulted'; fault: Fault; rendered: boolean; paintedWhileFaulted?: true };
+
+function hasRendered(status: LinkStatus): boolean {
+  return status.kind === 'rendered' || (status.kind === 'faulted' && status.rendered);
+}
+
+function auditFault(status: LinkStatus): Fault | null {
+  return status.kind === 'faulted' && (!status.rendered || status.fault.phase !== 'render') ? status.fault : null;
 }
 
 /** One handshake with one frame document; a reload replaces it. */
@@ -38,29 +52,38 @@ export interface Link {
   awaiting: string | null;
   /** What the frame holds, from `init` on — the story's config without the trial's pins; null until then. */
   sent: { config: unknown; state: unknown; globals: StoryGlobals } | null;
+  /** The CSS variable overrides the frame holds, from its `ready` on; null until then. */
+  overrides: CssOverrides | null;
   /** `init`, `config`, `state` and `globals` messages sent; a render fault's `seq` counts the same messages. */
   inputs: number;
   /** Takes this link's channel out of the trial's frame registry. */
   disconnect: () => void;
   /** Audits waiting on an answer carrying the same id. */
   pending: Map<string, (outcome: A11yOutcome) => void>;
-  /** Whether the frame has said it rendered; before that there is no story to audit. */
-  hasRendered: boolean;
-  /** Audits held until it has. */
+  status: LinkStatus;
+  setFault: FrameLinkOptions['setFault'];
+  /** Audits held until the first render. */
   queued: (() => void)[];
-  /** Why the frame will never render a story to audit, once a fault other than a render's says so. */
-  broken: string | null;
 }
 
-/** Settles every audit waiting on `current`, and each one after, as unable to run for `message`, and says so for the
- *  trial. */
-function failAudits({ trialId, frames, copy }: Pick<LinkDeps, 'trialId' | 'frames' | 'copy'>, current: Link, message: string): void {
-  const outcome: A11yOutcome = { ok: false, message };
-  current.broken = message;
-  current.queued.length = 0;
-  if (trialId && !copy) frames?.reportA11y(trialId, outcome);
-  for (const settle of current.pending.values()) settle(outcome);
-  current.pending.clear();
+function setStatus(
+  { trialId, frames, copy }: Pick<LinkDeps, 'trialId' | 'frames' | 'copy'>,
+  current: Link,
+  status: LinkStatus,
+): void {
+  const previousFailure = auditFault(current.status);
+  current.status = status;
+  current.setFault(status.kind === 'faulted' ? status.fault : null);
+  const failure = auditFault(status);
+  if (failure) {
+    const outcome: A11yOutcome = { ok: false, message: failure.message };
+    current.queued.length = 0;
+    if (trialId && !copy) frames?.reportA11y(trialId, outcome);
+    for (const settle of current.pending.values()) settle(outcome);
+    current.pending.clear();
+  } else if (previousFailure && trialId && !copy) {
+    frames?.reportA11y(trialId, null);
+  }
 }
 
 export function closeLink(link: RefObject<Link | null>): void {
@@ -102,6 +125,13 @@ export function sendInputs(current: Link, sent: NonNullable<Link['sent']>, next:
   return current.inputs !== before;
 }
 
+/** Sends the frame each override in `next` that differs from what it holds. A frame not `ready` yet takes them all then. */
+function sendOverrides(current: Link, next: CssOverrides): void {
+  if (current.overrides === null) return;
+  for (const [name, value] of changedOverrides(current.overrides, next)) current.channel.send({ type: 'vars.set', name, value });
+  current.overrides = next;
+}
+
 /** What a link reads of its view as each message arrives: always the view's last commit. */
 export interface FrameLinkLatest {
   entry: IndexEntry;
@@ -110,7 +140,7 @@ export interface FrameLinkLatest {
   onReady: (entry: IndexEntry, ready: FrameReady) => void;
   descriptionKey: string | null;
   globals: StoryGlobals;
-  overrides: Readonly<Record<string, string>>;
+  overrides: CssOverrides;
   lab: LabContextValue;
 }
 
@@ -131,6 +161,7 @@ export interface FrameLinkOptions {
   config: unknown;
   state: unknown;
   globals: StoryGlobals;
+  overrides: CssOverrides;
   descriptionKey: string | null;
 }
 
@@ -142,15 +173,14 @@ interface LinkDeps
 
 /** One message from the frame, taken as the view's last commit would. */
 function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
-  const { latest: latestRef, trialId, frames, host, setFault, setPending, init, copy } = deps;
+  const { latest: latestRef, trialId, frames, host, setPending, init, copy } = deps;
   const { ctx: live, answers, onReady } = latestRef.current;
   switch (msg.type) {
     case 'ready': {
       clearTimeout(current.timer);
-      setFault(null);
-      for (const [name, value] of Object.entries(latestRef.current.overrides)) {
-        current.channel.send({ type: 'vars.set', name, value });
-      }
+      setStatus(deps, current, { kind: 'ready' });
+      current.overrides ??= {};
+      sendOverrides(current, latestRef.current.overrides);
       // A copy renders a story its trial's instrument already describes.
       if (copy) {
         init(current);
@@ -164,7 +194,12 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
     }
     case 'rendered':
       setPending(false);
-      current.hasRendered = true;
+      if (current.status.kind === 'faulted') {
+        // The initial paint can be announced even when React drew the error boundary.
+        current.status = { ...current.status, paintedWhileFaulted: true };
+        break;
+      }
+      setStatus(deps, current, { kind: 'rendered' });
       for (const ask of current.queued.splice(0)) ask();
       break;
     case 'setConfig':
@@ -203,9 +238,11 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
       // A newer input is already on its way to the frame, which faults again if it still throws.
       if (msg.phase === 'render' && msg.seq !== undefined && msg.seq < current.inputs) break;
       clearTimeout(current.timer);
-      setFault({ phase: msg.phase, message: msg.message });
-      // A frame retries a render on new input; after any other fault there is no story coming to audit.
-      if (msg.phase !== 'render' && !current.hasRendered) failAudits(deps, current, msg.message);
+      setStatus(deps, current, {
+        kind: 'faulted',
+        fault: { phase: msg.phase, message: msg.message },
+        rendered: hasRendered(current.status),
+      });
       break;
   }
 }
@@ -220,30 +257,29 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
   const { port1, port2 } = new MessageChannel();
   const timer = setTimeout(() => {
     const message = `Frame did not start: ${src}`;
-    setFault({ phase: null, message });
-    failAudits(deps, current, message);
+    setStatus(deps, current, { kind: 'faulted', fault: { phase: null, message }, rendered: false });
   }, START_TIMEOUT_MS);
   const channel = openChannel<FromFrame, ToFrame>(port1, {
     onMismatch: (mismatch) => {
       clearTimeout(timer);
       const message = mismatchMessage(mismatch);
-      setFault({ phase: 'protocol', message });
-      failAudits(deps, current, message);
+      setStatus(deps, current, { kind: 'faulted', fault: { phase: 'protocol', message }, rendered: hasRendered(current.status) });
     },
   });
   const waiting = new Map<string, (outcome: A11yOutcome) => void>();
   // Held until the frame says it rendered: before that there is no story to judge.
   const audit = (): Promise<A11yOutcome> =>
     new Promise((resolve) => {
-      if (current.broken !== null) {
-        resolve({ ok: false, message: current.broken });
+      const failure = auditFault(current.status);
+      if (failure) {
+        resolve({ ok: false, message: failure.message });
         return;
       }
       requests += 1;
       const id = `a11y-${requests}`;
       waiting.set(id, resolve);
       const ask = () => channel.send({ type: 'a11y.run', id });
-      if (current.hasRendered) ask();
+      if (hasRendered(current.status)) ask();
       else current.queued.push(ask);
     });
   const unregister = frames && trialId ? frames.connect(trialId, { send: channel.send, audit }) : () => {};
@@ -257,12 +293,13 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
     timer,
     awaiting: null,
     sent: null,
+    overrides: null,
     inputs: 0,
     disconnect,
     pending: waiting,
-    hasRendered: false,
+    status: { kind: 'starting' },
+    setFault,
     queued: [],
-    broken: null,
   };
   link.current = current;
   channel.on((msg) => current.deliver(msg));
@@ -280,7 +317,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
   adopt(adopted: Link): void;
   link: RefObject<Link | null>;
 } {
-  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, config, state, globals, descriptionKey } = opts;
+  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, config, state, globals, overrides, descriptionKey } = opts;
   const link = useRef<Link | null>(null);
 
   const init = useCallback((current: Link): void => {
@@ -296,8 +333,15 @@ export function useFrameLink(opts: FrameLinkOptions): {
 
   const adopt = (adopted: Link): void => {
     adopted.deliver = (msg) => receive(deps, adopted, msg);
-    setPending(!adopted.hasRendered);
+    adopted.setFault = setFault;
+    setFault(adopted.status.kind === 'faulted' ? adopted.status.fault : null);
+    const paintedWhileFaulted = adopted.status.kind === 'faulted' && adopted.status.paintedWhileFaulted;
+    setPending(!hasRendered(adopted.status) && !paintedWhileFaulted);
   };
+
+  useEffect(() => {
+    if (link.current) sendOverrides(link.current, overrides);
+  }, [overrides]);
 
   useEffect(() => {
     const current = link.current;
@@ -308,9 +352,13 @@ export function useFrameLink(opts: FrameLinkOptions): {
     }
     // The frame retries its render on new input and faults again if it still throws.
     if (current.sent && sendInputs(current, current.sent, { config, state, globals })) {
-      setFault((shown) => (shown?.phase === 'render' ? null : shown));
+      const { status } = current;
+      if (status.kind === 'faulted' && status.fault.phase === 'render') {
+        const painted = status.rendered || status.paintedWhileFaulted;
+        setStatus({ trialId, frames, copy }, current, { kind: painted ? 'rendered' : 'ready' });
+      }
     }
-  }, [config, state, globals, descriptionKey, init, setFault]);
+  }, [config, state, globals, descriptionKey, init, trialId, frames, copy]);
 
   return { connect, adopt, link };
 }

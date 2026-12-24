@@ -92,7 +92,7 @@ export interface DataEdge {
   style?: string;
   /** Its own {@link EdgeStyle} fields over the theme's: stroke color and width, dash, trim, markers
    *  and label color. `stroke` and `label` are listed in the trait's `ownStyle` (as `stroke` and
-   *  `text`), so a theme change leaves them; a theme change writes none of the rest. */
+   *  `text`), and the rest in its `ownLine`, so a theme change leaves each one set. */
   colors?: Partial<EdgeStyle>;
 }
 
@@ -268,6 +268,10 @@ export interface DiagramSceneData {
   headerFill?: { paint: { color: string } };
   text?: string;
   style?: DiagramTextStyle;
+  /** The theme's own size when `style.fontSize` was last set against it: its label size on a connector's label or
+   *  an off-page tag, its font size on any other text. A theme change moves the text by the step from it. A container's,
+   *  pool's, or lane's title has one size in every theme, and records none. */
+  themeFontSize?: number;
   verticalAlign?: 'top' | 'center' | 'bottom';
   /** What a slot is filled with: an image the kit's image painter draws. */
   image?: { src: string; opacity?: number; previous?: string };

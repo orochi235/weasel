@@ -176,23 +176,48 @@ describe('resolveAutoConfig', () => {
 });
 
 describe('applyConfigWrite', () => {
+  const schema = resolveConfigSchema(
+    f.schema({
+      grid: f.group({ size: f.number(8), gap: f.number(2) }),
+      at: f.object({ x: f.number(1) }),
+    }),
+    [],
+  );
+
+  it('unpins a leaf holding an object when `AUTO` is written at it', () => {
+    const config = { at: { x: 4 } };
+    const next = applyConfigWrite(schema, config, ['grid.gap'], 'at', AUTO);
+    expect(next.autoPaths).toEqual(['grid.gap', 'at']);
+    expect(next.config).toBe(config);
+  });
+
+  it('leaves the leaves under a group auto when a record holds `AUTO` at the group', () => {
+    const config = { grid: { size: 8, gap: 2 }, at: { x: 4 } };
+    const next = applyConfigWrite(schema, config, ['grid.size', 'at'], '', {
+      grid: AUTO,
+      at: { x: 5 },
+    });
+    expect(next.autoPaths).toEqual(['grid.size']);
+    expect(next.config).toEqual({ grid: { size: 8, gap: 2 }, at: { x: 5 } });
+  });
+
   it('leaves the leaves under a group auto when `AUTO` is written at the group itself', () => {
     const config = { grid: { size: 8, gap: 2 } };
-    const next = applyConfigWrite(config, ['grid.size'], 'grid', AUTO);
+    const next = applyConfigWrite(schema, config, ['grid.size'], 'grid', AUTO);
     expect(next.autoPaths).toEqual(['grid.size']);
     expect(next.config).toBe(config);
   });
 
   it('leaves the auto set alone when `AUTO` is written at a group with nothing under it auto', () => {
     const config = { grid: { size: 8, gap: 2 } };
-    const next = applyConfigWrite(config, [], 'grid', AUTO);
+    const next = applyConfigWrite(schema, config, [], 'grid', AUTO);
     expect(next.autoPaths).toEqual([]);
     expect(next.config).toBe(config);
   });
 
   it('unpins the leaves a group value holds `AUTO` at, and pins the rest', () => {
     const config = { grid: { size: 8, gap: 2 } };
-    const next = applyConfigWrite(config, ['grid.gap'], 'grid', { size: AUTO, gap: 3 });
+    const next = applyConfigWrite(schema, config, ['grid.gap'], 'grid', { size: AUTO, gap: 3 });
     expect(next.autoPaths).toEqual(['grid.size']);
     expect(next.config).toEqual({ grid: { size: 8, gap: 3 } });
   });

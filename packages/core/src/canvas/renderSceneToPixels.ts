@@ -81,9 +81,31 @@ export function planPixelRender<TData, TLayer extends string, TPose>(
   const scene = buildSceneViewCommands(
     args.scene, css, drawOne, undefined, args.alphaFor, drawnLayers(args), args, regionCull(args, width, height, ratio), ratio, args.camera ?? null,
   );
-  commands.push(...(ratio === 1 ? scene : [{ kind: 'group' as const, transform: mat3.scaled(mat3.identity(), ratio, ratio), children: scene }]));
+  commands.push(...cutToRect(
+    ratio === 1 ? scene : [{ kind: 'group' as const, transform: mat3.scaled(mat3.identity(), ratio, ratio), children: scene }],
+    sourceRect, scale, width, height,
+  ));
   if (args.overlay) commands.push(...args.overlay);
-  return { width, height, view, commands, ...(ratio === 1 ? {} : { screen: mat3.scaled(mat3.identity(), ratio, ratio) }) };
+  const screen = args.screen ?? (ratio === 1 ? undefined : mat3.scaled(mat3.identity(), ratio, ratio));
+  return { width, height, view, commands, ...(screen ? { screen } : {}) };
+}
+
+/** Clip nesting the renderer draws at most. */
+const MAX_CLIPS = 7;
+
+const clipNesting = (cmds: readonly DrawCommand[]): number => cmds.reduce(
+  (most, c) => (c.kind === 'group' ? Math.max(most, (c.clip ? 1 : 0) + clipNesting(c.children)) : most), 0);
+
+/** `cmds`, in output pixels, clipped to the source rect on an axis whose size rounded up past it. A scene
+ *  already clipping as deep as the renderer goes is left whole, since one more clip would throw. */
+function cutToRect(
+  cmds: DrawCommand[], rect: { width: number; height: number }, scale: { x: number; y: number }, width: number, height: number,
+): DrawCommand[] {
+  const w = rect.width * Math.abs(scale.x), h = rect.height * Math.abs(scale.y);
+  const SLACK = 1e-6;
+  if (width - w <= SLACK && height - h <= SLACK) return cmds;
+  if (clipNesting(cmds) >= MAX_CLIPS) return cmds;
+  return [{ kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: Math.min(width, w), height: Math.min(height, h) }, children: cmds }];
 }
 
 /** The cull to the source rect, in CSS pixels. The output is whole pixels and the rect need not be, and a PDF page
@@ -146,7 +168,7 @@ export interface RasterSession {
   render<TData, TLayer extends string, TPose>(args: RasterRenderArgs<TData, TLayer, TPose>): RasterImage;
   /** The same render's ids instead of its pixels: for each output pixel, the
    *  `pickId` of what painted it last (`WeaselRenderer.renderIds`), which
-   *  `scenePickIds(args.scene).nodeOf` names; `idMask` makes a coverage mask
+   *  `scenePickIds(args.scene).idOfPickId` names; `idMask` makes a coverage mask
    *  of them. A fragment claims its pixel at `minAlpha` or more, default
    *  1/255. Throws once disposed. */
   renderIds<TData, TLayer extends string, TPose>(
@@ -249,7 +271,7 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
   return {
     render(args) {
       const { plan, ctx, renderer: r } = prepare('render', args);
-      const draw = () => r.render(plan.commands, viewToMat3(plan.view), { screen: args.screen ?? plan.screen });
+      const draw = () => r.render(plan.commands, viewToMat3(plan.view), { screen: plan.screen });
       return drawAndRead('render', ctx, draw, plan.width, plan.height);
     },
     renderPlan(plan, { screen, flattenTolerancePx } = {}) {
@@ -260,6 +282,8 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
       const { ctx, renderer: r } = sized('renderCommands', width, height, options.flattenTolerancePx);
       if (options.window) {
         const { x, y, dims } = options.window;
+        // The frame's clear stops at its own edges, and the buffer keeps the last render past them.
+        if (x < 0 || y < 0 || x + width > Math.floor(dims.width * dims.dpr) || y + height > Math.floor(dims.height * dims.dpr)) r.render([]);
         r.resize(dims);
         // The frame hangs off the buffer's edges, its window over the bottom-left corner the read takes.
         r.setTarget({ origin: { x: -x / dims.dpr, y: (ctx.drawingBufferHeight - height - y) / dims.dpr } });
@@ -268,7 +292,7 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
     },
     renderIds(args, options) {
       const { plan, ctx, renderer: r } = prepare('renderIds', args);
-      const ids = r.renderIds(plan.commands, viewToMat3(plan.view), { screen: args.screen ?? plan.screen, minAlpha: options?.minAlpha });
+      const ids = r.renderIds(plan.commands, viewToMat3(plan.view), { screen: plan.screen, minAlpha: options?.minAlpha });
       if (isLost(ctx)) {
         throw new Error('raster session: the WebGL2 context was lost during renderIds');
       }

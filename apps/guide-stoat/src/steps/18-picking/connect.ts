@@ -1,5 +1,5 @@
 import {
-  ActionDisabledReason, defineAction, gesturing, not, worldPoseOf,
+  ANY_MODS, ActionDisabledReason, defineAction, gesturing, not, worldPoseOf,
   type FeaturePreset, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { LINK_PAINTER, type StoatData } from './drawBox';
@@ -47,10 +47,10 @@ export const connectAction = defineAction({
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
       const start = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there.
+      // Resolve the visible target before rejecting a self-connection.
       const boxAt = (at: At): NodeId | null => {
-        const id = nodeAtPoint(at, [from]);
-        return id && scene.get(id)?.data.role === 'box' ? id : null;
+        const id = nodeAtPoint(at);
+        return id && id !== from && scene.get(id)?.data.role === 'box' ? id : null;
       };
       let at = ctx.world;
       return {
@@ -91,8 +91,8 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     layers: [createConnectLayer(sceneOf)],
     actions: [connectAction, grabHandleAction],
     bindings: [
-      { spec: { kind: 'drag', target }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
-      { spec: { kind: 'click', target }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
+      { spec: { kind: 'drag', target, mods: ANY_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
+      { spec: { kind: 'click', target, mods: ANY_MODS }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
     ],
   };
 }

@@ -1,33 +1,37 @@
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { createMenuController, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
+import { createMenuController, withLinks, type MenuController, type MenuEntry } from '@weasel-js/menu';
 import { createEmitter } from '@weasel-js/registry';
-import { focusedElementOf, pressedElementOf } from '@weasel-js/gestures';
+import { focusedElementOf } from '@weasel-js/gestures';
 import { useMenuHost } from '@weasel-js/routing/react';
 import type { MenuHost, OpenMenu } from '@weasel-js/routing';
+import { usePanelPlacement } from './usePanelPlacement';
 import { MenuPanel } from './MenuPanel';
+import { observeMenuInput } from './observeMenuInput';
 import { useDismiss } from './useDismiss';
 import { useMenuPortal } from './useMenuPortal';
-import { MENU_PART_OF, MenuDraftsContext, MenuPartsContext } from './menuParts';
-import { activeNear } from '../../focusNear';
-import { byIdNear, isNode, useViewEvent } from './menuDom';
+import { MenuDraftsContext, MenuPartsContext } from './menuParts';
+import { activeNear, focusIsNowhere } from '../../focusNear';
+import { restoreMenuFocus, isNode, navigateMenuLink, useViewEvent, viewOf } from './menuDom';
+
+type PanelMenu = OpenMenu & { trigger?: Element };
 
 const noop = () => () => {};
 const nothing = () => null;
-const linked = (entries: readonly MenuEntry[]) => withLinks(entries, (href) => window.location.assign(href));
 
 /** Draws the menu the nearest `<ActionsProvider>`'s host has open. Mount one per app. */
 export function ContextMenuHost() {
   const host = useMenuHost();
   const open = useSyncExternalStore(host?.subscribe ?? noop, host?.current ?? nothing, host?.current ?? nothing);
   const at = useRef<HTMLSpanElement | null>(null);
-  useReturnFocus(host, at);
+  const ownershipRef = useRef<MenuOwnership>(() => null);
+  useReturnFocus(host, at, ownershipRef);
   const { anchor, target } = useMenuPortal();
   return (
     <>
       {anchor}
       <span hidden ref={at} />
-      {open && target && host && createPortal(<OpenPanels key={open.seq} open={open} close={host.close} />, target)}
+      {open && target && host && createPortal(<OpenPanels key={open.seq} open={open} close={host.close} owner={at} ownershipRef={ownershipRef} />, target)}
     </>
   );
 }
@@ -35,16 +39,17 @@ export function ContextMenuHost() {
 /** Remember what had focus when a menu opens from none, and give it back when the last one closes or the host goes
  *  with one open, unless focus has left the menu for something else meanwhile. Subscribes before any panel takes
  *  focus, so a menu already open then counts as opening from what has focus. `at` is an element on the host's page. */
-function useReturnFocus(host: MenuHost | null, at: RefObject<Node | null>): void {
+function useReturnFocus(host: MenuHost | null, at: RefObject<Node | null>, ownershipRef: RefObject<MenuOwnership>): void {
   useLayoutEffect(() => {
     if (!host) return;
-    const focused = (): Element | null => focusedElementOf((at.current?.ownerDocument ?? document).activeElement);
+    const focused = (): Element | null => focusedElementOf(activeNear(at.current) ?? (at.current?.ownerDocument ?? document).activeElement);
     let wasOpen = host.current() !== null;
     let returnTo: Element | null = wasOpen ? focused() : null;
     const giveBack = () => {
       const el = returnTo as HTMLElement | null;
       returnTo = null;
-      if (el?.isConnected && menuHasFocus(el.ownerDocument)) el.focus?.();
+      const from = ownershipRef.current();
+      if (el?.isConnected && from) restoreMenuFocus(el, from);
     };
     const stop = host.subscribe(() => {
       const isOpen = host.current() !== null;
@@ -56,44 +61,52 @@ function useReturnFocus(host: MenuHost | null, at: RefObject<Node | null>): void
       stop();
       if (wasOpen) giveBack();
     };
-  }, [host, at]);
+  }, [host, at, ownershipRef]);
 }
 
-/** Whether focus in `doc` is the menu's to give back: on a menu, a part a row opens, or nowhere. */
-function menuHasFocus(doc: Document): boolean {
-  const at = focusedElementOf(doc.activeElement);
-  return at === null || at === doc.body || at.closest(`[role="menu"], [${MENU_PART_OF}]`) !== null;
-}
+export type MenuOwnership = (quiet?: boolean) => Window | null;
 
 /** One open menu's panels, with the controller that runs them. What the host draws, and a bar's menu button.
  *  With `takeFocus` false a panel takes focus only once focus is already inside the menu.
  *  `labelledBy` names the element that labels the first panel,
  *  `inside` names extra targets that do not dismiss, `onEdge` hears Left or Right with nothing to open or close,
- *  and while `releaseRuns` is true a pointerup over a row presses it, until the first pointerup anywhere. */
-export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, onEdge, releaseRuns = false }: {
-  open: OpenMenu; close: () => void; takeFocus?: boolean; labelledBy?: string;
+ *  and the armed `releasePointer` can press a row by releasing over it. */
+export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, onEdge, ownershipRef, owner, onDisarm, releasePointer = null }: {
+  open: PanelMenu; close: () => void; takeFocus?: boolean; labelledBy?: string;
   inside?: (target: EventTarget | null) => boolean;
   onEdge?: (dir: -1 | 1) => void;
-  releaseRuns?: boolean;
+  releasePointer?: number | null | { readonly current: number | null };
+  onDisarm?: (pointerId: number) => void;
+  ownershipRef?: RefObject<MenuOwnership>;
+  owner?: RefObject<Element | null>;
 }) {
   const [controller, setController] = useState<MenuController | null>(null);
   const edge = useRef(onEdge);
-  const release = useRef(releaseRuns);
+  const localRelease = useRef<number | null>(null);
+  const release = typeof releasePointer === 'object' && releasePointer !== null ? releasePointer : localRelease;
   const latest = useRef({ open, close });
   useLayoutEffect(() => { edge.current = onEdge; latest.current = { open, close }; });
-  // The menu's `seq` is a dependency so a new menu arms again while the prop stays true; a redraw does not.
-  useLayoutEffect(() => { release.current = releaseRuns; }, [releaseRuns, open.seq]);
-  const disarm = useCallback(() => { release.current = false; }, []);
+  // The menu's `seq` is a dependency so a new menu arms again with the same pointer; a redraw does not.
+  useLayoutEffect(() => { localRelease.current = typeof releasePointer === 'number' ? releasePointer : null; }, [releasePointer, open.seq]);
+  const disarm = useCallback((e: PointerEvent) => {
+    const id = e.pointerId ?? 0;
+    if (onDisarm) onDisarm(id);
+    else if (localRelease.current === id) localRelease.current = null;
+  }, [onDisarm]);
   const [drafts] = useState(() => createEmitter());
   // Each panel's answer to Enter or Space on a value row, by level.
   const [editors] = useState(() => new Map<number, (index: number) => void>());
+  const rootPanel = useRef<HTMLElement | null>(null);
+  const navigate = useCallback((href: string) => {
+    if (rootPanel.current) navigateMenuLink(rootPanel.current, href);
+  }, []);
   const drawn = useRef<readonly MenuEntry[] | null>(null);
   // One controller per menu, built where it is disposed, so StrictMode's rerun of this effect gets a live one.
   useLayoutEffect(() => {
     const { open: first } = latest.current;
     drawn.current = first.entries;
     const c = createMenuController({
-      entries: linked(first.entries),
+      entries: withLinks(first.entries, navigate),
       highlightFirst: first.source === 'keyboard',
       beforeClose: () => drafts.emit(),
       onClose: () => latest.current.close(),
@@ -102,31 +115,33 @@ export function OpenPanels({ open, close, takeFocus = true, labelledBy, inside, 
     });
     setController(c);
     return () => {
-      drafts.emit();
-      c.dispose();
+      try { drafts.emit(); } finally { c.dispose(); }
     };
-  }, [open.seq, drafts, editors]);
+  }, [open.seq, drafts, editors, navigate]);
   // A redraw of the same menu hands its controller the new entries, so the highlight and fields' drafts carry over.
   useLayoutEffect(() => {
     if (!controller || drawn.current === open.entries) return;
     drawn.current = open.entries;
-    controller.setEntries(linked(open.entries));
-  }, [controller, open.entries]);
+    controller.setEntries(withLinks(open.entries, navigate));
+  }, [controller, open.entries, navigate]);
   return controller
     ? (
       <MenuDraftsContext.Provider value={drafts}>
-        <Panels controller={controller} open={open} close={close} takeFocus={takeFocus} labelledBy={labelledBy} inside={inside} release={release} disarm={disarm} editors={editors} />
+        <Panels controller={controller} open={open} close={close} takeFocus={takeFocus} labelledBy={labelledBy} inside={inside} release={release} disarm={disarm} editors={editors} rootPanel={rootPanel} owner={owner} ownershipRef={ownershipRef} />
       </MenuDraftsContext.Provider>
     )
     : null;
 }
 
-function Panels({ controller, open, close, takeFocus, labelledBy, inside, release, disarm, editors }: {
-  controller: MenuController; open: OpenMenu; close: () => void; takeFocus: boolean; labelledBy: string | undefined;
+function Panels({ controller, open, close, takeFocus, labelledBy, inside, release, disarm, editors, rootPanel, owner, ownershipRef }: {
+  controller: MenuController; open: PanelMenu; close: () => void; takeFocus: boolean; labelledBy: string | undefined;
   inside: ((target: EventTarget | null) => boolean) | undefined;
-  release: { readonly current: boolean };
+  release: { readonly current: number | null };
   /** Ends `release`'s arming. */
-  disarm: () => void;
+  disarm: (e: PointerEvent) => void;
+  ownershipRef: RefObject<MenuOwnership> | undefined;
+  owner: RefObject<Element | null> | undefined;
+  rootPanel: RefObject<HTMLElement | null>;
   editors: Map<number, (index: number) => void>;
 }) {
   const idBase = useId();
@@ -141,59 +156,78 @@ function Panels({ controller, open, close, takeFocus, labelledBy, inside, releas
       isNode(t) && [...panels.current.values(), ...parts.current.values()].some((el) => el.contains(t)),
     [],
   );
-  // In a panel this render keeps, or a part: a field in a submenu this render closes goes with it.
-  const staysInMenu = (t: Element | null) => isNode(t) && [
-    ...[...panels.current].filter(([l]) => l < stack.length).map(([, el]) => el), ...parts.current.values(),
-  ].some((el) => el.contains(t));
+  useLayoutEffect(() => {
+    if (!ownershipRef) return;
+    ownershipRef.current = (quiet = false) => {
+      for (const el of [...panels.current.values(), ...parts.current.values()]) {
+        if (el.contains(activeNear(el))) return viewOf(el);
+      }
+      const panel = panels.current.get(0);
+      return panel && !quiet && focusIsNowhere(panel) ? viewOf(panel) : null;
+    };
+    return () => { ownershipRef.current = () => null; };
+  }, [ownershipRef]);
   const isInside = useCallback((t: EventTarget | null) => inMenu(t) || inside?.(t) === true, [inMenu, inside]);
   const firstPanel = () => panels.current.get(0);
-  useDismiss(isInside, close, firstPanel);
-  // The first release anywhere disarms: one outside the menu as it starts, so a surface that consumes it still does,
-  // and one over a row once the row has read it.
-  useViewEvent(firstPanel, 'pointerup', (e) => { if (!inMenu(pressedElementOf(e))) disarm(); }, { capture: true });
+  useDismiss(isInside, close, firstPanel, () => open.trigger ?? owner?.current);
+  const trigger = open.trigger;
+  useEffect(() => {
+    const panel = rootPanel.current;
+    const elements = [panel, trigger ?? owner?.current];
+    const stopUp = observeMenuInput(elements, 'pointerup', (e, target) => {
+      if (!inMenu(target)) disarm(e);
+    });
+    const stopCancel = observeMenuInput(elements, 'pointercancel', disarm);
+    return () => {
+      stopUp();
+      stopCancel();
+    };
+  }, [rootPanel, trigger, owner, inMenu, disarm]);
   useViewEvent(firstPanel, 'pointerup', disarm);
-  useViewEvent(firstPanel, 'pointercancel', disarm, { capture: true });
 
-  const root = useMemo(() => (open.under ? { client: open.client, under: open.under, ...(open.side ? { side: open.side } : {}) } : { client: open.client }), [open]);
-  // Focus on a panel moves on to the deepest one; focus in a row's field or picker stays put, so an edit survives,
-  // unless the panel holding it closes.
-  const focused = typeof document === 'undefined' ? null : activeNear(panels.current.get(0));
-  const onPanel = focused !== null && [...panels.current.values()].includes(focused as HTMLElement);
-  const focusable = onPanel || (inMenu(focused) ? !staysInMenu(focused) : takeFocus);
   const rowId = (level: number) => `${idBase}-${level}-${stack[level]}`;
-  // Null for a row scrolled wholly out of its panel's box, which leaves a submenu nothing to hang from.
-  const rowRect = (level: number): MenuRect | null => {
-    const box = panels.current.get(level);
-    const el = stack[level] == null ? null : byIdNear(box, rowId(level));
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    const b = box?.getBoundingClientRect();
-    if (b && b.height > 0 && (r.bottom <= b.top || r.top >= b.bottom)) return null;
-    return { x: r.left, y: r.top, width: r.width, height: r.height };
-  };
+  usePanelPlacement(panels, stack, controller, open, rowId);
 
+  const mounted = useRef(false);
+  const focused = firstPanel() ? activeNear(firstPanel()) : null;
+  const ownedFocus = inMenu(focused);
+  const onPanel = focused !== null && [...panels.current.values()].includes(focused as HTMLElement);
+  useLayoutEffect(() => {
+    const deepest = panels.current.get(stack.length - 1);
+    if (deepest && (
+      (!mounted.current && takeFocus) || onPanel || (ownedFocus && focusIsNowhere(deepest))
+    ) && activeNear(deepest) !== deepest) deepest.focus();
+    mounted.current = true;
+  });
+  const path: string[] = [];
   return (
     <MenuPartsContext.Provider value={registerPart}>
-      {stack.map((highlight, level) => (
-        <MenuPanel
-          // A submenu panel remounts, and so re-places itself, when the row it hangs from changes.
-          key={level === 0 ? 'root' : `${level}:${stack[level - 1]}`}
-          controller={controller}
-          level={level}
-          entries={controller.entriesAt(level)}
-          highlight={highlight}
-          childOpen={stack.length > level + 1}
-          idBase={idBase}
-          labelledBy={level === 0 ? labelledBy : rowId(level - 1)}
-          anchor={level === 0 ? root : null}
-          parentRow={() => (level === 0 ? null : rowRect(level - 1))}
-          focus={focusable && level === stack.length - 1}
-          releaseRuns={release}
-          close={close}
-          register={(el) => { if (el) panels.current.set(level, el); else panels.current.delete(level); }}
-          editors={editors}
-        />
-      ))}
+      {stack.map((highlight, level) => {
+        const parent = stack[level - 1];
+        if (level > 0 && parent != null) path.push(controller.entriesAt(level - 1)[parent]!.key);
+        return (
+          <MenuPanel
+            key={JSON.stringify(path)}
+            controller={controller}
+            level={level}
+            dir={open.dir}
+            entries={controller.entriesAt(level)}
+            highlight={highlight}
+            childOpen={stack.length > level + 1}
+            idBase={idBase}
+            labelledBy={level === 0 ? labelledBy : rowId(level - 1)}
+            labelElement={level === 0 ? open.trigger : undefined}
+            label={level === 0 && labelledBy === undefined ? open.label : undefined}
+            releasePointer={release}
+            close={close}
+            register={(el) => {
+              if (level === 0) rootPanel.current = el;
+              if (el) panels.current.set(level, el); else panels.current.delete(level);
+            }}
+            editors={editors}
+          />
+        );
+      })}
     </MenuPartsContext.Provider>
   );
 }

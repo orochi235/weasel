@@ -21,6 +21,19 @@ describe('chartTitle', () => {
     expect(mark!.data.style?.fontWeight).toBe(700);
     expect(mark!.pose.width).toBe(45);
   });
+
+  it('sets a title too wide for its box smaller until it fits, whole, and starts the chart below it', () => {
+    const sized = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize * 0.6), height: Math.ceil(font.fontSize * 1.2) });
+    const text = 'Quarterly revenue by region and channel';
+    const { marks: [mark], top } = chartTitle(text, 240, PLOT_THEME, sized);
+    expect(mark!.data.text).toBe(text);
+    expect(mark!.pose.width).toBeLessThanOrEqual(240 - 2 * CHART_PAD);
+    expect(mark!.pose.x).toBeGreaterThanOrEqual(CHART_PAD);
+    expect(mark!.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+    expect(top).toBe(CHART_PAD + mark!.pose.height + 8);
+    const narrow = chartTitle(text, 10, PLOT_THEME, sized).marks[0]!.data.style?.fontSize;
+    expect(narrow).toBe(1);
+  });
 });
 
 describe('withTitle', () => {
@@ -28,5 +41,17 @@ describe('withTitle', () => {
     expect(withTitle({ kind: 'pie', title: 'Sales' } as { kind: string; title?: string }, ' ')).toEqual({ kind: 'pie' });
     // @ts-expect-error a required title would be removed by clearing it
     withTitle({ title: 'Sales', id: 1 }, '');
+  });
+
+  it('takes only data whose title may be any string, since setting it writes the text as typed', () => {
+    // @ts-expect-error a title narrowed to some strings would be set to another
+    withTitle({ id: 'a' } as { id: string; title?: 'Sales' | 'Costs' }, 'Revenue');
+    // @ts-expect-error a title that must be absent would be set
+    withTitle({ id: 'a' } as { id: string; title?: never }, 'Revenue');
+    expect(withTitle({ id: 'a' } as { id: string; title?: string }, 'Revenue')).toEqual({ id: 'a', title: 'Revenue' });
+  });
+
+  it('drops an empty title when cleared, rather than keeping it as it was', () => {
+    expect(withTitle({ kind: 'pie', title: '' } as { kind: string; title?: string }, '  ')).toEqual({ kind: 'pie' });
   });
 });

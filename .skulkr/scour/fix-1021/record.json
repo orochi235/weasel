@@ -1,0 +1,337 @@
+{
+ "run": 1021,
+ "areas": [
+  {
+   "area": "renderer.patterns",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "908e3c9adddc46113f508cc0c775bd95e3db5c0d",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/retainStamp.ts",
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/openWebGL.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/openWebGL.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/rasterizeTile.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveSpec.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.pbt.test.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/rendererTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Released pattern IDs linger · scour · fixed `2d0d26607d`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Delayed bitmap adoption leaves retained patterns blank · scour · fixed `2d0d26607d`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Renderer options allow construction without a surface · scour · fixed `66f3a57d88` with breaking changeset `e103ffaf5f`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Cross-realm WebGL canvas mismatches go undetected · scour · fixed `8f29430031`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Temporary canvas allocation failure suppresses a tile · scour · fixed `99ae037f0a`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Tile revival discards a live cached bitmap · scour · fixed `99ae037f0a`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Hatch lines inherit the caller’s dash and cap · scour · fixed `c3fb1d49e2`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Stroke properties omit asymmetric anchor widths · scour · fixed `6061947885`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Pick threshold documentation overstates geometric coverage · scour · fixed `b092725a28`",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1021-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 634,
+       "total": 634
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.9251035000000001,
+     "minutes": 14.893133333333333
+    }
+   ]
+  },
+  {
+   "area": "renderer.batch",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "908e3c9adddc46113f508cc0c775bd95e3db5c0d",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/batchHull.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Diagonal hull edge falls outside the origin packing range · scour · fixed `453374f00b`",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1021-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 634,
+       "total": 634
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.10278927777777778,
+     "minutes": 1.6547925925925924
+    }
+   ]
+  },
+  {
+   "area": "renderer.cache",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "908e3c9adddc46113f508cc0c775bd95e3db5c0d",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLImageCache.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLImageCache.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLImageCache.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLTextureCache.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/cache/GLTextureCache.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/markerCommandCache.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/markerCommandCache.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/markerHeads.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Registered-only draws disappear from history after disposal · scour · fixed `2cd0f9f3b9`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Releasing a source leaves draw history without an owned texture · scour · fixed `2cd0f9f3b9`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A failed upload records a draw · scour · fixed `2cd0f9f3b9`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Rewrite prediction ignores glyph-page ownership · scour · fixed `1e2a50804c`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Same-URL image reload leaves stale GPU pixels · scour · fixed `5ec7cf8fa3`, with the behavior recorded in `docs/unruled.md`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Markers reuse stale shapes within one zoom bucket · scour · fixed `bc0f9cf4a3`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Marker cache omits resolved dash values · scour · fixed `bc0f9cf4a3`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Marker flattening omits the ribbon metric · scour · fixed `2cddbb3ef5`",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1021-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 634,
+       "total": 634
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.8223142222222223,
+     "minutes": 13.238340740740739
+    }
+   ]
+  }
+ ],
+ "commit": "908e3c9adddc46113f508cc0c775bd95e3db5c0d",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T23:07:02.779Z"
+}

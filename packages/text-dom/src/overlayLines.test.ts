@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { runsToPlainText } from '@weasel-js/text';
-import { charOffsetToDomPosition, domPositionToCharOffset, domToRuns, normalizeSmallCaps, sourceText } from './domRuns';
+import { appendOverlayText, charOffsetToDomPosition, domPositionToCharOffset, domToRuns, normalizeSmallCaps, sourceText } from './domRuns';
 
 function overlayOf(html: string): HTMLDivElement {
   const el = document.createElement('div');
@@ -63,4 +63,11 @@ describe('break stand-ins an edit changed', () => {
   it('keeps a zero-width space typed ahead of a line separator\'s stand-in', () => {
     expectReadersAgree(overlayOf('<span data-break="2028">​\n</span>b'), '​ b');
   });
+});
+
+it('preserves a zero-width space inserted before a standalone carriage return', () => {
+  const overlay = overlayOf('');
+  appendOverlayText(overlay, '\rb');
+  overlay.querySelector('[data-break]')!.prepend('\u200b');
+  expectReadersAgree(overlay, '\u200b\rb');
 });

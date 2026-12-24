@@ -1,11 +1,11 @@
 # ui.components.NumberField: saturation
 
-Repeated blind reviews of the area `ui.components.NumberField` (10 files, 891 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.NumberField` (11 files, 891 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (18.0%). The next defect should cost about $1.04. `skulkr scour report ui.components.NumberField` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D24 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.10. `skulkr scour report ui.components.NumberField` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | claude |        4 |   1 |       18 |  11 |   1 |       42.4 |   24.4 |    28.3% | $0.84 |    $0.41 |     2.5 |
 |  10 | claude |        3 |   0 |       18 |  10 |   2 |       40.5 |   22.5 |    23.4% | $0.77 |    $0.45 |     2.4 |
 |  11 | claude |        7 |   0 |       18 |   9 |   2 |       36.4 |   18.4 |    18.0% | $0.85 |    $0.50 |     2.5 |
+|  12 | codex  |        1 |   1 |       19 |  10 |   2 |       41.9 |   22.9 |    19.7% | $0.15 |    $0.48 |     0.1 |
+|  13 | codex  |        8 |   8 |       27 |  18 |   2 |      101.8 |   74.8 |    31.0% | $0.30 |    $0.35 |     1.1 |
+|  14 | codex  |       11 |   4 |       31 |  15 |   9 |       42.6 |   11.6 |    20.2% | $0.35 |    $0.32 |     1.4 |
+|  15 | codex  |       12 |   5 |       36 |  16 |  10 |       47.9 |   11.9 |    18.4% | $0.37 |    $0.28 |     1.5 |
+|  16 | codex  |        8 |   2 |       38 |  17 |   8 |       54.9 |   16.9 |    18.2% | $0.32 |    $0.28 |     1.4 |
+|  17 | codex  |        9 |   4 |       42 |  20 |   7 |       68.9 |   26.9 |    19.8% | $0.32 |    $0.26 |     1.2 |
 
 ## Estimates
 
@@ -34,10 +40,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |        10 |       17 |       31.4 |   14.4 |    16.5% |       – |
-| all sources    | Chao2     |        11 |       18 |       36.4 |   18.4 |    18.0% |       – |
-| codex × claude | Chapman   |         – |       18 |       26.0 |    8.0 |        – |       1 |
+| codex          | Chao2     |         6 |       24 |       34.1 |   10.1 |    19.0% |       – |
+| all sources    | Chao2     |        17 |       42 |       17.0 |  200.0 |    82.6% |       – |
+| codex × claude | Chapman   |         – |       42 |      242.0 |  200.0 |        – |       1 |
 
 ## Defects
 
@@ -63,3 +68,27 @@ Each source's column counts the occasions that found the defect.
 | D16 | A UnitField unmounted mid-typing neither withdraws its onInput preview nor commits its draft, so the preview value is left in place                                  | packages/ui/src/components/NumberField/useUnitTyping.ts:48 (useUnitTyping)                                                                  |     7 |     0 |      1 | low      |
 | D17 | A UnitField's hidden form input submits the string "Infinity" when the value is endless                                                                              | packages/ui/src/components/NumberField/UnitField.tsx:159 (UnitField, hidden input)                                                          |     8 |     0 |      1 | low      |
 | D18 | inputMode="decimal" gives touch keyboards no minus sign, so negative values and +=/-= offsets cannot be typed                                                        | packages/ui/src/components/NumberField/UnitField.tsx:209 (UnitFieldBody input)                                                              |     9 |     0 |      1 | low      |
+| D19 | The idle settle timer commits a parseable draft while an IME composition is still in progress, because the composition guard covers only keyboard commands           | packages/ui/src/components/NumberField/useUnitTyping.ts:56 (useUnitTyping, idle settle)                                                     |    12 |     1 |      0 | medium   |
+| D20 | An unrelated pointer's release or cancel ends another pointer's held stepper repeat                                                                                  | packages/ui/src/components/NumberField/Steppers.tsx:81 (Stepper)                                                                            |    13 |     3 |      0 | medium   |
+| D21 | A completed step repeat can leave its window blur listener attached                                                                                                  | packages/ui/src/components/NumberField/useStepRepeat.ts:33 (useStepRepeat)                                                                  |    13 |     3 |      0 | low      |
+| D22 | An idle commit can leave the draft showing a value the controller rejected                                                                                           | packages/ui/src/components/NumberField/useUnitTyping.ts:71 (useUnitTyping)                                                                  |    13 |     1 |      0 | medium   |
+| D23 | Several wheel notches can step from the same draft, so steps are lost                                                                                                | packages/ui/src/components/NumberField/useUnitTyping.ts:83 (useUnitTyping)                                                                  |    13 |     3 |      0 | medium   |
+| D24 | A stepper's accessible name can name a different field than the input it changes                                                                                     | packages/ui/src/components/NumberField/UnitField.tsx:254 (UnitFieldBody)                                                                    |    13 |     5 |      0 | medium   |
+| D25 | An inherited invalid state suppresses the field's own error message                                                                                                  | packages/ui/src/components/NumberField/UnitField.tsx:134 (UnitField)                                                                        |    13 |     2 |      0 | medium   |
+| D26 | A fitted field can clip its steppers in a narrow layout                                                                                                              | packages/ui/src/components/NumberField/NumberField.module.css:112 (.fit .frame input)                                                       |    13 |     3 |      0 | medium   |
+| D27 | Valid uppercase locale tags can produce English stepper names                                                                                                        | packages/ui/src/components/NumberField/stepperLabels.ts:51 (stepperLabelsFor)                                                               |    13 |     5 |      0 | low      |
+| D28 | A partial wheel gesture's accumulated remainder can carry across reaching a bound                                                                                    | packages/ui/src/components/NumberField/UnitField.tsx:286 (useWheelSteps)                                                                    |    14 |     2 |      0 | low      |
+| D29 | A native external label names the input but leaves its steppers with generic names                                                                                   | packages/ui/src/components/NumberField/UnitField.tsx:253 (UnitFieldBody)                                                                    |    14 |     2 |      0 | medium   |
+| D30 | A named required field can submit an empty value while its draft is nonempty                                                                                         | packages/ui/src/components/NumberField/UnitField.tsx:148 (UnitField)                                                                        |    14 |     3 |      0 | medium   |
+| D31 | A decimal keypad is shown where offset syntax is supported, so the offset characters cannot be typed                                                                 | packages/ui/src/components/NumberField/UnitField.tsx:264 (keypadReads)                                                                      |    14 |     3 |      0 | low      |
+| D32 | A second touch can replace the active stepper hold                                                                                                                   | packages/ui/src/components/NumberField/Steppers.tsx:77 (Stepper)                                                                            |    15 |     2 |      0 | medium   |
+| D33 | A released hold can restart after a bound is lifted                                                                                                                  | packages/ui/src/components/NumberField/useStepRepeat.ts:30 (useStepRepeat)                                                                  |    15 |     2 |      0 | medium   |
+| D34 | Relative temperature edits add the absolute unit origin                                                                                                              | packages/ui/src/components/NumberField/useUnitTyping.ts:188 (offsetIn)                                                                      |    15 |     1 |      0 | medium   |
+| D35 | An empty bounded input can step by keyboard in a direction its button disables                                                                                       | packages/ui/src/components/NumberField/useUnitTyping.ts:113 (useUnitTyping)                                                                 |    15 |     1 |      0 | medium   |
+| D36 | Slovenian decrement labels use the wrong verb                                                                                                                        | packages/ui/src/components/NumberField/stepperLabels.ts:38 (LABELS)                                                                         |    15 |     1 |      0 | low      |
+| D37 | Relative edits after an idle commit can be computed from a value the caller did not keep                                                                             | packages/ui/src/components/NumberField/useUnitTyping.ts:69 (useUnitTyping)                                                                  |    16 |     1 |      0 | medium   |
+| D38 | An arrow key at a bound discards an unreadable draft, while the stepper button refuses the same step                                                                 | packages/ui/src/components/NumberField/useUnitTyping.ts:100 (useUnitTyping)                                                                 |    16 |     1 |      0 | low      |
+| D39 | German steppers put the field name after the verb when a visible label names the field                                                                               | packages/ui/src/components/NumberField/Steppers.tsx:30 (Steppers)                                                                           |    17 |     1 |      0 | low      |
+| D40 | Escape from a typing edit also reaches the enclosing keyboard handler                                                                                                | packages/ui/src/components/NumberField/useUnitTyping.ts:167 (fieldKey)                                                                      |    17 |     1 |      0 | medium   |
+| D41 | Settling an offset and immediately blurring can apply it twice                                                                                                       | packages/ui/src/components/NumberField/useUnitTyping.ts:132 (useUnitTyping)                                                                 |    17 |     1 |      0 | medium   |
+| D42 | A region's numbering extension can change its stepper labels to another region's                                                                                     | packages/ui/src/components/NumberField/stepperLabels.ts:49 (stepperLabelsFor)                                                               |    17 |     1 |      0 | low      |

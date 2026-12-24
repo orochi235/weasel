@@ -13,14 +13,16 @@ import { clientToCanvasRect } from '@weasel-js/routing';
  *   carries one — and a surface an ancestor transform shows larger or smaller
  *   than its CSS size maps right too.
  * @param view     - current viewport transform
+ * @returns the world point, or null while a transform flattens the surface, as `clientToCanvas` answers.
  */
 export function clientToWorld(
   clientX: number,
   clientY: number,
   origin: { left: number; top: number; scale?: { x: number; y: number } },
   view: View,
-): [number, number] {
-  const [x, y] = clientToCanvasRect(origin, clientX, clientY);
-  const world = viewScreenToWorld(view, { x, y });
+): [number, number] | null {
+  const at = clientToCanvasRect(origin, clientX, clientY);
+  if (!at) return null;
+  const world = viewScreenToWorld(view, { x: at[0], y: at[1] });
   return [world.x, world.y];
 }

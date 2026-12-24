@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PATH_C, PATH_M, PATH_Z, PathBuilder, polygonFromPoints, worldCoords, type PolygonPath,
+  PATH_C, PATH_L, PATH_M, PATH_Z, PathBuilder, polygonFromPoints, worldCoords, type PolygonPath,
 } from '@weasel-js/geom';
 import { resolveSkeleton } from './resolveSkeleton';
 import { motionsFromRest, skinPath, toSkinPolygon } from './skin';
@@ -143,4 +143,24 @@ describe('skinPath', () => {
     close(out[2], [100, 50]);
     close(out[0], [50, 0]);
   });
+});
+
+it('gives each converted rectangle its own commands', () => {
+  const rect = { kind: 'rect', x: 0, y: 0, width: 1, height: 1 } as const;
+  expect(toSkinPolygon(rect).commands).not.toBe(toSkinPolygon(rect).commands);
+});
+
+it('keeps subpixel spacing after moving a far rectangle across the origin', () => {
+  const rect = { kind: 'rect', x: 10_000_000.25, y: 0, width: 1.25, height: 2 } as const;
+  const out = skinPath(rect, { shoulder: [1, 1, 1, 1] }, motions({ shoulder: { rotation: Math.PI } }));
+  const world = worldCoords(out);
+  expect(world[0] - world[2]).toBeCloseTo(1.25);
+});
+
+it('preserves an implicit start when a weighted endpoint moves far away', () => {
+  const line = polygonFromPoints([{ x: 10, y: 0 }]);
+  const out = skinPath({ ...line, commands: new Uint8Array([PATH_L]) }, { shoulder: [1] },
+    motions({ shoulder: { x: 20_000 } }));
+  expect(Array.from(out.commands)).toEqual([PATH_M, PATH_L]);
+  expect(Array.from(worldCoords(out))).toEqual([0, 0, 20_010, 0]);
 });

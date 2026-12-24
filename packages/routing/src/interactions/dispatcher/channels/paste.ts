@@ -38,6 +38,7 @@ export function pasteInput(core: DispatchCore): { onPaste: (e: ClipboardEvent) =
   const take: TakePaste = (e) => {
     taken.add(e);
     consider(e);
+    return 'had';
   };
 
   const consider = (e: ClipboardEvent): void => {

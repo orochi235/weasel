@@ -68,7 +68,8 @@ export function subpathEndAt(set: AnchorSet, flatIndex: number): SubpathEnd | nu
  * Join the two open-subpath ends `a` and `b`. The two ends of one subpath
  * close it; ends of two subpaths make one subpath, `a`'s run followed by
  * `b`'s, in the slot of whichever came first. Ends that coincide merge into
- * one anchor, keeping the handle on either side; ends apart are bridged by a
+ * one anchor, keeping the handle on either side and the corner spec either
+ * carries, the surviving anchor's own where both do; ends apart are bridged by a
  * straight segment, or with `options.tension` by a curve meeting each end
  * tangentially. Returns false, changing nothing, when the ends are not two
  * distinct ends of open subpaths, or when `options.tension` is not a number
@@ -84,7 +85,7 @@ export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, op
     const first = subA[0];
     const last = subA[subA.length - 1];
     if (coincide(first, last)) {
-      takeHandle(first, 'inHandle', last);
+      mergeInto(first, 'inHandle', last);
       subA.pop();
     } else {
       bridge(subA, subA, options.tension ?? 0);
@@ -98,7 +99,7 @@ export function joinSubpathEnds(set: AnchorSet, a: SubpathEnd, b: SubpathEnd, op
   const head = subB[0];
   let joined: PenAnchor[];
   if (coincide(tail, head)) {
-    takeHandle(tail, 'outHandle', head);
+    mergeInto(tail, 'outHandle', head);
     joined = [...subA, ...subB.slice(1)];
   } else {
     bridge(subA, subB, options.tension ?? 0);
@@ -151,11 +152,13 @@ export function nearestOpenEnds(
   return best;
 }
 
-/** Give `to` `from`'s handle on `side`, or none when `from` has none there. */
-function takeHandle(to: PenAnchor, side: 'inHandle' | 'outHandle', from: PenAnchor): void {
+/** Fold `from`, about to be dropped, into `to` at the same point: `to` takes its handle on `side`, or none when it
+ *  has none there, and its corner when `to` has none of its own. */
+function mergeInto(to: PenAnchor, side: 'inHandle' | 'outHandle', from: PenAnchor): void {
   const h = from[side];
   if (h) to[side] = h;
   else delete to[side];
+  if (from.corner && !to.corner) to.corner = { ...from.corner };
 }
 
 const coincide = (p: PenAnchor, q: PenAnchor): boolean => Math.hypot(p.x - q.x, p.y - q.y) <= COINCIDENT;
@@ -170,14 +173,15 @@ function unit(from: Vec, to: Vec): Vec | null {
   return d > 0 && Number.isFinite(d) ? { x: (to.x - from.x) / d, y: (to.y - from.y) / d } : null;
 }
 
-/** The direction `sub` heads in at its last anchor: along the last segment's
- *  final tangent, from the nearest of its controls that is apart from it. */
+/** The direction `sub` heads in at its last anchor: along its final tangent,
+ *  from the nearest point before it, handle or anchor, that is apart from it. */
 function headingAtLast(sub: PenAnchor[]): Vec | null {
   const end = sub[sub.length - 1];
-  const prev = sub.length > 1 ? sub[sub.length - 2] : null;
-  for (const c of [end.inHandle, prev?.outHandle, prev]) {
-    const u = c ? unit(c, end) : null;
-    if (u) return u;
+  for (let i = sub.length - 1; i >= 0; i--) {
+    for (const c of [i < sub.length - 1 && sub[i].outHandle, sub[i], sub[i].inHandle]) {
+      const u = c ? unit(c, end) : null;
+      if (u) return u;
+    }
   }
   return null;
 }
@@ -185,10 +189,11 @@ function headingAtLast(sub: PenAnchor[]): Vec | null {
 /** The direction `sub` heads in as it leaves its first anchor. */
 function headingAtFirst(sub: PenAnchor[]): Vec | null {
   const start = sub[0];
-  const next = sub.length > 1 ? sub[1] : null;
-  for (const c of [start.outHandle, next?.inHandle, next]) {
-    const u = c ? unit(start, c) : null;
-    if (u) return u;
+  for (let i = 0; i < sub.length; i++) {
+    for (const c of [i > 0 && sub[i].inHandle, sub[i], sub[i].outHandle]) {
+      const u = c ? unit(start, c) : null;
+      if (u) return u;
+    }
   }
   return null;
 }

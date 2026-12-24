@@ -33,4 +33,66 @@ describe('MapEditor', () => {
     expect(written.at(-1)).toEqual({});
     expect(screen.getByRole('textbox', { name: /key$/ })).toHaveValue('$by');
   });
+
+  /** An editor of numbers whose owner keeps what `keep` returns for each write. */
+  function Owned({ start, keep }: { start: Record<string, unknown>; keep: (next: Record<string, unknown>, held: Record<string, unknown>) => Record<string, unknown> }) {
+    const [held, setHeld] = useState(start);
+    return (
+      <>
+        <MapEditor pref={PREF} value={held} onChange={(next) => setHeld((now) => keep(next, now))}
+          renderValue={(value, set, name) => <input type="number" aria-label={name} value={String(value)} onChange={(e) => set(Number(e.target.value))} />} />
+        <button type="button" onClick={() => setHeld((now) => ({ ...now, a: 9 }))}>outside</button>
+      </>
+    );
+  }
+  const keys = () => screen.getAllByRole('textbox', { name: /key$/ }).map((el) => (el as HTMLInputElement).value);
+  const values = () => screen.getAllByRole('spinbutton').map((el) => Number((el as HTMLInputElement).value));
+  const typeKey = (i: number, value: string) => fireEvent.change(screen.getAllByRole('textbox', { name: /key$/ })[i]!, { target: { value } });
+  const add = () => fireEvent.click(screen.getByRole('button', { name: /^Add/ }));
+  const sorted = (next: Record<string, unknown>) => Object.fromEntries(Object.entries(next).sort(([a], [b]) => (a < b ? -1 : 1)));
+
+  it('keeps its rows in place, blank ones among them, when its owner hands the record back in another order', () => {
+    renderWithIcons(<Owned start={{ medium: 1, small: 2 }} keep={sorted} />);
+    add();
+    add();
+    typeKey(2, 'large');
+    expect(keys()).toEqual(['medium', 'small', 'large', '']);
+  });
+
+  it('puts back an entry whose edit its owner refuses, and keeps a blank row', () => {
+    renderWithIcons(<Owned start={{ a: 1, b: 2 }} keep={(next, held) => (Object.values(next).some((v) => Number(v) < 0) ? held : next)} />);
+    add();
+    fireEvent.change(screen.getAllByRole('spinbutton')[0]!, { target: { value: '-5' } });
+    expect(values().slice(0, 2)).toEqual([1, 2]);
+    expect(keys()).toEqual(['a', 'b', '']);
+    fireEvent.change(screen.getAllByRole('spinbutton')[1]!, { target: { value: '7' } });
+    expect(values().slice(0, 2)).toEqual([1, 7]);
+  });
+
+  it('puts back a removed or a renamed entry its owner refuses', () => {
+    renderWithIcons(<Owned start={{ a: 1, b: 2 }} keep={(_, held) => held} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Point 1' }));
+    typeKey(1, 'bc');
+    expect(keys()).toEqual(['a', 'b']);
+  });
+
+  it('takes a change from outside into its row and leaves the others being typed alone', () => {
+    renderWithIcons(<Owned start={{ a: 1, b: 2 }} keep={(next) => next} />);
+    add();
+    typeKey(1, '');
+    fireEvent.click(screen.getByRole('button', { name: 'outside' }));
+    expect(keys()).toEqual(['a', '', '']);
+    expect(values()[0]).toBe(9);
+    typeKey(1, 'c');
+    expect(keys()).toEqual(['a', 'c', '']);
+  });
+
+  it('holds a row whose key repeats another until it is typed on', () => {
+    renderWithIcons(<Owned start={{ a: 1 }} keep={sorted} />);
+    add();
+    typeKey(1, 'a');
+    typeKey(1, 'ab');
+    expect(keys()).toEqual(['a', 'ab']);
+    expect(values()[0]).toBe(1);
+  });
 });

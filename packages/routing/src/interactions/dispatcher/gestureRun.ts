@@ -1,61 +1,37 @@
-/**
- * Running a gesture's ongoing handle: starting it for the candidate the walk
- * chose, feeding it the events that continue it, and ending it.
- */
-import type { Action } from '../actions/action';
-import type { ActionDeps, DragSample, InvocationCtx, OngoingHandle } from '../actions/invoker';
-import { resolveParams } from '../actions/invoker';
-import { bindingOptionsOf } from '../actions/binding';
-import { platformRoleKeys, roleKeysOf } from '../actions/modifierRoles';
+/** Running a gesture's ongoing handle once it is in flight: feeding it the events that continue it, and ending it. */
+import type { ActionDeps, InvocationCtx, OngoingHandle } from '../actions/invoker';
+import type { PressScope } from '../actions/pressScope';
 import type { DispatcherContext, KeyReach } from './dispatcherApi';
-import type { GestureFactsStore } from './gestureFacts';
+import { turnFingers, type GestureFacts } from './gestureFacts';
 import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
-import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures';
-import { immediateRunParams } from './inputFacts';
-import { invokerFit } from './invokerFit';
-import { deferredStart } from './deferredStart';
-import { createFirstSeen } from './firstSeen';
+import type { GestureRecord, OpenedDrag, PassedOn } from './gestureRecord';
+import type { InFlightGestures } from './inFlightGestures';
 import { buildInvocationCtx, endingCtx, uiInvocationCtx } from './invocationCtx';
-import type { InputEvent, MatchResult } from './matcher';
-import type { KeymapRouted } from './keymapRoute';
-import type { AttemptResult } from './walk';
+import type { InputEvent } from './matcher';
 
 /** What one dispatcher's gestures run against. */
 export interface GestureRun {
   inFlight: InFlightGestures;
-  facts: GestureFactsStore;
   /** The view the input being handled landed in, so a pump of an in-flight
    *  gesture reports the view it is pinned to. */
   viewId(): string | null | undefined;
+  /** The deps and rule context of the view the input being handled was routed to, answered live. */
+  scope(): PressScope | undefined;
   /** Whether `'mod'` is Cmd, for the input being handled. */
   apple(): boolean;
   /** The host's client-to-surface mapping, for the input being handled. */
   toLocal(): DispatcherContext['toLocal'];
-  /** Each pointer drag in flight: the press that opened it, the action running it, and those that passed it on. */
-  opened: Map<string, Opened>;
   /** Advances each time every gesture is ended at once, so a `start` that tore the dispatcher down is seen. */
   endings: number;
 }
 
-/** A pointer drag's press, its action, and the actions that handed it off. */
-export interface Opened {
-  event: InputEvent;
-  action: string;
-  passed: ReadonlySet<string>;
-  /** The keymap pass the press was routed under and the keymap it reached, which a hand-off ranks the press under
-   *  again, even once that keymap has closed. */
-  routed: KeymapRouted;
-}
-
 type Reason = 'commit' | 'cancel';
-type Outcome = 'handled' | 'unhandled';
-/** `'pass'`: the drag's handle handed it off (`OngoingHandle.onMove`), and the dispatcher must offer it on. */
-export type Pumped = Outcome | 'pass';
+export type Outcome = 'handled' | 'unhandled';
 
-const ctxFor = (run: GestureRun, event: InputEvent, deps: ActionDeps, gestureId: string): InvocationCtx =>
-  buildInvocationCtx(event, deps, run.viewId(), run.facts.of(gestureId), run.toLocal());
+export const ctxFor = (run: GestureRun, event: InputEvent, deps: ActionDeps, facts: GestureFacts | undefined): InvocationCtx =>
+  buildInvocationCtx(event, deps, run.viewId(), facts, run.toLocal());
 
-function runOnEnd(gestureId: string, handle: OngoingHandle, endCtx: InvocationCtx, reason: Reason): void {
+export function runOnEnd(gestureId: string, handle: OngoingHandle, endCtx: InvocationCtx, reason: Reason): void {
   try {
     handle.onEnd?.(endCtx, reason);
   } catch (err) {
@@ -75,8 +51,7 @@ function feed<R>(gestureId: string, key: 'onMove' | 'onWheel', call: () => R): R
 
 /** The context a gesture's `onEnd` is handed for `event`. A host mapping that throws is logged, and the context is
  *  built without it, so carries no `screenDelta`: the gesture still ends. */
-function endCtxFor(run: GestureRun, event: InputEvent, gestureId: string): InvocationCtx {
-  const facts = run.facts.of(gestureId);
+export function endCtxFor(run: GestureRun, event: InputEvent, gestureId: string, facts: GestureFacts | undefined): InvocationCtx {
   try {
     return endingCtx(buildInvocationCtx(event, {}, run.viewId(), facts, run.toLocal()));
   } catch (err) {
@@ -90,45 +65,20 @@ function endCtxFor(run: GestureRun, event: InputEvent, gestureId: string): Invoc
 
 /** End one in-flight gesture. It is out of flight before its `onEnd` runs,
  *  so an `onEnd` that throws, or that reads the dispatcher, sees it gone. */
-function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
+export function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
   if (!run.inFlight.handles.has(gestureId)) return false;
-  const endCtx = endCtxFor(run, event, gestureId);
-  // Ahead of `take`, whose unsubscribe may open a fresh drag in this slot with facts of its own.
-  run.facts.drop(gestureId);
-  run.opened.delete(gestureId);
+  const endCtx = endCtxFor(run, event, gestureId, run.inFlight.recordOf(gestureId)?.facts);
   const handle = run.inFlight.take(gestureId)!;
   runOnEnd(gestureId, handle, endCtx, reason);
   return true;
 }
 
-/** A drag ended by a pass: the press that opened it and its keymap pass, every action not to offer it to, and the
- *  trail it had drawn. */
-export interface Passed {
-  event: InputEvent;
-  routed: KeymapRouted;
-  skip: Set<string>;
-  trail: readonly DragSample[];
-}
-
-/** End a drag whose handle passed it. */
-export function endPassed(run: GestureRun, event: InputEvent): Passed | null {
-  const gestureId = gestureIdFor(event);
-  const opened = run.opened.get(gestureId);
-  if (opened === undefined) return null;
+/** End `record`'s drag, whose handle passed it, for the next taker to go on from. */
+export function endPassed(run: GestureRun, event: InputEvent, record: GestureRecord, drag: OpenedDrag): PassedOn {
   // A copy: the passing handle's `onEnd` may keep the live trail it is handed.
-  const trail = [...(run.facts.of(gestureId).points ?? [])];
-  endGesture(run, gestureId, event, 'cancel');
-  return { event: opened.event, routed: opened.routed, skip: new Set([...opened.passed, opened.action]), trail };
-}
-
-/** If the drag `event` belongs to was taken, mark it never to go back to `passed.skip` and give it the trail drawn
- *  before `event`, which the taker is handed next and samples itself. */
-export function notePassed(run: GestureRun, event: InputEvent, passed: Passed): void {
-  const gestureId = gestureIdFor(event);
-  const opened = run.opened.get(gestureId);
-  if (opened === undefined) return;
-  opened.passed = new Set([...opened.passed, ...passed.skip]);
-  run.facts.resumeTrail(gestureId, passed.trail.slice(0, -1));
+  const trail = [...(record.facts.points ?? [])];
+  endGesture(run, gestureIdFor(event), event, 'cancel');
+  return { passed: new Set([...drag.passed, drag.action]), trail };
 }
 
 function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, except?: string): boolean {
@@ -142,227 +92,140 @@ function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, excep
 /** End every gesture in flight, with a context that carries no event. */
 export function endAllGestures(run: GestureRun, reason: Reason, keep?: (gestureId: string) => boolean): void {
   const stubCtx = uiInvocationCtx({});
-  // Only the ending gestures' facts, and before `takeAll` runs their unsubscribes, which may open fresh ones.
-  for (const gestureId of run.inFlight.handles.keys()) {
-    if (keep?.(gestureId)) continue;
-    run.facts.drop(gestureId);
-    run.opened.delete(gestureId);
-  }
   const ending = run.inFlight.takeAll(keep);
   run.endings++;
   for (const [gestureId, handle] of ending) runOnEnd(gestureId, handle, stubCtx, reason);
 }
 
-/** Whether `event` presses a key already held in flight, which a dispatch takes and runs no action for. */
-export function isHeldAgain(run: GestureRun, event: InputEvent): boolean {
-  return event.kind === 'keyHeld' && event.phase === 'down' && run.inFlight.handles.has(gestureIdFor(event));
+/** Hand the drag in flight `event`, already on its trail, as a move. `'pass'` when its handle handed it off
+ *  (`OngoingHandle.onMove`), for the caller to offer on. */
+export function feedMove(run: GestureRun, event: InputEvent & { kind: 'pointermove' | 'pointerup' }): Outcome | 'pass' {
+  const { handles, recordOf } = run.inFlight;
+  const gestureId = gestureIdFor(event);
+  const handle = handles.get(gestureId);
+  const record = recordOf(gestureId);
+  if (!handle?.onMove) return 'unhandled';
+  const said = feed(gestureId, 'onMove', () => {
+    const ctx = ctxFor(run, event, {}, record?.facts);
+    // Kept for an ending the host can no longer map (`DispatcherContext.toLocal` answering null).
+    if (ctx.drag?.screenDelta && record) record.facts.screenDelta = ctx.drag.screenDelta;
+    return handle.onMove!(ctx);
+  });
+  // The pass is the drag's that heard the move, not that of one its callback opened in the same slot.
+  return said === 'pass' && record?.drag && recordOf(gestureId) === record ? 'pass' : 'handled';
+}
+
+/** Whether a key event that carries `reach` reaches the binding that opened `gestureId`, as its press would have. */
+const reaches = (run: GestureRun, gestureId: string, reach: KeyReach | undefined): boolean =>
+  reach === undefined || (run.inFlight.openedOver(gestureId) ? reach.over : reach.held);
+
+/** What becomes of a press of a key already held in flight, which runs no action: its binding's to take within that
+ *  binding's reach, and nobody's here outside it. `undefined` for any other input. */
+function heldAgain(run: GestureRun, event: InputEvent, reach?: KeyReach): Outcome | undefined {
+  if (event.kind !== 'keyHeld' || event.phase !== 'down') return undefined;
+  const gestureId = gestureIdFor(event);
+  if (!run.inFlight.handles.has(gestureId)) return undefined;
+  return reaches(run, gestureId, reach) ? 'handled' : 'unhandled';
 }
 
 /**
- * Feed `event` to the gesture it continues. `undefined` when it continues
- * none and may start one. A key's release that carries `reach` ends only a
- * gesture whose binding that reach covers, as its press would have started one.
+ * What a dispatch of `event` comes to by the gestures in flight alone, before any binding is ranked, or `undefined`
+ * when it goes on to the bindings. Runs nothing, so prediction asks it too, and a wheel answers `undefined`: only
+ * a handle's `onWheel` says whether it takes one. A key event that carries `reach` is taken only for a gesture whose
+ * binding that reach covers, as its press would have started one.
  */
-export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach): Pumped | undefined {
+export function settledInFlight(run: GestureRun, event: InputEvent, reach?: KeyReach): Outcome | undefined {
   const { inFlight } = run;
-  const ended = (reason: Reason): Outcome =>
-    (endGesture(run, gestureIdFor(event), event, reason) ? 'handled' : 'unhandled');
-
-  if (event.kind === 'keyHeld' && event.phase === 'up') {
-    if (reach !== undefined && !(inFlight.openedOver(gestureIdFor(event)) ? reach.over : reach.held)) return 'unhandled';
-    return ended('commit');
+  const gestureId = gestureIdFor(event);
+  const live = inFlight.handles.get(gestureId);
+  const taken = live ? 'handled' : undefined;
+  switch (event.kind) {
+    case 'keyHeld':
+      // A press of a key already held is a no-op. Autorepeat keydowns would otherwise fire `start()` again: each
+      // start pushes an offhand hotkey, only one keyup ever fires onEnd, so the stack would leak.
+      if (event.phase === 'down') return heldAgain(run, event, reach);
+      if (!reaches(run, gestureId, reach)) return 'unhandled';
+      return taken ?? 'unhandled';
+    case 'pointermove':
+      return live?.onMove ? 'handled' : 'unhandled';
+    case 'pointerup':
+    case 'pointercancel':
+      return taken ?? 'unhandled';
+    case 'carry':
+      // A move or a release with none in flight may still be taken by the walk.
+      if (event.stage === 'enter') return undefined;
+      return taken ?? (event.stage === 'leave' ? 'unhandled' : undefined);
+    case 'multitouch':
+      // The id carries the finger count the gesture opened with, which the hand has just left, so an end is matched
+      // by prefix.
+      if (event.end !== undefined) return [...inFlight.handles.keys()].some(isMultiTouchGestureId) ? 'handled' : 'unhandled';
+      return event.centroid !== undefined ? taken : undefined;
+    default:
+      return undefined;
   }
+}
 
-  // A key-held DOWN for an already-engaged key is a no-op. Autorepeat
-  // keydowns would otherwise fire `start()` again — each start pushes an
-  // offhand hotkey, only one keyup ever fires onEnd, so the stack would leak.
-  if (event.kind === 'keyHeld' && event.phase === 'down') return isHeldAgain(run, event) ? 'handled' : undefined;
-
-  if (event.kind === 'pointermove') {
-    const gestureId = gestureIdFor(event);
-    const handle = inFlight.handles.get(gestureId);
-    if (!handle) return 'unhandled';
-    run.facts.sample(gestureId, event);
-    if (!handle.onMove) return 'unhandled';
-    const said = feed(gestureId, 'onMove', () => handle.onMove!(ctxFor(run, event, {}, gestureId)));
-    // The pass is the handle's that heard the move, not a drag its callback opened in the same slot.
-    const passed = said === 'pass' && inFlight.handles.get(gestureId) === handle && run.opened.has(gestureId);
-    return passed ? 'pass' : 'handled';
+/**
+ * Feed `event` to the gesture it continues, but for a pointer's moves and release (`pumpDrag`). `undefined` when it
+ * continues none and may start one. What it comes to is {@link settledInFlight}'s answer, which prediction shares.
+ */
+export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach): Outcome | undefined {
+  if (event.kind === 'wheel') return claimWheel(run, event);
+  const settled = settledInFlight(run, event, reach);
+  if (settled === 'handled') pumpSettled(run, event);
+  // A hand is doing one multitouch gesture at a time, but the gesture id
+  // carries the finger count — so a finger landing mid-gesture names a
+  // different one, and the handle the hand has left is canceled here. (A
+  // finger lifting arrives as an `end` event.)
+  if (settled === undefined && event.kind === 'multitouch' && event.centroid !== undefined) {
+    endMultiTouch(run, event, 'cancel', gestureIdFor(event));
   }
+  return settled;
+}
 
-  // A wheel continues no gesture of its own, but one in flight may claim it.
-  // The newest first, as with the cursor; one a newer handle's callback ended is skipped.
-  if (event.kind === 'wheel') {
-    for (const [gestureId, handle] of [...inFlight.handles].reverse()) {
-      if (inFlight.handles.get(gestureId) !== handle) continue;
-      if (feed(gestureId, 'onWheel', () => handle.onWheel?.(ctxFor(run, event, {}, gestureId))) === true) {
-        return 'handled';
-      }
-    }
-    return undefined;
-  }
-
-  if (event.kind === 'carry') return pumpCarry(run, event);
-
-  if (event.kind === 'pointerup') return ended('commit');
-  if (event.kind === 'pointercancel') return ended('cancel');
-
-  // The id carries the finger count the gesture opened with, which the hand
-  // has just left, so a multitouch gesture ends by prefix.
-  if (event.kind === 'multitouch' && event.end !== undefined) {
-    return endMultiTouch(run, event, event.end) ? 'handled' : 'unhandled';
-  }
-
-  if (event.kind === 'multitouch' && event.centroid !== undefined) {
-    const gestureId = gestureIdFor(event);
-    const handle = inFlight.handles.get(gestureId);
-    if (handle) {
-      run.facts.turn(gestureId, event);
-      feed(gestureId, 'onMove', () => handle.onMove?.(ctxFor(run, event, {}, gestureId)));
+/** A wheel continues no gesture of its own, but one in flight may claim it.
+ *  The newest first, as with the cursor; one a newer handle's callback ended is skipped. */
+function claimWheel(run: GestureRun, event: InputEvent): 'handled' | undefined {
+  const { handles, recordOf } = run.inFlight;
+  for (const [gestureId, handle] of [...handles].reverse()) {
+    if (handles.get(gestureId) !== handle) continue;
+    if (feed(gestureId, 'onWheel', () => handle.onWheel?.(ctxFor(run, event, {}, recordOf(gestureId)?.facts))) === true) {
       return 'handled';
     }
-    // A hand is doing one multitouch gesture at a time, but the gesture id
-    // carries the finger count — so a finger landing mid-gesture names a
-    // different one, and the handle the hand has left is canceled here. (A
-    // finger lifting arrives as an `end` event, above.)
-    endMultiTouch(run, event, 'cancel', gestureId);
-    // With no handle in flight, the first multitouch event can start one.
   }
   return undefined;
 }
 
-/** A carry's moves, release and leave go to the handle it started. A move or
- *  a release with none in flight may still be taken by the walk. */
-function pumpCarry(run: GestureRun, event: InputEvent & { kind: 'carry' }): Outcome | undefined {
-  if (event.stage === 'enter') return undefined;
+/** Feed, or end by, an event a gesture in flight takes ({@link settledInFlight}). */
+function pumpSettled(run: GestureRun, event: InputEvent): void {
+  const { inFlight } = run;
   const gestureId = gestureIdFor(event);
-  const handle = run.inFlight.handles.get(gestureId);
-  if (!handle) return event.stage === 'leave' ? 'unhandled' : undefined;
-  if (event.stage === 'move') {
-    feed(gestureId, 'onMove', () => handle.onMove?.(ctxFor(run, event, {}, gestureId)));
-    return 'handled';
-  }
-  return endGesture(run, gestureId, event, event.stage === 'drop' ? 'commit' : 'cancel') ? 'handled' : 'unhandled';
-}
-
-const firstMisbound = createFirstSeen();
-
-/** Once per action: a hover binding reaches this on every pointer move. */
-function reportMisbound(actionId: string): void {
-  if (!firstMisbound(actionId)) return;
-  console.error(
-    `weasel dispatcher: action "${actionId}" has an ongoing invoker but is bound to a hover spec, which has no `
-    + 'press to own. Bind it to a drag or pointerDown spec, or give the action an immediate invoker.',
-  );
-}
-
-/** Run the candidate the walk chose, for `event` routed under `routed`, an immediate one with the `params` its gate passed. */
-export function invokeAction(
-  run: GestureRun,
-  event: InputEvent,
-  match: MatchResult,
-  action: Action,
-  deps: ActionDeps,
-  params: Record<string, unknown> | undefined,
-  routed: KeymapRouted = { keymapPass: undefined, keymap: null },
-): AttemptResult {
-  const fit = invokerFit(event, action);
-  if (fit === 'wrong-stage') return 'empty-handle';
-
-  if (action.invoker?.timing === 'immediate') {
-    try {
-      const runParams = immediateRunParams(event, params, {
-        action, binding: match.binding, viewId: run.viewId(), apple: run.apple(),
-      });
-      if (action.invoker.run(deps, runParams) === 'pass') return 'empty-handle';
-    } catch (err) {
-      console.error(`weasel dispatcher: action "${action.id}" invoker threw`, err);
-    }
-    return 'fired';
-  }
-
-  if (action.invoker?.timing === 'ongoing') {
-    if (fit === 'misbound') {
-      reportMisbound(action.id);
-      return 'empty-handle';
-    }
-    const gestureId = gestureIdFor(event);
-    // A gesture no later input continues (a key, a click, a wheel) is ended by nothing else.
-    endGesture(run, gestureId, event, 'commit');
-    const roleKeys = roleKeysOf(action.modifierRoles, match.binding.opts?.roles);
-    run.facts.begin(gestureId, event, roleKeys && platformRoleKeys(roleKeys, run.apple()));
-    const { invoker } = action;
-    const pressCtx = ctxFor(run, event, deps, gestureId);
-    const begin = () => invoker.start(pressCtx, bindingOptionsOf(match.binding));
-    // A drag's alone: an action bound to the press itself starts there.
-    const threshold = event.kind === 'pointerdown' && event.stage !== 'press'
-      ? match.binding.opts?.dragThresholdPx ?? invoker.dragThresholdPx
-      : undefined;
-    // As an immediate action's throw: the press is spent, and nothing is left in flight.
-    const threw = (err: unknown, on: 'start' | 'subscribe' = 'start'): void => {
-      console.error(`weasel dispatcher: action "${action.id}" threw on ${on}`, err);
-    };
-    const endings = run.endings;
-    let handle: OngoingHandle;
-    let started: (() => boolean) | undefined;
-    try {
-      if (threshold !== undefined && threshold > 0) {
-        ({ handle, started } = deferredStart(begin, threshold, (err, on) => {
-          threw(err, on);
-          // Only its own: a `start` that canceled may have opened a fresh drag in this slot before it threw.
-          if (run.inFlight.handles.get(gestureId) === handle) endGesture(run, gestureId, event, 'cancel');
-        }, pressCtx.screen));
-      } else {
-        handle = begin();
+  const move = (): void => {
+    const handle = inFlight.handles.get(gestureId);
+    feed(gestureId, 'onMove', () => handle?.onMove?.(ctxFor(run, event, {}, inFlight.recordOf(gestureId)?.facts)));
+  };
+  switch (event.kind) {
+    case 'keyHeld':
+      if (event.phase === 'up') endGesture(run, gestureId, event, 'commit');
+      return;
+    case 'pointerup':
+      endGesture(run, gestureId, event, 'commit');
+      return;
+    case 'pointercancel':
+      endGesture(run, gestureId, event, 'cancel');
+      return;
+    case 'carry':
+      if (event.stage === 'move') move();
+      else endGesture(run, gestureId, event, event.stage === 'drop' ? 'commit' : 'cancel');
+      return;
+    case 'multitouch': {
+      if (event.end !== undefined) {
+        endMultiTouch(run, event, event.end);
+        return;
       }
-    } catch (err) {
-      threw(err);
-      run.facts.drop(gestureId);
-      return 'fired';
+      const facts = inFlight.recordOf(gestureId)?.facts;
+      if (facts) turnFingers(facts, event);
+      move();
     }
-    // Empty handle = "matched at the binding level but decided at runtime
-    // not to handle this gesture" (missing dep, wrong affordance, wrong
-    // selection kind, etc.). The widely-used early-return-empty pattern
-    // depends on the dispatcher falling through to the next match —
-    // otherwise the binding silently swallows the gesture.
-    // A dispatch from inside `start` opened another gesture in this slot, which keeps it.
-    const displaced = run.inFlight.handles.has(gestureId);
-    if (isEmptyOngoingHandle(handle)) {
-      // A `start` that tore the dispatcher down or gave the slot away spent the input, though it returned nothing.
-      if (displaced || run.endings !== endings) return 'fired';
-      // A later match, still on the same event, starts from a fresh slate.
-      run.facts.drop(gestureId);
-      return 'empty-handle';
-    }
-    if (run.endings !== endings || displaced) {
-      // `start` tore the dispatcher down or gave the slot away, and nothing would end what it returned.
-      runOnEnd(gestureId, handle, uiInvocationCtx({}), 'cancel');
-      return 'fired';
-    }
-    let open: boolean;
-    try {
-      open = run.inFlight.open(gestureId, handle, match.ownerId, {
-        action,
-        over: match.binding.opts?.over === true,
-        params: () => resolveParams(bindingOptionsOf(match.binding)?.params),
-        ...(started ? { started } : {}),
-      });
-    } catch (err) {
-      // As a throw from `start`: the press is spent, and nothing is left in flight.
-      console.error(`weasel dispatcher: action "${action.id}" threw on subscribe`, err);
-      const endCtx = endCtxFor(run, event, gestureId);
-      run.facts.drop(gestureId);
-      runOnEnd(gestureId, handle, endCtx, 'cancel');
-      return 'fired';
-    }
-    // A listener its subscription told at once canceled it, and ended it.
-    if (!open) return 'fired';
-    if (event.kind === 'pointerdown') run.opened.set(gestureId, { event, action: action.id, passed: new Set(), routed });
-    return 'fired';
   }
-
-  // No invoker — action is registered but has nothing to do for this
-  // matched binding. Treat as handled (the binding consumed the gesture
-  // and the no-op is intentional) to keep dispatch deterministic.
-  return 'fired';
 }

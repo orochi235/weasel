@@ -8,3 +8,5 @@ export type {
   DispatcherViewTarget,
   ViewIdResolver,
 } from './interactions/dispatcher/useGestureDispatcher';
+export { routedEntries } from './contributions/routedEntries';
+export type { EntrySlot, EntrySources } from './contributions/routedEntries';

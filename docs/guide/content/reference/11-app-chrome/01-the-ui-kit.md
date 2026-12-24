@@ -25,6 +25,8 @@ and `@weasel-js/ui/style.css` for the components' own styles.
 | `@weasel-js/ui/portal-host` | The portal systems under "Portals" below. |
 | `@weasel-js/ui/kit-settings` | `uiKitSettingsSchema` and `HISTORY_COALESCE_MS`. |
 | `@weasel-js/ui/roving-tab-index` | `useRovingTabIndex` and `rovingTarget`. |
+| `@weasel-js/ui/scroll-spy` | `useScrollSpy` and `pickActiveSection`. |
+| `@weasel-js/ui/reveal-in-box` | `revealInBox`, which scrolls one box to show a row and leaves everything around the box where it is. |
 | `@weasel-js/ui/focus-scope` | `createDomFocusScope`. |
 | `@weasel-js/ui/paint-gradient-track` | `paintGradientTrack`, which draws a slider track from a gradient. |
 | `@weasel-js/ui/icons` | The package's own icon table, under the `ui` namespace. |
@@ -360,7 +362,7 @@ Each component's own props, slots, and keys are in its doc comment.
 | `ItemList` | The row chrome of a flat column of selectable rows; what a row means stays the caller's. |
 | `Tree` | A hierarchy of rows that expand and collapse, as a WAI-ARIA `tree`. |
 | `LayerList` | A drag-reorderable `Tree` of layers with selection, visibility, locking, renaming, removal, and an add palette, each on when its handler is given. |
-| `DataGrid` | A sortable table; `onReorder` adds a drag-handle column, live while unsorted. |
+| `DataGrid` | A sortable table; `onReorder` adds a drag-handle column, live while unsorted. `renderDetail` gives a row a detail to open; `pressExpands` opens it from anywhere on the row. |
 | `DetailList`, `DetailRow` | A read-only list of labeled values, on the same label rail as a property panel. |
 | `ListEditor` | One control per entry, with remove and add buttons. |
 | `RailList`, `RailListBox` | A rail's entries as buttons, or as a listbox to select from. |
@@ -487,7 +489,7 @@ The headless menu model is [§11.5](05-menus.md), and opening one from a canvas
 | `Along`, `CurvedLabel` | Sets the run of the controls inside to a track shape; text laid along it. |
 | `RunScope`, `useRun` | The run a control sits in, which `Bar` and `Along` set. |
 | `Sequence` | A component repeated over a parameter's steps, every cell live. |
-| `IsoTile`, `TileStacks`, `TileShelf` | Isometric tiles in SVG, and charts made of them. |
+| `IsoTile`, `TileStacks`, `TileShelf`, `useTileTrace` | Isometric tiles in SVG, charts made of them, and a trace the charts share. |
 
 ## Rules
 

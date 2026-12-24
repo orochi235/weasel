@@ -51,9 +51,9 @@ const float PI = 3.14159265358979323846;
 vec4 shadePaint(vec2 world) {
   float t;
   if (u_gradKind == 0) {
-    t = dot(world, u_gradDir) / max(u_gradLen, 0.0001);
+    t = dot(world, u_gradDir) / u_gradLen;
   } else if (u_gradKind == 1) {
-    t = length(world) / max(u_gradRadius, 0.0001);
+    t = length(world) / (u_gradRadius > 0.0 ? u_gradRadius : 0.0001);
   } else {
     float a = atan(world.y, world.x) - u_gradAngle;
     t = fract(a / (2.0 * PI));

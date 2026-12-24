@@ -1,6 +1,6 @@
 export { createReflectable, createValuesReader } from './reflectable';
 export { createExtensionRegistry, ExtensionConflictError } from './extensionRegistry';
-export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions } from './extensionRegistry';
+export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions, OwnedExtensionRegistry } from './extensionRegistry';
 export { createEmitter, createKeyedEmitter, type Emitter, type KeyedEmitter } from './emitter';
 export { createChangeBatch, type ChangeBatch } from './changeBatch';
 export { createValueStore, type ValueStore } from './valueStore';
@@ -13,7 +13,7 @@ export { deepEqual, type DeepEqualOptions } from './deepEqual';
 export { sameList } from './sameList';
 export { appendAll } from './appendAll';
 export { setOwn } from './setOwn';
-export { getOwn, hasOwnKey } from './getOwn';
+export { getOwn, hasOwnKey, type NumericKey } from './getOwn';
 export { freshId, type FreshIdOptions } from './freshId';
 export { compositeKey, type KeyPart } from './compositeKey';
 export type {

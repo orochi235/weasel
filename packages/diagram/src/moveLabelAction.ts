@@ -16,7 +16,7 @@ import {
 import type { Path, Vec2 } from '@weasel-js/core/math';
 import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel, type LabelSpot } from './labelTrait';
 import { labelCenter, labelSpotAt } from './labels/station';
-import { labelScratchOf } from './labelDragLayer';
+import { labelEditable, labelScratchOf } from './labelDragLayer';
 import { AUTO_LAYOUT_FRAME } from './layoutFrame';
 
 /** The action that drags an edge label. */
@@ -62,47 +62,61 @@ export function commitLabelToScene(edit: LabelEdit, ctx: InvocationCtx): void {
   });
 }
 
-/** What a label drag captured at its press, read-only after. */
+/** What a label drag keeps from its press: whose label it is, and where on it the pointer took hold. */
 interface LabelPress {
   labelId: string;
   edgeId: string;
-  data: unknown;
-  pose: unknown;
-  size: { width: number; height: number };
-  center: Vec2;
-  path: Path;
   /** The label's center less the press point. */
   grab: Vec2;
   deps: InvocationCtx['deps'];
 }
 
-function pressOf(ctx: InvocationCtx): LabelPress | null {
-  const pressed = labelScratchOf(ctx.drag?.affordance);
-  const scene = ctx.deps.scene;
-  const node = pressed === null ? undefined : scene?.get(pressed.labelId as never);
-  if (pressed === null || scene === undefined || node === undefined || diagramLabelOf(node) === null) return null;
-  const path = documentDepOf(scene as never, pressed.edgeId as never)?.path ?? null;
+/** The label and its edge as the scene holds them now. */
+interface LabelNow {
+  data: unknown;
+  pose: unknown;
+  size: { width: number; height: number };
+  center: Vec2;
+  path: Path;
+}
+
+/** The label `labelId` on edge `edgeId` as `scene` holds it now, or `null` while an edit may not move it: either is gone
+ *  or locked, the label is hidden, or the edge derives no path. */
+function labelNow(scene: InvocationCtx['deps']['scene'], labelId: string, edgeId: string): LabelNow | null {
+  const node = scene?.get(labelId as never);
+  if (scene === undefined || node === undefined || diagramLabelOf(node) === null || scene.get(edgeId as never) === undefined) return null;
+  if (!labelEditable(scene as never, labelId as never, edgeId as never)) return null;
+  const path = documentDepOf(scene as never, edgeId as never)?.path ?? null;
   if (path === null) return null;
   const pose = effectivePose(scene as never, node as never);
   const box = AUTO_LAYOUT_FRAME.box(pose);
-  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  return {
+    data: node.data, pose, path,
+    center: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    size: { width: box.width, height: box.height },
+  };
+}
+
+function pressOf(ctx: InvocationCtx): LabelPress | null {
+  const pressed = labelScratchOf(ctx.drag?.affordance);
+  const now = pressed === null ? null : labelNow(ctx.deps.scene, pressed.labelId, pressed.edgeId);
+  if (pressed === null || now === null) return null;
   const press = ctx.drag?.start ?? { x: ctx.world.x, y: ctx.world.y };
   return {
-    labelId: pressed.labelId, edgeId: pressed.edgeId, data: node.data, pose, path, center,
-    size: { width: box.width, height: box.height },
-    grab: { x: center.x - press.x, y: center.y - press.y },
+    labelId: pressed.labelId, edgeId: pressed.edgeId,
+    grab: { x: now.center.x - press.x, y: now.center.y - press.y },
     deps: ctx.deps,
   };
 }
 
-/** The station the label's center stands at with the pointer at `ctx.world`. */
-const spotAt = (p: LabelPress, ctx: InvocationCtx): LabelSpot | null =>
-  labelSpotAt(p.path, { x: ctx.world.x + p.grab.x, y: ctx.world.y + p.grab.y }, p.size);
+/** The station the label's center stands at with the pointer at `pointer`. */
+const spotAt = (p: LabelPress, now: LabelNow, pointer: Vec2): LabelSpot | null =>
+  labelSpotAt(now.path, { x: pointer.x + p.grab.x, y: pointer.y + p.grab.y }, now.size);
 
-/** The press pose moved to where `spot` derives the label's center. */
-function poseAt(p: LabelPress, spot: LabelSpot): unknown {
-  const c = labelCenter(p.path, placementAt(spot), p.size);
-  return c === null ? p.pose : AUTO_LAYOUT_FRAME.translate(p.pose, c.x - p.center.x, c.y - p.center.y);
+/** The label's pose now, moved to where `spot` derives its center. */
+function poseAt(now: LabelNow, spot: LabelSpot): unknown {
+  const c = labelCenter(now.path, placementAt(spot), now.size);
+  return c === null ? now.pose : AUTO_LAYOUT_FRAME.translate(now.pose, c.x - now.center.x, c.y - now.center.y);
 }
 
 /** The `diagram.moveLabel` action: an ongoing drag moving one edge label along and beside its edge. */
@@ -120,28 +134,35 @@ export function createMoveLabelAction(opts: MoveLabelOptions = {}): Action {
         const p = pressOf(ctx);
         if (p === null) return {};
         // Null until the pointer moves, so a still click commits nothing.
-        let spot: LabelSpot | null = null;
+        let pointer: Vec2 | null = null;
         let open = true;
-        const proposed = () => (open ? spot : null);
+        // Read on every call, so an edge moved, or a label locked, with the pointer still is seen at once.
+        const proposed = (): { now: LabelNow; spot: LabelSpot } | null => {
+          const now = open && pointer !== null ? labelNow(p.deps.scene, p.labelId, p.edgeId) : null;
+          const spot = now === null ? null : spotAt(p, now, pointer!);
+          return now === null || spot === null ? null : { now, spot };
+        };
         return {
           kind: 'diagram-move-label',
           onMove(moveCtx: InvocationCtx): void {
-            spot = spotAt(p, moveCtx);
+            pointer = { x: moveCtx.world.x, y: moveCtx.world.y };
           },
           previewIds: () => (proposed() === null ? null : [p.labelId]),
           previewPose: (id) => {
-            const next = proposed();
-            return id === p.labelId && next !== null ? poseAt(p, next) : null;
+            const next = id === p.labelId ? proposed() : null;
+            return next === null ? null : poseAt(next.now, next.spot);
           },
           previewData: (id) => {
-            const next = proposed();
-            return id === p.labelId && next !== null ? movedLabelData(p.data, next) : null;
+            const next = id === p.labelId ? proposed() : null;
+            return next === null ? null : movedLabelData(next.now.data, next.spot);
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+            const moved = reason === 'commit' && pointer !== null;
+            if (moved) pointer = { x: endCtx.world.x, y: endCtx.world.y };
+            const final = moved ? proposed() : null;
             open = false;
-            const final = reason === 'commit' && spot !== null ? spotAt(p, endCtx) ?? spot : null;
             if (final !== null) {
-              commit({ labelId: p.labelId, edgeId: p.edgeId, placement: placementAt(final) }, { ...endCtx, deps: p.deps });
+              commit({ labelId: p.labelId, edgeId: p.edgeId, placement: placementAt(final.spot) }, { ...endCtx, deps: p.deps });
             }
           },
         };

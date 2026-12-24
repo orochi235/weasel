@@ -15,6 +15,11 @@ describe('resolveTarget', () => {
     expect(resolveTarget(document, ['[[['])).toBeNull();
   });
 
+  it('stops when a former frame was replaced by a placeholder', () => {
+    document.body.innerHTML = '<div id="outer"></div><img id="inner">';
+    expect(resolveTarget(document, ['#outer', '#inner'])).toBeNull();
+  });
+
   it('steps into a shadow root for each selector after the first', () => {
     document.body.innerHTML = '<div id="outer"></div>';
     const shadow = document.getElementById('outer')!.attachShadow({ mode: 'open' });

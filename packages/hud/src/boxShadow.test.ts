@@ -25,4 +25,12 @@ describe('an inset box-shadow', () => {
     const path = ring(6);
     for (const x of [1, 4.5, 5, 5.5, 9]) expect(pathContainsPoint(path, x, 5)).toBe(true);
   });
+
+  it.each([3, 0, -20])('is one shadow for every radius that draws the same pill, at spread %s', (spread) => {
+    const pill = { x: 0, y: 0, width: 100, height: 10 };
+    const padding = { x: 2, y: 2, width: 96, height: 6 };
+    const at = (radius: number) => boxShadowCommands(pill, radius, [shadow(spread)], 'black', padding).over
+      .map((group) => (group as { children: unknown[] }).children);
+    expect(at(999)).toEqual(at(5));
+  });
 });

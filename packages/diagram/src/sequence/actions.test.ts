@@ -5,7 +5,7 @@ import { createSequenceDragAction } from './actions';
 import { findStep } from './edit';
 import { SEQ_FIXTURE as data } from './fixture';
 import { SEQUENCE_AFFORDANCE_KIND, placedSequences, type SequenceScratch } from './layer';
-import type { SequenceEdit } from './commit';
+import { commitSequence, type SequenceEdit } from './commit';
 import { sequenceSpecs } from './specs';
 import { sequenceRootOf } from './trait';
 
@@ -110,6 +110,27 @@ describe('createSequenceDragAction', () => {
     expect(dataOf(scene).participants.map((p) => p.id)).toEqual(['b', 'a', 'c']);
   });
 
+  it('uses the carried center when a participant head is grabbed off-center', () => {
+    const scene = sceneOf();
+    const [first, second] = geometry(scene).columns;
+    const press = { x: AT.x + first!.x + 20, y: AT.y + geometry(scene).heads[0]!.box.y + 5 };
+    drag(scene, press, { part: 'head', id: 'a' }).to({ ...press, x: AT.x + second!.x + 5 });
+    expect(dataOf(scene).participants.map((participant) => participant.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('preserves an intervening label edit when reconnecting a message', () => {
+    const scene = sceneOf();
+    const m = geometry(scene).messages.find((message) => message.id === 'm2')!;
+    const y = AT.y + m.y;
+    const { to } = drag(scene, { x: AT.x + m.x2, y }, { part: 'end', id: m.id, end: 'to' });
+    commitSequence(scene as never, 'seq', {
+      ...data, participants: data.participants.map((p) => p.id === 'c' ? { ...p, label: 'Casey' } : p),
+    }, 'Rename participant');
+    to({ x: AT.x + geometry(scene).columns[2]!.x, y });
+    expect(dataOf(scene).participants[2]?.label).toBe('Casey');
+    expect(findStep(dataOf(scene).steps, 'm2')).toMatchObject({ to: 'c' });
+  });
+
   it('drags a message end onto another lifeline', () => {
     const scene = sceneOf();
     const g = geometry(scene);
@@ -117,6 +138,36 @@ describe('createSequenceDragAction', () => {
     drag(scene, { x: AT.x + m2.x2, y: AT.y + m2.y }, { part: 'end', id: 'm2', end: 'to' }).to({ x: AT.x + g.columns[2]!.x - 4, y: AT.y + m2.y });
     const m = findStep(dataOf(scene).steps, 'm2');
     expect(m?.kind === 'message' && m.to).toBe('c');
+  });
+
+  it('points the preview arrow at the moving end on either side of the sender', () => {
+    const scene = sceneOf();
+    const m = geometry(scene).messages.find((message) => message.id === 'm1')!;
+    const press = { x: AT.x + m.x2, y: AT.y + m.y };
+    const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
+    handle.onMove!(ctxAt({ ...press, x: AT.x + m.x1 - 12 }));
+    expect(handle.previewData?.('seq/msg:m1')).toMatchObject({ diagram: { mark: { d: 'M1 0H0' } } });
+    handle.onMove!(ctxAt(press));
+    expect(handle.previewData?.('seq/msg:m1')).toMatchObject({ diagram: { mark: { d: 'M0 0H1' } } });
+  });
+
+  it('opens a self-message loop when its destination moves to another participant', () => {
+    const scene = sceneOf();
+    const m = geometry(scene).messages.find((message) => message.id === 'm4')!;
+    const press = { x: AT.x + m.x2, y: AT.y + m.loopY! };
+    const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
+    handle.onMove!(ctxAt({ ...press, x: AT.x + geometry(scene).columns[2]!.x }));
+    expect(handle.previewPose?.('seq/msg:m4')).toMatchObject({ height: 0 });
+  });
+
+  it('moves a lost message cross with its destination', () => {
+    const scene = sceneOf();
+    const m = geometry(scene).messages.find((message) => message.id === 'm5')!;
+    const press = { x: AT.x + m.x2, y: AT.y + m.y };
+    const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
+    const cross = scene.get('seq/msg:m5/cross' as never)!.pose;
+    handle.onMove!(ctxAt({ ...press, x: press.x + 20 }));
+    expect(handle.previewPose?.('seq/msg:m5/cross')).toMatchObject({ x: cross.x + 20 });
   });
 
   it('commits nothing for a still press or a cancel, and hands a host commit the edit instead of writing it', () => {

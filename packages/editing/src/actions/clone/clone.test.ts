@@ -9,6 +9,7 @@ import type { NodeId, AddNodeSpec, Op } from '@weasel-js/core';
 // ---------------------------------------------------------------------------
 
 interface StubScene {
+  layers: readonly { id: string }[];
   poses: Map<string, unknown>;
   nodes: Map<string, { pose: unknown; kind: 'mark' | 'group'; layer: string; data: unknown; parent: NodeId | null }>;
   addLog: AddNodeSpec<unknown, string, unknown>[];
@@ -44,6 +45,7 @@ function makeStubScene(
   let nextId = 1;
 
   const scene: StubScene = {
+    layers: [{ id: 'main' }],
     poses,
     nodes,
     overrides: createPoseOverrides<unknown>(() => undefined),

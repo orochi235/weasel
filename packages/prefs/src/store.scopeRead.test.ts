@@ -59,6 +59,20 @@ describe('a selector that still holds a value stored split before its scopes wer
     expect(store.get('pad')).toBe(1);
   });
 
+  it('uses the hypothetical selector member for both weighted reads and writes', () => {
+    const { store } = make(schema, [
+      ['style', { $by: 'mode', $in: { dark: 'bold', light: 'plain' } }],
+      ['pad', { $by: 'style', $in: { plain: 1, bold: 2 } }],
+    ]);
+    const weights = { mode: { light: 1 } };
+    expect(store.get('style', { weights })).toBe('plain');
+    expect(store.get('style', { at: {}, weights })).toBe('plain');
+    const at = { mode: 'light' };
+    store.set('pad', 9, { at });
+    expect(store.get('pad', { at })).toBe(9);
+    expect(store.get('pad')).toBe(2);
+  });
+
   it('tells subscribers a change to the selector its scope is split by changes what it splits', () => {
     const { store } = make(schema, [
       ['style', { $by: 'mode', $in: { dark: 'bold', light: 'plain' } }],
@@ -68,6 +82,27 @@ describe('a selector that still holds a value stored split before its scopes wer
     store.subscribe((changes) => heard.push(...changes));
     store.set('mode', 'light');
     expect(heard.map((c) => [c.path, c.value])).toEqual(expect.arrayContaining([['style', 'plain'], ['pad', 1]]));
+  });
+});
+
+describe('two selectors each split by the other', () => {
+  it('reads each at the option what it splits goes by', () => {
+    const schema = {
+      name: 'Test',
+      children: {
+        a: enumOf(['light', 'dark']),
+        b: enumOf(['light', 'dark']),
+        pad: { kind: 'number', name: 'Pad', description: '', default: 0, scopes: [{ selector: 'a' }] },
+      },
+    } satisfies PrefGroup;
+    const { store } = make(schema, [['pad', { $by: 'a', $in: { light: 1, dark: 2 } }]]);
+    store.set('a', { $by: 'b', $in: { light: 'dark', dark: 'dark' } });
+    store.set('b', { $by: 'a', $in: { light: 'dark', dark: 'light' } });
+    const read = store.get('a');
+    expect(store.get('a', { at: {} })).toBe(read);
+    expect(store.values().a).toBe(read);
+    expect(store.values({ at: {} }).a).toBe(read);
+    expect(store.get('pad')).toBe(read === 'light' ? 1 : 2);
   });
 });
 

@@ -16,16 +16,27 @@ interface GraphDrag {
   /** It began while another key was held, so nothing it sends is heard. */
   ignored: boolean;
   moved: boolean;
-  /** Where the keys sat on the ruler at the press. */
-  map: RulerMap;
+  at: PressPlace;
 }
 
-/** The key an edit of the plot changed: its index before, and what it changed to. */
+/** What a drag reads of the ruler, as it was at the press. */
+interface PressPlace {
+  /** Where the keys sat. */
+  map: RulerMap;
+  /** The times a key snaps to. The timeline's own follow the preview it is sent, the dragged key's time among them. */
+  snapTimes: readonly number[];
+}
+
+/** The key an edit of the plot changed: its index before, and what it changed to. One object may stand at several
+ *  indexes, so it is the one whose removal leaves the keys the edit left alone, at its new index where several do. */
 function changedKey(before: readonly Keyframe<number>[], after: readonly Keyframe<number>[]): { index: number; to: Keyframe<number> } | null {
-  const [was, now] = [new Set(before), new Set(after)];
-  const to = after.find((k) => !was.has(k));
-  const index = before.findIndex((k) => !now.has(k));
-  return to && index !== -1 ? { index, to } : null;
+  const was = new Set(before);
+  const at = after.findIndex((k) => !was.has(k));
+  if (at === -1 || after.length !== before.length) return null;
+  const left = after.filter((_, i) => i !== at);
+  const leaves = (index: number): boolean => left.every((k, i) => k === before[i < index ? i : i + 1]);
+  const index = leaves(at) ? at : before.findIndex((k, i) => k !== left[i]);
+  return leaves(index) ? { index, to: after[at]! } : null;
 }
 
 const patchOf = (drag: KeyframeDrag): KeyPatch =>
@@ -34,18 +45,19 @@ const patchOf = (drag: KeyframeDrag): KeyPatch =>
 /**
  * A graph lane's keyframe layer state, and what the layer's input, commit and cancel make of the timeline's edit. The
  * layer edits the lane's whole key list; the timeline's edit is of the one key that changed. The layer draws the keys
- * as they were at the press while a drag runs, placed on the ruler by `map`. `host` goes on the element around the plot: a double-click whose presses took a key or handle, by the layer's own hit test, which reaches past
- * the mark's element, goes no further, so it inserts no key beside it.
+ * as they were at the press while a drag runs, placed on the ruler by `map` and snapping to `snapTimes`. `host` goes
+ * on the element around the plot: a double-click whose presses took a key or handle, by the layer's own hit test, which
+ * reaches past the mark's element, goes no further, so it inserts no key beside it.
  */
 export function useLaneGraphEdits(props: LaneGraphProps) {
-  const { keys, map, selection, selectedSegment, onSelect, onSelectSegment, laneEdits, onLanded } = props;
+  const { keys, map, snapTimes, selection, selectedSegment, onSelect, onSelectSegment, laneEdits, onLanded } = props;
   const committed = useMemo<KeyframeLayerState>(
     () => ({ keys, selectedKey: selection, selectedSegment, drag: null }),
     [keys, selection, selectedSegment],
   );
   // Held only while a gesture is in flight, so a consumer echoing live input
   // back through `keys` cannot move the keys out from under the drag.
-  const [live, setLive] = useState<{ state: KeyframeLayerState; edit: Edit<KeyPatch>; map: RulerMap } | null>(null);
+  const [live, setLive] = useState<{ state: KeyframeLayerState; edit: Edit<KeyPatch>; at: PressPlace } | null>(null);
   const dragged = live?.edit.open ? live : null;
   const state = dragged?.state ?? committed;
   const stateRef = useLatest(state);
@@ -63,7 +75,7 @@ export function useLaneGraphEdits(props: LaneGraphProps) {
     if (next.drag) pressedMark.current = true;
     if (!drag.current) {
       const ignored = laneEdits.active;
-      if (next.drag) drag.current = { edit: ignored ? null : begin(next.drag), ignored, moved: false, map };
+      if (next.drag) drag.current = { edit: ignored ? null : begin(next.drag), ignored, moved: false, at: { map, snapTimes } };
       if (ignored) return;
     }
     const now = drag.current;
@@ -74,7 +86,7 @@ export function useLaneGraphEdits(props: LaneGraphProps) {
     if (next.selectedKey !== null && next.selectedKey !== prev.selectedKey) onSelect(next.selectedKey);
     if (next.selectedSegment !== null && next.selectedSegment !== prev.selectedSegment) onSelectSegment?.(next.selectedSegment);
     if (!next.drag || !now?.edit) { setLive(null); return; }
-    setLive({ state: next, edit: now.edit, map: now.map });
+    setLive({ state: next, edit: now.edit, at: now.at });
     now.moved ||= applyKeyframeDrag(next).keys !== next.keys;
     if (!now.moved) return;
     // A handle drag writes a fresh easing spec per move; publishing those
@@ -113,7 +125,7 @@ export function useLaneGraphEdits(props: LaneGraphProps) {
     onDoubleClick: (e: ReactMouseEvent): void => { if (pressedMark.current) e.stopPropagation(); },
   };
 
-  return { state, map: dragged?.map ?? map, host, onLayerChange, onLayerCancel, onLayerCommit };
+  return { state, ...(dragged?.at ?? { map, snapTimes }), host, onLayerChange, onLayerCancel, onLayerCommit };
 }
 
 /** `key`'s values for the fields `patch` names. */

@@ -4,13 +4,16 @@
  */
 
 import type { View } from 'core/viewport/view';
-import { multiply, scale, scaleDelta, screenAngleOf, standoff, strokeHitTest, rectContainsPoint } from '@weasel-js/geom';
+import {
+  lerp, multiply, pathDistanceToPoint, rectContainsPoint, scale, scaleDelta, screenAngleOf, standoff, strokeHitTest,
+  transformPath, translate,
+} from '@weasel-js/geom';
 import type { ChromeState } from 'core/selection/chromeState';
 import {
   angleOf, IDENTITY_TARGET, localToWorld, normalToWorld, pxExtentIn, targetTransformOf, worldToLocal,
   type TargetTransform,
 } from 'core/geometry/targetFrame';
-import type { Affordance, AffordanceBinding, AffordanceRegion } from './types';
+import type { Affordance, AffordanceBinding, AffordanceRegion, AnnulusRegionShape, PointRegionShape } from './types';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { edgeHandlesFit } from 'interactions/gestures/resizeHandles';
 
@@ -54,17 +57,22 @@ export function hitAffordanceRegions(
   for (let i = affordances.length - 1; i >= 0; i--) {
     const a = affordances[i];
     if (isVisible && !isVisible(a.id)) continue;
-    const regions = a.regionsAt ? a.regionsAt(state, wx, wy, view) : a.regions(state);
-    let best: { region: AffordanceRegion; d2: number } | null = null;
+    const regions = a.regionsAt ? a.regionsAt(state, wx, wy, view) : a.regions(state, view);
+    let best: { region: AffordanceRegion; xf: TargetTransform; d2?: number } | null = null;
     for (let j = 0; j < regions.length; j++) {
       const region = regions[j];
       if (!regionShown(region, isVisible)) continue;
       const xf = transformOf(state, region.targetId);
       if (!hitRegion(region, wx, wy, xf, view)) continue;
+      if (best === null) {
+        best = { region, xf };
+        continue;
+      }
+      best.d2 ??= regionDistance2(best.region, wx, wy, best.xf, view);
       const d2 = regionDistance2(region, wx, wy, xf, view);
       // `<=` so a later-declared region wins an exact tie, preserving the
       // "later is on top" reading of declaration order.
-      if (best === null || d2 <= best.d2) best = { region, d2 };
+      if (d2 <= best.d2) best = { region, xf, d2 };
     }
     if (best) {
       const { cursor } = best.region;
@@ -86,8 +94,9 @@ export function regionShown(region: AffordanceRegion, isVisible: ((id: string) =
   return !isVisible || !region.chromeId || isVisible(region.chromeId);
 }
 
-/** Squared screen distance from the point to a region's representative center,
- *  used only to rank regions that all already contain the point. */
+/** Squared screen distance from the point to a region's center, or to the
+ *  nearest point of an outline, used only to rank regions that all already
+ *  contain the point. */
 function regionDistance2(
   region: AffordanceRegion,
   wx: number,
@@ -96,7 +105,11 @@ function regionDistance2(
   view: View,
 ): number {
   const s = region.shape;
-  if (s.kind === 'outline') return 0;
+  if (s.kind === 'outline') {
+    // Carried to the screen about the pointer, so float32 coordinates keep their precision near it.
+    const toScreen = multiply(scale(view.scale.x, view.scale.y), multiply(translate(-wx, -wy), xf.toWorld));
+    return pathDistanceToPoint(transformPath(s.path, toScreen, { expandCorners: true }), 0, 0) ** 2;
+  }
   const w = s.kind === 'point'
     ? pointRegionAnchor(s, xf, view)
     : s.kind === 'annulus'
@@ -119,35 +132,67 @@ export function transformOf(state: ChromeState, targetId: string | null): Target
 
 // ─── Shape resolution ───────────────────────────────────────────────────────
 
-/** A point region's shape: the `kind: 'point'` arm of `AffordanceRegion['shape']`. */
-export type PointRegionShape = Extract<AffordanceRegion['shape'], { kind: 'point' }>;
-
-/** Where a point region's hit square sits: its center in world coords, its
- *  turn on screen, its screen half-extent, and the span of the square that
- *  takes a press along each of its own axes (`[-half, half]` unless
- *  `cornerOf` cuts it). */
+/** Where a point region sits: its center in world coords, its turn on screen, the half-extent `half` of its square,
+ *  and `area`, the convex part of that square that takes a press, as screen offsets from the center: all of it unless
+ *  `cornerOf` cuts it. `half` defaults to the hit radius; paint passes its own. */
 export function pointRegionFrame(
   shape: PointRegionShape,
   xf: TargetTransform,
   view: View,
-): { x: number; y: number; angle: number; half: number; u: [number, number]; v: [number, number] } {
+  half: number = shape.hitRadiusPx,
+): { x: number; y: number; angle: number; half: number; area: { x: number; y: number }[] } {
   const a = pointRegionAnchor(shape, xf, view);
   const angle = shape.turned ? screenAngleOf(angleOf(xf), view.scale) : 0;
-  const half = shape.hitRadiusPx;
-  const u: [number, number] = [-half, half];
-  const v: [number, number] = [-half, half];
+  const c = Math.cos(angle), sn = Math.sin(angle);
+  let area = [[-half, -half], [half, -half], [half, half], [-half, half]].map(([u, v]) => ({
+    x: c * u - sn * v,
+    y: sn * u + c * v,
+  }));
+  for (const n of cutNormals(shape, xf, view)) area = outwardOf(area, n);
+  return { x: a.x, y: a.y, angle, half, area };
+}
+
+/** The outward screen normals of the body edges a `cornerOf` point is cut along: one per axis the body is small on. */
+function cutNormals(shape: PointRegionShape, xf: TargetTransform, view: View): { x: number; y: number }[] {
   const body = shape.cornerOf;
-  if (body) {
-    // The body in world units that spans four hit radii on screen, per axis.
-    const floor = pxExtentIn(SMALL_BODY_RADII * half, view.scale, xf);
-    // `v` runs a quarter turn on from `u` on screen, which is the target's +y
-    // only while the view and the target's frame keep their handedness.
-    const [a, b, c, d] = xf.toWorld;
-    const vOut = body.outward.y * Math.sign(view.scale.x * view.scale.y * (a * d - b * c));
-    if (body.width < floor.x) u[body.outward.x > 0 ? 0 : 1] = 0;
-    if (body.height < floor.y) v[vOut > 0 ? 0 : 1] = 0;
-  }
-  return { x: a.x, y: a.y, angle, half, u, v };
+  if (!body) return [];
+  // The body in local units that spans four hit radii on screen, per axis.
+  const floor = pxExtentIn(SMALL_BODY_RADII * shape.hitRadiusPx, view.scale, xf);
+  const onScreen = (local: { x: number; y: number }) => {
+    const { nx, ny } = standoff({ x: 0, y: 0 }, normalToWorld(xf, local), 0, view.scale);
+    return { x: nx, y: ny };
+  };
+  return [
+    ...(body.width < floor.x ? [onScreen({ x: body.outward.x, y: 0 })] : []),
+    ...(body.height < floor.y ? [onScreen({ x: 0, y: body.outward.y })] : []),
+  ];
+}
+
+/** The part of the convex `area` on the side of the line through its origin that `n` points to. */
+function outwardOf(area: readonly { x: number; y: number }[], n: { x: number; y: number }): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  area.forEach((p, i) => {
+    const q = area[(i + 1) % area.length]!;
+    const dp = p.x * n.x + p.y * n.y, dq = q.x * n.x + q.y * n.y;
+    if (dp >= 0) out.push(p);
+    if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) {
+      const t = dp / (dp - dq);
+      out.push({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) });
+    }
+  });
+  return out;
+}
+
+/** Slack on an area's edges, in pixels: a press exactly on one, the center of a cut corner included, is in. */
+const EDGE_SLACK_PX = 1e-9;
+
+/** Whether the convex `area`, wound as {@link pointRegionFrame} winds it, holds (x, y). */
+function areaHolds(area: readonly { x: number; y: number }[], x: number, y: number): boolean {
+  return area.length > 2 && area.every((p, i) => {
+    const q = area[(i + 1) % area.length]!;
+    const ex = q.x - p.x, ey = q.y - p.y;
+    return ex * (y - p.y) - ey * (x - p.x) >= -EDGE_SLACK_PX * Math.hypot(ex, ey);
+  });
 }
 
 /** Whether a point region is live in `view`: false for an edge handle whose
@@ -157,13 +202,13 @@ export function pointRegionLive(shape: PointRegionShape, xf: TargetTransform, vi
   return !shape.edgeOf || edgeHandlesFit(shape.edgeOf, xf, view.scale, shape.hitRadiusPx);
 }
 
-/** A body under this many hit radii across gives up the inward half of each
- *  corner's hit square, so there is somewhere on it that is not a handle. */
+/** A body under this many hit radii across gives up the part of each corner's
+ *  hit square over it, so there is somewhere on it that is not a handle. */
 const SMALL_BODY_RADII = 4;
 
-/** A point region's hit square as four screen-space corners, relative to its
- *  world center carried to the screen by `toScreen`. */
-export function pointRegionScreenQuad(
+/** A point region's hit area as screen-space corners, around its world center
+ *  carried to the screen by `toScreen`. */
+export function pointRegionScreenArea(
   shape: PointRegionShape,
   xf: TargetTransform,
   view: View,
@@ -171,11 +216,7 @@ export function pointRegionScreenQuad(
 ): { x: number; y: number }[] {
   const f = pointRegionFrame(shape, xf, view);
   const [cx, cy] = toScreen(f.x, f.y);
-  const c = Math.cos(f.angle), sn = Math.sin(f.angle);
-  return [[f.u[0], f.v[0]], [f.u[1], f.v[0]], [f.u[1], f.v[1]], [f.u[0], f.v[1]]].map(([u, v]) => ({
-    x: cx + c * u - sn * v,
-    y: cy + sn * u + c * v,
-  }));
+  return f.area.map((p) => ({ x: cx + p.x, y: cy + p.y }));
 }
 
 /** A point region's anchor in world coords, its `standoff` applied. */
@@ -195,7 +236,7 @@ export function pointRegionAnchor(
  * too, so the visible ring and the hoverable ring are the same ring.
  */
 export function annulusSemiAxes(
-  shape: Extract<AffordanceRegion['shape'], { kind: 'annulus' }>,
+  shape: AnnulusRegionShape,
   view: View,
   /** The target's frame, which decides what a screen pixel is along each of
    *  its axes. */
@@ -231,9 +272,7 @@ function hitRegion(
     if (!pointRegionLive(region.shape, xf, view)) return false;
     const f = pointRegionFrame(region.shape, xf, view);
     const d = scaleDelta(wx - f.x, wy - f.y, view.scale);
-    const c = Math.cos(f.angle), sn = Math.sin(f.angle);
-    const u = c * d.x + sn * d.y, v = -sn * d.x + c * d.y;
-    return u >= f.u[0] && u <= f.u[1] && v >= f.v[0] && v <= f.v[1];
+    return areaHolds(f.area, d.x, d.y);
   }
   const local = worldToLocal(xf, wx, wy);
   if (!local) return false;

@@ -1,16 +1,15 @@
 import {
   createContext,
   createElement,
-  useCallback,
   useContext,
   useInsertionEffect,
   useLayoutEffect,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import {
   createStagedKitSettingsStore,
+  mergeKitSettings,
   NO_KIT_SETTINGS,
   type KitSettingAt,
   type KitSettingPath,
@@ -18,6 +17,8 @@ import {
   type KitSettingsStore,
 } from './kitSettings';
 
+const EMPTY_SNAPSHOT = new Map<string, unknown>();
+const KitSettingsSnapshot = createContext(EMPTY_SNAPSHOT);
 const KitSettingsContext = createContext<KitSettingsStore>(NO_KIT_SETTINGS);
 
 /**
@@ -26,6 +27,10 @@ const KitSettingsContext = createContext<KitSettingsStore>(NO_KIT_SETTINGS);
  */
 export function KitSettingsProvider({ value, children }: { value: KitSettingsOverrides; children?: ReactNode }): ReactNode {
   const parent = useContext(KitSettingsContext);
+  const parentSnapshot = useContext(KitSettingsSnapshot);
+  const [snapshot, setSnapshot] = useState(() => mergeKitSettings(parentSnapshot, value, EMPTY_SNAPSHOT));
+  const nextSnapshot = mergeKitSettings(parentSnapshot, value, snapshot);
+  if (nextSnapshot !== snapshot) setSnapshot(nextSnapshot);
   const [store, setStore] = useState(() => ({ parent, store: createStagedKitSettingsStore(value, parent) }));
   if (store.parent !== parent) setStore({ parent, store: createStagedKitSettingsStore(value, parent) });
   // Insertion effects run before every layout effect of the commit, descendants' included, but may not
@@ -36,7 +41,8 @@ export function KitSettingsProvider({ value, children }: { value: KitSettingsOve
   useLayoutEffect(() => {
     store.store.flush();
   });
-  return createElement(KitSettingsContext.Provider, { value: store.store }, children);
+  return createElement(KitSettingsContext.Provider, { value: store.store },
+    createElement(KitSettingsSnapshot.Provider, { value: snapshot }, children));
 }
 
 /**
@@ -50,10 +56,8 @@ export function useKitSettings(): KitSettingsStore {
 
 /**
  * The setting at `path`, or `undefined` where no provider sets it; the caller
- * falls back to its own constant. Re-renders only when this path's value changes.
+ * falls back to its own constant. Readers update when any effective setting changes.
  */
 export function useKitSetting<P extends KitSettingPath>(path: P): KitSettingAt<P> | undefined {
-  const store = useKitSettings();
-  const read = useCallback(() => store.get(path), [store, path]);
-  return useSyncExternalStore(store.subscribe, read, read);
+  return useContext(KitSettingsSnapshot).get(path) as KitSettingAt<P> | undefined;
 }

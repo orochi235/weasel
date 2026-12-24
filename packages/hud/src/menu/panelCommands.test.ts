@@ -28,6 +28,20 @@ const strokes = (cmds: readonly DrawCommand[]) =>
   cmds.flatMap((c) => (c.kind === 'path' && c.stroke && !c.fill ? [c] : []));
 
 describe('panelCommands', () => {
+  it("draws a submenu row's shortcut clear of its caret, in either direction", () => {
+    const entry: MenuEntry = { kind: 'submenu', key: 'tune', label: 'Tune', shortcut: 'F5', entries: [] };
+    for (const direction of ['ltr', 'rtl'] as const) {
+      const cmds = panelCommands({ ...ctx, direction }, b, [entry], null, undefined, { ...OPENED_VALUES, measure: lineBy((t) => t.length * 7) });
+      const key = texts(cmds).find((c) => JSON.stringify(c).includes('F5')) as { x: number; maxWidth?: number } | undefined;
+      const caret = strokes(cmds)[0]!;
+      const xs = caret.kind === 'path' && caret.path.kind === 'polygon' ? [...caret.path.coords].filter((_, k) => k % 2 === 0) : [];
+      expect(key).toBeDefined();
+      expect(xs.length).toBeGreaterThan(0);
+      if (direction === 'ltr') expect(Math.min(...xs)).toBeGreaterThanOrEqual(key!.x + 2 * 7);
+      else expect(Math.max(...xs)).toBeLessThanOrEqual(key!.x);
+    }
+  });
+
   it('draws a check in the icon column for a checked row, and none for an unchecked one', () => {
     const on: MenuEntry = { kind: 'item', key: 'on', label: 'Grid', checked: true, run };
     const off: MenuEntry = { kind: 'item', key: 'off', label: 'Grid', checked: false, run };
@@ -78,6 +92,27 @@ describe('panelCommands', () => {
     expect(measurePanel([plain], env).width).toBe(columns + label.length * 7);
   });
 
+  it('draws a label, a shortcut, and a color whole at the width they were measured in, their runs of whitespace as one space', () => {
+    const measure = lineBy((t) => t.length * 7);
+    const drawn = (entry: MenuEntry) => {
+      const { width, height, layout } = measurePanel([entry], env);
+      const cmds = panelCommands(ctx, { x: 0, y: 0, width, height }, [entry], null, undefined, { ...OPENED_VALUES, measure }, layout);
+      return { width, texts: texts(cmds).map((c) => c.runs.map((r) => r.text).join('')) };
+    };
+    const long = 'selected layers and everything grouped under them';
+    const spaced: MenuEntry[] = [
+      { kind: 'item', key: 'a', label: ` Rename  \n     ${long} `, shortcut: 'Ctrl    K', run },
+      { kind: 'submenu', key: 'b', label: `Rename       ${long}`, shortcut: 'Ctrl    K', entries: [] },
+      { kind: 'color', key: 'c', label: `Rename       ${long}`, value: 'rgb(0,    0,    0)' },
+    ];
+    const ends = ['Ctrl K', 'Ctrl K', 'rgb(0, 0, 0)'];
+    spaced.forEach((e, i) => {
+      const plain = { ...e, label: `Rename ${long}`, ...(e.kind === 'color' ? { value: ends[i] } : { shortcut: ends[i] }) } as MenuEntry;
+      expect(drawn(e)).toEqual(drawn(plain));
+      expect(drawn(e).texts).toEqual([`Rename ${long}`, ends[i]]);
+    });
+  });
+
   it('draws a current row bold, at the width its panel was measured in', () => {
     const rows: MenuEntry[] = [{ kind: 'item', key: 'a', label: 'H'.repeat(40), current: true, run }, { kind: 'item', key: 'b', label: 'Hi', run }];
     const measure = (t: string, _size: number, _family: string, weight = 400) => lineBy((s) => s.length * (weight >= 700 ? 9 : 7))(t);
@@ -99,8 +134,10 @@ describe('panelCommands', () => {
     const cmds = panelCommands(ctx, b, [e], null);
     const shadow = cmds[0]!;
     const panel = cmds[1]!;
-    expect(shadow.kind).toBe('group');
-    expect(JSON.stringify(shadow)).toContain('rgba(0, 0, 0, 0.6)');
+    // The token's rgba(0, 0, 0, 0.6): opaque black layers, with its alpha on the stack they make.
+    expect(shadow).toMatchObject({ kind: 'group', isolate: true, alpha: 0.6 });
+    const colors = [...JSON.stringify(shadow).matchAll(/"color":"([^"]*)"/g)].map((c) => c[1]);
+    expect(new Set(colors)).toEqual(new Set(['#000000']));
     expect(panel.kind === 'path' && panel.path.kind).toBe('polygon');
     if (panel.kind !== 'path' || panel.path.kind !== 'polygon') return;
     // The first point is the top-left corner's arc leaving the left edge, one radius down.

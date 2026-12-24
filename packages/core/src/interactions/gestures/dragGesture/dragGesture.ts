@@ -40,11 +40,13 @@ export interface UseDragGestureOptions<TScratch = unknown> {
   initScratch?: () => TScratch;
   /** Predicate consulted on each move while phase === 'pending'. Return true
    *  to transition to 'active'. The transition fires onActivate before the
-   *  triggering move's onMove. When omitted, gesture activates at start(). */
+   *  triggering move's onMove. When omitted, the gesture activates at start(), or on the next move
+   *  if the predicate is removed while pending. */
   thresholdReached?: (ctx: DragGestureCtx<TScratch>) => boolean;
   onStart?: (ctx: DragGestureCtx<TScratch>) => void;
   onActivate?: (ctx: DragGestureCtx<TScratch>) => void;
   onMove?: (ctx: DragGestureCtx<TScratch>) => void;
+  /** A pending release commits only when this returns true. An active release commits unless it returns false. */
   onEnd?: (ctx: DragGestureEndCtx<TScratch>) => boolean | void;
   onCancel?: (ctx: DragGestureCtx<TScratch>) => void;
   /** Fired when a gesture opens. A `start()` during a live gesture replaces
@@ -99,9 +101,7 @@ export function useDragGesture<TScratch = unknown>(
   const optsRef = useLatest(options);
   const stateRef = useRef<InternalState<TScratch> | null>(null);
   const [, setPhaseTick] = useState(0);
-  const phaseRef = useRef<DragGesturePhase>('idle');
-  const bumpPhase = useCallback((next: DragGesturePhase) => {
-    phaseRef.current = next;
+  const bumpPhase = useCallback(() => {
     setPhaseTick((n) => n + 1);
   }, []);
 
@@ -114,7 +114,7 @@ export function useDragGesture<TScratch = unknown>(
     const restart = stateRef.current !== null;
     const s: InternalState<TScratch> = { phase: initialPhase, start: point, current: point, modifiers, scratch };
     stateRef.current = s;
-    bumpPhase(initialPhase);
+    bumpPhase();
     if (!restart) opts.onGestureStart?.();
     // An onGestureStart that cancels or restarts has closed this gesture.
     if (stateRef.current !== s) return;
@@ -127,13 +127,13 @@ export function useDragGesture<TScratch = unknown>(
     s.current = point;
     s.modifiers = modifiers;
     const opts = optsRef.current;
-    if (s.phase === 'pending' && opts.thresholdReached) {
-      const reached = opts.thresholdReached(buildCtx());
+    if (s.phase === 'pending') {
+      const reached = opts.thresholdReached?.(buildCtx()) ?? true;
       // A thresholdReached that cancels or restarts has closed this gesture, reached or not.
       if (stateRef.current !== s) return true;
       if (reached) {
         s.phase = 'active';
-        bumpPhase('active');
+        bumpPhase();
         opts.onActivate?.(buildCtx());
         if (stateRef.current !== s) return true;
       }
@@ -153,9 +153,9 @@ export function useDragGesture<TScratch = unknown>(
     let committed = false;
     try {
       const r = opts.onEnd?.(endCtx);
-      committed = r !== false;
+      committed = endCtx.wasSubThreshold ? r === true : r !== false;
     } finally {
-      if (!stateRef.current) bumpPhase('idle');
+      if (!stateRef.current) bumpPhase();
       opts.onGestureEnd?.(committed);
     }
   }, [bumpPhase, optsRef]);
@@ -168,7 +168,7 @@ export function useDragGesture<TScratch = unknown>(
     try {
       opts.onCancel?.(ctxOf(s));
     } finally {
-      if (!stateRef.current) bumpPhase('idle');
+      if (!stateRef.current) bumpPhase();
       opts.onGestureEnd?.(false);
     }
   }, [bumpPhase, optsRef]);
@@ -177,7 +177,7 @@ export function useDragGesture<TScratch = unknown>(
 
   return useMemo<DragGestureController>(() => ({
     start, move, end, cancel,
-    get phase() { return phaseRef.current; },
-    get isActive() { return phaseRef.current !== 'idle'; },
+    get phase() { return stateRef.current?.phase ?? 'idle'; },
+    get isActive() { return stateRef.current !== null; },
   }), [start, move, end, cancel]);
 }

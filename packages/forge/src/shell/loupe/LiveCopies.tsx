@@ -4,7 +4,6 @@ import {
   type ReactNode,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useSyncExternalStore,
@@ -14,14 +13,14 @@ import { StoryRoleContext } from '../../csf/argsContext';
 import type { FrameSetup } from '../../frame/FrameController';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import type { ClockHandle } from '@weasel-js/clock';
-import { ClockContext } from '../../timeline/context';
+import { BorrowedClockContext, ClockContext } from '../../timeline/context';
 import { GLOBALS_KEY } from '../globals';
 import { StoryBody, type StoryBodyProps } from '../StoryBody';
 import { useTrialGlobals } from '../StoryGlobalsContext';
 import { TrialHost } from '../TrialHost';
 import { resolveComparison, withArgs } from './conditions';
 import { type LiveLenses, LiveLensesContext, type LiveRequest } from './liveLenses';
-import { scrollerOf } from './trialAt';
+import { useCopyScroll } from './useCopyScroll';
 
 /** Props for `LiveCopies`: what a trial renders its own content with, which every copy of it shares. */
 export interface LiveCopiesProps {
@@ -52,7 +51,9 @@ export function StoryCopy({ body, clock, globals, args }: StoryCopyProps) {
   return (
     <StoryRoleContext.Provider value="copy">
       <ClockContext.Provider value={clock}>
-        <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} />
+        <BorrowedClockContext.Provider value={clock}>
+          <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} />
+        </BorrowedClockContext.Provider>
       </ClockContext.Provider>
     </StoryRoleContext.Provider>
   );
@@ -136,25 +137,7 @@ function LensCopy({ request, trialId, layout, setup, trialConfig, storyGlobals, 
   const id = copyId(trialId, request);
   const copy = useMemo(() => ({ id, globals }), [id, globals]);
 
-  const main = request.hit.host;
-  const { slot } = request;
-  // Found from the slot, not through the copy's host ref, which a re-render of the host detaches until after its
-  // content's layout effects have run.
-  const sync = useCallback(() => {
-    const from = scrollerOf(main);
-    const to = scrollerOf(slot.querySelector<HTMLElement>(':scope > .fg-lens-copy > [data-fg-copy]'));
-    if (!from || !to) return;
-    to.scrollTop = from.scrollTop;
-    to.scrollLeft = from.scrollLeft;
-  }, [main, slot]);
-  // Heard on the host as it captures, so a scroller that replaces the one there at mount is still followed.
-  useEffect(() => {
-    const onScroll = (event: Event) => {
-      if (event.target === scrollerOf(main)) sync();
-    };
-    main.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    return () => main.removeEventListener('scroll', onScroll, { capture: true });
-  }, [main, sync]);
+  const sync = useCopyScroll(request.hit.host, request.slot);
 
   return (
     <LensPortal request={request}>

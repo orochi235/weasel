@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { Kind, type TdReflection } from './json';
+import { Kind, type TdReflection, type TdType } from './json';
 import { signatureText, typeText } from './print';
 
 const base: TdReflection = { id: 2, name: 'Base', kind: 256 };
@@ -38,6 +38,8 @@ describe('a signature', () => {
 
   it('marks a parameter with a default optional, unless a required one follows it', () => {
     expect(signature(parameter('mode', { defaultValue: "'soft'" }))).toBe('(mode?: string) => void');
-    expect(signature(parameter('mode', { defaultValue: "'soft'" }), parameter('id'))).toBe('(mode: string, id: string) => void');
+    expect(signature(parameter('mode', { defaultValue: "'soft'" }), parameter('id'))).toBe('(mode: string | undefined, id: string) => void');
+    const maybe: TdType = { type: 'union', types: [{ type: 'intrinsic', name: 'string' }, { type: 'intrinsic', name: 'undefined' }] };
+    expect(signature(parameter('mode', { defaultValue: "'soft'", type: maybe }), parameter('id'))).toBe('(mode: string | undefined, id: string) => void');
   });
 });

@@ -1,7 +1,7 @@
 import { Profiler, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import { RimContour } from './LayeredCurveEditor.stories';
+import { FunctionPlusDerivative, RimContour } from './LayeredCurveEditor.stories';
 
 const seam = (layer: string, at: 'first' | 'last'): string | null => {
   const labels = [...document.querySelectorAll(`[data-layer-id="${layer}"] [aria-label]`)];
@@ -90,4 +90,16 @@ describe('RimContour story', () => {
     expect(seam('spline', 'first')).toBe('at 0.4, 0.78');
     expect(seam('bevel', 'last')).toBe('at 0.4, 0.78');
   });
+});
+
+it('draws nearly zero derivative at the function story’s stationary peak', () => {
+  render(FunctionPlusDerivative.render!({}, {} as never));
+  const path = document.querySelector('[data-layer-id="derivative"] path')!.getAttribute('d')!;
+  const peak = /[ML]275,([\d.]+)/.exec(path);
+  expect(peak).not.toBeNull();
+  expect(Math.abs(Number(peak?.[1]) - 150)).toBeLessThan(1);
+});
+
+it('offers only reachable initial bevel widths', () => {
+  expect(RimContour.argTypes!.initialB!.control).toMatchObject({ min: 0.11, max: 0.49 });
 });

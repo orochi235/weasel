@@ -16,7 +16,7 @@ import type { SnapSource } from 'domains/snap/types';
 import { dlog } from '../../debug/flag';
 import { useDeviceProfile } from '../../core/device/useDeviceProfile';
 import { useTestHook } from '../../test-hook/useTestHook';
-import type { CanvasExtensionApi } from '../canvasExtension';
+import type { CanvasExtensionApi, SceneCanvasApi } from '../canvasExtension';
 import type { ChromeRulesDep } from '../deps/chromeRules';
 import { useModeDefaultToolDepSource } from '../deps/modeDefaultTool';
 import { useCanvasToolOptionValues } from '@weasel-js/routing/react';
@@ -82,6 +82,7 @@ export interface SceneCanvasInputProps {
   camera: { viewState: CanvasViewState; viewAnimation: SceneStandardActionsInputs['viewAnimation'] };
   content: ContentSource;
   dispatcher: Dispatcher;
+  resolverRef: MutableRefObject<SceneCanvasApi['resolveAll'] | null>;
   pathEdit: {
     state: SceneStandardActionsInputs['editAnchorsExternalState'];
   };
@@ -150,7 +151,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
     selection, enteredGroup: picking.enteredGroup, scene, adapter: picking.adapter, standardActions: p.tools.standardActions,
     currentViewRef: viewState.viewRef, onViewChange: viewState.setViewFromInput,
     poseDescriptor: p.descriptor, dispatcher: p.dispatcher,
-    pickEvery: picking.pickEvery, layerIsPainted: picking.viewLayerGate,
+    pickEvery: picking.pickEvery, layerGate: picking.viewLayerGate,
     viewAnimation: p.camera.viewAnimation, contentBounds, editAnchorsExternalState: p.pathEdit.state,
     canvasRef: canvas.elementRef, canvasApiRef: canvas.apiRef, ingestionClipboard: p.ingestionClipboard,
     ingestionHandlers: p.ingestionHandlers,
@@ -182,7 +183,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   });
   useSceneGestureDispatcher({
     canvasRef: canvas.elementRef, canvasApiRef: canvas.apiRef, heldPointer: edgePan.heldPointer, clampWorld: edgePan.clampWorld,
-    tools: p.tools.tools, contributions: p.tools.contributions,
+    tools: p.tools.tools, contributions: p.tools.contributions, resolverRef: p.resolverRef,
     enabled: props.enableGestureDispatcher ?? true, keyboard: enableKeybindings,
     claimKeys: props.claimKeys ?? false,
     selectionRef,

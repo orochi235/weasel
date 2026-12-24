@@ -79,6 +79,73 @@
    "at": "2026-11-29T06:36:07.153Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1656192,
+   "minutes": 0.22858333333333333,
+   "at": "2026-12-23T00:37:26.088Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4599149,
+   "minutes": 2.2448166666666665,
+   "at": "2026-12-23T00:40:16.228Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4148689,
+   "minutes": 2.0475166666666667,
+   "at": "2026-12-23T00:42:36.484Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.42377149999999997,
+   "minutes": 2.7138333333333335,
+   "at": "2026-12-23T00:45:55.386Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3416252,
+   "minutes": 1.71985,
+   "at": "2026-12-23T00:47:57.509Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3704951,
+   "minutes": 1.8774833333333334,
+   "at": "2026-12-23T00:49:58.500Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -317,7 +384,384 @@
      4
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "The Lab's zoom controls still zoom a canvas configured with viewport.zoom: false, because useSceneCamera treats false the same as an omitted option when publishing the camera",
+   "where": "packages/labkit/src/scene/useSceneCamera.ts:33 (useSceneCamera)",
+   "severity": "medium",
+   "scenario": "A canvas is configured with viewport.zoom: false; its zoom readout remains available and the Lab's controls and shortcuts can still change the scale",
+   "cause": "viewport.zoom: false is treated the same as an omitted option",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/TrialSceneCanvas.tsx"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D12",
+   "claim": "Undo fails to restore a guide edited inside a trial batch",
+   "where": "packages/labkit/src/scene/sceneTrialHistory.ts:62 (sceneTrialHistory)",
+   "severity": "medium",
+   "scenario": "Move a guide from 80 to 140 inside a trial history batch. useTrialGuides.commit applies the move before calling snapshot. The scene source then applies it again through applyBatch, so the move op overwrites its remembered prior guide with the guide at 140. Undo leaves the guide at 140 instead of returning it to 80.",
+   "fix": [
+    "packages/labkit/src/rulers/trialGuides.ts",
+    "packages/labkit/src/trial/trialHistory.ts",
+    "packages/labkit/src/scene/sceneTrialHistory.ts",
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "design",
+   "cause": "recording conflated with applying",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Enabling trial guide snapping can prevent the canvas from starting a snap gesture",
+   "where": "packages/labkit/src/scene/useSceneRulers.tsx:56 (useSceneRulers)",
+   "severity": "medium",
+   "scenario": "Pass a canvas's own guideSnapSource with its default id through snap.sources and offer trial rulers. Once trial guides and guide snapping are shown, the wrapper appends another source named guides. SceneCanvas rejects the duplicate at gesture start. The trial source needs its own identity so it can coexist with the supplied source.",
+   "size": "line",
+   "cause": "shared default snap source id",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/useSceneRulers.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Lab zoom can change the axis the canvas asked to hold fixed",
+   "where": "packages/labkit/src/scene/useSceneCamera.ts:73 (zoomedTo)",
+   "severity": "medium",
+   "scenario": "Open an x-only zoom canvas with x scale 1 and y scale 2. Click the lab's percentage to reset to actual size. LabZoom requests scales (1, 1) and zoomedTo treats the unchanged x scale as a pan, passing through the change to y. An x-only lab zoom at its target scale should leave the view alone.",
+   "fix": [
+    "packages/labkit/src/lab/LabZoom.tsx",
+    "packages/labkit/src/canvas/cameraZoom.ts",
+    "packages/labkit/src/scene/useSceneCamera.ts"
+   ],
+   "size": "design",
+   "cause": "inferred zoom intent from one scale component",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A superseded tool request can permanently suppress canvas tool picks",
+   "where": "packages/labkit/src/scene/useSceneToolSlot.ts:61 (useSceneToolSlot)",
+   "severity": "medium",
+   "scenario": "Supply a ToolsApi through SceneCanvas.tools and have onToolsCreated enforce a currently available tool. The canvas last reported Select. The trial requests Pen, but a policy update sets Select again before a Pen report is committed. A Select report is ignored, and a later canvas hotkey selecting Ellipse is ignored too. Until Pen is reported or the trial requests another registered tool, the rail misses canvas picks.",
+   "size": "design",
+   "cause": "request completion requires an active-tool report that may never arrive",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/useSceneToolSlot.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "TrialSceneCanvas drops the cleanup returned by a callback ref",
+   "where": "packages/labkit/src/scene/TrialSceneCanvas.tsx:84 (TrialSceneCanvasInner)",
+   "severity": "medium",
+   "scenario": "A React 19 callback ref subscribes to the canvas view when it receives the API and returns the unsubscribe function. The forwarding callback discards that result. On detach React calls the wrapper with null and the subscription cleanup is lost.",
+   "size": "function",
+   "cause": "callback ref return value discarded",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/TrialSceneCanvas.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A deferred scene load erases the matching undo history received from another tab",
+   "where": "packages/labkit/src/scene/useTrialScene.ts:136 (load)",
+   "severity": "medium",
+   "scenario": "Open the same trial in two tabs, start a journaled edit in one, and let the other tab save a new scene with undo entries. The local hook queues the scene state until the journal closes, while useHeldOwnHistory independently processes the saved undo. When the queued scene loads it clears the scene's history, with no second restore for the already-consumed save. Undo should retain the entries that came with the incoming scene.",
+   "fix": [
+    "packages/labkit/src/trial/useRestoredHistory.ts",
+    "packages/labkit/src/scene/sceneTrialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "document load and undo restore are scheduled independently",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Turning on trial rulers can overwrite a caller's canvas layer",
+   "where": "packages/labkit/src/scene/useSceneRulers.tsx:55 (useSceneRulers)",
+   "severity": "low",
+   "scenario": "An instrument supplies a custom canvas layer keyed lk-guides, then enables the trial's rulers to offer the standard guide controls. The wrapper replaces the caller's layer with the built-in guide layer, even while guides are hidden. Both layers should survive or the collision should be rejected explicitly.",
+   "size": "function",
+   "cause": "unchecked insertion under a fixed layer key",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/useSceneRulers.tsx"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "The scene canvas story offers undo without any way to make an edit",
+   "where": "packages/labkit/src/scene/TrialSceneCanvas.stories.tsx:27 (Body)",
+   "severity": "low",
+   "scenario": "Open the story described as a scene under the lab's undo and try to select or drag the rectangle before pressing Undo. The bare canvas has no editing features enabled, so neither interaction makes an entry and the story cannot demonstrate its advertised integration.",
+   "size": "line",
+   "cause": "story omits an editing preset",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Undo availability and undo ordering read different stacks while a journal is open",
+   "where": "packages/labkit/src/scene/sceneTrialHistory.ts:54 (sceneTrialHistory)",
+   "severity": "medium",
+   "scenario": "Make a scene edit, add a later trial annotation, then open a scene journal and make a newer journal edit → the scene reports that it can undo the journal edit, but its undo stamp belongs to the older outer scene entry. The trial can undo the annotation ahead of the newer scene edit.",
+   "fix": [
+    "packages/labkit/src/undo/historyStamps.ts"
+   ],
+   "size": "design",
+   "cause": "availability follows the active journal while stamps follow the outer history",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Absolute zoom preserves an existing axis ratio despite requesting the same scale on both axes",
+   "where": "packages/labkit/src/scene/useSceneCamera.ts:81 (zoomedTo)",
+   "severity": "medium",
+   "scenario": "Start with the default both-axis zoom and an anisotropic view at scale {x: 1, y: 2}, then enter 200% in the lab's zoom field → atScale requests {x: 2, y: 2}, but the adapter applies the X factor of two to both axes, producing {x: 2, y: 4}. Y should stay at its requested scale.",
+   "fix": [
+    "packages/labkit/src/scene/useSceneCamera.ts"
+   ],
+   "size": "function",
+   "cause": "per-axis target collapsed to a single ratio",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An incoming scene load throws when a scene journal is suspended",
+   "where": "packages/labkit/src/scene/useTrialScene.ts:102 (createSceneArrivals)",
+   "severity": "medium",
+   "scenario": "Open a journal with scene.history.beginJournal, suspend it, then receive a saved scene from another tab → activeJournal returns null, so the hook discards its pending arrival and calls loadState. The scene still tracks the suspended journal as open and rejects the load. The update should wait for the journal to finish.",
+   "fix": [
+    "packages/core/src/core/scene/sceneJournals.ts",
+    "packages/core/src/core/scene/historyFacade.ts",
+    "packages/labkit/src/scene/useTrialScene.ts"
+   ],
+   "size": "design",
+   "cause": "active-journal test misses suspended open journals",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Removing a requested tool before the canvas reports it can leave the request pending forever, freezing canvas-to-palette synchronization",
+   "where": "packages/labkit/src/scene/useSceneToolSlot.ts:111 (caughtUp)",
+   "severity": "medium",
+   "scenario": "The palette requests Pen while Pen is registered. The same update removes Pen from the canvas tools, so the next report cannot acknowledge Pen. With no superseded request, a subsequent hotkey activating Hand is ignored, leaving the palette on Pen. Removing the requested tool should release the pending acknowledgement so later canvas picks propagate.",
+   "size": "function",
+   "cause": "acknowledgement ignores registry removal",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/useSceneToolSlot.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Lab zoom loses its center on one axis of an anisotropic scene view",
+   "where": "packages/labkit/src/scene/useSceneCamera.ts:75 (zoomedTo)",
+   "severity": "medium",
+   "scenario": "Start with scales (1, 2) and both axes zoomable. Enter 200% in the lab. The lab's proposal changes X and leaves Y at 2, so the hook reconstructs the Y anchor as zero. It then applies the X factor to Y too, making its scale 4 about the top edge, so the world point at the view center moves vertically. The zoom should preserve the center on each axis it actually scales.",
+   "fix": [
+    "packages/labkit/src/scene/useSceneCamera.ts",
+    "packages/labkit/src/canvas/cameraZoom.ts"
+   ],
+   "size": "design",
+   "cause": "reconstructing a focal point from a proposal that leaves one axis unchanged",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
- "lines": 552
+ "lines": 552,
+ "reviewAt": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+ "fixMoves": [
+  {
+   "run": 153,
+   "after": 6,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+   "kept": 0.99
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+   "to": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "changed": true
+  }
+ ]
 }

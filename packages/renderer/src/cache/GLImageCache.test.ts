@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createGLRecorder } from '../testing/glRecorder';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
+import { GLTextureCache } from './GLTextureCache';
 import { GLImageCache, imageSourceInLatestFrame, maxImageTextureSide, releaseImageSource } from './GLImageCache';
 
 /** The GL texture behind a cache's handle. */
@@ -278,4 +279,46 @@ describe('a cache never disposed', () => {
     expect(rec.calls.filter((c) => c.name === 'deleteTexture').map((c) => c.args[0])).toEqual([glOf(after)]);
     cache.dispose();
   });
+});
+
+it('forgets what it drew before a disposal once it uploads again', () => {
+  const cache = new GLImageCache(webglDevice(createGLRecorder().gl));
+  const [before, after] = [{}, {}];
+  cache.beginFrame();
+  cache.upload(before, fakeImgData);
+  cache.dispose();
+  cache.upload(after, fakeImgData);
+  expect([before, after].map(imageSourceInLatestFrame)).toEqual([false, true]);
+  cache.dispose();
+});
+
+it('tracks and releases a registered-only draw after disposal', () => {
+  const { gl } = createGLRecorder();
+  const cache = new GLImageCache(webglDevice(gl));
+  cache.dispose();
+  cache.beginFrame();
+  const key = {};
+  cache.noteDrawn(key);
+  expect(imageSourceInLatestFrame(key)).toBe(true);
+  releaseImageSource(key);
+  expect(imageSourceInLatestFrame(key)).toBe(false);
+  cache.dispose();
+});
+
+it.each(['image', 'registered'])('leaves a failed %s upload out of draw history', (kind) => {
+  const { gl } = createGLRecorder();
+  const gpu = webglDevice(gl);
+  const cache = new GLImageCache(gpu);
+  const textures = new GLTextureCache(gpu, (source) => cache.noteDrawn(source));
+  const allocation = vi.spyOn(gpu, 'createTexture').mockImplementation(() => { throw new Error('allocation failed'); });
+  const source = { width: 8, height: 8 } as ImageBitmap;
+  try {
+    cache.beginFrame();
+    const upload = () => kind === 'image' ? cache.upload(source, source) : textures.uploadRegistered('image', source);
+    expect(upload).toThrow('allocation failed');
+    expect(imageSourceInLatestFrame(source)).toBe(false);
+  } finally {
+    allocation.mockRestore();
+    cache.dispose();
+  }
 });

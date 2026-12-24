@@ -20,7 +20,7 @@ export interface AnnotationToolInfo {
 
 // `arrow` and `stroke` have no weasel tool of their own, so the kind cannot be
 // read back from the insert — the overlay takes it from the tool id it holds.
-const TOOLS: Record<string, AnnotationToolInfo> = {
+const TOOLS = {
   select: { weaselTool: 'select' },
   stroke: { weaselTool: 'pencil', kind: 'stroke' },
   line: { weaselTool: 'line', kind: 'line' },
@@ -28,7 +28,7 @@ const TOOLS: Record<string, AnnotationToolInfo> = {
   rect: { weaselTool: 'rect', kind: 'rect' },
   ellipse: { weaselTool: 'ellipse', kind: 'ellipse' },
   text: { weaselTool: 'text', kind: 'text' },
-};
+} satisfies Record<string, AnnotationToolInfo>;
 
 /** The tools a lab's rail gets when any instrument declares `annotations`.
  *  Ids share the lab's contribution namespace with its own `tools`, and the
@@ -112,6 +112,4 @@ export function annotationToolFor(weaselTool: string): string | undefined {
 
 /** Every weasel tool the overlay has to mount for this palette to work: core's built-ins, path-tools' pencil,
  *  and text-tools' `text`. */
-export const ANNOTATION_WEASEL_TOOLS: readonly AnnotationWeaselTool[] = [
-  ...new Set(Object.values(TOOLS).map((t) => t.weaselTool)),
-];
+export const ANNOTATION_WEASEL_TOOLS = [...new Set(Object.values(TOOLS).map((t) => t.weaselTool))];

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_L } from '../commands';
+import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
+import { countPathAnchors } from './anchors';
 import { PathBuilder } from './builder';
-import { deleteAnchorsAt, insertAnchorOnSegment, openSubpathAt, translateAnchorBy } from './anchorEdits';
+import { type AnchorSet, deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from './anchorEdits';
 import { anchorPointIndices, editAnchorSetTracked, remapPointValues } from './anchorOrigins';
-import { anchorOriginsOf } from './anchorValues';
+import { anchorOriginsOf, remapAnchorValues } from './anchorValues';
+import { pathFromD } from './pathFromD';
 import { reverseAnchors } from './nearestAnchor';
+import { reverseSubpaths, setSubpathStart } from './pathStructure';
 
 /** Closed square, points 0..3 at its corners. */
 function square(): PolygonPath {
@@ -154,5 +157,116 @@ describe('anchorOriginsOf', () => {
     const loop = new PathBuilder().moveTo(0, 0).curveTo(10, 0, 10, 10, 0, 10).curveTo(-5, 10, -5, 0, 0, 0).close().build();
     expect(origins(loop, (set) => translateAnchorBy(set, 1, 1, 0)))
       .toEqual([0, 1, 2].map((a) => ({ a, b: a, t: 0 })));
+  });
+});
+
+/** What each anchor of the edited path reads from a per-anchor array holding its own index. */
+function anchorsCarried(path: PolygonPath, edit: Parameters<typeof editAnchorSetTracked>[1]): number[] {
+  const tracked = editAnchorSetTracked(path, edit)!;
+  return remapAnchorValues(Array.from({ length: countPathAnchors(path) }, (_, i) => i), 1, path, tracked.path, tracked.origins);
+}
+
+describe('a closing curve drawn straight', () => {
+  it('keeps its endpoint and its value through an edit elsewhere', () => {
+    const drawn = pathFromD('M0 0 L20 0 L20 20 C20 20 0 0 0 0 Z');
+    const moved = editAnchorSetTracked(drawn, (set) => translateAnchorBy(set, 1, 5, 0))!.path;
+    expect([...moved.commands]).toEqual([...drawn.commands]);
+    expect(anchorsCarried(drawn, (set) => translateAnchorBy(set, 1, 5, 0))).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe('a closing edge written out as a curve', () => {
+  it("gives a handle newly pulled out beside it its anchor's value, not that of the control the edge was written with", () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(0, 10, 10, 10, 10, 0).close().build();
+    // Anchor, out handle, in handle, anchor, then the closing edge: its two controls and the first anchor again.
+    const seamed = editAnchorSetTracked(loop, (set) => translateAnchorBy(set, 1, -10, 0))!.path;
+    expect(seamed.coords).toHaveLength(14);
+    expect(carried(seamed, (set) => moveHandleTo(set, 0, 'in', -5, -5, false))).toEqual([0, 1, 2, 3, 3, 6, 6]);
+    expect(carried(seamed, (set) => moveHandleTo(set, 1, 'out', 5, -5, false))).toEqual([0, 1, 2, 3, 3, 6, 6]);
+  });
+});
+
+describe("a closing curve's endpoint, stored apart from the first point it lands on", () => {
+  /** Two curves: anchor 0, anchor 1, and anchor 2 back on anchor 0. */
+  const loop = () => pathFromD('M0 0 C10 0 10 10 0 10 C-5 10 -5 0 0 0 Z');
+
+  it('ends the subpath cut open at its first anchor', () => {
+    expect(anchorsCarried(loop(), (set) => openSubpathAt(set, 0))).toEqual([0, 1, 2]);
+    expect(anchorsCarried(loop(), (set) => openSubpathAt(set, 1))).toEqual([1, 0, 1]);
+  });
+
+  it('starts the subpath when it is turned around, the first point ending it', () => {
+    expect(anchorsCarried(loop(), (set) => reverseSubpaths(set))).toEqual([2, 1, 0]);
+    expect(anchorsCarried(loop(), (set) => { openSubpathAt(set, 0); reverseSubpaths(set); })).toEqual([2, 1, 0]);
+  });
+
+  it('is what an anchor put on the closing curve blends toward', () => {
+    expect(anchorsCarried(loop(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 1, t: 0.5 }); })).toEqual([0, 1, 1.5, 2]);
+    expect(anchorsCarried(loop(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 0, t: 0.5 }); })).toEqual([0, 0.5, 1, 2]);
+  });
+});
+
+describe('which way a subpath runs after an edit that also deletes', () => {
+  const ngon = (n: number) => pathFromD(`M0 0 ${Array.from({ length: n - 1 }, (_, i) => `L${(i + 1) * 10} ${(i % 3) * 7 + 1}`).join(' ')} Z`);
+  const flags = (path: PolygonPath, edit: Parameters<typeof editAnchorSetTracked>[1]) => {
+    const tracked = editAnchorSetTracked(path, edit)!;
+    return anchorOriginsOf(path, tracked.path, tracked.origins).map((o) => [o!.a, o!.reversed === true]);
+  };
+
+  it('is backward for a reversal that keeps no two neighbors together', () => {
+    const line = pathFromD('M0 0 L10 5 L20 0 L30 5 L40 0');
+    expect(flags(line, (set) => { reverseSubpaths(set); deleteAnchorsAt(set, [1, 3]); })).toEqual([[4, true], [2, true], [0, true]]);
+    expect(flags(ngon(6), (set) => { reverseSubpaths(set); deleteAnchorsAt(set, [1, 3, 5]); })).toEqual([[0, true], [4, true], [2, true]]);
+  });
+
+  it('is forward for a deletion alone, wherever the subpath starts', () => {
+    expect(flags(ngon(6), (set) => deleteAnchorsAt(set, [1, 3, 5]))).toEqual([[0, false], [2, false], [4, false]]);
+    expect(flags(ngon(6), (set) => deleteAnchorsAt(set, [0, 1]))).toEqual([[2, false], [3, false], [4, false], [5, false]]);
+    expect(flags(ngon(6), (set) => { setSubpathStart(set, 3); deleteAnchorsAt(set, [1, 3]); })).toEqual([[3, false], [5, false], [1, false], [2, false]]);
+  });
+});
+
+describe('anchors an edit replaces with copies', () => {
+  const fresh = (set: AnchorSet, s: number) => { set.anchors[s] = structuredClone(set.anchors[s]); };
+
+  it('reverses each of several subpaths that share a place, or are the same, with its own values', () => {
+    const touching = pathFromD('M0 0 L10 0 L10 10 M0 0 L-10 0 L-10 -10');
+    expect(carried(touching, (set) => reverseSubpaths(set))).toEqual([2, 1, 0, 5, 4, 3]);
+    const twins = pathFromD('M0 0 L10 0 L10 10 M0 0 L10 0 L10 10');
+    expect(carried(twins, (set) => reverseSubpaths(set))).toEqual([2, 1, 0, 5, 4, 3]);
+  });
+
+  it("trades an anchor's two handles that sit at one place", () => {
+    // Closed, two anchors: the second's handles are both at (20, 10).
+    const cusp = pathFromD('M0 0 C0 5 20 10 10 0 C20 10 0 -5 0 0 Z');
+    expect(carried(cusp, (set) => reverseSubpaths(set))).toEqual([6, 5, 4, 3, 2, 1, 0]);
+  });
+
+  it('keeps the values of an anchor cut where another of its subpath sits', () => {
+    // Anchors 0 and 3 share (0, 0).
+    const eight = pathFromD('M0 0 L10 0 L10 10 L0 0 L-10 0 L-10 -10 Z');
+    expect(carried(eight, (set) => openSubpathAt(set, 3))).toEqual([3, 4, 5, 0, 1, 2, 3]);
+  });
+
+  it('finds copies an edit makes itself in the subpath holding the most of their places, or else at their index', () => {
+    const touching = pathFromD('M0 0 L10 0 L10 10 M0 0 L-10 0 L-10 -10');
+    expect(carried(touching, (set) => fresh(set, 1))).toEqual([0, 1, 2, 3, 4, 5]);
+    const twins = pathFromD('M0 0 L10 0 L10 10 M0 0 L10 0 L10 10');
+    expect(carried(twins, (set) => { fresh(set, 0); fresh(set, 1); })).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('trades coincident handles of copies an edit makes itself when it turns them around', () => {
+    const cusp = pathFromD('M0 0 C0 5 20 10 10 0 C20 10 0 -5 0 0 Z');
+    expect(carried(cusp, (set) => { reverseSubpaths(set); fresh(set, 0); })).toEqual([6, 5, 4, 3, 2, 1, 0]);
+  });
+});
+
+describe('a subpath restarted after a Z with no moveto', () => {
+  it('gives its moved start the point of the moveto the pen sat on', () => {
+    // M0 0 L0 10 Z L100 0: points 0, 1, and 2, the line starting back at point 0.
+    const source: PolygonPath = {
+      ...square(), commands: Uint8Array.of(PATH_M, PATH_L, PATH_Z, PATH_L), coords: Float32Array.of(0, 0, 0, 10, 100, 0),
+    };
+    expect(carried(source, (set) => translateAnchorBy(set, 2, 1, 0))).toEqual([0, 1, 0, 2]);
   });
 });

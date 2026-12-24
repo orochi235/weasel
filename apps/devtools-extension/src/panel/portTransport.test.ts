@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { portPair, type FakePort } from '../testing/fakePorts';
 import { DEVTOOLS_PROTOCOL as PROTOCOL } from '@weasel-js/devtools/protocol';
+import { connectDevtools } from '@weasel-js/devtools';
+import type { PanelMessage } from '@weasel-js/devtools/protocol';
 import { PORT_PANEL, REPLACED } from '../envelope';
 import { RETRY_MAX_MS, RETRY_MS, createPortTransport } from './portTransport';
 
@@ -20,6 +22,22 @@ function setup() {
 }
 
 describe('the panel’s port transport', () => {
+  it('settles a tagged client’s reads on disconnect and reports replacement', async () => {
+    const { transport, backgrounds } = setup();
+    const client = connectDevtools(transport);
+    const greeting = backgrounds[0]!.received[1] as Extract<PanelMessage, { type: 'yo' }>;
+    backgrounds[0]!.postMessage({ ...sup, session: greeting.session });
+    expect(client.state().status).toBe('connected');
+    const pending = client.request('root', { type: 'get-state' });
+    backgrounds[0]!.disconnect();
+    await expect(pending).rejects.toThrow(/connection to the page restarted/);
+
+    backgrounds[1]!.postMessage({ ...sup, session: greeting.session });
+    backgrounds[1]!.postMessage(REPLACED);
+    expect(client.state()).toMatchObject({ status: 'error', error: /another devtools panel/ });
+    client.close();
+  });
+
   it('says which tab it inspects before anything else', () => {
     const { transport, backgrounds, names } = setup();
     transport.send(yo);

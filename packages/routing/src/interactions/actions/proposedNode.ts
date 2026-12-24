@@ -1,9 +1,11 @@
+import type { ProposedNodeFields } from '../../index';
+
 /**
  * A node a gesture would add, shown while it runs. It is never in the scene: nothing picks, selects, saves or
  * undoes it. A scene's `AddNodeSpec` that names its id is one, and its other fields (`hidden`, `clipFromPose`,
- * `copiesFromPose`, …) are drawn as a stored node's are.
+ * `copiesFromPose`, …), which `ProposedNodeFields` declares, are drawn as a stored node's are.
  */
-export interface ProposedNode {
+export interface ProposedNode extends ProposedNodeFields {
   /** Unique among what is proposed. Once the scene holds a node of this id that node is what shows, so an id the
    *  commit reuses is never drawn twice. */
   readonly id: string;

@@ -25,8 +25,9 @@ import type { OverlayHistory } from './overlayHistory';
 import { listenToOverlay } from './overlayListeners';
 import { usePublishedRange } from './publishedRange';
 import { useSelectionStyling } from './selectionStyling';
+import { useStartEdit, type StartEditHost } from './startEdit';
 import { TEXT_EDIT_FONT_HOLD } from './textEditTypes';
-import type { StartEditOptions, UseTextEditOptions, UseTextEditReturn } from './textEditTypes';
+import type { UseTextEditOptions, UseTextEditReturn } from './textEditTypes';
 
 /** In-place text editing via a contenteditable overlay positioned over the text node's screen-space pose. */
 export function useTextEdit(
@@ -35,18 +36,22 @@ export function useTextEdit(
   const optsRef = useLatest(opts);
 
   const [editingId, setEditingId, liveIdRef, session, liveSessionRef] = useEditingId(optsRef);
+  // The session the overlay belongs to, which what it publishes is kept under.
+  const publishingRef = useRef(session);
+  const publishing = { session, publishingRef };
   // `applyStyleToSelection` needs the node being edited to reach its
   // `TextStyle`, and is called from event handlers rather than from render.
   const editingIdRef = useLatest(editingId);
   const overlayRef = useRef<HTMLDivElement | null>(null);
-  const { nodeStyle, nodeStyleRef, baseRef, holdNodeStyle, styleOf, inheritedOf, restyleNode, placeRef } = useHeldNodeStyle(optsRef);
+  const { nodeStyle, nodeStyleRef, baseRef, holdNodeStyle, styleOf, inheritedOf, restyleNode, placeRef } = useHeldNodeStyle(optsRef, publishing);
   const follow = useOverlayFollow();
   const initialCaretRef = useRef<number | 'all' | 'end'>('all');
+  const moveCaretRef = useRef<StartEditHost['moveCaretRef']['current']>(null);
   const draftRef = useRef<EditDraft | null>(null);
-  const { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending, pendingAt } = usePendingStyle();
+  const { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending, pendingAt } = usePendingStyle(publishing);
   const historyRef = useRef<OverlayHistory | null>(null);
   const { selection, rangeStyle, rangeRuns, selectionRef, publishRange, syncSelection, clearSelection } =
-    usePublishedRange(overlayRef, pendingAtRef, dropPending, editingIdRef, inheritedOf);
+    usePublishedRange(overlayRef, pendingAtRef, dropPending, editingIdRef, inheritedOf, publishing);
 
   const { takeCarry, putCarry, stashCarry } = useEditCarry({
     liveSessionRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef,
@@ -56,29 +61,27 @@ export function useTextEdit(
     liveIdRef, liveSessionRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, putCarry, holdNodeStyle, setEditingId,
   });
 
-  const startEdit = useCallback((id: string, opts?: StartEditOptions) => {
-    initialCaretRef.current = opts?.caret ?? 'all';
-    if (liveIdRef.current !== null && liveIdRef.current !== id) commit();
-    if (liveIdRef.current !== id) draftRef.current = null;
-    setEditingId(id);
-  }, [setEditingId, liveIdRef, commit]);
+  const startEdit = useStartEdit({ liveIdRef, liveSessionRef, initialCaretRef, moveCaretRef, draftRef, commit, setEditingId });
 
   const isEditing = useCallback((id: string) => editingId === id, [editingId]);
 
   const sendDraft = useCallback((overlay: HTMLElement) => {
     const id = editingIdRef.current;
-    const draft = draftRef.current?.changed(overlay, nodeStyleRef.current);
+    const draft = draftRef.current?.changed(overlay, nodeStyleRef.current, optsRef.current);
     if (id !== null && draft) optsRef.current.onInput?.(id, draft);
   }, [editingIdRef, optsRef, nodeStyleRef]);
 
   const { applyStyleToSelection, toggleStyle, focusRef } = useSelectionStyling({
-    overlayRef, editingIdRef, optsRef, historyRef, styleOf, restyleNode, baseRef, sendDraft,
+    overlayRef, editingIdRef, optsRef, draftRef, historyRef, styleOf, restyleNode, baseRef, sendDraft,
     pendingAt, armPending, selectionRef, publishRange,
   });
 
   useEffect(() => {
     const { container, getText, getStyle, getPaint } = optsRef.current;
     const carried = takeCarry(editingId, session, container != null);
+    publishingRef.current = session;
+    // A carried edit keeps what it published, while it waits for a container too.
+    if (!carried) clearSelection();
     holdNodeStyle(editingId == null ? null : carried?.held ?? null);
     if (editingId == null || !container) return;
 
@@ -93,9 +96,12 @@ export function useTextEdit(
     overlayRef.current = overlay;
     focusRef.current = boxes.scroller.focus;
     placeRef.current = place;
+    moveCaretRef.current = { session, move: (caret) => { opened.moveCaret(caret); syncSelection(); } };
     // Publish now rather than on the `selectionchange` task — a control mounted
     // alongside the editor would otherwise render one frame with no selection.
-    syncSelection();
+    if (carried && !carried.hadFocus) {
+      if (carried.selection) publishRange(overlay, carried.selection);
+    } else syncSelection();
 
     const { history, typing } = createOverlayEdits(overlay, {
       holder: draft.holder,
@@ -127,12 +133,10 @@ export function useTextEdit(
       stopFollowing();
       stopListening();
       placeRef.current = () => {};
-      focusRef.current = null;
+      focusRef.current = moveCaretRef.current = null;
       opened.remove();
       overlayRef.current = null;
       historyRef.current = null;
-      holdNodeStyle(null);
-      clearSelection();
     };
   }, [editingId, session, opts.container, optsRef, takeCarry, stashCarry, commit, cancelEdit, syncSelection, clearSelection,
       follow, toggleStyle, dropPending, armPending, publishRange, holdNodeStyle, sendDraft, restyleNode, pendingAt,
@@ -154,7 +158,7 @@ function editedFrame(
 ): EditedFrame {
   return {
     pose: () => optsRef.current.getScreenPose(id),
-    clip: () => optsRef.current.getClipRect?.() ?? null,
+    clip: () => optsRef.current.getClipRect?.(id) ?? null,
     style: () => baseRef.current,
     tracking: () => styleOf(id)?.letterSpacing,
   };

@@ -3,6 +3,8 @@
 import { ARGS_ARE_XY, type Bounds, type Component, type Points } from './glyf';
 import type { GlyfInstance } from './glyfInstance';
 
+const SCALED_COMPONENT_OFFSET = 0x0800;
+
 /** How many components one glyph may reach before its composites are damage: ones naming each other nest forever. */
 const MAX_COMPONENTS = 4096;
 
@@ -45,6 +47,8 @@ function placed(part: Points, { flags, args, matrix }: Component, before: readon
     const parent = joined(before);
     dx = (parent.xs[args[0]] ?? 0) - (xs[args[1]] ?? 0);
     dy = (parent.ys[args[0]] ?? 0) - (ys[args[1]] ?? 0);
+  } else if (flags & SCALED_COMPONENT_OFFSET) {
+    [dx, dy] = [dx * xx + dy * yx, dx * xy + dy * yy];
   }
   return { xs: xs.map((x) => x + dx), ys: ys.map((y) => y + dy), on: part.on, ends: part.ends };
 }

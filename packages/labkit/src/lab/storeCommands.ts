@@ -95,8 +95,7 @@ export function useStoreCommands(
         const before = store.getState().trials;
         store.getState().resetTrial(id, instruments);
         if (store.getState().trials === before) return;
-        const record = store.getState().trials.find((t) => t.id === id);
-        if (record) markTrialReset(record);
+        markTrialReset(store, id);
         const handle = clocks.get(id);
         // The lab's clock is every trial's on it, so resetting one leaves it.
         if (handle !== clocks.shared) handle?.reset();

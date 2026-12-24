@@ -16,7 +16,10 @@ test('the each-mode bar turns its options on and off', () => {
 test('the top bar keeps a segment on when the one chosen is no longer among its items', () => {
   const utils = render(<SegmentsArcView config={SEGMENTS_ARC_DEFAULTS} />);
   expect(screen.getByRole('radio', { checked: true })).toHaveTextContent('Scale');
+  fireEvent.click(screen.getByRole('radio', { name: 'Rotate' }));
   utils.rerender(<SegmentsArcView config={{ ...SEGMENTS_ARC_DEFAULTS, count: 1 }} />);
+  expect(screen.getByRole('radio', { checked: true })).toHaveTextContent('Move');
+  utils.rerender(<SegmentsArcView config={{ ...SEGMENTS_ARC_DEFAULTS, count: 4 }} />);
   expect(screen.getByRole('radio', { checked: true })).toHaveTextContent('Move');
 });
 

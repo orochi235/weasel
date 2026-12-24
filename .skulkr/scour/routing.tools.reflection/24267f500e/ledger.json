@@ -9,6 +9,7 @@
   "packages/routing/src/tools/routing/gestures.ts",
   "packages/routing/src/tools/routing/index.ts",
   "packages/routing/src/tools/routing/reflection/conflictKeys.ts",
+  "packages/routing/src/tools/routing/reflection/conflictTies.ts",
   "packages/routing/src/tools/routing/reflection/conflicts.ts",
   "packages/routing/src/tools/routing/reflection/index.ts",
   "packages/routing/src/tools/routing/reflection/registry.ts",
@@ -71,6 +72,72 @@
    "at": "2026-12-06T01:39:34.632Z",
    "matcher": "gpt-6.2-sol",
    "findings": 19
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-22T22:18:04.833Z",
+   "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4705011,
+   "minutes": 2.097916666666667,
+   "at": "2026-12-22T22:20:16.900Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5078006,
+   "minutes": 2.2695833333333333,
+   "at": "2026-12-22T22:22:36.978Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5657796,
+   "minutes": 2.6525,
+   "at": "2026-12-22T22:25:21.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.37512059999999997,
+   "minutes": 1.4415833333333334,
+   "at": "2026-12-22T22:26:53.609Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4795429,
+   "minutes": 2.0999833333333333,
+   "at": "2026-12-22T22:29:02.686Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -179,7 +246,8 @@
    "scenario": "Two ambient actions both bind Escape with phase initial. Dispatch assembles their default bindings with ownerId null, so neither self-phase atom can match. Reflection uses the action IDs as phase owners and reports a conflict.",
    "fix": [
     "packages/routing/src/tools/routing/reflection/registry.ts",
-    "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+    "packages/routing/src/tools/routing/reflection/conflictKeys.ts",
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
    ],
    "size": "design",
    "cause": "display owner identity substituted for dispatcher phase ownership",
@@ -188,13 +256,15 @@
    "sightings": [
     2,
     3,
-    4
+    4,
+    7
    ],
    "sources": {
     "codex": [
      2,
      3,
-     4
+     4,
+     7
     ]
    }
   },
@@ -259,17 +329,17 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    4,
-    5
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     4,
-     5
+     2
     ]
-   }
+   },
+   "late": [
+    4,
+    5
+   ]
   },
   {
    "id": "D9",
@@ -791,6 +861,850 @@
      4
     ]
    }
+  },
+  {
+   "id": "D31",
+   "claim": "A conflict is lost when another tie among different bindings uses the same spec objects",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:131 (addConflict)",
+   "severity": "medium",
+   "scenario": "the conflict key is built from the gesture, the target, and each member's `identityKeyOf(e.spec)` and modifiers. It has no owner and no binding identity in it. Bindings often share one spec object, such as a module constant like `{ kind: 'key', key: 'Escape' }` or `STEP_KEYS`. Two components in one bucket that don't tie with each other then get the same key. For example, gated actions A and B can hold together in mode M1, C and D in mode M2, A/B and C/D are exclusive, and all four bind the same spec constant. `tieComponents` yields [A,B] and [C,D]. The second reaches `conflicts.get(key)`, only adds its platform, and returns, so C–D is never reported. Both should be reported.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "line",
+   "cause": "conflict key omits owner/binding identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1,
+     6,
+     7,
+     25,
+     26,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "describeShortcuts merges an action group named `other` into the ungrouped \"Other\" group",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:150 (describeShortcuts)",
+   "severity": "low",
+   "scenario": "an action with `group: 'other'` is keyed `'other'`, the same key ungrouped actions use (`action.group ?? OTHER`). Its rows merge with the ungrouped rows under the heading \"Other\" and move to the end, instead of getting a group of their own (`groupTitle('other')`) in first-registered order. The tool-set side forbids the id `other` and throws, but the command side merges silently, so the two places answer the same reserved-id question in two different ways.",
+   "fix": [
+    "packages/routing/src/tools/describeShortcuts.ts"
+   ],
+   "size": "line",
+   "cause": "reserved group id shared with user group ids",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D3",
+    "sightings": [
+     2,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "describeShortcuts lists a tool's declared bindings without applying binding overrides, so a rebound tool key shows its old shortcut",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:120 (toolBindingsByAction / describeShortcuts)",
+   "severity": "medium",
+   "scenario": "a brush tool with `options.size` gets `brush.grow` bound to `]` on the tool's own `bindings` (defineTool → toolOptionSteps). The host rebinds it with `bindingOverrides` (binding id `brush.grow.key` → `=`). At runtime `assemble.ts:28` applies `overriddenBindings(entry.bindings, entry.id, overrides)` to the tool's bindings, so `=` fires. `describeShortcuts(registry.list(), { tools })` merges `tool.bindings` raw, so the sheet still shows `]` (and an unbound one still shows). The file's header promises \"a rebound key reads rebound and an unbound one is gone\"; the actions half holds because `list()` applied overrides, the tool half does not, and `DescribeShortcutsOptions` has no `overrides` field (describeKeymap and findScopedConflicts both take one).",
+   "fix": [
+    "packages/routing/src/tools/describeShortcuts.ts",
+    "packages/ui/src/components/ShortcutSheet/ShortcutSheet.tsx"
+   ],
+   "size": "function",
+   "cause": "overrides not applied to tool-declared bindings",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D4",
+    "sightings": [
+     3,
+     5,
+     6,
+     8,
+     9,
+     10,
+     11,
+     12,
+     14,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     23,
+     24,
+     26,
+     27,
+     28,
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "findScopedConflicts looks up an entry's eligible rule by ownerId, so a tool that shares an id with a gated action inherits that action's rule",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:91 (findConflictsKeyed, ruleOf)",
+   "severity": "low",
+   "scenario": "`rules` is keyed by action id, but `ruleOf` reads `rules.get(entry.ownerId)` for every entry, tools and contributions included. A registry/ambient tool `text` beside a gated action `text` (eligible only in mode X) has its bindings treated as gated: two ambient entries colliding with the tool are then excused whenever the action's rule is exclusive with theirs (rulesExclusive / no mode lets both hold), and a real tie goes unreported. The comment says \"Only actions carry a rule, so a tool's ... bindings count as eligible always\", which the id lookup does not enforce.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "function",
+   "cause": "tool and action ids share one key space",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D6",
+    "sightings": [
+     3,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A conflict's ownerIds can include two bindings that never tie with each other, because tie components are merged transitively",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:94 (findConflictsKeyed / tieComponents)",
+   "severity": "low",
+   "scenario": "three tools bind the same key: A with `views: ['x']`, B with `views: ['x','y']`, C with `views: ['y']`. A–B tie in view x and B–C tie in view y, but A and C are never live together (`viewsTie` is false). `tieComponents` takes the transitive closure, so one conflict reports `declared by A, B, C`, and `reportRouteConflicts` warns that \"two bindings declare the same … tuple in the same scope\". A host told A and C collide may change one of them for nothing. The same happens with `phasesTie` or exclusive `eligible` rules. Reporting the pairs (or maximal cliques) that really tie would be accurate.",
+   "size": "function",
+   "cause": "transitive closure over a non-transitive tie relation",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D9",
+    "sightings": [
+     4,
+     9,
+     11,
+     12,
+     13,
+     14,
+     17,
+     21,
+     22,
+     23,
+     27,
+     29,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A hotkey-tier action that shadows an ambient tool's binding is never reported as a conflict, though the same shadow over a registry tool is",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:302 (findScopedConflicts)",
+   "severity": "low",
+   "scenario": "an action with `scope: 'hotkey'` and a default `Escape` binding, and an always-on ambient tool binding `Escape` to its own action. The hotkey tier is walked before ambient, so the ambient binding fires only when the action declines, the exact situation the `shadows` report describes. The shadow loop pairs hotkey actions only with `registry` tools; `ambient` (ambient tools plus ungated actions) is never compared with `hotkeyActions`/`gatedHotkey`, and the hotkey group holds only registry tools. Result: no warning for the ambient case, a `shadows` warning for the identical registry case.",
+   "size": "line",
+   "cause": "shadow pass limited to registry tools",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D11",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The shadow pass misses a hotkey-tier action that outranks a tool's binding at a different specificity or target",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:302 (findScopedConflicts, shadow loop)",
+   "severity": "low",
+   "scenario": "The shadow check reuses `findConflictsKeyed`, whose buckets include the specificity `rank`, the exact `targetKey`, and the required-modifier count. The dispatcher ranks tier before specificity. So a hotkey-tier action with an untargeted `click` takes every click from a tool's `click` on `empty`, and an action on bare `x` takes Shift+x from a tool whose binding has `mods: { shift: 'optional' }`. Neither case is reported as `shadows`, although the tool's binding fires only when the action declines. Only exact rank and target matches are reported.",
+   "size": "function",
+   "cause": "within-scope tie keys reused for a cross-tier comparison",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D12",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "foldPlatformCopies folds away a binding duplicated with `mod` so it is never reported as a conflict, though the same duplicate spelled with `ctrl` is reported",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:186 (foldPlatformCopies)",
+   "severity": "low",
+   "scenario": "one owner declares `{ kind: 'key', key: 'z', mods: { mod: true } }` to `history.undo` twice with equal params (or a tool declares the same `mod` binding twice). Both entries are `platformBound` and `sameOutcome`, so the fold keeps one and the bucket drops to 1 member; `addConflict` returns early and nothing is flagged on either platform. The same pair written with `ctrl: true` is not platform-bound, survives the fold, ties on both platforms and is flagged. `findConflicts`' doc says \"The same pair tying on both platforms is a plain duplicate and is flagged.\" The fold is meant only for a `mod` copy against a `ctrl`/`meta` copy of one binding, i.e. pairs whose platform-boundness differs.",
+   "size": "line",
+   "cause": "fold condition `platformBound(k) || platformBound(e)` should require exactly one to be bound",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D14",
+    "sightings": [
+     9,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "findScopedConflicts reports one self-collision twice when a group pass joins a third binding to it",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:285 (findScopedConflicts)",
+   "severity": "low",
+   "scenario": "ambient tool T has two bindings on the same tuple, and ambient tool U has a third. The self pass `findConflictsKeyed([T])` reports the conflict {T.b1, T.b2}. The ambient group pass then finds the component {T.b1, T.b2, U.b}, whose `addConflict` key holds three spec identities and whose ownerIds are [T, T, U], so the `seen` dedupe (key + ownerIds) does not match the first. Both get reported, and the [T, T] pair shows up twice in `reportRouteConflicts` output. The same thing happens in the hotkey group for two hotkey-capable registry tools.",
+   "size": "function",
+   "cause": "dedupe keyed on the whole component, not on the pairs it contains",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D16",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Ingest bindings with overlapping but different MIME filters are bucketed apart, so real ties go unreported",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:90 (findConflictsKeyed)",
+   "severity": "low",
+   "scenario": "Two ambient drop bindings, same target/phase/mods, types ['image/*'] and ['image/png']; dropping a PNG matches both at equal rank, but no tie is reported",
+   "cause": "conflict key buckets by MIME filter string",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D23",
+    "sightings": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "phasesTie's 1 << n enumeration overflows at 31+ channels so identical phase lists fail to tie, and blows up near 30",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:103 (phasesTie)",
+   "severity": "medium",
+   "scenario": "Two equal-rank bindings with identical phase lists naming 29 channels; with the owner and a sentinel, 1 << 31 is negative, so no state is tested",
+   "cause": "power-set enumeration with signed 32-bit shift",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.tools",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D24",
+    "sightings": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Key aliases evade conflict detection",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:66 (argKeysOf)",
+   "severity": "medium",
+   "scenario": "Two equally ranked Escape bindings spell their keys Esc and Escape → dispatch matches both on Escape, but reflection puts them in separate buckets. Space versus a literal space and Asterisk versus a literal asterisk have the same problem.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictKeys.ts",
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+   ],
+   "size": "function",
+   "cause": "missing event-key alias normalization",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Disjoint carry MIME filters are reported as tied",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:68 (argKeysOf)",
+   "severity": "medium",
+   "scenario": "Two otherwise identical carry routes take image/png and text/plain respectively → the checker reports a tie, although a carry event supplies just one MIME type and can satisfy only one filter. Drop and paste can supply several items, which makes their overlap rule different.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictKeys.ts",
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts",
+    "packages/routing/src/tools/routing/reflection/shadows.ts"
+   ],
+   "size": "function",
+   "cause": "single-item carries use the multi-item ingest rule",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Hotkey affordance bindings fail to report shadows over body bindings",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:179 (targetsMeet)",
+   "severity": "medium",
+   "scenario": "A hotkey action binds a click on affordance:handle:se and an unscoped active-tool binding clicks selected-body. When the handle hit also classifies as a selected body, both match and the hotkey action wins → no shadow is reported. The same omission occurs with a body-kind target under the handle.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+   ],
+   "size": "function",
+   "cause": "same-tier specificity assumption in a cross-tier overlap check",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The route inspector drops shortcuts authored with supported key aliases",
+   "where": "packages/routing/src/tools/routing/reflection/registry.ts:139 (readsBack)",
+   "severity": "medium",
+   "scenario": "Call routesForSpec on a key binding authored as Space, Esc or Asterisk → the matcher accepts the alias, but routeToSpec expands it and the inspector compares the expanded key to the original spelling. The valid route disappears.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/registry.ts"
+   ],
+   "size": "line",
+   "cause": "round-trip comparison uses source spelling instead of event-key identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Reflected wildcard drag routes read back as primary-only",
+   "where": "packages/routing/src/tools/routing/reflection/registry.ts:134 (routesForSpec)",
+   "severity": "medium",
+   "scenario": "Reflect a drag with button '*' as in the grammar's drag(*) example → routesForSpec emits a route and accepts it after checking only target and key. routeToSpec drops the '*' arg before its drag branch, so the reflected route runs only for a primary press and loses middle and secondary presses.",
+   "fix": [
+    "packages/gestures/src/grammar/routeToSpec.ts"
+   ],
+   "size": "line",
+   "cause": "explicit drag wildcard decoded as an omitted button",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Unbinding an offhand shortcut leaves its held-tier conflicts in the report",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:202 (findScopedConflicts)",
+   "severity": "medium",
+   "scenario": "Give two tools stackable offhand keys and identical drag bindings, then unbind one tool's tool.offhand override. The checker still places both in the held pass and reports a collision, although the unbound tool cannot enter that pass through its declared shortcut.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "function",
+   "cause": "held participation ignores the unbind override",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A held-tier tie hides an active-tier shadow on a different press",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:213 (findScopedConflicts)",
+   "severity": "low",
+   "scenario": "A Shift-held tool binds a drag with Shift optional. A hotkey action binds the same drag with no modifiers. This pair does not tie held, but changing the action to Shift optional makes them tie on Shift while the tool is held. With the tool active, the action also shadows its bare drag. The reported held tie suppresses the active shadow even though the bare drag could never enter the held tie.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.ts",
+    "packages/routing/src/tools/routing/reflection/shadows.ts"
+   ],
+   "size": "design",
+   "cause": "deduplication by binding pair across distinct reachable presses",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "An explicit catch-all ingest filter misses ties with an omitted filter",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:68 (argKeysOf)",
+   "severity": "medium",
+   "scenario": "Two equally ranked paste bindings use omitted types and types ['*/*']. Both match an ordinary pasted image and have the same specificity, but the explicit filter gets the empty-string bucket while the omitted filter falls through to the registry's '*' argument. The checker also misses a hotkey-tier shadow across that pair.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+   ],
+   "size": "line",
+   "cause": "MIME bucketing checks property presence instead of gesture kind",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A conflict on a physical key can name an unrelated key in its report",
+   "where": "packages/routing/src/tools/routing/reflection/conflictTies.ts:182 (addConflict)",
+   "severity": "low",
+   "scenario": "A binding with key 'x' and code 'BracketRight' conflicts with a binding for ']' on the bare BracketRight press. The bucket uses ']', but the report falls back to the first binding's authored 'x'. Pressing X does not reproduce the reported conflict.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts",
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "function",
+   "cause": "conflict display falls back to the authored arg instead of the overlap",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A shortcut can be attributed to two variants even though the keymap picks one",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:112 (rowsOf)",
+   "severity": "low",
+   "scenario": "An action has a general variant with params { axis: 'x' } followed by a specific variant with { axis: 'x', direction: 'left' }, and a binding supplies both fields. The shortcut sheet puts the same key under both labels, while the keymap uses boundVariant and displays only the first matching label.",
+   "fix": [
+    "packages/routing/src/tools/describeShortcuts.ts"
+   ],
+   "size": "function",
+   "cause": "independent subset matching for each row",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A physical Space binding and a logical Space binding can tie on one press without a conflict warning",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:66 (argKeysOf)",
+   "severity": "medium",
+   "scenario": "A tool binds `{ kind: 'key', key: 'Enter', code: 'Space' }` for a command that accepts either input, and another action in the same scope binds the literal space key. A normal Space press matches both at equal rank. Reflection produces no shared key because it never maps the physical Space code to a typed space.",
+   "size": "function",
+   "cause": "physical key aliases limited to letters, digits and US punctuation",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A claimed-only contribution can generate shortcut conflicts that no press can reach",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:84 (claimsMeet)",
+   "severity": "medium",
+   "scenario": "An ambient contribution with only `claimed: true` and an ambient action both bind Enter. Reflection reports a tie. The key event carries no affordance owner, so the dispatcher never makes the claimed entry live for Enter.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts",
+    "packages/routing/src/tools/routing/reflection/shadows.ts"
+   ],
+   "size": "design",
+   "cause": "claim reachability checked per owner without input kind",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Keymap Escape bindings are reported as competing even when Escape closes the keymap",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:192 (findScopedConflicts)",
+   "severity": "low",
+   "scenario": "An installed keymap declares two plain Escape key bindings. The self-conflict pass reports that their declaration order picks the winner. The keymap router intercepts plain Escape before the keymap-only pass, either canceling an outside gesture or closing the keymap.",
+   "size": "function",
+   "cause": "keymap self-check ignores reserved input",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Held-tool shortcut rows omit tool IDs supplied by action tuning",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:127 (heldTools)",
+   "severity": "medium",
+   "scenario": "A host tunes `tool.offhand` with params naming its hand tool and adds a Space keyHeld binding with no binding-level params. The tuned invoker engages the hand tool, and shortcut filtering itself reads the tuned params. The held sheet has no row for Space because the initial enumeration of tool IDs reads only binding-level params.",
+   "size": "line",
+   "cause": "raw params used to enumerate tuned targets",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A digit-row chord can match two character bindings, neither declaring a code, without a conflict being reported",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:66 (argKeysOf)",
+   "severity": "medium",
+   "scenario": "Two same-scope commands bind Ctrl plus `&` and Ctrl plus `1`, without physical codes. On French AZERTY, an unshifted Ctrl press on `Digit1` reports `&` and also matches `1` through `chordKey`. Reflection puts the two character bindings in disjoint buckets.",
+   "size": "function",
+   "cause": "buckets do not join the typed punctuation and fallback digit of one chord",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A modifier role moved on a held tool can escape conflict detection",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:103 (scopeGroups)",
+   "severity": "medium",
+   "scenario": "A Shift-held tool binds a drag without specifying modifiers. Its action declares a Shift role that the binding moves to Alt. Dispatch makes Shift optional for the hold first, so the role expander sees Shift admitted and allows Alt too. A hotkey-tier action with Shift and Alt both optional ties on Shift+Alt drag. Reflection misses the tie because it expands roles before the hold admits Shift.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+   ],
+   "size": "function",
+   "cause": "role and held-modifier transforms run in reverse dispatch order",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Three bindings whose views overlap only pairwise are reported as one three-way tie",
+   "where": "packages/routing/src/tools/routing/reflection/conflictTies.ts:104 (findConflictsKeyed)",
+   "severity": "medium",
+   "scenario": "Three equal ambient bindings on one key name views `[main, detail]`, `[detail, preview]`, and `[preview, main]`. Each view has a different two-way conflict. Pairwise overlap forms a clique and reflection reports a single conflict naming all three, although no view routes to all three.",
+   "size": "design",
+   "cause": "pairwise compatibility stands in for a shared view",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Shadow detection for a modifier-key binding misses the modifier flag the key itself sets on its press",
+   "where": "packages/routing/src/tools/routing/reflection/shadows.ts:45 (pressesOf)",
+   "severity": "low",
+   "scenario": "A hotkey-tier `keyHeld` action names Shift with no explicit modifiers, and an active tool names Shift with `mods.shift: true`. An ordinary Shift keydown reports Shift down and reaches both through `modsForKey`; the hotkey-tier action goes first. Reflection treats the hotkey binding as forbidding Shift and misses the shadow.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+   ],
+   "size": "function",
+   "cause": "modifier-state enumeration ignores the pressed key's own modifier",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A physical digit binding can report a tie on an impossible Shift press",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:66 (argKeysOf)",
+   "severity": "low",
+   "scenario": "A Shift-required key binding names `!` and `code: 'Digit1'`, and another Shift-required binding names only `1`. Reflection puts both in the `1` bucket. On US and other layouts where Shift+Digit1 types punctuation there is no such tie, and chord matching explicitly avoids the punctuation-to-digit fallback when Shift is held. The raw code-to-digit expansion bypasses the Shift-aware expansion.",
+   "size": "function",
+   "cause": "digit codes contribute an unconditional character",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Inspector routes lose physical keyboard matching",
+   "where": "packages/routing/src/tools/routing/reflection/registry.ts:116 (routesForSpec)",
+   "severity": "medium",
+   "scenario": "The built-in tool option growth binding uses `key: ']'` with `code: 'BracketRight'`. On a layout where that physical key types a different character, the binding still fires by code. The devtools route only shows a character binding and round-trips without the physical code, silently narrowing the binding it describes.",
+   "fix": [
+    "packages/gestures/src/grammar/keyRouteGrammar.ts"
+   ],
+   "size": "design",
+   "cause": "route projection omits physical key alternatives",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Reflection misses ties on a modifier key's own keydown",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:35 (modifierTieKeys)",
+   "severity": "medium",
+   "scenario": "A Ctrl+Shift press landing on Shift matches both `key: 'Shift', mods: {ctrl: true}` and `key: 'Shift', mods: {shift: true, ctrl: 'optional'}` at equal specificity. Dispatch makes Shift optional in the first spec for the key's own event. Reflection keeps Shift forbidden and finds no shared modifier state.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts",
+    "packages/routing/src/tools/routing/reflection/shadows.ts"
+   ],
+   "size": "function",
+   "cause": "modifier expansion ignores modsForKey and the physical key generating the event",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A held ambient contribution is omitted from hotkey-tier conflict detection",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:202 (findScopedConflicts)",
+   "severity": "medium",
+   "scenario": "Register an always-on contribution with an offhand Space trigger and a primary drag binding, alongside a registry tool held on a letter with the same drag binding to another action. useOffhandAction binds both entries and assembleEntries places both in the hotkey tier while held. The held pass includes only registry tools and therefore misses their tie.",
+   "size": "function",
+   "cause": "hotkey pass builds its held set only from the active-tool registry",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Context-free dispatch ties are suppressed by eligibility rules",
+   "where": "packages/routing/src/tools/routing/reflection/conflictTies.ts:89 (findConflictsKeyed)",
+   "severity": "medium",
+   "scenario": "Use the two ambient actions from dispatcher.precedenceSteps.test.ts that bind A, one with a path-edit eligibility rule and one ungated. Without getRuleCtx, dispatch leaves both eligible and registration order wins. Reflection always treats gated and ungated bindings as differently ranked, so a host with no rule context cannot get the warning for that tie.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "design",
+   "cause": "reflection assumes contextual precedence even when the dispatcher has no rule context",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Offhand shortcut conflicts ignore capability restrictions on each target tool",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:128 (scopeGroups)",
+   "severity": "medium",
+   "scenario": "Two tools share a Space offhand shortcut, with capability tags allowed in disjoint modes. useOffhandAction includes each tool's tags in the matching binding's params, and dispatch skips candidates rejected by offhandAllowed. The consolidated action has no action-wide eligibility rule, so reflection reports both bindings as competing even though each mode can engage at most one tool.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+   ],
+   "size": "function",
+   "cause": "action-wide rules omit the per-binding offhand capability gate",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1110,8 +2024,57 @@
     "matcher": "claude-opus-5-5",
     "findings": 8
    }
-  ]
+  ],
+  "lines": 2569
  },
  "lines": 1303,
- "firstArea": "routing.tools_1"
+ "firstArea": "routing.tools_1",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "fixMoves": [
+  {
+   "run": 340,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "ad632be17379245a4c267e6664493ad0c574910d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "ad632be17379245a4c267e6664493ad0c574910d",
+   "to": "bcd73b59d15859798cd71daad8688ce0bf486a72",
+   "kept": 0.977,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "bcd73b59d15859798cd71daad8688ce0bf486a72",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D44",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  },
+  {
+   "id": "D45",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ]
 }

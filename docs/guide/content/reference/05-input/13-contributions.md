@@ -74,7 +74,7 @@ at once.
 | `offhand` | `HotkeyTrigger` | At `'hotkey'` while this key is held. |
 | `always` | `boolean` | At `'ambient'` regardless of what is focused. |
 | `claimed` | `true | readonly string[]` | At `'ambient'`, only for input that hit one of the entry's own affordances: one whose `owner` is the entry's id, or, given a list, one of those ids. Input that hit no affordance, a keystroke among it, never reaches it. |
-| `capabilities` | `CapabilityTag[]` | A filter: wherever the entry would otherwise be live, it is live only while the active mode allows every tag. |
+| `capabilities` | `CapabilityTag[]` | A filter: wherever the entry would otherwise be live, it is live only while the active mode allows every tag. Registering an entry with a malformed tag, `*.create` among them, throws. |
 | `keymap` | `true | { unbound?: KeymapUnbound }` | At `'hotkey'`, only while it is the innermost open keymap ([§5.11](11-keymaps.md)). |
 
 `HotkeyTrigger` is `'space' | 'alt' | 'ctrl' | 'meta' | 'shift'` or any `KeyboardEvent.key`, matched
@@ -149,7 +149,7 @@ active-tool node in scope (`<ActiveToolContextProvider>`, `<WeaselProvider>`, or
 |---|---|---|
 | `entries` | required | Every entry, in declaration order. Rebuilt every render is fine: identity follows content. |
 | `focused` | required | The focused entry wanted, or `null`. First mount wins: it seeds the shared slot only when the slot is still empty. |
-| `modes` | none | The `ModeRegistry`. The active mode gates overlays as it gates bindings; the dev conflict check reads every mode. Without one nothing is barred and the check uses `DEFAULT_MODES`. |
+| `modes` | none | The `ReadonlyModeRegistry`. The active mode gates overlays as it gates bindings; the dev conflict check reads every mode. Without one nothing is barred and the check uses `DEFAULT_MODES`. |
 
 | `ContributionsApi` member | Shape |
 |---|---|
@@ -157,6 +157,7 @@ active-tool node in scope (`<ActiveToolContextProvider>`, `<WeaselProvider>`, or
 | `focused` | The focused id, or `null`. |
 | `setFocused(id)` | Writes through to the shared active-tool context. |
 | `routed` | The newest hold the mode allows, else the focused entry if the mode allows it, else `null`. |
+| `routedNow()` | `routed` as it is at the call, before a move of the slot or the mode has rendered. |
 | `overlays(position?)` | Every live entry's overlay layers at `position` (default `'top'`), ordered active, then hotkey, then ambient. An entry the mode bars draws nothing. |
 
 - **It binds `tool.offhand`** for every entry declaring `offhand`, in the nearest actions registry, by
@@ -291,6 +292,9 @@ are core's.
 type Rule = Selector | { all: readonly Rule[] } | { any: readonly Rule[] } | { not: Rule }
   | { when: (ctx: RuleCtx) => boolean }
 ```
+
+A node is one form: a selector key beside an operator, or two operators, does not type-check. Require both with
+`{ all: [{ mode: 'normal' }, { any: [...] }] }`.
 
 Empty `all` is true (`ALWAYS`); empty `any` is false (`NEVER`). The keys of one `Selector` AND together:
 

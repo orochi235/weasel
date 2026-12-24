@@ -27,6 +27,7 @@ describe('isDeclarationHonored', () => {
     ['fill', 'initial'], ['fill', 'unset'], ['opacity', 'initial'], ['opacity', 'unset'],
     ['transform', 'rotate(10deg)'], ['transform', 'none'], ['white-space', 'pre'], ['tab-size', '4'],
     ['vector-effect', 'inherit'], ['clip-path', 'inherit'], ['stop-color', 'currentColor'], ['dominant-baseline', 'central'],
+    ['fill', 'revert'], ['opacity', 'REVERT-LAYER'],
   ])('honors %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(true);
   });
@@ -39,7 +40,7 @@ describe('isDeclarationHonored', () => {
     ['text-anchor', 'left'], ['direction', 'sideways'], ['text-transform', 'full-width'],
     ['marker-end', 'url(other.svg#m)'], ['vector-effect', 'non-scaling-size'],
     ['display', 'grid'], ['visibility', 'invisible'], ['transform', 'rotate3d(1, 1, 1, 10deg)'], ['clip-path', 'circle(5px)'], ['--custom', 'x'],
-    ['opacity', 'inherit'], ['fill', 'revert'],
+    ['opacity', 'inherit'],
     ['dominant-baseline', 'mathematical'], ['dominant-baseline', 'ideographic'],
   ])('does not honor %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(false);
@@ -74,6 +75,33 @@ describe('evaluateSupports', () => {
     const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><style>@supports (fill: initial) { rect { fill: initial } }</style>'
       + '<g fill="red"><rect width="1" height="1"/></g></svg>');
     expect((nodes[0] as { children: { fill?: unknown }[] }).children[0].fill).toMatchObject({ kind: 'solid', color: '#000000' });
+  });
+  it('asks of a declaration what the cascade would apply', () => {
+    expect(evaluateSupports('(fill /* brand */: /* color */ red) /* c */ and /* c */ (stroke: blue)')).toBe(true);
+    expect(evaluateSupports('(font-family: Arial; color: red)')).toBe(false);
+    expect(evaluateSupports('(fill: red;)')).toBe(false);
+    expect(evaluateSupports('(font-family: "a;b")')).toBe(true);
+    expect(evaluateSupports('(marker: url(#dot))')).toBe(true);
+    expect(evaluateSupports('(marker: url(other.svg#dot))')).toBe(false);
+    expect(evaluateSupports('(font: italic bold 12px serif)')).toBe(true);
+    expect(evaluateSupports('(font: condensed 12px serif)')).toBe(false);
+    expect(evaluateSupports('(font: 12px)')).toBe(false);
+    expect(evaluateSupports('(font-variant-caps: small-caps)')).toBe(true);
+    expect(evaluateSupports('(text-decoration-line: underline)')).toBe(true);
+    expect(evaluateSupports('(fill: revert)')).toBe(true);
+    expect(evaluateSupports('(fill: revert-layer)')).toBe(true);
+  });
+  it('applies the rules a shorthand or a rollback declaration test guards', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><style>'
+      + '@supports (marker: url(#dot)) { path { marker: url(#dot) } }'
+      + '@supports (fill: revert) { path { fill: red } }'
+      + '@supports (fill: red; stroke: blue) { path { stroke: blue } }</style>'
+      + '<marker id="dot"><circle r="1"/></marker><path d="M0 0L5 5L10 0"/></svg>');
+    const path = nodes.find((n) => n.kind === 'path') as { fill?: unknown; stroke?: unknown };
+    expect(path.fill).toMatchObject({ kind: 'solid', color: '#ff0000' });
+    const stroke = path.stroke as { paint: unknown; markerMid?: unknown };
+    expect(stroke.paint).toEqual({ kind: 'none' });
+    expect(stroke.markerMid).toBeDefined();
   });
   it('evaluates general-enclosed and unknown functions false, so not of one is true', () => {
     expect(evaluateSupports('(foo bar)')).toBe(false);

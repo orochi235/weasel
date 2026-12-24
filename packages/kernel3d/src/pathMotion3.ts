@@ -1,4 +1,4 @@
-import { poseDescriptorForNode, type PoseDescriptor } from '@weasel-js/core/engine';
+import { poseDescriptorForGesture, poseDescriptorForNode, type PoseDescriptor } from '@weasel-js/core/engine';
 import {
   cross, dot, len, lerpPoint, normalize, pointAtLength, quatFromBasis, quatMultiply, quatRotate, quatSlerp,
   scale, sub, type LengthTable, type Quat, type Vec3,
@@ -25,7 +25,7 @@ export interface PathMotion3Options<TNode = unknown> {
 
 /** A `Pose3` descriptor whose `lerp` carries a pose along a 3D path. */
 export interface PathMotion3<TNode = unknown> extends PoseDescriptor<Pose3, TNode> {
-  readonly table: LengthTable;
+  readonly table: LengthTable<3>;
   /** `pose` placed at fraction `u` of the path's length, `u` clamped to 0..1. */
   at(pose: Pose3, u: number): Pose3;
   lerp(a: Pose3, b: Pose3, t: number): Pose3;
@@ -44,7 +44,7 @@ const lerp = (a: Pose3, b: Pose3, t: number): Pose3 => ({
  * A `Pose3` has no axes a pose target can add, so `tweenPose` with this as `geometry` writes the
  * pose each frame rather than showing it through the scene's overrides.
  */
-export function pathMotion3<TNode = unknown>(table: LengthTable, opts: PathMotion3Options<TNode>): PathMotion3<TNode> {
+export function pathMotion3<TNode = unknown>(table: LengthTable<3>, opts: PathMotion3Options<TNode>): PathMotion3<TNode> {
   if (table.dim !== 3) {
     throw new Error(`pathMotion3: the length table has ${String(table.dim)} components; a 2D path goes to core's pathMotion`);
   }
@@ -81,9 +81,12 @@ export function pathMotion3<TNode = unknown>(table: LengthTable, opts: PathMotio
     ...delegateTo(descriptor),
     table,
     at,
-    lerp: (a, b, t) => at(lerp(a, b, t), t),
+    lerp: (a, b, t) => at(descriptor.lerp ? descriptor.lerp(a, b, t) : lerp(a, b, t), t),
     ...(descriptor.forNode
       ? { forNode: (node: TNode) => pathMotion3(table, { ...opts, descriptor: poseDescriptorForNode(descriptor, node) }) }
+      : {}),
+    ...(descriptor.forGesture
+      ? { forGesture: () => pathMotion3(table, { ...opts, descriptor: poseDescriptorForGesture(descriptor) }) }
       : {}),
   };
 }

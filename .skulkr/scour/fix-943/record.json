@@ -1,0 +1,485 @@
+{
+ "run": 943,
+ "areas": [
+  {
+   "area": "forge",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts",
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/shims/preview-api.ts",
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/shims/preview-api.ts",
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx",
+        "packages/forge/src/csf/argsContext.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/encodeKnob.ts",
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/encodeKnob.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/encodeKnob.ts",
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/cli/parse.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Standalone mounts overwrite each other’s local args (scour) | fixed db0191955f",
+       "sha": "db0191955f"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Unmatched strings decode as select options (scour) | fixed 7a6c1d91ea",
+       "sha": "7a6c1d91ea"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Textarea controls render on one line (scour) | fixed 700eb3bb00",
+       "sha": "700eb3bb00"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Date equality fails after cloning (scour) | fixed 796ec8928d",
+       "sha": "796ec8928d"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Frame-local defaults suppress replacement choices (scour) | fixed 566e992102",
+       "sha": "566e992102"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Dotted arg names reach schema resolution (scour) | fixed c6be9ebd95",
+       "sha": "c6be9ebd95"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Comments in empty parameter lists trigger inferred controls (scour) | fixed c4fe249c0a",
+       "sha": "c4fe249c0a"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Whole-object updates restore removed callbacks (scour) | fixed 95ba8729e4",
+       "sha": "95ba8729e4"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Empty arg names overwrite trial config (scour) | fixed c6be9ebd95",
+       "sha": "c6be9ebd95"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] An earlier write overrides a later clear (scour) | fixed 95ba8729e4",
+       "sha": "95ba8729e4"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Explicit undefined choices bypass the control (scour) | fixed 6e1768516a",
+       "sha": "6e1768516a"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Delayed config echoes discard newer local args (scour) | fixed 95ba8729e4",
+       "sha": "95ba8729e4"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Compound links lose nonfinite numbers (scour) | fixed 338247f34e",
+       "sha": "338247f34e"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Compound links lose explicitly cleared fields (scour) | fixed 338247f34e",
+       "sha": "338247f34e"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Compound links turn undefined list entries into null (scour) | fixed 338247f34e",
+       "sha": "338247f34e"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Invalid flags override an explicit help request (scour) | fixed d5a5a9aa0d",
+       "sha": "d5a5a9aa0d"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour943-forge-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 323,
+       "total": 323
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6636163,
+     "minutes": 7.797783333333333
+    },
+    {
+     "n": 2,
+     "on": "d952c948de892ea81251ea3eafaf9938569e63dd",
+     "defects": [
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/cli/cli.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/cli/cli.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/messages.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/messages.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/schema.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/schema.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/channel.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/play.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Cross-realm built-ins, scour — fixed d19f8ea4f7",
+       "sha": "d19f8ea4f7"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Named properties on partially transported arrays, scour — fixed f063da13d5",
+       "sha": "f063da13d5"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Ancestor links omitted during partial transport, scour — fixed f063da13d5",
+       "sha": "f063da13d5"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Self-references pointing to stale values, scour — fixed f063da13d5",
+       "sha": "f063da13d5"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Callbacks attached to ambiguous edited rows, scour — fixed 44ac0d8f61",
+       "sha": "44ac0d8f61"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Superseded story runs reporting success, scour — fixed 6b1e464c00",
+       "sha": "6b1e464c00"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Render faults masked by pending play, scour — fixed 6b1e464c00",
+       "sha": "6b1e464c00"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Post-play checks running on detached hosts, scour — fixed 6b1e464c00",
+       "sha": "6b1e464c00"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] `--out` skipping secondary Vite environments, scour — fixed 66106ad69a",
+       "sha": "66106ad69a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Default cleanup following output symlinks outside the project, scour — fixed a62b014220",
+       "sha": "a62b014220"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Config keys conflating signed zeros, scour — fixed a933581281",
+       "sha": "a933581281"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Config keys conflating explicit clears with missing properties, scour — fixed a933581281",
+       "sha": "a933581281"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Backslashes breaking relative visibility in frames, scour — fixed b6eb3d50ff",
+       "sha": "b6eb3d50ff"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Object validators skipped in frames, scour — fixed 1eac7b5e17",
+       "sha": "1eac7b5e17"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Closed channels retaining subscribers, scour — fixed a2ba473d52",
+       "sha": "a2ba473d52"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Play assertion types advertising unavailable helpers, scour — fixed 5e43902131",
+       "sha": "5e43902131"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour943-forge-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 323,
+       "total": 323
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.8667080999999999,
+     "minutes": 9.2529
+    }
+   ]
+  }
+ ],
+ "commit": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+ "on": "main",
+ "started": "2026-12-22T18:03:06.520Z"
+}

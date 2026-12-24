@@ -27,7 +27,7 @@ const rating: LeafRenderer = ({ value, pref, setValue, disabled }) => {
   return (
     <span className={s.stars} role="radiogroup" aria-label={pref.name}>
       {Array.from({ length: max }, (_, i) => (
-        <button key={i} type="button" className={s.star} aria-label={`${i + 1}`} aria-checked={i < Number(value)} role="radio"
+        <button key={i} type="button" className={s.star} aria-label={`${i + 1}`} aria-checked={i + 1 === Number(value)} role="radio"
           disabled={disabled} onClick={() => setValue(i + 1)}>{i < Number(value) ? '★' : '☆'}</button>
       ))}
     </span>

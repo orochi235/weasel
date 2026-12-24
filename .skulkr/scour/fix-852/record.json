@@ -1,0 +1,287 @@
+{
+ "run": 852,
+ "areas": [
+  {
+   "area": "forge",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "76d9017df3f8c0f7c56de5ef8cf7908cc15d4617",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx",
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts",
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/shims/preview-api.ts",
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/shims/preview-api.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/cli/cli.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/messages.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Union tag selection (scour) | fixed 76de0fdcb2, 5bb009f8ee",
+       "sha": "76de0fdcb2"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Bounded range without an initial arg (scour) | fixed 9b7b9d961a, 5bb009f8ee",
+       "sha": "9b7b9d961a"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Control conditions on globals (scour) | fixed 0b10fddefe, 9afe2a2a84",
+       "sha": "0b10fddefe"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Stateful color matchers (scour) | fixed e5a595b2e1",
+       "sha": "e5a595b2e1"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Conditions on partially cloned args (scour) | fixed 7868570544",
+       "sha": "7868570544"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Literal dotted arg names (scour) | fixed 9036efdf0f",
+       "sha": "9036efdf0f"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Reset-all after clearing an uncontrolled arg (scour) | fixed 0c0c947ddb",
+       "sha": "0c0c947ddb"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Timeline clock in story tests (scour) | fixed a385094c27, 9afe2a2a84",
+       "sha": "a385094c27"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Stopping before the first render (scour) | fixed 421d8c7424",
+       "sha": "421d8c7424"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Render faults during asynchronous checks (scour) | fixed 46561c81eb",
+       "sha": "46561c81eb"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Map and Set custom properties (scour) | fixed 855048aea6",
+       "sha": "855048aea6"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Callback restoration for dated list entries (scour) | fixed 4968f6881f",
+       "sha": "4968f6881f"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] JSON links after a change of shape (scour) | fixed 2cc7cfda95",
+       "sha": "2cc7cfda95"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] JSON links for string values (scour) | fixed 2cc7cfda95",
+       "sha": "2cc7cfda95"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Build output policy and resolved Vite config (scour) | fixed 33eacbb4ce",
+       "sha": "33eacbb4ce"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Shared references in config answer keys (scour) | fixed 931b0b04bd",
+       "sha": "931b0b04bd"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour852-forge-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 318,
+       "total": 318
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.49384409999999995,
+     "minutes": 5.079866666666667
+    },
+    {
+     "n": 2,
+     "on": "b7349234a1f356c0fdd9c266335567e75ce9c254",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/schema.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Cyclic defaults in nested schema descriptions (scour) — fixed c5c6b86046",
+       "sha": "c5c6b86046"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour852-forge-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 318,
+       "total": 318
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.1509765,
+     "minutes": 3.2224833333333334
+    }
+   ]
+  }
+ ],
+ "commit": "76d9017df3f8c0f7c56de5ef8cf7908cc15d4617",
+ "on": "main",
+ "started": "2026-12-22T13:05:33.248Z"
+}

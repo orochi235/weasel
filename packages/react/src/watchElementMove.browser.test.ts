@@ -126,7 +126,7 @@ describe('watchElementMove', () => {
   it('reports a move under a clip that hides both of its sides', async () => {
     page = document.createElement('div');
     page.innerHTML =
-      '<div style="width:200px;height:100px;overflow:hidden">' +
+      '<div style="width:200px;height:100px;overflow:hidden;position:relative">' +
       '<div style="margin-left:-100px;width:400px;height:100px"></div></div>';
     document.body.appendChild(page);
     const box = page.firstElementChild!.firstElementChild as HTMLDivElement;
@@ -136,7 +136,31 @@ describe('watchElementMove', () => {
     await baseline();
     onMove.mockClear();
     box.style.marginLeft = '-103px';
-    await expect.poll(() => onMove.mock.calls.length).toBeGreaterThanOrEqual(1);
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 2000 }).toBeGreaterThanOrEqual(1);
+  });
+
+  it('reports a thin box shrinking along its longer axis', async () => {
+    const { box } = await mount();
+    box.style.width = '2px';
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    box.style.height = '80px';
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 750 }).toBe(1);
+  });
+
+  it.each([0.5, 2])('reports moves promptly inside a clipping root scaled by %s', async (scale) => {
+    page = document.createElement('div');
+    page.innerHTML =
+      `<div style="position:relative;overflow:hidden;width:200px;height:100px;border:4px solid;transform-origin:0 0;transform:scale(${scale})">` +
+      '<div style="position:absolute;left:40px;top:40px;width:12px;height:12px"></div></div>';
+    document.body.appendChild(page);
+    const box = page.firstElementChild!.firstElementChild as HTMLDivElement;
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    box.style.left = '65px';
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 750 }).toBeGreaterThanOrEqual(1);
   });
 
   it('stays quiet for a still element a clipping ancestor partly hides', async () => {
@@ -190,5 +214,57 @@ describe('watchElementMove', () => {
     await baseline();
     box.style.transform = 'translateX(-10px)';
     await expect.poll(() => onMove.mock.calls.length).toBe(2);
+  });
+
+  it.each(['in a shadow tree under the clip', 'slotted into a clip in a shadow tree'])('promptly reports a move of a fully clipped element %s', async (place) => {
+    page = document.createElement('div');
+    document.body.appendChild(page);
+    const clip = document.createElement('div');
+    clip.style.cssText = 'width:200px;height:100px;overflow:hidden';
+    const box = document.createElement('div');
+    box.style.cssText = 'width:50px;height:20px;margin-top:300px';
+    if (place.startsWith('in')) {
+      page.append(clip);
+      clip.appendChild(document.createElement('div')).attachShadow({ mode: 'open' }).append(box);
+    } else {
+      page.attachShadow({ mode: 'open' }).append(clip);
+      clip.append(document.createElement('slot'));
+      page.append(box);
+    }
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    await baseline();
+    onMove.mockClear();
+    clip.scrollTop = 150;
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 500 }).toBeGreaterThanOrEqual(1);
+  });
+
+  it('reports a thin box narrowing', async () => {
+    const { box } = await mount();
+    box.style.width = '3px';
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    await baseline();
+    onMove.mockClear();
+    box.style.width = '2px';
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 2000 }).toBe(1);
+  });
+
+  it('reports a move under a local pixel in a clipping root scaled up', async () => {
+    page = document.createElement('div');
+    page.innerHTML =
+      '<div style="position:relative;overflow:hidden;width:200px;height:100px;transform-origin:0 0;transform:scale(4)">' +
+      '<div style="position:absolute;left:20.25px;top:20.25px;width:40px;height:40px"></div></div>';
+    document.body.appendChild(page);
+    const box = page.firstElementChild!.firstElementChild as HTMLDivElement;
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    await baseline();
+    onMove.mockClear();
+    box.style.transform = 'translateX(0.5px)';
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 2000 }).toBeGreaterThanOrEqual(1);
   });
 });

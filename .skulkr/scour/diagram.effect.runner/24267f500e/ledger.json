@@ -25,6 +25,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4374225,
+   "minutes": 1.6297333333333333,
+   "at": "2026-12-20T03:33:54.892Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.40645509999999996,
+   "minutes": 1.2201833333333332,
+   "at": "2026-12-20T03:35:08.991Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
   }
  ],
  "defects": [
@@ -79,6 +101,300 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "An aborted empty pipeline resolves successfully instead of rejecting",
+   "where": "packages/diagram/src/effect/runner/pass.ts:132 (step)",
+   "severity": "low",
+   "scenario": "Call runPipeline with a pre-aborted signal and an empty pipeline, or one consisting solely of a cycle. The empty queue bypasses the abort check and the call returns an empty run instead of rejecting.",
+   "size": "line",
+   "cause": "abort check inside queue loop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/runner/pass.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Concurrent pass steps skip stages that are still waiting for values",
+   "where": "packages/diagram/src/effect/runner/pass.ts:132 (step)",
+   "severity": "medium",
+   "scenario": "Call step twice on a public createPass result for a source feeding a sink, before awaiting either promise. The first call yields while evaluating the source. The second removes the sink from the queue, finds no input yet, and skips it permanently.",
+   "size": "function",
+   "cause": "shared queue consumed before preceding evaluation completes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/runner/pass.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A disposed pass can retain outputs created after disposal, so they are never cleaned up",
+   "where": "packages/diagram/src/effect/runner/pass.ts:144 (dispose)",
+   "severity": "medium",
+   "scenario": "Start a step on a public createPass result with an asynchronous image evaluator, then dispose it while the evaluator is pending. Disposal clears the currently owned values. The evaluator subsequently resolves, its new bitmap is added to the ownership list, and no cleanup occurs unless the caller disposes the pass again.",
+   "size": "function",
+   "cause": "disposal does not invalidate or drain pending work",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/runner/runner.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "The documentation of preview failure promises different downstream behavior from what the code does",
+   "where": "packages/diagram/src/effect/runner/runPipeline.ts:7 (runPipeline)",
+   "severity": "low",
+   "scenario": "A stage returns a valid output, then that value's preview rejects. A consumer following the public runPipeline comment expects the downstream sink to stay unreached. It still evaluates because the outputs were registered before preview generation, as the preview-rejection test explicitly verifies.",
+   "fix": [
+    "packages/diagram/src/effect/runner/types.ts"
+   ],
+   "size": "line",
+   "cause": "documentation conflates evaluator and presentation errors",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Changing runner settings frees inputs while an in-flight step is still using them",
+   "where": "packages/diagram/src/effect/runner/runner.ts:71 (drop)",
+   "severity": "medium",
+   "scenario": "Step through an image-producing stage, then start a downstream asynchronous evaluator that reads that image after awaiting. Call setPipeline, setSources, or setOptions while it waits. The runner immediately disposes the old pass and closes the input bitmap before the evaluator resumes, even though the old step has not finished.",
+   "size": "function",
+   "cause": "pass disposed before its active step settles",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/runner/runner.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Reset can restart an in-flight step and publish its result after the run was cleared",
+   "where": "packages/diagram/src/effect/runner/runner.ts:93 (stepRun)",
+   "severity": "medium",
+   "scenario": "Start a step on an empty pipeline and reset synchronously from a microtask queued just after step(). The queued task starts first and awaits the empty pass's resolved step. Reset drops that pass and installs a fresh abort controller. The continuation retries with the fresh controller and publishes an empty run, replacing the reset state's undefined run. The same retry can happen when a nonempty pass has just finished its last stage.",
+   "size": "function",
+   "cause": "stale step retries using the replacement controller",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/runner/runner.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Adding a run cost can duplicate an existing scene ID",
+   "where": "packages/diagram/src/effect/run.ts:176 (costSpec)",
+   "severity": "low",
+   "scenario": "Build a pipeline with stages named `load` and `load/cost`, which have distinct IDs and can both appear before the first run. Once `load` reports cost or error, paintRun appends another spec with ID `load/cost`, colliding with the second stage during reconciliation.",
+   "size": "function",
+   "cause": "cost IDs derived without checking existing specs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A failed preview can close a bitmap still present in the run",
+   "where": "packages/diagram/src/effect/runner/pass.ts:90 (shown)",
+   "severity": "low",
+   "scenario": "A custom value kind reuses a single generated thumbnail, as the constant-returning preview callbacks in runPipeline.test.ts do. An earlier stage publishes that thumbnail. A later stage records it for its first port, then another port's preview rejects. Failure cleanup closes the shared bitmap, leaving the earlier stage's published preview unusable.",
+   "fix": [
+    "packages/diagram/src/effect/runner/types.ts"
+   ],
+   "size": "design",
+   "cause": "stage-local preview cleanup assumes exclusive ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Drawing an intermediate run can close a bitmap a newer run still holds",
+   "where": "packages/diagram/src/effect/runner/runner.ts:203 (drawn)",
+   "severity": "low",
+   "scenario": "A value kind caches image previews. Three runs publish thumbnails A, B, and A before the renderer acknowledges the middle run. Calling drawn with the middle run closes A because the middle run only uses B. The newest run is retained with a closed thumbnail.",
+   "size": "function",
+   "cause": "preview retention checks only the acknowledged run",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/runner/runner.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Deep acyclic pipelines can overflow the stack in cycle detection",
+   "where": "packages/diagram/src/effect/runner/order.ts:58 (cycleMembers)",
+   "severity": "low",
+   "scenario": "Run an imported or programmatically generated linear pipeline with several thousand stages, ordered from source to sink. Tarjan's recursive walk consumes a JavaScript stack frame per stage and throws in runtimes whose call-stack limit the chain reaches, before any evaluator executes.",
+   "size": "function",
+   "cause": "graph depth mapped directly onto call-stack depth",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Passing a sink's many-input array to a scalar value kind breaks its preview",
+   "where": "packages/diagram/src/effect/runner/pass.ts:79 (shown)",
+   "severity": "medium",
+   "scenario": "Connect two image outputs to a sink with one image input declared many and an evaluator that consumes the array successfully. Sink display passes the array to imageValueKinds.image instead of an individual ImageBitmap. The run cannot display the reached image values using the registered kind and can mark the successful sink as failed.",
+   "fix": [
+    "packages/diagram/src/effect/runner/pass.ts"
+   ],
+   "size": "design",
+   "cause": "fan-in changes the value shape without changing display dispatch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Cost and error labels detach from stages inside nodeGraph clusters",
+   "where": "packages/diagram/src/effect/run.ts:167 (costSpec)",
+   "severity": "medium",
+   "scenario": "In EffectEditor with its default nodeGraph look, group a stage into a cluster positioned away from the origin and run the pipeline. diagramScene localizes the member's stage pose into the cluster frame. costSpec computes world poses from just the stage and its own rows and anchors, excluding the containing cluster, then emits a top-level annotation at the resulting local coordinates. The cost or error belongs above the actual stage.",
+   "fix": [
+    "packages/diagram/src/effect/run.ts"
+   ],
+   "size": "function",
+   "cause": "world pose calculation omits ancestor specs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A delayed acknowledgement of a cleared view closes previews from a newer run",
+   "where": "packages/diagram/src/effect/runner/runner.ts:200 (drawn)",
+   "severity": "medium",
+   "scenario": "Reset, capture the cleared state for drawing, and start another run that publishes its image before the view acknowledges the cleared frame with drawn(undefined). The acknowledgement closes every published bitmap, including the current run's image, which the next render needs.",
+   "fix": [
+    "packages/diagram/src/effect/runner/useEffectRunner.ts"
+   ],
+   "size": "design",
+   "cause": "an undefined acknowledgement carries no publication boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -97,11 +413,12 @@
     "at": "2026-11-25T21:16:13.711Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3044
  },
  "lines": 766,
  "firstArea": "diagram.effect.part2_2",
- "reviewAt": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+ "reviewAt": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
  "fixMoves": [
   {
    "run": 611,
@@ -109,6 +426,35 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
    "changed": true
+  },
+  {
+   "run": 758,
+   "after": 1,
+   "from": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "to": "782bdcc73273934370e309decae47f5b85029b82",
+   "changed": true
+  },
+  {
+   "run": 858,
+   "after": 3,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+   "changed": true
+  },
+  {
+   "run": 867,
+   "after": 3,
+   "from": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+   "to": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "782bdcc73273934370e309decae47f5b85029b82",
+   "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 1
   }
  ]
 }

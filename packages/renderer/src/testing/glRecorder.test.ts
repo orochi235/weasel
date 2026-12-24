@@ -17,6 +17,8 @@ describe('createGLRecorder', () => {
     const a = gl.createProgram()!;
     const b = gl.createProgram()!;
     gl.bindAttribLocation(a, 3, 'a_position');
+    gl.linkProgram(a);
+    gl.linkProgram(b);
     expect(gl.getAttribLocation(a, 'a_position')).toBe(3);
     const color = gl.getAttribLocation(a, 'a_color');
     expect([0, 1, 2]).toContain(color);
@@ -113,10 +115,107 @@ describe('createGLRecorder', () => {
     const named = new Set<string>();
     for (const file of sources) {
       const text = readFileSync(join(__dirname, '..', file), 'utf8');
-      for (const m of text.matchAll(/\bgl\.([A-Z][A-Z_0-9]+)\b/g)) named.add(m[1]);
+      for (const m of text.matchAll(/\bgl\.([A-Z][A-Z_0-9]+(?:x\d)?)\b/g)) named.add(m[1]);
     }
     expect(named.size).toBeGreaterThan(20);
     const constants = gl as unknown as Record<string, number>;
-    expect([...named].filter((name) => constants[name] === 0 && name !== 'NO_ERROR' && name !== 'ZERO' && name !== 'NONE').sort()).toEqual([]);
+    expect([...named].filter((name) => (constants[name] === 0 || typeof constants[name] !== 'number') && name !== 'NO_ERROR' && name !== 'ZERO' && name !== 'NONE').sort()).toEqual([]);
   });
+});
+
+it('reads back assigned context color spaces', () => {
+  const { gl } = createGLRecorder();
+  gl.drawingBufferColorSpace = gl.unpackColorSpace = 'display-p3';
+  expect(gl.drawingBufferColorSpace).toBe('display-p3');
+  expect(gl.unpackColorSpace).toBe('display-p3');
+});
+
+it('reports the resized canvas dimensions', () => {
+  const { gl } = createGLRecorder();
+  gl.canvas.width = 40;
+  gl.canvas.height = 30;
+  expect([gl.drawingBufferWidth, gl.drawingBufferHeight]).toEqual([40, 30]);
+});
+
+it('keeps linked attribute locations until the next link', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  gl.bindAttribLocation(program, 0, 'position');
+  gl.linkProgram(program);
+  gl.bindAttribLocation(program, 3, 'position');
+  expect(gl.getAttribLocation(program, 'position')).toBe(0);
+  gl.linkProgram(program);
+  expect(gl.getAttribLocation(program, 'position')).toBe(3);
+});
+
+it('tracks independent read and draw framebuffer bindings', () => {
+  const { gl } = createGLRecorder();
+  const framebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+  expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBe(framebuffer);
+  gl.deleteFramebuffer(framebuffer);
+  expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBeNull();
+});
+
+it('keeps the bytes an upload carried when the caller refills them', () => {
+  const { gl, calls } = createGLRecorder();
+  const staging = new ArrayBuffer(8);
+  const bytes = new Uint8Array(staging);
+  const upload = (value: number, data: ArrayBuffer | ArrayBufferView): void => {
+    bytes.fill(value);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data as ArrayBuffer);
+  };
+  for (const data of [staging, new DataView(staging, 4, 2), bytes]) upload(1, data);
+  bytes.fill(2);
+  const [whole, view, typed] = calls.map((call) => call.args[2]);
+  expect(Array.from(new Uint8Array(whole as ArrayBuffer))).toEqual(Array(8).fill(1));
+  expect((view as DataView).byteLength).toBe(2);
+  expect((view as DataView).getUint8(0)).toBe(1);
+  expect(Array.from(typed as Uint8Array)).toEqual(Array(8).fill(1));
+});
+
+it('answers isTexture from the first bind until the texture is deleted', () => {
+  const { gl } = createGLRecorder();
+  const texture = gl.createTexture();
+  expect(gl.isTexture(texture)).toBe(false);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  expect(gl.isTexture(texture)).toBe(true);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  expect(gl.isTexture(texture)).toBe(true);
+  gl.deleteTexture(texture);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  expect(gl.isTexture(texture)).toBe(false);
+  expect(gl.isTexture(null)).toBe(false);
+});
+
+it('forgets what the context held once it is lost', () => {
+  const { gl } = createGLRecorder();
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+  gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+  gl.canvas.dispatchEvent(new Event('webglcontextrestored'));
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  expect(gl.isTexture(texture)).toBe(false);
+  expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+  const remade = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, remade);
+  expect(gl.isTexture(remade)).toBe(true);
+});
+
+it('reports the program in use as CURRENT_PROGRAM', () => {
+  const recorder = createGLRecorder();
+  const { gl } = recorder;
+  const current = () => gl.getParameter(gl.CURRENT_PROGRAM) as unknown;
+  const [a, b] = [gl.createProgram(), gl.createProgram()];
+  expect(current()).toBeNull();
+  gl.useProgram(a);
+  expect(current()).toBe(a);
+  gl.useProgram(b);
+  recorder.reset();
+  expect(current()).toBe(b);
+  gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+  expect(current()).toBeNull();
 });

@@ -220,3 +220,34 @@ describe('usePages', () => {
     });
   });
 });
+
+it('visits the requested page when the workspace is first measured', () => {
+  const scene = continuous();
+  createPageRun(scene, [{ id: 'a', width: 500, height: 600 }, { id: 'b', width: 100, height: 600 }]);
+  const set = vi.fn();
+  const { result, rerender } = renderHook((dims) => usePages(scene, VIEW, dims, set),
+    { initialProps: { width: 0, height: 0 } });
+  act(() => result.current.goTo('b'));
+  expect(set).not.toHaveBeenCalled();
+  rerender(DIMS);
+  expect(set).toHaveBeenCalledTimes(1);
+  expect(result.current.shown?.id).toBe('b');
+});
+
+it.each([100, 0])('steps beyond an explicitly visited page of width %s', (width) => {
+  const scene = continuous();
+  createPageRun(scene, [
+    { id: 'a', width: 500, height: 600 },
+    { id: 'b', width, height: width === 0 ? 0 : 600 },
+    { id: 'c', width: 500, height: 600 },
+  ]);
+  let view = VIEW;
+  const { result, rerender } = renderHook(() =>
+    usePages(scene, view, { width: 1200, height: 600 }, (next) => { view = next; }));
+  act(() => result.current.goTo('b'));
+  rerender();
+  expect(result.current.shown?.id).toBe('b');
+  act(() => result.current.step(1));
+  rerender();
+  expect(result.current.shown?.id).toBe('c');
+});

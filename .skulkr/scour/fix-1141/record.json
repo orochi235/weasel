@@ -1,0 +1,252 @@
+{
+ "run": 1141,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.channels_1",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/ingestion/ingestItems.ts",
+        "packages/routing/src/interactions/actions/action.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
+        "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "- [D65] canceled pointer leaves an outside-hover entry (scour): fixed 21aabe70db",
+       "sha": "21aabe70db"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- [D81] autorepeat replaces the recorded key (scour): fixed 47e268683d",
+       "sha": "47e268683d"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- [D78] delegated key loses the view under the pointer (scour): fixed ce6c69ab98",
+       "sha": "ce6c69ab98"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "- [D72] keymap held in another window suppresses shortcuts (scour): fixed 846e558e02",
+       "sha": "846e558e02"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- [D64] deferred page peer loses its turn to a later peer (scour): fixed f3d3ff97ea",
+       "sha": "f3d3ff97ea"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "- [D67] drop preview reused when the binding's items change (scour): fixed 6b739ed59c",
+       "sha": "6b739ed59c"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- [D80] drop preview reused after a view dep is replaced (scour): fixed 6b739ed59c",
+       "sha": "6b739ed59c"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- [D63] teardown during a preview leaves it installed (scour): fixed 3742bc2ee3",
+       "sha": "3742bc2ee3"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] hover-off sent with released modifiers (scour): fixed 94810b6f19",
+       "sha": "94810b6f19"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "- [D74] hover-off for a removed view goes to the root (scour): fixed 94810b6f19",
+       "sha": "94810b6f19"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] hover-off to a view that never got a hover (scour): fixed 94810b6f19",
+       "sha": "94810b6f19"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "- [D76] unsupported drag claimed by a catch-all drop binding (scour): fixed 7a9797b3e2",
+       "sha": "7a9797b3e2"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- [D66] pending drop dispatched into a replacement view (scour): fixed fdb8067a13",
+       "sha": "fdb8067a13"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "- [D77] preview handed items that violate their type (scour): fixed 1c9fdec781. This is a breaking type change with a `major` changeset.",
+       "sha": "1c9fdec781"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "- [D71] release outside the canvas moves the hover there (scour): fixed 21aabe70db",
+       "sha": "21aabe70db"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- [D73] disabled held-key binding reserves a chord it passes on (scour): fixed fabe1ff9b7",
+       "sha": "fabe1ff9b7"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1141-routing.interactions.dispatcher.channels_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4394,
+       "total": 4394
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 7.389464200000001,
+     "minutes": 37.41915
+    }
+   ]
+  }
+ ],
+ "commit": "2a308073d05f799d7173a15a559c17e1ac15b116",
+ "on": "main",
+ "started": "2026-12-23T08:25:27.586Z",
+ "landing": "main merged 342850277e by hand"
+}

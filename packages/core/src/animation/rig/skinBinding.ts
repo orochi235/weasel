@@ -26,6 +26,22 @@ export function dataRestPath<TPose>(node: { pose: TPose; data?: unknown }): Path
   return path ? pathInWorld(path, node.pose as PathInWorldPose) : null;
 }
 
+/** A node's `data` with `path` where its {@link RestPath} reads it. `path` is as `data.path` would hold it, drawn
+ *  through the node's `pose`, which is the one stored beside it: in its container's frame, at the path's bounds. */
+export type StorePath<TPose> = (node: { pose: TPose; data?: unknown }, path: Path) => unknown;
+
+const dataStorePath: StorePath<unknown> = (node, path) => ({ ...(node.data as object), path });
+
+/** What a bake stores a bent path through. Throws where the path is read from somewhere of the caller's own and
+ *  nothing says how to write it back. */
+export function storePathOf<TPose>(options: { restPath?: RestPath<TPose>; storePath?: StorePath<TPose> }): StorePath<TPose> {
+  if (options.storePath) return options.storePath;
+  if (options.restPath && options.restPath !== dataRestPath) {
+    throw new Error('Rig.bake: a rig with its own `restPath` needs a `storePath` to write a bent path back.');
+  }
+  return dataStorePath;
+}
+
 /**
  * `skin` after an edit to the points of the path it weighs: `origins` says where each point
  * of the new path came from, as `editAnchorSetTracked` answers. A point the edit made takes
@@ -34,7 +50,7 @@ export function dataRestPath<TPose>(node: { pose: TPose; data?: unknown }): Path
  */
 export function remapSkin(skin: Skin, origins: readonly (PointOrigin | null)[]): Skin {
   const next: Record<string, number[]> = {};
-  for (const joint in skin) {
+  for (const joint of Object.keys(skin)) {
     const weights = remapPointValues(skin[joint], origins);
     if (weights.some((w) => w > 0)) setOwn(next, joint, weights);
   }
@@ -67,12 +83,11 @@ export function skinMembers<TPose>(
     const restPose = frames.world(id);
     const rest = restPath({ ...node, pose: restPose });
     if (!rest) throw new Error(`bindRig: node "${id}" has no path to skin.`);
-    const joints: string[] = [];
-    for (const joint in skin) joints.push(joint);
     return {
       node: id,
       entry: {},
-      joints,
+      // Own keys: a weight the skin inherits counts for nothing.
+      joints: Object.keys(skin),
       at(_world, motions) {
         const path = skinPath(rest, skin, motions);
         return { path, pose: descriptor.fromBounds(boundsOfPath(path), restPose) };

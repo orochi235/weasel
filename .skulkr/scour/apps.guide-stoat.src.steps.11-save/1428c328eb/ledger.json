@@ -1,0 +1,694 @@
+{
+ "area": "apps.guide-stoat.src.steps.11-save",
+ "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "files": [
+  "apps/guide-stoat/src/steps/11-save/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/11-save/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/11-save/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/11-save/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/11-save/Stoat.css",
+  "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+  "apps/guide-stoat/src/steps/11-save/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/11-save/commands.ts",
+  "apps/guide-stoat/src/steps/11-save/drawBox.ts",
+  "apps/guide-stoat/src/steps/11-save/edits.ts",
+  "apps/guide-stoat/src/steps/11-save/file.ts",
+  "apps/guide-stoat/src/steps/11-save/menus.ts",
+  "apps/guide-stoat/src/steps/11-save/paint.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2138864,
+   "minutes": 1.3851333333333333,
+   "at": "2026-12-20T06:40:31.552Z",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4904782,
+   "minutes": 1.8459666666666668,
+   "at": "2026-12-20T06:42:23.102Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4618409,
+   "minutes": 1.5185833333333334,
+   "at": "2026-12-20T06:43:54.875Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.47305260000000005,
+   "minutes": 2.3461833333333333,
+   "at": "2026-12-23T02:22:39.861Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.457965,
+   "minutes": 1.9611666666666667,
+   "at": "2026-12-23T02:24:41.474Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3656877,
+   "minutes": 1.4354,
+   "at": "2026-12-23T02:26:11.187Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.33976130000000004,
+   "minutes": 1.3129333333333333,
+   "at": "2026-12-23T02:27:31.146Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5222789,
+   "minutes": 2.3912333333333335,
+   "at": "2026-12-23T02:29:55.546Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Deleting an added box can make the next box overlap an occupied slot",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:30 (addBox)",
+   "severity": "medium",
+   "scenario": "Add Box 1 and Box 2, delete Box 1, then add again. The surviving count is one, so the new Box 2 lands over the existing Box 2 while the first slot stays empty.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "box count used as slot index",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The Start color slider reports blue for fills outside its palette",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:193 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Invoke Recolor in the opening scene. Start inherits Done's gradient, but the slider announces and displays the first solid blue swatch as its current value.",
+   "size": "design",
+   "cause": "unmatched fill mapped to first swatch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Start's color control remains enabled after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:190 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Delete Start and use its color slider. The slider still presents a color and accepts input, but setBoxColor returns without changing anything.",
+   "size": "function",
+   "cause": "missing target availability check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Duplicating opening boxes can disable Add box while the whole row is empty",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:24 (addedBoxesOf)",
+   "severity": "medium",
+   "scenario": "Duplicate Start four times via the selection and toolbar without using Add box. The copies have fresh IDs, so all four count against the row capacity even though the copies are near Start and the dedicated row is empty.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "original IDs used to infer row occupancy",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Locking the boxes layer leaves Add box enabled",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:138 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer in Paint order while the row has space, then press Add box. The capacity check permits the action and scene.add refuses the locked destination by throwing.",
+   "size": "line",
+   "cause": "destination lock omitted from action enablement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Moving or turning a locked group invokes a forbidden pose edit",
+   "where": "apps/guide-stoat/src/steps/11-save/commands.ts:35 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Lock the opening group in Paint order and invoke Move group or Turn group. Both remain enabled because the group exists, and setPose throws because the group is locked.",
+   "size": "line",
+   "cause": "existence check omits effective lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The Start color slider attempts to recolor a locked box",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:194 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order and move its color slider. The input calls setBoxColor, which calls scene.update, and the scene rejects the edit by throwing.",
+   "size": "function",
+   "cause": "slider remains interactive under a scene lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/edits.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Recolor attempts to write locked boxes",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:47 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work and invoke Recolor. Recolor includes Work in its write batch, so the default adapter attempts an update that the scene's lock guard refuses. The menu offers the command without any lock-based refusal.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/commands.ts"
+   ],
+   "size": "function",
+   "cause": "recolor operands ignore locks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "One Alt-click in Paint order creates multiple undo steps",
+   "where": "apps/guide-stoat/src/steps/11-save/TreePanel.tsx:43 (TreePanel)",
+   "severity": "medium",
+   "scenario": "Alt-click Work's visibility checkbox in the opening scene. LayerList asks to hide several other rows, and each setter records its own undo entry. A single Undo leaves part of the visibility change applied.",
+   "size": "function",
+   "cause": "one toggle gesture writes outside a shared scene batch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A history restore error reports a failed open after replacing the document",
+   "where": "apps/guide-stoat/src/steps/11-save/file.ts:24 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a saved scene whose matching history has a malformed entry or an op unavailable in this build. loadState replaces the current scene before strict restore throws. The status says “Could not open” even though the previous document and its undo stack have already been replaced.",
+   "size": "function",
+   "cause": "scene load commits before history restore and shares its error path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "History keeps showing the previous document's last step after Open",
+   "where": "apps/guide-stoat/src/steps/11-save/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Undo an edit, then open a saved document. Open loads in place with the same scene object, so the history list switches documents while Last step retains the earlier document's undo message until another step is observed.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "function",
+   "cause": "last-step state lives across in-place document replacement",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Boxes at depth four lose all indentation",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.css:85 (.stoat-list)",
+   "severity": "low",
+   "scenario": "Group the opening group with Start, then group the result with an added box twice. Work now has four ancestors, and its row falls back to root padding while its parent is indented.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/SelectionList.tsx"
+   ],
+   "size": "function",
+   "cause": "indentation stops at three ancestors",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Open can replace the current scene with data Stoat cannot render",
+   "where": "apps/guide-stoat/src/steps/11-save/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Save a Stoat file, remove the Start node's fill in a JSON editor, and open it → the generic decoder accepts the envelope because it does not validate application data. The in-place load replaces the current document, then colorIndexOf reads `data.fill.paint` during the next render and throws. Open should report the invalid box and preserve the current document.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/drawBox.ts",
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+    "apps/guide-stoat/src/steps/11-save/commands.ts",
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "design",
+   "cause": "generic document validation leaves Stoat data unchecked",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An earlier Open that finishes late can overwrite a later Open",
+   "where": "apps/guide-stoat/src/steps/11-save/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a large local document, then use Open again and select a small document while the first file's text is still being read → if the first read finishes last, it replaces the second document and its status, potentially discarding intervening edits. The latest Open should determine which document is applied.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/commands.ts",
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "function",
+   "cause": "overlapping asynchronous reads have no ownership check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Save can persist a slider preview without its undo entry",
+   "where": "apps/guide-stoat/src/steps/11-save/file.ts:18 (saveToFile)",
+   "severity": "medium",
+   "scenario": "Preview a new Start color by holding the slider with one touch, tap Save with a second touch, then cancel the slider edit → the file contains the canceled color because the journal writes it to the live scene, but serializeHistory only exports the main stack. Loading reports paired history even though the saved color has no corresponding undo entry. Save should take the last committed state or wait for the journal to close.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+    "apps/guide-stoat/src/steps/11-save/commands.ts",
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "design",
+   "cause": "live scene snapshot paired with committed history during a journal",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Rounded boxes register their empty corners as hits",
+   "where": "apps/guide-stoat/src/steps/11-save/drawBox.ts:45 (BOX_PAINTER)",
+   "severity": "low",
+   "scenario": "Click just inside an unrotated Start box's top-left pose corner, in the backdrop-colored wedge outside its rounded stroke → the box registers a hit because its painter supplies no silhouette and the picker accepts the pose rectangle. Picking should follow the rounded path and its stroke within the normal pick tolerance.",
+   "size": "function",
+   "cause": "painter defines a rounded draw path without its picking silhouette",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The color slider changes scale during a drag that starts from a custom fill",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:209 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Paint Start a custom color outside the palette, then slowly drag its color slider until the first palette color is previewed → the rendered range switches from -1–5 to 0–5, so the thumb jumps back to the start of the rail. The active drag still maps pointer coordinates against its captured -1–5 range, leaving the thumb and pointer out of alignment. Keep the displayed and input scales in agreement throughout the edit.",
+   "size": "function",
+   "cause": "slider minimum derived from the live preview",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A narrow frame puts the sidebar offscreen",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.css:22 (.stoat-stage)",
+   "severity": "medium",
+   "scenario": "Open the chapter in a 600px-wide frame. The 560px canvas stage and the 260px initial sidebar both refuse to shrink, so the sidebar extends past the frame and requires horizontal scrolling to reach. The chapter needs a layout that keeps the panels reachable within a narrow frame.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed-width flex children without a narrow layout",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Move group and Turn group move locked members of the group",
+   "where": "apps/guide-stoat/src/steps/11-save/commands.ts:37 (canPoseGroup)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order while leaving its parent group unlocked, then choose Move group or Turn group. The command checks only the group's effective lock. Changing its frame changes Work's world position even though Work is locked. The command should refuse a transform affecting locked members.",
+   "size": "function",
+   "cause": "lock check omits affected descendants",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Add box stays enabled when the loaded scene has no boxes layer",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:32 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Open a valid scene document containing just the backdrop layer. Once the snapshot replaces the layer stack, canAddBox finds a free slot and no locked boxes layer. Add box then attempts to write to the absent boxes layer and the scene rejects the insertion. The action should report the missing destination or the file should be refused before loading.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "line",
+   "cause": "missing layer treated as an unlocked layer",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A node ID starting with a colon-delimited layer prefix aliases a layer control in the tree panel",
+   "where": "apps/guide-stoat/src/steps/11-save/TreePanel.tsx:46 (TreePanel)",
+   "severity": "low",
+   "scenario": "Open a document from a typed scene producer with a box whose node ID is layer:boxes. Its row shares the Boxes layer row's ID. Clicking the box row's visibility control changes the entire layer instead of the box. Row IDs and routing should distinguish arbitrary node IDs from layer IDs.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/TreePanel.tsx"
+   ],
+   "size": "function",
+   "cause": "layer prefix shares the raw node ID namespace",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Older Stoat saves lose their occupied Add box slots, so nextSlot does not count boxes loaded from them as taking a slot",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:29 (nextSlot)",
+   "severity": "medium",
+   "scenario": "Open a file made by this chapter before commit 1e1241c15c after pressing Add box once. The saved Box 1 has an automatically generated ID and already sits at (40, 180). Press Add box in the current chapter and a second Box 1 is placed exactly over it because row-0 is absent. The existing box should still occupy the first slot, including after loading an older save.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/edits.ts",
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "design",
+   "cause": "slot occupancy switched to fixed IDs without a legacy read path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 864,
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "fixMoves": [
+  {
+   "run": 822,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "f57e5435da0919a8a3d02127190bf1c7547191ef",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "f57e5435da0919a8a3d02127190bf1c7547191ef",
+   "to": "de8bcf707982ad1e5989be5d390b5556b8130e29",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "de8bcf707982ad1e5989be5d390b5556b8130e29",
+   "to": "de8bcf707982ad1e5989be5d390b5556b8130e29",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "de8bcf707982ad1e5989be5d390b5556b8130e29",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ]
+}

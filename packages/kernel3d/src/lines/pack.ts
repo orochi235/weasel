@@ -157,7 +157,7 @@ function windowRun(
  * | 9, 10 | role and side |
  * | 11–14 | half the shaft's width in pixels, then the head's `lenRatio`, `maxShare` and `aspect` (`lenRatio` 0: no head) |
  * | 15–17 | the run's tip |
- * | 18 | whether the vertex starts its segment, its run or its line, and its segment's vertex count ({@link LINE_STARTS}) |
+ * | 18 | whether the vertex starts its segment, its run, or its line ({@link LINE_STARTS}) |
  * | 19–22 | straight RGBA |
  *
  * Every position (the ends, the neighbor and the tip) is

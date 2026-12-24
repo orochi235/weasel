@@ -84,7 +84,7 @@ const now = openPrefsSync(schema, { storage: localStorageAdapter, prefix: 'myapp
   reads as its schema starts it.
 - **A record is stamped** with the schema version it was written at: `{ $at, value }`. Two marks hold no value:
   `{ $at, $auto: true }` for a leaf auto where its schema starts it pinned, and `{ $at, $empty: true }` for a
-  clearable leaf pinned at nothing. The store's version is the record `VERSION_RECORD` (`'$version'`).
+  leaf pinned at nothing. The store's version is the record `VERSION_RECORD` (`'$version'`).
 - **A schema `prefLeaves` refuses throws** before storage is opened. Where opening fails after that, the version watch
   and the cache are released before the error is rethrown.
 - **Opening warns, once per problem**, of every condition `checkPrefConditions` finds wrong, every `scopes` problem
@@ -98,11 +98,11 @@ const now = openPrefsSync(schema, { storage: localStorageAdapter, prefix: 'myapp
 |---|---|
 | `schema` | The schema the store was opened over. |
 | `get(path, read?)` | The leaf's value, repaired. Nothing stored reads its default; an auto leaf reads its `auto.value`, `undefined` where it declares none. `read` takes `at` and `weights` ([Scopes and weights](#scopes-and-weights)). |
-| `set(path, value, write?)` | Stores `value`. A path with no leaf warns and is ignored. `undefined` on a clearable leaf that is not split pins it empty. A `PrefScope` given as the value replaces all the leaf holds. |
+| `set(path, value, write?)` | Stores `value`. A path with no leaf warns and is ignored. `undefined` on a leaf that may read nothing, a clearable one or one whose default is `undefined`, pins it empty; on a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads nothing with nothing stored. A `PrefScope` given as the value replaces all the leaf holds. |
 | `batch(write)` | Runs `write`, telling subscribers once, when it ends, of every leaf it changed. Nests. Returns what `write` does. |
 | `values(read?)` | Every leaf's value as a nested tree. The same object until something changes; with `at`, built for the call. |
 | `unset()` | The leaves nothing is stored for. The same set until something changes. |
-| `isSet(path)` | Whether anything is stored for the leaf: a value, an empty pin, or an auto mark. A mark the leaf cannot hold (auto on a leaf without `auto`, empty on one not clearable) counts as nothing. |
+| `isSet(path)` | Whether anything is stored for the leaf: a value, an empty pin, or an auto mark. A mark the leaf cannot hold (auto on a leaf without `auto`, empty on one that is not clearable and has a default) counts as nothing. |
 | `stored()` | Every stored record as a nested tree, unrepaired, records no leaf describes included and marks left out. Where records `a` and `a.b` both exist, the branch wins. |
 | `reset(path?)`, `isAtReset(path?)` | See [Auto and reset](#auto-and-reset). |
 | `auto()`, `isAuto(path)`, `setAuto(path, next)` | See [Auto and reset](#auto-and-reset). |
@@ -110,7 +110,7 @@ const now = openPrefsSync(schema, { storage: localStorageAdapter, prefix: 'myapp
 | `subscribe(listener)` | Hears `PrefChange[]`: `{ path, value, origin }`, `origin` being `'local'` for this store's writes and `'remote'` for another writer's. Returns the unsubscribe. |
 | `writable` | False while the store cannot persist: storage not yet read, written by a newer schema, or the store closed. |
 | `closed` | True once `close` was called. |
-| `read()`, `whenRead()`, `flush()` | The record cache's: try a failed read again now; resolve once storage has been read; send queued writes, resolving true when all landed. |
+| `read()`, `whenRead()`, `flush()` | The record cache's: try a failed read again now; resolve once storage has been read; send queued writes, resolving true when all landed. For a store closed before storage was read, `read()` resolves false and `whenRead()` never does. |
 | `close()` | Sends the writes queued, stops hearing other writers, and resolves as `flush` does. A second call returns the same promise. |
 
 The rules:
@@ -159,9 +159,9 @@ what auto and reset mean once, for a store, a form, and a lab's controls alike.
 |---|---|
 | `auto()` | The leaves now auto. The same set until something changes. |
 | `isAuto(path)` | Whether the leaf is auto now. |
-| `setAuto(path, next)` | `true` unpins; `false` pins at the value it reads now, its default where that is `undefined`, a clearable leaf reading nothing pinned empty. On a leaf that cannot be auto it warns and does nothing. |
-| `reset(path?)` | Stores nothing for every leaf at or under `path` (all, with none): auto where its schema says `auto.on`, else at its default. A path with no leaf under it warns. |
-| `isAtReset(path?)` | Whether every leaf at or under `path` already is as `reset` leaves it, under any selection, every scope member included. |
+| `setAuto(path, next)` | `true` unpins; `false` pins at the value it reads now. Where that is `undefined`, a leaf that is clearable or whose default is `undefined` is pinned empty, and any other is pinned at its default. On a leaf that cannot be auto it warns and does nothing. |
+| `reset(path?)` | Stores nothing for every leaf at or under `path` (all, with none or the root's, `''`): auto where its schema says `auto.on`, else at its default. A path with no leaf under it warns. |
+| `isAtReset(path?)` | Whether every leaf at or under `path` (all, with none or the root's, `''`) already is as `reset` leaves it, under any selection, every scope member included. |
 
 | Function or value | What it answers |
 |---|---|
@@ -249,7 +249,8 @@ A leaf with `scopes` keeps its value separately per option of a selector, stored
 ### Unit scopes
 
 Unrelated to scoped prefs: a **unit scope** is a `@weasel-js/quantity` `UnitScope`, the unit system a scene node's
-lengths are shown in ([§2.5](../02-foundations/05-numbers-with-units.md)). `unitScopedPrefUnit(scopes, opts?)` is the
+lengths are shown in ([§2.5](../02-foundations/05-numbers-with-units.md)). `unitScopedPrefUnit(scopes, opts?)` requires a chain starting with the root scope, as returned by
+`sceneUnitScopes`. It is the
 `PrefLinearUnit` of a length stored in world units and shown in the innermost scope's system (`opts`: `display`,
 default the system's base, `places`, `suffix`, `compact`). `prefLeafInUnitScopes(leaf, scopes)` gives every `number`
 leaf with `measure: 'length'` and no `unit`, its own or inside an object, list, map, or union, that unit; it returns
@@ -265,13 +266,15 @@ From `@weasel-js/prefs/react`.
 | `usePrefGroup(store, path)` | `[values, set]` for a group: its values as one object, typed `PrefValuesOf` of the group, and a setter taking a `PrefGroupPatch` that writes each leaf the patch names. An `object` leaf's patch is merged field by field into what it holds; a key naming neither leaf nor group warns. |
 | `usePrefsState(store)` | The whole store as state: `values`, `set`, `unset`, `auto`, `stored`, `reset`, `setAuto`, `scopes`, `setAt`, and `form`, a `PrefsFormBinding` under `PrefsForm`'s prop names: `<PrefsForm {...form} />`. |
 | `usePrefToggle(store, path)` | A `PrefToggleBinding`, `{ isSelected, onChange }`, for a boolean leaf, to spread on a `Checkbox` or `Switch`. |
-| `usePrefChoice(store, path)` | A `PrefChoiceBinding`, `{ value, onChange }`, for a leaf holding a string or number, to spread on a `SegmentedBar`, `RadioGroup`, or `CycleButton`. `onChange(null)` is ignored. |
+| `usePrefChoice(store, path)` | A `PrefChoiceBinding`, `{ value, onChange }`, for a leaf displaying a string or number, to spread on a `SegmentedBar`, `RadioGroup`, or `CycleButton`. `value: null` means no selection. `onChange(null)` clears a clearable leaf. |
 | `usePrefsStore(schema, options)` | A store open while the component is mounted ([below](#a-store-per-component)). |
 | `KitSettingsFromPrefs` | Hands the store's values under `at` to `KitSettingsProvider`, and with `css` writes them as `--wzl-kit-*` properties. [§12.3](03-kit-settings.md). |
 
 `usePrefToggle` and `usePrefChoice` show the value through the leaf's `encoding` and write through it, and show the
-default where the store reads nothing, so a control is never handed `undefined`. `PrefPathHolding<S, V>` is the paths
-of `S` whose leaf holds a `V`, which types their `path`.
+default where the store reads nothing, so a control is never handed `undefined`. `PrefControlPath<S, V>` is the paths
+of `S` whose leaf shows a `V` in its control, which types their `path`; `PrefPathHolding<S, V>` is those whose leaf
+stores a `V`. `PrefControlValue<L>` is the value a control over the leaf `L` works in, and `PrefChoiceValue<L>` adds
+`null` where the leaf can hold no selection.
 
 ### A store per component
 
@@ -352,7 +355,7 @@ or a section.
 | `checkPrefConditions(schema, over?)` | The same over every condition in a schema, as `PrefSchemaConditionProblem` (adding `at` and `field`), in schema order. Codes: `malformed`, `no-leaf`, `no-value`, `value`, `option`, `never`, `item-show`, `no-item`. |
 | `mergePrefGroups(name, ...groups)` | One group holding every child of `groups`. Groups at one key merge, the first's own fields kept; a leaf meeting anything at its key throws. Admits what any of them admits. |
 | `orderPrefGroup(group, order, path?)`, `resolveOrder(keys, stored, missing)`, `resolveOrder(items, stored, missing, keyOf)`, `PrefOrder` | A group reordered by stored key orders per container path, each `actions` leaf given its `order`, unchanged subtrees returned as the same objects; and one list's order, a stored key that no longer exists dropped and a missing one placed by `'schema'` or at the `'end'`. `keyOf` orders items by key; items sharing one are all kept, together where a stored key names them. `resolveOrder` is `prefs-schema`'s. |
-| `prefTabRuns(items, isTab, draws?)`, `PrefTabRun` | `items` with each run of neighboring tabs folded into one step; an item `draws` rejects is left out without ending a run. |
+| `prefTabRuns(items, isTab, draws?)`, `PrefTabRun` | `items` with each run of neighboring tabs folded into one step; an item `draws` rejects is left out without ending a run. A run's `first` is its first tab, drawn or not, to key the strip by. |
 | `pairRuns(items, leafOf)`, `PairRun` | `items` as the rows they draw, the leaves a `pair` names joining the row of the leaf naming them where they are neighbors. |
 | `prefFitsHeading(leaf)`, `prefHeadingKey(node)` | Whether a leaf's control fits in a heading (a built-in `boolean` or `enum` that cannot go auto); the key of the first leaf marked `heading` that fits, `undefined` for a node with no name. |
 | `PREF_KIND_TRAITS`, `prefIsCompound(leaf)`, `prefDrawsSeveral(leaf)` | Each built-in kind's `PrefKindTraits`: `compound` (`object`, `list`, `map`, `union`), and `several`, those four plus `action` and `actions`. An app-defined kind is neither. |

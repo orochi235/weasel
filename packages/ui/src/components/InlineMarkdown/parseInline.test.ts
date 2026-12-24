@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseInline } from './parseInline';
+import { parseInline, type InlineToken } from './parseInline';
 
 describe('parseInline', () => {
   it('leaves two globs on one line as written', () => {
@@ -118,23 +118,78 @@ describe('parseInline', () => {
     ]);
   });
 
+  it('gives strong text inside emphasis only its own stars, at either end', () => {
+    const em = (...children: InlineToken[]): InlineToken => ({ type: 'em', children });
+    const strong = (text: string): InlineToken => ({ type: 'strong', children: [{ type: 'text', text }] });
+    expect(parseInline('*Use **this***')).toEqual([em({ type: 'text', text: 'Use ' }, strong('this'))]);
+    expect(parseInline('***Save** before closing*')).toEqual([em(strong('Save'), { type: 'text', text: ' before closing' })]);
+  });
+
+  it('pairs a mark inside strikethrough before the strong text around it', () => {
+    expect(parseInline('**see ~~old **word** here~~ now**')).toEqual([
+      { type: 'strong', children: [
+        { type: 'text', text: 'see ' },
+        { type: 'del', children: [
+          { type: 'text', text: 'old ' },
+          { type: 'strong', children: [{ type: 'text', text: 'word' }] },
+          { type: 'text', text: ' here' },
+        ] },
+        { type: 'text', text: ' now' },
+      ] },
+    ]);
+  });
+
+  it('keeps a directory wildcard inside emphasis, closing on it only at the end of the line', () => {
+    expect(parseInline('*Copy src/* to backup*')).toEqual([{ type: 'em', children: [{ type: 'text', text: 'Copy src/* to backup' }] }]);
+    expect(parseInline('*see src/*')).toEqual([{ type: 'em', children: [{ type: 'text', text: 'see src/' }] }]);
+  });
+
+  it('reads a symbol outside the basic plane beside a mark as it reads one inside', () => {
+    for (const line of ['Match images/*scan📄*.png', 'Match images/*scan★*.png']) {
+      expect(parseInline(line)).toEqual([{ type: 'text', text: line }]);
+    }
+    expect(parseInline('*Ready!*😀')).toEqual([{ type: 'em', children: [{ type: 'text', text: 'Ready!' }] }, { type: 'text', text: '😀' }]);
+  });
+
   it('reads a run of marks that never close in time linear in its length', () => {
-    const fastest = (src: string): number => {
-      let best = Infinity;
-      for (let i = 0; i < 5; i++) {
-        const t = performance.now();
-        parseInline(src);
-        best = Math.min(best, performance.now() - t);
-      }
-      return best;
+    // Characters read rather than time taken, which a busy machine stretches. A search or a slice reads all it passes.
+    const charactersRead = (src: string): number => {
+      let read = 0;
+      const counted = new Proxy(Object(src) as object, {
+        get(_, key) {
+          if (key === 'length') return src.length;
+          if (key === 'indexOf') {
+            return (find: string, from = 0): number => {
+              const found = src.indexOf(find, from);
+              read += (found < 0 ? src.length : found + find.length) - from;
+              return found;
+            };
+          }
+          if (key === 'slice') {
+            return (from?: number, to?: number): string => {
+              const cut = src.slice(from, to);
+              read += cut.length;
+              return cut;
+            };
+          }
+          read++;
+          const value: unknown = Reflect.get(Object(src) as object, key);
+          return typeof value === 'function' ? value.bind(src) : value;
+        },
+      }) as unknown as string;
+      expect(parseInline(counted)).toEqual([{ type: 'text', text: src }]);
+      return read;
     };
-    for (const mark of ['[', '[a', '[a [', '**a ', '~~a ', '<kbd>']) {
-      const short = mark.repeat(Math.ceil(5_000 / mark.length));
-      const long = mark.repeat(Math.ceil(40_000 / mark.length));
-      expect(parseInline(long)).toEqual([{ type: 'text', text: long }]);
-      fastest(short);
-      // Eight times the text: linear reads take about 8 times as long, quadratic ones 64.
-      expect(fastest(long) / Math.max(fastest(short), 0.05)).toBeLessThan(24);
+    const lines: [string, (n: number) => string][] = [
+      ...['[', '[a', '[a [', '**a ', '~~a ', '<kbd>'].map((mark): [string, (n: number) => string] => [mark, (n) => mark.repeat(n)]),
+      ['a star run before a word', (n) => `**Note ${'*'.repeat(n)}word`],
+    ];
+    for (const [name, line] of lines) {
+      const short = charactersRead(line(1_000));
+      const long = charactersRead(line(8_000));
+      expect(short).toBeGreaterThanOrEqual(1_000);
+      // Eight times the text: linear reads are about 8 times as many, quadratic ones 64.
+      expect(long / short, name).toBeLessThan(9);
     }
   });
 

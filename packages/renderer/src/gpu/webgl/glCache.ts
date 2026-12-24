@@ -31,13 +31,14 @@ export class GlCache {
   /** Units whose sampler object has been unbound this frame: one another user of the context leaves
    *  bound overrides the texture's own filter and wrap. */
   private readonly samplerFree: boolean[] = [];
-  /** Each id target's draw buffers. GL keeps them per framebuffer, so they
-   *  survive a frame; only a restored context loses them. */
-  private readonly drawBuffers = new WeakMap<WebGLFramebuffer, DrawBuffers>();
+  private drawBuffers = new WeakMap<WebGLFramebuffer, DrawBuffers | 'single'>();
+  private canvasDrawBufferKnown = false;
 
   constructor(private readonly gl: WebGL2RenderingContext) {}
 
   reset(): void {
+    this.drawBuffers = new WeakMap();
+    this.canvasDrawBufferKnown = false;
     this.program = undefined;
     this.vao = undefined;
     this.framebuffer = undefined;
@@ -66,8 +67,12 @@ export class GlCache {
     this.program = program;
   }
 
-  forgetProgram(program: WebGLProgram | null): void {
+  releaseProgram(program: WebGLProgram | null): void {
     if (this.program === program) this.program = undefined;
+    if (program && this.gl.getParameter(this.gl.CURRENT_PROGRAM) === program) {
+      this.gl.useProgram(null);
+      this.program = null;
+    }
   }
 
   bindVertexArray(vao: WebGLVertexArrayObject | null): void {
@@ -80,8 +85,9 @@ export class GlCache {
     if (this.vao === vao) this.vao = undefined;
   }
 
-  bindFramebuffer(fbo: WebGLFramebuffer | null): void {
-    if (this.framebuffer === fbo) return;
+  /** `force` binds whatever the cache believes, for a call that may come between frames. */
+  bindFramebuffer(fbo: WebGLFramebuffer | null, force = false): void {
+    if (!force && this.framebuffer === fbo) return;
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, fbo);
     this.framebuffer = fbo;
   }
@@ -108,14 +114,22 @@ export class GlCache {
     this.colorMask = on;
   }
 
-  /** Which attachments of an id target are drawn. */
-  setDrawBuffers(fbo: WebGLFramebuffer, want: DrawBuffers): void {
-    if (this.drawBuffers.get(fbo) === want) return;
+  setDrawBuffers(fbo: WebGLFramebuffer | null, want: DrawBuffers | 'single'): void {
     const gl = this.gl;
+    if (fbo === null) {
+      if (!this.canvasDrawBufferKnown) gl.drawBuffers([gl.BACK]);
+      this.canvasDrawBufferKnown = true;
+      return;
+    }
+    if (this.drawBuffers.get(fbo) === want) return;
+    this.drawBuffers.set(fbo, want);
+    if (want === 'single') {
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+      return;
+    }
     const color = want === 'ids' ? gl.NONE : gl.COLOR_ATTACHMENT0;
     const ids = want === 'color' ? gl.NONE : gl.COLOR_ATTACHMENT1;
     gl.drawBuffers([color, ids]);
-    this.drawBuffers.set(fbo, want);
   }
 
   /** Record what a framebuffer was made with. */

@@ -64,7 +64,7 @@ function Wall({ label, frames, args, actions }: { label: string; frames: Frame[]
   return (
     <Sequence aria-label={label} sweep={valuesSweep(frames, (f) => f.title)} caption={false} className={s.frames}>
       {(f) => (
-        <MotifFrame {...args} title={f.title} motif={f.motif} tint={f.tint} actions={actions}>
+        <MotifFrame {...args} title={f.title} motif={f.motif} tint={f.tint} actions={actions === undefined ? args.actions : actions}>
           {f.jacks.map((names, i) => <Jacks key={i} names={names} />)}
         </MotifFrame>
       )}

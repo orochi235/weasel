@@ -3,9 +3,7 @@
  * multisampled canvas (`./testing/trimClip.ts` says what may differ).
  */
 import { describe } from 'vitest';
-import { capCases, disposeAfterEach, metricCases, paintCases } from '@weasel-js/renderer/testing/trimClip';
-
-disposeAfterEach();
+import { capCases, metricCases, paintCases } from '@weasel-js/renderer/testing/trimClip';
 
 describe('a trimmed stroke clipped in the shader, multisampled', () => {
   capCases(true);

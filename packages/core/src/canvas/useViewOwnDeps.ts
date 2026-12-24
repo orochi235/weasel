@@ -1,19 +1,23 @@
-/** The deps a `<CanvasView>` answers itself rather than passing the surface's through: `view` and `ingestion`. */
+/** The deps a `<CanvasView>` answers itself rather than passing the surface's through. */
 import { useMemo } from 'react';
 import type { View } from 'core/viewport/view';
 import { useViewAnimation } from 'core/viewport/useViewAnimation';
+import { useLatest } from '@weasel-js/react';
 import { useDecayLoop } from 'core/viewport/useDecayLoop';
 import { useViewDepSource } from './deps/view';
-import type { DepRegistry } from '@weasel-js/routing';
+import { hitAtOf } from './deps/dispatchSources';
+import type { DepRegistry, DepSchema, Dispatcher } from '@weasel-js/routing';
 import type { IngestionDep, ViewApi } from 'interactions/actions/depSchema';
+import { snapDepIn, type SnapDep } from 'interactions/actions/snapDep';
 import { viewportWorldRect, worldPerPxOf } from 'core/viewport/viewportWorldRect';
 import type { ViewRect } from './canvasViewProps';
+import type { ViewRegistration } from './viewRegistry';
 
 export function useViewOwnDeps(
   camera: () => View,
   setViewFromInput: ViewApi['set'],
   rectNow: () => ViewRect,
-  layerIsPainted: (layerId: string) => boolean,
+  { layerIsPainted, layerRanks }: Pick<ViewRegistration, 'layerIsPainted' | 'layerRanks'>,
   depRegistryRef: { readonly current: DepRegistry | null },
 ): { viewApi: ViewApi; ingestionApi: IngestionDep } {
   const channel = useMemo(() => ({ get: camera, set: setViewFromInput }), [camera, setViewFromInput]);
@@ -22,7 +26,7 @@ export function useViewOwnDeps(
   // behind: that is the root camera's home, and a consumer's may move the root itself.
   const contentBounds = useMemo(() => () => depRegistryRef.current?.get('rootView')?.contentBounds?.() ?? null, [depRegistryRef]);
   const viewApi = useViewDepSource(
-    cameraRef, setViewFromInput, undefined, rectNow, useViewAnimation(channel), useDecayLoop(), layerIsPainted, contentBounds,
+    cameraRef, setViewFromInput, undefined, rectNow, useViewAnimation(channel), useDecayLoop(), layerIsPainted, contentBounds, layerRanks,
   );
 
   // Paste placement is a camera question, so it is this view's when the paste
@@ -40,4 +44,45 @@ export function useViewOwnDeps(
   }, [camera, rectNow, depRegistryRef]);
 
   return { viewApi, ingestionApi };
+}
+
+/** `snapDepIn` for `viewId`, answering one object for as long as it is asked about one surface's dep. */
+function snapsIn(viewId: string): (surface: SnapDep) => SnapDep {
+  let last: { surface: SnapDep; snap: SnapDep } | null = null;
+  return (surface) => {
+    if (last?.surface !== surface) last = { surface, snap: snapDepIn(surface, viewId) };
+    return last.snap;
+  };
+}
+
+/**
+ * A dispatch record's `deps` for the view `viewId`: `own`, those the view brings, and the surface's snap told which view
+ * casts the gesture, which one the view brings replaces. Read on every event, yet each dep stays one object until what
+ * it wraps changes.
+ */
+export function useViewDispatchDeps(
+  { viewId, dispatcher, classifyTarget, brought, own: { viewApi, ingestionApi }, depRegistryRef }: {
+    viewId: string;
+    dispatcher: Dispatcher;
+    classifyTarget: Parameters<typeof hitAtOf>[0];
+    brought: () => Partial<DepSchema> | undefined;
+    own: ReturnType<typeof useViewOwnDeps>;
+    depRegistryRef: { readonly current: DepRegistry | null };
+  },
+): () => Partial<DepSchema> {
+  const broughtRef = useLatest(brought);
+  return useMemo(() => {
+    const own: Partial<DepSchema> = {
+      view: viewApi,
+      ingestion: ingestionApi,
+      hitAt: hitAtOf(classifyTarget),
+      // An Escape here cancels what is in flight here.
+      dispatcher: { cancelAll: (reason) => dispatcher.cancelAll(reason) },
+    };
+    const snapOf = snapsIn(viewId);
+    return () => {
+      const surface = depRegistryRef.current?.get('snap');
+      return { ...(surface ? { snap: snapOf(surface) } : {}), ...broughtRef.current(), ...own };
+    };
+  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, broughtRef, depRegistryRef]);
 }

@@ -1,0 +1,304 @@
+{
+ "run": 828,
+ "areas": [
+  {
+   "area": "labkit.loupe.lens.chrome",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "446fd51fde682f31528fa5be51422cdc91428a73",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/compare.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/compare.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/GridCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensChrome.tsx",
+        "packages/labkit/src/loupe/lens/LensSlot.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensChrome.tsx",
+        "packages/labkit/src/loupe/lens/LensOverlay.tsx",
+        "packages/labkit/src/loupe/lens/LensOverlay.stories.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensOverlay.tsx",
+        "packages/labkit/src/loupe/lens/compare.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/GridCanvas.tsx",
+        "packages/labkit/src/loupe/lens/LensChrome.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts",
+        "packages/labkit/src/loupe/lens/frameCopy.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts",
+        "packages/labkit/src/loupe/lens/Lens.less"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/Lens.less"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/Lens.less"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Off-center seam grab jumps (scour) | fixed c1823fd00b",
+       "sha": "c1823fd00b"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Seam ignores the release position (scour) | fixed c1823fd00b",
+       "sha": "c1823fd00b"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Pixel grid remains after the reticle moves (scour) | fixed 838bddbaba",
+       "sha": "838bddbaba"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Split chrome omits the base-side label (scour) | fixed 0f9319f09e",
+       "sha": "0f9319f09e"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Standalone lens controls have no actions (scour) | fixed 6b97c6c5b1",
+       "sha": "6b97c6c5b1"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Overlays collide during surface registration (scour) | fixed c2806fb205",
+       "sha": "c2806fb205"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Riding seam intercepts parked-lens presses (scour) | fixed b220d60554",
+       "sha": "b220d60554"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Grid eligibility uses requested DPR (scour) | fixed dc533db96f",
+       "sha": "dc533db96f"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Framed clone ignores the root selector (scour) | fixed 3968ac7561, 617b771acf. The lens clips to the selected root and retains the frame document for styling and layout.",
+       "sha": "3968ac7561"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] A canvas selected as the clone root stays blank (scour) | fixed 5ff5128143",
+       "sha": "5ff5128143"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] The Live copy can hide an open popover (scour) | fixed 19a8aaac3c",
+       "sha": "19a8aaac3c"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Programmatic form changes leave the Live copy stale (scour) | fixed 5f398bd99f",
+       "sha": "5f398bd99f"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] A copied root control retains its external form association (scour) | fixed 5ff5128143",
+       "sha": "5ff5128143"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] The under-lens probe hits lens controls (scour) | fixed cef46bac2d",
+       "sha": "cef46bac2d"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] The split seam shifts in right-to-left layouts (scour) | fixed 37960966bc",
+       "sha": "37960966bc"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] The chrome retains the previous region’s label (scour) | fixed 0f9319f09e",
+       "sha": "0f9319f09e"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour828-labkit.loupe.lens.chrome-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 545,
+       "total": 545
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6671068,
+     "minutes": 7.365666666666667
+    },
+    {
+     "n": 2,
+     "on": "b83a413f96856bb0b565ee985c2d97b5eabe2eb6",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensZoom.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/zoomWrites.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Non-primary Zoom presses steal keyboard focus (scour) | fixed `ffa4c11fce`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Canceling Zoom can leave the edited factor after another scene edit (scour) | fixed `9197905256`",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour828-labkit.loupe.lens.chrome-b2",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 545,
+       "total": 545
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.3829519,
+     "minutes": 4.212066666666667
+    }
+   ]
+  }
+ ],
+ "commit": "446fd51fde682f31528fa5be51422cdc91428a73",
+ "on": "main",
+ "started": "2026-12-22T11:17:46.108Z"
+}

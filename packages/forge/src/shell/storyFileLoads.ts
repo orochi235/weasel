@@ -1,19 +1,18 @@
 import { stableStringify } from '@weasel-js/core';
 import type { FrameSetup } from '../frame/FrameController';
-import { indexId, isIndexId } from '../story/indexPages';
+import { indexId, isIndexId, pageIds } from '../story/indexPages';
 import type { StoryLoader } from '../story/load';
+import { prepareStory } from '../story/prepareStory';
 import type { IndexEntry } from '../story/types';
 import type { Loaded } from './documentInstrument';
-
-export const toError = (error: unknown): Error => (error instanceof Error ? error : new Error(String(error)));
 
 export type Imports = Map<string, Promise<Record<string, unknown>>>;
 
 /** One story of a file, loaded and prepared, or why it could not be. */
-type StoryOutcome = { loaded: Loaded } | { fault: Error };
+type LoadOutcome = { loaded: Loaded } | { fault: Error };
 
 /** A file's stories by entry id, each settling once its own preparation does, so a slow one holds up no other. */
-export type FileOutcomes = Map<string, Promise<StoryOutcome>>;
+export type FileOutcomes = Map<string, Promise<LoadOutcome>>;
 
 /** A file's stories, loaded and prepared once from one import of it, for every entry that asks while it holds. */
 export interface FileLoad {
@@ -54,13 +53,9 @@ export function prepareFile(
   for (const sibling of siblings) {
     const story = stories.find((s) => s.exportName === sibling.exportName);
     if (!story) continue;
-    const prepared = (async () => setup.prepare?.(story))();
     out.set(
       sibling.id,
-      prepared.then(
-        (): StoryOutcome => ({ loaded: { kind: 'story', story } }),
-        (error: unknown): StoryOutcome => ({ fault: toError(error) }),
-      ),
+      prepareStory(story, setup.prepare).then((o): LoadOutcome => ('story' in o ? { loaded: { kind: 'story', story } } : o)),
     );
   }
   return out;
@@ -89,10 +84,13 @@ export function publishEach(
  * entry whose source changes has to load again, and a load begun before the change must not land.
  */
 export function sourceKeys(index: readonly IndexEntry[]): Map<string, string> {
+  const pages = pageIds(index);
+  // A page links to other components' pages, whose ids are their titles' unless a meta names one.
+  const named = [...pages].filter(([title, id]) => id !== indexId(title));
   const members = new Map<string, IndexEntry[]>();
   for (const entry of index) {
     if (isIndexId(entry.id)) continue;
-    const page = indexId(entry.title);
+    const page = pages.get(entry.title)!;
     const held = members.get(page);
     if (held) held.push(entry);
     else members.set(page, [entry]);
@@ -101,7 +99,7 @@ export function sourceKeys(index: readonly IndexEntry[]): Map<string, string> {
     index.map((entry) => [
       entry.id,
       isIndexId(entry.id)
-        ? stableStringify(members.get(entry.id) ?? [])
+        ? stableStringify([members.get(entry.id) ?? [], named])
         : JSON.stringify([entry.file, entry.title, entry.exportName, entry.metaId ?? null]),
     ]),
   );

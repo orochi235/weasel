@@ -31,6 +31,7 @@ function start(): void {
   const programs: ShaderProgram[] = [];
   const release = () => {
     for (const program of programs) device?.deleteProgram(program);
+    device?.dispose();
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
   try {

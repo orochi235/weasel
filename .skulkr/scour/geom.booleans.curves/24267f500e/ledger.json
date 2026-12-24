@@ -1,0 +1,442 @@
+{
+ "area": "geom.booleans.curves",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/booleans/adapter.ts",
+  "packages/geom/src/booleans/arrangement.ts",
+  "packages/geom/src/booleans/clipper.ts",
+  "packages/geom/src/booleans/contourSegments.ts",
+  "packages/geom/src/booleans/contours.ts",
+  "packages/geom/src/booleans/coverageBoundary.ts",
+  "packages/geom/src/booleans/crossingPolish.ts",
+  "packages/geom/src/booleans/curveBoolean.ts",
+  "packages/geom/src/booleans/curveClassify.ts",
+  "packages/geom/src/booleans/curveEdges.ts",
+  "packages/geom/src/booleans/curveFaces.ts",
+  "packages/geom/src/booleans/curveOverlap.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2370372,
+   "minutes": 0.08093333333333333,
+   "at": "2026-12-20T05:32:08.752Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4447601,
+   "minutes": 1.3318166666666666,
+   "at": "2026-12-20T05:33:29.266Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3981563,
+   "minutes": 1.115,
+   "at": "2026-12-20T05:34:36.760Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.41673899999999997,
+   "minutes": 1.1232666666666666,
+   "at": "2026-12-20T05:35:45.055Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4149937,
+   "minutes": 1.5808166666666665,
+   "at": "2026-12-22T22:12:26.102Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3567244,
+   "minutes": 1.2926,
+   "at": "2026-12-22T22:13:44.972Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Polygon adapter adds the local origin to coordinates before clipping, collapsing small geometry at large origins into degenerate rings",
+   "where": "packages/geom/src/booleans/adapter.ts:66 (pathToMultiPolygon)",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.booleans",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Merging coincident closed curve edges compares only start vertex ids, so an oppositely traversed loop gets the same sign as a forward one and the curve-preserving result can be lost",
+   "where": "packages/geom/src/booleans/curveOverlap.ts (mergeCoincident)",
+   "severity": "low",
+   "scenario": "Two oppositely wound coincident loops in one operand, each a closed curve edge starting and ending at the same vertex, get the same sign when merged, so the curve classifier can reject the cut and lose the curve-preserving result",
+   "cause": "relative direction is derived solely from start vertex ids, which are equal for a closed edge in either direction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/curveOverlap.ts"
+   ],
+   "size": "function"
+  },
+  {
+   "id": "D3",
+   "claim": "MultiPolygon holes disappear when their rings have the same winding as the shell",
+   "where": "packages/geom/src/booleans/adapter.ts:277 (multiPolygonToPathAbout)",
+   "severity": "medium",
+   "scenario": "Convert one polygon with a closed 100×100 square shell and a closed 40×40 square hole, supplying both rings counterclockwise. The hole is declared by its position in the polygon, but the emitted nonzero path has winding two inside it and fills it.",
+   "size": "design",
+   "cause": "ring order encodes holes on input but emission copies ring direction into nonzero fill",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/adapter.ts",
+    "packages/geom/src/booleans/ringsToPath.ts",
+    "packages/geom/src/booleans/trianglesToPath.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A cut can erase thin regions of a compound path",
+   "where": "packages/geom/src/booleans/contours.ts:164 (orientBoundaries)",
+   "severity": "medium",
+   "scenario": "Cut a compound path containing a 1000×1000 rectangle and a separate 100×0.001 rectangle. Even when the cut only crosses the large component, the side probes on the small rectangle's longest edge both land outside it, so the small rectangle is dropped from the boundaries used by splitBySegment.",
+   "size": "function",
+   "cause": "global probe distance exceeds local feature thickness",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/contours.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Flattened booleans start an implicit subpath at the wrong point",
+   "where": "packages/geom/src/booleans/adapter.ts:75 (pathToMultiPolygonAbout)",
+   "severity": "medium",
+   "scenario": "Extend the origin-bearing implicit-start fixture in packages/geom/src/paths/implicitStart.test.ts to a closed triangle with origin (5,7) and local line endpoints (10,0) and (10,10). Union a disjoint polygon first with origin (100,100), so the clipper uses that frame. The triangle's first vertex becomes world (100,100) instead of (5,7), stretching the triangle and potentially joining the disjoint operands. Direct pathToMultiPolygon also gets it wrong, starting at world (0,0).",
+   "size": "line",
+   "cause": "the initial pen and close target ignore the source origin and clipping frame",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/adapter.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Curve-preserving union can silently drop a small closed component",
+   "where": "packages/geom/src/booleans/curveEdges.ts:196 (cutEdges)",
+   "severity": "medium",
+   "scenario": "Union a rounded box approximately 1000 units wide with a separate single-cubic loop starting and ending at (1200,0), with controls (1200.02,0) and (1200,0.02). The loop's control box is smaller than 100 times the vertex snap distance, so its sole edge is discarded. Classification checks only the remaining edges and the successful curve result omits the loop.",
+   "size": "design",
+   "cause": "closed curves are discarded by a global size threshold with no fallback signal",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/curveEdges.ts",
+    "packages/geom/src/booleans/curveBoolean.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Default face flattening can erase a closed cubic before tracing",
+   "where": "packages/geom/src/booleans/curveFaces.ts:74 (flatten)",
+   "severity": "medium",
+   "scenario": "Divide a 10000×10000 rectangle together with a separate cubic loop starting and ending at (11000,0), with controls (11000.05,0) and (11000,0.05). The default tolerance gives the loop one chord, whose endpoints coincide. arrangeLines drops it as zero-length and the divide output omits a covered component.",
+   "size": "function",
+   "cause": "the chord error bound imposes no topology minimum for closed curves",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/curveFaces.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Translating a ring can make coverage collapse its width",
+   "where": "packages/geom/src/booleans/coverageBoundary.ts:93 (boundaryOf)",
+   "severity": "medium",
+   "scenario": "Pass ringsToPath a 1×64 rectangle with x from 0 to 1 and y from 1000000000 to 1000000064. All coordinates are exactly representable in float32, so the merge distance is about 3.73. It merges the two distinct corners at each height, erasing the rectangle and returning an empty loop list. The same rectangle at y=0 survives.",
+   "size": "function",
+   "cause": "point welding scales both axes by the largest absolute coordinate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/geom/src/booleans/coverageBoundary.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Face arrangement filters out intact faces based on distance to other inputs",
+   "where": "packages/geom/src/booleans/curveFaces.ts:249 (contourFaces)",
+   "severity": "medium",
+   "scenario": "Arrange a 1 by 1 rectangle at (0, 0) and a 100 by 100 rectangle at (2000000, 0). The line arrangement keeps the small rectangle's four sides and finds its covered unit-area cycle. The area cutoff is about 4 because it uses the entire extent, so the unit square and its exterior adjacency disappear.",
+   "size": "function",
+   "cause": "global sliver cutoff applied to independent intact components",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Converting a multipolygon whose polygons overlap to a path can erase the overlapping area",
+   "where": "packages/geom/src/booleans/adapter.ts:298 (multiPolygonToPathAbout)",
+   "severity": "medium",
+   "scenario": "Pass two closed square shells to the exported multiPolygonToPath, one tracing (0,0), (10,0), (10,10), (0,10) and the other tracing (5,0), (5,10), (15,10), (15,0). Both are ordinary polygon-clipping input rings, whose polygon coverage is unioned. The converter preserves both shell directions and writes one nonzero path. Its winding in the overlapping strip is zero, leaving a hole through the combined fill.",
+   "size": "function",
+   "cause": "each polygon's shell keeps its input winding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A cubic that crosses at a stationary point is mistaken for a touch by the snip tool, so the crossing is missed",
+   "where": "packages/geom/src/booleans/contourSegments.ts:127 (signChanges)",
+   "severity": "low",
+   "scenario": "Snip the open cubic M0,-27 C0.25,9 0.75,-3 1,1 along the segment (0,0)–(1,0). Its y coordinate is (4t−3)^3, so the cut should return two runs at t=0.75. The derivative has a repeated zero there and the neighboring intervals with a zero endpoint are skipped. The fallback evaluates the Bernstein sum at t=0.75±0.0000001, where cancellation makes both computed values positive. No crossing is emitted and snipPathByPolyline returns null.",
+   "size": "function",
+   "cause": "signs at a stationary root are inferred from cancellation-prone fixed-offset samples",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Nearby parallel edges are merged across an empty gap",
+   "where": "packages/geom/src/booleans/curveOverlap.ts:42 (sharedStretch)",
+   "severity": "medium",
+   "scenario": "Union the rectangles [0,10] × [0,10] and [10.005,20.005] × [0,10] with a disjoint curved operand near x=100000. The combined extent makes snap about 0.1 and the classification probe about 0.01. The facing sides pass the overlap samples and are merged. At the merged side, each probe lands inside one rectangle, so classification accepts the merge and union deletes both facing boundaries. The output fills the gap and joins two originally separate components.",
+   "fix": [
+    "packages/geom/src/booleans/curveBoolean.ts",
+    "packages/geom/src/booleans/curveEdges.ts",
+    "packages/geom/src/booleans/curveClassify.ts"
+   ],
+   "size": "design",
+   "cause": "shared-edge detection and side probes both span the real gap",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "geom.booleans",
+ "carried": {
+  "area": "geom.booleans",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1712534,
+    "minutes": 0.16153333333333333,
+    "at": "2026-11-25T21:18:36.348Z",
+    "findings": 3
+   }
+  ],
+  "lines": 4155
+ },
+ "firstArea": "geom.booleans_1",
+ "reviewAt": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+ "fixMoves": [
+  {
+   "run": 681,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "89cc8547d2873003568d097714143c77af8cafc6",
+   "changed": true
+  },
+  {
+   "run": 818,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "dcfd8d45053d5cf21ac511d446fc6d6a456deb0c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "89cc8547d2873003568d097714143c77af8cafc6",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  },
+  {
+   "after": 4,
+   "from": "dcfd8d45053d5cf21ac511d446fc6d6a456deb0c",
+   "to": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "kept": 1
+  }
+ ],
+ "lines": 2071,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "to": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "changed": false
+  }
+ ]
+}

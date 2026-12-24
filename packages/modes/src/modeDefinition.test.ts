@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, expectTypeOf } from 'vitest';
 import { eligibleForMode, modeLabel } from './modeDefinition';
 import { NORMAL } from './presets/default';
-import type { ModeDefinition } from './modeDefinition';
+import type { ModeDefinition, ModeEntry } from './modeDefinition';
 
 const PATH_EDIT: ModeDefinition = {
   id: 'path-edit',
@@ -58,4 +58,11 @@ describe('a mode that allows all but some tags', () => {
     expect(eligibleForMode(NORMAL, ['anchors.edit'])).toBe(false);
     expect(eligibleForMode(OPEN, ['view.navigate'])).toBe(true);
   });
+});
+
+it('a mode entry names targets only for the double-click that reads them', () => {
+  expectTypeOf<{ shortcut: 'Enter'; targets: string[] }>().not.toExtend<ModeEntry>();
+  expectTypeOf<{ trigger: 'double-click-target'; targets: string[] }>().toExtend<ModeEntry>();
+  expectTypeOf<{ trigger: 'double-click-target' }>().toExtend<ModeEntry>();
+  expectTypeOf<{ shortcut: 'Enter' }>().toExtend<ModeEntry>();
 });

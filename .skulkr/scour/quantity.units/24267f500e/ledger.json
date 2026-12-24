@@ -319,6 +319,61 @@
    "at": "2026-12-05T17:38:44.537Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.3107356,
+   "minutes": 1.1547,
+   "at": "2026-12-22T15:33:33.418Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.3841089,
+   "minutes": 2.0146166666666665,
+   "at": "2026-12-22T15:35:37.740Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.420401,
+   "minutes": 2.1592166666666666,
+   "at": "2026-12-22T15:37:51.464Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.4032188,
+   "minutes": 3.1608500000000004,
+   "at": "2026-12-22T15:41:11.819Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.3744247,
+   "minutes": 1.9495666666666667,
+   "at": "2026-12-22T15:43:12.101Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -377,12 +432,7 @@
     2,
     3,
     4,
-    6,
-    12,
-    13,
-    15,
-    16,
-    24
+    6
    ],
    "sources": {
     "claude": [
@@ -390,17 +440,19 @@
      2,
      3,
      4,
-     6,
-     12,
-     13,
-     15,
-     16,
-     24
+     6
     ]
    },
    "fix": [
     "packages/quantity/src/view.ts",
     "packages/quantity/src/units.ts"
+   ],
+   "late": [
+    12,
+    13,
+    15,
+    16,
+    24
    ]
   },
   {
@@ -489,26 +541,23 @@
     1,
     2,
     3,
-    6,
-    10,
-    12,
-    14,
-    18,
-    22
+    6
    ],
    "sources": {
     "claude": [
      1,
      2,
      3,
-     6,
-     10,
-     12,
-     14,
-     18,
-     22
+     6
     ]
-   }
+   },
+   "late": [
+    10,
+    12,
+    14,
+    18,
+    22
+   ]
   },
   {
    "id": "D8",
@@ -591,17 +640,16 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5,
-    26
+    5
    ],
    "sources": {
     "claude": [
      5
-    ],
-    "codex": [
-     26
     ]
-   }
+   },
+   "late": [
+    26
+   ]
   },
   {
    "id": "D12",
@@ -660,22 +708,19 @@
    "firstOccasion": 9,
    "sightings": [
     9,
-    10,
-    26,
-    27,
-    28
+    10
    ],
    "sources": {
     "claude": [
      9,
      10
-    ],
-    "codex": [
-     26,
-     27,
-     28
     ]
-   }
+   },
+   "late": [
+    26,
+    27,
+    28
+   ]
   },
   {
    "id": "D15",
@@ -762,8 +807,7 @@
     11,
     14,
     18,
-    23,
-    28
+    23
    ],
    "sources": {
     "claude": [
@@ -771,11 +815,11 @@
      14,
      18,
      23
-    ],
-    "codex": [
-     28
     ]
-   }
+   },
+   "late": [
+    28
+   ]
   },
   {
    "id": "D19",
@@ -845,8 +889,7 @@
     14,
     20,
     22,
-    24,
-    27
+    24
    ],
    "sources": {
     "claude": [
@@ -855,11 +898,11 @@
      20,
      22,
      24
-    ],
-    "codex": [
-     27
     ]
-   }
+   },
+   "late": [
+    27
+   ]
   },
   {
    "id": "D22",
@@ -890,23 +933,20 @@
    "confidence": "sure",
    "firstOccasion": 15,
    "sightings": [
-    15,
-    26,
-    27,
-    28
+    15
    ],
    "sources": {
     "claude": [
      15
-    ],
-    "codex": [
-     26,
-     27,
-     28
     ]
    },
    "fix": [
     "packages/quantity/src/view.ts"
+   ],
+   "late": [
+    26,
+    27,
+    28
    ]
   },
   {
@@ -945,17 +985,16 @@
    "confidence": "sure",
    "firstOccasion": 17,
    "sightings": [
-    17,
-    27
+    17
    ],
    "sources": {
     "claude": [
      17
-    ],
-    "codex": [
-     27
     ]
-   }
+   },
+   "late": [
+    27
+   ]
   },
   {
    "id": "D26",
@@ -1421,6 +1460,441 @@
      28
     ]
    }
+  },
+  {
+   "id": "D47",
+   "claim": "Page Down from positive infinity skips the finite maximum",
+   "where": "packages/quantity/src/spin.ts:64 (spinKey)",
+   "severity": "medium",
+   "scenario": "With min 0, max 5, step 1 and both ends endless, Page Down from Infinity jumps from track position 6 to -1. The lower-bound guard returns 0. The inward movement from the infinity stop should first land on 5.",
+   "size": "function",
+   "cause": "coarse movement bypasses the source infinity boundary",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Reversing a stepped tone ramp changes the color at its seams",
+   "where": "packages/quantity/src/tones.ts:51 (rescaledTones)",
+   "severity": "medium",
+   "scenario": "An absolute ramp with red from 0 and blue from 10 gives blue at 10. Mapping values by n => -n creates two starts at -10, with red after blue. At -10 the last matching start wins and yields red, violating the promise that the same amount keeps its tone.",
+   "size": "design",
+   "cause": "reversed intervals retain ascending seam ownership",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/view.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Formatting infinity in a reversed unit keeps the base-unit sign",
+   "where": "packages/quantity/src/units.ts:143 (formatUnit)",
+   "severity": "medium",
+   "scenario": "In a coordinate system with an upward base axis and a downward display axis whose factor is -1, formatting positive infinity on the downward axis returns `∞`. Finite positive coordinates already become negative on that axis, and converting the same infinity through QuantityView.to yields negative infinity. The formatted value should be `-∞`.",
+   "size": "line",
+   "cause": "nonfinite formatting precedes the signed unit conversion",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Converting a quantity drops the source unit from accepted input",
+   "where": "packages/quantity/src/view.ts:85 (QuantityView.to)",
+   "severity": "medium",
+   "scenario": "A field built with `qty(18, unit('in', { accepts: { ft: 12 } }))` accepts `18in` before switching to feet. After `.to('ft', IMPERIAL_INCHES)`, the parser accepts feet but rejects `18in` instead of returning 1.5. The original display added inches implicitly and the conversion only rescales explicit entries.",
+   "size": "function",
+   "cause": "rescaling omits the implicitly accepted source unit",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A scale bar skips a round length at an exact decimal fit",
+   "where": "packages/quantity/src/scaleBar.ts:103 (longestNice)",
+   "severity": "medium",
+   "scenario": "With meters as base, a decimeter factor of 0.1, pxPerUnit 100 and maxPx 2, two centimeters should fit exactly. Dividing 0.02 by 0.1 gives 0.19999999999999998, so rounding down chooses 0.1 decimeters and returns a one-pixel bar.",
+   "size": "function",
+   "cause": "rounds down before checking the candidate in base units",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Scoped size resolution applies a position offset",
+   "where": "packages/quantity/src/scope.ts:63 (resolveScoped)",
+   "severity": "medium",
+   "scenario": "The scopesOf documentation directs callers to use resolveScoped for positions or sizes. A child scope with factor 1 and offset 100 resolves a width of 10 as 110. Its width in root units is 10, as lengthInRoot and scaleBar calculate it.",
+   "size": "design",
+   "cause": "positions and lengths share an affine conversion",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Reversing a blended tone ramp changes the spoken tone inside a band",
+   "where": "packages/quantity/src/tones.ts:49 (rescaledTones)",
+   "severity": "medium",
+   "scenario": "With a blended ramp named cold at 0 and hot at 10, 5 takes the cold name. Under n => -n the same value has the same blended color at -5 but takes the hot name, so the converted quantity speaks a different status.",
+   "size": "design",
+   "cause": "blend order and name ownership reverse together",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/view.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "Padding an ordinary decimal to twenty places exposes binary digits",
+   "where": "packages/quantity/src/units.ts:149 (formatUnit)",
+   "severity": "low",
+   "scenario": "formatUnit(0.1, 'in', IMPERIAL_INCHES, { places: 20, pad: true }) writes '0.10000000000000000555in'. The documented padding adds trailing zeros to the rounded decimal, which here should read '0.10000000000000000000in'. Turning padding off leaves the same unintended digits.",
+   "size": "function",
+   "cause": "toFixed exposes the binary value after decimal rounding falls back",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Converting a quantity to its own unit changes its stored value",
+   "where": "packages/quantity/src/view.ts:73 (QuantityView.to)",
+   "severity": "low",
+   "scenario": "With IMPERIAL_INCHES, qty(tag(0.1, unit(), 'ft')).to('ft', IMPERIAL_INCHES).value yields 0.10000000000000002 because multiplying by 12 and dividing by 12 does not cancel exactly. The same-unit conversion is documented in the code as exact.",
+   "size": "function",
+   "cause": "equal scales are still applied in two arithmetic steps",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Default scale bars omit affine units from the span candidates",
+   "where": "packages/quantity/src/scaleBar.ts:62 (scaleBar)",
+   "severity": "low",
+   "scenario": "In a Kelvin system that also carries Fahrenheit with factor 5/9 and an offset, a 6 K screen allowance produces a 5 K default bar. A 10 °F span is about 5.56 K and fits. The documented default includes 1-2-5 lengths in every unit, and passing that same Fahrenheit span explicitly already uses its factor alone.",
+   "size": "line",
+   "cause": "Point offsets are used to exclude units from a length calculation",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "An endless menu bound can trap the value at infinity",
+   "where": "packages/quantity/src/spin.ts:60 (spinKey)",
+   "severity": "medium",
+   "scenario": "A menu number entry with min 0, step 1, endless max and no max can reach Infinity through End. Down and Page Down then both return Infinity, so its decrement controls cannot bring it back into the finite range. The endless track has no finite stop to step back from.",
+   "fix": [
+    "packages/quantity/src/endless.ts",
+    "packages/menu/src/numberValues.ts"
+   ],
+   "size": "design",
+   "cause": "An endless end can be declared without a finite stepping anchor",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A registered exponent-like unit prefix can swallow a scientific-notation literal",
+   "where": "packages/quantity/src/unitExpr.ts:48 (namedExponent)",
+   "severity": "low",
+   "scenario": "Extend a metric system that carries m with a custom unit E3. The documented name precedence makes 1E3 a tagged value in E3. It also makes 1E3m fail because E3 is consumed and the remaining m cannot start a token, even though E3m is unregistered and 1E3m is a valid scientific-notation value of 1000 m.",
+   "size": "function",
+   "cause": "Exponent disambiguation accepts a unit prefix without checking where the unit ends",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "An adjacent tag starting with a digit can be consumed as part of the number",
+   "where": "packages/quantity/src/unitExpr.ts:111 (tokenize)",
+   "severity": "low",
+   "scenario": "In a system carrying the reciprocal-second unit 1/s, formatUnit can write a value of 5 as 51/s. The expression tokenizer takes 51 as the number and then treats / as division, failing on s. The parser promises that a supplied system lets a term use any name the system carries.",
+   "size": "function",
+   "cause": "Registered unit matching starts after the greedy numeric match",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Formatting a Celsius value at a decimal half can round down after conversion",
+   "where": "packages/quantity/src/units.ts:147 (formatUnit)",
+   "severity": "medium",
+   "scenario": "With Kelvin as base and Celsius offset 273.15, formatUnit(274.155, 'degC', system) formats 1degC at its default two places. The decimal conversion is 1.005 °C and the stated half-away rule gives 1.01degC. Binary subtraction puts the result below the decimal midpoint before rounding sees it.",
+   "size": "function",
+   "cause": "Decimal half rounding is applied after lossy affine subtraction",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A shadowed catalog spelling can still resolve through an older unit",
+   "where": "packages/quantity/src/units.ts:54 (withSpellings)",
+   "severity": "low",
+   "scenario": "Register a custom unit with symbol ″. The catalog now finds the custom unit by ″, as registerUnit promises. A table carrying only in still resolves ″ as inches because expanding in copies its old compact spelling into the table. The table should require the newly registered unit to resolve that spelling. systemNameOf performs the same stale alias match.",
+   "size": "function",
+   "cause": "aliases are expanded without checking the active catalog owner",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Reversing a tone range collapsed to a point swaps its colors",
+   "where": "packages/quantity/src/tones.ts:46 (rescaledTones)",
+   "severity": "low",
+   "scenario": "With rarityTones([10, 10]), a value of 9 is common. Convert it through the up/down unit system from tones.test.ts. The converted range is [−10, −10] and the converted value is −9, so placeOf sends it to the legendary end. Both positions describe the same amount and should keep the same tone.",
+   "size": "design",
+   "cause": "equal endpoints cannot encode the range's direction",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A reversed length unit can produce a negative-width scale bar",
+   "where": "packages/quantity/src/scaleBar.ts:82 (spanOf)",
+   "severity": "low",
+   "scenario": "Using the up/down system from tones.test.ts, give a bar a single length of { value: 10, unit: 'down' } and set pxPerUnit to 2. Its width comes back as −20 pixels and its label as −10up. Ten down units have a span of ten up units and should produce a 20-pixel bar.",
+   "size": "line",
+   "cause": "span conversion keeps the orientation sign",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A scale bar can have a negative screen width under a reflected scope",
+   "where": "packages/quantity/src/scaleBar.ts:59 (scaleBar)",
+   "severity": "medium",
+   "scenario": "A nested scope with scale -1 represents a reflected coordinate axis, as supported by affine unit conversions. At 10 pixels per unit the default bar gets a negative fit, falls back to its shortest length, and returns a negative screen width. The reflection should leave the width and fit unchanged.",
+   "size": "line",
+   "cause": "signed coordinate factor used as a screen distance",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Parentheses let unary arithmetic bypass the ban on offset units",
+   "where": "packages/quantity/src/unitExpr.ts:179 (parseUnitExpr)",
+   "severity": "low",
+   "scenario": "With the Kelvin/Celsius system from the expression tests, enter `-(10degC)`. The group collapses to a value node, so unary minus silently rewrites it as the literal `-10degC` and resolves 263.15 K. A unary operation on a parenthesized temperature point should be rejected under the same rule as other arithmetic on offset units. The directly signed literal `-10degC` should still work.",
+   "size": "function",
+   "cause": "grouping is erased before deciding whether a minus signs a literal",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A root scope can apply a conversion to its own base units",
+   "where": "packages/quantity/src/scope.ts:32 (toRoot)",
+   "severity": "medium",
+   "scenario": "Reuse a millimeter assembly scope with scale 1/25.4 as the root when opening that assembly on its own. Resolving 25.4mm with that scope alone returns 1, although the root base is millimeters and the scope contract says the outermost scale is 1. The inverse has the matching extra division and lengthInRoot also multiplies the outermost scale.",
+   "size": "design",
+   "cause": "the root is typed and walked as another enclosing boundary",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1439,7 +1913,8 @@
     "at": "2026-11-26T05:20:03.529Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 3048
  },
  "lines": 909,
  "spotFixes": [
@@ -1496,6 +1971,23 @@
    "changed": false
   }
  ],
- "reviewAt": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
- "firstArea": "quantity_4"
+ "reviewAt": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+ "firstArea": "quantity_4",
+ "fixMoves": [
+  {
+   "run": 318,
+   "after": 28,
+   "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "to": "8eca10b5c85af80aeed9b67704c595fa04a8f126",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 28,
+   "from": "8eca10b5c85af80aeed9b67704c595fa04a8f126",
+   "to": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+   "kept": 0.991
+  }
+ ]
 }

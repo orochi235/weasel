@@ -4,7 +4,7 @@ import { type FromFrame, taggedClone } from '../protocol/messages';
 export type FrameReady = Extract<FromFrame, { type: 'ready' }>;
 
 /** JSON of `value` in its own key order, a bigint and a cycle tagged as `stableStringify` tags them. */
-function orderedKey(value: unknown): string {
+export function orderedKey(value: unknown): string {
   const open = new Set<object>();
   const walk = (v: unknown): unknown => {
     if (typeof v === 'bigint') return { $type: 'bigint', value: v.toString() };

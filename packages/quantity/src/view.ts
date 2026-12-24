@@ -1,11 +1,10 @@
-import { setOwn } from '@weasel-js/registry';
 import { textOf, type Part } from './kind';
 import type { UnitTable } from './number';
 import { parseAs, partsOf, partsToHtml, present, type PresentOptions } from './present';
 import { amount, displayOf, retag, tag, unitOf, type Display, type Quantity, type Retagged, type Tagged } from './quantity';
 import type { UnitDisplay } from './kinds/measure';
 import { rescaledTones, toneOf, type ValueTone } from './tones';
-import { entryScale, systemNameOf, unitScale, type UnitScale, type Unit, type UnitSystem } from './units';
+import { convertUnitValue, entryScale, systemNameOf, unitScale, type UnitScale, type Unit, type UnitSystem } from './units';
 
 /**
  * A short-lived view of a quantity with its presentation as methods. Nothing
@@ -68,21 +67,22 @@ export class QuantityView<Q extends Quantity = Quantity> {
     const source = this.shownUnit ?? system.base;
     const from = unitScale(system, source);
     const to = unitScale(system, target);
-    // The offsets cancel before they meet `n`, so a same-unit conversion is exact rather than a trip past a large offset.
-    const offset = (from.offset - to.offset) / to.factor;
-    const convert = (n: number): number => (n * from.factor) / to.factor + offset;
+    const convert = (n: number): number => convertUnitValue(n, from, to);
     const value = convert(this.value);
     const sameUnit = source === target || systemNameOf(system, source) === systemNameOf(system, target);
     const shown = (d: Display | undefined): Display | undefined => {
       if (d?.tones !== undefined) d = { ...d, tones: rescaledTones(d.tones, convert, from.factor / to.factor < 0) };
       if (d?.kind !== 'unit') return d;
       const accepts = d['accepts'] as UnitTable | undefined;
+      const name = (d['unit'] as Unit | undefined) ?? this.unit;
       // Spoken names belong to the unit they name.
       const { spoken: _spoken, ...rest } = d;
       return {
         ...(sameUnit ? d : rest),
         ...(d['unit'] === undefined ? {} : { unit: target }),
-        ...(accepts === undefined ? {} : { accepts: rescaled(accepts, from, to, Object.hasOwn(accepts, source) ? target : undefined) }),
+        ...(sameUnit
+          ? {}
+          : { accepts: rescaled(name === undefined ? accepts ?? {} : { [name]: 1, ...accepts }, from, to) }),
       };
     };
     const own = typeof this.raw === 'number' ? undefined : this.raw.display;
@@ -97,17 +97,15 @@ export class QuantityView<Q extends Quantity = Quantity> {
 }
 
 /** `accepts`, whose entries convert into a unit at `from`, converting into the one at `to` instead; with
- *  `target`, the unit at `to`, accepted too, so text written in it reads back as the source's did. */
-function rescaled(accepts: UnitTable, from: Required<UnitScale>, to: Required<UnitScale>, target?: Unit): UnitTable {
-  const out: UnitTable = Object.fromEntries(Object.entries(accepts).map(([name, entry]) => {
+ *  each accepted unit retaining its conversion. */
+function rescaled(accepts: UnitTable, from: Required<UnitScale>, to: Required<UnitScale>): UnitTable {
+  return Object.fromEntries(Object.entries(accepts).map(([name, entry]) => {
     const { factor, offset } = entryScale(entry);
     return [name, {
       factor: (factor * from.factor) / to.factor,
-      offset: (offset * from.factor + from.offset - to.offset) / to.factor,
+      offset: convertUnitValue(offset, from, to),
     }];
   }));
-  if (target !== undefined && !Object.hasOwn(out, target)) setOwn(out, target, 1);
-  return out;
 }
 
 /** Wraps `q` for display: `qty(band.from, fraction()).text`. `fallback` is the

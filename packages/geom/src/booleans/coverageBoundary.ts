@@ -88,9 +88,17 @@ function boundaryOf(edges: readonly MeshEdge[]): Ring[] | null {
     const c = (id - vertices) * 2, e = edges[cross.edge[c]!]!, t = cross.t[c]!;
     return [lerp(e.ax, e.bx, t), lerp(e.ay, e.by, t)];
   };
-  let size = 0;
-  for (const e of edges) size = Math.max(size, Math.abs(e.ax), Math.abs(e.ay), Math.abs(e.bx), Math.abs(e.by));
+  const size = Math.max(extent(xs), extent(ys));
   return loopsOf(pieces, point, size * (heldAsFloat32(xs) && heldAsFloat32(ys) ? SAME_POINT : SAME_POINT_64));
+}
+
+function extent(values: readonly number[]): number {
+  let low = Infinity, high = -Infinity;
+  for (const value of values) {
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+  }
+  return values.length === 0 ? 0 : high - low;
 }
 
 /** The winding just left of each edge where it starts: around each vertex from the sector facing straight left,

@@ -367,7 +367,8 @@ Written up: [Pose descriptors](reference/03-the-scene/06-pose-descriptors.md).
 
 - **`PoseDescriptor<TPose>`.** Projects any pose onto the rect-driven machinery: `getBounds`, `remapBounds`,
   `fromBounds`, and optionally `translate` (with a `TranslateLead`), `lerp`, `axes`, the rotation trio
-  (`getRotation`, `supportsRotation`, `withRotation`), and `forNode` (`poseDescriptorForNode`).
+  (`getRotation`, `supportsRotation`, `withRotation`, `withTransform`), `forNode` (`poseDescriptorForNode`), and `forGesture`
+  (`poseDescriptorForGesture`).
 - **Shipped descriptors.** `RECT_POSE_DESCRIPTOR`, `pathPoseDescriptor`, `AUTO_POSE_DESCRIPTOR` (the default,
   which picks between the two per pose: `isPathLike`, `isRectPose`), and kernel3d's `createPoseDescriptor`.
 - **Helpers over a descriptor.** `translatePoseViaDescriptor`, `framedBounds`, `visualBoundsViaDescriptor`,
@@ -1077,7 +1078,7 @@ Written up: [Behaviors](reference/05-input/08-behaviors.md).
     - The move action appends its own after the binding's: swap, layout drop, page drop, and
       reparent-on-drop (`swapOnDrop: 'dwell'`, `reparentOnDrop` params).
 - **Running them.** `RunLifecycleOptions` and the helpers an action runs its behaviors with:
-  `runBehaviorStart`, `reduceBehaviorEnd`, `runBehaviorCancel`, `runBehaviorSettled`, `readRunLifecycle`,
+  `runBehaviorStart`, `reduceBehaviorEnd`, `runBehaviorEnd`, `runBehaviorCancel`, `runBehaviorSettled`, `readRunLifecycle`,
   `commitRunOps`, `closeRun`, `runLifecycleParams`.
 - **Transient commits.** `defaultTransient`: move, resize, and rotate honor it for the whole commit, insert
   only for a commit a behavior's ops make; the lasso is always transient and a clone never.
@@ -1305,8 +1306,8 @@ Written up: [Modes and capabilities](reference/05-input/19-modes-and-capabilitie
   workspace visual (`WorkspaceVisual`).
 - **Shipped modes.** Normal, path edit, free transform, text edit, crop (`DEFAULT_MODES`, `defaultModeById`).
 - **The registry and eligibility.** `createModeRegistry`, `activeModeOf`, `createActiveModeReader`,
-  `eligibleForMode`; `isContributionEligible` gates an assembled tool or contribution, and `isToolEligible`
-  a `ToolDef`.
+  `eligibleForMode`; `isToolEligible` gates a tool, as a `ToolDef` or assembled, and `isContributionEligible`
+  a contribution.
 - **The mode machine.** `createModeMachine`: enter, exit, leave, commit, cancel, discard, attach, detach; a
   strict mode is one undo step, and so is a soft mode that keeps a journal. `enterModeOn`, `canEnterModeOn`.
 - **Decorations and scoping.** Painters that belong to a mode (`createModeDecorations`); dimming what is out
@@ -1343,8 +1344,8 @@ Written up: [Menus on a canvas](reference/05-input/21-menus-on-a-canvas.md).
 - **`menu.context`.** The context-menu gesture (a right-click, Ctrl-click on Apple platforms, or a
   long-press nothing handled), Shift+F10, and the ContextMenu key; `contextMenuAction`, `openContextMenu`.
 - **Menu definitions.** `MenuDef`, whose `menu` is a prefs group: rows naming registered actions, labels,
-  separators, aliases, and value, compound, and app-defined leaves. `MenuWhen`, `MenuHit`, `OwnedMenuDef`,
-  `mergeMenuDefs`, `pickMenu`, `resolveMenu`, `resolveSchemaMenu`; the `menus` field on a contribution's
+  separators, aliases, and value, compound, and app-defined leaves. `MenuWhen`, `MenuHit`, `OwnedMenuDef`, `MergedMenuDef`,
+  `mergeMenuDefs`, `mergedMenuSchema`, `pickMenu`, `resolveMenu`, `resolveSchemaMenu`; the `menus` field on a contribution's
   routing and a `ToolDef`.
 - **The host.** The `menuHost` dep (`createMenuHost`, `MenuHost`, `MenuOpenRequest`, `OpenMenu`,
   `useMenuHost`, `useMenus`); editing's `contextMenu` preset; the editor's `EDITOR_CONTEXT_MENUS`.
@@ -1827,7 +1828,7 @@ Written up: [Rigs and skins](reference/08-motion/07-rigs-and-skins.md).
   `setJointWeights`, `dropSkinJoints`).
 - **A rig in the scene.** `data.skeleton`, `data.skin`, `data.joint` (`RigNodeData`, `RigNodeParts`,
   `RigNodeSource`); `rigFromNode`, `rigMembersOf`, `placeSkeleton`, `unplaceSkeleton`, `dataRestPath`,
-  `useRigNode` (`UseRigNodeOptions`, `PaintedSkins`, `RigScene`, `SkinScene`, `RestPath`).
+  `useRigNode` (`UseRigNodeOptions`, `PaintedSkins`, `RigScene`, `SkinScene`, `RestPath`, `StorePath`).
 - **Editing a skinned path.** Weights carried through anchor edits (`remapSkin`).
 - **Where the blend runs, and what it costs.**
 
@@ -2271,7 +2272,7 @@ Written up: [Schemas](reference/12-settings/01-schemas.md).
   section, fragment, bar, menu); `admits`, `overflow`, `lead`, `motif`, `resettable`.
 - **Paths and value types.** Type-level paths derived from a schema; `prefSectionPath`.
 - **Conditions are data.** `showIf`, `enableIf`, `activeIf`, tests and combinators, `from: 'item' | 'group'`
-  (`PREF_CONDITION_FIELDS`, `resolvePrefGroupConditions`); status (`prefJudge`, `prefReader`, `prefStatusAt`,
+  (`PREF_CONDITION_FIELDS`, `resolvePrefGroupConditions`); status (`prefJudge`, `prefReader`, `prefStatusAt`, `prefOwnerAt`,
   `applyPrefConditions`, `applyPrefEntryConditions`, `PREF_ENTRY`).
 - **Action leaves.** A leaf that holds no value and fires a registered action, or runs its own `run`; `action`
   wins when both are set.
@@ -2437,7 +2438,7 @@ Written up: [The component workshop](reference/13-app-frames/03-the-component-wo
 - **Where a story renders.** A host element with its own theme and portals, or, for a story that declares
   `isolate`, an iframe of `/frame.html`. Routes: `storyHref`, `parseRoute`, `knobsToParams`.
 - **Config modules, knobs in the URL, timelines, the loupe.** Shell config globals (`GlobalDeclaration`,
-  `FOLLOW_APP`, pins under `$globals`); `FrameSetup.icons`; `ShellConfig`'s `labTheme`, `pages`, `path`,
+  `FOLLOW_APP`, pins under `$globals`); `FrameSetup.icons`; `ShellConfig`'s `labTheme`, `trialTheme`, `pages`, `path`,
   `loupe.modeGlobal`.
 - **Index pages, galleries, and labs.**
 - **Capture.** The Pixels endpoint (`<base>__forge/capture`) and its limits.

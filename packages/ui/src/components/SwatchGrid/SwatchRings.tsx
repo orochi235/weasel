@@ -293,7 +293,7 @@ function Ring({ ring, align, entries, index, onLength }: RingProps): ReactElemen
   const itemLengths = keys.map((k) => lengths.get(k) ?? 0);
   const full = runLength(itemLengths, gap);
   useLayoutEffect(() => onLength(full), [full, onLength]);
-  const row = useRunRow({ root, keyOf: ringKeyOf, run: ring.run, lengths: itemLengths, gap, align });
+  const row = useRunRow({ root, keyOf: ringKeyOf, keys, run: ring.run, lengths: itemLengths, gap, align });
   useFocusInView(root, row.reveal);
   return (
     <div ref={root} {...row.rootProps} className={s.ring} data-ring={index}>

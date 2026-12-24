@@ -1,0 +1,225 @@
+{
+ "run": 1035,
+ "areas": [
+  {
+   "area": "renderer.testing.parity",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "90491b2f73c62cab379240a7bd4ba7123a58b328",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.test.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.test.ts",
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/parity.browser.test.ts",
+        "packages/renderer/src/gpu/webgpu/parity.paints.browser.test.ts",
+        "packages/renderer/src/gpu/webgpu/parity.compose.browser.test.ts",
+        "packages/renderer/src/gpu/webgpu/parity.passes.browser.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] scour, destroyed GPU buffer mapping | fixed `52747e193a`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] scour, texture expiration on queue submission | fixed `8c45dd1d3d`. Explicit presentation is recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] scour, ignored canvas texture configuration | fixed `8c45dd1d3d`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] scour, retained idle canvas contexts | fixed `8c45dd1d3d`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] scour, texture acquisition after unconfigure | fixed `8c45dd1d3d`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] scour, nested validation scope deadlock | fixed `1150235c14`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] scour, stale WebGL buffer after resize | fixed `4dad36c732`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] scour, teardown missing pending backend opens | fixed `315dff471e`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] scour, zero-area canvas readback | fixed `10a00a40d5`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] scour, parity verdict with zero sampled pixels | fixed `4e17c5dc64`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] scour, stale recorder drawing-buffer dimensions | fixed `4405676ffb`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] scour, attribute rebinding before relink | fixed `1485cfefa2`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] scour, missing recorded framebuffer bindings | fixed `75d679d526`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] scour, passing parity verdict with GPU errors | fixed `4e17c5dc64`",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1035-renderer.testing.parity-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 17,
+       "total": 17
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.0225365,
+     "minutes": 13.123633333333334
+    }
+   ]
+  }
+ ],
+ "commit": "90491b2f73c62cab379240a7bd4ba7123a58b328",
+ "on": "main",
+ "started": "2026-12-22T23:47:27.229Z"
+}

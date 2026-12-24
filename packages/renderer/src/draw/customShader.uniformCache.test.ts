@@ -39,7 +39,12 @@ function render(commands: DrawCommand[]): Calls {
     programs: { [ID]: { glsl: { vert: VERT_SRC, frag: FRAG_SRC }, wgsl: { frag: OWN_DRAW_WGSL } } },
     bind: () => ({ program: ID }),
   });
-  const rec = createGLRecorder();
+  const rec = createGLRecorder({ activeUniforms: [
+    { name: 'u_model', type: 35675, size: 1 },
+    { name: 'u_colorMatrix', type: 0x8B5C, size: 1 },
+    { name: 'u_colorBias', type: 35666, size: 1 },
+    { name: 'u_proj', type: 35675, size: 1 },
+  ] });
   const renderer = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
   rec.reset();
   try {

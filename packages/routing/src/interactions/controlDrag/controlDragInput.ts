@@ -33,7 +33,7 @@ export interface ControlDragInput {
   check(): void;
 }
 
-const NO_HOVER = { moved: () => {}, released: () => {}, onLeave: () => {} };
+const NO_HOVER = { moved: () => {}, released: () => {}, canceled: () => {}, onLeave: () => {} };
 // The root is no canvas: pressing it takes neither the keys nor the active scope from one around it.
 const NO_SCOPE = { activate: () => {}, isActive: () => false, holdsKeys: () => false };
 
@@ -160,12 +160,20 @@ export function createControlDragInput(src: ControlDragSources): ControlDragInpu
   let attached: ReturnType<typeof attach> | null = null;
   const listening = { capture: false, bubble: false };
   const offer = (e: PointerEvent, drags: readonly ControlDrag[], first: boolean): boolean => {
-    attached ??= attach(root!, src, () => { attached = null; });
+    if (!attached) {
+      const own = attach(root!, src, () => { if (attached === own) attached = null; });
+      attached = own;
+    }
     return attached.press(e, drags, first);
+  };
+  const offerFirst = (e: PointerEvent, drags: readonly ControlDrag[]): boolean => {
+    if (!offer(e, drags, true)) return false;
+    takePressEarly(e);
+    return true;
   };
   const heardIn = phases(src.drags);
   const on = {
-    capture: (e: PointerEvent): void => { if (offer(e, heardIn().capture, true)) takePressEarly(e); },
+    capture: (e: PointerEvent): void => { offerFirst(e, heardIn().capture); },
     bubble: (e: PointerEvent): void => { offer(e, heardIn().bubble, false); },
   };
   const hear = (hears: { readonly [P in Phase]: readonly ControlDrag[] } | null): void => {
@@ -189,7 +197,7 @@ export function createControlDragInput(src: ControlDragSources): ControlDragInpu
       // A drag's cancel may have moved the root on.
       if (root === next) hear(root && heardIn());
     },
-    start: (press, drags) => root !== null && drags.length > 0 && offer('nativeEvent' in press ? press.nativeEvent : press, drags, true),
+    start: (press, drags) => root !== null && drags.length > 0 && offerFirst('nativeEvent' in press ? press.nativeEvent : press, drags),
     check: () => attached?.check(),
   };
 }

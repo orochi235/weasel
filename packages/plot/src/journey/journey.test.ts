@@ -123,5 +123,7 @@ describe('journey edits', () => {
     expect(text(DAY, { edit: 'task', section: 1, task: 0 }, 'Rest').sections[1]!.tasks[0]!.name).toBe('Rest');
     expect(text(DAY, { edit: 'task', section: 1, task: 0 }, '')).toBe(DAY);
     expect(text(DAY, { edit: 'section', section: 5 }, 'x')).toBe(DAY);
+    expect(text(DAY, { edit: 'section', section: 0 }, ' ').sections[0]).toEqual({ tasks: DAY.sections[0]!.tasks });
+    expect(text(DAY, { edit: 'section', section: 1 }, '')).toBe(DAY);
   });
 });

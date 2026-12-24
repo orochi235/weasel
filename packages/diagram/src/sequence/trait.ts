@@ -3,7 +3,7 @@
  * whole `SequenceData`, and every part drawn from it names its root and what
  * it draws.
  */
-import type { SeqMessagePlace, SeqSlot } from './layout';
+import type { SeqMessagePlace, SeqSlot, SequenceLayoutOptions } from './layout';
 import type { SeqMarkRef, SeqTextTarget, SequenceData } from './types';
 import type { Rect } from '@weasel-js/geom';
 
@@ -27,6 +27,8 @@ export interface SequenceGeometry {
 export interface SequenceRootTrait {
   sequence: SequenceData;
   geometry: SequenceGeometry;
+  /** Explicit typography override, when the sequence was drawn with one. */
+  font?: NonNullable<SequenceLayoutOptions['font']>;
 }
 
 /** What a part draws. */

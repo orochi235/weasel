@@ -1,14 +1,14 @@
 import type { Paint, TexturePaint } from '@weasel-js/paint';
 import { getPaintDrawKind, isPaintKindKnown, type PaintBindContext, type PaintDrawKind, type PaintResources } from '../paintKinds';
 import type { GpuDevice } from '../gpu/types';
-import { setUniforms } from './customShader';
+import { resetOmittedUniforms, setUniforms } from './customShader';
 import { createPaintResources } from '../paintResources';
 import { getTexture, isOwnedTextureId } from '../textures/registerTexture';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import { patternTileSpace } from '../math/patternSpace';
 import type { DrawContext } from './drawContext';
-import { drawModel, setAlphaUniform, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms } from './uniforms';
+import { drawModel, setAlphaUniform, setFragmentOrigin, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms } from './uniforms';
 import { isIdentityColorMatrix } from './foldColor';
 import { gradientSpaceInverse, spaceInverseAbout, spaceToDevice } from './gradient';
 import { noteTileDrawnAt, tileExtent } from './patternBatch';
@@ -58,13 +58,16 @@ const unownedPaintResources = createPart<GpuDevice, PaintResources>(() => create
  */
 export function bindPaintKind(
   ctx: DrawContext, fill: Paint, model?: GlMat3, proj?: GlMat3,
+  origin?: Parameters<typeof setFragmentOrigin>[2],
 ): ShaderProgram | null {
   const bind = paintDrawKind(fill.kind)?.bind;
   const binding = bind ? bind(paintBindContext(ctx), fill) : null;
   if (!binding) return null;
   const prog = ctx.ensureProgram?.(binding.program) ?? ctx.programRegistry.get(binding.program) ?? null;
   if (!prog) return null;
+  resetOmittedUniforms(ctx, prog, binding.uniforms);
   setProjAndModel(ctx, prog, model, proj);
+  setFragmentOrigin(ctx, prog, origin);
   // The kind maps its own colors: the wrap its program has as a shader command stays at identity.
   setKitColor(prog, 1, IDENTITY_COLOR_MATRIX);
   bindKindColorMatrix(ctx, prog, binding.program);
@@ -184,6 +187,16 @@ export function bindGradient(
   return prog;
 }
 
+/** Whether a paint of `kind` is drawn by the renderer's own path programs, and not by a registered kind's. */
+export function drawnByKit(kind: string | undefined): boolean {
+  switch (kind) {
+    case undefined: case 'solid': case 'texture': case 'linear-gradient': case 'radial-gradient': case 'conic-gradient':
+      return true;
+    default:
+      return false;
+  }
+}
+
 /**
  * Bind the program, uniforms and textures for `fill`, and return the program.
  *
@@ -193,13 +206,11 @@ export function bindGradient(
  * not.
  */
 export function bindPathFillByKind(ctx: DrawContext, fill: Paint): ShaderProgram | null {
+  if (!drawnByKit(fill.kind)) return bindPaintKind(ctx, fill);
   const kind = fill.kind ?? 'solid';
   if (kind === 'solid') return bindPathFillSolid(ctx, fill as { color: string; opacity?: number });
   if (kind === 'texture') return bindPathFillPattern(ctx, fill as TexturePaint);
-  if (kind === 'linear-gradient' || kind === 'radial-gradient' || kind === 'conic-gradient') {
-    return bindPathFillGradient(ctx, fill as Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>);
-  }
-  return bindPaintKind(ctx, fill);
+  return bindPathFillGradient(ctx, fill as Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>);
 }
 
 function bindPathFillSolid(

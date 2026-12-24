@@ -3,9 +3,9 @@ import {
   useLatest,
 } from '@weasel-js/core';
 import type { RecordCache } from '@weasel-js/storage';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { readSlot, sessionSlots } from './sessionStore';
-import { useAutosave } from './useAutosave';
+import { useAutosaveSource } from './useAutosave';
 import { isFiniteNumber } from '@weasel-js/registry';
 
 /** Where `useSessionPersistence` keeps a scene and its undo stack, and what it reports after a save. */
@@ -44,7 +44,7 @@ export function savedAtOf(value: unknown): number | undefined {
 
 /**
  * Keeps a scene and its undo stack in storage, `localStorage` unless `opts.records` says otherwise: restores the stack once on mount,
- * then saves them through `useAutosave` after a render in which either changed, both through core's `encodeSceneDocument`, the scene stamped with when it
+ * then saves them through `useAutosave` whenever either changes, both through core's `encodeSceneDocument`, the scene stamped with when it
  * was saved ({@link savedAtOf}) and the stack paired with it. A stack is restored only onto the state it was saved beside
  * (`restorePairedHistory`); one saved beside a scene that loaded otherwise, rebuilt, migrated, unreadable or replaced, is dropped.
  * The scene is read by the app, from the `sceneKey` entry through `decodeSnapshot`, before the scene is made.
@@ -54,6 +54,9 @@ export function useSessionPersistence<D, L extends string, P>(
   scene: Scene<D, L, P>,
   opts: SessionPersistenceOptions,
 ): void {
+  if (opts.sceneKey === opts.historyKey) {
+    throw new Error('weasel useSessionPersistence: sceneKey and historyKey must differ.');
+  }
   const optsRef = useLatest(opts);
 
   // After a reload, a restored entry's ops that wrote no scene state (a selection change) replay
@@ -68,12 +71,14 @@ export function useSessionPersistence<D, L extends string, P>(
   // history with the empty initial stack first.
   const restoredRef = useRef(false);
   useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
     const { historyKey, loadHistory, records, historyRecovery, onHistoryRestore } = optsRef.current;
-    const slots = sessionSlots(records);
-    const history = slots.slot(historyKey);
+    const slots = loadHistory ? null : sessionSlots(records);
+    const history = slots?.slot(historyKey);
     let snap: unknown = null;
     let loadFailed: { status: 'failed'; error: unknown } | null = null;
-    try { snap = loadHistory ? loadHistory() : readSlot(history, (value) => value, () => null); }
+    try { snap = history ? readSlot(history, (value) => value, () => null) : loadHistory?.(); }
     catch (error) { loadFailed = { status: 'failed', error }; }
     if (loadFailed) {
       if (onHistoryRestore) onHistoryRestore(loadFailed);
@@ -83,38 +88,48 @@ export function useSessionPersistence<D, L extends string, P>(
       // A stack this build cannot restore must not wedge every boot: it is dropped, and the stack starts empty.
       try { outcome = restorePairedHistory(scene, snap, { recovery: historyRecovery ?? 'strict' }); }
       catch (error) { outcome = { status: 'failed', error }; }
-      if (outcome.status !== 'restored') history.records.delete(history.name);
+      if (history && outcome.status !== 'restored') history.records.delete(history.name);
       onHistoryRestore?.(outcome);
     }
-    void slots.close();
-    restoredRef.current = true;
+    void slots?.close();
     // Run once; the scene is stable for the app lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A new object when there is something new to save, so a render of the host that changed nothing encodes nothing.
-  const content = scene.getContentVersion();
-  const stack = scene.history.getVersion();
   const { sceneKey, historyKey, records, debounceMs } = opts;
-  const revision = useMemo(
-    () => ({}),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [scene, content, stack, sceneKey, historyKey, records, debounceMs],
-  );
+  const subscribe = useCallback((schedule: () => void) => {
+    let content = scene.getContentVersion();
+    let stack = scene.history.getVersion();
+    const changed = () => {
+      const nextContent = scene.getContentVersion();
+      const nextStack = scene.history.getVersion();
+      if (content === nextContent && stack === nextStack) return;
+      content = nextContent;
+      stack = nextStack;
+      schedule();
+    };
+    const offScene = scene.subscribe(changed);
+    const offHistory = scene.history.subscribe(changed);
+    return () => {
+      offScene();
+      offHistory();
+    };
+  }, [scene]);
 
   // Scene and history go under separate keys so a shape migration of one never disturbs the other.
-  useAutosave(() => {
+  useAutosaveSource(() => {
     if (!restoredRef.current) return null;
-    const { sceneKey, historyKey } = optsRef.current;
     const saved = encodeSceneDocument(scene);
     return {
       primary: [sceneKey, { ...(saved.scene as object), savedAt: Date.now() }],
       dependents: [[historyKey, saved.history]],
     };
   }, {
-    revision,
+    revision: debounceMs,
+    retryFailedOnLeave: true,
+    target: [scene, sceneKey, historyKey, records],
     ...(opts.onSaved ? { onSaved: (...args: [ok: boolean, error?: unknown]) => optsRef.current.onSaved?.(...args) } : {}),
     ...(opts.records ? { records: opts.records } : {}),
     ...(opts.debounceMs !== undefined ? { debounceMs: opts.debounceMs } : {}),
-  });
+  }, subscribe);
 }

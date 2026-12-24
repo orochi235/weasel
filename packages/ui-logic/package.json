@@ -41,7 +41,8 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {
-    "@weasel-js/geom": "2.1.0"
+    "@weasel-js/geom": "2.1.0",
+    "@weasel-js/text": "2.1.0"
   },
   "publishConfig": {
     "access": "public",

@@ -1,8 +1,8 @@
-import { pathToD } from '@weasel-js/geom';
+import { fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
 import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
 import { getMarker, isPatternPaint, markerKeyOf, markerOf } from '@weasel-js/core';
 import type { MarkerEntry, Paint, MarkerRef, Path } from '@weasel-js/core';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, escapeAttr } from '@weasel-js/registry';
 import { gradientXml, usesInterpolateAttr } from './gradients';
 import { patternXml } from './patterns';
 import { markerDefOf, markerDefXml, shortHash, type MarkerDef } from './markerDefs';
@@ -159,15 +159,22 @@ export class PaintServerRegistry {
       const { entry } = def;
       if (entry.toSvg) {
         if (def.size !== undefined) onWarn?.(`marker "${def.key}" writes its own <marker> def, which cannot carry a reference's size; written at its own size`);
-        parts.push(entry.toSvg(id, entry));
+        const xml = entry.toSvg(id, entry);
+        parts.push(id === def.key ? xml : xml.replace(
+          /<marker(?=[\s>])(?:[^"'<>]|"[^"]*"|'[^']*')*>/,
+          (tag) => /(?:^|\s)wzl:key\s*=/.test(tag)
+            ? tag
+            : tag.replace('<marker', `<marker wzl:key="${escapeAttr(def.key)}"`),
+        ));
       } else {
         parts.push(markerDefXml(id, def, onWarn));
       }
     }
     for (const path of this.clips) {
+      const silhouette = path.kind === 'polygon' && !fillsOpenSubpaths(path) ? splitByClosure(path).closed : path;
       parts.push(
         `<clipPath id="${this.clipIds.get(path)!}">`
-        + `<path d="${pathToD(path)}"${path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' clip-rule="evenodd"' : ''}/>`
+        + `<path d="${silhouette ? pathToD(silhouette) : ''}"${path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' clip-rule="evenodd"' : ''}/>`
         + '</clipPath>',
       );
     }
@@ -202,8 +209,8 @@ function paintServerXml(id: string, paint: Paint, onWarn?: (m: string) => void):
 function paintFallback(paint: Paint): string {
   const color = getPaintKind(paint.kind)?.colorOf(paint);
   if (!color) return 'none';
-  // Whoever reads the fallback is by definition an older renderer, so the
-  // packed alpha comes off rather than riding out as an 8-digit hex.
-  const packed = /^#([0-9a-f]{6})[0-9a-f]{2}$/i.exec(color);
-  return packed ? `#${packed[1].toLowerCase()}` : color;
+  // A renderer that needs the fallback may predate 8-digit hex, so an opaque
+  // color goes out in 6; a translucent one keeps the alpha it would lose.
+  const opaque = /^#([0-9a-f]{6})ff$/i.exec(color);
+  return opaque ? `#${opaque[1].toLowerCase()}` : color;
 }

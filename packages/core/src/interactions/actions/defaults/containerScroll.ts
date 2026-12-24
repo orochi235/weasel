@@ -83,15 +83,19 @@ interface ShownScrollable extends ScrollableContainer { pose: unknown }
 /** The shown containers under the world point `at` whose content can scroll,
  *  innermost first: the innermost one and each that holds it. A container's
  *  clip hides what it holds from the point wherever it leaves the point out. */
-function scrollablesAt(scene: AnyScene, at: { x: number; y: number }, descriptor: PoseDescriptor<unknown>): ShownScrollable[] {
+function scrollablesAt(scene: AnyScene, at: { x: number; y: number }, descriptor: PoseDescriptor<unknown>, top?: string): ShownScrollable[] {
   const gates = nodeGates(scene);
   const view = scenePoseFrame(scene);
   const hits = new Map<NodeId, ShownScrollable>();
   let innermost: NodeId | null = null;
-  const visit = (ids: readonly NodeId[]): void => {
+  const topId = top !== undefined && scene.get(top as NodeId) ? top as NodeId : undefined;
+  const ancestors = topId === undefined ? undefined : new Set(scene.ancestorsOf(topId));
+  const visit = (ids: readonly NodeId[], insideTop: boolean): void => {
     for (const id of ids) {
       const node = scene.get(id);
       if (!node || gates.hidden(id)) continue;
+      const inside = insideTop || id === topId;
+      if (!inside && !ancestors?.has(id)) continue;
       const pose = view.world(id);
       const range = scrollRange(scene, id, descriptor);
       if (range && canScroll(range) && shownAt(pose, at, () => poseDescriptorForNode(descriptor, node).getBounds(pose))) {
@@ -99,10 +103,10 @@ function scrollablesAt(scene: AnyScene, at: { x: number; y: number }, descriptor
         innermost = id;
       }
       const clip = ownClipOf(node, pose);
-      if (clip === null || pathContainsPoint(clip, at.x, at.y)) visit(scene.childrenOf(id));
+      if (clip === null || pathContainsPoint(clip, at.x, at.y)) visit(scene.childrenOf(id), inside);
     }
   };
-  visit(scene.roots);
+  visit(scene.roots, topId === undefined);
   const out: ShownScrollable[] = [];
   for (let id: NodeId | null = innermost; id !== null; id = scene.get(id)?.parent ?? null) {
     const hit = hits.get(id);
@@ -111,27 +115,9 @@ function scrollablesAt(scene: AnyScene, at: { x: number; y: number }, descriptor
   return out;
 }
 
-/** `chain` (innermost first) as seen past `top`, the node painted topmost at
- *  the point: whole when `top` is in or holds the innermost container, else
- *  only the containers holding `top`, so a node painted over a container
- *  takes the wheel from it. */
-function pastTop(scene: AnyScene, chain: ShownScrollable[], top: string | undefined): ShownScrollable[] {
-  if (top === undefined || chain.length === 0) return chain;
-  const holds = (outer: NodeId, inner: NodeId): boolean => {
-    for (let id: NodeId | null = inner; id !== null; id = scene.get(id)?.parent ?? null) if (id === outer) return true;
-    return false;
-  };
-  const topId = top as NodeId;
-  if (!scene.get(topId) || holds(topId, chain[0]!.id)) return chain;
-  const k = chain.findIndex((c) => holds(c.id, topId));
-  return k === -1 ? [] : chain.slice(k);
-}
-
-/** The containers the wheel at `at` reaches, innermost first, past the node
- *  the dispatcher's `hitAt` classifier finds there when one is wired. */
+/** The containers reached by the wheel on the painted hit branch, innermost first. */
 function wheelChain(scene: AnyScene, deps: ActionDeps | undefined, at: { x: number; y: number }): ShownScrollable[] {
-  const chain = scrollablesAt(scene, at, poseDescriptorOf(deps?.poseDescriptor));
-  return pastTop(scene, chain, chain.length ? deps?.hitAt?.(at)?.id : undefined);
+  return scrollablesAt(scene, at, poseDescriptorOf(deps?.poseDescriptor), deps?.hitAt?.(at)?.id);
 }
 
 /** The innermost shown container under the world point `at` whose content
@@ -143,7 +129,7 @@ export function scrollableAt(
   descriptor: PoseDescriptor<unknown>,
   top?: string,
 ): ScrollableContainer | null {
-  const hit = pastTop(scene, scrollablesAt(scene, at, descriptor), top)[0];
+  const hit = scrollablesAt(scene, at, descriptor, top)[0];
   return hit ? { id: hit.id, range: hit.range } : null;
 }
 

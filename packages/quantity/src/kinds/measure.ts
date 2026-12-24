@@ -1,7 +1,8 @@
 import { intlParts, numberPart, plural, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
 import { catalogUnit, unitSymbol } from '../catalog';
+import { roundToPlaces } from '../places';
 import { secondsPer } from './time';
-import { decimalOf, escapeClass, finiteOrNaN, latinDigits, numberWithin, parseNumberIn, type UnitTable } from '../number';
+import { decimalOf, escapeClass, finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn, type UnitTable } from '../number';
 
 /**
  * `value` in the unit `name` read aloud: through `Intl` where the catalog gives
@@ -19,12 +20,13 @@ export function speakUnit(
   if (u?.intl !== undefined && spoken === undefined) {
     return spokenSign(
       textOf(intlParts(value, locale, { style: 'unit', unit: u.intl, unitDisplay: 'long', maximumFractionDigits: places, useGrouping: grouping })),
+      locale,
     );
   }
   const number = numberPart(value, locale, { maximumFractionDigits: places, useGrouping: grouping }).value;
   const names = spoken ?? u?.spoken;
   const word = names ? plural(Math.abs(parseNumberIn(number, undefined, locale)), locale, names[0], names[1]) : name;
-  return spokenSign(word ? `${number} ${word}` : number);
+  return spokenSign(word ? `${number} ${word}` : number, locale);
 }
 
 /**
@@ -71,7 +73,7 @@ export const unitKind: DisplayKind<UnitDisplay> = {
   speak: (value, d, ctx) => speakUnit(value, d.unit ?? ctx.unit, ctx.locale, { places: d.places, spoken: d.spoken }),
   parse: (text, d, ctx) => {
     const name = d.unit ?? ctx.unit;
-    return parseNumberIn(text, d.accepts ?? (name ? { [name]: 1 } : undefined), ctx.locale);
+    return parseNumberIn(text, name ? { [name]: 1, ...d.accepts } : d.accepts, ctx.locale);
   },
 };
 
@@ -97,13 +99,34 @@ function currencyOptions(d: CurrencyDisplay): Intl.NumberFormatOptions {
   return options;
 }
 
+function parseCurrency(text: string, code: string, locale: string): number {
+  const amount = latinDigits(text, locale).trim();
+  const markers = new Set([code.toUpperCase()]);
+  for (const tag of [locale, 'en-US']) {
+    const parts = new Intl.NumberFormat(tag, { style: 'currency', currency: code }).formatToParts(1);
+    const marker = parts.find((part) => part.type === 'currency');
+    if (marker) markers.add(latinDigits(marker.value, locale).trim());
+  }
+  const sign = /^[+−-]/u.exec(amount)?.[0] ?? '';
+  const unsigned = amount.slice(sign.length).trimStart();
+  for (const marker of markers) {
+    if (unsigned.startsWith(marker)) {
+      const number = unsigned.slice(marker.length).trimStart();
+      if (sign && /^[+−-]/u.test(number)) return Number.NaN;
+      return parseNumberIn(sign + number, undefined, locale);
+    }
+    if (amount.endsWith(marker)) return parseNumberIn(amount.slice(0, -marker.length), undefined, locale);
+  }
+  return parseNumberIn(amount, undefined, locale);
+}
+
 /** The built-in `currency` kind, to spread into a `registerDisplayKind` replacement. */
 export const currencyKind: DisplayKind<CurrencyDisplay> = {
   kind: 'currency',
   format: (value, d, ctx) => intlParts(value, ctx.locale, currencyOptions(d)),
   speak: (value, d, ctx) =>
-    spokenSign(textOf(intlParts(value, ctx.locale, { ...currencyOptions(d), currencyDisplay: 'name' }))),
-  parse: (text, _d, ctx) => parseNumberIn(numberWithin(text, ctx.locale), undefined, ctx.locale),
+    spokenSign(textOf(intlParts(value, ctx.locale, { ...currencyOptions(d), currencyDisplay: 'name' })), ctx.locale),
+  parse: (text, d, ctx) => parseCurrency(text, d.currency, ctx.locale),
 };
 
 /**
@@ -126,11 +149,10 @@ export function duration(options: Omit<DurationDisplay, 'kind'> = {}): DurationD
 
 /** Hours, minutes and seconds of `value` after rounding to `places`. */
 function hms(value: number, places: number) {
-  const scale = 10 ** places;
-  const total = Math.round(Math.abs(value) * scale) / scale;
+  const total = roundToPlaces(Math.abs(value), places);
   const h = Math.floor(total / 3600);
   const m = Math.floor((total - h * 3600) / 60);
-  const s = Math.round((total - h * 3600 - m * 60) * scale) / scale;
+  const s = roundToPlaces(total - h * 3600 - m * 60, places);
   return { negative: value < 0 && total > 0, h, m, s };
 }
 
@@ -181,7 +203,7 @@ export const durationKind: DisplayKind<DurationDisplay> = {
     if (h > 0) terms.push(term(h, 'h'));
     if (m > 0) terms.push(term(m, 'min'));
     if (s > 0 || terms.length === 0) terms.push(term(s, 's'));
-    return `${negative ? 'minus ' : ''}${terms.join(', ')}`;
+    return spokenSign(`${negative ? MINUS_SIGN : ''}${terms.join(', ')}`, ctx.locale);
   },
   parse: (text, _d, ctx) => secondsTyped(text, ctx.locale) / secondsPer(ctx.unit),
 };
@@ -195,7 +217,7 @@ function secondsTyped(text: string, locale: string): number {
   const m = clock.exec(latin);
   if (m) return signedSeconds(m[1]!, m[2], m[3], `${m[4]}.${m[5] ?? 0}`);
   // The units form's seconds carry a decimal in either mark, as the clock's do: `0.010s` is never ten seconds.
-  const units = new RegExp(String.raw`^([-−+]?)\s*(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?(\d+)[.${d}](\d+)\s*s$`).exec(latin);
+  const units = new RegExp(String.raw`^([-−+]?)\s*(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?(\d+)[.${d}](\d+)\s*s$`, 'i').exec(latin);
   if (units) return signedSeconds(units[1]!, units[2], units[3], `${units[4]}.${units[5]}`);
   return parseNumberIn(text, DURATION_UNITS, locale);
 }
@@ -229,7 +251,7 @@ function byteScale(d: BytesDisplay, value: number): { scaled: number; step: numb
     step++;
   }
   // 999,999 B is 999.999 kB, which shows as 1,000 kB: a megabyte.
-  if (step < last && Number(Math.abs(scaled).toFixed(placesAt(step))) >= base) {
+  if (step < last && Math.abs(roundToPlaces(scaled, placesAt(step))) >= base) {
     scaled /= base;
     step++;
   }

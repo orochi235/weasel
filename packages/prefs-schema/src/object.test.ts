@@ -124,3 +124,9 @@ describe('prefObjectOf', () => {
     expect(prefObjectOf(stroke, '#f00')).toBeUndefined();
   });
 });
+
+it('preserves an empty ancestor when clearing an absent field', () => {
+  const held = { a: { b: {} } };
+  expect(prefObjectWithField(stroke, held, 'a.b.c', undefined)).toBe(held);
+  expect(prefObjectWithField(stroke, { a: { b: { c: true } } }, 'a.b.c', undefined)).toEqual({});
+});

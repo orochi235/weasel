@@ -73,3 +73,53 @@ describe('createSettledCache', () => {
     expect(() => createSettledCache({ reads: 1.5 })).toThrow(RangeError);
   });
 });
+
+it('keeps an inner build under its own key', () => {
+  const cache = createSettledCache<number>({ reads: 1 });
+  expect(cache.read(['outer'], () => {
+    expect(cache.read(['inner'], () => 2)).toBe(2);
+    return 1;
+  })).toBe(1);
+  expect(cache.read(['inner'], () => 3)).toBe(2);
+});
+
+describe('a build that reads its own key', () => {
+  for (const reads of [1, 2]) {
+    it(`gets null for that read, with reads: ${reads}`, () => {
+      const cache = createSettledCache<number>({ reads });
+      let builds = 0;
+      const build = (): number => {
+        builds++;
+        expect(cache.read(['k'], build)).toBeNull();
+        return 1;
+      };
+      for (let i = 1; i < reads; i++) expect(cache.read(['k'], build)).toBeNull();
+      expect(cache.read(['k'], build)).toBe(1);
+      expect(cache.read(['k'], build)).toBe(1);
+      expect(builds).toBe(1);
+    });
+  }
+
+  it('gets null through another key', () => {
+    const cache = createSettledCache<string>({ reads: 1 });
+    const a = (): string => `a(${cache.read(['b'], b)})`;
+    const b = (): string => `b(${cache.read(['a'], a)})`;
+    expect(cache.read(['a'], a)).toBe('a(b(null))');
+  });
+
+  it('can be retried after it throws', () => {
+    const cache = createSettledCache<number>({ reads: 1 });
+    expect(() => cache.read(['k'], () => { throw new Error('no'); })).toThrow('no');
+    expect(cache.read(['k'], () => 2)).toBe(2);
+  });
+
+  it('is not kept when the cache is cleared under it', () => {
+    const cache = createSettledCache<number>({ reads: 1 });
+    expect(cache.read(['k'], () => {
+      cache.clear();
+      expect(cache.read(['k'], () => 9)).toBeNull();
+      return 1;
+    })).toBe(1);
+    expect(cache.read(['k'], () => 2)).toBe(2);
+  });
+});

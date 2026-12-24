@@ -4,55 +4,73 @@
  * A dragover never invokes the action, so this is the only place it is asked.
  */
 import { deepEqual } from '@weasel-js/registry';
+import type { Action } from '../../actions/action';
 import { createActionDeps } from '../../actions/buildDeps';
+import type { ActionDeps } from '../../actions/invoker';
 import type { DispatcherContext, ResolveOnlyResult } from '../dispatcherApi';
-import { immediateRunParams } from '../inputFacts';
+import { previewParams } from '../inputFacts';
 import type { InputEvent } from '../matcher';
 
 export interface DropPreview {
   /** Show `winner`'s preview of `event`, replacing what an earlier call showed.
-   *  A repeat of the last call that would preview with the same params, which a
-   *  stationary drag sends every few milliseconds, changes nothing. */
+   *  A repeat of the last call, which a stationary drag sends every few
+   *  milliseconds, changes nothing: one that would hand the same action's
+   *  preview equal params and the same deps. */
   show(event: Extract<InputEvent, { kind: 'drop' }>, winner: ResolveOnlyResult, ctx: DispatcherContext): void;
   /** Take the preview down. */
   end(): void;
 }
 
-/** What a preview is shown with but its items, which a dragover reports afresh each time, by their types alone. */
-function shownWith(params: Record<string, unknown>): { params: Record<string, unknown>; mimes: string } {
-  const { items, ...rest } = params;
-  const mimes = Array.isArray(items) ? items.map((it: { mime?: string }) => it.mime).join(',') : '';
-  return { params: rest, mimes };
+/** Everything `Action.preview` is handed. */
+interface Shown {
+  action: Action;
+  params: Record<string, unknown>;
+  deps: ActionDeps;
+}
+
+/** Whether `a` and `b` would preview alike. Params compare by value, as a thunk or a dragover builds them afresh each
+ *  time, with a file equal only to itself; a dep is what it is, and a list of them the same when its members are. */
+function sameShown(a: Shown, b: Shown): boolean {
+  return a.action === b.action && deepEqual(a.params, b.params)
+    && (a.action.requires ?? []).every((name) => sameDep(a.deps[name], b.deps[name]));
+}
+
+const sameDep = (a: unknown, b: unknown): boolean => Object.is(a, b)
+  || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Object.is(v, b[i])));
+
+function run(stop: () => void): void {
+  try {
+    stop();
+  } catch (err) {
+    console.error('weasel dispatcher: a drop preview threw as it ended', err);
+  }
 }
 
 export function dropPreview(): DropPreview {
-  let shown: { action: ResolveOnlyResult['action']; with: ReturnType<typeof shownWith> } | null = null;
+  let shown: Shown | null = null;
   let stop: (() => void) | null = null;
 
   const end = () => {
     shown = null;
     const s = stop;
     stop = null;
-    if (!s) return;
-    try {
-      s();
-    } catch (err) {
-      console.error('weasel dispatcher: a drop preview threw as it ended', err);
-    }
+    if (s) run(s);
   };
 
   const show: DropPreview['show'] = (event, winner, ctx) => {
     const { action } = winner;
-    const params = immediateRunParams(event, winner.params, { action, binding: winner.binding, viewId: ctx.viewId, apple: ctx.apple });
-    // By value: a params thunk may build a fresh object each call, and the view, the point and the roles are in it.
-    const next = { action, with: shownWith(params) };
-    if (shown?.action === action && deepEqual(shown.with, next.with)) return;
+    const params = previewParams(event, winner.params, { action, binding: winner.binding, viewId: ctx.viewId, apple: ctx.apple });
+    const next: Shown = { action, params, deps: createActionDeps(action, ctx.depRegistry) };
+    if (shown && sameShown(shown, next)) return;
     end();
     shown = next;
     if (!action.preview) return;
     try {
-      const out = action.preview(createActionDeps(action, ctx.depRegistry), params);
-      stop = typeof out === 'function' ? out : null;
+      const out = action.preview(next.deps, params);
+      if (typeof out !== 'function') return;
+      // The preview itself may have ended the drag, or shown another, whose own cleanup must stay.
+      if (shown === next) stop = out;
+      else run(out);
     } catch (err) {
       console.error(`weasel dispatcher: preview of "${action.id}" threw`, err);
     }

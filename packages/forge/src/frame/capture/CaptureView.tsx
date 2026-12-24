@@ -1,3 +1,4 @@
+import { withStoryGlobals } from '../../shell/globals';
 import './capture.css';
 import { useLatest, useVisibleRaf } from '@weasel-js/core';
 import { interstellarTheme, LabRoot } from '@weasel-js/labkit';
@@ -9,6 +10,7 @@ import { useHostConditions } from '../../shell/hostConditions';
 import { LAB_DENSITY } from '../../shell/labDensity';
 import type { StoryGlobals } from '../../protocol/messages';
 import type { Loaded } from '../../story/indexBundle';
+import { openingState } from '../../story/openingState';
 import type { ComponentGraph, LoadedStory, StoryContext } from '../../story/types';
 import { holdAt } from '@weasel-js/clock';
 import { ClockContext } from '../../timeline/context';
@@ -61,7 +63,7 @@ function CapturedStory({ story, payload, globals, setup }: { story: LoadedStory;
   useLayoutEffect(() => (clock ? holdAt(clock, at).release : undefined), [clock, at]);
 
   const state = useMemo(
-    () => (payload.state === null && story.initialState ? story.initialState(payload.config) : payload.state),
+    () => (payload.state === null ? openingState(story, payload.config) : payload.state),
     [payload.state, payload.config, story],
   );
   const ctx: StoryContext = {
@@ -91,10 +93,10 @@ export function CaptureView({ subject, graph = null, payload, setup, labTheme, o
   const storyGlobals = subject.kind === 'story' ? subject.story.globals : undefined;
   // A story's own globals win over the payload's on its host, as a workshop trial's and an isolated frame's do.
   const globals = useMemo(
-    () => (storyGlobals && Object.keys(storyGlobals).length > 0 ? { ...payload.globals, ...storyGlobals } : payload.globals),
+    () => withStoryGlobals(payload.globals, storyGlobals),
     [payload.globals, storyGlobals],
   );
-  useHostConditions(host, { hostId: HOST_ID, globals, overrides: payload.overrides, setup });
+  useHostConditions(host, { hostId: HOST_ID, globals, overrides: payload.overrides, setup, isolate: payload.isolate });
 
   const latest = useLatest({ onRendered, host, scroll: payload.scroll });
   useLayoutEffect(() => scrollTo(host, payload.scroll), [host, payload.scroll]);

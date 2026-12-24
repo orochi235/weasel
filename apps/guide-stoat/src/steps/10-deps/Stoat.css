@@ -21,12 +21,12 @@
 /* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
 .stoat-stage {
   position: relative;
-  flex-shrink: 0;
+  min-width: 0;
   align-self: flex-start;
   width: fit-content;
   /* The room the canvas leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
   margin-inline-end: auto;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 /* Stoat has no host around its canvas, so the canvas is the workspace: the theme's stripes where the page is not. */
@@ -53,6 +53,11 @@
   flex: 1;
   align-items: stretch;
   min-height: 0;
+}
+
+.stoat-body .stoat-seam {
+  box-sizing: border-box;
+  width: var(--stoat-seam);
 }
 
 /* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */

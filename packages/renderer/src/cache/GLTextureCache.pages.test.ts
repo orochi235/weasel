@@ -19,6 +19,8 @@ describe('GLTextureCache — an id naming both a glyph page and an image', () =>
     const id = `page-then-image-${name}`;
     makePage(cache, id);
     const made = cache.texture(id);
+    expect(cache.replaces(id, image)).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
     reset();
     cache.upload(id, image);
     cache.uploadRegistered(id, image);

@@ -2,7 +2,7 @@ import type { RenderLayer, SnapSource } from '@weasel-js/core';
 import {
   createGuidesLayer, createRulers, guideSnapSource, useGuides, type Rulers, type RulersOptions, type RulersSettings,
 } from '@weasel-js/guides';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 /** What {@link useEditorRulers} reads: the rulers' settings and their setter, and how the rulers read the
  *  document. `root` and `lengths` are kept by identity, so pass constants. */
@@ -38,11 +38,12 @@ export function useEditorRulers({ settings, setSettings, root, lengths, origin, 
     }),
     [addGuide, removeGuide, getGuides, root, lengths, origin, size],
   );
+  const getSettledGuides = useCallback(() => rulers.settled(getGuides()), [rulers, getGuides]);
   const layer = useMemo(
-    () => createGuidesLayer({ getGuides: () => rulers.settled(getGuides()), subscribe, extent: 'full' }),
-    [rulers, getGuides, subscribe],
+    () => createGuidesLayer({ getGuides: getSettledGuides, subscribe, extent: 'full' }),
+    [getSettledGuides, subscribe],
   );
-  const snapSource = useMemo(() => guideSnapSource({ getGuides }), [getGuides]);
+  const snapSource = useMemo(() => guideSnapSource({ getGuides: getSettledGuides }), [getSettledGuides]);
   return {
     visible,
     toggle: () => setSettings({ ...settings, visible: !visible }),

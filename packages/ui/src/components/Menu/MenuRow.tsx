@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type PointerEvent } from 'react';
+import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { isChoosable, type MenuController, type MenuEntry } from '@weasel-js/menu';
 import { formatShortcut } from '@weasel-js/gestures';
 import { Caret } from '../Caret';
@@ -8,6 +8,7 @@ import { useAppearance } from '../appearance';
 import { AccessLabel } from './AccessLabel';
 import { MenuNumberValue, MenuTextValue } from './MenuValue';
 import { MenuColorValue, editsColor } from './MenuColorValue';
+import { viewOf } from './menuDom';
 import s from './Menu.module.css';
 
 const leftToBrowser = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey;
@@ -20,11 +21,18 @@ export function disabledReasonText(e: MenuEntry | undefined): string | undefined
     ? reasonLabel(e.disabledReason) : undefined;
 }
 
-/** What a row's tip reads: why it is disabled, else what it does, or `undefined` for a row with nothing to say. */
-export function rowTipText(e: MenuEntry | undefined): string | undefined {
+/** What describes a row: why it is disabled, else what it does, or `undefined` for a row with nothing to say. */
+function rowTipText(e: MenuEntry | undefined): string | undefined {
   const why = disabledReasonText(e);
   if (why !== undefined) return why;
   return (e?.kind === 'item' || e?.kind === 'submenu') && e.description ? e.description : undefined;
+}
+
+/** {@link rowTipText} as the row's tooltip draws it: a reason is plain text, which an element keeps from being read as
+ *  markdown. */
+export function rowTip(e: MenuEntry | undefined): ReactNode | undefined {
+  const why = disabledReasonText(e);
+  return why === undefined ? rowTipText(e) : <span>{why}</span>;
 }
 
 /** One line of a panel. Rows are `div`s: the panel owns focus and points at
@@ -38,8 +46,7 @@ export function MenuRow(props: {
   onHover(e: PointerEvent): void; onPress(): void;
   /** A click the browser follows itself, such as a new-tab one: only the menu closes. */
   onLeave(): void;
-  /** A primary-button release over the row; `modified` for a link released with Meta, Ctrl or Shift held. */
-  onRelease(modified: boolean): void;
+  releasePointer: { readonly current: number | null };
   /** A color row's picker is open. */
   picking: boolean;
   onPicked(): void;
@@ -76,22 +83,34 @@ export function MenuRow(props: {
     'aria-expanded': e.kind === 'submenu' ? expanded : picks ? props.picking : undefined,
     'aria-controls': e.kind === 'submenu' && expanded ? props.controls : undefined,
     onPointerMove: (ev: PointerEvent) => { if (onRow(ev)) props.onHover(ev); },
-    onPointerUp: (ev: PointerEvent) => { if (ev.button === 0 && !e.disabled && onRow(ev)) props.onRelease(link && leftToBrowser(ev)); },
+    onPointerUp: (ev: PointerEvent) => {
+      if (ev.button !== 0 || e.disabled || !onRow(ev) || props.releasePointer.current !== (ev.pointerId ?? 0)) return;
+      if (link && leftToBrowser(ev)) {
+        const view = viewOf(ev.currentTarget) as Window & typeof globalThis;
+        ev.currentTarget.dispatchEvent(new view.MouseEvent('click', {
+          bubbles: true, cancelable: true, composed: true, view,
+          button: ev.button, ctrlKey: ev.ctrlKey, shiftKey: ev.shiftKey, altKey: ev.altKey, metaKey: ev.metaKey,
+        }));
+      } else props.onPress();
+    },
     onClick,
   };
+  const shortcut = (e.kind === 'item' || e.kind === 'submenu') && e.shortcut
+    ? <span className={s.shortcut}>{typeof e.shortcut === 'string' ? e.shortcut : formatShortcut(e.shortcut)}</span>
+    : null;
   const content = (
     <>
       <span className={s.icon} aria-hidden="true">{e.kind === 'item' && e.checked ? '✓' : resolveIcon(e.kind !== 'color' && typeof e.icon === 'string' ? e.icon : undefined, 16)}</span>
       <AccessLabel label={e.label} access={e.access} />
-      {e.kind === 'item' && e.shortcut && (
-        <span className={s.shortcut}>{typeof e.shortcut === 'string' ? e.shortcut : formatShortcut(e.shortcut)}</span>
-      )}
+      {e.kind === 'item' && shortcut}
       {e.kind === 'number' && <MenuNumberValue entry={e} rowId={id} controller={props.controller} />}
       {e.kind === 'color' && (
         <MenuColorValue entry={e} controller={props.controller} row={row} rowId={id} picking={props.picking} onPicked={props.onPicked} />
       )}
       {e.kind === 'text' && <MenuTextValue entry={e} rowId={id} controller={props.controller} />}
-      {e.kind === 'submenu' && <Caret className={s.caret} />}
+      {e.kind === 'submenu' && (shortcut
+        ? <span className={s.opens}>{shortcut}<Caret className={s.caret} /></span>
+        : <Caret className={s.caret} />)}
     </>
   );
   if (!link) return <div ref={row} {...common}>{content}</div>;

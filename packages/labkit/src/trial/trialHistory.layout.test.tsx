@@ -41,9 +41,38 @@ const measured = defineInstrument({
   render: (ctx) => <Measured ctx={ctx} />,
 });
 
+function Writer({ ctx }: { ctx: Ctx }) {
+  const wrote = useRef(false);
+  useLayoutEffect(() => {
+    if (wrote.current) return;
+    wrote.current = true;
+    ctx.setConfig('size', 40);
+  });
+  return null;
+}
+
+function Parent({ ctx }: { ctx: Ctx }) {
+  useTrialHistory(history);
+  return <Writer ctx={ctx} />;
+}
+
+const parent = defineInstrument({
+  name: 'Parent',
+  config: f.schema({ size: f.number(20) }),
+  initialState: () => ({}),
+  undo: {},
+  render: (ctx) => <Parent ctx={ctx} />,
+});
+
 describe('useTrialHistory', () => {
   it('records a settings write the body makes in its first layout effect onto the history it hands over', async () => {
     await renderSettled(<Lab instruments={[measured]} />, { wrapper: withIcons });
+    expect(history.record).toHaveBeenCalledTimes(1);
+  });
+
+  it('records a settings write a child makes in its first layout effect onto the history its parent hands over', async () => {
+    vi.mocked(history.record).mockClear();
+    await renderSettled(<Lab instruments={[parent]} />, { wrapper: withIcons });
     expect(history.record).toHaveBeenCalledTimes(1);
   });
 });

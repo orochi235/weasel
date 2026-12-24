@@ -1,0 +1,231 @@
+{
+ "run": 784,
+ "areas": [
+  {
+   "area": "labkit.canvas.stack",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6b44539a5b19e62f5fc1c15bd381133b9cac6698",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/canvas/CameraInput.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/CameraInput.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/Orbit.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/Orbit.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/cameraTouchClaims.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/annotations/wheelScroll.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/CameraWheelContext.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/cameraScope.tsx",
+        "packages/labkit/src/canvas/CanvasStack.tsx",
+        "packages/labkit/src/canvas/Stage.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/Orbit.less"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/orbitZoom.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Tap capture without a callback (scour) — fixed 04c12c5eb8",
+       "sha": "04c12c5eb8"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Joined HostActions loses pointer opt-in (scour) — fixed 04c12c5eb8",
+       "sha": "04c12c5eb8"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Wheel-only contributions capture presses (scour) — fixed 04c12c5eb8",
+       "sha": "04c12c5eb8"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Orbit detaches its host ref during camera updates (scour) — fixed 73014bb914",
+       "sha": "73014bb914"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Touch claims stay on the replaced host (scour) — fixed 2263d8f8f8",
+       "sha": "2263d8f8f8"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Outer camera overwrites nested pointer coordinates (scour) — fixed 133659957b",
+       "sha": "133659957b"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Unclaimed annotation wheels skip covered scrollers (scour) — fixed 32cf843c4a",
+       "sha": "32cf843c4a"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] A mounted camera leaves the wheel slot empty (scour) — fixed 45125ffb87",
+       "sha": "45125ffb87"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] HostActions joins the wrong registry (scour) — fixed 09a04100cb",
+       "sha": "09a04100cb"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Orbit applies scene touch policy to overlays (scour) — fixed 72979e9038",
+       "sha": "72979e9038"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Replacing Orbit’s viewport resets its zoom reference (scour) — fixed 0d44e3cff9",
+       "sha": "0d44e3cff9"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour784-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3568,
+       "total": 3568
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.9154828833333334,
+     "minutes": 16.78855138888889
+    }
+   ]
+  },
+  {
+   "area": "labkit.lab.page",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6b44539a5b19e62f5fc1c15bd381133b9cac6698",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/Lab.tsx",
+        "packages/labkit/src/lab/LabProviders.tsx",
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Lab shortcuts listen in the wrong document (scour) — fixed 4326892272. The routing option and its behavior are recorded in `docs/unruled.md`.",
+       "sha": "4326892272"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour784-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3568,
+       "total": 3568
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.08322571666666667,
+     "minutes": 1.5262319444444445
+    }
+   ]
+  }
+ ],
+ "commit": "6b44539a5b19e62f5fc1c15bd381133b9cac6698",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T04:39:31.182Z"
+}

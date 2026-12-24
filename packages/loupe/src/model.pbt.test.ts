@@ -121,6 +121,10 @@ describe('createLoupeModel', () => {
 
         for (const o of ops) {
           seen.count(o.op);
+          if (!framed && !m.disposed && !world.gone && m.unsampled &&
+            (o.op === 'aim' || o.op === 'pick' || o.op === 'factor' || o.op === 'mode' || o.op === 'resample')) {
+            if (sampleAim()) m.unsampled = false;
+          }
           switch (o.op) {
             case 'aim':
               loupe.aimAt(o.p);
@@ -128,8 +132,7 @@ describe('createLoupeModel', () => {
               if (world.gone) { teardown(); break; }
               if (world.hidden || coversAt(world, o.p)) { seen.count('aim ignored'); break; }
               m.aim = o.p;
-              if (framed) m.unsampled = true;
-              else void sampleAim();
+              m.unsampled = framed || !sampleAim();
               m.redraws++;
               break;
             case 'pick': {
@@ -158,7 +161,11 @@ describe('createLoupeModel', () => {
             case 'mode':
               loupe.setMode(o.mode);
               if (!m.disposed && world.gone) teardown();
-              if (!m.disposed && o.mode !== m.mode) { m.mode = o.mode; m.redraws++; }
+              if (!m.disposed && o.mode !== m.mode) {
+                m.mode = o.mode;
+                m.unsampled = framed || !sampleAim();
+                m.redraws++;
+              }
               break;
             case 'resample':
               loupe.resample();

@@ -31,14 +31,18 @@ export function untrackItem(animator: object, ns: string, stop: () => void): voi
  * the transition starting there, as d3 does: the one running, and those waiting that were created
  * before it; one created after it still runs when its turn comes. Marks `starter` running.
  */
-export function interruptNode(animator: object, ns: string, starter?: { stop: () => void; order: number }): void {
+export function interruptNode(
+  animator: object,
+  ns: string,
+  starter?: { stop: () => void; order: number; active: () => boolean },
+): void {
   const live = LIVE_ITEMS.get(animator)?.get(ns);
-  if (live) {
-    for (const [stop, item] of [...live]) {
-      if (stop === starter?.stop) continue;
-      if (!starter || item.running || item.order < starter.order) stop();
-    }
-  }
-  const own = starter && live?.get(starter.stop);
+  if (!live) return;
+  const own = starter && live.get(starter.stop);
   if (own) own.running = true;
+  for (const [stop, item] of [...live]) {
+    if (starter && !starter.active()) return;
+    if (stop === starter?.stop || !live.has(stop)) continue;
+    if (!starter || item.running || item.order < starter.order) stop();
+  }
 }

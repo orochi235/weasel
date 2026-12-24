@@ -44,6 +44,7 @@ export type ChromeId =
   | 'selection.outline'
   | 'selection.resize-handles'
   | 'selection.rotation-handle'
+  | 'selection.axis-handles'
   | 'action.marquee'
   | 'action.lasso'
   | 'action.move-ghosts'

@@ -1,3 +1,4 @@
+import { axesOf, type PerAxis } from './lensAim';
 import type { LensSourceRequest } from './lensSource';
 
 /** The most lens sides whose last bitmap a source keeps; past it, the longest unwritten is closed. */
@@ -44,6 +45,37 @@ export function wholePixels(r: PixelRect): PixelRect {
     sw: Math.max(1, Math.ceil(r.sx + r.sw) - sx),
     sh: Math.max(1, Math.ceil(r.sy + r.sh) - sy),
   };
+}
+
+/** Where a lens `extent` CSS px long draws the first pixel of a capture aimed at `at`, on one axis, in its CSS px:
+ *  on a whole device px at `dpr`, so every view of one capture lays it on the same pixels. */
+export const captureOrigin = (extent: number, at: number, factor: number, dpr: number): number =>
+  Math.round(Math.round(extent * dpr) / 2 - at * factor * dpr) / dpr;
+
+/** How a lens enlarges an image: `aim` in the CSS px the image covers from its corner, `dpr` its canvas's density, which
+ *  the context is scaled by. */
+export interface Enlargement {
+  aim: { x: number; y: number };
+  factor: PerAxis;
+  size: { width: number; height: number };
+  dpr: number;
+}
+
+/** Draws the whole pixels of `image` that `region` touches, `k` of them to a CSS px, enlarged with smoothing off and
+ *  placed by {@link captureOrigin}, as a capture of the same region is. */
+export function drawEnlarged(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  region: PixelRect,
+  k: { x: number; y: number },
+  { aim, factor, size, dpr }: Enlargement,
+): void {
+  const { sx, sy, sw, sh } = wholePixels(region);
+  const f = axesOf(factor);
+  const x = captureOrigin(size.width, aim.x - sx / k.x, f.x, dpr);
+  const y = captureOrigin(size.height, aim.y - sy / k.y, f.y, dpr);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(image, sx, sy, sw, sh, x, y, (sw / k.x) * f.x, (sh / k.y) * f.y);
 }
 
 /** `rect` of `images` drawn one over another, bottom first, as one bitmap: a stack's layers as it presents them.

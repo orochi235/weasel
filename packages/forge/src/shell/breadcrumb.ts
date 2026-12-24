@@ -7,7 +7,7 @@ export interface Crumb {
   readonly path: string | null;
 }
 
-const bare = (label: string): string => label.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const bare = (label: string): string => label.normalize().toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, '');
 
 /** Whether a story's name only restates its component's: `KeyDiagram` under `…/KeyDiagram`. */
 export function restatesTitle(title: string, name: string): boolean {

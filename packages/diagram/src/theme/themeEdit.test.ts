@@ -21,6 +21,16 @@ describe('forkTheme', () => {
     expect(JSON.stringify(paper)).toBe(snapshot);
   });
 
+  it('starts from a shipped theme no write can reach, and gives a copy that takes one', () => {
+    expect(() => { paper.font.size = 99; }).toThrow(TypeError);
+    expect(() => { (paper.roles.default as { fill: string }).fill = '#ff0000'; }).toThrow(TypeError);
+    expect(() => { (paper.lane.bodies[0] as { fill: string }).fill = '#ff0000'; }).toThrow(TypeError);
+    const fork = forkTheme(paper);
+    fork.font.size = 20;
+    expect(fork.font.size).toBe(20);
+    expect(paper.font.size).toBe(12);
+  });
+
   it('forks only a shipped theme: a custom one is edited in place', () => {
     const fork = editableTheme(paper);
     expect(fork).not.toBe(paper);

@@ -1,0 +1,862 @@
+{
+ "area": "geom.along",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/geom/src/3d/along3.ts",
+  "packages/geom/src/3d/index.ts",
+  "packages/geom/src/3d/mat4.ts",
+  "packages/geom/src/3d/portCurve3.ts",
+  "packages/geom/src/3d/ray3.ts",
+  "packages/geom/src/3d/vec3.ts",
+  "packages/geom/src/affine.ts",
+  "packages/geom/src/affineFit.ts",
+  "packages/geom/src/along/along.bench.ts",
+  "packages/geom/src/along/arcLookup.ts",
+  "packages/geom/src/along/bezier.ts",
+  "packages/geom/src/along/curvePosition.ts",
+  "packages/geom/src/along/lengthTable.ts",
+  "packages/geom/src/along/pathTable.ts",
+  "packages/geom/src/along/positions.ts",
+  "packages/geom/src/angle.ts",
+  "packages/geom/src/box.ts",
+  "packages/geom/src/bvh/bvh.ts",
+  "packages/geom/src/bvh/bvhQuery.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2416172,
+   "minutes": 0.10361666666666666,
+   "at": "2026-12-20T05:27:02.008Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.47986260000000003,
+   "minutes": 1.967,
+   "at": "2026-12-20T05:29:00.677Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4307781,
+   "minutes": 1.4082666666666666,
+   "at": "2026-12-20T05:30:25.807Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.47734699999999997,
+   "minutes": 1.6031333333333333,
+   "at": "2026-12-20T05:32:02.549Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4346759,
+   "minutes": 2.2859000000000003,
+   "at": "2026-12-22T20:58:26.840Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3986457,
+   "minutes": 1.9323,
+   "at": "2026-12-22T21:00:28.029Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3622122,
+   "minutes": 1.4207833333333333,
+   "at": "2026-12-22T21:01:57.027Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4187877,
+   "minutes": 1.7652833333333333,
+   "at": "2026-12-22T21:03:45.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.42398769999999997,
+   "minutes": 2.185116666666667,
+   "at": "2026-12-22T21:05:58.688Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Inverting a finite uniform scale like 1e200 returns a zero linear matrix: the determinant overflows, its reciprocal is zero, and the conditioning check passes on the zero candidate",
+   "where": "packages/geom/src/affine.ts:54",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Affine fit returns null for distinct points after a large common translation because the spread check scales with the squared absolute centroid",
+   "where": "packages/geom/src/affineFit.ts:27",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.part1",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Ray-box entry distance overflows in the bound-minus-origin subtraction for large opposite-sign finite values, so intersectRayAabb returns infinity or misses and a bounded BVH raycast can discard the intersected box",
+   "where": "packages/geom/src/3d/ray3.ts (intersectRayAabb); packages/geom/src/bvh/bvhQuery.ts (entry)",
+   "severity": "low",
+   "scenario": "A bound of 1e308, origin of -1e308 and direction of 1e308 yield infinity instead of parameter 2",
+   "fix": [
+    "packages/geom/src/3d/ray3.ts",
+    "packages/geom/src/bvh/bvhQuery.ts"
+   ],
+   "cause": "intermediate subtraction of opposite-sign finite values overflows before division",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Rectangles with zero area can pass the interior overlap test",
+   "where": "packages/geom/src/box.ts:76 (rectsOverlap)",
+   "severity": "medium",
+   "scenario": "A drag that stays at x=5 from y=2 to y=8 produces a zero-width rect via rectBetween. Against a rect spanning (0,0) to (10,10), all four overlap comparisons pass even though the drag rect has no interior.",
+   "size": "line",
+   "cause": "strict edge comparisons assume positive extents",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Positive angle wrapping discards already normalized small angles",
+   "where": "packages/geom/src/angle.ts:37 (wrapPositive)",
+   "severity": "low",
+   "scenario": "wrapPositive(1e-16) returns zero even though the positive input is already in range and should be returned intact. Adding a full turn rounds away the angle before the second remainder.",
+   "size": "line",
+   "cause": "unconditional addition of the period",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A documented zero-distance ray hit can give a NaN point",
+   "where": "packages/geom/src/3d/ray3.ts:99 (pointOnRay)",
+   "severity": "low",
+   "scenario": "intersectRayAabb explicitly supports an infinite direction at t=0. A ray starting at (0,0,0) with direction (Infinity,0,0) inside [-1,1] on each axis returns t=0. Passing that hit to pointOnRay produces (NaN,0,0) instead of the origin.",
+   "size": "line",
+   "cause": "zero parameter multiplied by an infinite direction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Affine fitting substitutes a similarity for long, thin noncollinear geometry",
+   "where": "packages/geom/src/affineFit.ts:33 (fitAffine)",
+   "severity": "low",
+   "scenario": "Fit the four corners of a 2000 by 0.001 rectangle after scaling its height by 4, as with a nearly collapsed selection. The determinant is 4 and the cutoff is about 16. The function returns nearly uniform scale 1, even though a vertical scale of 4 fits the supplied points exactly.",
+   "size": "function",
+   "cause": "rank threshold conflates thin geometry with collinearity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The length table throws on a large single run of otherwise valid points",
+   "where": "packages/geom/src/along/lengthTable.ts:257 (anchorBreakpoints)",
+   "severity": "medium",
+   "scenario": "Build a table from a single open polyline sampled at 200,000 points, with ordinary finite coordinates and no anchor metadata. expandedBreaks produces one breakpoint per point. Spreading those breakpoints into push exceeds the argument limit on common JS runtimes before the table can be returned.",
+   "size": "function",
+   "cause": "spreading an unbounded list into a function call",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A table reads changed curve controls against the original lengths",
+   "where": "packages/geom/src/along/lengthTable.ts:99 (segmentArc)",
+   "severity": "medium",
+   "scenario": "An editor builds a table over a quadratic from (0,0) to (10,0) with control [5,0], then drags the control to [5,10] in the same array. The table still totals 10, but the first point query builds its lookup from the changed controls. Querying total can stop inside the new curve. If a point query happened before the edit, the cached lookup instead returns the old endpoint.",
+   "size": "design",
+   "cause": "eager lengths and lazy curve lookups share mutable caller data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A structurally valid length table passes type checking and throws on query",
+   "where": "packages/geom/src/along/lengthTable.ts:112 (tableInternals)",
+   "severity": "low",
+   "scenario": "An adapter restores a LengthTable by copying dim, runs, total, runStart and segments from a stored table. Those fields constitute the declared interface and lengthAtSubpath can use them, but pointAtLength throws because the copy lacks the private symbol. The factory requirement can be expressed in the type.",
+   "size": "design",
+   "cause": "public structural type omits required factory state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "BVH raycasts treat missing direction components as infinite",
+   "where": "packages/geom/src/bvh/bvhQuery.ts:160 (entry)",
+   "severity": "low",
+   "scenario": "A caller adapts a 2D ray to a 3D tree by lifting its origin to [0,0,0] and passing the original direction [1,0]. This typechecks. With a box spanning x=1..2 and y,z=-1..1, the missing z is treated as an infinite direction and clips far to 0, so the box silently disappears. With the origin inside a box the same incomplete ray can visit it at 0. Reject incomplete rays consistently or require a direction matching the tree dimension.",
+   "size": "line",
+   "cause": "missing coordinates enter the infinity branch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Rect mapping reports a transform when a collapsed source cannot cover the destination",
+   "where": "packages/geom/src/affine.ts:80 (rectToRect)",
+   "severity": "medium",
+   "scenario": "Resize a zero-width rect at (0,0) with height 10 to a rect at (0,0) with width 5 and height 10. rectToRect uses an x scale of 1, so the mapped source still has width zero. pathMapFor returns this matrix as the map onto the destination because its rect branch delegates directly to rectToRect.",
+   "fix": [
+    "packages/geom/src/paths/pathMap.ts"
+   ],
+   "size": "function",
+   "cause": "collapsed-axis fallback used for an impossible mapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A closed run with an explicit returning anchor counts the closing edge twice in segment fractions",
+   "where": "packages/geom/src/along/lengthTable.ts:248 (anchorBreakpoints)",
+   "severity": "medium",
+   "scenario": "Build a path M(0,0) L(10,0) L(0,0) Z and query its table at segment fraction 1/2. extractPolylines drops the duplicate point and preserves its anchor, and expandedBreaks puts that anchor at the closing edge's end. anchorBreakpoints then appends a synthetic end anchor at the same length. The table counts three segments and returns length 15 at fraction 1/2 even though the two retained segments have their join at length 10.",
+   "size": "function",
+   "cause": "synthetic close breakpoint added after the closing edge already has an end anchor",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The 3D point query accepts 2D tables and silently drops the z geometry",
+   "where": "packages/geom/src/3d/along3.ts:13 (pointAtLength)",
+   "severity": "low",
+   "scenario": "Pass a 2D table from pathLengthTable to the 3D query alongside tables from lengthTable3. Both have the same declared type, and the accidental 2D table silently returns points and tangents on z = 0. The dimension-specific entry point should require a 3D table or explicitly document 2D lifting.",
+   "fix": [
+    "packages/geom/src/along/lengthTable.ts"
+   ],
+   "size": "design",
+   "cause": "dimension is erased in the table type",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A drawing command after close can overwrite the preceding closing-edge station",
+   "where": "packages/geom/src/along/lengthTable.ts:249 (anchorBreakpoints)",
+   "severity": "medium",
+   "scenario": "Build the table for SVG path M0 0 L10 0 Z L20 0. The synthetic closing anchor is numbered 2 at length 20, then the next run's reused start is raised to 2 and its authored endpoint is also 2 at length 40. The second run contributes zero segments and lengthAtSegmentFraction(table, 1) can jump from lengths approaching 20 straight to 40, skipping the final drawn segment.",
+   "size": "design",
+   "cause": "synthetic closing index collides with authored endpoint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A short closed Bézier loop can disappear from the path length table",
+   "where": "packages/geom/src/along/pathTable.ts:55 (anchorRun)",
+   "severity": "medium",
+   "scenario": "A closed path made from one cubic returning to its start, scaled small enough for the default flattening tolerance to approximate the cubic by its endpoint alone, leaves one point and a closeAnchor after the duplicate endpoint is dropped. The n >= 2 guard discards the closing controls, so lengthTable's curved single-anchor support sees a stationary point and reports zero length.",
+   "size": "line",
+   "cause": "guard uses flattened point count for closing curve",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An initial stationary subpath masks the start of the first drawn segment",
+   "where": "packages/geom/src/along/positions.ts:17 (pointAtLength)",
+   "severity": "medium",
+   "scenario": "Measure separate subpaths M0 0 L0 0 M100 0 L110 0. pointAtLength(table, 0) returns the stationary point at x=0 and a zero tangent, while curveSpan for the full length starts at x=100 heading right and every positive station lies on that second run.",
+   "size": "function",
+   "cause": "run selection checks segment count instead of positive length",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Scale-about-pivot instructions move the pivot instead of keeping it fixed",
+   "where": "packages/geom/src/affine.ts:26 (scale)",
+   "severity": "low",
+   "scenario": "Following the documented translate → scale → inverse translate order around pivot (10,0), with a factor of 2, applies T(-10)·S(2)·T(10) and sends the pivot to (30,0). The pivot should remain at (10,0), as it does with the order documented by rotateAboutPoint.",
+   "size": "line",
+   "cause": "application order reversed in the documentation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A dropped straight closing endpoint produces a NaN anchor length",
+   "where": "packages/geom/src/along/lengthTable.ts:290 (expandedBreaks)",
+   "severity": "medium",
+   "scenario": "pathLengthTable for M0 0 L0 0 Z receives a one-point closed polyline with closeAnchor 1. wraps is false, so cum contains only index 0. The dropped anchor reads cum[1], which becomes NaN in the breakpoint table. lengthAtAnchor(table, 1) should return 0.",
+   "size": "line",
+   "cause": "dropped endpoint indexed beyond cumulative lengths",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/geom/src/along/lengthTable.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "The closing-edge fraction can jump past a pen lift",
+   "where": "packages/geom/src/along/lengthTable.ts:191 (lengthAtSegmentFraction)",
+   "severity": "medium",
+   "scenario": "For the command stream M0 0 L10 0 L10 10 Z L20 20, the closed triangle has three segments and the resumed run has no share of the segment range. At fraction 1, the lookup selects the triangle and passes its synthetic end anchor 3 to the global lookup. Anchor 3 is also the authored endpoint of the resumed line, so the result includes that line's length. The fraction should reach the triangle's end, consistent with the documented zero share and the limit from below.",
+   "size": "function",
+   "cause": "run-local interpolation uses global lookup over colliding anchors",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Automatic anchor numbering can collapse an entire run after explicit anchors",
+   "where": "packages/geom/src/along/lengthTable.ts:248 (anchorBreakpoints)",
+   "severity": "medium",
+   "scenario": "Supply a two-point run with anchorA and anchorB both [10, 11], followed by a two-point run without anchor metadata. The second run is documented to number its points on from the preceding run, but it is assigned [2, 3]. Both are clamped to 11, so segments omits the second line and lengthAtAnchor(table, 11) resolves to the end of the second run.",
+   "size": "function",
+   "cause": "implicit anchor counter advances by point count alone",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A small returning curve disappears from the exact length table",
+   "where": "packages/geom/src/along/pathTable.ts:44 (anchorRun)",
+   "severity": "medium",
+   "scenario": "In M0 0 L10 0 L0 0 Q0.0625 0 0 0 Z, the quadratic fits within default flattening tolerance and contributes only its endpoint to the flattened polyline. Closing drops both trailing points at the origin and retains only the earlier line's anchor as closeAnchor. anchorRun therefore measures the two lines and omits the quadratic's nonzero 0.0625 arc length and its curve position.",
+   "size": "design",
+   "cause": "exact segment recovery depends on anchors surviving flattening",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     9
+    ]
+   },
+   "fix": [
+    "packages/geom/src/along/pathTable.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Identity widens a partially unbounded AABB on its finite axes",
+   "where": "packages/geom/src/3d/ray3.ts:68 (transformAabb)",
+   "severity": "medium",
+   "scenario": "Apply the identity matrix to an AABB with x and z spanning [-1, 1] and y spanning [-Infinity, Infinity], as in the axis-unbounded boxes kernel3d snap reach handles. The corner evaluation makes w NaN through 0 times Infinity. The sign check returns an all-infinite box on the next corner. Identity should preserve the finite x and z bounds.",
+   "size": "function",
+   "cause": "corner evaluation multiplies zero coefficients by infinite coordinates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "At a cubic cusp the tangent can come from the far endpoint",
+   "where": "packages/geom/src/along/positions.ts:49 (pointOnSegment)",
+   "severity": "medium",
+   "scenario": "Build a one-segment cubic from (0,0) through (2,2) and (0,2) to (2,0). Query pointAtLength at lengthAtCurve(table, { run: 0, segment: 0, t: 0.5 }). The station is at an exact lookup step boundary with zero derivative. tangentNear starts by querying that same curve at t=1, producing a down-right tangent. The arriving tangent at the cusp points along positive y.",
+   "fix": [
+    "packages/geom/src/along/bezier.ts",
+    "packages/geom/src/along/positions.ts"
+   ],
+   "size": "function",
+   "cause": "stationary interior point uses the segment's endpoint tangent",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Adding a move-only subpath replaces the point at zero length",
+   "where": "packages/geom/src/along/positions.ts:25 (pointAtLength)",
+   "severity": "low",
+   "scenario": "With M10 20 M30 40 both runs occur at pen length zero. The main search skips both singletons, and the fallback returns (30,40). The documented earlier-run tie rule gives (10,20). Changing the first move to M10 20 L10 20 introduces no distance but changes the result to (10,20).",
+   "size": "function",
+   "cause": "singleton fallback scans runs in reverse",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Editing an exposed length-table run leaves its cumulative lengths stale",
+   "where": "packages/geom/src/along/lengthTable.ts:37 (LengthTable)",
+   "severity": "medium",
+   "scenario": "Build a table for a straight segment from (0,0) to (10,0). Assign table.runs[0].points = [0,0,20,0], which the public type allows. pointAtLength(table, 5) now returns (10,0) while total stays 10 and lengthAtCurve still uses the old segment length. The API needs to prevent changing the geometry behind the measured table or keep its queries consistent with the edit.",
+   "size": "design",
+   "cause": "mutable run properties expose the geometry behind cached lengths",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/geom/src/along/positions.ts",
+    "packages/geom/src/along/lengthTable.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A curved segment can miss its exact endpoint when sampled at the table's endpoint station",
+   "where": "packages/geom/src/along/positions.ts:62 (arcParam)",
+   "severity": "low",
+   "scenario": "Make a 2D table with an initial run of length 100000000, then a quadratic from (0,0) through (0,0) to (0,0.1). Query at table.total. Subtracting the prior run's station yields about 0.099999994, below the quadratic lookup's own total. The query therefore evaluates the curve before its end, even though it was given the exact station for the end.",
+   "fix": [
+    "packages/geom/src/along/curvePosition.ts"
+   ],
+   "size": "function",
+   "cause": "cumulative station subtraction precedes exact endpoint handling",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Translating dense affine-fit samples can make distinct points count as coincident",
+   "where": "packages/geom/src/affineFit.ts:29 (fitAffine)",
+   "severity": "low",
+   "scenario": "Fit identical input and output streams of 100000 samples evenly cycling through the four corners of a square with x and y each equal to 1000000000 plus or minus 1/32. These are representable doubles, including as local path coordinates plus a large world origin as in pathMapFor. Centering gives an RMS spread of about 0.044, but the coincidence threshold is about 0.126, so the public fit returns null. The same square centered at zero returns identity.",
+   "size": "function",
+   "cause": "coincidence threshold grows with sample count and absolute origin",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A conservative half-space query can discard a box lying exactly on its plane",
+   "where": "packages/geom/src/bvh/bvhQuery.ts:120 (notOutside)",
+   "severity": "low",
+   "scenario": "Insert the point box at (100000000,-100000000,-0.000000001) into a 3D BVH. Query with normal (1,1,1) and offset 0.000000001. The offset cancels the z term exactly and x cancels y, so the point is on the included boundary. Adding the offset to x first loses it, and after y and z are added the support value is negative. The query prunes the item.",
+   "size": "function",
+   "cause": "support sum treats rounding error as a definite outside result",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An explicit return to the start followed by a closed Bézier loop loses the loop from the path length table",
+   "where": "packages/geom/src/along/pathTable.ts:55 (anchorRun)",
+   "severity": "medium",
+   "scenario": "Measure `M 0 0 L 100 0 L 0 0 C 0 .25 .25 .25 0 0 Z`. Both controls are within the default 0.5 flattening tolerance of the coincident endpoints, so the cubic emits only its endpoint. Closing drops that endpoint and the explicit line's return to (0,0), keeping only the line's endpoint ID. anchorRun assigns the closing edge the line's controls, so the exact table omits the cubic loop and reports 200.",
+   "fix": [
+    "packages/geom/src/tessellate/polyline.ts"
+   ],
+   "size": "design",
+   "cause": "exact segment reconstruction from flattened closing-point metadata",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Curve spans can end short of a segment boundary",
+   "where": "packages/geom/src/along/curvePosition.ts:76 (paramAt)",
+   "severity": "low",
+   "scenario": "Take a run of length 1024 followed by a straight quadratic in a separate run, with x coordinates 0, 0.15, 0.3. End a curveSpan at table.total. Subtracting 1024 from the rounded cumulative end yields about 0.2999999999999545, below the standalone curve lookup's length of about 0.3. The endpoint can therefore be returned with t below 1. pointAtLength uses the same endpoint inversion and can skip the endpoint direction fallback on a curve with a retracted handle.",
+   "fix": [
+    "packages/geom/src/along/curvePosition.ts",
+    "packages/geom/src/along/positions.ts"
+   ],
+   "size": "function",
+   "cause": "cumulative endpoints are passed to the interior solver without pinning their parameters",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "geom.part1",
+ "carried": {
+  "area": "geom.part1",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1724484,
+    "minutes": 0.16583333333333333,
+    "at": "2026-11-25T21:18:42.779Z",
+    "findings": 4
+   }
+  ],
+  "lines": 4856
+ },
+ "firstArea": "geom.part1_1",
+ "reviewAt": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
+ "fixMoves": [
+  {
+   "run": 680,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "89cc8547d2873003568d097714143c77af8cafc6",
+   "changed": true
+  },
+  {
+   "run": 817,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "89cc8547d2873003568d097714143c77af8cafc6",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.999
+  },
+  {
+   "after": 4,
+   "from": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+   "to": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
+   "kept": 1
+  }
+ ],
+ "lines": 2388
+}

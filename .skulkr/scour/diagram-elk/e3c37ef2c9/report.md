@@ -4,8 +4,8 @@ Repeated blind reviews of the area `diagram-elk` (5 files, 608 lines) at the fro
 `e3c37ef2c9`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.29. `skulkr scour report diagram-elk` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.14. `skulkr scour report diagram-elk` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | claude |        6 |   1 |        9 |   4 |   2 |       12.0 |    3.0 |    15.8% | $0.84 |    $0.37 |     2.8 |
 |   5 | claude |        5 |   1 |       10 |   4 |   2 |       13.2 |    3.2 |    13.3% | $0.89 |    $0.42 |     2.9 |
 |   6 | codex  |        1 |   1 |       11 |   5 |   2 |       16.2 |    5.2 |    17.2% | $0.15 |    $0.40 |     0.2 |
+|   7 | codex  |        5 |   5 |       16 |  10 |   2 |       37.4 |   21.4 |    31.3% | $0.32 |    $0.29 |     1.4 |
+|   8 | codex  |        4 |   2 |       18 |  10 |   4 |       28.9 |   10.9 |    26.4% | $0.35 |    $0.28 |     1.5 |
+|   9 | codex  |        5 |   1 |       19 |   9 |   4 |       28.0 |    9.0 |    20.8% | $0.33 |    $0.28 |     1.5 |
+|  10 | codex  |        8 |   4 |       23 |  13 |   2 |       61.0 |   38.0 |    26.7% | $0.36 |    $0.25 |     1.8 |
+|  11 | codex  |        4 |   2 |       25 |  14 |   3 |       54.7 |   29.7 |    26.3% | $0.26 |    $0.24 |     1.1 |
 
 ## Estimates
 
@@ -29,9 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        1 |          – |      – |        – |       – |
-| all sources    | Chao2     |         6 |       11 |        6.0 |   10.0 |    47.6% |       – |
-| claude × codex | Chapman   |         – |       11 |       21.0 |   10.0 |        – |       0 |
+| all sources    | Chao2     |        11 |       25 |       11.0 |  150.0 |    85.7% |       – |
+| claude × codex | Chapman   |         – |       25 |      175.0 |  150.0 |        – |       0 |
 
 ## Defects
 
@@ -50,3 +54,17 @@ Each source's column counts the occasions that found the defect.
 | D9  | Authored edges are still handed to ELK, which reserves space for them in every rank they cross, unlike the diagram's own layered layout | packages/diagram-elk/src/toElk.ts:120 (toElk, elkEdges)                                                |     4 |      2 |     0 | medium   |
 | D10 | toElk drops a cluster's `ordered` member order, so ELK lays out its members without it                                                  | packages/diagram-elk/src/toElk.ts:128 (toElk, boxOf/root children)                                     |     5 |      1 |     0 | low      |
 | D11 | A throw while constructing ELK after a successful import leaves a rejected promise cached, so later layouts never retry                 | packages/diagram-elk/src/elkPlan.ts:108 (default runner cache)                                         |     6 |      0 |     1 | p3       |
+| D12 | Live ELK plans leave free route endpoints on node margins instead of on the node's box                                                  | packages/diagram-elk/src/elkPlan.ts:149 (elkPlanner)                                                   |     7 |      0 |     5 | medium   |
+| D13 | Inferred ports can make an orthogonal ELK route diagonal                                                                                | packages/diagram-elk/src/elkPlan.ts:200 (planFrom)                                                     |     7 |      0 |     1 | medium   |
+| D14 | ELK fixes a multi-site port at its primary site even when the diagram uses another site                                                 | packages/diagram-elk/src/toElk.ts:168 (leafOf)                                                         |     7 |      0 |     4 | medium   |
+| D15 | Edges between a cluster and its own member never reach ELK                                                                              | packages/diagram-elk/src/toElk.ts:55 (drawnEdges)                                                      |     7 |      0 |     1 | medium   |
+| D16 | An incoming-only section chain can be stitched in the wrong order                                                                       | packages/diagram-elk/src/fromElk.ts:56 (sectionOrder)                                                  |     7 |      0 |     1 | low      |
+| D17 | An orthogonal jog into the upper-left corner makes endPorts pick the top port although the route approaches leftward                    | packages/diagram-elk/src/elkPlan.ts:242 (endPorts)                                                     |     8 |      0 |     3 | medium   |
+| D18 | Edge labels ELK left unplaced are read as boxes at the origin                                                                           | packages/diagram-elk/src/fromElk.ts:46 (fromElk)                                                       |     8 |      0 |     3 | low      |
+| D19 | Move tolerance lets ELK publish routes for positions the diagram never applies                                                          | packages/diagram-elk/src/elkPlan.ts:191 (planFrom)                                                     |     9 |      0 |     1 | low      |
+| D20 | Port inference can send a bent route back across its endpoint node                                                                      | packages/diagram-elk/src/elkPlan.ts:240 (endPorts)                                                     |    10 |      0 |     1 | medium   |
+| D21 | Separately laid-out clusters lose the model-order options, so their ordered members are not kept in order                               | packages/diagram-elk/src/toElk.ts:140 (toElk)                                                          |    10 |      0 |     1 | medium   |
+| D22 | The package README gives outdated instructions for ordered clusters                                                                     | packages/diagram-elk/src/toElk.ts:114 (toElk)                                                          |    10 |      0 |     1 | low      |
+| D23 | Port inference leaves the plan's full route inconsistent with the applied route                                                         | packages/diagram-elk/src/elkPlan.ts:197 (planFrom)                                                     |    10 |      0 |     2 | medium   |
+| D24 | The ELK adapter accepts grid settings in its layout options and silently ignores them                                                   | packages/diagram-elk/src/elkPlan.ts:37 (ElkLayoutOptions)                                              |    11 |      0 |     1 | low      |
+| D25 | Cluster member lists can be ignored during ELK conversion                                                                               | packages/diagram-elk/src/toElk.ts:107 (toElk)                                                          |    11 |      0 |     1 | medium   |

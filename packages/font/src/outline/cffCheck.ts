@@ -47,7 +47,7 @@ export function checkCff(cff: DataView): void {
     const operands = top.get(op);
     if (operands === undefined) continue;
     if (operands.length !== count || !operands.every(Number.isInteger)) throw bad(`Top DICT operator ${op} holds ${operands.join(' ')}`);
-    if (Object.hasOwn(PREDEFINED, op) && operands[0]! < PREDEFINED[op]!) continue;
+    if (Object.hasOwn(PREDEFINED, op) && operands[0]! >= 0 && operands[0]! < PREDEFINED[op]!) continue;
     if (op === 18) checkPrivate(cff, operands[1]!, operands[0]!, reads);
     else if (operands[0]! < 0 || operands[0]! >= cff.byteLength) throw bad(`Top DICT operator ${op} points past the table`);
     if (op === 17) readIndex(cff, operands[0]!, 'CharStrings INDEX', reads);
@@ -87,9 +87,9 @@ function checkCff2(cff: DataView): void {
  * of every INDEX read are counted against the table's size: each takes an offset of at least a byte, so INDEXes that
  * name more items than the table has bytes lie over one another, and reading them would cost its size squared.
  */
-interface Reads { left: number; privates: Set<string>; subrs: Set<number> }
+interface Reads { left: number; privateBytesLeft: number; privates: Set<string>; subrs: Set<number> }
 
-const createReads = (cff: DataView): Reads => ({ left: cff.byteLength, privates: new Set(), subrs: new Set() });
+const createReads = (cff: DataView): Reads => ({ left: cff.byteLength, privateBytesLeft: cff.byteLength, privates: new Set(), subrs: new Set() });
 
 function checkFontDict(cff: DataView, item: [number, number], reads: Reads, version: 1 | 2 = 1): void {
   const operands = readDict(cff, item, 'FDArray Font DICT', version).get(18);
@@ -103,6 +103,8 @@ function checkPrivate(cff: DataView, at: number, size: number, reads: Reads, ver
   const key = `${at}:${size}`;
   if (reads.privates.has(key)) return;
   reads.privates.add(key);
+  reads.privateBytesLeft -= size;
+  if (reads.privateBytesLeft < 0) throw bad('its Private DICTs read more bytes than the table holds');
   const subrs = readDict(cff, [at, at + size], 'Private DICT', version).get(SUBRS);
   if (subrs === undefined) return;
   if (subrs.length !== 1 || !Number.isInteger(subrs[0])) throw bad(`Private DICT Subrs holds ${subrs.join(' ')}`);

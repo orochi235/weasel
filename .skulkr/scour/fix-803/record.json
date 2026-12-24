@@ -1,0 +1,302 @@
+{
+ "run": 803,
+ "areas": [
+  {
+   "area": "renderer.retain",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "23dbe3113f898b86b18825537be3fa93bd34e832",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/retainedKey.ts",
+        "packages/renderer/src/draw/retained.ts",
+        "packages/renderer/src/draw/customShader.ts",
+        "packages/renderer/src/draw/effects.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/retainedKey.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/retain/RetainedSurfaces.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/RetainedSurfaces.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveImage.ts",
+        "packages/renderer/src/images/bitmapNames.ts",
+        "packages/renderer/src/cache/GLTextureCache.ts",
+        "packages/renderer/src/draw/retained.ts",
+        "packages/renderer/src/retain/RetainedSurfaces.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/bakeTile.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/bakeTile.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/types.ts",
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+        "packages/renderer/src/retain/bakeTile.ts",
+        "packages/renderer/src/retain/TileTextures.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/movesWithView.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/retainStamp.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Short uniform uploads preserve previous slots | scour | fixed b08ca7b6f4",
+       "sha": "b08ca7b6f4"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Retained keys miss uniform upload type changes | scour | fixed 4b78915811",
+       "sha": "4b78915811"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Panning retries margins beyond the device limit | scour | fixed 2ccbc1d87e",
+       "sha": "2ccbc1d87e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Zero retention budget still caches empty surfaces | scour | fixed d09da87005",
+       "sha": "d09da87005"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Released bitmap names leave stale retained patterns | scour | fixed c7efcbaf29",
+       "sha": "c7efcbaf29"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Incremental bakes use a mutable view across chunks | scour | fixed 2bb6aa7491",
+       "sha": "2bb6aa7491"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Failed incremental draws leave publishable partial pixels | scour | fixed ace1343f30",
+       "sha": "ace1343f30"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Tile validation omits the stencil renderbuffer limit | scour | fixed 2ccbc1d87e",
+       "sha": "2ccbc1d87e"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Box-relative marker paints block whole-pixel pan reuse | scour | fixed cc77abf6b2",
+       "sha": "cc77abf6b2"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Retained surfaces miss shader source changes | scour | fixed 5e6f047537",
+       "sha": "5e6f047537"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour803-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6211,
+       "total": 6211
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6241609411764707,
+     "minutes": 14.946450980392159
+    }
+   ]
+  },
+  {
+   "area": "renderer.paints",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "23dbe3113f898b86b18825537be3fa93bd34e832",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/contentBounds.shader.test.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/contentBounds.shader.test.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.loaders.test.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.loaders.test.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/index.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] GLSL comments and declarations can allow unsafe cropping | scour | fixed 5d5c7330ad",
+       "sha": "5d5c7330ad"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] WGSL position detection misses renamed fragment inputs | scour | fixed 7f3a4d4520",
+       "sha": "7f3a4d4520"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Restored loaders reuse cached rejections | scour | fixed e431762c10",
+       "sha": "e431762c10"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Warm-up can abandon a rejected import | scour | fixed be24c69ab5",
+       "sha": "be24c69ab5"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Paint overrides can discard independent shader registrations | scour | fixed b3286a040f",
+       "sha": "b3286a040f"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Disposal during loader registration leaves the kind installed | scour | fixed e431762c10",
+       "sha": "e431762c10"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Tile factory docs omit sizes that round to zero | scour | fixed 39d07e42d8",
+       "sha": "39d07e42d8"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour803-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6211,
+       "total": 6211
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.4369126588235294,
+     "minutes": 10.46251568627451
+    }
+   ]
+  }
+ ],
+ "commit": "23dbe3113f898b86b18825537be3fa93bd34e832",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T06:17:13.771Z"
+}

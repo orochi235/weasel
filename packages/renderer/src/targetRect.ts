@@ -2,7 +2,12 @@ import type { GpuDevice, GpuPassDesc } from './gpu/types';
 import type { RenderTarget } from './rendererTypes';
 import type { Rect } from '@weasel-js/geom';
 
+/** A CSS length as whole device pixels: the size of a buffer of its own, which core sizes a canvas by too. */
+function bufferSide(css: number, dpr: number): number {
+  return Math.round(css * dpr);
+}
 
+/** A tie float error moved off the half counts as one, so tiles meeting at an edge round it alike. */
 function roundTileEdge(edge: number): number {
   const half = Math.floor(edge) + 0.5;
   const atTie = Math.abs(edge - half) <= Number.EPSILON * Math.abs(edge);
@@ -11,12 +16,13 @@ function roundTileEdge(edge: number): number {
 
 /** A renderer's rect in device pixels, top-left origin, for a CSS size of
  *  `widthCss` x `heightCss` placed by `target`. A tile rounds its edges rather
- *  than its size, so two that share a CSS edge share a device one. */
+ *  than its size, so two that share a CSS edge share a device one; with no
+ *  target it is the canvas `sizeCanvas` made. */
 export function deviceRectFor(
   target: RenderTarget | null, widthCss: number, heightCss: number, dpr: number,
 ): Rect {
-  const ox = target?.origin.x ?? 0;
-  const oy = target?.origin.y ?? 0;
+  if (!target) return { x: 0, y: 0, width: bufferSide(widthCss, dpr), height: bufferSide(heightCss, dpr) };
+  const { x: ox, y: oy } = target.origin;
   const x = roundTileEdge(ox * dpr);
   const y = roundTileEdge(oy * dpr);
   const width = roundTileEdge((ox + widthCss) * dpr) - x;
@@ -38,8 +44,9 @@ export function canvasPassFor(
 
 /** Size a canvas's drawing buffer for a CSS size at `dpr`. */
 export function sizeCanvas(
-  canvas: HTMLCanvasElement | OffscreenCanvas, width: number, height: number, dpr: number,
+  canvas: HTMLCanvasElement | OffscreenCanvas, gpu: GpuDevice, width: number, height: number, dpr: number,
 ): void {
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
+  canvas.width = bufferSide(width, dpr);
+  canvas.height = bufferSide(height, dpr);
+  gpu.canvasResized();
 }

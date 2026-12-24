@@ -30,6 +30,6 @@
 
 .fg-crumbs__step:focus-visible {
   outline: var(--wzl-line-width) solid var(--wzl-focus-ring);
-  outline-offset: 1px;
+  outline-offset: calc(-1 * var(--wzl-line-width));
   border-radius: var(--wzl-radius-sm);
 }

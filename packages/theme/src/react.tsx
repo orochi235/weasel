@@ -33,6 +33,16 @@ export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const NO_PALETTE: Palette = { entries: [] };
 
+/**
+ * The record a {@link ThemeProvider} publishes for `theme` at `selection`, each axis it leaves out at the theme's
+ * default. For a host that applies the theme to an element of its own and publishes this through
+ * `ThemeContext.Provider`, with no wrapper element. Memoize it: a new record re-renders every reader.
+ */
+export function themeContextValue(theme: Theme, selection?: AxisChoice, tints?: ColorList, palette: Palette = NO_PALETTE): ThemeContextValue {
+  const full = fullAxisChoice(themeAxes(theme), selection);
+  return { theme, selection: full, resolved: resolveTheme(theme, full), tints: tints ?? themeTints(theme), palette };
+}
+
 /** Props for `<ThemeProvider>`. */
 export interface ThemeProviderProps {
   readonly theme?: Theme;
@@ -82,7 +92,7 @@ export function ThemeProvider({
   const key = axisChoiceKey(axes, full);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme, selection: full, resolved: resolveTheme(theme, full), tints: tints ?? themeTints(theme), palette }),
+    () => themeContextValue(theme, full, tints, palette),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [theme, key, tints, palette],
   );

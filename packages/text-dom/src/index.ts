@@ -16,6 +16,8 @@ export type {
   TextEditDraft,
   TextEditSelection,
   StartEditOptions,
+  TextEditOptionsBase,
+  TextEditWriters,
   UseTextEditOptions,
   UseTextEditReturn,
 } from './textEditTypes';

@@ -28,10 +28,6 @@
   gap: var(--wzl-space-3);
   padding: var(--wzl-space-1) var(--wzl-space-3);
   background: var(--_strip);
-  font-family: var(--_s-title-font);
-  font-weight: var(--wzl-titlebar-weight, var(--wzl-font-weight-bold));
-  font-size: var(--_s-title-size);
-  line-height: var(--wzl-leading-snug);
   white-space: nowrap;
 }
 
@@ -76,6 +72,10 @@
 
 /* The patch keeps a striped strip from running through the letters. */
 .label {
+  font-family: var(--_s-title-font);
+  font-weight: var(--wzl-titlebar-weight, var(--wzl-font-weight-bold));
+  font-size: var(--_s-title-size);
+  line-height: var(--wzl-leading-snug);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

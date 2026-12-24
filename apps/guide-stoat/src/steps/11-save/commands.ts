@@ -1,13 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import {
   HOME_VIEW, defineAction, fitViewToPage, useActionsRegistry, zoomAt, type Action, type NodeId, type Scene,
   type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
-import { CANVAS, PAGE, type StoatLayer } from './Stoat';
+import { PAGE, type StoatLayer } from './Stoat';
 import type { StoatData } from './drawBox';
-import { recolor } from './edits';
-import { openFromFile, saveToFile } from './file';
+import { canRecolor, recolor } from './edits';
+import { canSave, openFromFile, saveToFile } from './file';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -22,15 +22,38 @@ interface CommandsOf {
   group: NodeId;
   /** Where Open reports what it did, for the status line. */
   report: (status: string) => void;
+  onLoaded: () => void;
+}
+
+/** A canvas's size now, in CSS pixels: its stage in `Stoat.css` sets it. */
+const sizeOf = ({ element }: SceneCanvasApi) => ({ width: element?.clientWidth ?? 0, height: element?.clientHeight ?? 0 });
+
+/** Shows the whole page, at the size the canvas has now. */
+function fitPage(canvas: SceneCanvasApi): void {
+  const size = sizeOf(canvas);
+  if (size.width > 0 && size.height > 0) canvas.setView((view) => fitViewToPage(PAGE, size, view) ?? view);
+}
+
+/** Opens the canvas on the whole page. The canvas fills its stage, so its size is known only once it is laid out. A
+ *  later resize keeps the view, and so does a new handle on the same canvas. */
+export function useOpeningFit(canvas: SceneCanvasApi | null): void {
+  const fitted = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!canvas?.element || canvas.element === fitted.current) return;
+    fitted.current = canvas.element;
+    fitPage(canvas);
+  }, [canvas]);
 }
 
 /** Stoat's own commands, each an action: the menu bar's rows and the toolbar's buttons name them by id, and neither
  *  holds a click handler. One with a glyph is drawn by it on the toolbar. */
-function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
+function commandsOf({ scene, canvas, group, report, onLoaded }: CommandsOf): Action[] {
   // The zoom commands zoom about the canvas's center.
-  const zoomBy = (factor: number) => canvas?.setView((view) => (
-    zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
-  ));
+  const zoomBy = (factor: number) => {
+    if (!canvas) return;
+    const { width, height } = sizeOf(canvas);
+    canvas.setView((view) => zoomAt(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
+  };
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {
@@ -47,10 +70,14 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
     defineAction({
       id: 'stoat.save', label: 'Save', icon: icon('ui:save'),
       invoker: { timing: 'immediate', run: () => saveToFile(scene) },
+      enabled: () => canSave(scene),
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
-      invoker: { timing: 'immediate', run: () => void openFromFile(scene).then(report) },
+      invoker: {
+        timing: 'immediate',
+        run: () => void openFromFile(scene, onLoaded).then((status) => { if (status !== null) report(status); }),
+      },
     }),
     // --8<-- [end:define-action]
     defineAction({
@@ -63,7 +90,7 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
     }),
     defineAction({
       id: 'stoat.fitPage', label: 'Fit page', icon: icon('ui:fit'),
-      invoker: { timing: 'immediate', run: () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view) },
+      invoker: { timing: 'immediate', run: () => { if (canvas) fitPage(canvas); } },
     }),
     defineAction({
       id: 'stoat.actualSize', label: '100%', icon: icon('ui:reset'),
@@ -72,6 +99,7 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
       invoker: { timing: 'immediate', run: () => recolor(scene) },
+      enabled: () => canRecolor(scene),
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',
@@ -87,11 +115,11 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
 }
 
 /** Registers Stoat's commands for the component's lifetime, and again when the canvas they act on mounts. */
-export function useCommands({ scene, canvas, group, report }: CommandsOf): void {
+export function useCommands({ scene, canvas, group, report, onLoaded }: CommandsOf): void {
   const registry = useActionsRegistry();
   useEffect(() => {
     if (!registry) return;
-    const disposers = commandsOf({ scene, canvas, group, report }).map((action) => registry.register(action));
+    const disposers = commandsOf({ scene, canvas, group, report, onLoaded }).map((action) => registry.register(action));
     return () => disposers.forEach((dispose) => { dispose(); });
-  }, [registry, scene, canvas, group, report]);
+  }, [registry, scene, canvas, group, report, onLoaded]);
 }

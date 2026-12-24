@@ -86,16 +86,18 @@ roots' constructors (`installDevtoolsHook`, `createDevtoolsHook`, `createDevtool
 
 ## Messages
 
-Every message carries `protocol` (now `1`). Requests also carry `requestId` and `rootId`; the reply
-is a `result` or `error` with the same `requestId`. A message in another protocol gets an `error`
+Every message carries `protocol` (now `2`). Requests also carry `requestId` and `rootId`; the reply
+is a `result` or `error` with the same `requestId`. An `error` naming a node the scene does not hold
+carries `code: 'no-node'`. A message in another protocol gets an `error`
 naming both versions, and the panel decides how far to degrade.
 
 A `yo` may name a `session`, which the client does with a fresh id on each open. The page tags every
 message it sends that connection with it, and a `bye` naming another session closes nothing. So two
 panels sharing a channel (two clients on one in-page transport, or two window transports) each hear
 only their own answers, and the page serves the later `yo`: the earlier client hears that one's
-`sup`, goes to `error` saying another panel replaced it, and rejects what it had pending. A message
-without a `session` is any panel's, as in pages and panels built before it.
+`sup`, goes to `error` saying another panel replaced it, and rejects what it had pending. An untagged `bye` closes only an untagged session. Requests may also carry a
+`session`. A request naming another session is ignored. Untagged requests remain supported
+for older panels.
 
 | Direction | Message | Carries |
 |---|---|---|
@@ -104,7 +106,7 @@ without a `session` is any panel's, as in pages and panels built before it.
 | panel → page | `bye` | optional `session`: drops this panel's overlays and highlight, and stops tracing for it |
 | page → panel | `root-added` / `root-removed` | the root / its id |
 | page → panel | `changed` | `areas`: each of `scene`, `selection`, `view`, `tool`, `trace`, `registry`, `history` that moved, with its version; at most one per root per animation frame |
-| panel → page | `get-children` | `nodeId`, or none for the top level → each child's id, kind, layer, child count, hidden / locked / pickable |
+| panel → page | `get-children` | `nodeId`, or none for the top level → each child's id, kind, layer, child count, hidden / locked (in effect, through an ancestor or the layer too) / pickable (its own flag) |
 | panel → page | `get-node` | `nodeId` → the same, plus parent, pose and data |
 | panel → page | `get-state` | → selection, view, active tool, registered tools, overlay flags in effect, probe values |
 | panel → page | `get-trace` | `cursor`, optional `coordCursor` → dispatch and mode-switch records after the cursor, the next cursor, `live` (what a press at the pointer would do), and coord records when asked |
@@ -119,8 +121,8 @@ without a `session` is any panel's, as in pages and panels built before it.
 Values a panel did not author — node data, poses, probes, trace records — pass through `serialize`.
 What JSON cannot say arrives as an object tagged with `$type`: functions `{ $type: 'function', name }`,
 typed arrays `{ $type, length }`, maps and sets `{ $type, size, entries }`, cycles `{ $type: 'cycle' }`.
-A plain object's own keys starting with `$` get one more `$`, and depth, length and string size are
-capped.
+A plain object's own keys starting with `$` get one more `$`, and its enumerable symbol keys arrive under
+`$symbols` as `[symbol, value]` pairs. Depth, length and string size are capped, keys and names included.
 
 ## Traces
 
@@ -137,14 +139,14 @@ contributions or `routing` change.
 
 | Field | Each item |
 |---|---|
-| `tools` | every entry the dispatcher assembles bindings from: `slot` is `tool` (switchable), `ambient` (always on) or `contribution` (brought by a `features` preset); label, icon name, group, shortcut, hotkey, hidden, cursor, eligibility, `bindings`, the ids of the actions it brings, the names of the deps it registers, whether it draws an overlay |
-| `actions` | id, label, icon name, group, tags, shortcut, `scope` (`hotkey` or `ambient`), invoker timing, `requires`, variants, `enabled` (`true` or the reason), `active` (null for no pressed state), whether it has a preview, its eligibility rule, and the bindings its `defaultBinding` declares |
+| `tools` | every entry the dispatcher assembles bindings from: `slot` is `tool` (switchable), `ambient` (always on) or `contribution` (brought by a `features` preset); label, icon name, group, shortcut, hotkey, hidden, cursor, eligibility, `bindings`, the ids of the actions it brings, the names of the deps it registers, whether it draws an overlay. An id held in several slots is listed once, as the entry that routes: the ambient one, else the preset's, else the tool |
+| `actions` | id, label, icon name, group, tags, shortcut, `scope` (`hotkey` or `ambient`), invoker timing, `requires`, `variants` (each with its params, and its own `enabled` and `active` for them), `enabled` (`true` or the reason) and `active` (null for no pressed state) as asked with no params, whether it has a preview, its eligibility rule, and the bindings its `defaultBinding` declares |
 | `deps` | each name the canvas's dep registry answers, how many scopes above the canvas's own its live source sits (`depth`), and how many sources are stacked under it there |
 | `routingKinds` | the node kinds a binding's `kind:` target can name, in classify order |
 
 A binding is `{ actionId, spec, routes, opts }`, where `routes` is the spec in the route grammar.
 `enabled` and `active` are asked with the deps each action requires at the moment of the request;
-`changed` does not announce them, so a panel showing them re-reads on `selection` or `scene`.
+`changed` does not announce them, so a panel showing them polls.
 
 ## History
 
@@ -155,15 +157,23 @@ only while a panel is connected. Each record is `{ ts, step, entries, position }
 - `step` — `push`, `coalesce` (a push merged into the entry on top), `undo`, `redo`, `goto`,
   `branch`, `prune`, `drop` (the redo entries `dropRedo` took), `clear` or `restore`.
 - `entries` — what the step pushed, merged into or walked across, in the order it touched them,
-  up to 50: each `{ id, label, opCount, ops }`, where `ops` holds up to 50 of the entry's ops as
-  `{ kind, targets, summary }`. `kind` is the op's registered name (`kit:setPose`, a consumer's
-  `registerOp` kind); `targets` are the node ids its args address; `summary` is its args through
-  `serialize`. A coalesce lists the ops it brought, not the merged entry's.
+  up to 50: each `{ id, label, opCount, ops }`, where `ops` holds up to 50 ops as
+  `{ kind, targets, targetCount, summary }`. `kind` is the op's registered name (`kit:setPose`, a consumer's
+  `registerOp` kind); `targets` are up to 50 of the node ids its args address, and `targetCount` all of them;
+  `summary` is its args through `serialize`. A step that applies something lists what it applied for the entry:
+  a push its ops, a coalesce the ops it brought (not the merged entry's), a redo or a forward `goto` the forward
+  ops, and an undo or a backward `goto` the inverses, named `revert:<kind>` for a scene op. `branch`, `prune`,
+  `drop`, `clear` and `restore` apply nothing and list the entry's forward ops.
 - `position` — entries applied, and entries in all, after the step.
 
 `get-history` also returns the position now, with `canUndo` and `canRedo`, and with
 `historyEntries: true`, every entry on the stacks as `{ id, label }`, oldest applied first. Edits made
 inside a mode's journal reach the scene's history only when the journal commits, as one push.
+
+Each scene the canvas shows gets a buffer of its own, and the slice's `scene` says which: a count the page
+moves on each scene swap. A panel holding steps read under another `scene` drops them, so a swapped-in
+scene's steps never sit beside the old one's, even when the new scene has none yet. A page that omits
+`scene` is read as one scene throughout.
 
 ## Mounting the panel
 

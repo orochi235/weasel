@@ -1,10 +1,11 @@
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { enumerateAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type Varying } from '../../axes.ts';
+import { tokenAt } from '../../chainTokens.ts';
 import type { SerializableColorList } from '../../colorListItems.ts';
 import { AXES_EXT, overrideKey, RAMPS_EXT, TINTS_EXT, type DtcgAxesExtension } from '../../dtcg/axesExtension.ts';
 import { refTarget } from '../../dtcg/resolve.ts';
 import { ALPHA_EXT, SCOPE_EXT, type RawToken, type TokenValue } from '../../dtcg/types.ts';
-import { themeAxes } from '../../resolveTheme.ts';
+import { themeAxes, themeChain } from '../../resolveTheme.ts';
 import type { Theme } from '../../theme.ts';
 
 /** A DTCG group: tokens of one `$type`, by name. */
@@ -54,18 +55,16 @@ export function toDtcg(theme: Theme): DtcgExport {
   const nonMode = Object.keys(axes).filter((a) => a !== 'mode');
   const declaredModes = Object.keys(axes.mode?.values ?? {});
 
-  /** The type of `name` at `sel` as the runtime reads it, from the nearest theme in the chain that has it there; else its first branch's. */
+  const chain = themeChain(theme);
+  /** The type of `name` at `sel` as the runtime reads it, else the first it has at any selection. */
   const typeOf = (name: string, sel: AxisChoice): string | undefined => {
-    let first: string | undefined;
-    for (let t: Theme | null = theme; t; t = t.extends) {
-      if (!Object.hasOwn(t.tokens, name)) continue;
-      const p = pick(t.tokens[name], sel);
-      if (p.ok) return p.value.type;
-      let v: unknown = t.tokens[name];
-      while (isByAxis(v)) v = Object.entries(v).find(([k]) => k !== 'by')?.[1];
-      first ??= (v as RawToken | undefined)?.type;
+    const here = tokenAt(chain, name, sel);
+    if (here) return here.type;
+    for (const at of enumerateAxisChoices(axes)) {
+      const token = tokenAt(chain, name, at);
+      if (token) return token.type;
     }
-    return first;
+    return undefined;
   };
   /** `{name}` → `{type.name}`, the path a DTCG tool resolves, with the type the target has at `sel`. */
   const alias = (value: TokenValue, sel: AxisChoice): TokenValue => {

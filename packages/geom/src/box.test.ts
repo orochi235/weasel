@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   boundsOfCoords, unionBox, boxContainsPoint, boxContainsBox, boxesIntersect, rectToContour,
-  rectsEqual, rectsOverlap, rectsIntersect, rectContainsPoint, rectContainsPointHalfOpen, rectBetween, growRect, unionRects, type Box,
+  rectsEqual, rectsOverlap, rectsCross, rectsIntersect, rectContainsPoint, rectContainsPointHalfOpen, rectBetween, growRect, unionRects, type Box,
 } from './box';
 
 describe('box', () => {
@@ -48,6 +48,20 @@ describe('rect (object form)', () => {
     expect(rectsOverlap(a, corner)).toBe(false);
     expect(rectsOverlap(a, apart)).toBe(false);
     expect(rectsOverlap(a, { x: 10, y: 5, width: 0, height: 0 })).toBe(false);
+  });
+
+  it('rectsOverlap refuses a rect with no area, and rectsCross takes one strictly inside', () => {
+    const point = { x: 5, y: 5, width: 0, height: 0 };
+    const line = { x: -5, y: 5, width: 10, height: 0 };
+    for (const flat of [point, line]) {
+      expect(rectsOverlap(a, flat)).toBe(false);
+      expect(rectsCross(a, flat)).toBe(true);
+      expect(rectsCross(flat, a)).toBe(true);
+    }
+    expect(rectsCross(a, { x: 10, y: 5, width: 0, height: 0 })).toBe(false);
+    expect(rectsCross(a, right)).toBe(false);
+    expect(rectsCross(a, corner)).toBe(false);
+    expect(rectsCross(a, inside)).toBe(true);
   });
 
   it('rectsIntersect counts touching edges and corners', () => {

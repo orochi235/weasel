@@ -1,0 +1,319 @@
+{
+ "run": 1105,
+ "areas": [
+  {
+   "area": "geom_3",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ff94a061016650de7b79a9c721f108dafaff8300",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/pathHitTest.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/pathHitTest.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/pathHitTest.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/pathHitTest.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/outlineSegments.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/outlineSegments.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/resolvedFill.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/outputGrid.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/hitRegion.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/pathSubpaths.ts",
+        "packages/geom/src/booleans/adapter.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Hits on canceled fill contours (scour) | fixed 7374ba7ef8",
+       "sha": "7374ba7ef8"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Line containment across a hole (scour) | fixed 3c96337712",
+       "sha": "3c96337712"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Negative rectangle extents (scour) | fixed a1d2f16c37",
+       "sha": "a1d2f16c37"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Filled shapes spanning a lasso hole (scour) | fixed 3c96337712",
+       "sha": "3c96337712"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Exact endpoints of trimmed Bézier strokes (scour) | fixed 41b2c564b9, d87e5a50ff",
+       "sha": "41b2c564b9"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Authored closure on two-vertex outlines (scour) | fixed 7fa311a7f6",
+       "sha": "7fa311a7f6"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Stale fill after changing the open-fill default (scour) | fixed 9924742aed",
+       "sha": "9924742aed"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Coordinate literal types after grid alignment (scour) | fixed 35e4184b15",
+       "sha": "35e4184b15"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Collinear line and point marquee hits (scour) | fixed 1db36c23b8",
+       "sha": "1db36c23b8"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Quadratic bulges lost during fill resolution (scour) | fixed 9924742aed",
+       "sha": "9924742aed"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1105-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5524,
+       "total": 5524
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6414988947368422,
+     "minutes": 15.462184210526315
+    }
+   ]
+  },
+  {
+   "area": "geom.booleans.crossings",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ff94a061016650de7b79a9c721f108dafaff8300",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/booleans/cutPolyline.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/cutPolyline.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/booleans/cutPolyline.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/cutPolyline.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/cutCrossings.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/cutCrossings.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/curvePieces.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/meshJunctions.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/ringFill.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Partial backtracking in the knife spine (scour) | fixed e53e39fdd6",
+       "sha": "e53e39fdd6"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Interior knife loop suppressed by a boundary graze (scour) | fixed 7c26b3ec4e",
+       "sha": "7c26b3ec4e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Chord crossing a loop at sampled vertices (scour) | fixed cb4f27d64e",
+       "sha": "cb4f27d64e"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Overlapping pieces from repeated knife loops (scour) | fixed cb4f27d64e",
+       "sha": "cb4f27d64e"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Knife chord after following an outline around a corner (scour) | fixed b380e02c9e",
+       "sha": "b380e02c9e"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Nearby crossing skipped at a contour join (scour) | fixed b380e02c9e",
+       "sha": "b380e02c9e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Merge key callbacks for hidden inputs (scour) | fixed 0a92f42dd4",
+       "sha": "0a92f42dd4"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Mesh edges bending toward disconnected triangle tips (scour) | fixed a7f7ed023c, 279bbf2523",
+       "sha": "a7f7ed023c"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Fill resolution for a single self-crossing nonzero contour (scour) | fixed b06ea111b4",
+       "sha": "b06ea111b4"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1105-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5524,
+       "total": 5524
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5773490052631579,
+     "minutes": 13.915965789473683
+    }
+   ]
+  }
+ ],
+ "commit": "ff94a061016650de7b79a9c721f108dafaff8300",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T03:11:33.988Z"
+}

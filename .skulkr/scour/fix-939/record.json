@@ -1,0 +1,235 @@
+{
+ "run": 939,
+ "areas": [
+  {
+   "area": "geom.paths.corners",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e8a10c8975bee079401740c2c601881ccaece40d",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/corners.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/corners.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/corners.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/cornerSpec.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/cornerSpec.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/pathPoseDescriptor.ts",
+        "packages/geom/src/paths/cornerSpec.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/crossingsAmong.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/crossingsAmong.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/drape.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/drape.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/cornerSegments.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/cornerShape.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/cubicContours.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/cubicMath.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/drape/drape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] `scour` — `resolveCorners` promises to preserve polygon refinements. fixed e09596dbe1. The breaking type change is recorded in `docs/unruled.md`.",
+       "sha": "e09596dbe1"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] `scour` — An implicit start uses the wrong corner source. fixed 20cbe1e2d3.",
+       "sha": "20cbe1e2d3"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] `scour` — A collapsed closing run loses its explicit endpoint source. fixed 20cbe1e2d3.",
+       "sha": "20cbe1e2d3"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] `scour` — Editing a closing alias can leave the visible corner unchanged. fixed 989568b898.",
+       "sha": "989568b898"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] `scour` — Interpolation loses a sharp endpoint’s stored shape. fixed 989568b898.",
+       "sha": "989568b898"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] `scour` — Interpolation treats closing aliases as separate corners. fixed 989568b898. The breaking `lerpCorners` signature change is recorded in `docs/unruled.md`.",
+       "sha": "989568b898"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] `scour` — A tangential line touch reports a crossing. fixed 35d31f1572.",
+       "sha": "35d31f1572"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] `scour` — Straight cubics miss shallow crossings. fixed 2750671f5c and 0eddf6a5e6.",
+       "sha": "2750671f5c"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] `scour` — A zero-radius band appears when coincident anchors separate. fixed 95e56068ce.",
+       "sha": "95e56068ce"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] `scour` — Drape scans the full selection for every segment. fixed 95e56068ce. A 5,000-anchor closed outline took 471 ms before and 6.5 ms after in a local measurement.",
+       "sha": "95e56068ce"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] `scour` — Corner expansion replaces a closing curve’s endpoint source. fixed 20cbe1e2d3.",
+       "sha": "20cbe1e2d3"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] `scour` — Extreme finite corner parameters lose their endpoints. fixed 74d7333f13.",
+       "sha": "74d7333f13"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] `scour` — `keepEmpty` drops zero-length rectangle sides. fixed 4ae03d0bee. Verified with a throwaway script.",
+       "sha": "4ae03d0bee"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] `scour` — Cubic travel reverses before the derivative changes sign. fixed d338dcd237. Verified with a throwaway script.",
+       "sha": "d338dcd237"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] `scour` — Drape follows the uncut editing outline. fixed 2083759267. The drawn-outline and arc-length midpoint rules are recorded in `docs/unruled.md`.",
+       "sha": "2083759267"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour939-geom.paths.corners-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5622,
+       "total": 5622
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7881676000000001,
+     "minutes": 15.8673
+    }
+   ]
+  }
+ ],
+ "commit": "e8a10c8975bee079401740c2c601881ccaece40d",
+ "on": "main",
+ "started": "2026-12-22T17:32:53.309Z"
+}

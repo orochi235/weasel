@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { BACKDROP, Stoat } from './Stoat';
 
@@ -26,6 +27,7 @@ const START_HANDLE = { x: 160, y: 120 };
 
 /** Stoat at 100%, where a world unit is a CSS pixel, with ways to drag on the canvas and read the history. */
 async function atHome() {
+  await page.viewport(1280, 800);
   const view = render(<Stoat />);
   const canvas = view.container.querySelector('canvas')!;
   const button = (name: string) => view.getByRole('button', { name });
@@ -115,4 +117,39 @@ it("resizes from the kit's handle, held to the minimum size by clampMinSize", as
   await expect.poll(() => entries().length).toBe(before.length + 1);
   await expect.poll(() => color({ x: 140, y: 105 })).toBe(BACKDROP);
   expect(color({ x: 50, y: 70 })).toBe(START);
+});
+
+it('keeps the panels in a narrow frame, and fits the whole page beside them', async () => {
+  await page.viewport(600, 700);
+  const view = render(<div style={{ height: 700 }}><Stoat /></div>);
+  const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
+  const canvas = stage.querySelector('canvas')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  // The seam at its left end asks for the widest sidebar.
+  fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key: 'End' });
+  await expect.poll(() => canvas.getBoundingClientRect().width).toBe(stage.clientWidth);
+  // The canvas learns its new size from a resize observer, a frame after layout; Fit page fits the size it knows.
+  await expect.poll(() => canvas.width).toBe(Math.round(stage.clientWidth * devicePixelRatio));
+  expect(stage.clientWidth).toBeLessThan(560);
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(600);
+
+  // Just inside each of the page's corners the canvas shows the page, and in its margin it shows nothing.
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  const { width, height } = canvas.getBoundingClientRect();
+  const scale = (width - 32) / 600;
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((y) => (
+    { x: width / 2 + x * (300 * scale - 4), y: height / 2 + y * (150 * scale - 4) })));
+  const onPage = () => corners.map(({ x, y }) => colorAt(canvas, x, y) !== colorAt(canvas, 4, height / 2));
+  await expect.poll(onPage).toEqual([true, true, true, true]);
+});
+
+it('keeps the log and the panels in reach in a short frame', async () => {
+  await page.viewport(900, 300);
+  const view = render(<div style={{ height: 300 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const log = view.getByRole('list', { name: /^Dispatches/ });
+  await expect.poll(() => log.clientHeight).toBeGreaterThanOrEqual(96);
+  app.scrollTop = app.scrollHeight;
+  expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(app.getBoundingClientRect().bottom);
+  expect(view.getByRole('complementary', { name: 'Panels' }).clientHeight).toBeGreaterThanOrEqual(320);
 });

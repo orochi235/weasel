@@ -6,6 +6,7 @@
  */
 import {
   documentPose,
+  visualBoundsViaDescriptor,
   AUTO_POSE_DESCRIPTOR,
   type PoseDescriptor,
   type Scene,
@@ -30,9 +31,6 @@ export interface AvoidSceneOptions<TPose> extends PortsOptions<TPose> {
 }
 
 type SceneNode = ReturnType<AnyScene['renderOrderNodes']>[number];
-
-/** The id of a container's header obstacle. */
-export const headerIdOf = (id: string): string => `${id}/header`;
 
 /** The ports of `ports` that face a direction, as the router takes them. */
 export const facingPorts = (ports: readonly Port[]): AvoidPort[] =>
@@ -79,13 +77,12 @@ export function avoidSceneInput<TPose>(
   const edgeNodes: SceneNode[] = [];
   const labels = new Map<string, AvoidLabel[]>();
   const labelNodes = new Map<string, SceneNode[]>();
-  /** Connectors the router does not route, split or on another router: their labels stand where they are. */
-  const unrouted: string[] = [];
+  const connectorIds = new Set<string>();
   for (const node of routedNodes(sc, opts.read)) {
     const edge = diagramEdgeOf(node);
     if (edge !== null) {
       if (edge.router === key && edge.offPage === undefined) edgeNodes.push(node);
-      else unrouted.push(node.id);
+      connectorIds.add(node.id);
       continue;
     }
     const label = diagramLabelOf(node);
@@ -101,18 +98,15 @@ export function avoidSceneInput<TPose>(
     const container = diagramContainerOf(node);
     const isParticipant = diagramNodeOf(node as never, opts.read) !== null;
     if (!isParticipant && container?.role !== 'lane') continue;
-    const box = poseDescriptor.getBounds(pose(node));
+    const worldPose = pose(node);
+    const box = poseDescriptor.getBounds(worldPose);
     const header = container === null ? null : headerBox(box, regionHeaderOf(node));
-    if (header !== null) obstacles.push({ id: headerIdOf(node.id), kind: 'shape', box: header });
+    if (header !== null) obstacles.push({ id: node.id, part: 'header', kind: 'shape', box: header });
     if (container?.role === 'lane') continue;
     const region = container !== null || diagramClusterOf(node) !== null;
     obstacles.push(region
       ? { id: node.id, kind: 'region', box, members: members(sc, node, new Set()) }
-      : { id: node.id, kind: 'shape', box });
-  }
-
-  for (const id of unrouted) {
-    for (const node of labelNodes.get(id) ?? []) obstacles.push({ id: node.id, kind: 'label', edge: id, box: poseDescriptor.getBounds(pose(node)) });
+      : { id: node.id, kind: 'shape', box: visualBoundsViaDescriptor(worldPose, poseDescriptor) });
   }
 
   const edges: AvoidEdge[] = [];
@@ -129,6 +123,7 @@ export function avoidSceneInput<TPose>(
     const from = portsAt(a, edge.from.port);
     const to = portsAt(b, edge.to.port);
     if (from.length === 0 || to.length === 0) continue;
+    connectorIds.delete(node.id);
     edges.push({
       id: node.id,
       from: { node: a.id, ports: from },
@@ -138,6 +133,9 @@ export function avoidSceneInput<TPose>(
       ...(sc.isLocked(node.id as never) ? { locked: true } : {}),
       ...(labels.has(node.id) ? { labels: labels.get(node.id)! } : {}),
     });
+  }
+  for (const id of connectorIds) {
+    for (const node of labelNodes.get(id) ?? []) obstacles.push({ id: node.id, kind: 'label', edge: id, box: poseDescriptor.getBounds(pose(node)) });
   }
   return { obstacles, edges };
 }

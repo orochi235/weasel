@@ -21,6 +21,40 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2571772,
+   "minutes": 0.13053333333333333,
+   "at": "2026-12-20T04:32:36.893Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4680533,
+   "minutes": 1.56875,
+   "at": "2026-12-20T04:34:11.668Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.44291959999999997,
+   "minutes": 1.2096,
+   "at": "2026-12-20T04:35:25.715Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -271,6 +305,197 @@
      21
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "A derived path assembled from parts (pathFromParts) ignores a valid animated vertex-color override, because the parts branch returns without calling withAnimatedVertexColors",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:107",
+   "severity": "medium",
+   "scenario": "An animated vertex-color override on a derived path returned by pathFromParts, including a single part that inherits the node's stroke, has no effect; the same override works when the derivation returns the part's path directly",
+   "cause": "parts branch applies only the inherited stroke's trim and skips withAnimatedVertexColors",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D12",
+   "claim": "A marker-only derived part is selectable along its invisible line, because partsCover passes the marker's reach to inkCovers without the resolved stroke",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:167 (partsCover)",
+   "severity": "medium",
+   "scenario": "A derived part with an end marker and no stroke paint is picked in the middle of a long segment, with zero extra pick tolerance and the visible marker far from the pointer",
+   "cause": "partsCover omits ink.stroke, so inkCovers skips its marker-only hit check",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D13",
+   "claim": "A vertex-color override cannot remove authored vertex colors",
+   "where": "packages/core/src/canvas/nodeShapes/nodePaint.ts:92 (withAnimatedVertexColors)",
+   "severity": "low",
+   "scenario": "Use a NodePaintCtx vertexColors callback that returns undefined for the fill of a path with authored anchor colors. The callback's return type allows an absent replacement, but the length guard keeps the authored colors in the command. The same applies to the stroke channel.",
+   "size": "function",
+   "cause": "replacement detection requires a valid array even when the replacement is absent",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Stretched SVG images rasterize at their unstretched size",
+   "where": "packages/core/src/canvas/nodeShapes/imagePainter.ts:32 (drawnSize)",
+   "severity": "medium",
+   "scenario": "Display a 100×100 SVG in a 100×100 pose with transform [4, 0, 0, 1] at unit device-pixel scale. The image cache receives 100×100 as the required size and can settle on a 100×100 raster. The pose wrapper then draws it 400 pixels wide, magnifying that raster and blurring detail even after all loads settle.",
+   "size": "function",
+   "cause": "raster sizing omits the pose's linear transform",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A stretched path can miss clicks on its visible stroke",
+   "where": "packages/core/src/canvas/nodeShapes/pathPainter.ts:48 (PATH_PAINTER.ink)",
+   "severity": "medium",
+   "scenario": "Draw a vertical line with world-unit width 10 and pose transform [4, 0, 0, 1]. The renderer stretches the stroke to 40 units wide. Picking measures against the framed silhouette with the original 5-unit half-width, so a click 15 units off the centerline misses even with a few units of tolerance. The derived painter has the same issue when it measures a world-unit stroke against the framed path.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts",
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+   ],
+   "size": "design",
+   "cause": "stroke reach in the local frame is used as a distance in world space",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The tip of a miter join can be visible but unpickable",
+   "where": "packages/core/src/canvas/nodeShapes/nodePaint.ts:35 (inkReach)",
+   "severity": "low",
+   "scenario": "Draw an unfilled rectangle with a centered 20-unit stroke and miter joins. The visible exterior corner reaches 10 units past both adjacent edges. A click 9 units beyond both edges is inside the painted miter but is about 12.7 units from the nearest outline point. At unit scale with a 2-unit pick tolerance, the 10-unit half-width plus tolerance misses the painted corner.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+   ],
+   "size": "design",
+   "cause": "point picking models a miter join as a round distance envelope",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A large arrowhead's reach is applied along the whole line, so the middle of a thin painted line can be grabbed from far away",
+   "where": "packages/core/src/canvas/nodeShapes/nodePaint.ts:34 (inkReach)",
+   "severity": "medium",
+   "scenario": "Give a long unfilled line a 2-unit stroke and a large end arrow. The outline pick accepts points beside the middle of the line at the arrow's reach, even though the line is only 1 unit wide on that side and the arrow is at the far end. The head's grab region should be confined to its placement.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+   ],
+   "size": "function",
+   "cause": "marker reach folded into the line's uniform pick radius",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Picking a stretched derived part uses its unstretched stroke width",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:167 (partsCover)",
+   "severity": "medium",
+   "scenario": "Draw a horizontal part with a 10-unit world stroke and apply a pose transform that stretches Y by 3. The rendered ribbon extends 15 units from its centerline, but a point 10 units away is rejected with zero pick tolerance because only the centerline was transformed and the reach is still 5.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+   ],
+   "size": "design",
+   "cause": "world stroke reach tested in the transformed frame without the pose metric",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A derived path with a zero-width stroke contributes a drawn box though it draws no ink",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:55 (derivedDrawnBounds)",
+   "severity": "low",
+   "scenario": "Give a derived connector no fill and set its painted stroke width to 0. Stroke resolution preserves the record but no ribbon or heads draw. The drawn-bounds function still returns the full connector outline, so a geometry consumer combining drawn boxes includes the invisible connector.",
+   "size": "line",
+   "cause": "stroke presence treated as ink even when width disables it",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -490,8 +715,27 @@
     "at": "2026-11-26T17:30:30.133Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 1040
  },
  "lines": 596,
- "firstArea": "core.canvas.nodeShapes_1"
+ "firstArea": "core.canvas.nodeShapes_1",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 478,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.997
+  }
+ ]
 }

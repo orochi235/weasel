@@ -2,15 +2,16 @@
  * The obstacle-avoiding router on random scenes of shapes on a jittered grid, connectors glued to a shape or to some
  * of its ports, and waypoints in the gutters between shapes. Every route it answers leaves and arrives along its
  * ports and passes its waypoints (so the `avoid` router draws it rather than falling back), runs along the axes,
- * never enters a shape, and keeps its clearance from every shape but beside its own ports. An unchanged scene
- * reroutes nothing, whether routed or seeded, and a scene moved whole routes the same, moved.
+ * never enters a shape, and keeps its clearance from every shape but beside its own ports. The oracle also
+ * checks settled peer labels. An unchanged scene reroutes nothing, whether routed or seeded, and a scene
+ * moved whole routes the same, moved.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import type { Vec2 } from '@weasel-js/core/math';
 import { runs, samePointsWithin, tally, timeoutFor } from '../pbt.fixture';
 import { createAvoidRouter } from './router';
-import { build, checkRoutes, scene, sceneSpec, stored } from './scenes.fixture';
+import { build, checkRoutes, checkSettledLabels, observedRouter, scene, sceneSpec, stored } from './scenes.fixture';
 import type { AvoidInput } from './types';
 
 const RUNS = 60;
@@ -19,12 +20,16 @@ describe('createAvoidRouter', () => {
   it('routes every connector along the axes, fitting its ports and waypoints, clear of every shape', async () => {
     const seen = tally();
     await fc.assert(fc.property(scene, (input) => {
-      checkRoutes(input, createAvoidRouter().update(input), seen);
+      const router = observedRouter();
+      const answers = router.update(input);
+      checkRoutes(input, answers, seen);
+      checkSettledLabels(stored(input, answers), seen, router.samples);
       if (input.obstacles.some((o) => o.kind === 'region')) seen.count('region');
     }), runs(RUNS));
     seen.atLeast('routed', RUNS);
     seen.atLeast('bent', RUNS / 2);
     seen.atLeast('region', RUNS / 4);
+    seen.atLeast('labelChecked', 1);
   }, timeoutFor(RUNS, 100));
 
   it('previews a dragged shape with routes that fit, then commits the frame', async () => {
@@ -32,8 +37,9 @@ describe('createAvoidRouter', () => {
     await fc.assert(fc.property(sceneSpec.chain((spec) => fc.tuple(fc.constant(spec), fc.nat(spec.shapes.length - 1),
       fc.integer({ min: 0, max: 100 }), fc.integer({ min: 0, max: 100 }))), ([spec, k, jx, jy]) => {
       const input = build(spec);
-      const router = createAvoidRouter();
+      const router = observedRouter();
       const routed = stored(input, router.update(input));
+      const priorSamples = [...router.samples];
       // A preview routes against the obstacles committed, so the frame adds none.
       const hadRegion = input.obstacles.some((o) => o.kind === 'region');
       const frame = build({ ...spec, shapes: spec.shapes.map((s, i) => (i === k ? { ...s, jx, jy } : s)) }, hadRegion);
@@ -41,7 +47,10 @@ describe('createAvoidRouter', () => {
       const preview = router.update({ ...frame, edges }, { preview: true });
       if (preview.size > 0) seen.count('previewed');
       checkRoutes(frame, preview, seen, false);
-      checkRoutes(frame, router.update({ ...frame, edges }), seen, false);
+      const committed = { ...frame, edges };
+      const answers = router.update(committed);
+      checkRoutes(frame, answers, seen, false);
+      checkSettledLabels(stored(committed, answers), seen, router.samples.length > 0 ? router.samples : priorSamples);
     }), runs(RUNS));
     seen.atLeast('previewed', RUNS / 2);
   }, timeoutFor(RUNS, 200));

@@ -9,7 +9,7 @@ import type { HeldKey } from './overKeys';
 export const codeOf = (e: KeyboardEvent): { code?: string } => (e.code ? { code: e.code } : {});
 
 /** The `key` and `keyHeld` down events one keydown dispatches as, with `mods` for its Alt and Ctrl. */
-export function keystrokeEvents(e: KeyboardEvent, mods: { altKey: boolean; ctrlKey: boolean }): { keyEv: InputEvent; heldEv: InputEvent } {
+export function keystrokeEvents(e: KeyboardEvent, mods: { altKey: boolean; ctrlKey: boolean }): { keyEv: InputEvent & { kind: 'key' }; heldEv: InputEvent } {
   const common = { key: e.key, ...codeOf(e), ...mods, metaKey: e.metaKey, shiftKey: e.shiftKey };
   return {
     keyEv: { kind: 'key', ...common, repeat: e.repeat },

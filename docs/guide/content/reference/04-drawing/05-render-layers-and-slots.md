@@ -46,7 +46,7 @@ interface RenderLayer<TData> {
 | `subscribe` | `RedrawSource['subscribe']` | | State `draw` reads outside the scene and the props; each notification repaints ([§4.4](04-the-paint-loop.md#redraw-sources)). |
 | `effects` | `readonly Effect[]` or `(view, dims) => readonly Effect[]` | | Full-screen passes over this layer's own pixels before it joins the frame. A function is read every frame, outside `deps`; one that throws is reported under the layer's id, and the layer draws without effects. |
 | `retain` | `boolean` | policy | `true` keeps the layer's pixels whatever its size, `false` never; absent, the canvas's [retain policy](#retained-layers) decides. |
-| `tiles` | `TileOptions` | | Keep this world-space layer as a tile pyramid ([§4.12](12-large-scenes.md)). A screen-space layer draws live, with a warning; one with `effects` draws live. |
+| `tiles` | `TileOptions` | | Keep this world-space layer as a tile pyramid ([§4.12](12-large-scenes.md)). A screen-space layer draws live, with a warning; a layer with `effects` or commands that blend against its backdrop draws live. |
 | `hitTest` | `(worldX, worldY, data, view, dims, isVisible?) => LayerHit | null` | | Claim a point; see [Hit-testing a layer](#hit-testing-a-layer). |
 | `onUncapturedMove` | `(worldX, worldY, evt, view, dims) => void` | | Called on every pointer move while no gesture is captured. World coordinates; the layer throttles itself. |
 | `onUncapturedLeave` | `() => void` | | Called when the pointer leaves the canvas element. |
@@ -117,7 +117,7 @@ being picked here; it cannot show a layer the scene itself hides.
 | `paintBounds` | `defaultPaintBounds` while `drawOne` is the default | Where a node's paint can reach, read only under `cull`. |
 | `lod` | | Level of detail for groups. |
 | `tiles` | | Scene layers kept as tile pyramids, by id. A parallax layer draws live. |
-| `cache` | off | Give each scene layer `deps`, so a layer whose nodes did not change is not walked again and can be retained. Only for a slot whose paint reads nothing but the scene. |
+| `cache` | off | Give each scene layer `deps`, so a layer whose nodes did not change is not walked again and can be retained. Only for a slot whose paint reads nothing but the scene. In a scene with a parallax layer, a pan walks every layer again. |
 
 ### Slot order
 
@@ -288,12 +288,11 @@ result once. It is a render-stack bracket, not a scene `GroupNode`.
 | `composite` | `CompositeOp | BlendFactors` | How the result joins the layers under it. Default `source-over`. |
 
 - **Only consecutive members share a buffer.** Members split by another layer in the draw order become one bracket
-  per run, with a warning. A member that drew nothing neither joins a run nor breaks one.
+  per run, with a warning. A visible empty member participates when the composite changes uncovered pixels.
 - **A layer belongs to one group.** The first group to claim it keeps it, with a warning; a name that matches no
   layer is warned about.
-- **A group adds no transform**, since each member carries its own space wrap. One with no `effects`, `alpha`,
-  `colorMatrix`, or `composite` adds no wrapper at all; `alpha` below 1 or a `colorMatrix` without effects
-  isolates the group.
+- **A group adds no transform**, since each member carries its own space wrap. Members that read the backdrop blend inside the group's
+  shared buffer. An ordinary group whose members only paint can draw directly into the stack.
 - **An `effects` thunk that throws** is reported under the group's id, and the run composites without effects.
 
 The effect values core re-exports are `blur` and `vignette`; `registerEffect` adds others ([§4.2](02-the-renderer.md#effects)).

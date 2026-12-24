@@ -3,12 +3,13 @@
  * each section of them as its `as` says.
  */
 import { useContext, type ReactNode } from 'react';
-import { isPrefLeaf, pairRuns, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
+import { isPrefLeaf, pairRuns, prefChildrenOf, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf, type PrefObject } from '@weasel-js/prefs';
 import { MotifFrame } from '../MotifFrame';
 import { FORM_FRAMES } from '../Prefs/frames';
 import { objectRows, type ObjectLeafParts } from '../Prefs/objectRows';
 import { offAttrs, offTitle } from '../Prefs/offTitle';
 import { pathWithin, selectionAttrs } from '../Prefs/selection';
+import { objectChildren } from '../Prefs/tabRun';
 import { renderCells, type CellPair, type LeafCell } from './cells';
 import { objectFieldCell, type ObjectFieldOwner } from './objectField';
 import { rendererOf } from '../PrefsSource/rendererOf';
@@ -59,18 +60,20 @@ export function ObjectLeaf({
 }): ReactNode {
   const pref = ctx.pref as PrefObject;
   const marks = useContext(PanelMarksContext);
+  const children = prefChildrenOf(pref);
 
   // A value whose fields all sit under sections is titled by them — its
   // own heading would stack onto the first one and name nothing new.
-  const allGrouped = Object.values(pref.children).every((child) => !isPrefLeaf(child));
+  const allGrouped = Object.values(children).every((child) => !isPrefLeaf(child));
 
   const mark = markPath ?? ctx.path;
-  const pairs = fieldPairs(pref.children, ctx.path, mark);
+  const pairs = fieldPairs(children, ctx.path, mark);
   const owner: ObjectFieldOwner = { ctx, pairs, renderers, selectionKey, mark };
 
   const sectionOff = (path: string): boolean => (ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true);
   const parts: ObjectLeafParts<LeafCell> = {
     path: ctx.path,
+    before: () => objectChildren(ctx),
     off: sectionOff,
     cell: (key, child, surface) => objectFieldCell(owner, key, child, surface),
     // Neighbors are drawn together, so a run of paired flags fuses in a bar as it does in a row.
@@ -113,7 +116,7 @@ export function ObjectLeaf({
     },
   };
 
-  const rows = objectRows(pref.children, parts, !allGrouped);
+  const rows = objectRows(children, parts, !allGrouped);
   if (rows.length === 0) return null;
   return (
     <div className={s.objectLeaf}>

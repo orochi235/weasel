@@ -1,4 +1,5 @@
 import { cssFamilyName } from '@weasel-js/font/metrics';
+import { isHardLineBreak } from '@weasel-js/text/line-break';
 import type { MeasureRowText, RowTextStyle } from './body';
 
 /** What a row is worth when nothing measures its text, so a body laid out
@@ -15,6 +16,36 @@ export const GLYPH = 0.6;
  *  unset counts as {@link FALLBACK_LINE}. */
 export function estimatedWidth(text: string, style: RowTextStyle | undefined): number {
   return Array.from(text).length * (style?.fontSize ?? FALLBACK_LINE) * GLYPH + trackingWidth(text, style);
+}
+
+/** Measure a text block with the same callback used for each line. */
+export function measureRowText(text: string, style: RowTextStyle, measure: MeasureRowText): ReturnType<MeasureRowText> {
+  const [first, ...rest] = textLines(text);
+  const initial = measure(first!, style);
+  if (rest.length === 0) return initial;
+  let { width, height } = initial;
+  for (const line of rest) {
+    const size = measure(line, style);
+    width = Math.max(width, size.width);
+    height += size.height;
+  }
+  return {
+    width, height,
+    ...(initial.capCenter === undefined ? {} : { capCenter: initial.capCenter + (height - initial.height) / 2 }),
+  };
+}
+
+function textLines(text: string): string[] {
+  const lines: string[] = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (!isHardLineBreak(text.charCodeAt(i))) continue;
+    lines.push(text.slice(start, i));
+    if (text[i] === '\r' && text[i + 1] === '\n') i++;
+    start = i + 1;
+  }
+  lines.push(text.slice(start));
+  return lines;
 }
 
 /** The advance `style.tracking` adds to `text`: one em-fraction after every

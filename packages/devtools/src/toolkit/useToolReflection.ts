@@ -21,6 +21,8 @@ export interface ToolReflection {
   defs: readonly ToolDef[];
   /** Every entry the dispatcher walks: the tools, then what the presets brought beside them. */
   tools: readonly Tool[];
+  /** All declared bindings for the resolution pickers, including entries that share an id. */
+  bindingTools: readonly Tool[];
   slots: ToolSlots;
   /** The keys that switch to each tool, as the canvas reads them (`ToolsApi.shortcuts`). */
   shortcuts: ToolShortcuts;
@@ -38,6 +40,16 @@ export function toolSlotOf(slots: ToolSlots, id: string): ToolSlot {
   return !slots.ambient.includes(id) && slots.contribution?.includes(id) ? 'contribution' : 'ambient';
 }
 
+function taggedTools(
+  api: Pick<ToolsApi, 'registry' | 'ambient'>, presetEntries: readonly Contribution[],
+): readonly { slot: ToolSlot; tool: Tool }[] {
+  return [
+    ...Object.values(api.registry).map((tool) => ({ slot: 'registry' as const, tool })),
+    ...api.ambient.map((tool) => ({ slot: 'ambient' as const, tool: tool as Tool })),
+    ...presetEntries.map((tool) => ({ slot: 'contribution' as const, tool: tool as Tool })),
+  ];
+}
+
 /** Every tool `api` mounts and every one of `presetEntries`, once each: an id in several keeps its registry entry,
  *  else its ambient one. */
 export function slottedTools(
@@ -45,12 +57,7 @@ export function slottedTools(
 ): readonly { slot: ToolSlot; tool: Tool }[] {
   const seen = new Set<string>();
   const out: { slot: ToolSlot; tool: Tool }[] = [];
-  const tagged = [
-    ...Object.values(api.registry).map((tool) => ({ slot: 'registry' as const, tool })),
-    ...api.ambient.map((tool) => ({ slot: 'ambient' as const, tool: tool as Tool })),
-    ...presetEntries.map((tool) => ({ slot: 'contribution' as const, tool: tool as Tool })),
-  ];
-  for (const entry of tagged) {
+  for (const entry of taggedTools(api, presetEntries)) {
     if (seen.has(entry.tool.id)) continue;
     seen.add(entry.tool.id);
     out.push(entry);
@@ -71,7 +78,7 @@ export function toolSetSignature(
   api: Pick<ToolsApi, 'registry' | 'ambient'> & { shortcuts?: ToolsApi['shortcuts'] }, presetEntries: readonly Contribution[] = [],
 ): string {
   const slots = [...Object.keys(api.registry), ...api.ambient.map((t) => `~${t.id}`), ...presetEntries.map((t) => `+${t.id}`)].sort();
-  const tools = slottedTools(api, presetEntries).map(({ slot, tool }) => {
+  const tools = taggedTools(api, presetEntries).map(({ slot, tool }) => {
     const def = tool.def as ToolDef | undefined;
     return {
       id: tool.id, slot, bindings: tool.bindings, keybinding: tool.keybinding, presentation: tool.presentation,
@@ -116,7 +123,7 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
     // The signature cannot see a function or eligibility change, but `useTools` keeps a tool's object
     // while it is unchanged, so a new object is a new tool. A preset's entry is rebuilt with the host's select
     // options, inline ones each render, so those go by the signature alone.
-    const tools = slottedTools(api).map(({ tool }) => tool);
+    const tools = taggedTools(api, []).map(({ tool }) => tool);
     const last = lastToolsRef.current;
     if (tools.length !== last.length || tools.some((t, i) => t !== last[i])) {
       lastToolsRef.current = tools;
@@ -131,6 +138,12 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
   const toolList = useMemo<readonly Tool[]>(() => {
     void toolsSig;
     return slottedIn(toolsRef.current).map(({ tool }) => tool);
+  }, [toolsSig]);
+
+  const bindingTools = useMemo<readonly Tool[]>(() => {
+    void toolsSig;
+    const reported = toolsRef.current;
+    return reported ? taggedTools(reported.api, reported.presetEntries).map(({ tool }) => tool) : [];
   }, [toolsSig]);
 
   const toolDefs = useMemo<readonly ToolDef[]>(
@@ -168,5 +181,5 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
   }, [toolsSig]);
   const hotkeyStack = useMemo(() => (heldToolId ? [heldToolId] : []), [heldToolId]);
 
-  return { onToolsCreated, defs: toolDefs, tools: toolList, slots: toolSlots, shortcuts, routes, conflicts, activeToolId, hotkeyStack };
+  return { onToolsCreated, defs: toolDefs, tools: toolList, bindingTools, slots: toolSlots, shortcuts, routes, conflicts, activeToolId, hotkeyStack };
 }

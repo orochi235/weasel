@@ -4,16 +4,18 @@ import { createLensRegions } from './lensRegions';
 import { LENS_COPY_ATTR } from './probeUnderLens';
 import { createRoutedSource, noRegionOffers } from './routedSource';
 
-interface Fake extends LensSource<null> {
+type Fake = LensSource<null> & {
   attached: HTMLElement[];
   updates: LensSourceRequest<null>[];
   detached: number;
-}
+};
 
 function fakeSource(name: string, kind: 'live' | 'pixels' = 'live'): Fake {
   const s: Fake = {
     kind,
-    produces: kind === 'live' ? 'dom' : 'pixels',
+    ...(kind !== 'live'
+      ? { produces: 'pixels', capture: async () => ({ reason: 'no test capture' }) }
+      : { produces: 'dom' }),
     label: () => name,
     status: () => true,
     subscribe: () => () => {},
@@ -39,6 +41,7 @@ const request = (x: number, y: number): LensSourceRequest<null> => ({
   reticle: { x, y },
   factor: 4,
   size: { width: 40, height: 40 },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 1,
 });
@@ -166,6 +169,37 @@ describe('createRoutedSource', () => {
     const routed = createRoutedSource(regions, 'live', fakeSource('bbbbbb'));
     expect(routed.sample?.({ x: 10, y: 10 })).toBe('#aaaaaa');
     expect(routed.sample?.({ x: 150, y: 10 })).toBe('#bbbbbb');
+  });
+
+  it.each([
+    ['attached', true],
+    ['hollow', false],
+  ])(
+    'samples through a lens (%s) from the region it shows, wherever the point lies',
+    (_, attached) => {
+      const { left, right, slot } = page();
+      const regions = createLensRegions<null>();
+      regions.register(left, { pixels: fakeSource('aaaaaa', 'pixels') });
+      regions.register(right, { live: fakeSource('bbbbbb') });
+      const routed = createRoutedSource(
+        regions,
+        'live',
+        createRoutedSource(regions, 'pixels', null),
+      );
+      if (attached) routed.attach(slot, request(90, 10));
+      expect(routed.sample?.({ x: 110, y: 10 }, request(90, 10))).toBe('#aaaaaa');
+      expect(routed.sample?.({ x: 110, y: 10 })).toBe('#bbbbbb');
+    },
+  );
+
+  it('answers null through a lens whose region has no color at the point, not a neighbor’s', () => {
+    const { left, right, slot } = page();
+    const regions = createLensRegions<null>();
+    regions.register(left, { live: { ...fakeSource('aaaaaa'), sample: () => null } });
+    regions.register(right, { live: fakeSource('bbbbbb') });
+    const routed = createRoutedSource(regions, 'live', null);
+    routed.attach(slot, request(90, 10));
+    expect(routed.sample?.({ x: 110, y: 10 }, request(90, 10))).toBeNull();
   });
 
   it('is available while a fallback is, or any region offers its kind, and says why otherwise', () => {

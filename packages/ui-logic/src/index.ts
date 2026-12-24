@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 export type { FocusScope, FocusScopeOptions } from './focus';
-export { UNBOUNDED, exactly, fixedWidth, envPx, envNumber, envFontWeight, envFamily, centeredBaseline, offsetRect, mirrorRect } from './measure';
+export { UNBOUNDED, collapseLabelWhitespace, exactly, fixedWidth, envPx, envNumber, envFontWeight, envFamily, centeredBaseline, offsetRect, mirrorRect } from './measure';
 export type { Constraints, FontSpec, InlineDirection, TextExtent, MeasureEnv, Measured, HeadlessComponent } from './measure';
 export { controlSizeBelow, resolveControlSize } from './controlSize';
 export type { ControlSize } from './controlSize';

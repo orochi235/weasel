@@ -84,4 +84,12 @@ describe("a data node's own header colors through a change of theme", () => {
       expect(headerText(scene)).toBe('#0000ff');
     }
   });
+
+  it('keeps the header text the data set when the fill is set by hand', () => {
+    const scene = ownScene(paper);
+    setDiagramColor(scene, ['h'], 'fill', '#123456');
+    expect(headerText(scene)).toBe('#0000ff');
+    applyDiagramTheme(scene, night);
+    expect(headerText(scene)).toBe('#0000ff');
+  });
 });

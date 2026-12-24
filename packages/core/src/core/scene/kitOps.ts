@@ -11,6 +11,7 @@ import type { LayoutStrategy } from '../../layout/types';
 import { registerLayerOps } from './layerOps';
 import { restoreFn, type FnBearingNode, type NodeFnField } from './nodeFnFields';
 import { own } from './owned';
+import { registerSpecShape } from './specShape';
 import type { NodeLod } from './nodeLod';
 import { statedFields } from './statedFields';
 import type { createNodeStore } from './nodeStore';
@@ -120,6 +121,7 @@ export function registerKitOps<TData, TLayer extends string, TPose>(
 
   registerAdd(env);
   registerRemove(env);
+  registerSpecShape(env);
 
   registerKitOp<{ id: NodeId; from: TPose; to: TPose }>('kit:setPose', {
     apply: (p) => {

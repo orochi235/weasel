@@ -66,3 +66,57 @@ describe('pasting onto a page', () => {
     expect(created.map((n) => n.layer)).toEqual(['main']);
   });
 });
+
+describe('copying a derived node whose source cannot be selected', () => {
+  it.each(['itself', 'its group', 'its layer'] as const)('carries a source hidden by %s, still hidden once pasted', (by) => {
+    const scene = createScene<D, 'main' | 'off', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'off' }] });
+    const group = scene.add({ kind: 'group', layer: 'main', pose: rect(0), data: { label: 'group' } });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: rect(0), data: { label: 'a' } });
+    const h = scene.add({
+      kind: 'mark', layer: by === 'its layer' ? 'off' : 'main', parent: by === 'its group' ? group : null, pose: rect(100), data: { label: 'h' },
+    });
+    const edge = scene.add({ kind: 'mark', layer: 'main', pose: rect(0), data: { label: 'edge' }, dependsOn: [a, h], derivePath: between });
+    if (by === 'its layer') scene.setLayerVisible('off', false);
+    else scene.setHidden(by === 'itself' ? h : group, true);
+    const { byLabel, omitted } = paste(scene as never, [a, edge]);
+    expect(omitted).toEqual([]);
+    expect(byLabel.get('edge')!.dependsOn).toEqual([byLabel.get('a')!.id, byLabel.get('h')!.id]);
+    expect(byLabel.get('h')!.hidden).toBe(true);
+    expect(byLabel.get('a')!.hidden).toBeUndefined();
+  });
+});
+
+describe('pasting a group with a layout no registry names', () => {
+  it('keeps the live strategy, a class\'s included, and drops what JSON left of one', () => {
+    class Row {
+      childPoses() { return new Map(); }
+      getDropTargets() { return []; }
+      reflowPoses() { return new Map(); }
+      commitDrop() { return []; }
+      readonly snap = { kind: 'none' };
+    }
+    const layout = new Row() as never;
+    const scene: S = createScene<D, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const g = scene.add({ kind: 'group', layer: 'main', pose: rect(0), data: { label: 'g' }, layout });
+    expect(paste(scene, [g]).byLabel.get('g')!.layout).toBe(layout);
+    const adapter = sceneToAdapter(scene);
+    const parsed = JSON.parse(JSON.stringify(adapter.snapshotSelection([g])));
+    expect(adapter.commitPaste(parsed, { dx: 0, dy: 0 })[0]!.layout).toBeUndefined();
+  });
+});
+
+describe('pasting a snapshot that lists a child before its parent', () => {
+  it('returns the parent first, so inserts in that order find it', () => {
+    const scene: S = createScene<D, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const g = scene.add({ kind: 'group', layer: 'main', pose: rect(0), data: { label: 'g' } });
+    scene.add({ kind: 'mark', layer: 'main', parent: g, pose: rect(1), data: { label: 'a' } });
+    scene.add({ kind: 'mark', layer: 'main', parent: g, pose: rect(2), data: { label: 'b' } });
+    const adapter = sceneToAdapter(scene);
+    const { items } = adapter.snapshotSelection([g]);
+    const [group, a, b] = items;
+    const created = adapter.commitPaste({ items: [a, b, group] } as never, { dx: 0, dy: 0 });
+    expect(created.map((n) => (n.data as D).label)).toEqual(['g', 'a', 'b']);
+    for (const node of created) scene.add(node as never);
+    expect(scene.childrenOf(created[0]!.id)).toEqual([created[1]!.id, created[2]!.id]);
+  });
+});

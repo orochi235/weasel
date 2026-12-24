@@ -33,7 +33,7 @@ export class TileTextures {
   constructor(private readonly gpu: GpuDevice) {
     const samples = gpu.limits.samples;
     this.samples = samples !== undefined && samples > 1 ? samples : 0;
-    this.maxSide = gpu.limits.maxTextureSize;
+    this.maxSide = gpu.limits.maxRenderTargetSize ?? gpu.limits.maxTextureSize;
   }
 
   /** GPU memory the tiles hold, the pool and the scratch buffer included. */

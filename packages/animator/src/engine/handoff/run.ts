@@ -182,12 +182,12 @@ export function launch(
     if (finished) { finished = false; hs.place(placed); ctx.sleep(id, motion.ms - at); }
     return false;
   };
-  seed.onCancel = () => {
+  seed.onCancel = (commit = true) => {
     canceling = true;
-    if (child) { child.cancel(); return; }
+    if (child) { child.cancel({ commit }); return; }
     if (gone) return;
     const value = motion.at(local());
-    commitAndLetGo(value, () => (s.discard ? s.axes.to(s.get()) : value));
+    commitAndLetGo(commit ? value : null, () => (s.discard || !commit ? s.axes.to(s.get()) : value));
   };
   // Once taken back, its continuation holds its key and answers for both.
   seed.stopsAt = (at) => (gone ? at : motion.at(local()));

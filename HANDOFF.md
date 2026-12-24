@@ -4,6 +4,75 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Hand-landing the scour backlog (2026-12-23): done; automated landing has it
+
+Mike, word for word (2026-12-23, about 08:50 EST): "this is so fucking stupid. stop all the merge work. pick it up in this
+session and just fucking do it that way", then "time how long it takes". The clock started 08:55:11 EST
+(`/private/tmp/claude-501/s/272394542801/scratchpad/merge-start`, epoch). Report the total once every ready branch is on `main`.
+
+- **skulkr fixes run again, landings stay manual** (Mike, 2026-12-23 ~10:45 EST: "restart it for fixes; it's landings that i want to
+  keep manual"). The drain runs as `scour fix drain --ready --config .skulkr/config.mjs` (log
+  `~/.local/state/weasel-skulkr/fix-drain-ready.log`): fixes stop at ready, and I land them by hand in batches.
+- **Batch 1** landed at c36441cb34 (45 min). 78a6962eb0 on `main` fixed a `landing.test.ts` typecheck error that 17680a4654 left.
+- **Batch 2 (routing)** landed at eb39e2f580 (118 min): 1138, 1146, 1147, 1148, and 1149-b2-v. Fixes: the drop preview again sees
+  pending items (`inputFacts.ts`), and scopeNode.test's helper no longer shadows the node's new `leave()`.
+- **Batch 3** landed at 298eebb73a (123 min, the total reported): 1153 geom.paths.simplify-b2 (its train landed every branch but
+  this one) and 1166 ui.components.part4_2. The branches still unmerged are earlier versions of ones that landed (1126-b1, 1149-b1,
+  1160-b1, and the rest) or were dropped.
+- **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
+  every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
+- **Hand loop ended (2026-12-23 ~21:10 EST):** every held and ready fix is on `main`; automated landing (the drain, no `--ready`)
+  has the rest. Batch 21 (1273, 1285, 1292, held 1184) merged at de5b6e5025, recorded at 5815ea40ac; batch 22 (held 1175 and 1107)
+  merged at 69df338817, recorded at 52067a5df7. All `held/*` and `batch/*-hand-*` worktrees and branches are removed. Fixed at batch 21:
+  1184's `useBarReorderKeys` shortcut `WeakMap` allowlisted in `check:part-caches` (4624d5374e). Unexplained: batch 21's two pre-runs failed
+  `Keycaps/KeyBank.perf.browser.test.tsx` at exactly 2.0808 reads per key (limit 2, 126 reads over), yet it passed alone on the fleet at
+  `main`+1184, `main`+the other three, and the batch tip, and passed in the batch run. If it fails again, it is real and suite-only. Not pushed.
+- **The held-fix calls (mine, per Mike's ~20:45 "you decide whether those versions are better and/or worth partially adopting"):**
+  1175 adopt the branch's `PasteRun` (main's re-snapshot design fails on a partial paste, a React-state adapter's late flush, and edits to
+  or deletion of the pasted nodes), keeping main's rule that an OS drop neither reads nor writes the run. 1184 adopt, keeping both sides'
+  changes (main's later edits were additive). 1081 dropped as a branch: it is inside 1184 (its branches deleted, shas in
+  `deleted-branches.txt`). 1107 adopt the GLSL tokenizer and unique injected uniform names, keeping main's 942e466405 rule that a shader
+  declaring `u_weaselId` writes its own ids (`kitUniform` falls back to the plain name). Full reasoning:
+  `/private/tmp/claude-501/s/932583107991/scratchpad/held-fixes-verdicts.md`.
+- **Pushed by Mike** 2026-12-23 ~21:15 EST (`git push` himself, up to 0d20fe1c1b): batches 4–20 are on origin. Push nothing yourself.
+- **Filed, not started:** t-1429 #skulkr-prefs-modal-aspect (Mike: "opening the prefs modal in skulkr changes the viewport's aspect ratio
+  somehow") and t-1430 #finish-windease-three-arc (Mike: "windease 3.0 is out so we can finally finish that arc"; branch `upstream-majors`,
+  worktree `.claude/worktrees/upstream-majors`). GitHub reports 2 moderate Dependabot alerts on origin; not looked at.
+- **Automated landing is back on** (Mike, 2026-12-23 ~20:25 EST: "let's try turning the automated landing back on"). The drain runs as
+  `scour fix drain --config .skulkr/config.mjs`, without `--ready` (pid 40868, log `~/.local/state/weasel-skulkr/fix-drain.log`). Three runs the
+  old `--ready` drain started (cursor, prefs.store, forge.shell.cssVars) still stop at ready: land them by hand with the loop below, then the
+  loop ends. 
+- **The held fixes are mine to decide** (Mike, ~20:45 EST: "you decide whether those versions are better and/or worth partially adopting"):
+  1175 editing.booleans, 1184 and 1081 ui.components.Bar, 1107 renderer.shaders.glsl. A read-only comparison of each against `main` writes
+  `/private/tmp/claude-501/s/932583107991/scratchpad/held-fixes-verdicts.md`; act on its verdicts (adopt, port pieces, redo on `main`, or drop)
+  through a batch.
+- **Tidied** ~20:35 EST: the 104 merged scour branches deleted, and 40 unmerged ones whose runs skulkr records as landed (plus 1064, which
+  never reached ready); their names and shas are in `/private/tmp/claude-501/s/932583107991/scratchpad/deleted-branches.txt`.
+- **Batches 4–20** landed 11:35–20:50 EST (pushed by Mike at ~21:15), 46 fixes, 1171 through 1277 less 1175 and 1184; batch 20 (1251, 1262, 1277) merged
+  at f4db76d3d2, recorded at 9336ee5989. Batch 19 (1230, 1240,
+  1247) merged at 18842839e0, recorded at 891b11dec6. 1230's merge with `main` was fixed at the batch: `main`'s pick-walk gate (`layerIsPainted`,
+  `layerRanks`) and 1230's `ChromeState.layerRank` sit side by side in `useViewLayerGate`, and `useScenePicking` keeps `main`'s whole-gate
+  read. b0fb9e3fae gave `headless/protocol.test.ts`'s million-node test 30 s; it timed out on keiei twice. Batch 18 (1238 alone,
+  after 30 min) merged at e65faab442, recorded at c7e0efada5. Batch 17 (1222, 1227, 1233)
+  merged at f643b07281, recorded at c2771414c4. Batch 16 (1204, 1209, 1217,
+  1218) merged at 71c128ca90, recorded at ce790c6185, with 1209's import clash in `text-dom/src/overlayOpen.ts` joined at the batch. Its first pre-run died silently on teitou beside a 31 GB verify job; the rerun passed. `git log --grep 'batch/2026-12-23-hand-'` lists them. Fixes made at the batch: core's exports inventory twice
+  (`StorePath` in 9, `SceneHistory` in 10), and 1193's merge with `main` in `devtools/src/page/session.ts` in 11 (`main`'s `refuse` and its
+  `served()` guard kept, given 1193's optional `code`). Since 7d8a689ead the fixers' verify runs `scripts/core-inventory.test.ts`.
+- **Left out of batch 8: 1184 ui.components.Bar-b2.** It conflicts with `main` in six Bar/Along files. Its `useBarReorder` drag rewrite (`unitAt`, `fold`, each unit's `center` and `turned`) overlaps changes `main` made meanwhile (`measure` answering null while a transform flattens the bar, `dir` as a thunk, `past` on run items, and `hold.focus` on the popover trigger). That's a redesign, not a merge fix, like 1175.
+- **Skulkr's records of hand landings** (e9eeb3714b): 45 fix runs whose branches `main` held read as open in skulkr, because a hand landing writes no record. Each run's state `record.json` now says `main merged <sha> by hand`, and their records, ledgers, and registry lines are committed, as skulkr's own landing would. After each batch lands, run `node ~/src/skulkr/bin/skulkr.mjs scour land --hand --config .skulkr/config.mjs` on `main` (skulkr 325baf8; c3c6f80 also sets `landedAt`). It commits the records and fast-forwards `main` itself, and never pushes; `--dry` lists what it would record.
+- **Left out of batch 5: 1175 editing.booleans-b2.** It reworks paste cascades with its own `PasteRun` (`clipboard/pasteRun.ts`),
+  against the `pasteAgainSource`/`rememberPaste` design already on `main` in `clipboardOps.ts` and `weaselJsonHandler.ts`.
+  That's a redesign, not a merge fix: one of the two designs has to be picked, or the fix redone on `main`.
+- **The hand loop, retired 2026-12-23 (kept for when landing stops):** `bash /private/tmp/claude-501/s/932583107991/scratchpad/ready.sh` lists ready branches not on `main`
+  (from the `ready:` lines in `~/.local/state/weasel-skulkr/scour/fix-*.log`); leave out 1175 and 1184. At 3 ready, or 30 min:
+  `bash /private/tmp/claude-501/s/932583107991/scratchpad/mkbatch.sh <N> <branch>…` makes `.worktrees/batch-hand-<N>` off `main` (next N is
+  21), run `scripts/core-inventory.test.ts` there, then `npm run test:fleet -- HEAD --since main` and `npm run test:batch`, each to its own log
+  and only with a clean tree. Green → `git merge --no-edit batch/…` on `main`, confirm with `git merge-base --is-ancestor` before removing
+  anything (another process often holds the index lock: retry), remove the worktree and branch, then `skulkr scour land --hand`. Push only
+  when Mike says to. Dropped and waiting on Mike: 1081 ui.components.Bar and 1107 renderer.shaders.glsl, both stale against `main`.
+- **Landed today:** skulkr 5fb60dd (a landing train frees the fleet gate when it closes), and weasel 13b0a6a902 (skulkr's
+  verify sets `WEASEL_RELATED_AS_SOURCE`, so a change to a config-loaded module runs its importers, not the whole suite).
+
 ## Scour questions (2026-12-19): all ruled but two on Mike's form
 
 Mike, word for word (2026-12-19, about 22:35 EST): "let's ingest new questions", then "skulkr". The number it moves: defects
@@ -38,6 +107,91 @@ then "make sure codex has permissions to start running guided fix rounds in weas
   a lens's copy of a story never drives its trial's controls; a newly opened isolated trial shows every control until its own frame answers.
 - **Package splits:** explained to him, not yet decided. See "Next TODO work" below.
 
+## In flight: overnight skulkr backlog drain (2026-12-21 evening)
+
+Mike's words: "i want to clear out the weasel skulkr backlog overnight. triage and fix as necessary, passing the baton as needed."
+That is his OK to run fix and triage drains (normally each round needs it).
+
+- skulkr is `node ~/src/skulkr/bin/skulkr.mjs … --tenant weasel` (no `skulkr` on PATH in this shell). State: `~/.local/state/weasel-skulkr/scour/`.
+- Started 04:39Z: `scour fix run` over all 84 areas in `fix ls` (955 open defects; 2 fix lanes), and `scour triage run` over its 11 areas
+  (1 lane). Drain logs: `fix-drain.log`, `triage-drain.log`; each run logs to `fix-<area>.log` / `triage-<area>.log`.
+- Watch: a run that dies stops the fix drain (its area goes back to the head); restart with `scour fix run` naming the areas still in `fix ls`
+  (bare `run` clears the cut). Red landings: read the run's log, fix the failure, `scour drive <n> --land` or `scour fix <area> --land`.
+- Questions a fix run or triage raises that the code or CLAUDE.md settles get ruled (`skulkr-rule` skill); the rest go on the rulings form.
+- **Progress at 07:55Z (session 1, handing off):** 14 areas landed and pushed (prefs.edit.schema, animator.rig, ui.components.Menu,
+  text-dom.session, labkit.canvas.stack + labkit.lab.page, core.core.ops, pdf.text, ui.components.part5_2, ui.components.part9_1,
+  renderer.retain + renderer.paints, labkit.trial.history, kernel3d.lines, renderer.shaders.programs). Live: labkit.loupe.sources,
+  ui.part1_1 + ui.part2_1, renderer.api. Fix drain pid 39269 still running. Triage drain finished all 11 areas (82 rulings, 11 read);
+  its 8 asks were settled: outlines D16/D18-D21 filed under the TODO ribbon-picking entry (73747d9513), drags D15 and groups D10 ruled
+  fix, outlines D12 is rulings-form q89. Repairs so far all succeeded on their own; run 797's red gate was parseInline's timing test,
+  which its reland repair rewrote to count reads (my interleaved-timing fix was reverted to avoid a conflict).
+- **Session 2 (from 07:58Z):** open defects 725 → 237 by 14:10Z. Triage drains ruled 37 fix-run questions; by hand,
+  labkit.trial.history D33 filed (TODO "`History` has no batch", 6f3011e50b) and Stoat 13-bindings D12, 12-gestures D13,
+  15-keys D8 filed under one TODO entry (`decodeSceneDocument` data guard, 7692f69365). Areas triage rules `fix` sit
+  below the fix cut: re-run `scour fix run` with fix-run.json's list plus them (through `bash -c`: zsh doesn't split
+  `$A`). **Stuck:** `ui.components.transport` (11 open) was recut away (its files are in another area now); the drain
+  drops it ("holds no files") and requeues it, and `scour carry ui.components.transport` says "another skulkr scour is
+  working on" it though its lease is free (a probe took it). A skulkr bug in carry; left below the cut.
+- **Session 3 (14:10Z–16:35Z):** 20+ areas landed and pushed. A **delve drain** another session started (pid 33006,
+  `scour delve drain`) keeps adding areas, so `fix ls`'s open total rose (220 → 648 at 16:35Z) while landings went on:
+  the work is now a pipeline, delve → triage → fix. Loop: when `scour triage ls --tenant weasel` lists areas above
+  nothing (all below its cut) that no other run holds, start `scour triage run --tenant weasel <those areas>`; as each
+  area's triage lands, add it to fix with `take.sh <area>` (in session 3's scratchpad: prints its asks, then re-runs
+  `scour fix run` with fix-run.json's list plus the area). A third triage pass (pid 67723) was still running at handoff
+  over storage, renderer.gpu, renderer.meshPaint, history, cursor, svg.paintServers and renderer.cache; still to
+  triage after it: renderer.testing_2 and renderer.patterns (held by delve then). Asks ruled by precedent or CLAUDE.md
+  (owner prop as useControlEdits, Slider nearest-thumb, useFieldLocale) or filed in docs/TODO.md's Scour filings
+  section (forge.vite.capture D51, editing.actions.resize D46, d3 D26, animator.rig D9, plot.editing D25,
+  quantity.units D52). Rulings form: q90–q94 added (routing.interactions D49/D51/D54, ui.components.part3 D72,
+  editing.actions.resize D42, devtools D28, core.core.scene.serialization D29/D33/D34); next card is q95. Mike had
+  answered nothing new since 2026-12-17 (db `answers`).
+- **Session 4 (16:40Z–19:55Z):** landed and pushed devtools.toolkit, renderer.testing_2, renderer.shaders.programs +
+  renderer.cache + renderer.images, kernel3d.lines, text.synthetic, tooltip-zoom + MotifFrame_1, text-dom.harness,
+  routing.interactions, geom.paths.corners, replay, part8_2 + forge.vite.capture, hud.menu.layout + forge. The delve
+  drain (33006) has **exited**; triage is **empty** (passes 3-5 triaged 24 areas, `scour lanes --triage 2`), so every
+  area is now in the fix drain: 627 open over 54 areas at 18:20Z. Ruled: history D35 fix (precedent 10dd276286).
+  Filed in Scour filings: renderer.cache D22, renderer.effects D15, renderer.paints D34/D35, renderer.draw.effects
+  D23/D27; renderer.gpu.webgpu.device D26 beside the WGSL-parser entry. Rulings form: q95-q99 added (next is q100).
+  **In flight at handoff:** ui-logic's landing (fix 945) went red at the gate: `check:idle-deps` (ui-logic still
+  declares `@weasel-js/font`, attributed to ui-logic-b1, which the capstone left out) and `test:smoke:consumer`
+  (unattributed: `@weasel-js/ui` threw loading `@weasel-js/theme/dist/numeric.module.css`, ERR_UNKNOWN_FILE_EXTENSION;
+  ui's modules have composed from it since 2026-11-27, so check whether main itself fails). The capstone is retesting
+  the batch at main's tip 1494d881b4; six landings queue behind its merge lock (ItemList, CurveEditor.views, part3,
+  geom.paths.simplify (repairing 4 overlay browser tests), d3, layers.tiles+serialization, diagram.*). If the retest is
+  red on main alone, fix the smoke on main; then reland ui-logic with the font dep dropped (`scour fix ui-logic --land`).
+  Mistake: session 4 killed two harness git-wrapper shells (67210, 67219) thinking them watch.sh; check a PID's full
+  command line before stopping it.
+- **Session 5 (19:55Z–21:45Z):** ui-logic (945) landed and pushed (ecd8e389da): its red gate was its own branch,
+  not main: `createDomMeasureEnv.ts` imported `@weasel-js/theme/numeric.module.css` from JS, which stays external in
+  ui's dist and Node can't load (the capstone called it unattributed), plus the unused `@weasel-js/font` peer; the
+  reland repair composed the class in a ui-local module and dropped the peer. Also landed and pushed: CurveEditor.views,
+  ItemList, geom.paths.simplify, editing.actions.resize, layers.tiles + serialization, part3, diagram group + d3 +
+  font.registry, core.canvas.deps_1, part2_3 + part3 (main 17caf3cdad). Fixed in skulkr (68b0c0e): a train freed the
+  fleet gate it took while boarding only when the merge lock was held, so a combining landing sat behind it; only new
+  `scour fix` processes have it. A **delve drain (pid 67657) and triage drain (pid 43117) are running again** (not
+  started here), so fix ls rose to 695 open over 61 areas at 21:30Z; the loop is: each `triage #N <area>` line from the
+  watcher, run `take.sh <area>` (prints asks, queues the area) and rule its asks. Ruled: geom.curves D30 fix (open ends
+  only), routing.contributions D19 fix (newest hold on top), plot.gitgraph D31 fix (legend <= 1/3 width, shrink to
+  fit, in legendGrid + journey/pie/radar). Filed in Scour filings: forge.shell.loupe.lenses D16/D20 (0639054015),
+  geom.warp D19 (835b3a1075). Rulings form: q100 (Along.textRuns D61), q101 (dispatcher.matching D59); next is q102.
+  No new answers from Mike since 2026-12-17.
+- **Session 6 (21:47Z–01:15Z):** took ~45 triaged areas into the fix drain. Landed and pushed: plot.editing,
+  GradientEditor, quantity.units, audio.testing, svg.paintServers, apps.shared, renderer.gpu group, storage, history,
+  renderer.meshPaint + renderer.api (ee7ad59ecd); in landing at handoff: renderer.testing.parity + react.hooks +
+  renderer.patterns/batch/cache (one train). Open defects rose 724 → 1319 over 114 areas (01:14Z): delve (67657) and
+  triage (43117) still run and add faster than landings clear. Ruled: channels_1 D73 fix (precedent 1ddac59175),
+  reflection D44 fix (6e1bb858f1), devtools.page.transport D44 fix (total serialize budget, 10,000). Filed: kernel3d_2
+  D16 (Pose3 linear part, 4538dd33e4), geom.booleans.curves D12 (folded into the P2 extent-tolerance entry,
+  b012c8d472), reflection D61 (route grammar `code`, e441ec44aa), editing.booleans D11 (Paths & booleans, f4583bb9cb).
+  Rulings form: q102 was taken by an astv card from another session, so plot.part1_1 D12 is **q103**; next is q104.
+  **In flight:** cursor (fix 1018) landed red on `scripts/core-inventory.test.ts` "is written sorted" (main passes it):
+  the branch recorded `SlottedCursorGlyphName` among the Cursor names. I committed the move on `scour1018-cursor-b1`
+  (c602915a39) just as skulkr began its own "reland 1" repair of that branch; check its outcome in fix-cursor.log
+  and, if it trips over the moved branch, `sk scour fix cursor --land`. Lanes read "N of 3": another session raised
+  the cap and runs targeted `scour fix --defects` jobs (dnd_2, layout.grid_3); leave them.
+- **Watching:** `/private/tmp/claude-501/s/202498528247/scratchpad/watch.sh` (session 6's copy; its `watch.seen` and `take.sh` beside it) under Monitor (30 min, re-arm on expiry) prints new
+  starts, landings, deaths, gave-ups, and asks from the drain logs and each run's log. Copy it into the new session's scratchpad.
+
 ## In flight: working towards a release (2026-12-18)
 
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
@@ -58,6 +212,9 @@ animator, clock, labkit, react, and ui test passed except four pbt files, which,
 fast-check (its install failed setup and has no default export), not the branch. blits `d818ea0a2` (unreleased, in 3.0) scales
 `mix.velocity` by each voice's clock speed (scour `animator.engine.codec` D5, ruled `filed`); `0fecb08fff` on the branch pins it from
 animator's side.
+**blits 3.0.0 is on npm (2026-12-21, `072d45627`, includes `d818ea0a2`); windease 3.0.0 is not.** `main` was merged into the branch
+the same day and `try.sh` rerun on the fleet against released blits and windease `367be8ad`: typecheck clean, 1,623 test files
+passed. All that remains is windease's publish, then `npm install` for the lockfile and the batch run.
 
 **Merge right after `upstream-majors`, never before:** branch `subscribe-blits` (its worktree was gone on 2026-12-20, cause unknown; both commits are on the branch): alpo 0.5.0, and `subscribe: true` for
 blits, so local dev servers, vitest, and tsc follow `~/src/blits`. That checkout is already 3.0, which weasel is adapted to only on `upstream-majors`.

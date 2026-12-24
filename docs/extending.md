@@ -689,6 +689,7 @@ export interface PoseDescriptor<TPose, TNode = unknown> {
   getRotation?(pose: TPose): number;
   supportsRotation?(pose: TPose): boolean;              // false hides the rotation handle
   withRotation?(pose: TPose, rotation: number): TPose;
+  withTransform?(pose: TPose, transform: PoseLinear): TPose;
   forNode?(node: TNode): PoseDescriptor<TPose, TNode>;  // specialized to one node's data
 }
 ```

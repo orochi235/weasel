@@ -8,6 +8,8 @@ export interface Trace {
   unresolved: boolean;
   /** Each path a resolved import of a project file named, as `importBase` reads it, which a file added there can shadow. */
   bases: Set<string>;
+  /** Each file `@weasel-js/forge` resolved to on the way: every forge installation the trace met. */
+  forgeEntries: Set<string>;
   info(file: string): ModuleInfo | null;
   /** The file `spec` names from `importer`, or null for nothing, or for a virtual module. */
   target(spec: string, importer: string): Promise<string | null>;
@@ -56,12 +58,14 @@ export function createTracer(read: (file: string) => string): (resolve: ResolveI
       reads: new Set(),
       unresolved: false,
       bases: new Set(),
+      forgeEntries: new Set(),
       info: infoFor,
       async target(spec, importer) {
         const id = (await resolve(spec, importer).catch(() => null))?.split('?')[0];
         if (!id) trace.unresolved = true;
         if (/^\.\.?(\/|$)/.test(spec)) trace.bases.add(importBase(posix.join(posix.dirname(importer), spec)));
         if (id && !id.startsWith('\0') && !id.split('/').includes('node_modules')) trace.bases.add(importBase(id));
+        if (id && !id.startsWith('\0') && spec === '@weasel-js/forge') trace.forgeEntries.add(id);
         return id && !id.startsWith('\0') ? id : null;
       },
       declaring: async (at, name) => {

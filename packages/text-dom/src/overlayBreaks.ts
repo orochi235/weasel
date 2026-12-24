@@ -7,7 +7,7 @@
  */
 
 import { isHardLineBreak } from '@weasel-js/text';
-import { BREAK_ATTR, ZERO_WIDTH } from './overlayLines';
+import { BREAK_ATTR, CRLF_ATTR, ZERO_WIDTH } from './overlayLines';
 import { docOf, isElement } from './ownDocument';
 
 export { BREAK_ATTR, restoreBreak, sourceText } from './overlayLines';
@@ -35,7 +35,9 @@ export function appendOverlayText(parent: Node, text: string, next = NaN): void 
     if (i > from) parent.appendChild(doc.createTextNode(text.slice(from, i)));
     const span = doc.createElement('span');
     span.setAttribute(BREAK_ATTR, c.toString(16));
-    span.textContent = c === 13 && (i + 1 < text.length ? text.charCodeAt(i + 1) : next) === 10 ? ZERO_WIDTH : '\n';
+    const joinsLf = c === 13 && (i + 1 < text.length ? text.charCodeAt(i + 1) : next) === 10;
+    if (joinsLf) span.setAttribute(CRLF_ATTR, '');
+    span.textContent = joinsLf ? ZERO_WIDTH : '\n';
     parent.appendChild(span);
     from = i + 1;
   }

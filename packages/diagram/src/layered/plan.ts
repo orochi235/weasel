@@ -120,7 +120,7 @@ export function planPass(graph: Graph, opts: LayoutOptions = {}): Pass {
   };
   let packed = across();
   for (let turn = 0; turn < rows.length; turn++) {
-    const turned = turnOutward({ graph, rows, crossAt: packed, axes, pinned, hops: expanded.hops });
+    const turned = turnOutward({ graph, rows, crossAt: packed, axes, pinned, hops: expanded.hops, wires: expanded.wires });
     if (turned === undefined) break;
     rows = turned;
     packed = across();

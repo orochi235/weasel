@@ -60,7 +60,7 @@ function Target({ openOnMount }: { openOnMount?: boolean }) {
   const actions = useEditActions(setLast);
   useMenus(MENUS);
   const host = useMenuHost();
-  const onContextMenu = useContextMenu('edit');
+  const { ref, onContextMenu } = useContextMenu('edit');
   useEffect(() => {
     if (openOnMount) host?.open({ menu: 'edit', client: { x: 140, y: 60 }, source: 'pointer' });
   }, [host, openOnMount]);
@@ -68,7 +68,7 @@ function Target({ openOnMount }: { openOnMount?: boolean }) {
     <div>
       <RegisterActions actions={actions} />
       <ContextMenuHost />
-      <div className={s.target} onContextMenu={onContextMenu}>Right-click here</div>
+      <div className={s.target} tabIndex={0} ref={ref} onContextMenu={onContextMenu}>Right-click here or press Shift+F10</div>
       <p>Last ran: {last ?? 'nothing yet'}</p>
     </div>
   );

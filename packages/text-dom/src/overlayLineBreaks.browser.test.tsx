@@ -12,7 +12,7 @@ import { userEvent } from 'vitest/browser';
 import { createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { registerFont, registerFontOutlines, registerCanvasFont } from '@weasel-js/font';
+import { cssFontFamilyLoading, registerFont, registerFontOutlines, registerCanvasFont } from '@weasel-js/font';
 import { layoutTextPose, type TextStyle } from '@weasel-js/text';
 import { useTextEdit } from '@weasel-js/text-dom';
 import type { TextEditScreenPose } from './textEditTypes';
@@ -95,6 +95,8 @@ beforeAll(async () => {
   root = createRoot(document.createElement('div'));
   await registerFont('Inter', {}, metricsUrl, atlasUrl);
   registerFontOutlines('Inter', {}, ttfUrl);
+  // Loaded before any edit opens, whose hold for a cold face can run out on a busy machine.
+  await cssFontFamilyLoading('Inter');
   registerCanvasFont('Arial');
 });
 

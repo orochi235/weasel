@@ -18,7 +18,7 @@ async function write(stroke: CommandStroke) {
 }
 
 /** Every reason the table gives for an outline, which a stroke drawn as one stands for. */
-const OUTLINED = Object.values(NATIVE_STROKE).flatMap((rule) => (typeof rule === 'object' && 'lost' in rule && typeof rule.lost === 'string' ? [rule.lost] : []));
+const OUTLINED = Object.values(NATIVE_STROKE).flatMap((rule) => (typeof rule === 'object' && typeof rule.lost === 'string' ? [rule.lost] : []));
 
 const HEAD = { changes: ['arrow', { key: 'circle', size: 4 }] };
 
@@ -27,7 +27,7 @@ it('the native stroke does what its table says', async () => {
     base: { paint: ink, width: 2 }, table: NATIVE_STROKE,
     write: async (stroke): Promise<Swept> => {
       const { content, native, skipped } = await write(stroke);
-      return { out: content, warnings: native ? skipped : [...OUTLINED, ...skipped] };
+      return { out: content, warnings: native ? skipped : [...OUTLINED, ...skipped], ...(native ? {} : { fallback: true }) };
     },
     samples: {
       paint: { changes: [{ color: '#ff0000' }, { color: '#000000', opacity: 0.5 }], same: [{ kind: 'solid', color: '#000000' }] },

@@ -42,15 +42,15 @@ A run is kept only when all of these hold; anything else runs as it would withou
 | A form for this run | A function form answers a `PrefGroup`, not `null`, for the params the run resolved. | Asked at the commit, with the params the gesture resolved. |
 | Something to replay | Nothing more: the keeper reruns it with new params. | The handle has `onEnd` and `replay`. |
 | A history | The scope's `history` dep is present. | The same, read at the press. |
-| One entry | The run pushed exactly one entry, later pushes coalescing into it, and changed the history no other way. Its result is not `'pass'`. | `onEnd` was called with `'commit'`, and what `start`, `onMove`, and `onEnd` pushed between them is one entry. |
+| One entry | The run pushed exactly one entry, later pushes coalescing into it, and changed the history no other way. Its result is not `'pass'`. | `onEnd` was called with `'commit'`, and what `start`, `onMove`, `onWheel`, and `onEnd` pushed between them is one entry. |
 | Not an adjustment | It is not running inside a rerun. | The same. |
 
 - **Sealed first.** Before a kept-eligible run, the keeper seals the stack it watches, so the run's entry stands
   alone rather than coalescing into the one before it.
 - **A journal.** While a journal is open on the history, the entry is counted on the journal, the stack edits land
   on then (`editStackOf`).
-- **Edits that are not the gesture's.** An edit made during a drag outside its own `start`, `onMove`, or `onEnd`,
-  such as a command run mid-drag, leaves the watch unclean, and the drag is not kept.
+- **Edits that are not the gesture's.** An edit made during a drag outside its own `start`, `onMove`, `onWheel`, or
+  `onEnd`, such as a command run mid-drag, leaves the watch unclean, and the drag is not kept.
 - **Gesture or control.** An ongoing run whose `InvocationCtx.params` is set at `start` was driven by a control
   through `ActionsRegistry.begin` (a slider), not by a gesture. Its params are the last update's, whole; a
   gesture's are its binding's `opts.params`. The difference also decides whether a tool switch ends it
@@ -68,8 +68,9 @@ A run is kept only when all of these hold; anything else runs as it would withou
 
 The params read are the run's resolved params: every tuning's, root first and those marked `under` first, with
 what the run was handed laid over them (an immediate run's `trigger` or binding params; a gesture's binding
-params; a control's last update). For a gesture, what its handle's `params()` answers at the end is laid over
-those: params the commit took from what it edited rather than from its binding.
+params; a control's last update). A gesture's are read at its release, before `onEnd` runs, so a commit that moves
+a setting on for the next run does not change them. What its handle's `params()` answers once it has ended is laid
+over those: params the commit took from what it edited rather than from its binding.
 
 A tuning's `form` is merged into the action's own: the tuning's leaves first, then the action's, an action leaf
 replacing the tuning's under the same key, and the action's `name` winning where it names itself. A tuning form
@@ -119,10 +120,12 @@ The rules that bite:
 - **A rerun that cannot run** returns `false` and dismisses. It cannot run when no action is registered for the
   id, the one there is no longer immediate (for a command), its `eligible` rule refuses, its `enabled` refuses, an
   immediate run answers `'pass'`, or the rerun throws (logged as `weasel last operation: rerunning "<id>" threw`).
-  A gesture's rerun is asked of `enabled` at the press's world point, view, and carried state; a command's, and a
-  control's, at the point and view its params carry. If the failed rerun left nothing on the history, the undone
-  entry is redone and the selection put back as it was before the adjustment, so the scene is unchanged. A rerun
-  that committed something and then threw leaves what it committed.
+  A gesture's rerun also needs the very descriptor its handle came from still registered, retuned or not: one
+  registered under the id since, `useAction` given a new object included, does not answer for its predecessor's edit.
+  A gesture's rerun is asked of `enabled` at the press's world point (none for a key), view, and carried state; a command's, and a
+  control's, at the point and view its params carry. A journal the failed rerun left open is canceled with its edits. If
+  the rerun then left nothing on the history, the undone entry is redone and the selection put back as it was before the
+  adjustment, so the scene is unchanged. A rerun that committed something and then threw leaves what it committed.
 - **More than one entry.** A rerun that pushed more than one entry, or changed the history any other way, still
   counts as run and returns `true`, but the operation is dismissed afterward: the next adjustment could undo only
   one of them.
@@ -168,8 +171,8 @@ drag read what the panel set.
 The store lives at the root of the actions tree, so every nested `<ActionsProvider>` and every view's scope share
 one last operation. Each scope wraps the actions resolved through it with a host of its own, which reads the deps,
 tunings, and live descriptor the way `trigger` does there: from the scope itself, or for a scope that descends (a
-yoke), from its active leaf. A rerun therefore runs the descriptor live for the id now, which may differ from the
-one that first ran. `lastOperationOf(registry)` reaches the store from any registry of the tree.
+yoke), from its active leaf. A command's rerun therefore runs the descriptor live for the id now, which may differ
+from the one that first ran; a gesture's replays the handle it kept, only while its own descriptor is still the live one. `lastOperationOf(registry)` reaches the store from any registry of the tree.
 
 ## The selection snapshot
 

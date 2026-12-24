@@ -18,15 +18,17 @@
   color: var(--wzl-fg);
 }
 
-/* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
+/* The canvas fills this box, 560 by 320 where there is room for it and narrower where there is not. The caption is
+   positioned against it, and clipped with the canvas when the page's corner leaves it: `clip`, so nothing scrolls it. */
 .stoat-stage {
   position: relative;
-  flex-shrink: 0;
+  flex: 0 1 560px;
   align-self: flex-start;
-  width: fit-content;
+  min-width: 0;
+  height: 320px;
   /* The room the canvas leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
   margin-inline-end: auto;
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* Stoat has no host around its canvas, so the canvas is the workspace: the theme's stripes where the page is not. */
@@ -47,12 +49,17 @@
   pointer-events: none;
 }
 
-/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. */
+/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave, and never less than the canvas's. */
 .stoat-body {
   display: flex;
   flex: 1;
   align-items: stretch;
-  min-height: 0;
+  min-height: 320px;
+}
+
+.stoat-body .stoat-seam {
+  box-sizing: border-box;
+  width: var(--stoat-seam);
 }
 
 /* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */

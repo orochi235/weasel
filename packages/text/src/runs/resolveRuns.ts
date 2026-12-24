@@ -172,6 +172,28 @@ export function resolveRunFace(
   };
 }
 
+/** What a run's script, or the node's, expands to in the face the run is set in; none without a script. */
+function runScriptPreset(run: StyledRun, style: RunSizeStyle): ScriptPreset | undefined {
+  const key = run.script ?? style.script;
+  if (!key) return undefined;
+  const { fontFamily, fontWeight, fontStyle } = resolveRunFace(run, style);
+  return scriptMetricsFor(fontFamily, fontWeight, fontStyle)[key];
+}
+
+/** What of the node's resolved style {@link runFontSize} reads. */
+export type RunSizeStyle = Pick<ResolvedTextStyle, 'fontSize' | 'fontFamily' | 'fontWeight' | 'fontStyle' | 'script'>;
+
+/**
+ * The size a run is set at, in world units: its own `fontSize`, else the
+ * node's times its `fontScale`, else the node's times its script's. A run
+ * with no `fontSize` holds its line open at the node's size when that is
+ * larger. `viewScale` resolves a run's `{ px }` size.
+ */
+export function runFontSize(run: StyledRun, style: RunSizeStyle, viewScale = 1): number {
+  if (run.fontSize !== undefined) return resolveScreenLength(run.fontSize, viewScale);
+  return style.fontSize * (run.fontScale ?? runScriptPreset(run, style)?.size ?? 1);
+}
+
 /** Resolve each run's styling against the node's text style, filling in
  *  everything the run left inherited. `viewScale` resolves a run's own
  *  `{ px }` size or spacing; the inherited ones arrived already resolved on
@@ -213,18 +235,12 @@ export function resolveRunsInto(
     const run = runs[i];
     let text = shown ? shown[i].text : run.text;
     let srcMap = shown?.[i].srcMap;
-    const scriptKey = run.script ?? style.script;
     const { fontFamily, fontWeight, fontStyle } = resolveRunFace(run, style);
-    const script = scriptKey ? scriptMetricsFor(fontFamily, fontWeight, fontStyle)[scriptKey] : undefined;
     // Against the inherited size, not the run's own: a superscript that also
     // shrank its rise would climb less the smaller it got.
-    const shiftEm = run.baselineShift ?? script?.shift ?? 0;
-    const scale = run.fontScale ?? script?.size ?? 1;
-    const relative = run.fontSize === undefined && scale !== 1;
-    // An absolute size wins over a relative one.
-    const fontSize = run.fontSize !== undefined
-      ? resolveScreenLength(run.fontSize, viewScale)
-      : style.fontSize * scale;
+    const shiftEm = run.baselineShift ?? runScriptPreset(run, style)?.shift ?? 0;
+    const fontSize = runFontSize(run, style, viewScale);
+    const relative = run.fontSize === undefined && fontSize !== style.fontSize;
     let sizeMap: number[] | undefined;
     let fontFeatures: readonly string[] | undefined;
     const smallCaps = (run.fontVariantCaps ?? style.fontVariantCaps) === 'small-caps';

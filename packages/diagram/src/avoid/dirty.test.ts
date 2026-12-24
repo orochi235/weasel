@@ -1,6 +1,8 @@
+import { obstacleKey } from './types';
 import { describe, expect, it } from 'vitest';
 import { edgeBetween, rectShape } from './avoidFixture';
-import { dirtyEdges, fullRoute, stopsKey } from './dirty';
+import { changedObstacles, dirtyEdges, fullRoute, stopsKey } from './dirty';
+import { entersBox } from './segmentBox';
 
 const a = rectShape('a', 0, 0);
 const b = rectShape('b', 400, 0);
@@ -37,4 +39,16 @@ describe('dirtyEdges', () => {
     const dirty = dirtyEdges([pathless], keys, { ids: new Set(), boxes: [] }, (e) => [fullRoute(e)], new Set(['ab']));
     expect(dirty).toEqual([]);
   });
+});
+
+it('detects when a label changes which connector it exempts', () => {
+  const label = { ...a, kind: 'label' as const, edge: 'ab' };
+  expect(changedObstacles(new Map([[obstacleKey(label), label]]), [{ ...label, edge: 'bc' }]).ids).toEqual(new Set([obstacleKey(label)]));
+});
+
+it('indexes the visible horizontal leg of an orthogonal fallback', () => {
+  const edge = edgeBetween('ab', a, rectShape('b', 400, 60), 'e', 'w');
+  const wall = { x: 130, y: 27, width: 15, height: 6 };
+  const points = fullRoute(edge);
+  expect(points.slice(1).some((p, i) => entersBox(points[i]!, p, wall))).toBe(true);
 });

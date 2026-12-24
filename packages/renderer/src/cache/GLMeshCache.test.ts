@@ -29,6 +29,20 @@ describe('GLMeshCache', () => {
     expect(names).toContain('vertexAttribPointer');
   });
 
+  it('deletes every allocated buffer when creating the vertex array fails', () => {
+    const gl = new Proxy(recorder.gl, {
+      get(target, key) {
+        if (key === 'createVertexArray') return () => null;
+        return Reflect.get(target, key);
+      },
+    });
+    const failing = new GLMeshCache(webglDevice(gl));
+    expect(() => failing.handleFor(sampleMesh)).toThrow('createVertexArray returned null');
+    const made = recorder.calls.filter((c) => c.name === 'createBuffer').map((c) => c.result);
+    expect(made).toHaveLength(2);
+    expect(recorder.calls.filter((c) => c.name === 'deleteBuffer').map((c) => c.args[0])).toEqual(made);
+  });
+
   it('reuses the same handle on a second lookup with the same Mesh', () => {
     const a = cache.handleFor(sampleMesh);
     const b = cache.handleFor(sampleMesh);

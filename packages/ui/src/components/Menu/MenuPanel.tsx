@@ -1,17 +1,15 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
-import type { MenuController, MenuEntry, MenuSide, MenuRect } from '@weasel-js/menu';
-import { placeMenu, placeMenuUnder, placeSubmenu } from '@weasel-js/menu';
+import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import type { MenuController, MenuEntry } from '@weasel-js/menu';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { imeKey } from '@weasel-js/ui-input';
-import { useLatest, watchResize } from '@weasel-js/react';
-import { blockFrame, clientToBlock, containingBlock } from '../../overlays/blockFrame';
-import { MenuRow, rowTipText } from './MenuRow';
+import { useLatest } from '@weasel-js/react';
+import { MenuRow, rowTip } from './MenuRow';
 import { RowTip } from '../Tree/RowTip';
 import { menuFieldId } from './MenuValue';
 import { editsColor } from './MenuColorValue';
 import { revealInBox } from '../../revealInBox';
 import { MENU_FIELD } from './menuParts';
-import { byIdNear, viewOf } from './menuDom';
+import { byIdNear, menuTriggerName } from './menuDom';
 import s from './Menu.module.css';
 
 /** One level of the open menu, positioned in the viewport. */
@@ -20,17 +18,17 @@ export function MenuPanel(props: {
   highlight: number | null; childOpen: boolean; idBase: string;
   /** The row a submenu hangs from. */
   labelledBy?: string;
-  anchor: PanelAnchor;
-  parentRow: () => MenuRect | null;
-  focus: boolean;
-  /** While true, a pointerup over a row presses it. Read at the event, never rendered from. */
-  releaseRuns: { readonly current: boolean };
+  label?: string;
+  labelElement?: Element;
+  dir?: 'ltr' | 'rtl';
+  /** A release over a row from this pointer presses it. Read at the event, never rendered from. */
+  releasePointer: { readonly current: number | null };
   close(): void;
   register(el: HTMLElement | null): void;
   /** Where the panel files its answer to the controller's `onEdit` for its level. */
   editors: Map<number, (index: number) => void>;
 }) {
-  const { controller: c, level, entries, highlight, idBase, parentRow, anchor, focus, editors } = props;
+  const { controller: c, level, entries, highlight, idBase, editors } = props;
   const ref = useRef<HTMLDivElement>(null);
   // The key of the color row whose picker is open.
   const [picking, setPicking] = useState<string | null>(null);
@@ -46,7 +44,6 @@ export function MenuPanel(props: {
     return true;
   };
 
-  usePlacement(ref, c, level, anchor, parentRow, idBase);
   const activateNow = useLatest(activate);
   useLayoutEffect(() => {
     editors.set(level, (i) => activateNow.current(i));
@@ -55,27 +52,52 @@ export function MenuPanel(props: {
 
   // The picker goes once the menu moves on; a highlight cleared by the pointer leaving for the picker keeps it.
   const highlightKey = highlight == null ? null : entries[highlight]?.key ?? null;
-  if (picking !== null && (props.childOpen || (highlightKey !== null && highlightKey !== picking))) setPicking(null);
-
-  useLayoutEffect(() => { if (focus) ref.current?.focus(); }, [focus]);
+  if (picking !== null && (
+    props.childOpen || (highlightKey !== null && highlightKey !== picking)
+    || !entries.some((entry) => entry.key === picking && entry.kind === 'color' && editsColor(entry))
+  )) setPicking(null);
 
   useLayoutEffect(() => {
     const row = highlight == null ? null : byIdNear(ref.current, `${idBase}-${level}-${highlight}`);
     if (row && ref.current) revealInBox(row, ref.current);
-  }, [highlight, idBase, level]);
+  }, [entries, highlight, idBase, level]);
 
-  const onKeyDown = (e: KeyboardEvent) => panelKey(e, c, () => ref.current?.focus());
+  const { labelledBy, label, labelElement } = props;
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    if (!panel) return;
+    if (labelElement && labelElement.getRootNode() !== panel.getRootNode()) {
+      panel.removeAttribute('aria-labelledby');
+      const name = menuTriggerName(labelElement);
+      if (name) panel.setAttribute('aria-label', name);
+      else panel.removeAttribute('aria-label');
+    } else {
+      if (labelledBy) panel.setAttribute('aria-labelledby', labelledBy);
+      else panel.removeAttribute('aria-labelledby');
+      if (label) panel.setAttribute('aria-label', label);
+      else panel.removeAttribute('aria-label');
+    }
+  });
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => panelKey(e, c, props.dir, (target) => {
+    const row = target.closest('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]');
+    const index = entries.findIndex((_, i) => row?.id === `${idBase}-${level}-${i}`);
+    if (index >= 0) c.hover(level, index);
+  });
+
+  const escapedFocus = useEscapedFocus();
 
   return (
     <div
       ref={(el) => { ref.current = el; props.register(el); }}
       id={`${idBase}-panel-${level}`}
       role="menu"
+      dir={props.dir}
       data-weasel-overlay=""
       tabIndex={-1}
-      aria-labelledby={props.labelledBy}
       className={s.panel}
       aria-activedescendant={highlight == null ? undefined : `${idBase}-${level}-${highlight}`}
+      {...escapedFocus}
       onKeyDown={onKeyDown}
       onPointerLeave={() => c.hover(level, null)}
       onPointerMove={(e) => { if (e.target === e.currentTarget) c.hover(level, null, { x: e.clientX, y: e.clientY }); }}
@@ -99,41 +121,49 @@ export function MenuPanel(props: {
           picking={picking === entry.key}
           onPicked={() => setPicking(null)}
           onLeave={props.close}
-          onRelease={(modified) => {
-            if (!props.releaseRuns.current) return;
-            if (modified && entry.kind === 'item' && entry.href !== undefined) {
-              window.open(entry.href, '_blank', 'noopener');
-              props.close();
-            } else {
-              c.press(level, i);
-              activate(i);
-            }
-          }}
+          releasePointer={props.releasePointer}
         />
       ))}
       <RowTip
         rowId={highlight == null ? '' : `${idBase}-${level}-${highlight}`}
-        why={highlight == null ? undefined : rowTipText(entries[highlight])}
+        why={highlight == null ? undefined : rowTip(entries[highlight])}
       />
     </div>
   );
 }
 
+/** Gives the panel the focus a field in it drops on Escape: a number field ending its typing keeps the key, and only
+ *  blurs. */
+function useEscapedFocus() {
+  const escaping = useRef(false);
+  return {
+    onKeyDownCapture: (e: KeyboardEvent<HTMLDivElement>): void => {
+      escaping.current = e.key === 'Escape' && !imeKey(e.nativeEvent) && e.currentTarget.contains(e.target as Node);
+    },
+    onBlur: (e: FocusEvent<HTMLDivElement>): void => {
+      const back = escaping.current && e.relatedTarget === null;
+      escaping.current = false;
+      if (back) e.currentTarget.focus();
+    },
+  };
+}
+
 /** A key pressed in a panel. Every key stops here, so Shift+F10 or the ContextMenu key inside a menu never
- *  reaches the canvas; a key held with Ctrl, Meta or Alt is a command, not typeahead. `refocus` gives the panel focus. */
-function panelKey(e: KeyboardEvent, c: MenuController, refocus: () => void): void {
+ *  reaches the canvas; a key held with Ctrl, Meta or Alt is a command, not typeahead. */
+function panelKey(e: KeyboardEvent<HTMLDivElement>, c: MenuController, dir: 'ltr' | 'rtl' | undefined, highlightRow: (el: Element) => void): void {
   e.stopPropagation();
   // A key typed into a row's field is the field's; Enter, Escape, and Tab, which end the edit, give focus back. Enter
   // or Tab in a picker a row portals out of the panel stays there: Enter may be opening the system's color dialog.
-  if (e.target !== e.currentTarget) {
-    const own = e.currentTarget.contains(e.target as Node);
+  const target = e.target as Element;
+  const own = e.currentTarget.contains(target);
+  if (!own || target.closest?.(MENU_FIELD)) {
     const ends = e.key === 'Escape' || (own && (e.key === 'Enter' || e.key === 'Tab'));
     if (!ends || imeKey(e.nativeEvent)) return;
-    refocus();
+    e.currentTarget.focus();
     // Tab ends the edit and then does what it does on the panel: closes the menu.
     if (e.key === 'Tab') {
       e.preventDefault();
-      c.key('Tab', inlineDirection(e.currentTarget as HTMLElement));
+      c.key('Tab', dir ?? inlineDirection(e.currentTarget));
     }
     return;
   }
@@ -141,47 +171,9 @@ function panelKey(e: KeyboardEvent, c: MenuController, refocus: () => void): voi
   if (imeKey(e.nativeEvent)) return;
   // AltGr, which types letters on many layouts, reports itself as Ctrl and Alt on Windows.
   if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return;
-  if (c.key(e.key, inlineDirection(e.currentTarget as HTMLElement))) e.preventDefault();
-}
-
-type PanelAnchor = { client: { x: number; y: number }; under?: MenuRect; side?: MenuSide } | null;
-
-/** Place panel `ref` in the viewport: beside the row it hangs from, under `anchor.under`, or at `anchor.client`;
- *  again whenever the panel resizes, as a row's value widens it, and for a submenu whenever a panel it hangs from
- *  resizes or anything scrolls, either of which can move its row. A submenu whose row is out of sight closes. */
-function usePlacement(
-  ref: RefObject<HTMLDivElement | null>, c: MenuController, level: number, anchor: PanelAnchor, parentRow: () => MenuRect | null,
-  idBase: string,
-): void {
-  const rowOf = useLatest(parentRow);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const view = viewOf(el);
-    const place = () => {
-      // Placed in client px, and written in the px of the box the panel is fixed in, which a magnifier may draw larger.
-      const frame = blockFrame(containingBlock(el));
-      const size = { width: el.offsetWidth * frame.scaleX, height: el.offsetHeight * frame.scaleY };
-      const bounds = { x: 0, y: 0, width: view.innerWidth, height: view.innerHeight };
-      const row = rowOf.current();
-      if (level > 0 && !row) {
-        c.collapse(level - 1);
-        return;
-      }
-      const dir = inlineDirection(el);
-      const at = row ? placeSubmenu(size, row, bounds, dir)
-        : anchor?.under ? placeMenuUnder(size, anchor.under, bounds, anchor.side, dir)
-          : placeMenu(size, anchor?.client ?? { x: 0, y: 0 }, bounds, dir);
-      const own = clientToBlock(at, frame);
-      el.style.left = `${own.x}px`;
-      el.style.top = `${own.y}px`;
-      c.setPanel(level, { x: at.x, y: at.y, width: size.width, height: size.height });
-    };
-    place();
-    const above = Array.from({ length: level }, (_, l) => byIdNear(el, `${idBase}-panel-${l}`));
-    const stopResize = watchResize([el, ...above], place);
-    if (level === 0) return stopResize;
-    view.addEventListener('scroll', place, { capture: true, passive: true });
-    return () => { stopResize(); view.removeEventListener('scroll', place, { capture: true }); };
-  }, [ref, rowOf, c, level, anchor, idBase]);
+  if (target !== e.currentTarget) {
+    highlightRow(target);
+    e.currentTarget.focus();
+  }
+  if (c.key(e.key, dir ?? inlineDirection(e.currentTarget))) e.preventDefault();
 }

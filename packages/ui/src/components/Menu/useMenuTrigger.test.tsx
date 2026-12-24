@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { MenuEntry } from '@weasel-js/menu';
 import { useMenuTrigger, type MenuTrigger } from './useMenuTrigger';
 
@@ -77,4 +77,100 @@ it('moves an open menu with its button when an ancestor scrolls', () => {
   act(() => { fireEvent.scroll(screen.getByTestId('strip')); });
   expect(top()).not.toBe(before);
   expect(top()).toBe('80px');
+});
+
+it.each(['layout shift', 'page scroll', 'shadow scroll'] as const)('keeps both menu levels attached after a %s', async (movement) => {
+  const entries: MenuEntry[] = [{
+    kind: 'submenu', key: 'more', label: 'More',
+    entries: [{ kind: 'item', key: 'a', label: 'A', run: () => {} }],
+  }];
+  function Bar() {
+    const t = useMenuTrigger(document.body);
+    return <>
+      <button ref={t.button} id={t.id} onClick={() => t.show(entries, 'keyboard')}>Format</button>
+      {t.anchor}{t.portal}
+    </>;
+  }
+  const host = document.createElement('div');
+  document.body.append(host);
+  try {
+    const strip = document.createElement('div');
+    const root = movement === 'shadow scroll' ? host.attachShadow({ mode: 'open' }) : host;
+    root.append(strip);
+    render(<Bar />, { container: strip });
+    const button = strip.querySelector('button')!;
+    let top = 100;
+    button.getBoundingClientRect = () => DOMRect.fromRect({ x: 40, y: top, width: 60, height: 20 });
+    fireEvent.click(button);
+    const parent = screen.getByRole('menu');
+    screen.getByRole('menuitem', { name: 'More' }).getBoundingClientRect = () =>
+      DOMRect.fromRect({ x: 40, y: parseFloat(parent.style.top), width: 100, height: 20 });
+    fireEvent.keyDown(parent, { key: 'ArrowRight' });
+    const child = screen.getAllByRole('menu')[1]!;
+    expect(child.style.top).toBe('120px');
+    top = 60;
+    if (movement !== 'layout shift') fireEvent.scroll(strip);
+    await waitFor(() => expect(child.style.top).toBe('80px'));
+    expect(parent.style.top).toBe('80px');
+  } finally {
+    cleanup();
+    host.remove();
+  }
+});
+
+it('opens portaled submenus in the reading direction of their trigger', () => {
+  const entries: MenuEntry[] = [{
+    kind: 'submenu', key: 'more', label: 'More',
+    entries: [{ kind: 'item', key: 'a', label: 'A', run: () => {} }],
+  }];
+  function Bar() {
+    const t = useMenuTrigger(document.body);
+    return <div style={{ direction: 'ltr' }}>
+      <button ref={t.button} id={t.id} style={{ direction: 'rtl' }} onClick={() => t.show(entries, 'keyboard')}>Format</button>
+      {t.anchor}{t.portal}
+    </div>;
+  }
+  render(<Bar />);
+  fireEvent.click(screen.getByRole('button', { name: 'Format' }));
+  const parent = screen.getByRole('menu');
+  fireEvent.keyDown(parent, { key: 'ArrowLeft' });
+  expect(screen.getAllByRole('menu').map((panel) => panel.dir)).toEqual(['rtl', 'rtl']);
+});
+
+it.each([undefined, 'Text formatting'])('names a menu portaled across its trigger’s shadow boundary (%s)', (name) => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  try {
+    const container = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(container);
+    const entries: MenuEntry[] = [{ kind: 'item', key: 'a', label: 'A', run: () => {} }];
+    function Bar() {
+      const t = useMenuTrigger(document.body);
+      return <>
+        <button ref={t.button} id={t.id} aria-label={name} onClick={() => t.show(entries, 'keyboard')}>Format</button>
+        {t.anchor}{t.portal}
+      </>;
+    }
+    const view = render(<Bar />, { container });
+    fireEvent.click(container.querySelector('button')!);
+    expect(screen.getByRole('menu', { name: name ?? 'Format' })).not.toHaveAttribute('aria-labelledby');
+    view.unmount();
+  } finally {
+    host.remove();
+  }
+});
+
+it('closes an open menu when its static entries become empty', () => {
+  const entries: MenuEntry[] = [{ kind: 'item', key: 'a', label: 'A', run: () => {} }];
+  function Button({ items }: { items: readonly MenuEntry[] }) {
+    const t = useMenuTrigger(undefined, false, items);
+    return <><button ref={t.button} onClick={() => t.show(items, 'keyboard')}>Format</button>{t.anchor}{t.portal}</>;
+  }
+  const view = render(<Button items={entries} />);
+  const button = screen.getByRole('button');
+  fireEvent.click(button);
+  expect(screen.getByRole('menu')).toHaveFocus();
+  view.rerender(<Button items={[]} />);
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(button).toHaveFocus();
 });

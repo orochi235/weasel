@@ -8,6 +8,7 @@
   "packages/forge/src/vite/warnNew.ts",
   "packages/forge/src/vite/watchProbe.ts",
   "packages/forge/src/vite/watchRecovery.ts",
+  "packages/forge/src/vite/watchServed.ts",
   "packages/forge/src/vite/watchSettle.ts",
   "packages/forge/src/vite/wrappers.ts"
  ],
@@ -66,6 +67,61 @@
    "minutes": 2.7364499999999996,
    "at": "2026-12-05T21:19:36.259Z",
    "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.31948259999999995,
+   "minutes": 1.3899,
+   "at": "2026-12-22T23:14:52.330Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.286436,
+   "minutes": 1.0695833333333333,
+   "at": "2026-12-22T23:16:01.394Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3709577,
+   "minutes": 1.9917500000000001,
+   "at": "2026-12-22T23:18:03.113Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3485719,
+   "minutes": 1.6530166666666668,
+   "at": "2026-12-22T23:19:50.273Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.343588,
+   "minutes": 1.5147333333333333,
+   "at": "2026-12-22T23:21:25.945Z",
+   "matcher": "claude-opus-5-6",
    "findings": 12
   }
  ],
@@ -868,6 +924,531 @@
      22
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "Bracketed string property names are emitted as computed keys",
+   "where": "packages/forge/src/vite/typedoc/print.ts:112 (nameText)",
+   "severity": "medium",
+   "scenario": "An exported options type declares the quoted property '[draft]'. Its reflection name is [draft], which prints as [draft]: boolean and names a computed key instead of the literal property.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/json.ts"
+   ],
+   "size": "design",
+   "cause": "computed keys inferred from string delimiters",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Setter-only properties are documented as readable",
+   "where": "packages/forge/src/vite/typedoc/print.ts:128 (memberText)",
+   "severity": "medium",
+   "scenario": "An inline type declares only set value(input: string). The printer emits value: string, promising that reading value yields a string even when the implementation has no getter and returns undefined.",
+   "size": "function",
+   "cause": "setter-only accessor flattened to a data property",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Unmatched request URLs accumulate for the life of the server",
+   "where": "packages/forge/src/vite/watchRecovery.ts:107 (learn)",
+   "severity": "medium",
+   "scenario": "A running dev server receives GETs for distinct missing asset paths, such as changing generated asset names during previews. Each finished request retains its URL in unnamed. Edits to existing files never clear the set, and there is no size or age limit.",
+   "size": "function",
+   "cause": "unbounded negative URL cache",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "A cached alias miss survives the first successful transform",
+   "where": "packages/forge/src/vite/watchRecovery.ts:108 (learn)",
+   "severity": "medium",
+   "scenario": "Visit /entry before an existing entry.ts can transform successfully, then fix its invalid source and load /entry again. If the failed request found no module with a file, the negative lookup blocks learning /entry even after the successful response stamps /entry.ts. A request-only recovery server then serves a later missed edit through /entry without checking the file.",
+   "size": "function",
+   "cause": "alias misses survive successful loads",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Recovery retains its watcher callbacks after teardown",
+   "where": "packages/forge/src/vite/watchRecovery.ts:150 (stop)",
+   "severity": "low",
+   "scenario": "A server integration retains its watcher after closing the plugin environment. The three callbacks registered in startRecovery still retain the recovery state and run on later watcher emissions. Clearing the maps and timers leaves those callbacks attached.",
+   "size": "function",
+   "cause": "watcher registrations have no matching removal",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A dependency deleted before discovery never receives a recovered unlink",
+   "where": "packages/forge/src/vite/watchServed.ts:102 (stampDep)",
+   "severity": "medium",
+   "scenario": "Serve CSS that inlines an @import, then delete the imported stylesheet with no watcher event before its first dependency check. Vite's graph still names the deleted file, but stampDep refuses to track a gone file. Both requests and sweeps then skip its unlink and leave the inlined CSS cached.",
+   "size": "function",
+   "cause": "first dependency stamp requires the file to exist",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Former dependencies keep triggering recovered updates",
+   "where": "packages/forge/src/vite/watchServed.ts:99 (stampDep)",
+   "severity": "medium",
+   "scenario": "Serve a stylesheet with an @import and let recovery learn it, then remove the import and serve the new stylesheet. The former dependency remains stamped and associated with the importer. A later edit to it with no watcher event still emits a recovered change and the server continues checking the path.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts",
+    "packages/forge/src/vite/watchServed.ts"
+   ],
+   "size": "design",
+   "cause": "dependency tracking only adds graph edges",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A newly changed file can inherit an earlier missed-event deadline",
+   "where": "packages/forge/src/vite/watchServed.ts:136 (sweep)",
+   "severity": "medium",
+   "scenario": "A quiet check detects a missed save and schedules a recheck in 500 ms. Save the same file again just before that recheck, while the watcher is still settling the second write. The recheck replays the second save immediately using the first save's deadline, and its real watcher event can follow.",
+   "size": "function",
+   "cause": "suspicion timestamp keyed only by path",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A request can replay a deletion before the watcher's grace period",
+   "where": "packages/forge/src/vite/watchRecovery.ts:101 (check)",
+   "severity": "medium",
+   "scenario": "Delete a served file and request its URL before the native watcher reports the unlink. The request path immediately emits a synthetic unlink and the native unlink can follow. The quiet sweep waits 500 ms for the same deletion, and the recovery option promises a grace period for changes found by either path.",
+   "fix": [
+    "packages/forge/src/vite/watchServed.ts",
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "design",
+   "cause": "request grace check only covers changes with an mtime",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A defaulted parameter before a required parameter loses its undefined input",
+   "where": "packages/forge/src/vite/typedoc/print.ts:150 (signatureParts)",
+   "severity": "medium",
+   "scenario": "TypeDoc documents a callback declared with the parameters retries = 3, label: string. The displayed signature requires retries: number, but callers can supply undefined to select the default while still supplying label.",
+   "size": "function",
+   "cause": "defaults represented only by trailing optional markers",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/typedoc/print.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "A silently recreated module stays outside recovery after a missed deletion",
+   "where": "packages/forge/src/vite/watchRecovery.ts:55 (startRecovery)",
+   "severity": "medium",
+   "scenario": "With the OS watcher silent, serve a directly requested module, delete it, and let recovery emit unlink. Recreate it while the watcher remains silent. Recovery has dropped both the stamp and the request URL, so sweeps cannot detect the recreation and notify the open page. Tracking the deleted path would let recovery replay the missing add.",
+   "fix": [
+    "packages/forge/src/vite/watchServed.ts"
+   ],
+   "size": "design",
+   "cause": "deletion discards the recovery baseline",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A watch callback can settle the probe before it tests its write",
+   "where": "packages/forge/src/vite/watchProbe.ts:81 (fileEventsArrive)",
+   "severity": "low",
+   "scenario": "Supply a WatchDir adapter that immediately reports an initial directory notification during subscription. The probe resolves true, removes its temporary directory, and then tries to write into the removed directory. The resulting failure is ignored because the promise has settled. The probe should report an event caused after its test write.",
+   "size": "function",
+   "cause": "notification accepted before the probe write",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A TypeDoc link label containing brackets can break its Markdown link",
+   "where": "packages/forge/src/vite/typedoc/print.ts:171 (inlineTag)",
+   "severity": "low",
+   "scenario": "A comment uses `{@linkplain https://example.com | array[T}` → the generated label has an unmatched opening bracket and the Markdown link fails to render.",
+   "size": "function",
+   "cause": "raw label interpolation into Markdown",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/typedoc/print.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "TypeDoc references can link to an export but cannot resolve its type",
+   "where": "packages/forge/src/vite/typedoc/json.ts:161 (indexProject)",
+   "severity": "medium",
+   "scenario": "A component's props type targets the reflection ID of a re-export → links resolve through exportOf, but the props collector's byId lookup misses that same ID and cannot collect the underlying declaration's props.",
+   "size": "function",
+   "cause": "re-export chains populate only the link index",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/typedoc/json.ts",
+    "packages/forge/src/vite/typedoc/collect.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Polling selected through the environment still triggers the OS watch probe",
+   "where": "packages/forge/src/vite/watchProbe.ts:120 (warnWhenWatchIsSilent)",
+   "severity": "low",
+   "scenario": "On Linux, start Vite with CHOKIDAR_USEPOLLING=1 and no server.watch.usePolling override → Vite's watcher polls, but forge still runs the OS watch probe and can warn that edits will not reach the page when the OS watcher is silent.",
+   "size": "function",
+   "cause": "probe checks config rather than the effective watcher backend",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "macOS servers without usable fsevents skip write settling",
+   "where": "packages/forge/src/vite/watchSettle.ts:17 (settledWatch)",
+   "severity": "low",
+   "scenario": "Install without optional dependencies on macOS and leave server.watch at its defaults → Vite's bundled watcher disables unavailable fsevents and falls back to polling, while settledWatch assumes fsevents and skips write settling. Two closely spaced change notifications can then hit the backend throttle the helper is meant to cover.",
+   "size": "design",
+   "cause": "backend detection assumes macOS implies usable fsevents",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A linked helper's forge installation is missed when the helper returns a story",
+   "where": "packages/forge/src/vite/wrappers.ts:57 (createWrapperResolver)",
+   "severity": "medium",
+   "scenario": "A native story file exports makeStory() from a linked package. That helper calls story through a local barrel re-exporting its own forge installation → the outer callee resolves to the helper implementation, so its forge installation is never registered. Foreign story analysis follows the barrel but cannot identify the linked story binding, and the runtime-branded story is omitted from the index.",
+   "fix": [
+    "packages/forge/src/vite/foreignStories.ts",
+    "packages/forge/src/vite/wrappers.ts"
+   ],
+   "size": "design",
+   "cause": "installation discovery stops at top-level callees",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A synchronous watch report still triggers a write after the probe has cleaned up",
+   "where": "packages/forge/src/vite/watchProbe.ts:88 (fileEventsArrive)",
+   "severity": "low",
+   "scenario": "Use the synchronous WatchDir adapter exercised in watchProbe.test.ts. Its callback resolves true before the probe has written anything and removes the temporary directory. Once the adapter returns, the probe tries to write into the removed directory. The write fails and the second settlement is ignored, so the outcome claims a probe write was observed when no probe write succeeded.",
+   "fix": [
+    "packages/forge/src/vite/watchProbe.ts"
+   ],
+   "size": "function",
+   "cause": "accepting a notification before issuing the probe write",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Recovery replays a reported deletion and a missed deletion with different cache behavior",
+   "where": "packages/forge/src/vite/watchRecovery.ts:121 (startRecovery)",
+   "severity": "medium",
+   "scenario": "Serve a module with HMR disabled, then delete its file. The synthetic unlink path explicitly invalidates transforms first because Vite's unlink only unhooks importers in that configuration. The real unlink path forgets the stamp without invalidating the cached transform, so a subsequent request can still serve deleted text and recovery has discarded the information that could catch it.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "function",
+   "cause": "transform invalidation confined to synthetic unlink",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "The wrapper resolver conflates distinct forge entry points in one package directory",
+   "where": "packages/forge/src/vite/wrappers.ts:50 (install)",
+   "severity": "low",
+   "scenario": "A Vite resolver selects a source entry for the story's own @weasel-js/forge import and resolves a helper to a built forge entry in the same checkout. The source and build have different declaring file keys even though packageRootOf gives both the same directory. Once the source entry marks that directory installed, the built entry's helper callee cannot be recognized even though the runtime accepts its shared brand.",
+   "fix": [
+    "packages/forge/src/vite/wrappers.ts"
+   ],
+   "size": "function",
+   "cause": "installation deduplication keyed by directory instead of resolved entry",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A future file timestamp delays request recovery beyond its grace interval",
+   "where": "packages/forge/src/vite/watchRecovery.ts:101 (check)",
+   "severity": "low",
+   "scenario": "A workspace on a shared filesystem receives a replacement file whose modification timestamp is ahead of the dev machine's clock. If the event is missed and `quietMs: Infinity` is set, even repeated requests for minutes leave the old transform cached until local time passes the file timestamp plus 500 ms. The documented grace interval is half a second, regardless of the writer's clock.",
+   "size": "function",
+   "cause": "request grace period uses filesystem time instead of observation time",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The watch probe tests the temporary filesystem instead of the workspace",
+   "where": "packages/forge/src/vite/watchProbe.ts:45 (fileEventsArrive)",
+   "severity": "medium",
+   "scenario": "Run the dev server against a workspace on a mounted volume where file events are silent while the system temp directory is on a working local volume. The temp write reports successfully, so the server suppresses its watch warning even though edits in the workspace do not arrive.",
+   "size": "design",
+   "cause": "probe path is unrelated to the watched workspace",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1156,8 +1737,48 @@
     "at": "2026-11-26T10:55:12.666Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2516
  },
  "lines": 892,
- "firstArea": "forge.vite.part2_3"
+ "firstArea": "forge.vite.part2_3",
+ "reviewAt": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+ "fixMoves": [
+  {
+   "run": 678,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "082915869c48077acfd8f6fc59c238be8f0f3124",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "082915869c48077acfd8f6fc59c238be8f0f3124",
+   "to": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "kept": 0.946,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "to": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "changed": false
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "to": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "changed": false
+  }
+ ]
 }

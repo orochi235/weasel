@@ -120,13 +120,13 @@ describe('nearestOnPath', () => {
   const coords = Float64Array.of(0, 0, 10, 0, 20, 0, 20, 10, 20, 20, 0, 20, 0, 10);
 
   it('reports the line segment it lands on', () => {
-    expect(nearestOnPath(commands, coords, 5, -2)).toEqual({
+    expect(nearestOnPath(commands, coords, 5, -2, { x: 0, y: 0 })).toEqual({
       x: 5, y: 0, t: 0.5, distance: 2, commandIndex: 1, coordIndex: 2,
     });
   });
 
   it('reports the quadratic segment it lands on', () => {
-    const hit = nearestOnPath(commands, coords, 30, 10)!;
+    const hit = nearestOnPath(commands, coords, 30, 10, { x: 0, y: 0 })!;
     expect(hit.commandIndex).toBe(2);
     expect(hit.coordIndex).toBe(4);
     expect(hit.t).toBeCloseTo(1, 9);
@@ -134,7 +134,7 @@ describe('nearestOnPath', () => {
   });
 
   it('reports the cubic segment it lands on', () => {
-    const hit = nearestOnPath(commands, coords, 10, 30)!;
+    const hit = nearestOnPath(commands, coords, 10, 30, { x: 0, y: 0 })!;
     expect(hit.commandIndex).toBe(3);
     expect(hit.coordIndex).toBe(8);
     expect(hit.t).toBeCloseTo(0.5, 9);
@@ -142,7 +142,7 @@ describe('nearestOnPath', () => {
   });
 
   it('includes the closing edge a Z draws back to the subpath start', () => {
-    const hit = nearestOnPath(commands, coords, -2, 5)!;
+    const hit = nearestOnPath(commands, coords, -2, 5, { x: 0, y: 0 })!;
     expect(hit).toEqual({ x: 0, y: 5, t: 0.5, distance: 2, commandIndex: 4, coordIndex: 14 });
   });
 
@@ -150,7 +150,7 @@ describe('nearestOnPath', () => {
     // M 0,0  L 10,0  Z  L 0,10  — the last L runs from 0,0, not 10,0.
     const cmds = Uint8Array.of(PATH_M, PATH_L, PATH_Z, PATH_L);
     const cs = Float64Array.of(0, 0, 10, 0, 0, 10);
-    const hit = nearestOnPath(cmds, cs, -1, 5)!;
+    const hit = nearestOnPath(cmds, cs, -1, 5, { x: 0, y: 0 })!;
     expect(hit).toEqual({ x: 0, y: 5, t: 0.5, distance: 1, commandIndex: 3, coordIndex: 4 });
   });
 
@@ -158,23 +158,23 @@ describe('nearestOnPath', () => {
     // Two coincident lines.
     const cmds = Uint8Array.of(PATH_M, PATH_L, PATH_M, PATH_L);
     const cs = Float64Array.of(0, 0, 10, 0, 0, 0, 10, 0);
-    expect(nearestOnPath(cmds, cs, 5, 1)!.commandIndex).toBe(1);
+    expect(nearestOnPath(cmds, cs, 5, 1, { x: 0, y: 0 })!.commandIndex).toBe(1);
   });
 
   it('throws on an unknown command rather than misreading the coords after it', () => {
     const cmds = Uint8Array.of(PATH_M, 99, PATH_L);
     const cs = Float64Array.of(0, 0, 5, 5, 10, 10);
-    expect(() => nearestOnPath(cmds, cs, 0, 0)).toThrow(/unknown command code 99/);
+    expect(() => nearestOnPath(cmds, cs, 0, 0, { x: 0, y: 0 })).toThrow(/unknown command code 99/);
   });
 
   it('answers null when there is no segment to land on', () => {
-    expect(nearestOnPath(new Uint8Array(0), new Float64Array(0), 0, 0)).toBeNull();
-    expect(nearestOnPath(Uint8Array.of(PATH_M), Float64Array.of(1, 1), 0, 0)).toBeNull();
+    expect(nearestOnPath(new Uint8Array(0), new Float64Array(0), 0, 0, { x: 0, y: 0 })).toBeNull();
+    expect(nearestOnPath(Uint8Array.of(PATH_M), Float64Array.of(1, 1), 0, 0, { x: 0, y: 0 })).toBeNull();
   });
 
   it('skips the close of a subpath that drew no segment', () => {
     // M0 0 Z M100 100 L110 100: the first subpath is a lone point.
-    const hit = nearestOnPath(Uint8Array.of(PATH_M, PATH_Z, PATH_M, PATH_L), Float64Array.of(0, 0, 100, 100, 110, 100), 0, 0)!;
+    const hit = nearestOnPath(Uint8Array.of(PATH_M, PATH_Z, PATH_M, PATH_L), Float64Array.of(0, 0, 100, 100, 110, 100), 0, 0, { x: 0, y: 0 })!;
     expect(hit.commandIndex).toBe(3);
     expect([hit.x, hit.y]).toEqual([100, 100]);
   });

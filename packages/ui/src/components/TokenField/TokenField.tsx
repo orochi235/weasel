@@ -1,12 +1,13 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import { arrowDir, imeKey } from '@weasel-js/ui-input';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { imeKey } from '@weasel-js/ui-input';
 import { inlineDirection } from '../../useRovingTabIndex';
 import f from '../Field/Field.module.css';
+import { useOpenToken } from './openToken';
 import { TokenChip } from './TokenChip';
 import { useTokenDrag } from './tokenDrag';
 import { TokenEdit } from './TokenEditor';
 import { useTokenDraft } from './tokenDraft';
-import { chipKey, useTokenFocus } from './tokenFocus';
+import { chipKey, fieldKey, useTokenFocus } from './tokenFocus';
 import s from './TokenField.module.css';
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
@@ -35,6 +36,9 @@ export interface TokenFieldProps<T = string> extends HoldProps {
   maxItems?: number;
   /** Shown in the empty text field, whether or not there are tokens, to mark where a new one is typed. */
   placeholder?: string;
+  /** The most characters a typed token takes, counted as an `<input>`'s `maxLength` counts them. A longer one in
+   *  pasted text makes no token and stays in the field. */
+  maxLength?: number;
   /** Whether the token at `index` opens no editor. It can still be moved and removed. */
   locked?: (index: number) => boolean;
   /** Names the field for assistive tech; each token is named by its label. */
@@ -44,14 +48,6 @@ export interface TokenFieldProps<T = string> extends HoldProps {
 
 /** {@link TokenFieldProps} for tokens that are not strings, which have to be labeled and made. */
 export type ItemTokenFieldProps<T> = TokenFieldProps<T> & Required<Pick<TokenFieldProps<T>, 'label' | 'create'>>;
-
-/** Text that ends a token as it is typed. */
-const SEPARATORS = new Set(['Enter', ',']);
-
-/** Whether `next` differs from `prev` anywhere but at index `at`. */
-function changedBesides<T>(prev: readonly T[], next: readonly T[], at: number): boolean {
-  return prev.length !== next.length || prev.some((t, i) => i !== at && !Object.is(t, next[i]));
-}
 
 /**
  * A list edited as a row of chips that wraps, with a text field after them. Typing and pressing Enter or a comma
@@ -76,6 +72,7 @@ export function TokenField<T>({
   minItems = 0,
   maxItems = Infinity,
   placeholder,
+  maxLength,
   locked,
   'aria-label': ariaLabel,
   className, ...own
@@ -86,16 +83,14 @@ export function TokenField<T>({
   const { onChange } = hold.callbacks({ onChange: report });
   // Read-only, the chips still take focus so their values can be read.
   const reachable = hold.access.state !== 'disabled';
-  const [editing, setEditing] = useState<number | null>(null);
-  const [seen, setSeen] = useState(value);
   const focus = useTokenFocus();
   const movable = reorder && !disabled;
   const removable = !disabled && value.length > minItems;
   const editable = (at: number): boolean => !disabled && at < value.length && locked?.(at) !== true;
-  const edit = (at: number): void => { if (editable(at)) setEditing(at); };
+  const { open, edit, close } = useOpenToken(value, editable);
   // A drag begun before the field was held drops nothing.
   const { drag, ref, idOf } = useTokenDrag(value, (next, at) => { if (!movable) return; onChange(next); focus.request(at); }, edit);
-  const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request, held: disabled });
+  const { draft, full, commit, type, paste, composition } = useTokenDraft({ value, onChange, create, maxItems, maxLength, focusChip: focus.request, held: disabled });
 
   const remove = (at: number): void => {
     if (!removable) return;
@@ -105,16 +100,11 @@ export function TokenField<T>({
   const set = (at: number, next: T): void => { if (editable(at)) onChange(value.map((v, i) => (i === at ? next : v))); };
 
   const onInputKey = (e: KeyboardEvent<HTMLInputElement>): void => {
-    if (imeKey(e.nativeEvent)) return;
-    const caretAtStart = e.currentTarget.selectionStart === 0 && e.currentTarget.selectionEnd === 0;
-    // A comma is never text: typed into an empty field it would become the next token. Enter there is left alone.
-    if (SEPARATORS.has(e.key) && (e.key !== 'Enter' || draft.trim() !== '')) {
-      e.preventDefault();
-      if (draft.trim() !== '') commit(true);
-    } else if (value.length > 0 && caretAtStart && ((e.key === 'Backspace' && draft === '') || (!e.metaKey && !e.ctrlKey && arrowDir(e.key, { orientation: 'horizontal', dir: inlineDirection(e.currentTarget) }) === -1))) {
-      e.preventDefault();
-      focus.request(value.length - 1);
-    }
+    const act = imeKey(e.nativeEvent) ? null : fieldKey(e, draft, inlineDirection(e.currentTarget));
+    if (act === null || (act === 'back' && value.length === 0)) return;
+    e.preventDefault();
+    if (act === 'add') commit(true);
+    else if (act === 'back') focus.request(value.length - 1);
   };
   const onChipKey = (e: KeyboardEvent<HTMLElement>, at: number): void => {
     const act = e.target === e.currentTarget && reachable ? chipKey(e, inlineDirection(e.currentTarget)) : null;
@@ -125,15 +115,6 @@ export function TokenField<T>({
     else focus.request(at + act.by >= value.length ? 'input' : Math.max(0, at + act.by));
   };
 
-  // An editor follows its token by index, so a list change made elsewhere would move it onto another token: it closes.
-  let current = editing;
-  if (seen !== value) {
-    setSeen(value);
-    if (current !== null && changedBesides(seen, value, current)) current = null;
-  }
-  // The current hold, lock, and list govern an open editor: one they no longer allow closes and stays closed.
-  const open = current !== null && editable(current) ? current : null;
-  if (editing !== null && open === null) setEditing(null);
   return hold.wrap(
     <div
       ref={ref}
@@ -171,10 +152,12 @@ export function TokenField<T>({
         aria-label={ariaLabel ? `Add to ${ariaLabel}` : 'Add'}
         value={draft}
         placeholder={placeholder}
+        maxLength={maxLength}
         {...hold.attrs}
         disabled={hold.attrs.disabled === true || full}
         readOnly={disabled}
         onChange={(e) => type(e.target.value, (e.nativeEvent as Partial<InputEvent>).isComposing === true)}
+        onPaste={paste}
         {...composition}
         onKeyDown={onInputKey}
         onBlur={() => commit(false)}
@@ -186,9 +169,10 @@ export function TokenField<T>({
           anchor={focus.chips.current[open] ?? null}
           label={label}
           create={create}
+          maxLength={maxLength}
           renderEditor={renderEditor}
           set={(next) => set(open, next)}
-          onClose={() => { setEditing(null); focus.request(open); }}
+          onClose={() => { close(); focus.request(open); }}
         />
       )}
     </div>

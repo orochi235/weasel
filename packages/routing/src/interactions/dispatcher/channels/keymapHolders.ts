@@ -1,31 +1,33 @@
-/** The dispatch cores of canvases with a keyboard channel, each able to say whether a keymap open on it keeps a
- *  keystroke. */
+/** The canvases that hear keys, so a dispatcher with no canvas leaves a key to the one holding them. */
 import { createHolds } from '@weasel-js/registry';
-import { isEditableTarget } from '../../keyHelpers';
-import type { DispatchCore } from '../dispatchCore';
-import { keptByKeymap } from '../keymapRoute';
-import { bindsInKeymap } from '../predict';
-import { keystrokeEvents } from './keystroke';
+import type { ActionsRegistry } from '../../actions/registry';
 
-const HOLDERS = createHolds<DispatchCore>();
-const NONE_ENGAGED: ReadonlySet<string> = new Set();
+type KeyScope = Pick<ActionsRegistry, 'holdsKeys'>;
 
-/** List `core` until the returned release runs. */
-export function listKeymapHolder(core: DispatchCore): () => void {
-  return HOLDERS.hold(core);
+/** A canvas's keyboard channel, and the window it listens on: the only one whose keys it can take. */
+export interface KeymapHolder {
+  readonly win: Window;
+  /** The registry it dispatches on now. */
+  actions(): KeyScope;
+  /** Whether it holds the keys with a keymap open that keeps `event`. */
+  keeps(event: KeyboardEvent): boolean;
 }
 
-/** Whether the canvas holding the keys has a keymap open that keeps `e` from the bindings outside it: what a
- *  dispatcher with no canvas under `yieldKeys` leaves to that canvas. */
-export function keptByHeldKeymap(e: KeyboardEvent): boolean {
-  for (const core of HOLDERS.keys()) if (keptBy(core, e)) return true;
+const HOLDERS = createHolds<KeymapHolder>();
+
+export function listKeymapHolder(holder: KeymapHolder): () => void {
+  return HOLDERS.hold(holder);
+}
+
+/** Whether a keymap open on a canvas that hears `win`'s keys keeps `e`. */
+export function keptByHeldKeymap(e: KeyboardEvent, win: Window): boolean {
+  for (const holder of HOLDERS.keys()) if (holder.win === win && holder.keeps(e)) return true;
   return false;
 }
 
-/** A text field's chord is never a keymap's. */
-function keptBy(core: DispatchCore, e: KeyboardEvent): boolean {
-  if (!core.canvas || !core.holdsKeys() || isEditableTarget(e.target) || !core.keymaps()?.innermost()) return false;
-  const { keyEv } = keystrokeEvents(e, { altKey: e.altKey, ctrlKey: e.ctrlKey });
-  const ctx = { ...core.ctxNow(), keyReach: { held: true, over: false } };
-  return keptByKeymap(keyEv, ctx, (ev) => bindsInKeymap(ev, ctx, NONE_ENGAGED));
+/** Whether a canvas on `actions` itself that hears `win`'s keys holds them. */
+export function heldByCanvas(actions: KeyScope, win: Window): boolean {
+  if (!actions.holdsKeys()) return false;
+  for (const holder of HOLDERS.keys()) if (holder.win === win && holder.actions() === actions) return true;
+  return false;
 }

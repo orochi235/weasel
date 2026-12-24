@@ -2,6 +2,8 @@
  * Font files built for tests: a collection over a real font, a resource fork, and the smallest sfnt.
  */
 
+import { tablesOf } from '../pbt.fixture';
+
 /**
  * Build a two-member collection out of one real font, by writing a `ttcf`
  * header in front of two copies of its table directory that both point at the
@@ -41,6 +43,37 @@ export function synthesizeCollection(single: ArrayBuffer): ArrayBuffer {
   return out;
 }
 
+/** The sum of `data`'s big-endian 32-bit words, its last one padded with zeros: an sfnt checksum. */
+function wordSum(data: Uint8Array): number {
+  let sum = 0;
+  for (let i = 0; i < data.length; i++) sum = (sum + data[i]! * 2 ** (24 - 8 * (i % 4))) >>> 0;
+  return sum;
+}
+
+/**
+ * Every checksum `font` records wrongly: a table's by its tag, and the whole file's as `file`. A `head` table is
+ * summed with its `checkSumAdjustment` as zero, and that field makes the file sum to 0xB1B0AFBA.
+ */
+export function wrongChecksums(font: ArrayBuffer): string[] {
+  const view = new DataView(font);
+  const wrong = tablesOf(font).filter(({ tag, offset, length }, i) => {
+    const data = new Uint8Array(font, offset, length).slice();
+    if (tag === 'head') data.fill(0, 8, 12);
+    return wordSum(data) !== view.getUint32(12 + i * 16 + 4);
+  }).map((t) => t.tag);
+  if (wordSum(new Uint8Array(font)) !== 0xb1b0afba) wrong.push('file');
+  return wrong;
+}
+
+/** `font`'s table bytes by tag, `head`'s `checkSumAdjustment` zeroed: it sums the whole file, so it moves with the layout. */
+export function tablesUnadjusted(font: ArrayBuffer): Map<string, Uint8Array> {
+  return new Map(tablesOf(font).map(({ tag, offset, length }) => {
+    const data = new Uint8Array(font, offset, length).slice();
+    if (tag === 'head') data.fill(0, 8, 12);
+    return [tag, data];
+  }));
+}
+
 /** The smallest sfnt that can be told apart: one `name` table holding a
  *  Macintosh-encoded PostScript name. */
 export function tinyFont(postScriptName: string): Uint8Array {
@@ -58,7 +91,30 @@ export function tinyFont(postScriptName: string): Uint8Array {
   view.setUint16(28 + 6 + 6, 6);        // nameID 6
   view.setUint16(28 + 6 + 8, postScriptName.length);
   [...postScriptName].forEach((ch, i) => view.setUint8(28 + 18 + i, ch.charCodeAt(0)));
+  view.setUint32(12 + 4, wordSum(out.subarray(28)));
   return out;
+}
+
+/** A `ttcf` collection of `fonts`, each whole font's table directory rewritten to its new offset. */
+export function collectionOf(fonts: readonly Uint8Array[]): ArrayBuffer {
+  const header = 12 + fonts.length * 4;
+  const out = new Uint8Array(header + fonts.reduce((n, f) => n + f.length, 0));
+  const view = new DataView(out.buffer);
+  [...'ttcf'].forEach((ch, i) => view.setUint8(i, ch.charCodeAt(0)));
+  view.setUint16(4, 1);
+  view.setUint32(8, fonts.length);
+  let at = header;
+  fonts.forEach((font, i) => {
+    view.setUint32(12 + i * 4, at);
+    out.set(font, at);
+    const tables = view.getUint16(at + 4);
+    for (let t = 0; t < tables; t++) {
+      const offset = at + 12 + t * 16 + 8;
+      view.setUint32(offset, view.getUint32(offset) + at);
+    }
+    at += font.length;
+  });
+  return out.buffer;
 }
 
 /** A resource fork holding `resources`, each under its four-letter type. */
@@ -77,10 +133,12 @@ export function dataFork(resources: ReadonlyArray<{ type: string; data: Uint8Arr
   view.setUint32(8, dataLength);
   view.setUint32(12, mapLength);
 
-  const dataAt = new Map<Uint8Array, number>();
+  const byType = new Map<string, number[]>();
   let cursor = 0;
   for (const r of resources) {
-    dataAt.set(r.data, cursor);
+    const offsets = byType.get(r.type) ?? [];
+    offsets.push(cursor);
+    byType.set(r.type, offsets);
     view.setUint32(dataOffset + cursor, r.data.length);
     bytes.set(r.data, dataOffset + cursor + 4);
     cursor += 4 + r.data.length;
@@ -92,21 +150,20 @@ export function dataFork(resources: ReadonlyArray<{ type: string; data: Uint8Arr
   view.setUint16(typeListAt, types.length - 1);
   let refAt = typeList;
   types.forEach((type, t) => {
-    const mine = resources.filter((r) => r.type === type);
+    const offsets = byType.get(type)!;
     const entry = typeListAt + 2 + t * 8;
     [...type].forEach((ch, i) => view.setUint8(entry + i, ch.charCodeAt(0)));
-    view.setUint16(entry + 4, mine.length - 1);
+    view.setUint16(entry + 4, offsets.length - 1);
     view.setUint16(entry + 6, refAt);
-    mine.forEach((r, i) => {
+    offsets.forEach((off, i) => {
       const ref = typeListAt + refAt + i * 12;
       view.setUint16(ref, 128 + i);
       view.setUint16(ref + 2, 0xffff);
-      const off = dataAt.get(r.data)!;
       view.setUint8(ref + 5, (off >> 16) & 0xff);
       view.setUint8(ref + 6, (off >> 8) & 0xff);
       view.setUint8(ref + 7, off & 0xff);
     });
-    refAt += mine.length * 12;
+    refAt += offsets.length * 12;
   });
   return out;
 }

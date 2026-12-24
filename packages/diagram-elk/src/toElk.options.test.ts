@@ -63,6 +63,23 @@ describe('toElk ordered clusters', () => {
     const x = new Map(laid.children![0]!.children!.map((n) => [index.nodes.get(n.id)!.id, n.x!]));
     expect(x.get('b')!).toBeLessThan(x.get('a')!);
   });
+
+  it('keeps the order in a cluster laid out on its own, nested or not', async () => {
+    const separate = elkRootOptions({ elkOptions: { 'elk.hierarchyHandling': 'SEPARATE_CHILDREN' } });
+    const ids = ['a', 'b', 'c', 'd', 'e'];
+    for (const nested of [false, true]) {
+      const inner = { id: 'G', members: ids, inset: INSET, ordered: ['b', 'a', 'c', 'd'], ...(nested ? { parent: 'H' } : {}) };
+      const clusters = nested ? [{ id: 'H', members: ids, inset: INSET }, inner] : [inner];
+      // Left to itself, ELK lays c out after d in this graph.
+      const edges = [['c', 'a'], ['d', 'a'], ['e', 'b']].map(([from, to]) => ({ id: from! + to!, from: from!, to: to! }));
+      const { root, index } = toElk(graphOf(ids.map((id) => node(id, { cluster: 'G' })), edges, clusters), separate);
+      let box = (await new ELK().layout(root)).children![0]!;
+      if (nested) box = box.children![0]!;
+      const x = new Map(box.children!.map((n) => [index.nodes.get(n.id)!.id, n.x!]));
+      expect(x.get('b')!, nested ? 'nested' : 'top level').toBeLessThan(x.get('a')!);
+      expect(x.get('c')!, nested ? 'nested' : 'top level').toBeLessThan(x.get('d')!);
+    }
+  });
 });
 
 describe('toElk cluster minimums', () => {

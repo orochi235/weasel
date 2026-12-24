@@ -4,6 +4,7 @@
  * extent across it (`cross`), so one routine serves a column of rows and a line of them.
  */
 import type { Rect } from '@weasel-js/geom';
+import { endsHyphenated, hangs, wrapLines } from '@weasel-js/text/line-break';
 import type { CutGroup } from './cuts';
 import {
   collapseLabelWhitespace, envFontWeight, envNumber, envPx, type FontSpec, type MeasureEnv,
@@ -93,21 +94,18 @@ export interface GroupHeadBox {
   readonly lines?: readonly string[];
 }
 
-/** `message` broken at spaces into lines no wider than `width` in `font`; a word wider than that has a line of its own. */
+/** Wrap at Unicode line-break opportunities, leaving oversized words intact. */
 export function wrapWords(message: string, font: FontSpec, width: number, env: MeasureEnv): string[] {
-  const lines: string[] = [];
-  let current = '';
-  for (const word of message.split(' ')) {
-    const next = current ? `${current} ${word}` : word;
-    if (current && env.text(next, font).width > width) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = next;
-    }
-  }
-  lines.push(current);
-  return lines;
+  const chars = [...message];
+  const cps = chars.map((char) => char.codePointAt(0)!);
+  const textOf = (start: number, end: number) => chars.slice(start, end).join('').replaceAll('\u00ad', '');
+  const widthOf = (start: number, end: number) => env.text(textOf(start, end), font).width;
+  const hyphenOf = (start: number, at: number) => env.text(textOf(start, at) + '-', font).width - widthOf(start, at);
+  return wrapLines(cps, width, widthOf, hyphenOf).map(({ start, end, wrapped }) => {
+    let inkEnd = end;
+    while (inkEnd > start && hangs(cps[inkEnd - 1]!)) inkEnd--;
+    return textOf(start, inkEnd) + (endsHyphenated(cps, end, wrapped) ? '-' : '');
+  });
 }
 
 type Axis = 'x' | 'y';
@@ -115,7 +113,7 @@ type Axis = 'x' | 'y';
 /** The pieces of a bar along its own run, in order: their extent along it and across it. */
 function barPieces(face: CutBarFace, m: CutPartMetrics, axis: Axis, env: MeasureEnv) {
   const label = face.label ? collapseLabelWhitespace(face.label) : '';
-  const text = label ? env.text(label, m.labelFont).width : 0;
+  const text = label ? env.text(label, axis === 'x' ? { ...m.labelFont, vertical: true } : m.labelFont).width : 0;
   const xs = m.labelFont.size;
   // A column's grip is turned a quarter by a transform, which leaves its layout box upright: 10 tall, 5 wide.
   const grip = axis === 'y' ? { along: CUT_GRIP_SIZE / 2, across: CUT_GRIP_SIZE } : { along: CUT_GRIP_SIZE, across: CUT_GRIP_SIZE / 2 };
@@ -123,9 +121,9 @@ function barPieces(face: CutBarFace, m: CutPartMetrics, axis: Axis, env: Measure
   if (face.grip) pieces.push({ kind: 'grip', ...grip });
   pieces.push({ kind: 'line', along: 0, across: m.thickness });
   // The label is set solid; standing upright, it runs down the bar.
-  if (label) pieces.push({ kind: 'label', along: text, across: xs });
+  if (face.label) pieces.push({ kind: 'label', along: text, across: xs });
   if (face.busy) pieces.push({ kind: 'spinner', along: CUT_SPINNER_SIZE, across: CUT_SPINNER_SIZE });
-  if (label || face.busy) pieces.push({ kind: 'line', along: 0, across: m.thickness });
+  if (face.label || face.busy) pieces.push({ kind: 'line', along: 0, across: m.thickness });
   return { pieces, label };
 }
 
@@ -165,10 +163,16 @@ export function placeCutBar(
 export function headContent(
   face: RowListHeadFace, m: CutPartMetrics, env: MeasureEnv, wrapAt: number,
 ): { width: number; height: number; lines?: string[] } {
+  return listContent(face, m.headFont, m.headLineHeight, env, wrapAt);
+}
+
+export function listContent(
+  face: RowListHeadFace, font: FontSpec, lineHeight: number, env: MeasureEnv, wrapAt: number,
+): { width: number; height: number; lines?: string[] } {
   if (typeof face !== 'string') return { width: face.width, height: face.height };
   const text = collapseLabelWhitespace(face);
   if (!text) return { width: 0, height: 0, lines: [] };
-  const lines = wrapAt === Infinity ? [text] : wrapWords(text, m.headFont, wrapAt, env);
-  const width = Math.max(...lines.map((l) => env.text(l, m.headFont).width));
-  return { width, height: lines.length * m.headLineHeight, lines };
+  const lines = wrapAt === Infinity ? [text] : wrapWords(text, font, wrapAt, env);
+  const width = Math.max(0, ...lines.map((l) => env.text(l, font).width));
+  return { width, height: lines.length * lineHeight, lines };
 }

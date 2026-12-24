@@ -1,0 +1,241 @@
+{
+ "run": 952,
+ "areas": [
+  {
+   "area": "core.core.layers.tiles",
+   "ledgerCommit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileHost.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileHost.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileHost.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileHost.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileHost.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileHost.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileHost.ts",
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileHost.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/tileQuads.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Undefined budget fields override defaults (scour) | fixed `cf157f31f0`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Live drawing consumes bake time (scour) | fixed `32f961b87c`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Busy layers starve later layers (scour) | fixed `85f2b43ee5`. The bake rotation is recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Planning leaves bake deadlines stale (scour) | fixed `32f961b87c`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Paused split bakes request redraws (scour) | fixed `77fd77b596`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Bakes omit the plane flag (scour) | fixed `72dcdf5dd0`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Deferred requests are treated as active bakes (scour) | fixed `467191a3d4`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Later layers reuse the first-bake allowance (scour) | fixed `32f961b87c` and `78d7f791f1`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Finer stand-ins are undercounted (scour) | fixed `e4987413f5`",
+       "sha": null
+      }
+     ],
+     "commits": 24,
+     "branch": "scour952-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3140,
+       "total": 3140
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5588039769230769,
+     "minutes": 11.478069230769231
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.serialization",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scrollOffsets.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scrollOffsets.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/serialization.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/specShape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Scrolled adapters promise subtype methods they can lose (scour) | fixed `493b6b2ce3`. The narrower public return type is recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Scrolling replaces the adapter’s child-frame transform (scour) | fixed `493b6b2ce3`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Snapshot guard overpromises shape validation (scour) | fixed `58c281839f` by documenting the distinction between snapshot recognition and full validation.",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Replaced derive callbacks retain cached geometry (scour) | fixed `e194a17454`",
+       "sha": null
+      }
+     ],
+     "commits": 24,
+     "branch": "scour952-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3140,
+       "total": 3140
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.2483573230769231,
+     "minutes": 5.101364102564102
+    }
+   ]
+  }
+ ],
+ "commit": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T19:49:07.850Z"
+}

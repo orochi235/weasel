@@ -78,3 +78,27 @@ describe('a stack', () => {
     expect(strip('r').getBoundingClientRect().width).toBeGreaterThan(120);
   });
 });
+
+it('aligns the stack playhead and ruler with both strip edges', async () => {
+  const window = { from: 0, to: 1000 };
+  const ruler = { steps: [100], format: String };
+  const rows = [{ id: 'r', 'aria-label': 'r', spans: [{ id: 'a', label: 'a', ms: 1000 }] }];
+  const stack = (at: number) => <div style={{ width: 800 }}><SpanStrips window={window} ruler={ruler} rows={rows} at={at} /></div>;
+  const { container, rerender } = render(stack(0));
+  await expect.poll(() => container.querySelector('[data-tick-at="0"]')).not.toBeNull();
+  const head = screen.getByRole('list').nextElementSibling!;
+  const headX = () => head.getBoundingClientRect().left + parseFloat(getComputedStyle(head, '::before').left);
+  const lane = strip('r');
+  const left = lane.getBoundingClientRect().left + lane.clientLeft;
+  const right = left + lane.clientWidth;
+  expect(headX()).toBeCloseTo(left, 1);
+  expect(container.querySelector('[data-tick-at="0"]')!.getBoundingClientRect().left).toBeCloseTo(left, 1);
+  rerender(stack(1000));
+  expect(headX()).toBeCloseTo(right, 1);
+  const end = container.querySelector('[data-ruler-mark="1000"]')!;
+  expect(end.getBoundingClientRect().right).toBeCloseTo(right, 1);
+  const label = end.querySelector('[data-ruler-label]')!;
+  expect(label.textContent).toBe('1000');
+  expect(label.getBoundingClientRect().left).toBeGreaterThan(left);
+  expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+});

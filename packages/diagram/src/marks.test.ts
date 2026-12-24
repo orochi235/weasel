@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { findNodeShape, RECT_POSE_DESCRIPTOR, RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
+import { createScene, findNodeShape, loadScene, RECT_POSE_DESCRIPTOR, RIGID_POSE_COMPOSITION, worldPoses, worldPosesOf, type RectPose } from '@weasel-js/core';
+import { withDiagramRegistry } from './edge';
+import { dragTo, pagedScene } from './offPage/pagedFixture';
 import { diagramScene, type DiagramData } from './fromData';
 import { dataKeyReader } from './trait';
 import { diagramMarkOf, markShape, registerMarkShape } from './marks';
@@ -65,6 +67,55 @@ describe('marks', () => {
     expect(build('M0 0 L1')).toThrow(/node "gain".*mark 1/);
     expect(build('')).toThrow(/node "gain".*mark 1/);
     expect(build('M0 0 L1 1')).not.toThrow();
+  });
+});
+
+describe('a drawn mark in a scene', () => {
+  type Sc = ReturnType<typeof createScene<unknown, 'main', RectPose>>;
+  const load = (): Sc => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+    scene.untracked(() => { for (const spec of specs) scene.add(spec as never); });
+    return scene;
+  };
+  const world = (scene: Sc, id: string) => worldPoses(scene)(id as never);
+  const resize = (scene: Sc, width: number) => scene.setPose('a' as never, { ...scene.get('a' as never)!.pose, width });
+
+  it('stretches over its node when the node is resized', () => {
+    const scene = load();
+    resize(scene, 90);
+    expect(world(scene, 'a/mark:0')).toEqual(world(scene, 'a'));
+    expect(scene.get('a/mark:0' as never)!.parent).toBe('a');
+  });
+
+  it('follows a live override, and undo', () => {
+    const scene = load();
+    scene.overrides.set('a' as never, { pose: { x: 100, y: 200, width: 70, height: 50 } });
+    expect(world(scene, 'a/mark:0')).toEqual({ x: 100, y: 200, width: 70, height: 50 });
+    scene.overrides.clear('a' as never);
+    resize(scene, 90);
+    scene.undo();
+    expect(world(scene, 'a/mark:0')).toEqual({ x: 100, y: 200, width: 40, height: 80 });
+  });
+
+  it('takes its node\'s rotation, at the node\'s box', () => {
+    const scene = load();
+    scene.setPose('a' as never, { ...scene.get('a' as never)!.pose, width: 90, rotation: 0.5 } as never);
+    expect(world(scene, 'a/mark:0')).toEqual(world(scene, 'a'));
+  });
+
+  it('stays its node\'s child when the node moves to another page', () => {
+    const paged = diagramScene({ nodes: [{ ...DATA.nodes[0]!, at: { x: 20, y: 10 } }], edges: [] }, { layout: 'none', font: { fontFamily: 'sans-serif', fontSize: 10 } });
+    const scene = pagedScene(paged);
+    dragTo(scene, 'a', 300, 10);
+    expect(scene.get('a' as never)!.parent).toBe('p2');
+    expect(scene.get('a/mark:0' as never)!.parent).toBe('a');
+    expect(worldPoses(scene)('a/mark:0' as never)).toEqual(worldPoses(scene)('a' as never));
+  });
+
+  it('keeps following after a save and load', () => {
+    const scene = loadScene<unknown, 'main', RectPose>(load().toJSON(), { registry: withDiagramRegistry() });
+    resize(scene as Sc, 90);
+    expect(world(scene as Sc, 'a/mark:0')).toEqual(world(scene as Sc, 'a'));
   });
 });
 

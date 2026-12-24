@@ -9,12 +9,9 @@
   "packages/ui/src/components/DetailList/DetailList.stories.tsx",
   "packages/ui/src/components/DetailList/DetailList.tsx",
   "packages/ui/src/components/DetailList/index.ts",
+  "packages/ui/src/components/DetailList/useTwoUp.ts",
   "packages/ui/src/components/Dialog/ContainedModal.tsx",
-  "packages/ui/src/components/Dialog/Dialog.module.css",
-  "packages/ui/src/components/Dialog/Dialog.stories.tsx",
-  "packages/ui/src/components/Dialog/Dialog.tsx",
-  "packages/ui/src/components/Dialog/index.ts",
-  "packages/ui/src/components/Disabled/Disabled.stories.tsx"
+  "packages/ui/src/components/Dialog/Dialog.module.css"
  ],
  "occasions": [
   {
@@ -137,6 +134,61 @@
    "at": "2026-12-05T17:55:57.244Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2820969,
+   "minutes": 1.2359166666666668,
+   "at": "2026-12-22T15:26:22.333Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2974067,
+   "minutes": 1.2537666666666667,
+   "at": "2026-12-22T15:27:40.317Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.30780339999999995,
+   "minutes": 1.3508166666666668,
+   "at": "2026-12-22T15:29:02.246Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2750062,
+   "minutes": 1.5412333333333335,
+   "at": "2026-12-22T15:30:45.784Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.2783439,
+   "minutes": 1.1065166666666666,
+   "at": "2026-12-22T15:31:58.061Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -754,6 +806,303 @@
     "area": "ui.components.part3",
     "id": "D37"
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Mixing formatted-number strings and plain strings makes the text comparison intransitive, so sorting can hit a cycle",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:41 (compareText)",
+   "severity": "medium",
+   "scenario": "A version column containing \"1.10\", \"1.9\", and \"1.9.0\" compares \"1.10\" before \"1.9\" numerically, then \"1.9\" before \"1.9.0\" and \"1.9.0\" before \"1.10\" by numeric collation. Ascending sort can leave 1.9 before 1.10 depending on input order.",
+   "size": "design",
+   "cause": "pair-dependent comparator selection",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DataGrid/rowSort.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Localized decimal strings are not recognized as formatted numbers, so they sort by their digits instead of their value",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:28 (formattedNumber)",
+   "severity": "medium",
+   "scenario": "An accessor returning German-formatted decimal strings gives \"1,9\" and \"1,10\". Neither matches the fraction or grouping syntax, so numeric collation compares 9 with 10 and puts 1.9 before 1.1 in ascending order.",
+   "size": "design",
+   "cause": "fixed punctuation rules for locale-formatted numbers",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DataGrid/rowSort.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Two-up sizing stops tracking the list after a title is added or removed",
+   "where": "packages/ui/src/components/DetailList/useTwoUp.ts:29 (useTwoUp)",
+   "severity": "medium",
+   "scenario": "Render an auto-column list, then add a title and resize the panel. Adding the section replaces the dl, but the observer remains attached to the detached dl because the ref object and enabled flag stay the same. The new list never responds to subsequent panel resizes.",
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.tsx",
+    "packages/ui/src/components/DetailList/useTwoUp.ts"
+   ],
+   "size": "function",
+   "cause": "effect keyed by ref identity instead of element identity",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The two-up fit test is not rerun when labels change while the list's width and height stay the same",
+   "where": "packages/ui/src/components/DetailList/useTwoUp.ts:42 (useTwoUp)",
+   "severity": "medium",
+   "scenario": "In a fixed-width auto-column list with several short labels, replace one with a longer single word while keeping the same row height. The word expands its label track, but the list's observed box stays the same. Two-up remains enabled even when two pairs no longer fit the advertised threshold.",
+   "size": "function",
+   "cause": "observing the outer box without observing changes in track sizes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.tsx"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "The two-up fit test ignores unbreakable figure content wider than the minimum width, so two-up can be chosen where it does not fit",
+   "where": "packages/ui/src/components/DetailList/useTwoUp.ts:16 (twoPairWidth)",
+   "severity": "medium",
+   "scenario": "Put two long formatted measurements in the first row of a 360px auto-column figures list with short labels. The test budgets 8ch per value, although the figures CSS uses preformatted text and min-content tracks. It can enable two-up even when the two measurements and their labels overflow the list.",
+   "fix": [
+    "packages/ui/src/components/DetailList/useTwoUp.ts",
+    "packages/ui/src/components/DetailList/DetailList.module.css"
+   ],
+   "size": "function",
+   "cause": "measured floor differs from the grid's intrinsic minimum",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An element inserted before the contained modal after it opens can leave an underlying overlay interactive instead of inert",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:93 (inertOutside)",
+   "severity": "medium",
+   "scenario": "While a contained dialog is open, mount a marked overlay in a portal host before the dialog's branch under the same observed parent, where it would be made inert if it already existed. The mutation path exempts it based on its marker alone, so its focusable controls remain active under the modal.",
+   "size": "function",
+   "cause": "mutation path drops the sibling order check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The contained modal's Tab cycling moves focus even when a control inside it has already handled the Tab key",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:108 (CyclingBox)",
+   "severity": "medium",
+   "scenario": "Use an editor input in a contained dialog that inserts indentation and calls preventDefault on Tab. The event bubbles, and the modal still moves focus to the next control after the editor has handled it.",
+   "size": "line",
+   "cause": "key handler ignores defaultPrevented",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Block figures can overflow a narrow detail list",
+   "where": "packages/ui/src/components/DetailList/DetailList.module.css:79 (.figures)",
+   "severity": "medium",
+   "scenario": "Put a long formatted measurement such as `−123,456,789.123 kg` in a block figures list in a narrow sidebar. The single track can shrink to the sidebar width, but the value's anonymous flex item preserves the full unbroken line, so a right-aligned value can extend beyond the list and lose digits in a clipped sidebar.",
+   "size": "function",
+   "cause": "preserved nonwrapping figure text has no overflow handling in block layout",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Content added to the frame after a contained modal opens is left active instead of inert",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:93 (inertOutside)",
+   "severity": "low",
+   "scenario": "Use a same-origin iframe element as the portal root's host document, then insert a toolbar into that root while a dialog is open. The initial sibling scan can inert frame elements, but the observer rejects new frame elements because their Element constructor belongs to the iframe. The toolbar remains focusable inside the modal's own root.",
+   "size": "line",
+   "cause": "mutation handling checks the ambient realm's Element constructor",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Sorting a default boolean column throws",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:13 (propertyOf)",
+   "severity": "medium",
+   "scenario": "Pass rows with string ids and an ordinary boolean active field, then define a column with id \"active\" and no accessor. The rows and column typecheck, and the default renderer displays the booleans as strings. Clicking the header passes the booleans through the asserted CellValue type to formattedNumber, which calls trim and throws.",
+   "size": "function",
+   "cause": "unchecked cast from a default property lookup to a sortable value",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The DetailList story's copy example can reject without giving any feedback",
+   "where": "packages/ui/src/components/DetailList/DetailList.stories.tsx:31 (rows)",
+   "severity": "low",
+   "scenario": "Open the story in a preview iframe whose clipboard-write permission is denied, then press the source button. Its advertised copy action leaves the clipboard unchanged and the write rejection goes unhandled, with no indication that copying failed.",
+   "size": "function",
+   "cause": "clipboard promise discarded without handling failure",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The dialog body can collapse out of reach in a shallow dialog",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:319 (.body)",
+   "severity": "medium",
+   "scenario": "Resize a contained dialog's viewport until its nonshrinking header and wrapped footer together exceed the available height. The body flex item shrinks to zero content height and retains its own overflow scroller. The outer dialog can scroll the header and footer into view, but scrolling it cannot expose the form inside the collapsed inner scrollport.",
+   "size": "design",
+   "cause": "independently scrolling body has no minimum visible content height",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -779,5 +1128,24 @@
    "changed": true
   }
  ],
- "reviewAt": "01f95dc05b6634a40f1701f96a5373b8131d9618"
+ "reviewAt": "c82dd1cabbd05d74751aa3bb04f5fd94c9860f4b",
+ "fixMoves": [
+  {
+   "run": 538,
+   "after": 11,
+   "from": "01f95dc05b6634a40f1701f96a5373b8131d9618",
+   "to": "ca69a86e2d1f43fa0c37c05e00ab66e7aa6a0f85",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 11,
+   "from": "ca69a86e2d1f43fa0c37c05e00ab66e7aa6a0f85",
+   "to": "c82dd1cabbd05d74751aa3bb04f5fd94c9860f4b",
+   "kept": 0.985,
+   "gained": 1,
+   "lost": 4
+  }
+ ]
 }

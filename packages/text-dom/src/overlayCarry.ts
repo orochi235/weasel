@@ -7,6 +7,7 @@ import type { EditDraft } from './overlayDraft';
 import type { HistorySteps, OverlayHistory } from './overlayHistory';
 import type { ScrollState } from './overlayScroll';
 import { readSelectionOffsets } from './overlaySelection';
+import { focusedIn } from './ownDocument';
 import type { TextEditSelection } from './textEditTypes';
 
 /** What an open edit carries from one container's overlay to the next. */
@@ -16,6 +17,7 @@ export interface CarriedEdit {
   readonly session: number;
   readonly content: DocumentFragment;
   readonly draft: EditDraft;
+  readonly hadFocus: boolean;
   readonly selection: TextEditSelection | null;
   readonly held: TextStyle | null;
   readonly steps: HistorySteps;
@@ -60,11 +62,12 @@ export function useEditCarry(host: EditCarryHost) {
   ) => {
     if (liveSessionRef.current !== session || optsRef.current.container === container) return;
     const selection = readSelectionOffsets(overlay) ?? selectionRef.current;
+    const hadFocus = overlay.contains(focusedIn(overlay));
     const content = overlay.ownerDocument.createDocumentFragment();
     content.append(...overlay.childNodes);
     const at = pendingAtRef.current;
     carryRef.current = {
-      id, session, content, draft, selection, held: nodeStyleRef.current, steps: history.steps(),
+      id, session, content, draft, hadFocus, selection, held: nodeStyleRef.current, steps: history.steps(),
       armed: at === null ? null : { patch: pendingRef.current, at }, scroll,
     };
   }, [liveSessionRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef]);

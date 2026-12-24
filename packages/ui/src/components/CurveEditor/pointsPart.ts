@@ -1,12 +1,21 @@
 import type { EditPart } from '@weasel-js/ui-input';
 import { trackedIndex } from './gestureTarget';
-import type { ControlPoint } from './functionLayerTypes';
+import type { ControlPoint, FunctionLayerState } from './functionLayerTypes';
 
 type Points = readonly ControlPoint[];
 
 /** The part of a point list one edit changes, and what a layer's whole list says of it. */
 export interface PointsPart extends EditPart<Points, Points> {
-  of(points: Points): Points;
+  of(points: Points, activeIndex: number | null): Points;
+  overlay(whole: Points, part: Points): FunctionLayerState;
+}
+
+function placePoint(whole: Points, point: ControlPoint | undefined, index: number | null, insert: boolean): FunctionLayerState {
+  if (index === null || !point) return { points: whole, activeIndex: null };
+  if (!insert && whole[index] === point) return { points: whole, activeIndex: index };
+  const points = whole.slice();
+  points.splice(index, insert ? 0 : 1, point);
+  return { points, activeIndex: index };
 }
 
 /** One point, followed by the object last written for it, else by its index while the list keeps its length. */
@@ -30,7 +39,8 @@ function movedPoint(from: Points, index: number): PointsPart {
     return pressed !== -1 ? pressed : at.in(points);
   };
   return {
-    of: (points) => [points[index]!],
+    of: (points, activeIndex) => [points[activeIndex ?? index]!],
+    overlay: (whole, [point]) => placePoint(whole, point, find(whole), false),
     read: (whole) => {
       const i = find(whole);
       return i === null ? undefined : [whole[i]!];
@@ -51,7 +61,11 @@ function movedPoint(from: Points, index: number): PointsPart {
 function addedPoint(index: number, count: number): PointsPart {
   const at = follow(index);
   return {
-    of: (points) => (points.length > count ? [points[index]!] : []),
+    of: (points, activeIndex) => (activeIndex !== null ? [points[activeIndex]!] : points.length > count ? [points[index]!] : []),
+    overlay: (whole, [point]) => {
+      const i = at.in(whole);
+      return placePoint(whole, point, i ?? Math.min(at.home, whole.length), i === null);
+    },
     read: (whole) => {
       const i = at.in(whole);
       return i === null ? [] : [whole[i]!];
@@ -82,5 +96,10 @@ export function pointsPart(from: Points, next: Points): PointsPart {
   if (first !== -1 && (added === 0 || added === 1) && next.slice(first + 1).every((p, i) => p === from[first + 1 - added + i])) {
     return added === 0 ? movedPoint(from, first) : addedPoint(first, from.length);
   }
-  return { of: (points) => points, read: (whole) => whole, write: (_, points) => points };
+  return {
+    of: (points) => points,
+    read: (whole) => whole,
+    write: (_, points) => points,
+    overlay: (whole) => ({ points: whole, activeIndex: null }),
+  };
 }

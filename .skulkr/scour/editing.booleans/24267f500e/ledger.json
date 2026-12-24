@@ -4,6 +4,11 @@
  "files": [
   "packages/editing/src/actionGroups.ts",
   "packages/editing/src/actionParamSchema.ts",
+  "packages/editing/src/activePaints/ActivePaintsProvider.tsx",
+  "packages/editing/src/activePaints/actions.ts",
+  "packages/editing/src/activePaints/activePaints.ts",
+  "packages/editing/src/activePaints/index.ts",
+  "packages/editing/src/activePaints/paintSelection.ts",
   "packages/editing/src/booleans/booleans.ts",
   "packages/editing/src/booleans/commit.ts",
   "packages/editing/src/booleans/custom.ts",
@@ -36,6 +41,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3734252,
+   "minutes": 1.6969166666666666,
+   "at": "2026-12-22T23:49:41.632Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.39430760000000004,
+   "minutes": 1.6004333333333334,
+   "at": "2026-12-22T23:51:19.910Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4708313,
+   "minutes": 2.2684666666666664,
+   "at": "2026-12-22T23:53:38.179Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.38516290000000003,
+   "minutes": 1.6373333333333333,
+   "at": "2026-12-22T23:55:21.129Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3432794,
+   "minutes": 1.2946833333333334,
+   "at": "2026-12-22T23:56:41.590Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -86,6 +146,585 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Explicitly null initialFill/initialStroke (no paint) is replaced by the default white paint because the fallback uses nullish coalescing",
+   "where": "apps/draw/src/tools/colorContext/ColorContextProvider.tsx:104",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.replay",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.part3_1",
+     "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+     "id": "D1",
+     "sightings": []
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Pressing `/` twice sets the fill to white instead of restoring the fill it had before the first toggle",
+   "where": "apps/draw/src/tools/colorContext/ColorContextProvider.tsx:167 (toggleNone)",
+   "severity": "medium",
+   "scenario": "fresh WeaselDraw, so the fill is the tool option default `INITIAL_FILL` (#7ab8d4, from `prefs.ts:74`). Press `/` and the fill goes to none. Press `/` again and the fill becomes `DEFAULT_FILL` (white), with the selection painted white too. That is invisible on the white page. The action's doc (`actions.ts:77`, \"Toggle focused paint between its current value and `none`\") promises the paint comes back as it was, and the shape tools' own default (`INITIAL_FILL`) is a third answer to the same question. The same happens to any picked color: pick red, press `/` twice, and you get white.",
+   "fix": [
+    "apps/draw/src/tools/colorContext/ColorContextProvider.tsx",
+    "apps/draw/src/tools/colorContext/actions.ts"
+   ],
+   "size": "function",
+   "cause": "the paint before none is not remembered; it restores a hardcoded default",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.replay",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.part3_1",
+     "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+     "id": "D2",
+     "sightings": [
+      1,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "swap/reset write fill and stroke as two separate store sets, so subscribers see a half-applied state in between",
+   "where": "apps/draw/src/tools/colorContext/ColorContextProvider.tsx:117 (setPaints)",
+   "severity": "low",
+   "scenario": "press X with fill red, stroke blue. `setPaints` calls `values.set(…'fill', blue)`, which emits, and only then `values.set(…'stroke', red)`. Every subscriber to the tool option store (the provider itself, any tool reading `SHARED_TOOL_OPTIONS`) runs once while fill and stroke are both blue. With `drawToolOptionValues`, each set is its own prefs write, so the stored prefs pass through that state too. Both changes should land as one update.",
+   "fix": [
+    "apps/draw/src/tools/colorContext/ColorContextProvider.tsx",
+    "packages/routing/src/tools/toolOptions.ts"
+   ],
+   "size": "function",
+   "cause": "no batched write on ToolOptionValues",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.replay",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.part3_1",
+     "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+     "id": "D3",
+     "sightings": [
+      4,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "setFill, setStroke and setFocused store paints without the `spelled` normalization the other setters apply",
+   "where": "apps/draw/src/tools/colorContext/ColorContextProvider.tsx:122 (setFill, setStroke, setFocused)",
+   "severity": "low",
+   "scenario": "`setFill(solid('#ff000080'))` stores the 8-digit hex with no `opacity`. `setFillColor`, `setFocusedAlpha`, `toggleNone` and `reset` store the `toolOptionPaint` spelling instead (`#ff0000ff` plus `opacity: 0.5`). The same paint is then held two ways depending on which setter wrote it, so it differs by identity and shape from the tool option leaf's own `toolOptionPaint` default. That is one decision answered two ways.",
+   "size": "line",
+   "cause": "normalization skipped on the raw setters",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.replay",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.part3_1",
+     "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+     "id": "D4",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Merge treats equal fills as different when their properties were assigned in a different order, so it keeps them separate",
+   "where": "packages/editing/src/booleans/booleans.ts:176 (planBooleanOp)",
+   "severity": "medium",
+   "scenario": "Two overlapping shapes use solid paints `{ color: '#f00', opacity: 0.8 }` and `{ opacity: 0.8, color: '#f00' }`. The resolved fills retain property order, so their keys differ and Merge returns separate paths where it should unite the visible pieces of this one fill.",
+   "size": "function",
+   "cause": "order-sensitive serialization used for paint equality",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/editing/src/booleans/booleans.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Short pencil strokes are closed on commit",
+   "where": "packages/editing/src/deps/insert.ts:131 (kitData)",
+   "severity": "medium",
+   "scenario": "A quick pencil gesture produces three samples with a bend. The preview draws an open line through them, then the committed polygon adds a line from the last sample to the first. That extra edge appears even with stroke alone.",
+   "size": "line",
+   "cause": "closed polygon builder used for short freehand trails",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/editing/src/deps/insert.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A provider rerender can discard the paint saved by the none toggle",
+   "where": "packages/editing/src/activePaints/ActivePaintsProvider.tsx:34 (ActivePaintsProvider)",
+   "severity": "medium",
+   "scenario": "A provider receives a shared values store and an inline defaults object. The user picks blue, toggles it to none and then the parent rerenders with equivalent defaults. The provider creates a new ActivePaints over the same store, which still contains none. The second toggle restores the default instead of blue because the saved paint belonged to the discarded instance.",
+   "size": "design",
+   "cause": "transient edit state tied to defaults object identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/editing/src/activePaints/ActivePaintsProvider.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A none toggle after an explicit reset can resurrect the paint saved before the reset",
+   "where": "packages/editing/src/activePaints/activePaints.ts:144 (toggleNone)",
+   "severity": "medium",
+   "scenario": "Set a red fill, toggle it off, reset the fill to blue, then explicitly set the fill to none with setFill(null). Toggling on restores the old red, although this occurrence of none was set directly and has no paint saved by its toggle. The documented fallback for that case is the default.",
+   "size": "function",
+   "cause": "saved toggle paint survives unrelated slot writes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Stroked Boolean modes can drop operands whose only visible ink is markers",
+   "where": "packages/editing/src/booleans/operands.ts:52 (inkOf)",
+   "severity": "medium",
+   "scenario": "Intersect a filled rectangle with the visible tip of a fill-less line that has a fixed-paint arrowhead but no line paint. With strokes set to include, the code passes the open centerline through instead of using its rendered head, so the intersection cannot capture the arrowhead. resolveStroke expressly recognizes strokes that draw only marker heads.",
+   "size": "design",
+   "cause": "line paint required before checking marker ink",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/strokeRegion.ts",
+    "packages/stroke/src/strokeToPath.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Custom Boolean commit records the selection from operand capture for undo instead of the selection at commit",
+   "where": "packages/editing/src/booleans/custom.ts:67 (commitBooleanPieces)",
+   "severity": "medium",
+   "scenario": "A custom tool captures A and B as operands, the user selects C while its preview is open, and the tool commits a piece of A and B. Undo restores A and B as the selection instead of C, which was selected immediately before the commit. The geometry inputs can come from the earlier capture while the selection op needs its actual prior state.",
+   "size": "line",
+   "cause": "cached operand selection used as history baseline",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "SVG clipboard extraction repeatedly scans the remaining payload",
+   "where": "packages/editing/src/clipboard/wireFormat.ts:80 (extractWeaselClipboardFromSvg)",
+   "severity": "low",
+   "scenario": "Copy a text node whose content includes many CDATA terminators, such as an XML listing. The writer emits a separate CDATA section for each terminator. On paste the extractor searches to the final metadata close from every section, giving quadratic work in the number of sections and blocking the UI for large text nodes.",
+   "size": "function",
+   "cause": "repeated forward search for closing metadata across CDATA",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A rejected paste can discard the world-space form of the clipboard needed for a retry",
+   "where": "packages/editing/src/clipboard/clipboardOps.ts:72 (useClipboardOps)",
+   "severity": "medium",
+   "scenario": "A React-state adapter pastes into a translated container, so the clipboard temporarily holds the created nodes in local coordinates. After the insert flushes, the next attempt finds a world-space snapshot, but the adapter declines to create anything at that destination. The hook clears unread before the decline and useClipboard still holds the local nodes. A later successful paste uses those local coordinates as source coordinates, shifting the pasted cluster.",
+   "size": "function",
+   "cause": "deferred snapshot discarded before paste success",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Rapid cascaded pastes can treat a page-local pose as a world pose",
+   "where": "packages/editing/src/clipboard/clipboardOps.ts:71 (useClipboardOps)",
+   "severity": "medium",
+   "scenario": "Copy a node at world x=0 and paste twice in one React event using a state-backed adapter with a destination page at world x=100 and a +1 world cascade. The first paste returns a local x=-99. With state still unflushed, the second paste treats -99 as world x, yielding local x=-198 instead of -98. The page-relative and lagging-adapter cases exercised in clipboardOps.test.tsx can occur together.",
+   "size": "design",
+   "cause": "unflushed clipboard fallback uses created nodes in the wrong coordinate space",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Rendering the provider seeds an external store before React commits it",
+   "where": "packages/editing/src/activePaints/ActivePaintsProvider.tsx:39 (ActivePaintsProvider)",
+   "severity": "medium",
+   "scenario": "Render the provider with an empty shared ToolOptionValues and a custom initial fill in a subtree that suspends. createActivePaints synchronously installs the custom fill and notifies existing store subscribers. If React abandons that render, tools using the shared store still draw with the abandoned provider's fill.",
+   "fix": [
+    "packages/editing/src/activePaints/activePaints.ts"
+   ],
+   "size": "design",
+   "cause": "external store initialization inside useMemo",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A stroke-only closed shape with no surviving ribbon contributes its whole interior to a Boolean operation",
+   "where": "packages/editing/src/booleans/operands.ts:55 (inkOf)",
+   "severity": "medium",
+   "scenario": "Union a filled rectangle with a separate unfilled circle whose painted stroke has width zero, using strokes include. strokeRegion returns an empty polygon, then inkOf substitutes the closed circle path. The Boolean geometry includes an entire disk where that operand paints nothing.",
+   "size": "function",
+   "cause": "empty stroke region falls back to raw path",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A saved Boolean plan can overwrite later edits to its inputs when committed",
+   "where": "packages/editing/src/booleans/custom.ts:57 (commitBooleanPieces)",
+   "severity": "medium",
+   "scenario": "Keep a planShapeBuilder plan of two overlapping boxes for a face preview, move a source box, then call the plan's commit. The result still uses the old cuts, but commitPieces deletes the current boxes. If a source was deleted instead, the scene adapter can throw while minting the result. The commit needs to validate the source snapshot before replacing anything.",
+   "fix": [
+    "packages/editing/src/booleans/commit.ts",
+    "packages/path-tools/src/shapeBuilder/shapeBuilder.ts",
+    "packages/editing/src/booleans/custom.ts"
+   ],
+   "size": "design",
+   "cause": "unchecked gap between operand resolution and commit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The Boolean adapter type permits a commit with no mutation implementation",
+   "where": "packages/editing/src/booleans/booleans.ts:86 (BooleansAdapter)",
+   "severity": "medium",
+   "scenario": "Implement the required adapter methods for a two-rectangle preview, then pass that same typed adapter to applyBooleanOp. The commit falls back to applying ops directly and calls its absent removeNode. An adapter intended for preview should be accepted there, and a commit should require applyOps or the mutators its ops use.",
+   "fix": [
+    "packages/editing/src/booleans/commit.ts",
+    "packages/editing/src/booleans/custom.ts",
+    "packages/editing/src/booleans/useBooleans.ts"
+   ],
+   "size": "design",
+   "cause": "both mutation strategies are optional",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An older copy can retry its OS clipboard write after a newer copy",
+   "where": "packages/editing/src/clipboard/osClipboard.ts:55 (writeOsClipboard)",
+   "severity": "medium",
+   "scenario": "Copy A using the supported promised SVG flavor, then copy B while A's flavor is pending. B writes successfully. If A's SVG producer rejects afterward, A can issue a fresh clipboard write with its remaining flavors. A later OS paste can then return A while in-memory paste returns B.",
+   "fix": [
+    "packages/editing/src/clipboard/useClipboard.ts"
+   ],
+   "size": "function",
+   "cause": "asynchronous retries lack copy ownership",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "With strokes included, a path with no paint at all still contributes its area to a Boolean operation and cuts visible shapes",
+   "where": "packages/editing/src/booleans/operands.ts:52 (inkOf)",
+   "severity": "medium",
+   "scenario": "Subtract a closed rectangle whose fill and stroke were both set to none from a filled rectangle using strokes include. The unpainted rectangle still supplies its full interior and cuts a hole. Include promises the region each operand paints, so that rectangle should supply no region.",
+   "fix": [
+    "packages/editing/src/booleans/operands.ts"
+   ],
+   "size": "function",
+   "cause": "no-stroke shortcut ignores absent fill",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "ClipboardItem flavors that already carry the prefix get prefixed a second time",
+   "where": "packages/editing/src/clipboard/osClipboard.ts:35 (writeOsClipboard)",
+   "severity": "low",
+   "scenario": "A produceFlavors callback uses the exported WEASEL_CLIPBOARD_MIME_WEB key to supply a snapshot. The writer constructs a key with two web prefixes. The custom write fails and the fallback drops the very flavor that carries the full snapshot. Both exported spellings should lead to the same custom clipboard item type.",
+   "fix": [
+    "packages/editing/src/clipboard/osClipboard.ts"
+   ],
+   "size": "line",
+   "cause": "unconditional prefix on nonstandard keys",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Clipboard sniffing rejects wire JSON that the parser accepts",
+   "where": "packages/editing/src/clipboard/wireFormat.ts:32 (sniffWeaselClipboardText)",
+   "severity": "low",
+   "scenario": "A host emits a versioned payload using a JSON serializer that escapes the W in the marker key as a Unicode escape. JSON.parse decodes the normal weaselClipboard key and parseWeaselClipboardText accepts it, while sniffing and SVG metadata extraction reject the same payload before parsing. Both paths should recognize the same marker.",
+   "fix": [
+    "packages/editing/src/clipboard/wireFormat.ts"
+   ],
+   "size": "line",
+   "cause": "raw substring test on a decoded JSON key",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Insertions that are declined still advance the palette",
+   "where": "packages/editing/src/deps/insert.ts:210 (make)",
+   "severity": "low",
+   "scenario": "A host supplies a factory that returns null when a custom placement is declined. A subsequent unstyled built-in insert takes the palette slot after the declined attempt. The documented insert sequence counts nodes actually inserted, so the declined attempt should leave the next slot available.",
+   "fix": [
+    "packages/editing/src/deps/insert.ts"
+   ],
+   "size": "line",
+   "cause": "sequence increment precedes the factory veto",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A deferred clipboard snapshot can replace the copied geometry with edits made after the copy",
+   "where": "packages/editing/src/clipboard/clipboardOps.ts:107 (flushedSnapshot)",
+   "severity": "medium",
+   "scenario": "A React-state adapter pastes two shapes and cannot snapshot them until the state flushes. The user deletes one of the pasted shapes, then pastes again. The deferred snapshot finds the surviving shape and accepts the partial snapshot as all clipboard items. The deleted shape disappears from subsequent pastes even though the user never copied a new selection. Cascading should use a snapshot of what the paste inserted.",
+   "fix": [
+    "packages/editing/src/clipboard/clipboardOps.ts"
+   ],
+   "size": "design",
+   "cause": "deferred snapshot reads live scene nodes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Repeated paste can lose items that were temporarily omitted from an earlier paste",
+   "where": "packages/editing/src/clipboard/clipboardOps.ts:84 (useClipboardOps)",
+   "severity": "medium",
+   "scenario": "Paste a snapshot with both an ordinary node and an edge that the target adapter currently cannot restore. The successful paste replaces the clipboard with a snapshot of the ordinary node alone. Paste again after restoring the edge's missing endpoint and the edge is never retried, although there has been no new copy.",
+   "fix": [
+    "packages/editing/src/clipboard/materializePaste.ts"
+   ],
+   "size": "design",
+   "cause": "cascade snapshot replaces the original payload even after partial materialization",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -104,11 +743,12 @@
     "at": "2026-11-25T21:17:00.517Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3074
  },
  "lines": 1541,
  "firstArea": "editing_1",
- "reviewAt": "7679f7352df27d24c16415943ad347501e8825df",
+ "reviewAt": "90491b2f73c62cab379240a7bd4ba7123a58b328",
  "fixMoves": [
   {
    "run": 637,
@@ -116,6 +756,22 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "7679f7352df27d24c16415943ad347501e8825df",
    "changed": true
+  },
+  {
+   "run": 766,
+   "after": 1,
+   "from": "7679f7352df27d24c16415943ad347501e8825df",
+   "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "to": "90491b2f73c62cab379240a7bd4ba7123a58b328",
+   "kept": 0.981,
+   "gained": 5
   }
  ]
 }

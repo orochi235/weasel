@@ -1,12 +1,12 @@
 import type { CurveRepresentation, Discriminator, SharedAnchor } from './types';
 import { polygonPathFrom } from '../paths/pathOrigin';
 import { PATH_M, PATH_Q } from '../commands';
-import { defaultInHandle, defaultOutHandle, segmentAt } from './anchorHandles';
+import { smoothInHandle, smoothOutHandle, segmentAt } from './anchorHandles';
 import { curvatureFromDerivatives } from '../paths/curvature';
 
 function quadControl(anchors: SharedAnchor[], i: number): { x: number; y: number } {
-  const c1 = defaultOutHandle(anchors, i);
-  const c2 = defaultInHandle(anchors, i);
+  const c1 = smoothOutHandle(anchors, i);
+  const c2 = smoothInHandle(anchors, i);
   return { x: (c1.x + c2.x) / 2, y: (c1.y + c2.y) / 2 };
 }
 
@@ -83,8 +83,6 @@ export const bezierQuadratic: CurveRepresentation = {
     return curvatureFromDerivatives(d1, d2, Math.hypot(p1.x - a.x, p1.y - a.y) + Math.hypot(b.x - p1.x, b.y - p1.y));
   },
   discriminators(_anchors): Discriminator[] {
-    // Quadratic has no user-facing controls — each segment's quadratic
-    // control is fully determined by the cubic handles via midpoint.
     return [];
   },
 };

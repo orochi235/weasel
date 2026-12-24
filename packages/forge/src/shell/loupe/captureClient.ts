@@ -1,7 +1,7 @@
 import { messageOf } from '../../messageOf';
 import type { LensSourceStatus } from '@weasel-js/labkit/loupe';
-import { createEmitter } from '@weasel-js/registry';
-import { CAPTURE_PATH, type CapturePayload } from '../../vite/capture/payload';
+import { after, createEmitter } from '@weasel-js/registry';
+import { CAPTURE_PATH, type CapturePayload, LONGEST_CAPTURE_MS } from '../../vite/capture/payload';
 
 export const CHECKING = 'checking for a capture browser';
 const UNAVAILABLE = 'captures are unavailable';
@@ -9,11 +9,30 @@ const UNAVAILABLE = 'captures are unavailable';
 export const NO_ENDPOINT = 'this server takes no captures';
 /** How long a status ask waits for its whole answer before it gives up and frees the way for the next. */
 export const POLL_DEADLINE_MS = 10_000;
-const NO_ANSWER = `no answer within ${POLL_DEADLINE_MS / 1000} s`;
+/** How long a capture waits for its whole answer: as long as a working endpoint can take, and a status ask's allowance
+ *  for the transport. */
+export const TAKE_DEADLINE_MS = LONGEST_CAPTURE_MS + POLL_DEADLINE_MS;
 
-/** Rejects once `signal` aborts. */
-const aborted = (signal: AbortSignal) =>
-  new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Error(NO_ANSWER)), { once: true }));
+/**
+ * Runs a whole exchange, sending and reading the answer's body, failing once `limit` ms pass. Raced as well as
+ * aborted, so a stalled body or a `send` that ignores the signal still ends.
+ */
+async function within<T>(limit: number, exchange: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const deadline = new AbortController();
+  let cancel = () => {};
+  const expired = new Promise<never>((_, reject) => {
+    cancel = after(limit, () => {
+      // Rejected before the abort, which can reject the exchange with an error of its own.
+      reject(new Error(`no answer within ${limit / 1000} s`));
+      deadline.abort();
+    });
+  });
+  try {
+    return await Promise.race([expired, exchange(deadline.signal)]);
+  } finally {
+    cancel();
+  }
+}
 
 /** The dev server's capture endpoint as a Pixels source talks to it. */
 export interface CaptureClient {
@@ -23,7 +42,8 @@ export interface CaptureClient {
   subscribe(listener: () => void): () => void;
   /** Asks the endpoint whether it can take captures, unless an ask is already out. */
   poll(): void;
-  /** A capture of `payload`, or null when the endpoint answers that it cannot take one; throws on any other failure. */
+  /** A capture of `payload`, or null when the endpoint answers that it cannot take one; throws on any other failure,
+   *  no answer in `TAKE_DEADLINE_MS` included. */
   take(payload: CapturePayload): Promise<ImageBitmap | null>;
 }
 
@@ -66,18 +86,25 @@ export function createCaptureClient(base: string, send: typeof fetch): CaptureCl
     const body = answerOf(await res.json());
     return body.available ? true : (body.reason ?? UNAVAILABLE);
   };
+  /** The capture, or why the endpoint cannot take one. */
+  const shoot = async (payload: CapturePayload, signal: AbortSignal): Promise<ImageBitmap | { refused: string }> => {
+    const body = JSON.stringify(payload);
+    const res = await send(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal });
+    if (res.status === 503) return { refused: (await errorBody(res)).reason ?? UNAVAILABLE };
+    if (!res.ok) throw new Error((await errorBody(res)).error ?? `capture failed: ${res.status}`);
+    const bitmap = await createImageBitmap(await res.blob());
+    // Decoded past the deadline, it has no one to go to.
+    if (signal.aborted) bitmap.close();
+    return bitmap;
+  };
   const poll = () => {
     polling ??= (async () => {
       const at = ++asked;
-      const deadline = new AbortController();
-      const timer = setTimeout(() => deadline.abort(), POLL_DEADLINE_MS);
       try {
-        // Raced as well as aborted: a stalled body, or a `send` that ignores the signal, still frees the slot.
-        answer(at, await Promise.race([ask(deadline.signal), aborted(deadline.signal)]));
+        answer(at, await within(POLL_DEADLINE_MS, ask));
       } catch (err) {
-        answer(at, `${NO_ENDPOINT}: ${deadline.signal.aborted ? NO_ANSWER : messageOf(err)}`);
+        answer(at, `${NO_ENDPOINT}: ${messageOf(err)}`);
       } finally {
-        clearTimeout(timer);
         polling = null;
       }
     })();
@@ -92,17 +119,13 @@ export function createCaptureClient(base: string, send: typeof fetch): CaptureCl
     poll,
     async take(payload) {
       const at = ++asked;
-      const res = await send(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      if (res.status === 503) {
-        answer(at, (await errorBody(res)).reason ?? UNAVAILABLE);
+      const got = await within(TAKE_DEADLINE_MS, (signal) => shoot(payload, signal));
+      if ('refused' in got) {
+        answer(at, got.refused);
         return null;
       }
-      if (!res.ok) {
-        throw new Error((await errorBody(res)).error ?? `capture failed: ${res.status}`);
-      }
-      const bitmap = await createImageBitmap(await res.blob());
       answer(at, true);
-      return bitmap;
+      return got;
     },
   };
 }

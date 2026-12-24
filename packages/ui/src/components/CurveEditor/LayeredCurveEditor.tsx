@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { undoKeyStep } from '@weasel-js/routing';
+import { isEditableTarget, isElement } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
 import {
@@ -73,10 +74,10 @@ export interface LayeredCurveEditorProps extends HoldProps {
  */
 function menuPoint(e: ReactMouseEvent<SVGSVGElement>, pointer: LayerPoint, plot: Plot2DHandle | null): LayerPoint | null {
   if (!fromKeyboard(e.nativeEvent)) return pointer;
-  if (!plot || !(e.target instanceof Element) || e.target === e.currentTarget) return null;
+  if (!plot || !isElement(e.target) || e.target === e.currentTarget) return null;
   const r = e.target.getBoundingClientRect();
   const at = plot.clientToPlot({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
-  return { plot: at, model: plot.plotToModel(at) };
+  return at && { plot: at, model: plot.plotToModel(at) };
 }
 
 /**
@@ -104,7 +105,10 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   const { ctxFor: makeCtx, base: renderCtxBase } = usePlotLayerCtx(xRange, yRange, width, height);
   const { register, layers, onLeaveRef } = useLayerRegistry();
   const plotRef = useRef<Plot2DHandle | null>(null);
-  useEffect(watchMenuKeys, []);
+  useEffect(() => {
+    const view = plotRef.current?.svg?.ownerDocument.defaultView;
+    return view ? watchMenuKeys(view) : undefined;
+  }, []);
 
   const { snapshot, record, undo, redo } = useLayerHistory(layers);
 
@@ -124,7 +128,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   useLayoutEffect(() => { onLeaveRef.current = cancel; }, [onLeaveRef, cancel]);
 
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
-  useLayoutEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, cancel]);
+  useLayoutEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, presses, cancel]);
 
   const onSvgPointerDown = useLayerPresses({
     plotRef,
@@ -139,14 +143,13 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     if (e.nativeEvent.defaultPrevented) return;
     const step = historyEnabled ? undoKeyStep(e.nativeEvent) : null;
     if (busy()) {
-      if (step || arrowMove(e.key, e.shiftKey)) e.preventDefault();
+      const activation = (e.key === ' ' || e.key === 'Enter') && !isEditableTarget(e.target);
+      if (step || activation || arrowMove(e.key, e.shiftKey)) e.preventDefault();
       return;
     }
     if (step && hold.refuses) return;
     if (step) {
-      if (step === 'redo') redo();
-      else undo();
-      e.preventDefault();
+      if (step === 'redo' ? redo() : undo()) e.preventDefault();
       return;
     }
     // A layer prevents default on the native event, which the synthetic
@@ -161,6 +164,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   ) => {
     // A long press opens a menu after its pointerdown has started a drag; the menu wins, as from where the drag began.
     if (busy()) flushSync(() => cancel());
+    if (e.nativeEvent.defaultPrevented) return;
     const at = menuPoint(e, coords, plotRef.current);
     if (!at) return;
     const before = snapshot();

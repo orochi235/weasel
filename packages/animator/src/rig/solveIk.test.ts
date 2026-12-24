@@ -39,6 +39,16 @@ describe('solveIk', () => {
     expect(dist(tipOf(ARM, out.pose, 'elbow'), target)).toBeLessThan(0.01);
   });
 
+  it('reaches a target through the skeleton\'s frame, mirrored or skewed', () => {
+    for (const frame of [[-1, 0, 0, 1, 50, 20], [2, 0.3, 0.4, 1, 50, 20]] as const) {
+      const framed: Skeleton = { ...ARM, frame: mat3.fromAffine([...frame]) };
+      const [x, y] = tipOf(framed, { shoulder: { rotation: 0.4 }, elbow: { rotation: 0.9 } }, 'elbow');
+      const { pose, reached } = solveIk(framed, {}, { joints: ['shoulder', 'elbow'], tip: TIP, target: { x, y }, iterations: 100 });
+      expect(reached).toBe(true);
+      expect(dist(tipOf(framed, pose, 'elbow'), { x, y })).toBeLessThan(0.02);
+    }
+  });
+
   it('converges a longer chain within the iteration cap', () => {
     const target = { x: 5, y: 25 };
     const out = solveIk(LONG, {}, { ...LONG_CHAIN, target });
@@ -221,4 +231,24 @@ describe('solveIk', () => {
     expect(() => solveIk(ARM, {}, { joints: ['shoulder', 'nope'], tip: TIP, target: { x: 0, y: 0 } }))
       .toThrow(/nope/);
   });
+});
+
+it.each([
+  { scaleX: 2, scaleY: 1, target: { x: 1.5, y: 0.5 }, distance: 0.145 },
+  { scaleX: 1, scaleY: 0, target: { x: 0.5, y: 0 }, distance: 0.001 },
+])('minimizes tip distance under scale ($scaleX, $scaleY)', ({ scaleX, scaleY, target, distance }) => {
+  const skeleton = { joints: [j('parent', null), j('child', 'parent')] };
+  const result = solveIk(skeleton, { parent: { scaleX, scaleY } }, {
+    joints: ['child'], tip: { x: 1, y: 0 }, target,
+  });
+  expect(result.distance).toBeLessThan(distance);
+});
+
+it('straightens through coincident pivots without CCD sweeps', () => {
+  const skeleton = { joints: [j('root', null), j('child', 'root')] };
+  const result = solveIk(skeleton, {}, {
+    joints: ['root', 'child'], tip: TIP, target: { x: 0, y: 20 },
+    limits: { child: { min: 0, max: 0 } }, iterations: 0,
+  });
+  expect(result.distance).toBeCloseTo(10);
 });

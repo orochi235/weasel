@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
-import { createSelectionOverlayLayer } from './overlay';
+import { createSelectionOverlayLayer, rotationBadgeOf } from './overlay';
 import { createRotationAffordance } from './affordances/rotationHandle';
 import { hitAffordanceRegions } from '@weasel-js/core';
 import { createSlopsDebugLayerForTests as createSlopsDebugLayer } from '@weasel-js/core/test-seams';
@@ -102,6 +102,31 @@ describe('rotate badge under 4:1 zoom on a rotated selection', () => {
     }
     expect(at(SIZE + 0.5, 0)).not.toBe('rotation-badge');
     expect(at(0, -(SIZE + 0.5))).not.toBe('rotation-badge');
+  });
+
+  it.each([[8, 1], [8, 6], [20, 1], [3, 2]])('covers all it paints at size %d with a %d px outline, however it is turned', (size, width) => {
+    const handles = { size, outline: { paint: { kind: 'solid', color: '#000' } as const, width } };
+    const reach = rotationBadgeOf({ handles, rotationHandle: true })!.sizePx;
+    let furthest = 0;
+    for (let i = 0; i < 48; i++) {
+      const rotation = (i * Math.PI) / 24;
+      const layer = createSelectionOverlayLayer({
+        getSelection: () => [asNodeId('a')], getPose: () => ({ ...B, rotation }), handles, rotationHandle: true,
+      });
+      const badge = layer.draw(undefined, VIEW, DIMS).at(-1) as GroupDrawCommand;
+      const m = badge.transform!;
+      for (const c of badge.children as PathDrawCommand[]) {
+        const { coords } = c.path as { coords: ArrayLike<number> };
+        const half = ((c.stroke?.width as number | undefined) ?? 0) / 2;
+        for (let k = 0; k < coords.length; k += 2) {
+          const dx = m[0] * coords[k] + m[3] * coords[k + 1], dy = m[1] * coords[k] + m[4] * coords[k + 1];
+          furthest = Math.max(furthest, Math.abs(dx) + half, Math.abs(dy) + half);
+        }
+      }
+    }
+    expect(furthest).toBeLessThanOrEqual(reach + 1e-4);
+    // And is no bigger than that takes.
+    expect(furthest).toBeGreaterThan(reach * 0.98);
   });
 
   it('shows its slop where it is grabbable', () => {

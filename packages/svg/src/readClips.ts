@@ -2,6 +2,7 @@
 
 import { type Path, transformPath } from '@weasel-js/core';
 import { pathIntersect } from '@weasel-js/geom/booleans';
+import { atFragment } from './fragment';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode } from './types';
 import { multiply } from './transform';
 import { transformOf } from './cssGeometry';
@@ -12,6 +13,7 @@ import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf } from './lowerLeaf';
 import { isStrokeOutline } from './strokeOutlineSvg';
+import { noteDropped } from './dropped';
 import { tagOf } from './svgTag';
 
 /** Element-id → the outline of a `<clipPath>` def, in the document's own
@@ -62,6 +64,8 @@ function lowerClipPath(
   const shape = soleShape(id, el, onWarn);
   if (shape === null) return NO_CLIP_AREA;
   if (!shape) return undefined;
+  noteDropped(el, 'clipPath');
+  noteDropped(shape, 'clipShape');
   const local = multiply(
     transformOf(el, onWarn),
     transformOf(shape, onWarn),
@@ -131,7 +135,7 @@ function namedClip(
     onWarn(`clip-path="${raw}" is not a url(#id) reference; the clip is dropped`);
     return undefined;
   }
-  const path = lookup(ref.id);
+  const path = atFragment(ref.id, lookup);
   if (!path) {
     onWarn(`clip-path references #${ref.id}, which no <clipPath> in the document defines`);
     return undefined;

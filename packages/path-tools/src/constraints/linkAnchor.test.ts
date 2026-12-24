@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { asNodeId, type NodeId } from '@weasel-js/core';
-import { linkTargetAt } from './linkAnchor';
+import { linkConstraint, linkTargetAt } from './linkAnchor';
 
 describe('linkTargetAt', () => {
   it('passes over hidden and locked nodes for the one under them', () => {
@@ -35,5 +35,15 @@ describe('linkTargetAt', () => {
     expect(linkTargetAt(scene as never, dep, { x: 50, y: 5 }, 6, scale)?.kind).toBe('onPath');
     expect(linkTargetAt(scene as never, dep, { x: 2, y: 0 }, 6, scale)?.kind).toBe('onPath');
     expect(linkTargetAt(scene as never, dep, { x: 1, y: 0 }, 6, scale)?.kind).toBe('coincident');
+  });
+});
+
+describe('linkConstraint', () => {
+  it('numbers a target over the edited path then its own, one anchor or a segment\'s two', () => {
+    const at = { x: 0, y: 0 };
+    expect(linkConstraint(1, 4, { id: 'p', at, kind: 'coincident', anchors: [2] })).toEqual({ kind: 'coincident', anchors: [1, 6] });
+    expect(linkConstraint(1, 4, { id: 'p', at, kind: 'onPath', anchors: [2, 3] })).toEqual({ kind: 'onPath', anchor: 1, segment: [6, 7] });
+    // @ts-expect-error A segment has two anchors.
+    linkConstraint(1, 4, { id: 'p', at, kind: 'onPath', anchors: [0] });
   });
 });

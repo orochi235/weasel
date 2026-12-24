@@ -1,3 +1,4 @@
+import { uniformWriteLength } from '../uniformTypes';
 /**
  * A linked GL program, its uniform and attribute locations cached by name. Where the context offers
  * `KHR_parallel_shader_compile` it compiles and links in the background, and the first read of a
@@ -6,11 +7,13 @@
  */
 import { ShaderCompileError, POSITION_ATTRIBUTE_LOCATION } from '../../shaders/ShaderProgram';
 import { ID_MAP_UNIFORM, ID_UNIFORM, withIdOutput } from '../../shaders/idOutput';
+import { glKitUniforms } from '../../shaders/kitUniforms';
 import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
 import { setUniformData } from './uniformUpload';
+import { glUniformTypes } from './glUniformTypes';
 import { checkSamplerIndex } from '../samplerIndex';
 
 /** What a program needs of the device that made it. */
@@ -36,7 +39,8 @@ export class GlProgram implements GpuProgram {
   readonly kind = 'program' as const;
   /** `null` for a program made on a lost context, which draws nothing. */
   readonly handle: WebGLProgram | null;
-  readonly writesIds: boolean;
+  private readonly injectsIds: boolean;
+  private linkedIdUniform = false;
   private readonly uniforms = new Map<string, WebGLUniformLocation>();
   private readonly arrays = new Map<string, GlArray>();
   private readonly attributes = new Map<string, number>();
@@ -48,6 +52,8 @@ export class GlProgram implements GpuProgram {
   private stages: readonly [WebGLShader, WebGLShader] | null;
   /** Lookups asked for before the link finished, run when it has. */
   private pending: Lookup[] | null = [];
+  private readonly reflectUniforms: boolean;
+  private linkedUniformCount = 0;
   private failure: ShaderCompileError | null = null;
 
   constructor(
@@ -57,13 +63,15 @@ export class GlProgram implements GpuProgram {
     options: GpuProgramOptions = {},
   ) {
     const gl = host.gl;
-    if (options.kitColor) fragSrc = withKitColor(fragSrc);
+    this.reflectUniforms = options.reflectUniforms ?? false;
+    const color = options.kitColor ? withKitColor(vertSrc, fragSrc) : null;
+    if (color) fragSrc = color.frag;
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
     const vs = this.compile(gl.VERTEX_SHADER, vertSrc);
     const fs = vs && this.compile(gl.FRAGMENT_SHADER, fragSrc);
     const program = fs && gl.createProgram();
-    this.writesIds = rewritten !== null;
+    this.injectsIds = rewritten !== null;
     if (!program) {
       if (vs) gl.deleteShader(vs);
       if (fs) gl.deleteShader(fs);
@@ -81,10 +89,19 @@ export class GlProgram implements GpuProgram {
     gl.linkProgram(program);
     this.handle = program;
     this.stages = [vs, fs];
-    if (rewritten) this.lookupUniforms([ID_UNIFORM, ID_MAP_UNIFORM]);
+    const injected = new Map([...(color?.uniforms ?? []), ...(rewritten?.uniforms ?? [])]);
+    glKitUniforms.set(this, injected);
+    // The plain id names too: a shader declaring them itself writes its own ids, and `kitUniform` falls back to them.
+    this.lookupUniforms([...new Set([ID_UNIFORM, ID_MAP_UNIFORM, ...injected.values()])]);
     // Unflushed, the compile waits in the client until the next call that syncs, usually the first draw.
     if (host.completionStatus === null) this.settle();
     else gl.flush();
+  }
+
+  get writesIds(): boolean {
+    if (this.injectsIds) return true;
+    this.settle();
+    return this.linkedIdUniform;
   }
 
   /** Free the program, and its stages where it was deleted before its link was waited on. */
@@ -150,7 +167,7 @@ export class GlProgram implements GpuProgram {
     // Flagged for deletion, attached shaders live exactly as long as the program, so `deleteProgram` frees them too.
     gl.deleteShader(vs);
     gl.deleteShader(fs);
-    this.assignSamplerUnits();
+    this.readLinkedUniforms();
     for (const lookup of lookups) {
       if (lookup.kind === 'uniforms') this.lookupUniforms(lookup.names);
       else if (lookup.kind === 'arrays') this.lookupUniformArrays(lookup.decls);
@@ -159,7 +176,7 @@ export class GlProgram implements GpuProgram {
   }
 
   lookupUniforms(names: readonly string[]): void {
-    if (this.pending) { this.pending.push({ kind: 'uniforms', names }); return; }
+    if (this.pending) { this.pending.push({ kind: 'uniforms', names: [...names] }); return; }
     if (!this.handle) return;
     for (const name of names) {
       const loc = this.host.gl.getUniformLocation(this.handle, name);
@@ -170,7 +187,11 @@ export class GlProgram implements GpuProgram {
   /** Record each array's slot-0 location under its bare name. An array the
    *  driver optimized away has no location and is left out. */
   lookupUniformArrays(decls: ReadonlyMap<string, { type: string; size: number }>): void {
-    if (this.pending) { this.pending.push({ kind: 'arrays', decls }); return; }
+    if (this.pending) {
+      const snapshot = new Map([...decls].map(([name, decl]) => [name, { ...decl }]));
+      this.pending.push({ kind: 'arrays', decls: snapshot });
+      return;
+    }
     if (!this.handle) return;
     for (const [name, { type, size }] of decls) {
       const base = `${name}[0]`;
@@ -215,6 +236,9 @@ export class GlProgram implements GpuProgram {
 
   private at(name: string): WebGLUniformLocation | undefined {
     const loc = this.location(name);
+    if (this.samplerUnits.has(name) || (name.endsWith(']') && this.samplerUnits.has(samplerSlot(name).base))) {
+      return undefined;
+    }
     if (loc !== undefined) this.host.use(this);
     return loc;
   }
@@ -240,24 +264,49 @@ export class GlProgram implements GpuProgram {
   }
 
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void {
+    const length = uniformWriteLength(type, data.length, offset, count);
+    if (length === 0) return;
     const loc = this.at(name);
-    if (loc !== undefined) setUniformData(this.host.gl, loc, type, data, offset, count);
+    if (loc !== undefined) setUniformData(this.host.gl, loc, type, data, offset, length);
   }
 
   /** Every 2D sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
    *  samples the unset texel, as on WebGPU, rather than whatever unit 0 holds. A context that reports none
    *  (a stub) has a unit handed out when a sampler is first set. */
-  private assignSamplerUnits(): void {
+  private readLinkedUniforms(): void {
     const gl = this.host.gl;
     const handle = this.handle!;
     const count: unknown = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
     if (typeof count !== 'number') return;
+    this.linkedUniformCount = count;
     const types: readonly number[] = [gl.SAMPLER_2D, gl.INT_SAMPLER_2D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW];
+    const names = this.reflectUniforms ? glUniformTypes(gl) : undefined;
     for (let i = 0; i < count; i++) {
       const info = gl.getActiveUniform(handle, i);
-      if (!info || !types.includes(info.type)) continue;
+      if (!info) continue;
+      if (info.name === ID_UNIFORM) this.linkedIdUniform = true;
+      const sampler = types.includes(info.type);
+      if (!names && !sampler) continue;
       const loc = gl.getUniformLocation(handle, info.name);
-      if (loc !== null) this.assignSamplerUnit(info.name.replace(/\[0\]$/, ''), loc, info.size);
+      if (loc === null) continue;
+      const base = info.name.replace(/\[0\]$/, '');
+      if (names) {
+        this.uniforms.set(info.name, loc);
+        if (base !== info.name) this.recordLinkedArray(base, info, loc, names.get(info.type) ?? 'unknown');
+      }
+      if (sampler) this.assignSamplerUnit(base, loc, info.size);
+    }
+  }
+
+  private recordLinkedArray(
+    base: string, info: WebGLActiveInfo, location: WebGLUniformLocation, type: string,
+  ): void {
+    this.arrays.set(base, { type, size: info.size, location });
+    const gl = this.host.gl;
+    for (let i = 1; i < info.size; i++) {
+      const name = `${base}[${i}]`;
+      const slot = gl.getUniformLocation(this.handle!, name);
+      if (slot !== null) this.uniforms.set(name, slot);
     }
   }
 
@@ -275,18 +324,31 @@ export class GlProgram implements GpuProgram {
   /** Each sampler uniform is written once, when its unit is given. */
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
     this.settle();
-    let unit = this.samplerUnits.get(name);
-    if (unit === undefined) {
-      const loc = this.at(name);
+    const { base, element } = samplerSlot(name);
+    const array = this.arrays.get(base);
+    const lookedUp = this.uniforms.has(name) || this.uniforms.has(base) || array !== undefined
+      || (element === undefined && this.uniforms.has(`${base}[0]`));
+    if (!lookedUp) return;
+    let unit = this.samplerUnits.get(base);
+    if (!unit && this.linkedUniformCount === 0) {
+      const loc = this.location(base) ?? this.location(`${base}[0]`) ?? this.location(name);
       if (loc === undefined) return;
-      const size = this.arrays.get(name)?.size ?? 1;
-      checkSamplerIndex(name, index, size);
-      unit = this.assignSamplerUnit(name, loc, size);
-    } else {
-      checkSamplerIndex(name, index, unit.size);
+      const size = array?.size ?? 1;
+      if (element !== undefined) checkSamplerIndex(name, index, 1);
+      checkSamplerIndex(name, element ?? index, size);
+      unit = this.assignSamplerUnit(base, loc, size);
     }
-    this.textures[unit.base + index] = texture;
+    if (!unit) return;
+    if (element !== undefined) checkSamplerIndex(name, index, 1);
+    const slot = element ?? index;
+    checkSamplerIndex(name, slot, array?.size ?? unit.size);
+    if (slot < unit.size) this.textures[unit.base + slot] = texture;
   }
+}
+
+function samplerSlot(name: string): { base: string; element?: number } {
+  const match = /^(.*)\[(\d+)\]$/.exec(name);
+  return match ? { base: match[1], element: Number(match[2]) } : { base: name };
 }
 
 /** The GL program behind `program`, for a test matching recorded calls. */

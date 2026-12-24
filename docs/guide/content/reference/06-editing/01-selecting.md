@@ -87,7 +87,7 @@ uses.
 ### Options
 
 The picking options (`pickEvery`, `pickBest`, `leafPicking`, `pickTolerance`, `poseDescriptor`, `alphaOf`,
-`layerIsPainted`, `getView`) are in [§5.16](../05-input/16-picking.md#custom-picking). The rest:
+`layerIsPainted`, `layerRanks`, `getView`) are in [§5.16](../05-input/16-picking.md#custom-picking). The rest:
 
 | `UseSelectToolOptions` field | Default | Meaning |
 |---|---|---|
@@ -286,9 +286,13 @@ draws into it. `useGroupEntryContribution(opts)` is the entry for a canvas's lif
 - a press on it would select it (`pressTarget` answers the node itself), so a group is selected alone, never
   beside its own members;
 - its layer is not an annotation layer and the asking view paints it;
-- it is not hidden, not locked, and not a page or the page run.
+- it is not hidden, not locked, and not a page or the page run;
+- if it is a group with children, the asking view draws something of it: a box of its own (`background` or
+  `border`), or something under it at any depth.
 
-With nothing kept, the selection is left as it was. It reads `deps.scene`, so a host that sources no `scene` dep
+A group kept brings all it holds, hidden members included, so Delete then removes those too.
+
+With nothing kept, the selection is cleared. It reads `deps.scene`, so a host that sources no `scene` dep
 gets nothing from it.
 
 - **`deselect` declines with nothing selected,** so the Escape goes on to `tool.resetToDefault`

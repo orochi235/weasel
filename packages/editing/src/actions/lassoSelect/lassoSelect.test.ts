@@ -39,7 +39,7 @@ function makeLassoSelectDep(
     },
     setSelection(ids) {
       calls.setSelection.push(ids.slice());
-      selection = ids;
+      selection = [...ids];
     },
   };
 }

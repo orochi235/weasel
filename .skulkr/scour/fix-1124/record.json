@@ -1,0 +1,375 @@
+{
+ "run": 1124,
+ "areas": [
+  {
+   "area": "renderer.shaders.programs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7a635d49d18982d39e9cc9f7598cb322134b1b5c",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/registerProgram.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/CustomPrograms.ts",
+        "packages/renderer/src/shaders/CustomPrograms.test.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts",
+        "packages/renderer/src/draw/retained.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts",
+        "packages/renderer/src/retain/RetainedSurfaces.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` Invalid WGSL replacements are logged twice (scour): fixed 5050711f5f. It shares a commit with D16 because one mechanism fixes both. A first compile that fails also logs once now, where its module and its pipeline could each have reported.",
+       "sha": "5050711f5f"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `[D16]` WGSL replacement discards the working program before pipeline validation (scour): fixed 5050711f5f",
+       "sha": "5050711f5f"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` A documented kit uniform makes a mediump fragment fail to link (scour): fixed 9c780dfc72. Documentation, plus an explicit `highp` in the kit's vertex shader. `u_screenToLocal` has the same constraint, so it is covered too.",
+       "sha": "9c780dfc72"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` A superseded WGSL replacement can take over (scour): fixed a3bc3b4a64. The registry does not bring back the source a replacement displaced, so the \"reverted\" test registers the first source again.",
+       "sha": "a3bc3b4a64"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- `[D15]` A rejected replacement changes where the previous shader is drawn (scour): fixed ae9bd95616. f7f1efe701 had already fixed the behavior. This commit adds the pending-replacement test in both directions and the `commandsBox` doc the ruling asked for.",
+       "sha": "ae9bd95616"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` Skipped shader ids accumulate (scour): fixed 53fb82b09a",
+       "sha": "53fb82b09a"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1124-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 631,
+       "total": 631
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.25661822,
+     "minutes": 8.05806
+    }
+   ]
+  },
+  {
+   "area": "renderer.api",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7a635d49d18982d39e9cc9f7598cb322134b1b5c",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts",
+        "packages/renderer/src/draw.ts",
+        "packages/renderer/src/draw/groupEffects.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/bakeTile.ts",
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+        "packages/renderer/src/gpu/webgl/glCache.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "docs/guide/content/reference/04-drawing/02-the-renderer.md"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts",
+        "docs/guide/content/reference/04-drawing/02-the-renderer.md"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "docs/guide/content/reference/04-drawing/01-draw-commands.md"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/targetRect.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/flattenTolerance.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` An effect reads pixels outside the group's own clip (scour): fixed 67e68022f8. Documentation, plus a browser test that has not been run.",
+       "sha": "67e68022f8"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- `[D35]` A group without a pick id can erase ids (scour): fixed 2a94fcb405. Documentation, one rewrite shared with D37.",
+       "sha": "2a94fcb405"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- `[D33]` Baking a tile redirects the caller's clear (scour): fixed c475c912bf",
+       "sha": "c475c912bf"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` Canvas readback reads an external framebuffer (scour): fixed c9bc5fb29e. The `renderer.gpu` D26 fix had not landed here. This commit covers only its readback part.",
+       "sha": "c9bc5fb29e"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- `[D34]` Removing a target leaves the configured viewport size (scour): fixed 136374fc4e. Documentation.",
+       "sha": "136374fc4e"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` Canvas readback promises the last frame on contexts that discard it (scour): fixed 291c1353e2. Documentation.",
+       "sha": "291c1353e2"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- `[D37]` The `pickId` contract promises ids for whole WGSL modules (scour): fixed 2a94fcb405. Documentation. The `isolate: true` remedy is left out because no test here confirms it.",
+       "sha": "2a94fcb405"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- `[D39]` The viewport and id buffer can be one pixel larger than the canvas (scour): fixed b460e2933c. The `renderer.text` D18 fix had not landed here, and this is the same defect.",
+       "sha": "b460e2933c"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- `[D38]` Pixel flatten tolerances use the nominal DPR (scour): fixed 12d484e6c2",
+       "sha": "12d484e6c2"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1124-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 631,
+       "total": 631
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.88492733,
+     "minutes": 12.087089999999998
+    }
+   ]
+  },
+  {
+   "area": "renderer.culling",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7a635d49d18982d39e9cc9f7598cb322134b1b5c",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/dropShadow.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/dropShadow.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/dropShadow.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/contextResources.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts",
+        "packages/core/src/canvas/sceneViewRender.ts",
+        "packages/core/src/canvas/buildSceneLayer.ts",
+        "packages/core/src/canvas/layerSample.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` Spread rounds identical pill shadows differently (scour): fixed 7acda71336. It includes the HUD's inset shadows.",
+       "sha": "7acda71336"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- `[D29]` Blur recreates a shadow its spread erased (scour): fixed 23d62d45bf",
+       "sha": "23d62d45bf"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- `[D28]` A faint blurred shadow rounds away (scour): fixed 74dc6d8f8b",
+       "sha": "74dc6d8f8b"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- `[D27]` A failed context restore leaves GPU resources live (scour): fixed 5444df0d8d",
+       "sha": "5444df0d8d"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` Culling uses a replacement shader's bounds while the old one draws (scour): fixed 24c2f0e3de",
+       "sha": "24c2f0e3de"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1124-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 631,
+       "total": 631
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.04718185,
+     "minutes": 6.71505
+    }
+   ]
+  }
+ ],
+ "commit": "7a635d49d18982d39e9cc9f7598cb322134b1b5c",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T04:47:31.368Z"
+}

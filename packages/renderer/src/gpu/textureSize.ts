@@ -4,7 +4,7 @@ import type { GpuImageSource, GpuTextureData } from './types';
 export function textureSize(data: GpuTextureData): { width: number; height: number } {
   if (!('source' in data)) return { width: data.width, height: data.height };
   const source = data.source as GpuImageSource & { naturalWidth?: number; naturalHeight?: number };
-  return { width: source.naturalWidth || source.width, height: source.naturalHeight || source.height };
+  return { width: source.naturalWidth ?? source.width, height: source.naturalHeight ?? source.height };
 }
 
 /** How many levels a full mip chain of a `width × height` texture has, down to 1×1. */

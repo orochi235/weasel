@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useState, type ReactElement } from 'react';
 import { fireEvent, render } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { Button } from '../Button';
 import { CurveEditor, type ControlPoint } from './CurveEditor';
 import { CustomLayer } from './CustomLayer';
 import { FunctionLayer } from './FunctionLayer';
+import { KeyframeLayer } from './KeyframeLayer';
+import { keyframeLayerState } from './createKeyframeLayer';
 import { LayeredCurveEditor } from './LayeredCurveEditor';
 import { functionLayerState, type AnchorRenderCtx } from './createFunctionLayer';
 import type { CurveLayer } from './layerTypes';
@@ -126,4 +129,105 @@ describe('a held editor', () => {
     );
     expect(document.querySelector('button')!.getAttribute('aria-disabled')).toBe('true');
   });
+});
+
+it('leaves empty plot history shortcuts available to the host', () => {
+  render(<Controlled />);
+  expect(fireEvent.keyDown(anchors()[1], { key: 'z', ctrlKey: true })).toBe(true);
+});
+
+it('leaves a child-handled context menu to the child', () => {
+  render(<Controlled renderAnchor={(a) => (
+    <circle cx={a.cx} cy={a.cy} r={4} onContextMenu={(e) => e.preventDefault()} />
+  )} />);
+  fireEvent.contextMenu(anchors()[1].querySelector('circle')!, { clientX: 100, clientY: 50 });
+  expect(anchors()).toHaveLength(3);
+});
+
+it('uses the focused layer for a keyboard menu on overlapping anchors', () => {
+  const lower = vi.fn();
+  const upper = vi.fn();
+  const state = functionLayerState(THREE);
+  render(
+    <LayeredCurveEditor width={200} height={100}>
+      <FunctionLayer id="lower" state={state} onChange={lower} />
+      <FunctionLayer id="upper" state={state} onChange={upper} />
+    </LayeredCurveEditor>,
+  );
+  const target = anchors()[1];
+  target.getBoundingClientRect = () => new DOMRect(96, 46, 8, 8);
+  const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+  Object.defineProperty(menu, 'pointerType', { value: '' });
+  fireEvent(target, menu);
+  expect(lower).toHaveBeenCalledTimes(1);
+  expect(upper).not.toHaveBeenCalled();
+});
+
+it.each([' ', 'Enter'])('consumes %j during a drag except in an editable field', (key) => {
+  render(<Controlled><CustomLayer layer={textField} state={null} /></Controlled>);
+  fireEvent.pointerDown(svg(), { clientX: 100, clientY: 50, button: 0, pointerId: 1 });
+  expect(fireEvent.keyDown(anchors()[1], { key })).toBe(false);
+  expect(fireEvent.keyDown(document.querySelector('[data-text]')!, { key })).toBe(true);
+});
+
+it.each(['function', 'keyframe'])('uses the current %s clamp during a drag', (kind) => {
+  const onChange = vi.fn();
+  const points = functionLayerState(THREE);
+  const keys = keyframeLayerState([{ t: 0.5, value: 0.5 }]);
+  const plot = (xClamp: readonly [number, number]) => (
+    <LayeredCurveEditor width={200} height={100}>
+      {kind === 'function'
+        ? <FunctionLayer state={points} xClamp={xClamp} onChange={onChange} />
+        : <KeyframeLayer state={keys} xClamp={xClamp} onChange={onChange} />}
+    </LayeredCurveEditor>
+  );
+  const { rerender } = render(plot([0, 1]));
+  fireEvent.pointerDown(svg(), { clientX: 100, clientY: 50, button: 0, pointerId: 1 });
+  rerender(plot([0, 0.6]));
+  fireEvent.pointerMove(document, { clientX: 160, clientY: 30, pointerId: 1, buttons: 1 });
+  fireEvent.pointerUp(document, { clientX: 160, clientY: 30, pointerId: 1 });
+  expect(onChange).toHaveBeenCalledTimes(1);
+  const next = onChange.mock.calls[0][0];
+  expect(kind === 'function' ? next.points[1].x : next.keys[0].t).toBeCloseTo(0.6);
+});
+
+it('cancels a read-only drag when the plot becomes disabled', () => {
+  const onChange = vi.fn();
+  const onCancel = vi.fn();
+  const state = functionLayerState(THREE);
+  const plot = (disabled: boolean) => (
+    <LayeredCurveEditor width={200} height={100} readOnly readOnlyPresses disabled={disabled}>
+      <FunctionLayer state={state} onChange={onChange} onCancel={onCancel} onInput={() => {}} />
+    </LayeredCurveEditor>
+  );
+  const { rerender } = render(plot(false));
+  fireEvent.pointerDown(svg(), { clientX: 100, clientY: 50, button: 0, pointerId: 1 });
+  fireEvent.pointerMove(document, { clientX: 120, clientY: 30, pointerId: 1, buttons: 1 });
+  rerender(plot(true));
+  fireEvent.pointerUp(document, { clientX: 120, clientY: 30, pointerId: 1 });
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it('routes keyboard menus on anchors in an iframe portal', () => {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  try {
+    const body = frame.contentDocument!.body;
+    const { unmount } = render(createPortal(<Controlled />, body));
+    try {
+      const marks = () => body.querySelectorAll('[data-anchor-index]');
+      const target = marks()[1];
+      expect(target instanceof Element).toBe(false);
+      target.getBoundingClientRect = () => new DOMRect(96, 46, 8, 8);
+      const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      Object.defineProperty(menu, 'pointerType', { value: '' });
+      fireEvent(target, menu);
+      expect(marks()).toHaveLength(2);
+    } finally {
+      unmount();
+    }
+  } finally {
+    frame.remove();
+  }
 });

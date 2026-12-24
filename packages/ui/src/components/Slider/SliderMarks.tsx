@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, type ReactElement } from 'react';
+import { useLayoutEffect, type ReactElement, type RefObject } from 'react';
 import { maxOf } from '@weasel-js/geom';
-import { useLatest, watchResize } from '@weasel-js/react';
+import { useLatest } from '@weasel-js/react';
 import on from '../Along/onRun.module.css';
 import s from './Slider.module.css';
+import { alongBoxOf, crowdedBoxes } from './alongBox';
 import { GAP } from './staggerRows';
+import { useResizeWatch } from './useResizeWatch';
 import type { SliderGeometry } from './sliderGeometry';
 import type { SliderProps, SliderStop } from './types';
 
@@ -44,49 +46,35 @@ function edgeOf(f: number, direction: 'ltr' | 'rtl'): 'left' | 'right' | undefin
   return (f === 0) === (direction === 'ltr') ? 'left' : 'right';
 }
 
-/** Which of `spans` overlap, or come within `gap` of, one before them that is kept: each is kept unless it would
- *  crowd one already kept. A span with no width has no layout to read and crowds nothing. */
-export function crowdedSpans(spans: readonly { left: number; right: number }[], gap: number): boolean[] {
-  const kept: { left: number; right: number }[] = [];
-  return spans.map((r) => {
-    if (r.right <= r.left) return false;
-    if (kept.some((k) => r.left < k.right + gap && k.left < r.right + gap)) return true;
-    kept.push(r);
-    return false;
-  });
-}
-
 /** The labels under their stops. Inside the track so it shares the track's width, not the row's: an inline
  *  readout beside the track would otherwise shift every label off its stop. On a curve an end label is not
- *  held to the track's edge, which a curve does not have. On a straight track a label that would print over one
- *  before it is hidden. `reserve` is told the tallest label's height after layout, or null with no layout to
+ *  held to the track's edge, which a curve does not have. A label that would print over one before it is hidden, as
+ *  the last is at the seam of a ring. `reserve` is told the tallest label's height after layout, or null with no layout to
  *  measure, so what follows can clear a label of several lines. */
-export function SliderStopLabels({ labeled, selected, valueToFraction, geometry, reserve }: {
+export function SliderStopLabels({ labeled, selected, valueToFraction, geometry, reserve, layer }: {
   labeled: readonly LabeledStop[];
   selected: readonly number[];
   valueToFraction: (v: number) => number;
   geometry: SliderGeometry;
   reserve: (px: number | null) => void;
+  /** Takes the element holding the labels. */
+  layer: RefObject<HTMLDivElement | null>;
 }): ReactElement {
-  const ref = useRef<HTMLDivElement | null>(null);
   const latestReserve = useLatest(reserve);
-  const measure = useLatest(() => {
-    const labels = [...(ref.current?.children ?? [])] as HTMLElement[];
+  const measure = () => {
+    const labels = [...(layer.current?.querySelectorAll<HTMLElement>(':scope > [data-slider-stop-label]') ?? [])];
     const tallest = maxOf(labels, (el) => el.offsetHeight);
     latestReserve.current(tallest > 0 ? tallest : null);
-    const crowded = geometry.curved ? [] : crowdedSpans(labels.map((el) => el.getBoundingClientRect()), GAP);
-    labels.forEach((el, i) => el.toggleAttribute('data-crowded', crowded[i] === true));
-  });
-  useLayoutEffect(() => measure.current());
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a label added or removed is a child to watch or drop
-  useLayoutEffect(() => {
-    const box = ref.current;
-    // The track's width moves every label without resizing one.
-    return watchResize(box && [box, ...box.children], () => measure.current());
-  }, [labeled.length, measure]);
+    const crowded = crowdedBoxes(labels.map(alongBoxOf), GAP);
+    labels.forEach((el, i) => el.toggleAttribute('data-crowded', crowded[i]));
+  };
+  useLayoutEffect(measure);
+  // The track's width moves every label without resizing one, and on a curve so do its metrics, which the probe resizes with.
+  useResizeWatch(() => (layer.current ? [layer.current, ...layer.current.children] : []), measure);
   useLayoutEffect(() => () => latestReserve.current(null), [latestReserve]);
   return (
-    <div ref={ref} className={s.stopLabels} data-slider-stop-labels aria-hidden="true">
+    <div ref={layer} className={s.stopLabels} data-slider-stop-labels aria-hidden="true">
+      {geometry.curved && <span className={s.reachProbe} />}
       {labeled.map(({ stop }) => (
         <span
           key={stop.value}

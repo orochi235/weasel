@@ -8,6 +8,7 @@ import { declaredOf } from './cascade';
 import {
   CSS_WIDE_KEYWORDS, readProperty, type InheritedPropertyName, type PropertyName, type PropertyValue, type ReadPropertyName, type Warn,
 } from './properties';
+import { instanceParentOf } from './useInstances';
 import type { UnreadOwn } from './unreadProperties';
 
 /** A property that does not inherit. */
@@ -36,6 +37,10 @@ const NOTHING = {
 } as const satisfies Rules<UnreadOwn>;
 
 const turned = (name: string) => ({ lost: `the CSS property ${name} is not read; what it moves is drawn unmoved` }) as const;
+const TRANSFORMS = {
+  'rotate': turned('rotate'), 'scale': turned('scale'), 'translate': turned('translate'), 'offset-path': turned('offset-path'),
+} as const;
+
 /** What is lost of any element that draws as a whole. */
 const DRAWN = {
   ...NOTHING,
@@ -44,7 +49,7 @@ const DRAWN = {
   'mask-image': { lost: 'mask-image is not read; what it hides is drawn whole' },
   'mix-blend-mode': { lost: 'mix-blend-mode is not read; everything is painted over what is under it' },
   'backdrop-filter': { lost: 'backdrop-filter is not read; what is behind is drawn unfiltered' },
-  'rotate': turned('rotate'), 'scale': turned('scale'), 'translate': turned('translate'), 'offset-path': turned('offset-path'),
+  ...TRANSFORMS,
 } as const satisfies Rules<UnreadOwn>;
 
 const BACKGROUND = { lost: 'the background of the root <svg> is not read; the drawing has none', unless: (v) => /^transparent$/i.test(v.trim()) } as const satisfies KeyRule;
@@ -88,8 +93,8 @@ export const OWN = {
     ...DRAWN, ...NO_STOP, ...NO_STROKE, ...NO_LETTERS, 'opacity': 'read', 'display': 'read',
     'clip-path': { lost: 'clip-path inside a <pattern> is not read; its picture is drawn whole' },
   },
-  clipPath: { ...NOTHING, ...NO_STOP, ...NO_STROKE, ...NO_LETTERS, 'opacity': NOT_HERE, 'display': NOT_HERE, 'clip-path': 'read' },
-  clipShape: { ...NOTHING, ...NO_STOP, ...NO_STROKE, ...NO_LETTERS, 'opacity': { inert: 'a clip takes a shape\'s outline alone' }, 'clip-path': 'read', 'display': 'read' },
+  clipPath: { ...NOTHING, ...TRANSFORMS, ...NO_STOP, ...NO_STROKE, ...NO_LETTERS, 'opacity': NOT_HERE, 'display': NOT_HERE, 'clip-path': 'read' },
+  clipShape: { ...NOTHING, ...TRANSFORMS, ...NO_STOP, ...NO_STROKE, ...NO_LETTERS, 'opacity': { inert: 'a clip takes a shape\'s outline alone' }, 'clip-path': 'read', 'display': 'read' },
   gradient: { ...NOTHING, ...NO_STOP, ...NO_STROKE, ...NO_LETTERS, 'opacity': NOT_HERE, 'clip-path': NOT_HERE, 'display': NOT_HERE },
   stop: { ...NOTHING, ...NO_STROKE, ...NO_LETTERS, 'opacity': NOT_HERE, 'clip-path': NOT_HERE, 'display': NOT_HERE, 'stop-color': 'read', 'stop-opacity': 'read' },
 } as const satisfies Readonly<Record<string, Rules<OwnProperty>>>;
@@ -102,7 +107,7 @@ export type OwnRead<E extends ElementKind> = ReadKey<(typeof OWN)[E]> & ReadOwn;
 /** {@link ownOf}, before the property's reader: `el`'s value as written, its parent's for `inherit`, and null for none
  *  or another CSS-wide keyword. */
 export function ownRaw<E extends ElementKind>(el: Element, _kind: E, prop: NoInfer<OwnRead<E>>): string | null {
-  for (let at: Element | null = el; at; at = at.parentElement) {
+  for (let at: Element | null = el; at; at = instanceParentOf(at)) {
     const own = declaredOf(at, prop);
     const word = own?.trim().toLowerCase();
     if (word !== 'inherit') return own == null || CSS_WIDE_KEYWORDS.has(word!) ? null : own;

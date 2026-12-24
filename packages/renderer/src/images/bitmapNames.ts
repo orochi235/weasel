@@ -10,8 +10,18 @@ const REALM = Math.random().toString(36).slice(2, 10);
 let held = new Map<string, WeakRef<ImageBitmap>>();
 let srcOfBitmap = new WeakMap<ImageBitmap, string>();
 let minted = 0;
+let generation = 0;
+
+/** A number that rises whenever a {@link bitmapSrc} name stops resolving, by retirement or collection:
+ *  pixels kept from an earlier draw are stale once it has moved. */
+export function bitmapNameGeneration(): number { return generation; }
+
+function forgetName(src: string): void {
+  if (held.delete(src)) generation++;
+}
+
 const forget = new FinalizationRegistry<string>((src) => {
-  if (held.get(src)?.deref() === undefined) held.delete(src);
+  if (held.get(src)?.deref() === undefined) forgetName(src);
 });
 
 /** Whether this realm minted `src`. */
@@ -52,7 +62,7 @@ export function namedBitmap(src: string): ImageBitmap | undefined {
 /** Retire `src`, and return the bitmap it named, if it still did. */
 export function retireBitmapName(src: string): ImageBitmap | undefined {
   const bitmap = held.get(src)?.deref();
-  held.delete(src);
+  forgetName(src);
   if (bitmap !== undefined) {
     srcOfBitmap.delete(bitmap);
     forget.unregister(bitmap);

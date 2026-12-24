@@ -37,10 +37,10 @@ export interface LodState {
   /** How many rungs are held: at most what the walks of the last frame visited. */
   size(): number;
   /** Moves whenever a walk ends having chosen other than the last one did, so what is derived from the record can be
-   *  kept while it stands still. */
+   *  kept while it stands still. Two records from `createLodState` that differ never share one. */
   generation?(): number;
   /** Every node drawn at a rung that skips its children, `'none'` included, with that rung. */
-  skipping?(): Iterable<readonly [id: string, rung: RungId]>;
+  skipping(): Iterable<readonly [id: string, rung: RungId]>;
   /** Whether some node was between two rungs in its last walk, so the view owes another frame. */
   fading?(): boolean;
   /** Hear, as each walk ends, that some node is still between two rungs, here or in a view within. Returns an
@@ -82,6 +82,13 @@ export function readingLodState(state: LodState): LodState {
   };
 }
 
+let generations = 0;
+
+/** A generation no record has had, later than every one given before: what caches on one may be handed another record. */
+export function nextLodGeneration(): number {
+  return ++generations;
+}
+
 /** A view's record of the rung each node showed in its last walk, per walk key, for hysteresis. */
 export function createLodState(): LodState {
   return lodStateWith(createEmitter());
@@ -93,6 +100,7 @@ function lodStateWith(owed: Emitter): LodState {
   const fades = new Map<string, Map<string, LodFade>>();
   const overs = new Map<string, Map<string, readonly DrawCommand[]>>();
   const inner = new Map<string, LodState>();
+  // A record with no walk yet answers as every such record does, so all of them may say 0.
   let generation = 0;
   const find = (id: string): LodPick | undefined => {
     for (const m of walks.values()) {
@@ -133,7 +141,7 @@ function lodStateWith(owed: Emitter): LodState {
     },
     keep(keys) {
       const kept = new Set(keys);
-      for (const held of [walks, overs, fades]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation++;
+      for (const held of [walks, overs, fades]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation = nextLodGeneration();
       for (const s of inner.values()) s.keep(kept);
     },
     within(viewId) {
@@ -163,7 +171,7 @@ function lodStateWith(owed: Emitter): LodState {
         },
         recordOver: (id, commands) => { (over ??= new Map()).set(id, commands); },
         end: () => {
-          if (moved || next.size !== (before?.size ?? 0)) generation++;
+          if (moved || next.size !== (before?.size ?? 0)) generation = nextLodGeneration();
           if (fading === null) fades.delete(key);
           else fades.set(key, fading);
           if (over === null) overs.delete(key);

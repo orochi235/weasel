@@ -7,18 +7,18 @@ import { makeCtx, makeRegistry } from '../testing/dispatcherStubs';
 import { dropPreview } from './dropPreview';
 
 const event: Extract<InputEvent, { kind: 'drop' }> = {
-  kind: 'drop', items: [{ pending: 'file', mime: 'image/png' }] as never, x: 1, y: 2, clientX: 1, clientY: 2,
+  kind: 'drop', items: [{ pending: 'file', mime: 'image/png' }], x: 1, y: 2, clientX: 1, clientY: 2,
   altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
 };
 
 function setup() {
-  const preview = vi.fn(() => () => {});
+  const preview = vi.fn((): (() => void) => () => {});
   const action: Action = { id: 'drop', label: 'drop', invoker: { timing: 'immediate', run: () => {} }, preview };
   const winner = (params?: Record<string, unknown>): ResolveOnlyResult => ({
     actionId: 'drop', action, binding: { spec: { kind: 'drop' }, actionId: 'drop' }, scope: 'ambient', ownerId: null,
     ...(params ? { params } : {}),
   });
-  return { preview, winner, ctx: makeCtx({ actions: makeRegistry([action]) }), shown: dropPreview() };
+  return { preview, action, winner, ctx: makeCtx({ actions: makeRegistry([action]) }), shown: dropPreview() };
 }
 
 describe('dropPreview', () => {
@@ -71,10 +71,62 @@ describe('dropPreview', () => {
     expect((preview.mock.calls[1] as unknown[])[1]).toMatchObject({ roles: { copy: true } });
   });
 
+  it('replaces the preview when the item kind changes at the same MIME', () => {
+    const { preview, winner, ctx, shown } = setup();
+    shown.show({ ...event, items: [{ pending: 'file', mime: 'text/plain' }] }, winner(), ctx);
+    shown.show({ ...event, items: [{ pending: 'string', mime: 'text/plain' }] }, winner(), ctx);
+    expect(preview).toHaveBeenCalledTimes(2);
+  });
+
   it('asks once for a stationary drag whose dragovers report fresh items of the same types', () => {
     const { preview, winner, ctx, shown } = setup();
     shown.show(event, winner(), ctx);
-    shown.show({ ...event, items: [{ pending: 'file', mime: 'image/png' }] as never }, winner(), ctx);
+    shown.show({ ...event, items: [{ pending: 'file', mime: 'image/png' }] }, winner(), ctx);
     expect(preview).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again when a param puts another file, or other text, in place of what was dragged', () => {
+    const { preview, winner, ctx, shown } = setup();
+    const png = () => ({ kind: 'file', mime: 'image/png', file: new File(['x'], 'a.png', { type: 'image/png' }) });
+    const first = png();
+    for (const item of [first, first, png()]) shown.show(event, winner({ items: [item] }), ctx);
+    expect(preview).toHaveBeenCalledTimes(2);
+    for (const text of ['a', 'a', 'b']) shown.show(event, winner({ items: [{ kind: 'string', mime: 'text/plain', text }] }), ctx);
+    expect(preview).toHaveBeenCalledTimes(4);
+  });
+
+  it('asks again when a dep the action requires is replaced, and not when a list of the same ones is made afresh', () => {
+    const layer = {};
+    let deps: Record<string, unknown> = { previewPaths: layer, transformFollowers: [layer] };
+    const { preview, action, winner, ctx, shown } = setup();
+    action.requires = ['previewPaths', 'transformFollowers'] as never;
+    const live = { ...ctx, depRegistry: { ...ctx.depRegistry, get: ((name: string) => deps[name]) as never } };
+    shown.show(event, winner(), live);
+    deps = { ...deps, transformFollowers: [layer] };
+    shown.show(event, winner(), live);
+    expect(preview).toHaveBeenCalledTimes(1);
+    deps = { ...deps, previewPaths: {} };
+    shown.show(event, winner(), live);
+    expect(preview).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes down at once a preview that ended the drag while it was being shown', () => {
+    const { preview, winner, ctx, shown } = setup();
+    const hide = vi.fn();
+    preview.mockImplementation(() => { shown.end(); return hide; });
+    shown.show(event, winner(), ctx);
+    expect(hide).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the cleanup of a preview shown from inside another, and takes the outer one down', () => {
+    const { preview, winner, ctx, shown } = setup();
+    const outer = vi.fn();
+    const inner = vi.fn();
+    preview.mockImplementationOnce(() => { shown.show(event, winner({ inner: true }), ctx); return outer; });
+    preview.mockImplementationOnce(() => inner);
+    shown.show(event, winner(), ctx);
+    expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([1, 0]);
+    shown.end();
+    expect(inner).toHaveBeenCalledOnce();
   });
 });

@@ -63,7 +63,7 @@ const meta: Meta<StoryArgs> = {
     className: { table: { disable: true } },
   },
   render: ({ platform = 'macos', legend = 'auto', label, font, ...rest }) => (
-    <KeyCap {...rest} label={relabel(label, platform, legend)} font={resolveFont(font)} />
+    <KeyCap {...relabel(label, platform, legend)} {...rest} font={resolveFont(font)} />
   ),
 };
 export default meta;
@@ -106,7 +106,7 @@ export const InColoredText: Story = {
   args: { label: '⌘' },
   render: ({ platform = 'macos', legend = 'auto', label, font, ...rest }) => (
     <span className={s.colored}>
-      Press <KeyCap {...rest} label={relabel(label, platform, legend)} font={resolveFont(font)} /> to confirm.
+      Press <KeyCap {...relabel(label, platform, legend)} {...rest} font={resolveFont(font)} /> to confirm.
     </span>
   ),
 };
@@ -153,11 +153,11 @@ function KeyCapGallery({ platform, legend, font }: { platform: Platform; legend:
           return (
             <tr key={label}>
               <td><code>{label}</code></td>
-              <td>{inferKeycapKind(rendered)}</td>
-              <td><KeyCap label={rendered} font={font} /></td>
-              <td><KeyCap label={rendered} inverted font={font} /></td>
-              <td><KeyCap label={rendered} variant="inverse" font={font} /></td>
-              <td><KeyCap label={rendered} variant="inverse" inverted font={font} /></td>
+              <td>{inferKeycapKind(rendered.label, rendered.modifier)}</td>
+              <td><KeyCap {...rendered} font={font} /></td>
+              <td><KeyCap {...rendered} inverted font={font} /></td>
+              <td><KeyCap {...rendered} variant="inverse" font={font} /></td>
+              <td><KeyCap {...rendered} variant="inverse" inverted font={font} /></td>
             </tr>
           );
         })}

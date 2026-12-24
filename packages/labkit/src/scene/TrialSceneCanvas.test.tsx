@@ -1,6 +1,13 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { asNodeId, createScene, key, type Scene, type ToolsApi } from '@weasel-js/core';
+import {
+  asNodeId,
+  createScene,
+  key,
+  type Scene,
+  type SceneCanvasApi,
+  type ToolsApi,
+} from '@weasel-js/core';
 import * as presets from '@weasel-js/editing/presets';
 import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
@@ -269,5 +276,26 @@ describe('<TrialSceneCanvas> with settings', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
     await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
     expect(grid()).not.toBeChecked();
+  });
+});
+
+describe('<TrialSceneCanvas> ref', () => {
+  it('runs the cleanup a callback ref returned as it unmounts, in place of a null call', async () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn((_api: SceneCanvasApi | null) => cleanup);
+    const reffed = defineInstrument<State, Record<string, never>>({
+      name: 'Scene',
+      initialState: () => ({ scene: null }),
+      render: (ctx) => <Reffed ctx={ctx} />,
+    });
+    function Reffed({ ctx }: { ctx: RenderContext<State, Record<string, never>> }) {
+      const scene = useTrialScene(ctx, create);
+      return <TrialSceneCanvas ref={ref} scene={scene} trial={ctx.trial} />;
+    }
+    const { unmount } = await mount(reffed);
+    expect(ref).toHaveBeenCalled();
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(ref.mock.calls.length);
+    expect(ref).not.toHaveBeenCalledWith(null);
   });
 });

@@ -71,6 +71,27 @@ describe('usedCssVars', () => {
     expect(tVars(usedCssVars(document, root))).toEqual(['--t-hover', '--t-mark', '--t-ring']);
   });
 
+  it('includes variable reads inside a negated interaction state', () => {
+    addStyle('.t-chip:not(.disabled:hover) { color: var(--t-ink); }');
+    expect(tVars(usedCssVars(document, mount('<span class="t-chip disabled"></span>')))).toEqual(['--t-ink']);
+  });
+
+  it('follows dependencies after a semicolon inside a custom property value', () => {
+    addStyle('.t-chip { background: var(--t-icon); }');
+    const root = mount('<span class="t-chip"></span>');
+    root.parentElement!.setAttribute('style', '--t-icon: image-set(url("data:image/svg+xml;utf8,x") 1x, var(--t-hi) 2x)');
+    expect(tVars(usedCssVars(document, root))).toEqual(['--t-hi', '--t-icon']);
+  });
+
+  it('reads keyframes named by the story and skips unused keyframes', () => {
+    addStyle(
+      '@keyframes travel { to { transform: translateX(var(--t-distance)); } } ' +
+        '@keyframes unused { to { opacity: var(--t-unused); } } ' +
+        '.t-chip { animation-name: travel; }',
+    );
+    expect(tVars(usedCssVars(document, mount('<span class="t-chip"></span>')))).toEqual(['--t-distance']);
+  });
+
   it('reads rules inside @media, and inline styles in the story', () => {
     addStyle('@media (min-width: 1px) { .t-chip { color: var(--t-media); } }');
     const root = mount('<span class="t-chip" style="--t-own: var(--t-deep); margin: var(--t-own)"></span>');

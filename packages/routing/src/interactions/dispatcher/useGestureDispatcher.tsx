@@ -13,10 +13,12 @@ import type { ActionsRegistry } from '../actions/registry';
 import type { ActionSource } from '../actions/action';
 import { useDepRegistry, type DepRegistry } from '../actions/depRegistry';
 import type { RuleCtx } from '../../eligibility';
+import { withCheckedTags } from '../../contributions/checkTags';
 import { useToolLifecycle } from '../../tools/useToolLifecycle';
 import {
   createDispatcher, createDispatchTrace, type Dispatcher, type DispatcherContext, type DispatchTrace,
 } from './dispatcher';
+import { contextForView } from './dispatchCore';
 import { attachInput } from './attachInput';
 import { useKeyLease } from './useKeyLease';
 import { createKeymapStack, type KeymapStack } from '../../keymaps/keymapStack';
@@ -45,17 +47,24 @@ function usePublishRuleCtx(depRegistry: DepRegistry, getRuleCtx: (() => RuleCtx 
  * The active tool and the dep registry come from context, so it must be
  * mounted inside an `ActiveToolContextProvider` and a `DepRegistryProvider`
  * (`<SceneCanvas>` provides both; ui's `SegmentSweeper` mounts its own).
+ * Returns a resolver for the root surface that lists candidates without invoking actions.
  */
-export function useGestureDispatcher(opts: UseGestureDispatcherOptions): void {
-  useDispatcherIn(opts, useActiveToolContext(), useDepRegistry());
+export function useGestureDispatcher(opts: UseGestureDispatcherOptions): LiveBindingResolver {
+  return useDispatcherIn(opts, useActiveToolContext(), useDepRegistry());
 }
+
+/** Resolve an input in the root surface's live dispatcher context. */
+export type LiveBindingResolver = (
+  event: Parameters<Dispatcher['resolveAll']>[0],
+  options?: Parameters<Dispatcher['resolveAll']>[2],
+) => ReturnType<Dispatcher['resolveAll']>;
 
 /** The tool state a dispatcher reads. */
 export type DispatcherTools = Pick<ActiveToolContextValue, 'active' | 'hotkeyStack'>;
 
 /** {@link useGestureDispatcher} over the tools and deps given, rather than the providers in scope. */
-export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: DispatcherTools, depRegistry: DepRegistry): void {
-  const { canvasRef, actions, entriesById, enabled = true, keyboard = true, affordanceAt, classifyTarget, dispatcher: dispatcherOpt, trace: traceOpt, clientToWorld, clientToLocal, requestRedraw, paintedCursor, cursorSink, getRuleCtx, onClick, onDoubleClick, views, channels, longPress, claimKeys = false, hears = 'scope', yieldKeys = false, controls = 'leave', presses = 'all', wheelFirst } = opts;
+export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: DispatcherTools, depRegistry: DepRegistry): LiveBindingResolver {
+  const { canvasRef, keysOf, actions, enabled = true, keyboard = true, affordanceAt, classifyTarget, dispatcher: dispatcherOpt, trace: traceOpt, clientToWorld, clientToLocal, requestRedraw, paintedCursor, cursorSink, getRuleCtx, onClick, onDoubleClick, views, channels, longPress, claimKeys = false, hears = 'scope', yieldKeys = false, controls = 'leave', presses = 'all', wheelFirst } = opts;
   // Read out as booleans, not the object: the attach effect depends on
   // them, and an inline `channels={{...}}` would re-bind every listener on
   // every render.
@@ -70,6 +79,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   const heldPointer = useHeldPointerRelay(opts.heldPointer);
   const onDoubleClickRef = useLatest(onDoubleClick);
   const [apple] = useState(isApplePlatform);
+  const entriesById = useMemo(() => withCheckedTags(opts.entriesById), [opts.entriesById]);
 
   const { keymaps, trace } = usePublishedDeps(depRegistry, traceOpt, getRuleCtx);
   const kitSettings = useKitSettings();
@@ -79,10 +89,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   // No `getRuleCtx` here: eligibility is a per-view answer, so it rides on the
   // dispatch record and the core installs the routed view's.
   const registryRef = useLatest(actions);
-  const heard = useMemo<ActionSource>(() => {
-    const node = hears === 'own' ? actionsNodeOf(actions) : null;
-    return node ? { list: () => node.ownActions() } : actions;
-  }, [actions, hears]);
+  const heard = useActionSource(actions, hears);
   const ctxRef = useLatest<DispatcherContext>({
     actions: heard,
     depRegistry,
@@ -129,12 +136,13 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     onSwitch: () => endOutgoingTool(allDispatchers(), registryRef.current),
   });
 
-  useKeyLease(actions, enabled && keyboard !== false, canvasRef);
+  const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
+  useKeyLease(actions, enabled && keyboard !== false, canvasRef, surfaceSwaps);
   useEffect(() => {
     if (enabled && claimKeys) actions.activate({ keys: keyboard !== false });
   }, [enabled, claimKeys, keyboard, actions]);
 
-  const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
+  const keysWindow = keysOf?.ownerDocument.defaultView;
   // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
     const surface = takeSurface();
@@ -169,9 +177,31 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       contextMenu: contextMenuChannel,
       ingest: ingestChannel,
       carry: carryChannel,
-    });
-  }, [enabled, keyboard, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
+    }, keysWindow);
+  }, [enabled, keyboard, keysWindow, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
     allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
+
+  return useLiveBindingResolver(canvasRef, clientToLocalRef, ctxRef, rootTargetRef);
+}
+
+function useActionSource(actions: ActionsRegistry, hears: UseGestureDispatcherOptions['hears']): ActionSource {
+  return useMemo(() => {
+    const node = hears === 'own' ? actionsNodeOf(actions) : null;
+    return node ? { list: () => node.ownActions() } : actions;
+  }, [actions, hears]);
+}
+
+function useLiveBindingResolver(
+  canvasRef: RefObject<HTMLElement | null>,
+  clientToLocalRef: RefObject<DispatcherContext['toLocal']>,
+  ctxRef: RefObject<DispatcherContext>,
+  rootTargetRef: RefObject<DispatcherViewTarget>,
+): LiveBindingResolver {
+  return useCallback<LiveBindingResolver>((event, options) => {
+    const target = () => rootTargetRef.current;
+    const context = contextForView(() => ctxRef.current, target, canvasRef.current, clientToLocalRef.current);
+    return target().dispatcher.resolveAll(event, context, options);
+  }, [canvasRef, clientToLocalRef, ctxRef, rootTargetRef]);
 }
 
 /** The keymap stack and dispatch trace this dispatcher keeps, each published as a dep beside the rule context. */

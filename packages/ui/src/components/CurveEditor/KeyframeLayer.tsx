@@ -1,5 +1,6 @@
 import { useMemo, type ReactElement } from 'react';
-import { createKeyframeLayer, type KeyframeLayerOptions, type KeyframeLayerState } from './createKeyframeLayer';
+import { buildKeyframeLayer, type KeyframeLayerOptions, type KeyframeLayerState } from './createKeyframeLayer';
+import { useLatest } from '@weasel-js/react';
 import { CustomLayer, type LayerStateProps } from './CustomLayer';
 
 /** Props for {@link KeyframeLayer}: a keyframe layer's configuration, and its state. */
@@ -12,9 +13,10 @@ export interface KeyframeLayerProps extends KeyframeLayerOptions, LayerStateProp
  */
 export function KeyframeLayer({ state, onInput, onChange, onCancel, ...cfg }: KeyframeLayerProps): ReactElement {
   const { id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold, played, clip } = cfg;
+  const latest = useLatest(cfg);
   const layer = useMemo(
-    () => createKeyframeLayer({ id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold, played, clip }),
-    [id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold, played, clip],
+    () => buildKeyframeLayer({ id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold, played, clip }, () => latest.current),
+    [latest, id, label, formatX, snapX, snapRadiusPx, xClamp, yClamp, step, markHold, played, clip],
   );
   return <CustomLayer layer={layer} state={state} onInput={onInput} onChange={onChange} onCancel={onCancel} />;
 }

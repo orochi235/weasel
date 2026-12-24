@@ -18,13 +18,6 @@
 
 .band {
   fill: none;
+  stroke: white;
   stroke-width: var(--rp-band);
-}
-
-.squareA {
-  fill: var(--wzl-checker-a);
-}
-
-.squareB {
-  fill: var(--wzl-checker-b);
 }

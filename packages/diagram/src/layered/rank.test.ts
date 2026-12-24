@@ -168,3 +168,9 @@ describe('simplexRanks', () => {
     expect(total(ls)).toBeLessThan(total(lengths(graph, none, longestPathRanks(graph, none))));
   });
 });
+
+it('breaks cycles in node order even when edges are enumerated differently', () => {
+  const first = graphOf(['a', 'b', 'c'], [['a', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'b']]);
+  const second = graphOf(['a', 'b', 'c'], [['a', 'c'], ['a', 'b'], ['b', 'c'], ['c', 'b']]);
+  expect(backEdges(second)).toEqual(backEdges(first));
+});

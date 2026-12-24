@@ -51,6 +51,11 @@ describe('flattenTokens', () => {
       .toThrow(/fg.*\$type/);
   });
 
+  it('refuses a $type that is not a string, on a group or a token', () => {
+    expect(() => flattenTokens({ color: { $type: 1, fg: { $value: '#fff' } } })).toThrow(/Group "color" has a \$type that is not a string/);
+    expect(() => flattenTokens({ color: { $type: 'color', fg: { $type: null, $value: '#fff' } } })).toThrow(/Token "fg" has a \$type that is not a string/);
+  });
+
   it('throws on a duplicate leaf name across type groups', () => {
     expect(() =>
       flattenTokens({

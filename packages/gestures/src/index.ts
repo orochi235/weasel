@@ -43,10 +43,11 @@ export type {
   ChannelRef,
 } from './grammar/routeGrammar';
 
+export { modifierOfKey } from './grammar/modifierNames';
 export { collapseShiftPairs } from './grammar/collapseShiftPairs';
 
 // Key-route grammar
-export { parseKeyRoute, formatKeyRoute, foldKeyRoute, keyRouteName, keyRouteToSpec } from './grammar/keyRouteGrammar';
+export { eventKeyName, parseKeyRoute, formatKeyRoute, foldKeyRoute, keyRouteName, keyRouteToSpec } from './grammar/keyRouteGrammar';
 export type { ParsedKeyRoute, OptionalMod } from './grammar/keyRouteGrammar';
 
 // Route → GestureSpec
@@ -72,7 +73,6 @@ export type {
   BodyKind,
   BodyClassification,
   DoubleClickBody,
-  IngestItem,
   KeyEvent,
   KeyHeldEvent,
   WheelEvent,
@@ -95,6 +95,7 @@ export type {
   CarryEvent,
   PasteEvent,
 } from './ui/inputEvent';
+export type { CarriedItem, IngestItem, PendingIngestItem } from './ui/ingestItem';
 export { stylusOf } from './ui/stylus';
 
 // GestureSpec union + sub-types + ModSpec + TargetSpec + PhaseSpec
@@ -109,11 +110,12 @@ export type {
 export { ANY_MODS, hitPredicate, bodyPredicate } from './ui/spec';
 
 // Pure matcher functions
-export { matchSpec, matchModifiers, matchKey, matchKeyEvent, matchTarget, matchPhase, parseTargetSpec, chordCodesFor } from './ui/match';
+export type { KeyRequirement, KeyRequirements } from './ui/match';
+export { matchSpec, matchModifiers, modRequirements, matchKey, matchKeyEvent, matchTarget, matchPhase, parseTargetSpec, chordCodesFor } from './ui/match';
 export { CHORD_MODIFIERS, chordKey, codeLetter } from './ui/keyLetter';
 export { fieldChord, typedWithAltGraph } from './ui/fieldChord';
 export type { ChordSource } from './ui/keyLetter';
-export { mimeEssence, mimeMatchesGlob, matchIngestTypes, UNKNOWN_MIME } from './ui/ingestTypes';
+export { ingestTypesMeet, mimeEssence, mimeMatchesGlob, matchIngestTypes, UNKNOWN_MIME } from './ui/ingestTypes';
 export type { PhaseContext, TargetSpecForm } from './ui/match';
 export { isApplePlatform, isContextPress, modHeld, modKey } from './ui/platform';
 export { historyKey } from './ui/historyKey';
@@ -125,14 +127,16 @@ export type {
 } from './ui/keyLegendsFromMods';
 export { keyLegendsFromShortcut } from './ui/keyLegendsFromShortcut';
 export { keyLegendFromCode } from './ui/keyLegendFromCode';
-export { usKeycapOf, usLayoutCharsOf } from './ui/usLayout';
+export { codesTyping, keysTypedBy } from './ui/codeKeys';
+export type { TypedKey } from './ui/codeKeys';
+export { isLayoutKey, usKeycapOf, usKeyNameOf, usLayoutCharsOf } from './ui/usLayout';
 export { formatShortcut, formatShortcutParts, SHORTCUT_LEADER_SEPARATOR } from './ui/formatShortcut';
 export { bindingSpec, held, key, keySpecRoute, unbound } from './ui/keySugar';
 export type { BindingOverrideInput } from './ui/keySugar';
 export type { ShortcutInput, FormatShortcutOptions, ShortcutLeaderStep, ShortcutParts } from './ui/formatShortcut';
-export { clientScaleOf } from './ui/clientScale';
-export { isElement, isNode } from './ui/domNode';
-export type { ShownElement } from './ui/clientScale';
+export { clientScaleOf, shownLayoutOf } from './ui/clientScale';
+export { composedParentOf, isElement, isNode } from './ui/domNode';
+export type { ShownElement, ShownLayout } from './ui/clientScale';
 export { fixedSeat, nearestPortalHost, subscribePortalHosts } from './ui/fixedSeat';
 export type { FixedSeat } from './ui/fixedSeat';
 
@@ -154,6 +158,7 @@ export type {
 } from './recognizer/pointerRecognizer';
 export { pointerDownEvent } from './recognizer/samples';
 export type { PointerSample, PressSample } from './recognizer/samples';
+export { canLongPress } from './recognizer/longPressHold';
 export type { HeldPress, RecognizerClock } from './recognizer/longPressHold';
 export { createLongPressStore } from './longPress/pressState';
 export type { LongPressState, LongPressStore, PendingLongPress } from './longPress/pressState';
@@ -171,4 +176,6 @@ export { instanceRootOf, ownClosest, ownMatches } from './ui/ownElements';
 export { isPrimaryPress, pressButtonOf } from './ui/pressButton';
 export { heldPointers, type HeldPointers } from './ui/heldPointers';
 export { onPointerEnd } from './ui/pointerEnd';
-export { activatesFocusedControl, focusedControlOwnsKey, isEditableTarget, textOwnsChord } from './ui/keyOwner';
+export { activatesFocusedControl, focusedControlOwnsKey, isEditableTarget, menuOwnsKeys, textOwnsChord } from './ui/keyOwner';
+
+export { eventTaken, takeEvent } from './ui/eventTaken';

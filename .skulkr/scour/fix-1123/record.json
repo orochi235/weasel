@@ -1,0 +1,315 @@
+{
+ "run": 1123,
+ "areas": [
+  {
+   "area": "forge.shell.loupe.lenses",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aa638b70a8a9c7b2bb34951cc0cc16eb3fe0a383",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts",
+        "packages/labkit/src/loupe/lens/GridCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsSource.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts",
+        "packages/forge/src/shell/loupe/pixelsSource.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts",
+        "packages/forge/src/shell/loupe/captureClient.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/loupe/liveSource.ts",
+        "packages/forge/src/shell/loupe/tokenChain.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/tokenChain.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/liveLenses.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- `[D12]` Stale capture when only key order changes (scour): fixed c277ec9e50",
+       "sha": "c277ec9e50"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` Pixel grid spacing on fractional hosts (scour): fixed 2d631bbe2e. A real Chromium shot of a 320.25 px box at DPR 2 came out 642 px wide, so the box is rounded out, not scaled. The test pins the returned box, not painted grid lines.",
+       "sha": "2d631bbe2e"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- `[D10]` Refused capture leaves the lens blank or old (scour): fixed 80c0a98825",
+       "sha": "80c0a98825"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` Lens and grid supersede each other's capture (scour): fixed 80c0a98825. The shared store is a new file, `captureShots.ts`. It shares captures within one lens, not between lenses.",
+       "sha": "80c0a98825"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- `[D13]` Oversized host no longer watched for a resize (scour): fixed 7bdef21e33",
+       "sha": "7bdef21e33"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- `[D15]` Stalled capture blocks retries (scour): fixed b303ed6c0b, the same cause as capture D13",
+       "sha": "b303ed6c0b"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` Repeated measures postpone the capture (scour): fixed cf22cc831c",
+       "sha": "cf22cc831c"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` Pending capture lands on the wrong side after a toggle (scour): fixed 80c0a98825. It recurs from D6; the lens's own guard is replaced by the shared per-side record.",
+       "sha": "80c0a98825"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- `[D11]` Contrast readout keeps invalidating itself (scour): fixed e375d81bbf",
+       "sha": "e375d81bbf"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` Transparent overlay hides text from the readouts (scour): fixed 9d0788582e. A point on the overlay's border itself also reads through to what is beneath.",
+       "sha": "9d0788582e"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `[D18]` Registry keeps closed trials' ids (scour): fixed 34fa714bab. No permanent test and no separate reproduction; checked by reading the code.",
+       "sha": "34fa714bab"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1123-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 559,
+       "total": 559
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.3756641333333333,
+     "minutes": 13.138705555555555
+    }
+   ]
+  },
+  {
+   "area": "forge.shell.loupe.capture",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aa638b70a8a9c7b2bb34951cc0cc16eb3fe0a383",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/ForgeLoupe.tsx",
+        "packages/forge/src/shell/loupe/CompareMenu.test.ts",
+        "packages/forge/src/shell/loupe/CompareMenu.tsx",
+        "packages/labkit/src/loupe/lens/LensChrome.tsx",
+        "packages/labkit/src/loupe/sources/lensSource.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/ForgeLoupe.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/capture/endpoint.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/captureClient.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/CaptureInputs.tsx",
+        "packages/forge/src/shell/loupe/usePixelsSource.ts",
+        "packages/forge/src/shell/loupe/captureContext.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/timeline/context.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/LiveCopies.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- `[D15]` DPR menu and caption disagree for Difference (scour): fixed b77f735e21. It adds `shownSource` to `@weasel-js/labkit/loupe`, with its own minor changeset.",
+       "sha": "b77f735e21"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` Live caption keeps the old declared global (scour): fixed ead41b36cb",
+       "sha": "ead41b36cb"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` A status check erases a Chromium launch failure (scour): fixed ab5873c586",
+       "sha": "ab5873c586"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- `[D13]` Stalled capture POST never ends (scour): fixed b303ed6c0b. The limit is 208 s: 30 s launch, 8 × 21 s queue, and 10 s transport. It is recorded in `docs/unruled.md`.",
+       "sha": "b303ed6c0b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `[D18]` Paused seek leaves the old frame (scour): fixed 17d175d510",
+       "sha": "17d175d510"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` Live copy drives the trial's clock (scour): fixed 3d9d916de3. A clock the copy makes or holds itself still moves.",
+       "sha": "3d9d916de3"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `[D16]` Copy loses its scroll when its content grows (scour): fixed afaa0f2d8f. The isolated case is tested in the frame document, not through a whole isolated lens.",
+       "sha": "afaa0f2d8f"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1123-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 559,
+       "total": 559
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.5117862666666668,
+     "minutes": 8.360994444444446
+    }
+   ]
+  }
+ ],
+ "commit": "aa638b70a8a9c7b2bb34951cc0cc16eb3fe0a383",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T04:44:17.002Z"
+}

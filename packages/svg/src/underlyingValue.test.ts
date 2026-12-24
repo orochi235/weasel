@@ -22,4 +22,28 @@ describe('an animation\'s underlying value', () => {
     expect(firstValue('@keyframes f { to { stroke-width: 10px } } #p { animation: f 1s linear forwards }',
       '<g font-size="20" stroke-width="2em"><path id="p" d="M0 0L10 0" stroke="black"/></g>', 'p.stroke-width')).toBe(40);
   });
+
+  const to = (prop: string, attrs: string, tag = 'rect'): unknown =>
+    firstValue('', `<svg width="200" height="100"><${tag} id="r" width="80" height="40" ${attrs}><animate attributeName="${prop}" to="50" dur="1s"/></${tag}></svg>`, `r.${prop}`);
+
+  it('is the length a shape is drawn with, where CSS rejects its declaration', () => {
+    expect(to('x', 'x="10" style="x:30"')).toBe(10);
+    expect(to('x', 'x="10" style="x:30px"')).toBe(30);
+    expect(to('x1', 'x1="10" style="x1:30px"', 'line')).toBe(10);
+  });
+
+  it('is the other axis\'s radius where a shape gives one alone, a percentage of the axis it is written for', () => {
+    expect(to('ry', 'rx="6"')).toBe(6);
+    expect(to('rx', 'ry="7" rx="auto"', 'ellipse')).toBe(7);
+    expect(to('ry', 'rx="10%"')).toBe(20);
+    expect(to('ry', 'rx="6" ry="3"')).toBe(3);
+  });
+
+  it('is 0 for a radius neither axis gives', () => {
+    expect(to('rx', '')).toBe(0);
+  });
+
+  it('is the parent\'s length where CSS sets a shape\'s to inherit', () => {
+    expect(firstValue('', '<g style="x:12px"><rect id="r" x="3" style="x:inherit" width="8" height="4"><animate attributeName="x" to="50" dur="1s"/></rect></g>', 'r.x')).toBe(12);
+  });
 });

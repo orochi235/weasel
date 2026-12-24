@@ -1,5 +1,5 @@
 /** The two ways out of an edit: a commit that writes what it changed, and a cancel that writes nothing. */
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { TextStyle } from '@weasel-js/text';
 import type { CarriedEdit } from './overlayCarry';
 import { writeEdit, type EditDraft } from './overlayDraft';
@@ -38,17 +38,21 @@ export function useEditEnd(host: EditEndHost): { commit: () => void; cancelEdit:
     setEditingId(null);
   }, [draftRef, setEditingId, takeCarry]);
 
+  const writing = useRef<number | null>(null);
   const commit = useCallback(() => {
     const id = liveIdRef.current;
     const session = liveSessionRef.current;
+    if (writing.current === session) return;
     const draft = draftRef.current;
     const carried = takeCarry(id, session, true);
     const open = openEdit(overlayRef.current, draft, nodeStyleRef.current, carried);
     draftRef.current = null;
     if (id == null || !open) return void setEditingId(null);
-    const edit = open.draft.finished(open.overlay, open.held);
+    const edit = open.draft.finished(open.overlay, open.held, optsRef.current);
     if (edit) {
       holdNodeStyle(null);
+      const previousWrite = writing.current;
+      writing.current = session;
       try {
         writeEdit(optsRef.current, id, edit);
       } catch (e) {
@@ -58,6 +62,8 @@ export function useEditEnd(host: EditEndHost): { commit: () => void; cancelEdit:
           holdNodeStyle(open.held);
         }
         throw e;
+      } finally {
+        writing.current = previousWrite;
       }
     }
     if (liveSessionRef.current === session) setEditingId(null);

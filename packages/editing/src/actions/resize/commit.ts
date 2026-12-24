@@ -1,10 +1,10 @@
 import { rectToRect, type Affine } from '@weasel-js/geom';
 import type { Op, NodeId } from '@weasel-js/core';
-import { defaultCommitAdapter, type GeometryProjection } from '@weasel-js/core/engine';
+import { defaultCommitAdapter, scenePoseFrame, type GeometryProjection } from '@weasel-js/core/engine';
 import { commitRunOps, positiveBox, reduceBehaviorEnd } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core/engine';
 import type { ResizeFrame, ResizeSession } from './session';
-import { holdInPlace, type HeldNode } from './held';
+import { outermostFirst } from './held';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** The op mapping a leaf's data-held geometry by the box→box affine its pose
@@ -32,48 +32,65 @@ function projectedGeometry(
   return dataOp ? { dataOp, pose } : null;
 }
 
-/** One transform op per write id, `from` the pose stored at press and `to`
- *  its preview, each preceded by its data op when the geometry projection
- *  answers for the node. A node a written frame holds is posed against the
- *  pose its frame commits, which the projection may have normalized. A node no
- *  longer in the scene is skipped, as the move's commit skips it. */
+/** One transform op per held and written id, `from` the pose stored at press
+ *  and `to` its preview, a written one's preceded by its data op when the
+ *  geometry projection answers for the node. Where the projection normalized a
+ *  frame, what is stored in it is posed against the pose the frame commits, so
+ *  it draws where it previewed. A node no longer in the scene is skipped, as the
+ *  move's commit skips it. */
 export function resizeOps(
-  leaves: Pick<ResizeSession, 'scene' | 'writeIds' | 'startPoses' | 'geometryOf' | 'geometryProjection'> & Partial<Pick<ResizeSession, 'held' | 'poseFrame'>>,
+  leaves: Pick<ResizeSession, 'scene' | 'writeIds' | 'startPoses' | 'held' | 'geometryOf' | 'geometryProjection'>,
   previews: ReadonlyMap<NodeId, unknown>,
   label: string,
 ): Op[] {
-  const written: Op[] = [];
-  const renormalized = new Map<NodeId, unknown>();
-  for (const id of leaves.writeIds) {
-    const next = previews.get(id);
-    if (next === undefined) continue;
-    const from = leaves.startPoses.get(id);
-    const node = leaves.scene.get(id);
-    if (from === undefined || !node) continue;
-    let to: unknown = next;
-    if (leaves.geometryProjection) {
-      const projected = projectedGeometry(
-        leaves.geometryProjection, leaves.geometryOf(id), { id: id as string, data: node.data }, from, next, label,
-      );
-      if (projected) {
-        written.push(projected.dataOp);
-        to = projected.pose;
-        if (to !== next) renormalized.set(id, to);
-      }
-    }
-    written.push(coreOps.setPose<unknown>({ id: id as string, from, to, label }));
-  }
-  const held = leaves.held ?? new Map<NodeId, HeldNode>();
-  const heldPoses = renormalized.size > 0 && leaves.poseFrame
-    ? holdInPlace(new Map([...previews, ...renormalized]), held, leaves.poseFrame)
-    : previews;
+  const { scene, held, startPoses, geometryProjection } = leaves;
+  const { poses, dataOps } = geometryProjection
+    ? projectedPoses({ ...leaves, geometryProjection }, previews, label)
+    : { poses: previews, dataOps: new Map<NodeId, Op>() };
   const ops: Op[] = [];
-  for (const [id, h] of held) {
-    if (!leaves.scene.get(id)) continue;
-    const to = heldPoses.get(id);
-    if (to !== undefined) ops.push(coreOps.setPose<unknown>({ id: id as string, from: h.from, to, label }));
+  const pose = (id: NodeId, from: unknown): void => {
+    const to = poses.get(id);
+    if (to === undefined || from === undefined || !scene.get(id)) return;
+    const dataOp = dataOps.get(id);
+    if (dataOp) ops.push(dataOp);
+    ops.push(coreOps.setPose<unknown>({ id: id as string, from, to, label }));
+  };
+  for (const [id, h] of held) pose(id, h.from);
+  for (const id of leaves.writeIds) pose(id, startPoses.get(id));
+  return ops;
+}
+
+/** `previews` as the projection leaves them, and the data ops it answered with. */
+function projectedPoses(
+  leaves: Pick<ResizeSession, 'scene' | 'startPoses' | 'held' | 'geometryOf'> & { geometryProjection: GeometryProjection },
+  previews: ReadonlyMap<NodeId, unknown>,
+  label: string,
+): { poses: ReadonlyMap<NodeId, unknown>; dataOps: Map<NodeId, Op> } {
+  const { scene, startPoses, held } = leaves;
+  const poses = new Map(previews);
+  const dataOps = new Map<NodeId, Op>();
+  const shown = scenePoseFrame(scene, previews);
+  const frame = scenePoseFrame(scene, poses);
+  const normalized = new Set<NodeId>();
+  for (const id of outermostFirst(frame, [...previews.keys()])) {
+    const node = scene.get(id);
+    if (!node) continue;
+    const above = frame.frame(id);
+    const rebased = above !== null && normalized.has(above) ? frame.local(id, shown.world(id)) : null;
+    if (rebased !== null) poses.set(id, rebased);
+    const from = startPoses.get(id);
+    if (held.has(id) || from === undefined) continue;
+    const next = poses.get(id);
+    const projected = projectedGeometry(
+      leaves.geometryProjection, leaves.geometryOf(id), { id: id as string, data: node.data }, from, next, label,
+    );
+    if (!projected) continue;
+    dataOps.set(id, projected.dataOp);
+    if (projected.pose === next) continue;
+    normalized.add(id);
+    poses.set(id, projected.pose);
   }
-  return [...ops, ...written];
+  return { poses, dataOps };
 }
 
 /** What {@link commitResize} put in the document: nothing, the resized box,

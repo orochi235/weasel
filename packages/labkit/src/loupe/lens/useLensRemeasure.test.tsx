@@ -41,7 +41,7 @@ it('has each source look again, and the host render, when the system color schem
   expect(lists.listener).toBeNull();
 });
 
-it('has each source look again, and the host render, when the page around the lab scrolls', () => {
+it('has each source look again, and leaves the host to its overlay, when the page around the lab scrolls', () => {
   const source = { remeasure: vi.fn() };
   const rerender = vi.fn();
   const body = document.createElement('div');
@@ -62,14 +62,14 @@ it('has each source look again, and the host render, when the page around the la
   outer.dispatchEvent(new Event('scroll'));
   document.dispatchEvent(new Event('scroll'));
   expect(source.remeasure).toHaveBeenCalledTimes(2);
-  expect(rerender).toHaveBeenCalledTimes(2);
+  expect(rerender).not.toHaveBeenCalled();
   unmount();
   outer.dispatchEvent(new Event('scroll'));
   expect(source.remeasure).toHaveBeenCalledTimes(2);
   outer.remove();
 });
 
-it('has each source look again, and the host render, when the lab body resizes with no window event', async () => {
+it('has each source look again when the lab body resizes with no window event', async () => {
   const observers: { fire: () => void; observed: Element[]; disconnected: boolean }[] = [];
   vi.stubGlobal(
     'ResizeObserver',
@@ -108,10 +108,9 @@ it('has each source look again, and the host render, when the lab body resizes w
   expect(watcher).toBeDefined();
   source.remeasure.mockClear();
   watcher?.fire();
-  expect(rerender).not.toHaveBeenCalled();
+  expect(source.remeasure).not.toHaveBeenCalled();
   watcher?.fire();
   expect(source.remeasure).toHaveBeenCalledTimes(1);
-  expect(rerender).toHaveBeenCalledTimes(1);
   unmount();
   expect(watcher?.disconnected).toBe(true);
 });
@@ -134,7 +133,7 @@ it('hears a scroll in the window the lab body lives in', () => {
   );
   source.remeasure.mockClear();
   doc.dispatchEvent(new Event('scroll'));
-  expect(rerender).toHaveBeenCalledTimes(1);
+  expect(source.remeasure).toHaveBeenCalledTimes(1);
   unmount();
   frame.remove();
 });
@@ -164,7 +163,7 @@ it('has each source look again when a story host above the lab stops pending', a
   host.remove();
 });
 
-it('has the host render when the lab body changed between its render and the first resize report', async () => {
+it('has each source look again when the lab body changed between its render and the first resize report', async () => {
   let fire: () => void = () => {};
   vi.stubGlobal(
     'ResizeObserver',
@@ -179,7 +178,8 @@ it('has the host render when the lab body changed between its render and the fir
   );
   const rerender = vi.fn();
   const body = document.createElement('div');
-  const sources = [{ remeasure: vi.fn() }];
+  const source = { remeasure: vi.fn() };
+  const sources = [source];
   function Host() {
     useLensRemeasure(sources, body, rerender);
     return null;
@@ -192,8 +192,9 @@ it('has the host render when the lab body changed between its render and the fir
   await new Promise((done) => setTimeout(done, 0));
   // A sidebar closed before the observer's first delivery.
   vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 640, 480));
+  source.remeasure.mockClear();
   fire();
-  expect(rerender).toHaveBeenCalledTimes(1);
+  expect(source.remeasure).toHaveBeenCalledTimes(1);
   unmount();
 });
 

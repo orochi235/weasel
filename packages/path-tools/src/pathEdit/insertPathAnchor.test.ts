@@ -43,3 +43,13 @@ describe('an anchor edit its extensions refuse', () => {
     expect(selections).toEqual([]);
   });
 });
+
+it('uses the anchor radius to exclude endpoints when segment reach is wider', () => {
+  const { deps } = refusing();
+  const configured = {
+    ...deps,
+    kitSettings: { get: (key: string) => key === 'targets.segmentHitPx' ? 16 : 8 },
+  } as unknown as ActionDeps;
+  expect(insertPathAnchorAction.enabled?.(configured, { x: 10, y: 0 })).toBe(true);
+  expect(insertPathAnchorAction.enabled?.(configured, { x: 6, y: 0 })).not.toBe(true);
+});

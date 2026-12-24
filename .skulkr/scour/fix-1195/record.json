@@ -1,0 +1,227 @@
+{
+ "run": 1195,
+ "areas": [
+  {
+   "area": "theme.dtcg",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8493fec868cba009900969040cda80b91d411b2a",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/dtcg/flatten.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/dtcg/flatten.ts",
+        "packages/theme/src/fromDtcg.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/theme/src/fromDtcg.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/fromDtcg.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/themeSheet.ts",
+        "packages/theme/src/applyTheme.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/theme/src/applyTheme.ts",
+        "packages/theme/src/axes.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/boxShadow.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/boxShadow.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/blendTheme.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/colorListItems.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/colorSource.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/currentColor.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/theme/src/definition.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/theme/src/dtcg/value.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] DTCG imports accept a non-string `$type` (scour): fixed 481c7db180",
+       "sha": "481c7db180"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] DTCG aliases resolve through the wrong group (scour): fixed cbb165daa1. The call is recorded in `docs/unruled.md`. `toDtcg` now takes an alias's group from the type the runtime reads, so its exports always read back.",
+       "sha": "cbb165daa1"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] a primitive fallback vanishes in inherited modes (scour): fixed 36e187d579",
+       "sha": "36e187d579"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] a declared mode holding only primitives is dropped (scour): fixed 36e187d579",
+       "sha": "36e187d579"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] a theme applied before mounting into a shadow root leaves it unstyled (scour): fixed 659ee28b72. This is the documented contract plus a test, as the ruling directed, with no behavior change. It is recorded in `docs/unruled.md` and has no changeset.",
+       "sha": "659ee28b72"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] axis names differing only by case share an attribute (scour): fixed 6d92d5cab7. The call is recorded in `docs/unruled.md`. `emitCss` checks the names across every theme it writes.",
+       "sha": "6d92d5cab7"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] `expandVars` ignores an uppercase `VAR()` (scour): fixed a459d4c7a1. Theme token dependency tracking and hud's `measureEnv` guard had the same case-sensitive check and are fixed too. `expandVars` also loses its undocumented third parameter, `seen`, which nothing in the repo passed.",
+       "sha": "a459d4c7a1"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] a `var()` fallback is not used when the property named is invalid (scour): fixed a459d4c7a1",
+       "sha": "a459d4c7a1"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] blending modes snaps muted text opacity (scour): fixed d20d708ab7",
+       "sha": "d20d708ab7"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] a tint item with a wrapping index does not round-trip (scour): fixed 7066e6d704. Only a `tint` ref takes a negative index, since only that list wraps.",
+       "sha": "7066e6d704"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] color references drop token colors written with `var()` (scour): fixed 60f3c67a8d. Tint list items written as CSS strings had the same fault and are fixed too.",
+       "sha": "60f3c67a8d"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] alpha aliases of `currentColor` tokens fail on canvas (scour): fixed d20d708ab7",
+       "sha": "d20d708ab7"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] `ScaleDef` typechecks with no rule or several (scour): fixed 734f4efcee. `ScaleParams` narrows the same way, and the changeset is `major` because the public types narrow. The runtime check stays for loaded definitions.",
+       "sha": "734f4efcee"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] quoted generic font names become CSS keywords (scour): fixed 5312b63eea. Quoted names that look like a function or another quoted name also keep their quotes, and a bare `generic()` stays bare.",
+       "sha": "5312b63eea"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1195-theme.dtcg-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2134,
+       "total": 2134
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.1401554000000003,
+     "minutes": 24.7047
+    }
+   ]
+  }
+ ],
+ "commit": "8493fec868cba009900969040cda80b91d411b2a",
+ "on": "main",
+ "started": "2026-12-23T19:29:49.597Z",
+ "ready": "scour1195-theme.dtcg-b1",
+ "finished": "2026-12-23T19:54:33.470Z",
+ "landing": "main merged ce5f98eba8 by hand"
+}

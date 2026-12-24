@@ -7,8 +7,12 @@
 import {
   composeAffordanceLayer,
   worldPoses,
+  localToWorld,
+  targetTransformOf,
+  worldToLocal,
   type Affordance,
   type AffordanceRegion,
+  type ChromeState,
   type RectPose,
   type RenderLayer,
   type Vec2,
@@ -18,7 +22,8 @@ import { createPart } from '@weasel-js/registry';
 import { keyedIndex } from '../keyedIndex';
 import { sequenceRootOf, type SequenceGeometry } from './trait';
 import { payloadOf } from '../payload';
-import type { Rect } from '@weasel-js/geom';
+import { unionRects, type Rect } from '@weasel-js/geom';
+import { SEQ } from './metrics';
 
 /** The layer id the sequence regions are composed into. */
 export const SEQUENCE_LAYER_ID = 'diagram-sequence';
@@ -44,8 +49,8 @@ export function sequenceScratchOf(hit: unknown): SequenceScratch | null {
   return p !== undefined && typeof p.root === 'string' && typeof p.id === 'string' && typeof p.part === 'string' ? p : null;
 }
 
-/** One root an edit may touch: its id, its world origin and size, and the geometry its parts were built with. */
-export interface PlacedSequence { id: string; origin: Vec2; width: number; height: number; geometry: SequenceGeometry }
+/** One root an edit may touch: its id, its world pose, and the geometry its parts were built with. */
+export interface PlacedSequence { id: string; pose: RectPose; toLocal: (point: Vec2) => Vec2 | null; toWorld: (x: number, y: number) => Vec2; geometry: SequenceGeometry }
 
 /**
  * Whether root `id` or any of its parts is locked. Every edit builds all of a
@@ -56,13 +61,25 @@ export const sequenceLocked = (scene: AnyScene, id: string): boolean =>
 
 /** Every sequence root in `scene` that is neither hidden nor held by a lock on it or any of its parts. */
 export function placedSequences(scene: AnyScene): PlacedSequence[] {
+  return collectSequences(scene, false);
+}
+
+export function collectSequences(scene: AnyScene, includeLocked: boolean): PlacedSequence[] {
   const out: PlacedSequence[] = [];
   const worldOf = worldPoses(scene, 'document');
   for (const node of scene.renderOrderNodes()) {
     const root = sequenceRootOf(node);
-    if (root === null || scene.isHidden(node.id) || sequenceLocked(scene, node.id)) continue;
-    const at = worldOf(node.id) as RectPose;
-    out.push({ id: node.id, origin: { x: at.x, y: at.y }, width: at.width, height: at.height, geometry: root.geometry });
+    if (root === null || scene.isHidden(node.id) || (!includeLocked && sequenceLocked(scene, node.id))) continue;
+    const pose = worldOf(node.id) as RectPose;
+    const frame = targetTransformOf(pose);
+    out.push({
+      id: node.id, pose, geometry: root.geometry,
+      toWorld: (x, y) => localToWorld(frame, pose.x + x, pose.y + y),
+      toLocal: (point) => {
+        const local = worldToLocal(frame, point.x, point.y);
+        return local === null ? null : { x: local.x - pose.x, y: local.y - pose.y };
+      },
+    });
   }
   return out;
 }
@@ -72,62 +89,63 @@ const REACH = 6;
 /** Half an end handle's side. */
 const END = 7;
 
-const moved = (r: Rect, o: Vec2): Rect => ({ x: r.x + o.x, y: r.y + o.y, width: r.width, height: r.height });
-
-/** The rect a message takes a press in: its line, its loop, and its text. */
+/** The rect a message takes a press in: its line, loop, text, and number. */
 export function messageReach(m: SequenceGeometry['messages'][number]): Rect {
   const x0 = Math.min(m.x1, m.x2);
-  const x1 = m.loopY !== undefined ? m.x1 + 32 : Math.max(m.x1, m.x2);
-  const y1 = (m.loopY ?? m.y) + REACH;
-  const top = Math.min(m.y - REACH, m.text?.y ?? Infinity);
-  const left = Math.min(x0, m.text?.x ?? Infinity);
-  const right = Math.max(x1, m.text ? m.text.x + m.text.width : -Infinity);
-  return { x: left, y: top, width: right - left, height: y1 - top };
+  const x1 = m.loopY !== undefined ? m.x1 + SEQ.loopWidth : Math.max(m.x1, m.x2);
+  const line = { x: x0, y: m.y - REACH, width: x1 - x0, height: (m.loopY ?? m.y) - m.y + REACH * 2 };
+  return unionRects([line, ...(m.text ? [m.text] : []), ...(m.number ? [m.number.box] : [])])!;
 }
 
-function region(id: string, r: Rect, scratch: SequenceScratch, cursor: string): AffordanceRegion {
+function region(id: string, r: Rect, offset: Vec2, scratch: SequenceScratch, cursor: string): AffordanceRegion {
   return {
-    id, targetId: null, shape: { kind: 'rect', x: r.x, y: r.y, width: r.width, height: r.height }, cursor: cursor as never,
+    id, targetId: scratch.root,
+    shape: { kind: 'rect', x: offset.x + r.x, y: offset.y + r.y, width: r.width, height: r.height },
+    cursor: cursor as never,
     strength: 'exclusive', claimedKinds: ['pointer'], bind: () => ({ initialScratch: scratch }),
   };
 }
 
 /** The regions for heads and rows, and the ones for message ends, which win wherever they overlap the rest. */
-function regionsOf(all: readonly PlacedSequence[]): { parts: AffordanceRegion[]; ends: AffordanceRegion[] } {
+function regionsOf(all: readonly PlacedSequence[], state: ChromeState): { parts: AffordanceRegion[]; ends: AffordanceRegion[] } {
   const parts: AffordanceRegion[] = [];
   const ends: AffordanceRegion[] = [];
-  for (const { id: root, origin, geometry } of all) {
+  for (const placed of all) {
+    const { id: root, geometry } = placed;
+    const origin = placed.toWorld(0, 0);
+    const offset = worldToLocal(targetTransformOf(state.boundsOf(root)), origin.x, origin.y);
+    if (offset === null) continue;
     const base = { targetId: root, root };
-    for (const h of geometry.heads) parts.push(region(`${root}/head:${h.id}`, moved(h.box, origin), { ...base, part: 'head', id: h.id }, 'ew-resize'));
-    for (const m of geometry.marks ?? []) parts.push(region(`${root}/${m.id}`, moved(m.grip, origin), { ...base, part: 'mark', id: m.id }, 'default'));
-    for (const b of geometry.boxes ?? []) parts.push(region(`${root}/box:${b.id}`, moved(b.grip, origin), { ...base, part: 'box', id: b.id }, 'default'));
-    for (const f of geometry.fragments ?? []) parts.push(region(`${root}/frag:${f.id}`, moved(f.grip, origin), { ...base, part: 'step', id: f.id }, 'ns-resize'));
-    for (const n of geometry.notes) parts.push(region(`${root}/note:${n.id}`, moved(n.box, origin), { ...base, part: 'step', id: n.id }, 'ns-resize'));
+    for (const h of geometry.heads) parts.push(region(`${root}/head:${h.id}`, h.box, offset, { ...base, part: 'head', id: h.id }, 'ew-resize'));
+    for (const m of geometry.marks ?? []) parts.push(region(`${root}/${m.id}`, m.grip, offset, { ...base, part: 'mark', id: m.id }, 'default'));
+    for (const b of geometry.boxes ?? []) parts.push(region(`${root}/box:${b.id}`, b.grip, offset, { ...base, part: 'box', id: b.id }, 'default'));
+    for (const f of geometry.fragments ?? []) parts.push(region(`${root}/frag:${f.id}`, f.grip, offset, { ...base, part: 'step', id: f.id }, 'ns-resize'));
+    for (const n of geometry.notes) parts.push(region(`${root}/note:${n.id}`, n.box, offset, { ...base, part: 'step', id: n.id }, 'ns-resize'));
     for (const m of geometry.messages) {
-      parts.push(region(`${root}/msg:${m.id}`, moved(messageReach(m), origin), { ...base, part: 'step', id: m.id }, 'ns-resize'));
+      parts.push(region(`${root}/msg:${m.id}`, messageReach(m), offset, { ...base, part: 'step', id: m.id }, 'ns-resize'));
       const at = [['from', m.x1, m.y], ['to', m.x2, m.loopY ?? m.y]] as const;
       for (const [end, x, y] of at) {
-        const r = { x: x - END + origin.x, y: y - END + origin.y, width: END * 2, height: END * 2 };
-        ends.push(region(`${root}/msg:${m.id}/${end}`, r, { ...base, part: 'end', id: m.id, end }, 'crosshair'));
+        const r = { x: x - END, y: y - END, width: END * 2, height: END * 2 };
+        ends.push(region(`${root}/msg:${m.id}/${end}`, r, offset, { ...base, part: 'end', id: m.id, end }, 'crosshair'));
       }
     }
   }
   return { parts, ends };
 }
 
-const indexOf = createPart((scene: AnyScene): () => { parts: AffordanceRegion[]; ends: AffordanceRegion[] } | null =>
+const indexOf = createPart((scene: AnyScene): () => PlacedSequence[] | null =>
   keyedIndex(
     () => (typeof scene.getVersion === 'function' ? [scene.getVersion()] : undefined),
-    () => regionsOf(placedSequences(scene)),
+    () => placedSequences(scene),
   ));
 
-function regionsIn(scene: AnyScene) {
-  return indexOf(scene)() ?? regionsOf(placedSequences(scene));
+function regionsIn(scene: AnyScene, state: ChromeState) {
+  return regionsOf(indexOf(scene)() ?? placedSequences(scene), state);
 }
 
 /** The composed layer, for `CanvasExtensionApi.registerLayer`. Register it last: the last registered is hit first. */
 export function createSequenceLayer(scene: AnyScene): RenderLayer<unknown> {
-  const parts: Affordance = { id: SEQUENCE_LAYER_ID, regions: () => regionsIn(scene).parts };
-  const ends: Affordance = { id: `${SEQUENCE_LAYER_ID}-ends`, regions: () => regionsIn(scene).ends };
+  const parts: Affordance = { id: SEQUENCE_LAYER_ID, regions: (state) => regionsIn(scene, state).parts };
+  const ends: Affordance = { id: `${SEQUENCE_LAYER_ID}-ends`, regions: (state) => regionsIn(scene, state).ends };
   return composeAffordanceLayer(SEQUENCE_LAYER_ID, 'Sequence diagram parts', [parts, ends]) as unknown as RenderLayer<unknown>;
 }

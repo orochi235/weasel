@@ -1,4 +1,5 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, useRef } from 'react';
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, useCallback, useLayoutEffect, useRef } from 'react';
+import { activeNear, focusIsNowhere, rootOf } from '../../focusNear';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { Icon } from '../Icon/Icon';
 import { icon } from '../../icons.gen';
@@ -24,6 +25,7 @@ interface EffectCardProps {
   drop: 'before' | 'after' | undefined;
   onGripDown: ((e: PointerEvent) => void) | undefined;
   onToggleOpen(): void;
+  focusNumber(): void;
   onKeyDown(e: KeyboardEvent): void;
   onPatch(next: Partial<EffectListItem>): void;
   /** An Alt-click on the card's switch: run this card alone. */
@@ -39,11 +41,12 @@ interface EffectCardProps {
 
 /** One card of a `EffectList`: its header row, and its body when it is open. */
 export function EffectCard({
-  cardRef, numberRef, removeRef, item, index, kind, kinds, open, color, dragging, drop, onGripDown, onToggleOpen, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, renamable, headerEnd, children,
+  cardRef, numberRef, removeRef, item, index, kind, kinds, open, color, dragging, drop, onGripDown, onToggleOpen, focusNumber, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, renamable, headerEnd, children,
 }: EffectCardProps) {
   // React Aria's switch reports only its new value, so Alt is read off the gesture. A click on the switch's track
   // reaches its input as a second click from the label, which a browser may send without the modifiers.
   const alt = useRef(false);
+  const bodyRef = useBodyFocus(focusNumber);
   const press = (e: { altKey: boolean }) => { alt.current = e.altKey; };
   // The list's scope holds these, as it does the card's switch and number.
   const nameHold = useNativeHold({});
@@ -108,7 +111,7 @@ export function EffectCard({
           </button>,
         )}
       </div>
-      {children !== undefined && children !== null && <div className={s.body}>{children}</div>}
+      {children !== undefined && children !== null && <div ref={bodyRef} className={s.body}>{children}</div>}
     </div>
   );
 }
@@ -120,4 +123,24 @@ function KindLabel({ kind, fallback, sizer = false }: { kind: EffectKind | undef
       {kind?.label ?? fallback}
     </span>
   );
+}
+
+function useBodyFocus(focusNumber: () => void): (body: HTMLDivElement | null) => (() => void) | undefined {
+  const lost = useRef<{ body: HTMLDivElement; root: Document | ShadowRoot } | null>(null);
+  const bodyRef = useCallback((body: HTMLDivElement | null) => {
+    if (!body) return undefined;
+    return () => {
+      if (body.contains(activeNear(body))) lost.current = { body, root: rootOf(body) };
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const was = lost.current;
+    lost.current = null;
+    if (!was || was.body.isConnected) return;
+    const { body, root } = was;
+    const fellBackToHost = 'host' in root && root.activeElement === null && activeNear(root.host) === root.host;
+    if (fellBackToHost || focusIsNowhere(body)) focusNumber();
+  });
+  return bodyRef;
 }

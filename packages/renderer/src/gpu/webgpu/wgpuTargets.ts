@@ -1,3 +1,4 @@
+import { deviceIsLost } from './deviceLoss';
 /** Render targets on a WebGPU device: offscreen ones, the canvas's, the
  *  resolve out of a multisampled one, and reading ids and the canvas back. Rects arrive
  *  counted from the bottom-left, as the layer counts them, and are turned
@@ -70,7 +71,7 @@ function createLevelZeroView(texture: WgpuTexture): () => GPUTextureView {
 
 /** The bytes an RGBA8 texture's levels take. */
 function mipChainBytes(texture: WgpuTexture | null): number {
-  return texture ? mipChainTexels(texture.width, texture.height, texture.mipLevels) * 4 : 0;
+  return texture ? mipChainTexels(texture.gpu.width, texture.gpu.height, texture.mipLevels) * 4 : 0;
 }
 
 export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarget {
@@ -97,7 +98,7 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
   const target: WgpuTarget = {
     kind: 'target', width, height, samples: samples === 4 ? 4 : 0, sampleCount: samples, color, ids, msaa, depth, resolved: null, usedIn: -1,
     format: 'rgba8unorm', stencil, hasIds: ids !== null, key: attachmentKey('rgba8unorm', samples, stencil, ids !== null), attached,
-    get bytes() { return width * height * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
+    get bytes() { return size[0] * size[1] * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
     colorView: color ? createLevelZeroView(color) : () => msaaView!,
     resolveView: () => undefined,
     idsView: ids ? createLevelZeroView(ids) : () => undefined,
@@ -138,6 +139,8 @@ export class CanvasTarget implements PassAttachments {
    *  in as a WebGL canvas's preserved buffer does, so it can be read back. */
   private resolved: GPUTexture | null = null;
   private depth: GPUTexture | null = null;
+  private allocationWidth = 0;
+  private allocationHeight = 0;
   private views: { color: GPUTextureView; resolved?: GPUTextureView; depth: GPUTextureView } | null = null;
 
   constructor(
@@ -158,8 +161,10 @@ export class CanvasTarget implements PassAttachments {
     // A zero-sized canvas still gets 1×1 buffers, which have to count as matching it.
     const width = Math.max(1, this.width);
     const height = Math.max(1, this.height);
-    if (this.views && this.color!.width === width && this.color!.height === height) return this.views;
+    if (this.views && this.matchesCanvas()) return this.views;
     this.dispose();
+    this.allocationWidth = this.width;
+    this.allocationHeight = this.height;
     const size = [width, height];
     const device = this.host.device;
     const sampleCount = this.sampleCount;
@@ -177,7 +182,15 @@ export class CanvasTarget implements PassAttachments {
    *  resizing a WebGL canvas clears its buffer. */
   frameTexture(): GPUTexture | null {
     const drawn = this.drawn();
-    return drawn && drawn.width === this.width && drawn.height === this.height ? drawn : null;
+    if (drawn && !this.matchesCanvas()) {
+      this.dispose();
+      return null;
+    }
+    return drawn;
+  }
+
+  private matchesCanvas(): boolean {
+    return this.allocationWidth === this.width && this.allocationHeight === this.height;
   }
 
   private drawn(): GPUTexture | null { return this.resolved ?? this.color; }
@@ -189,7 +202,7 @@ export class CanvasTarget implements PassAttachments {
   markUsed(): void {}
 
   finish(encoder: GPUCommandEncoder): void {
-    const frame = this.drawn();
+    const frame = this.frameTexture();
     // A canvas with no area has no valid current texture, and copying into one voids the submit.
     if (!frame || this.width === 0 || this.height === 0) return;
     const into = this.context.getCurrentTexture();
@@ -222,6 +235,12 @@ export function encodeResolve(
   host: ResourceHost, encoder: GPUCommandEncoder, source: WgpuTarget, dest: WgpuTarget,
   width: number, height: number, x: number, y: number,
 ): void {
+  // Clipped to both targets as GL's blit is: a copy past either texture is a validation error that voids the submit.
+  const x0 = Math.max(0, -x);
+  const y0 = Math.max(0, -y);
+  const w = Math.min(width, source.width, dest.width - x) - x0;
+  const h = Math.min(height, source.height, dest.height - y) - y0;
+  if (w <= 0 || h <= 0) return;
   let from: GPUTexture;
   if (source.msaa) {
     source.resolved ??= host.device.createTexture({ label: 'target resolved', size: [source.msaa.width, source.msaa.height], format: 'rgba8unorm', usage: ATTACHMENT });
@@ -233,12 +252,6 @@ export function encodeResolve(
   } else {
     from = source.color!.gpu;
   }
-  // Clipped to both targets as GL's blit is: a copy past either texture is a validation error that voids the submit.
-  const x0 = Math.max(0, -x);
-  const y0 = Math.max(0, -y);
-  const w = Math.min(width, source.width, dest.width - x) - x0;
-  const h = Math.min(height, source.height, dest.height - y) - y0;
-  if (w <= 0 || h <= 0) return;
   dropMips(dest.color!);
   encoder.copyTextureToTexture(
     { texture: from, origin: [x0, source.height - y0 - h] },
@@ -252,45 +265,61 @@ export function encodeResolve(
 export function encodeReadIds(
   device: GPUDevice, encoder: GPUCommandEncoder, target: WgpuTarget, rect: GpuRect,
 ): () => Promise<Uint8Array> {
-  return encodeReadTexture(device, encoder, target.ids?.gpu ?? null, target.height, rect);
+  return encodeReadTexture(device, encoder, target.ids?.gpu ?? null, target.width, target.height, rect);
 }
 
 /** Encode reading `rect` of an RGBA8 `texture` `height` tall; the promise,
  *  once the encoder is submitted, holds its texels with rows bottom-up, and
  *  zeros wherever the rect falls off the texture. */
 export function encodeReadTexture(
-  device: GPUDevice, encoder: GPUCommandEncoder, texture: GPUTexture | null, height: number, rect: GpuRect,
+  device: GPUDevice, encoder: GPUCommandEncoder, texture: GPUTexture | null, logicalWidth: number, height: number, rect: GpuRect,
 ): () => Promise<Uint8Array> {
   const { width, height: rows } = rect;
   const from = topDown(rect, height);
   const x0 = Math.max(0, from.x);
   const y0 = Math.max(0, from.y);
-  const copyWidth = texture ? Math.min(texture.width, from.x + width) - x0 : 0;
-  const copyRows = texture ? Math.min(texture.height, from.y + rows) - y0 : 0;
+  const copyWidth = texture ? Math.min(logicalWidth, from.x + width) - x0 : 0;
+  const copyRows = texture ? Math.min(height, from.y + rows) - y0 : 0;
   if (copyWidth <= 0 || copyRows <= 0 || !texture) return () => Promise.resolve(new Uint8Array(width * rows * 4));
   const stride = Math.ceil((copyWidth * 4) / 256) * 256;
-  const buffer = device.createBuffer({ size: stride * copyRows, usage: BufferUsage.COPY_DST | BufferUsage.MAP_READ });
-  encoder.copyTextureToBuffer(
-    { texture, origin: [x0, y0] }, { buffer, bytesPerRow: stride, rowsPerImage: copyRows }, [copyWidth, copyRows],
-  );
+  const rowsPerBand = Math.floor(device.limits.maxBufferSize / stride);
+  if (rowsPerBand < 1) throw new RangeError('weasel: a texture readback row exceeds the WebGPU buffer size limit');
+  const bands: { buffer: GPUBuffer; start: number; count: number }[] = [];
+  try {
+    for (let start = 0; start < copyRows; start += rowsPerBand) {
+      const count = Math.min(rowsPerBand, copyRows - start);
+      const buffer = device.createBuffer({ size: stride * count, usage: BufferUsage.COPY_DST | BufferUsage.MAP_READ });
+      bands.push({ buffer, start, count });
+      encoder.copyTextureToBuffer(
+        { texture, origin: [x0, y0 + start] }, { buffer, bytesPerRow: stride, rowsPerImage: count }, [copyWidth, count],
+      );
+    }
+  } catch (error) {
+    for (const { buffer } of bands) buffer.destroy();
+    throw error;
+  }
   return async () => {
-    const out = new Uint8Array(width * rows * 4);
     try {
-      await buffer.mapAsync(MapMode.READ);
-    } catch {
-      // The device was lost: nothing was drawn, as GL reads nothing back from a lost context.
-      buffer.destroy();
+      const out = new Uint8Array(width * rows * 4);
+      const column = (x0 - from.x) * 4;
+      for (const { buffer, start, count } of bands) {
+        await buffer.mapAsync(MapMode.READ);
+        try {
+          const mapped = new Uint8Array(buffer.getMappedRange());
+          for (let row = 0; row < count; row++) {
+            const into = rows - 1 - (y0 - from.y + start + row);
+            out.set(mapped.subarray(row * stride, row * stride + copyWidth * 4), into * width * 4 + column);
+          }
+        } finally {
+          buffer.unmap();
+        }
+      }
       return out;
+    } catch (error) {
+      if (deviceIsLost(device)) return new Uint8Array(width * rows * 4);
+      throw error;
+    } finally {
+      for (const { buffer } of bands) buffer.destroy();
     }
-    const mapped = new Uint8Array(buffer.getMappedRange());
-    // Read top-down; the layer's rows run bottom-up.
-    const column = (x0 - from.x) * 4;
-    for (let row = 0; row < copyRows; row++) {
-      const into = rows - 1 - (y0 - from.y + row);
-      out.set(mapped.subarray(row * stride, row * stride + copyWidth * 4), into * width * 4 + column);
-    }
-    buffer.unmap();
-    buffer.destroy();
-    return out;
   };
 }

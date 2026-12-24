@@ -97,7 +97,7 @@ export interface Plot2DProps {
   'aria-describedby'?: string;
   /** Forwarded to the svg, for the stylesheet. */
   'data-held'?: string;
-  /** Forwarded to the svg: out of reach, its marks included. */
+  /** Set on the element wrapping the svg: the plot is out of reach, its marks included. */
   inert?: boolean;
   className?: string;
   style?: CSSProperties;
@@ -119,10 +119,10 @@ export interface Plot2DHandle {
   plotToModel(pt: Point): Point;
   modelToPlot(pt: Point): Point;
   /** Convert a DOM event's clientX/clientY (e.g. from a window-attached
-   *  pointermove during drag) to plot-space. */
-  clientToPlot(e: { clientX: number; clientY: number }): Point;
+   *  pointermove during drag) to plot-space. Null while a transform flattens the plot. */
+  clientToPlot(e: { clientX: number; clientY: number }): Point | null;
   /** Convenience: clientToPlot → plotToModel. */
-  clientToModel(e: { clientX: number; clientY: number }): Point;
+  clientToModel(e: { clientX: number; clientY: number }): Point | null;
   readonly width: number;
   readonly height: number;
 }
@@ -155,7 +155,7 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
   const plotSize = useMemo(() => ({ width, height }), [width, height]);
 
   const clientToPlot = useCallback(
-    (e: { clientX: number; clientY: number }): Point => {
+    (e: { clientX: number; clientY: number }): Point | null => {
       const svg = svgRef.current;
       // The screen matrix carries a CSS rotation or a scale on one axis, which no client rect can.
       if (svg?.getScreenCTM?.()) return boxPoint(svg, e.clientX, e.clientY);
@@ -170,22 +170,26 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
     // Mount/unmount trace: re-running on a resize would log a spurious mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // Set on the node: React 18 drops a boolean `inert` prop, and its SVG attributes leave the attribute out.
+  // Set on the node: React 18 drops a boolean `inert` prop.
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const inert = props.inert === true;
-  useLayoutEffect(() => { svgRef.current?.toggleAttribute('inert', inert); }, [inert]);
+  useLayoutEffect(() => { wrapperRef.current?.toggleAttribute('inert', inert); }, [inert]);
   useImperativeHandle(ref, () => ({
     get svg() { return svgRef.current; },
     plotToModel: (pt: Point) => plotToModel(pt, modelRange, plotSize),
     modelToPlot: (pt: Point) => modelToPlot(pt, modelRange, plotSize),
     clientToPlot,
-    clientToModel: (e) => plotToModel(clientToPlot(e), modelRange, plotSize),
+    clientToModel: (e) => {
+      const plot = clientToPlot(e);
+      return plot && plotToModel(plot, modelRange, plotSize);
+    },
     get width() { return plotSize.width; },
     get height() { return plotSize.height; },
   }), [modelRange, plotSize, clientToPlot]);
 
-  const coordsOf = useCallback((e: { clientX: number; clientY: number }): Plot2DCoords => {
+  const coordsOf = useCallback((e: { clientX: number; clientY: number }): Plot2DCoords | null => {
     const plot = clientToPlot(e);
-    return { plot, model: plotToModel(plot, modelRange, plotSize) };
+    return plot && { plot, model: plotToModel(plot, modelRange, plotSize) };
   }, [clientToPlot, modelRange, plotSize]);
 
   const xTickList = xTicks
@@ -200,32 +204,34 @@ export const Plot2D = forwardRef<Plot2DHandle, Plot2DProps>(function Plot2D(prop
   const cls = [s.root, className].filter(Boolean).join(' ');
 
   return (
-    <svg
-      ref={svgRef}
-      className={cls}
-      style={style}
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      role={role}
-      aria-label={props['aria-label']}
-      aria-disabled={props['aria-disabled']}
-      aria-describedby={props['aria-describedby']}
-      data-held={props['data-held']}
-      tabIndex={tabIndex}
-      onPointerDown={onPointerDown ? (e) => onPointerDown(e, coordsOf(e)) : undefined}
-      onContextMenu={onContextMenu ? (e) => onContextMenu(e, coordsOf(e)) : undefined}
-      onKeyDown={onKeyDown}
-    >
-      {grid && <PlotGrid grid={grid} width={width} height={height} />}
-      <TickLines axis="x" list={xTickList} settings={xTicks} width={width} height={height} />
-      <TickLines axis="y" list={yTickList} settings={yTicks} width={width} height={height} />
-      {axes !== false && axes !== null && <PlotAxes axes={axes} width={width} height={height} />}
-      <TickLabels axis="x" list={xTickList} settings={xTicks} width={width} height={height} yLabelWidth={yLabelWidth} />
-      <TickLabels
-        axis="y" list={yTickList} settings={yTicks} width={width} height={height} yLabelWidth={yLabelWidth} groupRef={yLabelsRef}
-      />
-      {children}
-    </svg>
+    <div ref={wrapperRef} className={s.wrapper}>
+      <svg
+        ref={svgRef}
+        className={cls}
+        style={style}
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        role={role}
+        aria-label={props['aria-label']}
+        aria-disabled={props['aria-disabled']}
+        aria-describedby={props['aria-describedby']}
+        data-held={props['data-held']}
+        tabIndex={tabIndex}
+        onPointerDown={onPointerDown ? (e) => { const at = coordsOf(e); if (at) onPointerDown(e, at); } : undefined}
+        onContextMenu={onContextMenu ? (e) => { const at = coordsOf(e); if (at) onContextMenu(e, at); } : undefined}
+        onKeyDown={onKeyDown}
+      >
+        {grid && <PlotGrid grid={grid} width={width} height={height} />}
+        <TickLines axis="x" list={xTickList} settings={xTicks} width={width} height={height} />
+        <TickLines axis="y" list={yTickList} settings={yTicks} width={width} height={height} />
+        {axes !== false && axes !== null && <PlotAxes axes={axes} width={width} height={height} />}
+        <TickLabels axis="x" list={xTickList} settings={xTicks} width={width} height={height} yLabelWidth={yLabelWidth} />
+        <TickLabels
+          axis="y" list={yTickList} settings={yTicks} width={width} height={height} yLabelWidth={yLabelWidth} groupRef={yLabelsRef}
+        />
+        {children}
+      </svg>
+    </div>
   );
 });

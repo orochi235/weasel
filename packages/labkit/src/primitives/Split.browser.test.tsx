@@ -5,6 +5,7 @@ import './Split.browser.test.less';
 import { cleanup, render } from '@testing-library/react';
 import { Split } from '@weasel-js/labkit/primitives';
 import { afterEach, expect, test } from 'vitest';
+import { commands, userEvent } from 'vitest/browser';
 
 // The width a zone is given beside a sibling or inside its own padding is a layout question, and only a browser lays out.
 
@@ -48,4 +49,36 @@ test('a Split whose zone has padding lays its panes out inside the zone’s cont
   const { sidebar, content } = await panes();
   expect(content).toBeCloseTo(160, 0);
   expect(sidebar + content).toBeLessThanOrEqual(250.5);
+});
+
+const outlined = (el: Element) => getComputedStyle(el).outlineStyle !== 'none';
+
+/** Tabs until `el` has focus, as `:focus-visible` needs. */
+async function tabTo(el: HTMLElement): Promise<void> {
+  for (let i = 0; i < 5 && document.activeElement !== el; i++) await userEvent.tab();
+  expect(document.activeElement).toBe(el);
+}
+
+test('a focused seam trades its ring for the accent, except under forced colors', async () => {
+  const { container } = render(
+    <div className="lk-root lk-split-test-block">
+      <Split sidebar={<div />}>
+        <button type="button" aria-label="Nested" className="windease-affordance-hit" />
+      </Split>
+    </div>,
+  );
+  await panes();
+  const seam = container.querySelector<HTMLElement>('[role="separator"]') as HTMLElement;
+  await tabTo(seam);
+  expect(outlined(seam)).toBe(false);
+  await commands.forcedColors('active');
+  try {
+    expect(outlined(seam)).toBe(true);
+  } finally {
+    await commands.forcedColors('none');
+  }
+  // Another container's seam, inside a pane, keeps its own ring.
+  const nested = container.querySelector<HTMLElement>('[aria-label="Nested"]') as HTMLElement;
+  await tabTo(nested);
+  expect(outlined(nested)).toBe(true);
 });

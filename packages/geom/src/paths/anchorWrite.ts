@@ -105,7 +105,7 @@ function unwantedFolds(anchors: PenAnchor[][], closed: boolean[], built: Polygon
     const n = cmd === PATH_C ? 4 : cmd === PATH_Q ? 2 : 0;
     ex = coords[ci + n]; ey = coords[ci + n + 1];
     curve = n > 0;
-  });
+  }, { x: 0, y: 0 });
   let z = 0;
   return anchors.map((sub, s) => {
     if (sub.length === 0 || !closed[s]) return false;

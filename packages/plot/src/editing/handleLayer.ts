@@ -6,6 +6,8 @@
 import {
   composeAffordanceLayer,
   worldPoses,
+  paintsLayer,
+  type NodeId,
   type Affordance,
   type AffordanceRegion,
   type ChromeState,
@@ -101,21 +103,27 @@ interface PlacedHandle {
   plotBox?: PlotBox;
 }
 
-/** `drawn` is how the asking view draws each node: a mark it does not draw, in a plot shown as a summary, has no handle. */
-function* placedHandles(scene: AnyScene, frame: PlotFrame, drawn?: (id: string) => string | null): Iterable<PlacedHandle> {
+export function isPlotNodeEditable(scene: AnyScene, id: NodeId): boolean {
+  return scene.get(id) !== undefined && !scene.isHidden(id) && !scene.isLocked(id);
+}
+
+function paintedIn(state: ChromeState) {
+  const drawn = state.drawnNow?.();
+  return (node: { id: string; layer: string }) => paintsLayer(state, node.layer) && drawn?.(node.id) !== null;
+}
+
+function* placedHandles(scene: AnyScene, frame: PlotFrame, painted?: ReturnType<typeof paintedIn>): Iterable<PlacedHandle> {
   const toWorld = plotToWorld(scene, frame);
   for (const rootId of plotRootsIn(scene)) {
     const root = scene.get(rootId);
     const trait = plotRootOf(root);
     const editor = trait && plotEditorOf(trait.data);
-    if (trait === null || editor === null || scene.isLocked(rootId) || scene.isHidden(rootId)) continue;
+    if (trait === null || editor === null || !isPlotNodeEditable(scene, rootId)) continue;
     const out = toWorld(rootId);
-    const first = scene.childrenOf(rootId)[0];
-    if (first !== undefined && drawn?.(first) === null) continue;
     for (const id of scene.childrenOf(rootId)) {
       const node = scene.get(id);
       const mark = plotMarkOf(node);
-      if (node === undefined || mark === null || scene.isHidden(id) || scene.isLocked(id)) continue;
+      if (node === undefined || mark === null || !isPlotNodeEditable(scene, id) || painted?.(node) === false) continue;
       for (const handle of handlesOf(editor.handle(trait.data, { trait: mark, pose: node.pose as RectPose }))) {
         const { box, part } = handle;
         yield {
@@ -160,7 +168,8 @@ export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {
     claimedKinds: ['pointer'],
     bind: () => ({ initialScratch: { rootId, markId, at, ...(part !== undefined ? { part } : {}) } satisfies PlotHandleScratch }),
   });
-  const regions = (): AffordanceRegion[] => [...plotHandles(scene, frame)].map(regionOf);
+  const regions = (state: ChromeState): AffordanceRegion[] =>
+    [...placedHandles(scene, frame, paintedIn(state))].map(({ handle }) => regionOf(handle));
   const regionsAt = (state: ChromeState, wx: number, wy: number, view: View): AffordanceRegion[] => {
     const { toPlot } = createPlotFrame(scene, frame);
     const pressIn = new Map<string, PlotPoint>();
@@ -174,7 +183,7 @@ export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {
     };
     const holds = regionHolds(wx, wy, view);
     const under: AffordanceRegion[] = [];
-    for (const { handle, plotBox } of placedHandles(scene, frame, state.drawnNow?.())) {
+    for (const { handle, plotBox } of placedHandles(scene, frame, paintedIn(state))) {
       const region = regionOf(handle);
       if (plotBox !== undefined ? holds(region) && inBox(plotBox, pressInPlot(handle.rootId)) : holds(region)) under.push(region);
     }

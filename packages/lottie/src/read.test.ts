@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { sampleTrack, type Clip, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
-import { nodeAsShown, worldPoseOf } from '@weasel-js/core';
+import { bindClip, createTarget, sampleTrack, type Clip, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
+import { boundsOfPath, nodeAsShown, worldPoseOf } from '@weasel-js/core';
 import { pathFromD, poseFrameOf, transformPath, type Path } from '@weasel-js/geom';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '@weasel-js/svg';
+import { lerpPathData } from '@weasel-js/svg/internal';
 import layers from './__fixtures__/layers.json';
 import precomp from './__fixtures__/precomp.json';
 import shapes from './__fixtures__/shapes.json';
@@ -100,6 +101,9 @@ describe('readLottie', () => {
     const clips = (nodes: readonly SvgNode[]): unknown[] =>
       nodes.flatMap((n) => (n.kind === 'group' ? [...(n.clip ? [n.clip] : []), ...clips(n.children)] : []));
     expect(clips(readLottie(precomp).nodes)).toContainEqual({ kind: 'rect', x: 0, y: 0, width: 80, height: 80 });
+    // A mask is drawn without, and the size still clips.
+    const masked = { ty: 0, nm: 'pre', refId: 'inner', w: 80, h: 70, ip: 0, op: 30, hasMask: true, masksProperties: [{}] };
+    expect(clips(readLottie(anim([masked], { assets: [{ id: 'inner', layers: [shapeLayer({})] }] })).nodes)).toEqual([{ kind: 'rect', x: 0, y: 0, width: 80, height: 70 }]);
   });
 
   it('trims from the lesser edge to the greater at every frame, as lottie-web does, where the edges are keyed', () => {
@@ -117,6 +121,10 @@ describe('readLottie', () => {
     // Edges that cross halfway.
     expect(trimAt(stroked({ s: linear(0, 100), e: linear(100, 0) }), 750)).toMatchObject({ start: expect.closeTo(0.25, 3), end: expect.closeTo(0.75, 3) });
     expect(trimAt(stroked({ s: linear(0, 100), e: linear(100, 0) }), 250)).toMatchObject({ start: expect.closeTo(0.25, 3), end: expect.closeTo(0.75, 3) });
+    // A held edge the other passes stays put until its next key.
+    const held = { a: 1, k: [{ t: 0, s: [50], h: 1 }, { t: 30, s: [0] }] };
+    expect(trimAt(stroked({ s: held, e: linear(0, 100) }), 250)).toMatchObject({ start: expect.closeTo(0.25, 3), end: expect.closeTo(0.5, 3) });
+    expect(trimAt(stroked({ s: held, e: linear(0, 100) }), 900)).toMatchObject({ start: expect.closeTo(0.5, 3), end: expect.closeTo(0.9, 3) });
     // A moving edge the offset pushes past the end wraps, which is warned of as a still one is.
     expect(playLottie(stroked({ e: linear(0, 100), o: still(180) })).warnings.join('\n')).toMatch(/wraps past the end/);
   });
@@ -143,13 +151,181 @@ describe('readLottie', () => {
     expect(keys.map((k) => k.easing)).toEqual([undefined, { bezier: [0.5, 0, 0.5, 1] }, { steps: 1 }, { bezier: [0.25, 0, 0.75, 1] }]);
   });
 
-  it('grows a rounded rectangle in from no size as a morph, keying every outline with its corners\' eight vertices', () => {
+  it('grows a rounded rectangle in from no size with its own radius at every frame, every key with its corners\' eight vertices', () => {
     const warned: string[] = [];
     const size = { a: 1, k: [{ t: 0, s: [0, 0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [100, 100] }] };
     const read = readLottie(anim([shapeLayer({ shapes: [{ ty: 'rc', p: still([50, 50]), s: size, r: still(10) }, shapeLayer({}).shapes[1]] })]), { onWarn: (m) => warned.push(m) });
-    const counts = trackFor(read.clip, 'l/fl1.d')!.keys.map((k) => (String(k.value).match(/C/g) ?? []).length);
-    expect(counts).toEqual([8, 8]);
+    const { keys } = trackFor(read.clip, 'l/fl1.d')!;
+    expect(keys.map((k) => (String(k.value).match(/C/g) ?? []).length)).toEqual(Array.from({ length: 21 }, () => 8));
+    // Halfway, 50 px square with the radius of 10 it ends with.
+    expect(keys[10].value).toMatch(/^M75 35 /);
     expect(warned.join('\n')).not.toMatch(/vertex counts/);
+  });
+
+  it('refuses JSON that is not an object, naming what it was given', () => {
+    expect(() => readLottie('null')).toThrow('a Lottie animation is a JSON object, not null');
+    expect(() => readLottie([])).toThrow('not an array');
+  });
+
+  it('binds a clip that has been through JSON where a layer gives no in point, no out point, or neither', () => {
+    const windowOf = (span: { ip?: number; op?: number }) => {
+      const inner = { ...shapeLayer({}), ip: undefined, op: undefined, ...span };
+      const { clip } = readLottie(anim([{ ty: 0, nm: 'pre', refId: 'inner', ip: 0, op: 30 }], { assets: [{ id: 'inner', layers: [inner] }] }));
+      const saved = JSON.parse(JSON.stringify(clip)) as Clip;
+      expect(saved).toEqual(clip);
+      expect(() => bindClip(saved, { target: () => createTarget<unknown>({ get: () => 0, set: () => {} }) })).not.toThrow();
+      return timelines(saved.tracks)[0].window;
+    };
+    expect(windowOf({ op: 15 })).toEqual([0, 500]);
+    expect(windowOf({ ip: 15 })).toEqual([500, null]);
+    expect(windowOf({})).toEqual([0, null]);
+    // The root's own in point stands for a missing one.
+    const root = readLottie(anim([{ ...shapeLayer({}), ip: undefined, op: 20 }], { ip: 10 }));
+    expect(timelines(root.clip.tracks).find((t) => t.shown)!.window).toEqual([(10 / 30) * 1000, (20 / 30) * 1000]);
+  });
+
+  it('plays a stretched precomposition at (t - st) / sr through all it is shown, before its start time and backward too', () => {
+    type Pre = { st?: number; sr?: number; ip?: number; op?: number };
+    const pre = (nm: string, refId: string, times: Pre) => ({ ty: 0, nm, refId, ip: 0, op: 60, ...times });
+    const x = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 60, s: [60] }] };
+    const child = { ...shapeLayer({ op: 40 }), ks: { ...shapeLayer({}).ks, p: { s: true, x, y: still(0) } } };
+    /** Plays a child shown from inner frame 0 to 40, `x` its own frame, and checks it against `clockAt`. */
+    const expectClock = (assets: unknown[], layer: unknown, clockAt: (frame: number) => number) => {
+      const played = playLottie(anim([layer], { op: 60, assets: [{ id: 'inner', layers: [child] }, ...assets] }));
+      const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+      played.at(0);
+      for (let f = 0.5; f < 60; f += 3) {
+        played.at((f / 30) * 1000);
+        const inner = clockAt(f);
+        const showing = inner >= 0 && inner < 40;
+        expect(played.scene.overrides.read(id)?.alpha ?? 1, `shown at ${f}`).toBe(showing ? 1 : 0);
+        if (showing) expect(worldPoseOf(played.scene, id)!.x, `x at ${f}`).toBeCloseTo(inner, 3);
+      }
+      played.dispose();
+    };
+    expectClock([], pre('late', 'inner', { st: 20, sr: 2 }), (f) => (f - 20) / 2);
+    expectClock([], pre('back', 'inner', { st: 60, sr: -1 }), (f) => 60 - f);
+    expectClock([], pre('early', 'inner', { st: -10, sr: 0.5, ip: 0 }), (f) => (f + 10) * 2);
+    // Nested in another, hidden before that one's own clock reaches its in point.
+    const mid = (f: number) => (f - 50) / -0.5;
+    expectClock([{ id: 'mid', layers: [pre('in', 'inner', { st: 5, sr: 2, op: undefined })] }], pre('out', 'mid', { st: 50, sr: -0.5 }), (f) => (mid(f) < 0 ? NaN : (mid(f) - 5) / 2));
+  });
+
+  describe('a built shape whose parameters move apart', () => {
+    const line = { o: { x: [0], y: [0] }, i: { x: [1], y: [1] } };
+    const keyed = (...k: unknown[]) => ({ a: 1, k });
+    const boxed = (item: Record<string, unknown>, more: unknown[] = []) =>
+      readLottie(anim([shapeLayer({ shapes: [item, ...more, { ty: 'fl', nm: 'paint', c: still([1, 0, 0, 1]), o: still(100), r: 1 }] })]));
+    /** The bounds of the outline shown at `frame`. */
+    const boxAt = (read: ReturnType<typeof readLottie>, frame: number) => {
+      const track = { kind: 'sampled', keys: trackFor(read.clip, 'l/paint.d')!.keys, interpolate: lerpPathData } as SampledTrack<string>;
+      const b = boundsOfPath(pathFromD(sampleTrack(track, (frame / 30) * 1000)!));
+      return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 100) / 100 + 0);
+    };
+    const held = keyed({ t: 0, s: [10, 10], h: 1 }, { t: 30, s: [50, 10] });
+
+    it('keeps a held parameter still until its next key while another moves', () => {
+      const grows = keyed({ t: 0, s: [10, 10], ...line }, { t: 15, s: [20, 20], ...line }, { t: 30, s: [30, 30] });
+      const alone = boxed({ ty: 'rc', p: held, s: grows });
+      expect(boxAt(alone, 29)[0] + boxAt(alone, 29)[2] / 2).toBeCloseTo(10, 1);
+      expect(boxAt(alone, 30)).toEqual([35, -5, 30, 30]);
+      // Straight moves need no key between their own, and nothing said.
+      expect(trackFor(alone.clip, 'l/paint.d')!.keys).toHaveLength(4);
+      expect(alone.warnings).toEqual([]);
+      // Two shapes one paint joins, likewise.
+      const joined = boxed({ ty: 'rc', p: held, s: still([10, 10]) }, [{ ty: 'el', p: still([0, 100]), s: grows }]);
+      expect(boxAt(joined, 29)).toEqual([-14.67, 5, 29.67, 109.67]);
+      expect(boxAt(joined, 30)).toEqual([-15, 5, 70, 110]);
+    });
+
+    it('eases each axis its own way, at another parameter\'s keys too', () => {
+      const apart = keyed({ t: 0, s: [0, 0], o: { x: [0, 1], y: [0, 0] }, i: { x: [1, 1], y: [1, 1] } }, { t: 30, s: [60, 60] });
+      const slow = keyed({ t: 0, s: [0], o: { x: [1], y: [0] }, i: { x: [1], y: [1] } }, { t: 30, s: [60] });
+      const heightAt = (f: number) => sampleTrack({ kind: 'sampled', keys: trackFor(readLottie(anim([shapeLayer({ ks: { r: slow } })])).clip, 'l~r.transform.rotate')!.keys } as SampledTrack<number[]>, (f / 30) * 1000)![0];
+      for (const p of [still([0, 0]), keyed({ t: 0, s: [0, 0], ...line }, { t: 15, s: [0, 0], ...line }, { t: 30, s: [0, 0] })]) {
+        const read = boxed({ ty: 'el', p, s: apart });
+        for (const f of [6, 15, 24]) {
+          expect(boxAt(read, f)[2]).toBeCloseTo(f * 2, 1);
+          expect(boxAt(read, f)[3]).toBeCloseTo(heightAt(f), 1);
+        }
+        expect(read.warnings).toEqual([expect.stringMatching(/keyed at every frame there, straight between frames/)]);
+      }
+      // An axis that holds still eases nothing.
+      const wide = keyed({ t: 0, s: [0, 5], o: { x: [0, 1], y: [0, 0] }, i: { x: [1, 1], y: [1, 1] } }, { t: 30, s: [60, 5] });
+      expect(trackFor(boxed({ ty: 'el', p: still([0, 0]), s: wide }).clip, 'l/paint.d')!.keys).toHaveLength(2);
+    });
+  });
+
+  it('says a path jumps where a key is closed and the next open, and not where the first is held until the next', () => {
+    const path = (c: boolean, n: number) => [{ c, v: [[0, 0], [20, 0], [20, 20], [0, 20]].slice(0, n), i: Array(n).fill([0, 0]), o: Array(n).fill([0, 0]) }];
+    const warned = (h: number) => readLottie(anim([shapeLayer({
+      shapes: [{ ty: 'sh', ks: { a: 1, k: [{ t: 0, s: path(true, 3), h }, { t: 30, s: path(false, 4) }] } }, shapeLayer({}).shapes[1]],
+    })])).warnings;
+    expect(warned(0)).toEqual([expect.stringMatching(/one is closed and another open, so it jumps/)]);
+    expect(warned(1)).toEqual([]);
+  });
+
+  it('plays a time remap of many keys as each says: held, jumping, eased and straight', () => {
+    const line = { o: { x: [0], y: [0] }, i: { x: [1], y: [1] } };
+    const slow = { o: { x: [1], y: [0] }, i: { x: [1], y: [1] } };
+    const x = { a: 1, k: [{ t: 0, s: [0], ...line }, { t: 60, s: [60] }] };
+    const child = shapeLayer({ op: 90, ks: { ...shapeLayer({}).ks, p: { s: true, x, y: still(0) } } });
+    /** The inner frame shown at each of `frames`. */
+    const innerAt = (k: unknown[], frames: number[]) => {
+      const played = playLottie(anim([{ ty: 0, nm: 'pre', refId: 'inner', ip: 0, op: 90, tm: { a: 1, k } }], { op: 90, assets: [{ id: 'inner', layers: [child] }] }));
+      const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+      const seen = frames.map((f) => {
+        played.at((f / 30) * 1000);
+        return Math.round(worldPoseOf(played.scene, id)!.x * 100) / 100 + 0;
+      });
+      played.dispose();
+      return { seen, warnings: played.warnings };
+    };
+    expect(innerAt([{ t: 0, s: [0], h: 1 }, { t: 30, s: [1], ...line }, { t: 60, s: [2] }], [1, 29, 31, 45, 70])).toEqual({ seen: [0, 0, 31, 45, 60], warnings: [] });
+    expect(innerAt([{ t: 10, s: [0], h: 1 }, { t: 10, s: [1], ...line }, { t: 40, s: [2] }], [5, 11, 40])).toEqual({ seen: [0, 31, 60], warnings: [] });
+    const eased = innerAt([{ t: 0, s: [0], ...slow }, { t: 30, s: [1], h: 1 }, { t: 60, s: [2] }], [15, 40, 61]);
+    const alone = innerAt([{ t: 0, s: [0], ...slow }, { t: 30, s: [1] }], [15]);
+    expect(eased.seen[0]).toBeCloseTo(alone.seen[0], 1);
+    expect(eased.seen.slice(1)).toEqual([30, 60]);
+    expect(eased.warnings).toEqual([expect.stringMatching(/keyed at every frame there/)]);
+  });
+
+  it('draws a path that starts empty from the key that draws it, hidden until then, before its first key too', () => {
+    const none = [{ c: true, v: [], i: [], o: [] }];
+    const flat = [[0, 0], [0, 0], [0, 0]];
+    const triangle = [{ c: true, v: [[0, 0], [20, 0], [20, 20]], i: flat, o: flat }];
+    const sh = { ty: 'sh', ks: { a: 1, k: [{ t: 0, s: none, h: 1 }, { t: 15, s: triangle }] } };
+    const layer = shapeLayer({ ip: -20, shapes: [sh, shapeLayer({}).shapes[1]] });
+    const alphaAt = (json: unknown, frames: number[]) => {
+      const played = playLottie(json);
+      const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+      const seen = frames.map((f) => {
+        played.at((f / 30) * 1000);
+        return played.scene.overrides.read(id)?.alpha ?? 1;
+      });
+      played.at(1000);
+      const { x, y, width, height } = worldPoseOf(played.scene, id)!;
+      expect({ x, y, width, height }).toEqual({ x: 0, y: 0, width: 20, height: 20 });
+      played.dispose();
+      return seen;
+    };
+    expect(alphaAt(anim([layer]), [0, 14, 16])).toEqual([0, 0, 1]);
+    expect(alphaAt(anim([{ ty: 0, nm: 'pre', refId: 'inner', ip: 0, op: 60, st: 10 }], { op: 60, assets: [{ id: 'inner', layers: [{ ...layer, op: 60 }] }] }), [0, 5, 20, 26])).toEqual([0, 0, 0, 1]);
+    // One that never draws is left out.
+    expect(leaves(readLottie(anim([shapeLayer({ shapes: [{ ty: 'sh', ks: still(none[0]) }, shapeLayer({}).shapes[1]] })])).nodes)).toEqual([]);
+  });
+
+  it('holds a scale from 0 at 0 before its first key, where a precomposition\'s clock runs before 0', () => {
+    const grows = { a: 1, k: [{ t: 0, s: [0, 0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [100, 100] }] };
+    const inner = shapeLayer({ ip: -20, ks: { ...shapeLayer({}).ks, s: grows } });
+    const played = playLottie(anim([{ ty: 0, nm: 'pre', refId: 'inner', ip: 0, op: 60, st: 15 }], { op: 60, assets: [{ id: 'inner', layers: [inner] }] }));
+    const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+    const scaleAt = (f: number) => {
+      played.at((f / 30) * 1000);
+      return worldPoseOf(played.scene, id)!.transform?.[0] ?? 1;
+    };
+    expect([0, 5, 25, 40].map(scaleAt)).toEqual([0, 0, expect.closeTo(0.5, 3), 1]);
+    played.dispose();
   });
 
   it('records no moving transform for a group that draws nothing', () => {

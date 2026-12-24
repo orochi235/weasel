@@ -1,3 +1,5 @@
+import { HeldClock } from '@weasel-js/labkit';
+import { clockSpecOf } from '../timeline/clockSpec';
 import { withConfigValueAt } from '@weasel-js/labkit/config';
 import { type RefObject, useEffect, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
@@ -7,6 +9,7 @@ import { storyConfig } from '../shell/globals';
 import { StoryGlobalsContext } from '../shell/StoryGlobalsContext';
 import { StoryTrial } from '../shell/StoryTrial';
 import { loadStories } from '../story/load';
+import { openingState } from '../story/openingState';
 import type { LoadedStory } from '../story/types';
 
 /** Prefixes `error` with the phase it came from, keeping its stack. */
@@ -36,7 +39,7 @@ interface TestTrialProps {
 function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: TestTrialProps) {
   const [config, setConfigState] = useState<unknown>(() => story.config.defaults());
   // Seeded before the first render, as the workshop's trial is, so the story never renders with `null` state.
-  const [state, setState] = useState<unknown>(() => story.initialState?.(storyConfig(config)) ?? null);
+  const [state, setState] = useState<unknown>(() => openingState(story, storyConfig(config)));
   useEffect(() => onConfig(config), [config, onConfig]);
   const ctx = {
     config,
@@ -44,7 +47,10 @@ function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: Tes
     setConfig: (path: string, value: unknown) => setConfigState((prev: unknown) => withConfigValueAt(prev, path, value)),
     setState,
   };
-  return <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
+  const trial = <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
+  const timeline = story.timeline?.(storyConfig(config), null);
+  if (!timeline) return trial;
+  return <HeldClock spec={clockSpecOf(timeline)} at={0}>{trial}</HeldClock>;
 }
 
 /** Options for `runStory`. */
@@ -60,7 +66,7 @@ export interface RunStoryOptions {
 }
 
 /** Stops the story a timed-out test left mounted. */
-let leftover: (() => unknown) | null = null;
+let leftover: (() => void) | null = null;
 
 /**
  * Renders one story in the test page the way the workshop does — its defaults and initial state, under `globals` —
@@ -91,11 +97,30 @@ export async function runStory(
   container.style.height = story.viewport ? `${story.viewport.height}px` : '100vh';
   document.body.append(container);
   let root: ReturnType<typeof createKitRoot> | undefined;
-  let stopped = false;
+  let interrupt: (error: Error) => void = () => {};
+  let interruption: Error | undefined;
+  const interrupted = new Promise<never>((_, reject) => {
+    interrupt = (error) => {
+      interruption ??= error;
+      reject(interruption);
+    };
+  });
+  const phase = <T,>(perform: () => T, label?: string): Promise<Awaited<T>> => {
+    const work = (async () => {
+      if (interruption) throw interruption;
+      return perform();
+    })().catch((error: unknown) => {
+      throw label && error !== interruption ? phased(label, error) : error;
+    });
+    return Promise.race([interrupted, work]);
+  };
+  let markRendered: () => void = () => {};
+  const rendered = new Promise<void>((resolve) => {
+    markRendered = resolve;
+  });
   /** Returns what unmounting threw, having released everything else regardless. */
   const cleanup = (): { error: unknown } | null => {
-    if (leftover === cleanup) leftover = null;
-    stopped = true;
+    if (leftover === stop) leftover = null;
     let thrown: { error: unknown } | null = null;
     try {
       root?.unmount();
@@ -107,30 +132,20 @@ export async function runStory(
     }
     return thrown;
   };
-  leftover = cleanup;
+  const stop = () => {
+    interrupt(new Error('another story run started'));
+    cleanup();
+  };
+  leftover = stop;
 
   const hostRef: RefObject<HTMLElement | null> = { current: null };
   let config: unknown;
-  let renderError: { error: unknown } | null = null;
-  let markRendered: () => void = () => {};
-  const rendered = new Promise<void>((resolve) => {
-    markRendered = resolve;
-  });
-  const fail = (error: unknown) => {
-    renderError ??= { error };
-    // An error the boundary could not catch leaves nothing to announce `rendered`; the check below throws instead.
-    markRendered();
-  };
-  const checkRender = () => {
-    if (renderError) throw phased('render', renderError.error);
-  };
+  const fail = (error: unknown) => interrupt(phased('render', error));
 
   let failure: { error: unknown } | null = null;
   try {
-    try {
-      await setup.prepare?.(story);
-      // The next run stopped this one while it prepared: it has timed out, and its container is gone.
-      if (stopped) return;
+    await phase(() => setup.prepare?.(story), 'mount');
+    await phase(() => {
       root = createKitRoot(container, setup.icons, { onUncaughtError: fail });
       root.render(
         <StoryGlobalsContext.Provider value={globals}>
@@ -146,30 +161,17 @@ export async function runStory(
           />
         </StoryGlobalsContext.Provider>,
       );
-    } catch (error) {
-      throw phased('mount', error);
-    }
-    await rendered;
-    await settle();
-    checkRender();
+    }, 'mount');
+    await phase(() => rendered);
+    await phase(settle);
     const host = hostRef.current;
     if (!host) throw new Error('render fault: the story host never mounted');
     if (story.play) {
-      try {
-        await story.play({ canvasElement: host, config, globals });
-      } catch (error) {
-        throw phased('play', error);
-      }
-      await settle();
-      checkRender();
+      const play = story.play;
+      await phase(() => play({ canvasElement: host, config, globals }), 'play');
+      await phase(settle);
     }
-    if (check) {
-      try {
-        await check(host);
-      } catch (error) {
-        throw phased('check', error);
-      }
-    }
+    if (check) await phase(() => check(host), 'check');
   } catch (error) {
     failure = { error };
   }

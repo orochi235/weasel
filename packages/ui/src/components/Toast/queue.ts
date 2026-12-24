@@ -161,7 +161,8 @@ export class ToastQueue {
         if (this.keysById.get(id) === key) this.keysById.delete(id);
       };
     }
-    key = rac.add({ title, description, grade, action }, racOptions);
+    const queuedAction = action && consumeAction(action, () => rac.close(key));
+    key = rac.add({ title, description, grade, action: queuedAction }, racOptions);
     if (id !== undefined) this.keysById.set(id, key);
   }
 
@@ -176,6 +177,19 @@ export class ToastQueue {
     RAC_QUEUES.get(this)!.clear();
     this.keysById.clear();
   }
+}
+
+function consumeAction(action: ToastAction, close: () => void): ToastAction {
+  let consumed = false;
+  return {
+    label: action.label,
+    onPress() {
+      if (consumed) return;
+      consumed = true;
+      close();
+      action.onPress();
+    },
+  };
 }
 
 /**

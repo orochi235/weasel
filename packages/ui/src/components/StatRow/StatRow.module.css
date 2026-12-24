@@ -11,6 +11,9 @@
 /* The figure above its word, though the word comes first in the markup for a screen reader. Packed to the top, which
    is the reversed column's end, so a row's figures line up when one word wraps taller than another. */
 .stat {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;

@@ -3,44 +3,52 @@
  * curves refitted through them.
  */
 import type { PolygonPath } from '../path';
-import { nearestOnCubic, nearestOnSegment } from '../nearest';
-import { anchorsToPath, isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
+import { nearestOnCubic, nearestOnSegment, type CurveNearest } from '../nearest';
+import { isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
+import { heldBy, pointOn, writeTrackedAnchors, type PointOrigin } from './anchorOrigins';
 import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
 import { lerp } from '../scalar';
-import type { Point } from './cubicMath';
+import { cubicPointAt, type Point } from './cubicMath';
 import { fitCubicWithTangents } from './schneiderFit';
+import { cornerTrims } from './refitCorners';
 
 /** Options for {@link resamplePath}. */
 export interface ResamplePathOptions {
-  /** How many anchors the result holds across all its subpaths, at most
-   *  10,000. Default, and for a count that is not a finite number: as many as
-   *  `path` has. Ignored when `spacing` is given. */
+  /** Target anchor count across all subpaths, capped at 10,000. Defaults to the
+   *  source count for an omitted or nonfinite value. Ignored when positive
+   *  `spacing` is given. Fixed corners, open ends, and subpaths with no
+   *  segments are kept even above the cap, and tolerance can add anchors. */
   count?: number;
-  /** The distance along the path between neighboring anchors, in path units.
-   *  Each run between fixed anchors is cut into the whole number of equal
-   *  pieces nearest this. A spacing that would place more than 10,000 anchors
-   *  places 10,000, spread by length. */
+  /** Target distance in path units between neighboring anchors. Each run
+   *  between fixed anchors is cut into the nearest whole number of equal
+   *  pieces. A request above 10,000 uses the same capped target as `count`. */
   spacing?: number;
   /** Keep every corner anchor (`isAnchorSmooth` false) where it is, with its
    *  corner, and resample the runs between. Default `true`. Open ends are
    *  kept either way. */
   keepCorners?: boolean;
   /** How far the result may stray from the original, in path units. A piece
-   *  that cannot follow the original this closely is halved, so the result can
-   *  hold more anchors than `count` asks for. Default 0.5. */
+   *  that cannot follow the original this closely is split, at an original
+   *  anchor where the path turns if one lies inside it and else in half, so
+   *  the result can hold more anchors than `count` asks for. Default 0.5. */
   tolerance?: number;
 }
 
 const FIT_SAMPLES = 16;
-const MAX_HALVINGS = 6;
 const MAX_ANCHORS = 10_000;
 
 /** A run between two fixed anchors, as the arc-length measure over it. */
 interface Span {
   run: ArcRun;
   pieces: number;
+  start: number;
+  /** How far along the run from each end a corner there cuts: no new anchor goes inside. */
+  reserve: [number, number];
 }
+
+/** The length of `span` its stations spread over, outside the legs its corners cut. */
+const freeLength = (span: Span): number => Math.max(0, span.run.length - span.reserve[0] - span.reserve[1]);
 
 /**
  * `path` with its anchors spread evenly along each run between fixed anchors
@@ -51,17 +59,43 @@ interface Span {
  * over.
  */
 export function resamplePath(path: PolygonPath, opts: ResamplePathOptions = {}): PolygonPath {
+  return resamplePathTracked(path, opts).path;
+}
+
+/** Resample a path and keep the original arc-length position of each new anchor. */
+export function resamplePathTracked(
+  path: PolygonPath, opts: ResamplePathOptions = {},
+): { path: PolygonPath; origins: (PointOrigin | null)[] } {
   const { anchors, closed } = pathToAnchors(path);
   const keepCorners = opts.keepCorners ?? true;
   const tol = fitTolerance(opts.tolerance);
-  const fixedBySub = anchors.map((sub, s) => fixedAnchors(sub, closed[s], keepCorners));
-  const spansBySub = anchors.map((sub, s) => spansOf(sub, closed[s], fixedBySub[s]));
+  const trimsBySub = anchors.map((sub, s) => cornerTrims(sub, closed[s]));
+  const fixedBySub = anchors.map((sub, s) => fixedAnchors(sub, closed[s], keepCorners, trimsBySub[s].clamped));
+  const spansBySub = anchors.map((sub, s) => spansOf(sub, closed[s], fixedBySub[s], trimsBySub[s].trim));
   const segmented = anchors.map((sub, s) => hasSegment(sub, closed[s]));
   allocate(spansBySub, fixedBySub, opts, anchors, closed, segmented);
 
   const out: PenAnchor[][] = [];
+  const sources = heldBy(path, { anchors, closed });
+  const held: (ReturnType<typeof heldBy>[number][number] | undefined)[] = [];
+  const placements: (PointOrigin | null)[] = [];
   anchors.forEach((sub, s) => {
+    const source = sources[s];
+    const point = (index: number, side: 'leaving' | 'arriving') => {
+      const entry = source[index % sub.length];
+      const p = pointOn(entry, side);
+      return p >= 0 ? p : entry.pen ?? -1;
+    };
+    // Only a start before the first command has neither a stored point nor a pen's.
+    const fallback = source.find((entry) => entry.point >= 0)?.point ?? source[0]?.closing ?? -1;
+    const keep = (index: number) => {
+      const entry = source[index % sub.length];
+      held.push(entry);
+      const a = entry.point >= 0 ? entry.point : entry.pen ?? fallback;
+      placements.push(a < 0 ? null : { a, b: a, t: 0, ...(entry.point < 0 ? { made: true } : {}) });
+    };
     if (!segmented[s]) {
+      sub.forEach((_, index) => keep(index));
       out.push(sub);
       return;
     }
@@ -69,18 +103,40 @@ export function resamplePath(path: PolygonPath, opts: ResamplePathOptions = {}):
     const first = sub[fixed[0]];
     const result: PenAnchor[] = [{ x: first.x, y: first.y }];
     keepCorner(result[0], first);
+    keep(fixed[0]);
     spansBySub[s].forEach((span, k) => {
       const closing = closed[s] && k === spansBySub[s].length - 1;
-      appendSpan(span, tol, result, closing);
+      appendSpan(span, tol, result, closing, (station, last) => {
+        if (last) {
+          keep(fixed[k + 1]);
+          return;
+        }
+        const { joints, length } = span.run;
+        const index = firstAbove(joints, station);
+        const from = joints[index - 1] ?? 0;
+        const to = joints[index] ?? length;
+        if (index > 0 && station === from) {
+          keep(span.start + index);
+          return;
+        }
+        const left = point(span.start + index, 'leaving');
+        const right = point(span.start + index + 1, 'arriving');
+        const a = left >= 0 ? left : right >= 0 ? right : fallback;
+        const b = right >= 0 ? right : a;
+        held.push(undefined);
+        placements.push(a < 0 ? null : { a, b, t: to > from ? (station - from) / (to - from) : 0, made: true });
+      });
       if (!closing) keepCorner(result[result.length - 1], sub[fixed[k + 1]]);
     });
     out.push(result);
   });
-  return anchorsToPath(out, closed, path);
+  return writeTrackedAnchors(path, { anchors: out, closed }, held, placements);
 }
 
-/** Indices of the anchors of `sub` that stay where they are, ascending. */
-function fixedAnchors(sub: readonly PenAnchor[], closed: boolean, keepCorners: boolean): number[] {
+/** Indices of the anchors of `sub` that stay where they are, ascending: open
+ *  ends, corners when kept, and the far end of a segment that clamps a kept
+ *  corner's cut, so the cut keeps its length. */
+function fixedAnchors(sub: readonly PenAnchor[], closed: boolean, keepCorners: boolean, clamped: readonly boolean[]): number[] {
   const n = sub.length;
   const fixed = new Set<number>();
   if (!closed && n > 0) {
@@ -89,17 +145,27 @@ function fixedAnchors(sub: readonly PenAnchor[], closed: boolean, keepCorners: b
   }
   if (keepCorners) sub.forEach((a, i) => { if (!isAnchorSmooth(a)) fixed.add(i); });
   if (fixed.size === 0 && n > 0) fixed.add(0);
+  for (let pass = 0; pass < 2; pass++) {
+    clamped.forEach((c, k) => {
+      const next = (k + 1) % n;
+      if (c && (fixed.has(k) || fixed.has(next))) fixed.add(k).add(next);
+    });
+  }
   return [...fixed].sort((a, b) => a - b);
 }
 
 /** Whether `sub` has a segment to resample: two anchors, or one looping back to itself. */
 const hasSegment = (sub: readonly PenAnchor[], closed: boolean): boolean => sub.length > 1 || isOneAnchorLoop(sub, closed);
 
-function spansOf(sub: readonly PenAnchor[], closed: boolean, fixed: number[]): Span[] {
+function spansOf(sub: readonly PenAnchor[], closed: boolean, fixed: number[], trim: readonly number[]): Span[] {
   if (!hasSegment(sub, closed)) return [];
-  const stops = closed ? [...fixed, fixed[0] + sub.length] : fixed;
+  const n = sub.length;
+  const stops = closed ? [...fixed, fixed[0] + n] : fixed;
   const spans: Span[] = [];
-  for (let k = 0; k + 1 < stops.length; k++) spans.push({ run: arcRun(sub, stops[k], stops[k + 1]), pieces: 1 });
+  for (let k = 0; k + 1 < stops.length; k++) {
+    const reserve: [number, number] = [trim[stops[k] % n] ?? 0, trim[stops[k + 1] % n] ?? 0];
+    spans.push({ run: arcRun(sub, stops[k], stops[k + 1]), pieces: 1, start: stops[k], reserve });
+  }
   return spans;
 }
 
@@ -110,7 +176,7 @@ function allocate(
   const spans = spansBySub.flat();
   let asked = opts.count;
   if (opts.spacing !== undefined && opts.spacing > 0) {
-    const pieces = spansBySub.map((sub) => sub.map((span) => Math.max(1, Math.round(span.run.length / opts.spacing!))));
+    const pieces = spansBySub.map((sub) => sub.map((span) => Math.max(1, Math.round(freeLength(span) / opts.spacing!))));
     if (anchorsPlaced(pieces, anchors, closed, segmented) <= MAX_ANCHORS) {
       spansBySub.forEach((sub, s) => sub.forEach((span, k) => { span.pieces = pieces[s][k]; }));
       return;
@@ -123,11 +189,11 @@ function allocate(
   );
   const fixedCount = fixedBySub.reduce((n, f, s) => n + (segmented[s] ? f.length : anchors[s].length), 0);
   const free = count - fixedCount;
-  const total = spans.reduce((n, span) => n + span.run.length, 0);
+  const total = spans.reduce((n, span) => n + freeLength(span), 0);
   if (free <= 0 || total === 0) return;
   // Largest remainder: whole shares first, then the leftover anchors to the
   // spans that lost the most to rounding down.
-  const shares = spans.map((span) => (free * span.run.length) / total);
+  const shares = spans.map((span) => (free * freeLength(span)) / total);
   spans.forEach((span, i) => { span.pieces = 1 + Math.floor(shares[i]); });
   let left = free - spans.reduce((n, span) => n + span.pieces - 1, 0);
   const order = shares.map((v, i) => ({ i, r: v - Math.floor(v) })).sort((a, b) => b.r - a.r);
@@ -146,12 +212,23 @@ function anchorsPlaced(pieces: number[][], anchors: PenAnchor[][], closed: boole
 
 /** Cut `span` into its pieces, fit each, and append the anchors after the
  *  first to `out`. `closing` folds the final anchor into `out[0]`. */
-function appendSpan(span: Span, tol: number, out: PenAnchor[], closing: boolean): void {
-  const pieces: Array<{ c1?: Point; c2?: Point; end: Point }> = [];
-  const { run } = span;
-  for (let j = 0; j < span.pieces; j++) {
-    fitPiece(run, (run.length * j) / span.pieces, (run.length * (j + 1)) / span.pieces, tol, 0, pieces);
-  }
+interface FittedPiece {
+  c1?: Point;
+  c2?: Point;
+  end: Point;
+  station: number;
+}
+
+function appendSpan(
+  span: Span, tol: number, out: PenAnchor[], closing: boolean, place: (station: number, last: boolean) => void,
+): void {
+  const pieces: FittedPiece[] = [];
+  const { run, reserve: [r0, r1] } = span;
+  const room = freeLength(span);
+  const count = room > 0 ? span.pieces : 1;
+  const station = (j: number) => (j === 0 ? 0 : j === count ? run.length : r0 + (room * j) / count);
+  const keep = { lo: r0, hi: run.length - r1 };
+  for (let j = 0; j < count; j++) fitPiece(run, station(j), station(j + 1), tol, keep, pieces);
   pieces.forEach((piece, i) => {
     const prev = out[out.length - 1];
     if (piece.c1) prev.outHandle = piece.c1;
@@ -159,17 +236,15 @@ function appendSpan(span: Span, tol: number, out: PenAnchor[], closing: boolean)
       if (piece.c2) out[0].inHandle = piece.c2;
       return;
     }
+    place(piece.station, i === pieces.length - 1);
     out.push(piece.c2 ? { x: piece.end.x, y: piece.end.y, inHandle: piece.c2 } : { x: piece.end.x, y: piece.end.y });
   });
 }
 
-/** Fit the stretch `[s0, s1]` of `run`, halving it while one cubic strays
+/** Fit the stretch `[s0, s1]` of `run`, splitting it while one cubic strays
  *  past `tol`. It is checked at evenly spaced points and at every original
  *  anchor inside it, so a short feature between two even points still counts. */
-function fitPiece(
-  run: ArcRun, s0: number, s1: number, tol: number, depth: number,
-  out: Array<{ c1?: Point; c2?: Point; end: Point }>,
-): void {
+function fitPiece(run: ArcRun, s0: number, s1: number, tol: number, keep: Splittable, out: FittedPiece[]): void {
   const at = [...Array.from({ length: FIT_SAMPLES + 1 }, (_, i) => i / FIT_SAMPLES), ...jointsIn(run, s0, s1)]
     .sort((a, b) => a - b);
   const samples = at.map((u) => run.pointAt(lerp(s0, s1, u)));
@@ -177,20 +252,48 @@ function fitPiece(
   const e = samples[samples.length - 1];
   const tStart = run.headingAt(s0);
   const into = run.headingAt(s1, true);
-  if (headsAlong(tStart, a, e) && headsAlong(into, a, e)
-    && worst(samples, (p) => nearestOnSegment(p.x, p.y, a.x, a.y, e.x, e.y).distance) <= tol) {
-    out.push({ end: e });
+  if (!run.hasCurve(s0, s1) && headsAlong(tStart, a, e) && headsAlong(into, a, e)
+    && withinInOrder(samples, (p) => nearestOnSegment(p.x, p.y, a.x, a.y, e.x, e.y),
+      (t) => ({ x: lerp(a.x, e.x, t), y: lerp(a.y, e.y, t) }), tol)) {
+    out.push({ end: e, station: s1 });
     return;
   }
   const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, { x: -into.x, y: -into.y }, { params: at, passes: 3 });
-  const err = worst(samples, (p) => nearestOnCubic(p.x, p.y, a.x, a.y, cp1.x, cp1.y, cp2.x, cp2.y, e.x, e.y).distance);
-  if (err > tol && depth < MAX_HALVINGS) {
-    const mid = (s0 + s1) / 2;
-    fitPiece(run, s0, mid, tol, depth + 1, out);
-    fitPiece(run, mid, s1, tol, depth + 1, out);
+  if (withinInOrder(
+    samples, (p) => nearestOnCubic(p.x, p.y, a.x, a.y, cp1.x, cp1.y, cp2.x, cp2.y, e.x, e.y),
+    (t) => cubicPointAt(a, cp1, cp2, e, t), tol,
+  )) {
+    out.push({ c1: cp1, c2: cp2, end: e, station: s1 });
     return;
   }
-  out.push({ c1: cp1, c2: cp2, end: e });
+  // No longer than the tolerance, the chord alone holds the piece, a cusp inside a cubic included.
+  const cut = s1 - s0 > tol ? splitAt(run, Math.max(s0, keep.lo), Math.min(s1, keep.hi)) : null;
+  if (cut === null) {
+    out.push({ end: e, station: s1 });
+    return;
+  }
+  fitPiece(run, s0, cut, tol, keep, out);
+  fitPiece(run, cut, s1, tol, keep, out);
+}
+
+/** Where along a run a split may fall: outside the legs its end corners cut. */
+interface Splittable { lo: number; hi: number }
+
+/** Where a piece that misses is split, within `[s0, s1]`: at the original
+ *  anchor inside it where the path turns nearest its middle, which halving
+ *  never lands on and where a split is exact, else at its middle. Null when
+ *  neither lies strictly inside. */
+function splitAt(run: ArcRun, s0: number, s1: number): number | null {
+  const mid = (s0 + s1) / 2;
+  let cut = mid;
+  const { joints } = run;
+  for (let i = firstAbove(joints, s0); i < joints.length && joints[i] < s1; i++) {
+    const j = joints[i];
+    const before = run.headingAt(j, true), after = run.headingAt(j);
+    const turns = before.x * after.x + before.y * after.y < 1 - 1e-9;
+    if (turns && (cut === mid || Math.abs(j - mid) < Math.abs(cut - mid))) cut = j;
+  }
+  return cut > s0 && cut < s1 ? cut : null;
 }
 
 /** Where `run`'s original anchors fall strictly inside `[s0, s1]`, as fractions of it. */
@@ -221,9 +324,18 @@ function headsAlong(heading: Point, a: Point, e: Point): boolean {
   return (heading.x * (e.x - a.x) + heading.y * (e.y - a.y)) / len > 1 - 1e-6;
 }
 
-function worst(samples: readonly Point[], dist: (p: Point) => number): number {
-  let max = 0;
-  for (let i = 1; i < samples.length - 1; i++) max = Math.max(max, dist(samples[i]));
-  return max;
+function withinInOrder(
+  samples: readonly Point[], nearest: (p: Point) => CurveNearest, pointAt: (t: number) => Point, tol: number,
+): boolean {
+  let reached = 0;
+  for (let i = 1; i < samples.length - 1; i++) {
+    const sample = samples[i];
+    const hit = nearest(sample);
+    if (hit.distance > tol) return false;
+    if (hit.t < reached) {
+      const point = pointAt(reached);
+      if (Math.hypot(point.x - sample.x, point.y - sample.y) > tol) return false;
+    } else reached = hit.t;
+  }
+  return true;
 }
-

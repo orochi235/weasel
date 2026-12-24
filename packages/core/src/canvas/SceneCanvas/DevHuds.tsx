@@ -45,7 +45,7 @@ export function DevHuds(props: DevHudsProps) {
   // then ask about: it converts a point and picks at it in one handler.
   const viewIdRef = useRef<string | null>(null);
   const toWorld = useCallback(
-    (clientX: number, clientY: number): [number, number] => {
+    (clientX: number, clientY: number): [number, number] | null => {
       const api = canvasApiRef.current;
       if (!api) {
         viewIdRef.current = null;

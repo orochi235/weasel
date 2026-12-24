@@ -40,6 +40,9 @@ describe('parseCli', () => {
 
   it('asks for usage on --help', () => {
     expect(parseCli(['--help'])).toEqual({ command: 'help' });
+    expect(parseCli(['build', '--unknown', '--help'])).toEqual({ command: 'help' });
+    expect(parseCli(['build', '--config', '-h'])).toEqual({ command: 'help' });
+    expect(parseCli(['build', '--', '--help'])).toMatchObject({ command: 'usage' });
     expect(parseCli(['build', '-h'])).toEqual({ command: 'help' });
   });
 });

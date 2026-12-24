@@ -1,0 +1,320 @@
+{
+ "run": 874,
+ "areas": [
+  {
+   "area": "devtools.views.state",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c82dd1cabbd05d74751aa3bb04f5fd94c9860f4b",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/useSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/useSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/useSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/TraceTable.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/TraceTable.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/ValueView.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/ValueView.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/RegistryView.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/SceneView.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/StateView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Initial scene loading (scour) — fixed 87516de0e6",
+       "sha": "87516de0e6"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Removed-group request bookkeeping (scour) — fixed 4753ec7226",
+       "sha": "4753ec7226"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Scene reads during rapid changes (scour) — fixed 4753ec7226",
+       "sha": "4753ec7226"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Independent trace display limits (scour) — fixed b05cf07a59",
+       "sha": "b05cf07a59"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Expansion state for evicted records (scour) — fixed 7a525bc480",
+       "sha": "7a525bc480"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Clipped inspector strings (scour) — fixed 7d9a7da5fe",
+       "sha": "7d9a7da5fe"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Top-level container summaries (scour) — fixed 8355d21cc8",
+       "sha": "8355d21cc8"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Registry refresh on tool changes (scour) — fixed 6c2a1e92fe",
+       "sha": "6c2a1e92fe"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Highlight after collapsing a group (scour) — fixed cc7ca227fb",
+       "sha": "cc7ca227fb"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Stale overlay writes (scour) — fixed b9c5af0db1",
+       "sha": "b9c5af0db1"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour874-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 677,
+       "total": 677
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.15797055555555556,
+     "minutes": 4.444638888888888
+    }
+   ]
+  },
+  {
+   "area": "devtools.page.transport",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c82dd1cabbd05d74751aa3bb04f5fd94c9860f4b",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/client.ts",
+        "packages/devtools/src/page/messageShape.ts",
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/toolOffhand.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/attach.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/inPageTransport.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/transport.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "question",
+       "line": "[D13] Requests crossing panel sessions (scour) — question (Should session tags become mandatory in the published request protocol?) Page-assigned tags require clients using untagged handshakes to echo the assigned tag on later requests.",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Reentrant session close (scour) — fixed 5bdd86bf63",
+       "sha": "5bdd86bf63"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Teardown after a failed closing notification (scour) — fixed 5bdd86bf63",
+       "sha": "5bdd86bf63"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] URL addresses in inspector values (scour) — fixed 1e045e7e89",
+       "sha": "1e045e7e89"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Complete capped map entries (scour) — fixed 3da6f6cfb0",
+       "sha": "3da6f6cfb0"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Rebound offhand keys in Registry (scour) — fixed e7dab55fed",
+       "sha": "e7dab55fed"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Dispatch refresh for coordinate records (scour) — fixed 10b37dff70",
+       "sha": "10b37dff70"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Stale goodbye closing a replacement session (scour) — fixed c6dae75784",
+       "sha": "c6dae75784"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Invalid window envelope sender sides (scour) — fixed f87b80b802",
+       "sha": "f87b80b802"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour874-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 677,
+       "total": 677
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.12637644444444446,
+     "minutes": 3.5557111111111106
+    }
+   ]
+  }
+ ],
+ "commit": "c82dd1cabbd05d74751aa3bb04f5fd94c9860f4b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T15:24:18.693Z"
+}

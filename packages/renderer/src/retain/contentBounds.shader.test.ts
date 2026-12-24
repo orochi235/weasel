@@ -1,7 +1,9 @@
 /** A retained group holding a custom shader is bounded by the shader's `bounds` when nothing can draw past them. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { mat3 } from '@weasel-js/geom';
-import type { ShaderDrawCommand } from '../DrawCommand';
+import { mat3, pathFromD } from '@weasel-js/geom';
+import type { CommandPaint } from '@weasel-js/paint';
+import { registerPaintDrawKind } from '../paintKinds';
+import type { DrawCommand, ShaderDrawCommand } from '../DrawCommand';
 import { _resetProgramRegistryForTests, registerProgram } from '../shaders/registerProgram';
 import { holdsRawFragShader } from '../paintedBounds';
 import { contentBounds } from './contentBounds';
@@ -36,6 +38,15 @@ describe('contentBounds for a custom shader', () => {
     expect(bound(shader('frag-coord', '', frag))).toEqual({ x: 0, y: 0, width: W, height: H });
   });
 
+  it.each(['// u_fragOrigin', 'uniform vec2 u_fragOrigin;'])(
+    'keeps full-buffer coordinates with an unused origin mention (%s)',
+    (mention) => {
+      const cmd = shader('unused-origin', '', `${mention}\nout vec4 o; void main() { o = vec4(gl_FragCoord.x); }`);
+      expect(bound(cmd)).toEqual({ x: 0, y: 0, width: W, height: H });
+      expect(holdsRawFragShader([cmd])).toBe(true);
+    },
+  );
+
   it('bounds a program reading gl_FragCoord through u_fragOrigin', () => {
     const frag = 'uniform vec2 u_fragOrigin; out vec4 o; void main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }';
     expect(bound(shader('frag-origin', '', frag)).width).toBeLessThan(100);
@@ -54,4 +65,58 @@ describe('holdsRawFragShader', () => {
     expect(holdsRawFragShader([{ kind: 'group', children: [raw] }])).toBe(true);
     expect(holdsRawFragShader([origin, shader('plain-frag', '', FILL)])).toBe(false);
   });
+});
+
+it('recognizes a renamed fragment position in a WGSL module', () => {
+  const cmd = shader('wgsl-position-base', '', FILL);
+  const program = registerProgram('wgsl-position', { wgsl: { frag: `
+    @vertex fn vs() -> @builtin(position) vec4f { return vec4f(0); }
+    @fragment fn fs(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
+      return vec4f(pixel.x);
+    }
+  ` } });
+  expect(holdsRawFragShader([{ ...cmd, program }])).toBe(true);
+});
+
+it('finds a raw GLSL read beside an origin-corrected read', () => {
+  const cmd = shader('mixed-glsl', '', 'uniform vec2 u_fragOrigin; void main() { vec2 p = gl_FragCoord.xy - u_fragOrigin; float y = gl_FragCoord.y; }');
+  expect(holdsRawFragShader([cmd])).toBe(true);
+  expect(bound(cmd)).toEqual({ x: 0, y: 0, width: W, height: H });
+});
+
+it.each([
+  'let p = in.position.xy - kit.fragOrigin; return vec4f(in.position.y);',
+  'return vec4f(in. /* device pixel */ position.x);',
+])('finds a raw WGSL read in %s', (body) => {
+  const program = registerProgram('raw-wgsl', { wgsl: { frag: `fn fragment(in: Varyings) -> vec4f { ${body} }` } });
+  const cmd = { ...shader('wgsl-base', '', FILL), program };
+  expect(holdsRawFragShader([cmd])).toBe(true);
+  expect(bound(cmd)).toEqual({ x: 0, y: 0, width: W, height: H });
+});
+
+it('rechecks a retained path when a registered paint starts reading raw fragment coordinates', () => {
+  const id = 'raw-position-paint';
+  const paint = { kind: id } as unknown as CommandPaint;
+  const cmds: DrawCommand[] = [{ kind: 'path', path: pathFromD('M 0 0 H 20 V 20 Z'), fill: { paint } }];
+  expect(holdsRawFragShader(cmds)).toBe(false);
+  const register = (position: string) => registerPaintDrawKind({
+    id, screenAnchored: true,
+    programs: { [id]: { glsl: { vert: 'void main() {}', frag: `
+      uniform vec2 u_fragOrigin;
+      out vec4 o;
+      void main() { o = vec4(${position}); }
+    ` } } },
+  });
+  const release = register('gl_FragCoord.x');
+  try {
+    expect(holdsRawFragShader(cmds)).toBe(true);
+  } finally {
+    release();
+  }
+  const releaseCorrected = register('gl_FragCoord.x - u_fragOrigin.x');
+  try {
+    expect(holdsRawFragShader(cmds)).toBe(false);
+  } finally {
+    releaseCorrected();
+  }
 });

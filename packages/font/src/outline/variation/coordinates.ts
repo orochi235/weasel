@@ -6,6 +6,8 @@
 import { getOwn } from '@weasel-js/registry';
 import { tableOf } from '../sfnt';
 import { tagAt } from '../tag';
+import { deltaSetIndexes } from './advances';
+import { itemVariationStore } from './itemVariationStore';
 import { inRange } from './inRange';
 
 /** An instance's place on each axis in user units, by axis tag. */
@@ -22,19 +24,65 @@ function readAxes(fvar: DataView): { tag: string; min: number; standard: number;
   });
 }
 
-/** Each axis's `avar` map as `[from, to]` pairs, or `null` when the table cannot be read for `axisCount` axes. */
-function readSegmentMaps(avar: DataView, axisCount: number): (readonly [number, number])[][] | null {
+/** A named instance as `fvar` lists it. */
+export interface FvarInstance {
+  readonly subfamilyNameID: number;
+  /** `null` where it states none. */
+  readonly postScriptNameID: number | null;
+  readonly coordinates: Coordinates;
+}
+
+/** The named instances an `fvar` table lists, or none where they cannot be read. */
+export function readInstances(fvar: DataView): FvarInstance[] {
   return inRange(() => {
-    if (avar.getUint16(6) !== axisCount) return null;
+    const axes = readAxes(fvar);
+    const size = fvar.getUint16(14);
+    const named = 4 + axes.length * 4;
+    // Records laid over one another would list more instances than the table has bytes for.
+    if (size < named) return [];
+    const start = fvar.getUint16(4) + axes.length * fvar.getUint16(10);
+    return Array.from({ length: fvar.getUint16(12) }, (_, i) => {
+      const at = start + i * size;
+      const postScriptNameID = size >= named + 2 ? fvar.getUint16(at + named) : 0xffff;
+      return {
+        subfamilyNameID: fvar.getUint16(at),
+        postScriptNameID: postScriptNameID === 0xffff ? null : postScriptNameID,
+        coordinates: Object.fromEntries(axes.map(({ tag }, a) => [tag, fvar.getInt32(at + 4 + a * 4) / 65536])),
+      };
+    });
+  }) ?? [];
+}
+
+/** Applies the axis maps and cross-axis deltas, or returns `null` for an unreadable table. */
+function readAvar(avar: DataView, axisCount: number, coords: readonly number[]): number[] | null {
+  return inRange(() => {
+    const version = avar.getUint32(0);
+    if ((version !== 0x00010000 && version !== 0x00020000) || avar.getUint16(6) !== axisCount) return null;
     let at = 8;
-    return Array.from({ length: axisCount }, () => {
+    const mapped = coords.map((coord) => {
       const count = avar.getUint16(at);
       at += 2;
-      return Array.from({ length: count }, () => {
+      const map = Array.from({ length: count }, () => {
         const pair = [avar.getInt16(at) / 16384, avar.getInt16(at + 2) / 16384] as const;
         at += 4;
         return pair;
       });
+      return bent(map, coord);
+    });
+    if (version === 0x00010000) return mapped;
+    const map = avar.getUint32(at);
+    const store = avar.getUint32(at + 4);
+    const indexes = mapped.map((_, axis): [number, number] => {
+      if (map === 0) return [0, axis];
+      if (avar.getUint8(map) > 1) throw new RangeError('unknown axis index map format');
+      return deltaSetIndexes(avar, map, axis);
+    });
+    if (store === 0) return mapped;
+    const delta = itemVariationStore(avar, store, mapped, true);
+    if (!delta) return null;
+    return mapped.map((coord, axis) => {
+      const [outer, inner] = indexes[axis]!;
+      return Math.max(-1, Math.min(1, coord + delta(outer, inner) / 16384));
     });
   });
 }
@@ -45,7 +93,7 @@ export function hasReadableAvar(sfnt: ArrayBuffer): boolean {
   const avar = tableOf(sfnt, 'avar');
   if (!avar) return true;
   const axes = fvar && inRange(() => readAxes(fvar));
-  return !!axes && readSegmentMaps(avar, axes.length) !== null;
+  return !!axes && readAvar(avar, axes.length, axes.map(() => 0)) !== null;
 }
 
 /** `v` through the piecewise-linear `map`; unchanged by one whose stops do not ascend. */
@@ -70,15 +118,15 @@ export function normalizedCoordinates(sfnt: ArrayBuffer, coordinates: Coordinate
   const axes = fvar && inRange(() => readAxes(fvar));
   if (!axes) return null;
   const avar = tableOf(sfnt, 'avar');
-  const maps = avar && readSegmentMaps(avar, axes.length);
-  return axes.map(({ tag, min, standard, max }, i) => {
+  const linear = axes.map(({ tag, min, standard, max }) => {
     const asked = getOwn(coordinates, tag);
     if (asked === undefined || !Number.isFinite(asked) || min > standard || standard > max) return 0;
     const v = Math.min(max, Math.max(min, asked));
     const side = v < standard ? standard - min : max - standard;
-    const linear = side === 0 ? 0 : (v - standard) / side;
-    return Math.round((maps ? bent(maps[i]!, linear) : linear) * 16384) / 16384;
+    return side === 0 ? 0 : (v - standard) / side;
   });
+  const mapped = avar && readAvar(avar, axes.length, linear);
+  return (mapped ?? linear).map((coord) => Math.round(coord * 16384) / 16384);
 }
 
 /** The share of one axis's region `start…peak…end` that applies at `v`: 1 at the peak, 0 outside it. */

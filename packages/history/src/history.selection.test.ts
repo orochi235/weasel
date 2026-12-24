@@ -214,3 +214,54 @@ describe('history — a goto that throws and walks back', () => {
     expect(selection.read()).toEqual(['v']);
   });
 });
+
+it('keeps a goto move when its selection setter throws', () => {
+  const selection = makeSelection(['a']);
+  let refuse = false;
+  const h = createHistory(undefined, {
+    selection: {
+      ...selection,
+      set(ids) {
+        if (refuse) throw new Error('detached');
+        selection.set(ids);
+      },
+    },
+  });
+  h.apply(addOp([], 'b'));
+  const steps: string[] = [];
+  h.observe((step) => steps.push(step.kind));
+  refuse = true;
+  expect(() => h.goto(0)).toThrow('detached');
+  expect(h.undoDepth()).toBe(0);
+  expect(steps).toEqual(['goto']);
+});
+
+it('restores the initial selection after the recovery ops finish', () => {
+  const selection = makeSelection(['initial']);
+  const writes: string[][] = [];
+  const h = createHistory(undefined, {
+    selection: {
+      ...selection,
+      set(ids) {
+        writes.push([...ids]);
+        if (ids.includes('intermediate') && selection.read().includes('replayed')) throw new Error('intermediate');
+        selection.set(ids);
+      },
+    },
+  });
+  const fail: Op = { apply() {}, invert() { throw new Error('stuck'); } };
+  const replay: Op = {
+    apply() { selection.set(['replayed']); },
+    invert: () => ({ apply() {}, invert: () => replay }),
+  };
+  h.apply(fail);
+  h.apply(replay);
+  selection.set(['intermediate']);
+  const last: Op = { apply() {}, invert: () => ({ apply() { selection.set(['undone']); }, invert: () => last }) };
+  h.apply(last);
+  selection.set(['leaving']);
+  expect(() => h.goto(0)).toThrow('stuck');
+  expect(h.undoDepth()).toBe(3);
+  expect(selection.read()).toEqual(['leaving']);
+  expect(writes.at(-1)).toEqual(['leaving']);
+});

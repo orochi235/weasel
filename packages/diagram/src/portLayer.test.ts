@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { createScene, type Scene } from '@weasel-js/core';
-import { createPortLayer, sceneParticipants } from './portLayer';
+import { createPortLayer, sceneParticipants, type ParticipantScene } from './portLayer';
 import {
   PORT_AFFORDANCE_KIND, PORT_LAYER_ID, createPortAffordance, portScratchOf,
 } from './portAffordance';
+
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 interface Data { diagram?: unknown }
 interface Rect { x: number; y: number; width: number; height: number }
@@ -28,7 +31,40 @@ describe('sceneParticipants', () => {
   });
 });
 
+describe('sceneParticipants on a stand-in', () => {
+  it('iterates a scene with only the members it requires, its stored poses as world poses', () => {
+    const node = { id: 'a', kind: 'mark' as const, data: {}, pose: { x: 10, y: 20, width: 30, height: 40 } };
+    const standIn: ParticipantScene<Rect> = {
+      renderOrderNodes: () => [node],
+      overrides: { read: () => undefined },
+      get: (id) => (id === 'a' ? node : undefined),
+      childrenOf: () => [],
+    };
+    expect([...sceneParticipants(standIn)()].map((p) => p.pose)).toEqual([node.pose]);
+  });
+});
+
 describe('createPortLayer', () => {
+  it('hit-tests a port where a scrolled container paints its child', () => {
+    const scene = createScene<Data, 'main', Rect>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: 'g' as never, kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 300, height: 300 }, data: {} });
+    scene.add({ id: 'a' as never, kind: 'mark', layer: 'main', parent: 'g' as never, pose: { x: 0, y: 100, width: 100, height: 40 }, data: { diagram: {} } });
+    const source = sceneParticipants(scene);
+    const layer = createPortLayer(source);
+    const state = {
+      selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,
+      modifiers: { alt: false, shift: false, meta: false, ctrl: false },
+    };
+    const hitAt = (y: number) => layer.hitTest!(100, y, state, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 400, height: 400 });
+    expect(hitAt(120)).not.toBeNull();
+    scene.scroll.set('g' as never, { x: 0, y: 50 });
+    const painted = [...source()].find((p) => p.node.id === 'a')!.pose;
+    expect(painted.y).not.toBe(100);
+    expect(hitAt(painted.y + 20)).not.toBeNull();
+    expect(hitAt(120)).toBeNull();
+  });
+
+
   it('hit-tests a port and reports it under the layer id the binding names', () => {
     const layer = createPortLayer(sceneParticipants(sceneWith()));
     expect(layer.id).toBe(PORT_LAYER_ID);
@@ -82,7 +118,7 @@ describe('createPortLayer and the scene\'s gates', () => {
     100, 20, state, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 200, height: 200 },
   );
   const regionsOf = (scene: Scene<Data, 'main', Rect>) =>
-    createPortAffordance(sceneParticipants(scene)).regions(state as never);
+    createPortAffordance(sceneParticipants(scene)).regions(state as never, AT_ONE);
 
   it('draws and hits no port on a node hidden on its own', () => {
     const scene = sceneWith();
@@ -128,7 +164,7 @@ describe('createPortLayer and the scene\'s gates', () => {
     const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     for (const [painted, ports] of [[false, 0], [true, 4]] as const) {
       const asked = { ...state, layerIsPainted: (layer: string) => layer !== 'main' || painted };
-      expect(createPortAffordance(sceneParticipants(scene)).regions(asked)).toHaveLength(ports);
+      expect(createPortAffordance(sceneParticipants(scene)).regions(asked, AT_ONE)).toHaveLength(ports);
       const hit = createPortLayer(sceneParticipants(scene)).hitTest!(100, 20, asked, view, { width: 200, height: 200 });
       expect(hit !== null).toBe(painted);
     }

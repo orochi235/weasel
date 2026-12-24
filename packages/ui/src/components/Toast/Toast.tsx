@@ -60,9 +60,9 @@ function ToastItem({ toast: t, queue }: { toast: QueuedToast<ToastContent>; queu
         )}
       </RACToastContent>
       {action && (
-        <Button size="sm" onClick={() => { close(); action.onPress(); }}>{action.label}</Button>
+        <Button className={s.action} size="sm" onClick={action.onPress}><span className={s.actionLabel}>{action.label}</span></Button>
       )}
-      <Button {...CLOSE_BUTTON_PROPS} aria-label="Dismiss notification" onClick={close} />
+      <Button {...CLOSE_BUTTON_PROPS} className={s.dismiss} aria-label="Dismiss notification" onClick={close} />
     </RACToast>
   );
 }
@@ -87,7 +87,9 @@ export function ToastRegion(props: ToastRegionProps) {
   const assigned = useAssignedPortalContainer(portalContainer);
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const settings = useKitSettings();
-  useLayoutEffect(() => holdRegion(queue, () => settings.get('toast.ttlMs')), [queue, settings]);
+  const currentSettings = useRef(settings);
+  useLayoutEffect(() => { currentSettings.current = settings; });
+  useLayoutEffect(() => holdRegion(queue, () => currentSettings.current.get('toast.ttlMs')), [queue]);
   const current = useRef(queue);
   useLayoutEffect(() => { current.current = queue; });
   useLayoutEffect(() => (refusals ? holdRefusals(() => current.current) : undefined), [refusals]);
@@ -124,6 +126,13 @@ function useTopLayer(on: boolean): RefCallback<HTMLDivElement> {
       return;
     }
     el.setAttribute('popover', 'manual');
-    if (!el.matches(':popover-open')) el.showPopover();
+    if (el.matches(':popover-open')) return;
+    try {
+      el.showPopover();
+    } catch (error) {
+      if (!(error instanceof DOMException) && !(error instanceof (el.ownerDocument.defaultView?.DOMException ?? DOMException))) throw error;
+      if (error.name !== 'InvalidStateError') throw error;
+      el.removeAttribute('popover');
+    }
   }, [on]);
 }

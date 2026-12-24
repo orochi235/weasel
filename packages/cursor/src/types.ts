@@ -1,4 +1,4 @@
-import { tokenizePathData } from '@weasel-js/geom';
+import { readCursorPath } from './path';
 
 /**
  * A cursor glyph: SVG path `d` strings tagged with a paint role, plus the
@@ -23,7 +23,12 @@ export interface CursorGlyph {
    * Paths drawn after `paths`, halo and all, so their halo separates them from
    * what is under them: the mark `markedGlyph` sets in the slot.
    */
-  readonly over?: readonly CursorPath[];
+  readonly over?: readonly (readonly CursorPath[])[];
+}
+
+/** Every path of a glyph, its `over` layers included. */
+export function glyphPaths(glyph: CursorGlyph): readonly CursorPath[] {
+  return [...glyph.paths, ...(glyph.over ?? []).flat()];
 }
 
 /** Where a glyph leaves room for a mark, in its own units. */
@@ -78,76 +83,72 @@ export const CURSOR_ANGLE_STEPS = 16;
  */
 export const CURSOR_MAX_CSS_PX = 128;
 
-/**
- * Visits the discs that bound an authored `d` string, for the fit guards below:
- * a vertex as a disc of radius 0, an arc as the whole circle it lies on.
- *
- * An arc is bounded by the whole circle it lies on. Expanding the arc's
- * *endpoint* by the radii instead over-reports whenever an endpoint sits at an
- * extreme of the circle, which is where the half-circle idiom these glyphs use
- * puts it.
- *
- * The authored dialect is absolute `M`/`L`/`A`/`Z` with circular arcs, as
- * `placeCursorPath` reads it. Anything else would be measured wrong, a relative
- * command as if absolute and an `H` as no point at all, so it throws.
- */
-function walk(d: string, see: (x: number, y: number, r: number) => void): void {
+type See = (x: number, y: number) => void;
+/** The angles, about an arc's center, where a visitor's measure can peak. */
+type Extrema = (x: number, y: number) => readonly number[];
+
+/** Visits the extrema of the circular arc from `(cx, cy)`, then its end. `arc` is one group of an `A`'s arguments. */
+function walkArc(d: string, cx: number, cy: number, arc: readonly number[], see: See, extrema: Extrema): void {
+  const [rx, ry, , largeArc, sweep, x, y] = arc as [number, number, number, number, number, number, number];
+  // A zero radius draws a line to the arc's end, and an arc ending where it starts has no extent.
+  if (rx === 0 || ry === 0 || (x === cx && y === cy)) {
+    see(x, y);
+    return;
+  }
+  if (Math.abs(rx) !== Math.abs(ry)) throw new Error(`cursor glyph path has an elliptical arc (${rx} by ${ry}): ${d}`);
+  const dx = x - cx;
+  const dy = y - cy;
+  const half = Math.hypot(dx, dy) / 2;
+  // SVG scales a radius too short for its chord up to half the chord.
+  const r = Math.max(Math.abs(rx), half);
+  // Centre sits off the chord midpoint by this much, perpendicular to it.
+  const off = Math.sqrt(Math.max(0, r * r - half * half));
+  const sign = largeArc === sweep ? -1 : 1;
+  const ux = half > 0 ? -dy / (half * 2) : 0;
+  const uy = half > 0 ? dx / (half * 2) : 0;
+  const ox = (cx + x) / 2 + sign * off * ux;
+  const oy = (cy + y) / 2 + sign * off * uy;
+  const start = Math.atan2(cy - oy, cx - ox);
+  const end = Math.atan2(y - oy, x - ox);
+  const direction = sweep ? 1 : -1;
+  const turn = 2 * Math.PI;
+  const distance = (angle: number): number => ((direction * (angle - start) % turn) + turn) % turn;
+  for (const angle of extrema(ox, oy)) {
+    if (distance(angle) <= distance(end)) see(ox + r * Math.cos(angle), oy + r * Math.sin(angle));
+  }
+  see(x, y);
+}
+
+/** Visits what a path paints: the endpoints and requested extrema of every segment. A move alone paints nothing. */
+function walk(d: string, see: See, extrema: Extrema): void {
   let cx = 0;
   let cy = 0;
   let sx = 0;
   let sy = 0;
-  for (const { cmd, args: nums } of tokenizePathData(d)) {
-    if (cmd !== cmd.toUpperCase()) {
-      throw new Error(`cursor glyph path uses a relative command '${cmd}': ${d}`);
+  for (const { cmd, args } of readCursorPath(d)) {
+    if (cmd === 'M') {
+      [sx, sy] = args as [number, number];
+      cx = sx;
+      cy = sy;
+      if (args.length === 2) continue;
     }
-    const arity = cmd === 'M' || cmd === 'L' ? 2 : cmd === 'A' ? 7 : cmd === 'Z' ? 0 : -1;
-    if (arity < 0) throw new Error(`cursor glyph path uses '${cmd}', outside the M, L, A and Z the fit guards read: ${d}`);
-    if (arity > 0 && (nums.length === 0 || nums.length % arity !== 0)) {
-      throw new Error(`cursor glyph path '${cmd}' has ${nums.length} numbers, which are not whole points: ${d}`);
-    }
+    // Every other command draws from here, a close included: its round cap paints even with no length.
+    see(cx, cy);
     if (cmd === 'Z') {
       cx = sx;
       cy = sy;
-      continue;
-    }
-    if (cmd === 'A') {
-      for (let i = 0; i + 7 <= nums.length; i += 7) {
-        const [rx, ry, , largeArc, sweep, x, y] = nums.slice(i, i + 7) as [number, number, number, number, number, number, number];
-        // SVG draws an arc with a zero radius as a line to its end, and leaves out one that ends where it starts.
-        if (rx === 0 || ry === 0 || (x === cx && y === cy)) {
-          cx = x;
-          cy = y;
-          see(cx, cy, 0);
-          continue;
-        }
-        if (Math.abs(rx) !== Math.abs(ry)) throw new Error(`cursor glyph path has an elliptical arc (${rx} by ${ry}): ${d}`);
-        const dx = x - cx;
-        const dy = y - cy;
-        const half = Math.hypot(dx, dy) / 2;
-        // SVG scales a radius too short for its chord up to half the chord.
-        const r = Math.max(Math.abs(rx), half);
-        // Centre sits off the chord midpoint by this much, perpendicular to it.
-        const off = Math.sqrt(Math.max(0, r * r - half * half));
-        const sign = largeArc === sweep ? -1 : 1;
-        const ux = half > 0 ? -dy / (half * 2) : 0;
-        const uy = half > 0 ? dx / (half * 2) : 0;
-        const ox = (cx + x) / 2 + sign * off * ux;
-        const oy = (cy + y) / 2 + sign * off * uy;
-        see(ox, oy, r);
-        cx = x;
-        cy = y;
+    } else if (cmd === 'A') {
+      for (let i = 0; i + 7 <= args.length; i += 7) {
+        const arc = args.slice(i, i + 7);
+        walkArc(d, cx, cy, arc, see, extrema);
+        [cx, cy] = arc.slice(5) as [number, number];
       }
-      continue;
-    }
-    // M and L: plain coordinate pairs.
-    for (let i = 0; i + 2 <= nums.length; i += 2) {
-      cx = nums[i]!;
-      cy = nums[i + 1]!;
-      if (cmd === 'M' && i === 0) {
-        sx = cx;
-        sy = cy;
+    } else {
+      // Pairs past a move's first are lines.
+      for (let i = cmd === 'M' ? 2 : 0; i + 2 <= args.length; i += 2) {
+        [cx, cy] = args.slice(i, i + 2) as [number, number];
+        see(cx, cy);
       }
-      see(cx, cy, 0);
     }
   }
 }
@@ -168,22 +169,27 @@ function reach(p: CursorPath): number {
   }
 }
 
-/**
- * True when every authored path's paint, halo included, sits inside the
- * viewBox. A clipped halo is invisible at proof size and flattens the glyph's
- * outline at cursor size.
- */
-export function haloFitsInBox(glyph: CursorGlyph): boolean {
-  let ok = true;
-  for (const p of [...glyph.paths, ...(glyph.over ?? [])]) {
-    const margin = reach(p);
-    walk(p.d, (x, y, r) => {
-      for (const v of [x, y]) {
-        if (v - r < margin - FIT_EPSILON || v + r > glyph.box - margin + FIT_EPSILON) ok = false;
-      }
-    });
+/** Maximum paint overflow beyond the box, in glyph units. */
+export function cursorOverflow(glyph: CursorGlyph, lineScale: number, angle = 0): number {
+  const c = glyph.box / 2;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  let overflow = 0;
+  for (const p of glyphPaths(glyph)) {
+    const margin = reach(p) * lineScale;
+    walk(p.d, (x, y) => {
+      const dx = x - c;
+      const dy = y - c;
+      overflow = Math.max(overflow, Math.abs(cos * dx - sin * dy) + margin - c,
+        Math.abs(sin * dx + cos * dy) + margin - c);
+    }, () => [0, Math.PI / 2, Math.PI, -Math.PI / 2].map((axis) => axis - angle));
   }
-  return ok;
+  return overflow;
+}
+
+/** True when every authored path's paint, halo included, sits inside the viewBox. */
+export function haloFitsInBox(glyph: CursorGlyph): boolean {
+  return cursorOverflow(glyph, 1) <= FIT_EPSILON;
 }
 
 /**
@@ -197,11 +203,11 @@ export function haloFitsInBox(glyph: CursorGlyph): boolean {
 export function rotationFitsInBox(glyph: CursorGlyph): boolean {
   const c = glyph.box / 2;
   let ok = true;
-  for (const p of [...glyph.paths, ...(glyph.over ?? [])]) {
+  for (const p of glyphPaths(glyph)) {
     const limit = c - reach(p);
-    walk(p.d, (x, y, r) => {
-      if (Math.hypot(x - c, y - c) + r > limit + FIT_EPSILON) ok = false;
-    });
+    walk(p.d, (x, y) => {
+      if (Math.hypot(x - c, y - c) > limit + FIT_EPSILON) ok = false;
+    }, (x, y) => [Math.atan2(y - c, x - c)]);
   }
   return ok;
 }

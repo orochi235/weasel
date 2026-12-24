@@ -28,40 +28,56 @@ const sampleOf = (e: PointerEvent): PointerSample => ({
  */
 export function watchGestures(
   element: HTMLElement,
-  toWorld: (clientX: number, clientY: number) => { x: number; y: number },
+  toWorld: (clientX: number, clientY: number) => { x: number; y: number } | null,
   heard: (event: InputEvent) => void,
 ): () => void {
+  const pressed = new Set<number>();
   const recognizer = createPointerRecognizer({
     clock: CLOCK,
     toWorld,
     sink: {
       dispatch: (event) => {
+        if (event.kind === 'multitouch' && event.end) return 'unhandled';
         // A move, a release, or a cancel only drives a gesture already under way.
         if (event.kind !== 'pointermove' && event.kind !== 'pointerup' && event.kind !== 'pointercancel') heard(event);
         // The log handles nothing, so a long-press goes on to be a context menu, as it does on a canvas.
         return 'unhandled';
       },
-      multiTouchInFlight: () => false,
+      multiTouchInFlight: (fingers) => pressed.size >= fingers,
     },
   });
   // Heard on the document while capturing, ahead of the canvas, which keeps a wheel turn it handles from the rest.
   const doc = element.ownerDocument;
-  const on = <K extends keyof DocumentEventMap>(type: K, fn: (e: DocumentEventMap[K]) => void) => {
+  const inside = (e: Event) => e.target instanceof Node && element.contains(e.target);
+  const on = <K extends keyof DocumentEventMap>(
+    type: K,
+    fn: (e: DocumentEventMap[K]) => void,
+    accepts: (e: DocumentEventMap[K]) => boolean = inside,
+  ) => {
     const listener = (e: DocumentEventMap[K]) => {
-      if (e.target instanceof Node && element.contains(e.target)) fn(e);
+      if (accepts(e)) fn(e);
     };
     doc.addEventListener(type, listener, true);
     return () => doc.removeEventListener(type, listener, true);
   };
+  const isPressed = (e: PointerEvent) => pressed.has(e.pointerId);
   const stops = [
     on('pointerdown', (e) => {
       const button = pressButtonOf(e);
-      if (button === null) return;
-      recognizer.press({ ...sampleOf(e), ...toWorld(e.clientX, e.clientY), pointerType: e.pointerType, pointerButton: button });
+      const at = toWorld(e.clientX, e.clientY);
+      if (button === null || !at) return;
+      pressed.add(e.pointerId);
+      recognizer.press({ ...sampleOf(e), ...at, pointerType: e.pointerType, pointerButton: button });
     }),
-    on('pointermove', (e) => recognizer.move(sampleOf(e))),
-    on('pointerup', (e) => { recognizer.release(sampleOf(e)); }),
-    on('pointercancel', (e) => recognizer.cancel(e.pointerId)),
+    on('pointermove', (e) => recognizer.move(sampleOf(e)), isPressed),
+    on('pointerup', (e) => {
+      pressed.delete(e.pointerId);
+      recognizer.release(sampleOf(e));
+    }, isPressed),
+    on('pointercancel', (e) => {
+      pressed.delete(e.pointerId);
+      recognizer.cancel(e.pointerId);
+    }, isPressed),
     on('wheel', (e) => heard({ kind: 'wheel', deltaX: e.deltaX, deltaY: e.deltaY, clientX: e.offsetX, clientY: e.offsetY, ...modifiersOf(e) })),
     on('keydown', (e) => {
       if (e.repeat || MODIFIER_KEYS.has(e.key)) return;

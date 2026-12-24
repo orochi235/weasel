@@ -237,6 +237,14 @@ describe('outline registry', () => {
       expect(glyphOutline('Open', 400, 'normal', 65)).toBe('M0 0L0.5-0.7L1 0Z');
     });
 
+    it('preserves a compact implicit line after a rewritten relative move', async () => {
+      const parser: OutlineParser = async (bytes) => ({ ...await openParser(bytes), glyphD: () => 'M0 0L1 0m1 0.0.5 1' });
+      registerFontOutlines('Compact', {}, new ArrayBuffer(4), { parser });
+      glyphOutline('Compact', 400, 'normal', 65);
+      await settle();
+      expect(glyphOutline('Compact', 400, 'normal', 65)).toBe('M0 0L1 0Zm2 0 .5 1Z');
+    });
+
     it('closes every contour, not just the last', async () => {
       registerFontOutlines('Two', {}, new ArrayBuffer(4), { parser: twoContourParser });
       glyphOutline('Two', 400, 'normal', 65);
@@ -343,6 +351,43 @@ describe('outline registry', () => {
       await Promise.all(loads);
       off();
       expect(parser).toHaveBeenCalledTimes(1);
+    });
+
+    it('shares the read when the source requests its own face', async () => {
+      const loads: Promise<unknown>[] = [];
+      let asked = false;
+      const source = vi.fn(() => {
+        if (!asked) {
+          asked = true;
+          loads.push(loadFontOutlines('Fake'));
+        }
+        return new ArrayBuffer(4);
+      });
+      const parser = vi.fn(stubParser);
+      registerFontOutlines('Fake', {}, source, { parser });
+      await expect(loadFontOutlines('Fake')).resolves.toBe('ready');
+      await expect(Promise.all(loads)).resolves.toEqual(['ready']);
+      expect(source).toHaveBeenCalledTimes(1);
+      expect(parser).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not announce completion of an unregistered face', async () => {
+      let finish!: (face: OutlineFace) => void;
+      const parser = vi.fn(() => new Promise<OutlineFace>((resolve) => { finish = resolve; }));
+      const unregister = registerFontOutlines('Fake', {}, new ArrayBuffer(4), { parser });
+      const pending = loadFontOutlines('Fake');
+      await settle();
+      expect(parser).toHaveBeenCalledOnce();
+      unregister();
+      const generation = glyphGeneration();
+      const updated = vi.fn();
+      const off = fontOutlineRegistry.subscribe(updated);
+      finish(stubFace);
+      await expect(pending).resolves.toBeNull();
+      await settle();
+      off();
+      expect(updated).not.toHaveBeenCalled();
+      expect(glyphGeneration()).toBe(generation);
     });
 
     it('resolves to failed rather than rejecting when the bytes do not parse', async () => {

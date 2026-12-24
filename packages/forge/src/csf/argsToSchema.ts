@@ -1,9 +1,11 @@
+import { isConfigSegment } from '../configSegment';
 import { type ConfigNode, type ConfigPredicate, type ConfigSchema, type ConfigShape, f, ObjectNode, UnionNode } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { portSafePart } from './portSafe';
+import { choiceLabel, type OptionChoice, restoreArg } from './choiceArgs';
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
 export type ArgCondition = ({ arg: string } | { global: string }) & {
@@ -69,12 +71,6 @@ function controlOf(argType: ArgType): Control | false {
   return { type: control?.type, min: control?.min, max: control?.max, step: control?.step, icons: control?.icons };
 }
 
-/** A choice control's options, as the strings an enum holds, with the values they stand for. */
-export interface OptionChoice {
-  labels: readonly string[];
-  values: readonly unknown[];
-}
-
 const SCALAR_SHAPES: ReadonlySet<string> = new Set(['boolean', 'string', 'enum']);
 
 const CHOICE_CONTROLS: ReadonlySet<string | undefined> = new Set(['select', 'radio', 'inline-radio', undefined]);
@@ -88,7 +84,10 @@ function optionChoice(argType: ArgType): OptionChoice | null {
   const opts = argType.options;
   if (!opts || opts.length === 0 || !opts.every(hasStringForm)) return null;
   const labels = opts.map(String);
-  return new Set(labels).size === labels.length ? { labels, values: opts } : null;
+  if (new Set(labels).size !== labels.length) return null;
+  let escape = '~';
+  while (labels.some((label) => label.startsWith(escape))) escape += '~';
+  return { labels, values: opts, escape };
 }
 
 /** The choice each key's control offers, for every key whose argType draws its options as one. */
@@ -100,18 +99,6 @@ export function argChoices(argTypes: Readonly<Record<string, ArgType | undefined
     if (choice) setOwn(out, key, choice);
   }
   return out;
-}
-
-/** The option a choice's config value stands for; any other value as it is. */
-export function choiceValue(choice: OptionChoice | undefined, value: unknown): unknown {
-  const at = choice && typeof value === 'string' ? choice.labels.indexOf(value) : -1;
-  return at === -1 ? value : choice!.values[at];
-}
-
-/** The config value standing for an option of a choice; any other value as it is. */
-export function choiceLabel(choice: OptionChoice | undefined, value: unknown): unknown {
-  const at = choice ? choice.values.findIndex((v) => Object.is(v, value)) : -1;
-  return at === -1 ? value : choice!.labels[at];
 }
 
 function inferred(value: unknown): Leaf | null {
@@ -140,7 +127,11 @@ function variantsOf(members: readonly ArgShape[]): { tag: string; variants: Map<
     const field = getOwn(m.value, key);
     return field?.name === 'enum' && field.value.length === 1 ? field.value[0] : undefined;
   };
-  const tag = Object.keys(objects[0]!.value).find((key) => objects.every((m) => pinned(m, key) !== undefined));
+  const candidates = Object.keys(objects[0]!.value).flatMap((key) => {
+    const values = new Set(objects.map((member) => pinned(member, key)));
+    return values.has(undefined) || values.size < 2 ? [] : [{ key, count: values.size }];
+  });
+  const tag = candidates.sort((a, b) => b.count - a.count)[0]?.key;
   if (tag === undefined) return null;
   const variants = new Map<string, ObjectShape>();
   for (const member of objects) {
@@ -157,7 +148,7 @@ function fieldsOf(shape: ObjectShape, value: unknown, omit?: string): Record<str
   const fields: Record<string, Leaf> = {};
   for (const [key, field] of Object.entries(shape.value)) {
     // A dotted key reads as a path, which f.object refuses: no control edits it.
-    if (key === omit || key.includes('.')) continue;
+    if (key === omit || !isConfigSegment(key)) continue;
     const leaf = shaped(field, getOwn(held, key));
     if (leaf) setOwn(fields, key, leaf);
   }
@@ -258,14 +249,15 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
     }
     case 'range':
     case 'slider':
-      return has ? bounded(f.number(def()), control).slider() : null;
+      return has || hasRange(control) ? bounded(f.number(def()), control).slider() : null;
     case 'boolean':
       return f.boolean(def());
     case 'switch':
       return f.boolean(def()).switch();
     case 'text':
-    case 'textarea':
       return f.string(def());
+    case 'textarea':
+      return f.string(def()).textarea();
     case 'color':
       return f.color(def());
     case 'select':
@@ -291,7 +283,7 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
       }
       const { icons } = control;
       const node = f.enum(
-        choiceLabel(choice, def()) as string,
+        (has ? choiceLabel(choice, def()) : undefined) as string,
         icons ? choice.labels.map((value) => {
           const ref = iconFromData(getOwn(icons, value));
           return { value, label: value, ...(ref ? { icon: ref } : {}) };
@@ -310,12 +302,12 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
  *  arg where config holds none — an arg with no control included. */
 type ArgReader = (config: Record<string, unknown>, arg: string, trialId: string | null) => unknown;
 
-/** The config predicate for an `if`; null for a condition on a global, which a story's config does not hold. */
-function conditionOf(condition: ArgCondition, read: ArgReader): ConfigPredicate | null {
-  if (!('arg' in condition)) return null;
-  const { arg } = condition;
+function conditionOf(condition: ArgCondition, read: ArgReader, readGlobal?: ArgReader): ConfigPredicate {
   return (config, asker) => {
-    const value = read(config, arg, asker?.trialId ?? null);
+    const trialId = asker?.trialId ?? null;
+    const value = 'arg' in condition
+      ? read(config, condition.arg, trialId)
+      : readGlobal?.(config, condition.global, trialId);
     if (condition.exists !== undefined) return (value !== undefined) === condition.exists;
     // As Storybook's `testValue`: an `eq` or `neq` given as `undefined` is no test at all.
     if (condition.eq !== undefined) return sameKnob(value, condition.eq);
@@ -334,7 +326,8 @@ export interface ControlMatchers {
 /** Storybook's rule: a string arg with no control or options whose name matches `color` gets a color picker. */
 function matched(key: string, value: unknown, argType: ArgType | undefined, matchers: ControlMatchers): Leaf | null {
   if (typeof value !== 'string' || argType?.control !== undefined || (argType?.options?.length ?? 0) > 0) return null;
-  return matchers.color?.test(key) ? f.color(value) : null;
+  const color = matchers.color;
+  return color && new RegExp(color.source, color.flags).test(key) ? f.color(value) : null;
 }
 
 /**
@@ -346,20 +339,26 @@ export function argsToSchema(
   argTypes: Readonly<Record<string, ArgType | undefined>>,
   matchers: ControlMatchers = {},
   local?: (config: Record<string, unknown>, trialId: string | null) => Readonly<Record<string, unknown>>,
+  readGlobal?: ArgReader,
+  restoreBase?: (key: string, trialId: string | null) => { value: unknown } | undefined,
 ): ConfigSchema<unknown> {
   const nodes: Record<string, Leaf> = {};
   const choices = argChoices(argTypes);
   const read: ArgReader = (config, arg, trialId) => {
     const own = local?.(config, trialId);
-    if (own && Object.hasOwn(own, arg)) return own[arg];
+    if (own && Object.hasOwn(own, arg)) return getOwn(own, arg);
     const held = getOwn(config, arg);
-    return held === undefined ? getOwn(args, arg) : choiceValue(getOwn(choices, arg), held);
+    const original = getOwn(args, arg);
+    if (held === undefined) return original;
+    return restoreArg(held, getOwn(choices, arg), original, restoreBase?.(arg, trialId));
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
-    const has = Object.hasOwn(args, key);
+    if (!isConfigSegment(key)) continue;
+    const hasArg = Object.hasOwn(args, key);
     // A control carries only what crosses the port; the frame puts the rest back from `args` (`withUnsent`).
-    const part = has ? portSafePart(getOwn(args, key)) : null;
-    if (has && !part) continue;
+    const part = hasArg ? portSafePart(getOwn(args, key)) : null;
+    if (hasArg && !part && !getOwn(choices, key)) continue;
+    const has = hasArg && part !== null;
     const value = part?.value;
     const argType = getOwn(argTypes, key);
     const control = argType ? controlOf(argType) : false;
@@ -372,7 +371,7 @@ export function argsToSchema(
     if (argType && (argType.control === false || argType.table?.disable)) node = node.hidden();
     if (argType?.description) node = node.describe(argType.description);
     if (argType?.name) node = node.label(argType.name);
-    const shownWhen = argType?.if ? conditionOf(argType.if, read) : null;
+    const shownWhen = argType?.if ? conditionOf(argType.if, read, readGlobal) : null;
     if (shownWhen) node = node.showIf(shownWhen);
     setOwn(nodes, key, node);
   }

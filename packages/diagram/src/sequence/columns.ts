@@ -50,11 +50,10 @@ function needsOf(data: SequenceData, m: SeqMeasure, index: ReadonlyMap<string, n
 }
 
 /**
- * The room each box's label needs, `label.width + boxPad` either side: a box over several lifelines spreads them,
- * and one over a single lifeline, which the layout widens around its label, pushes its neighbors clear.
+ * The room a label needs between the outer heads of a box spanning multiple lifelines.
  */
 function boxLabelNeeds(
-  data: SequenceData, m: SeqMeasure, index: ReadonlyMap<string, number>, half: (i: number) => number, pad: (i: number) => number,
+  data: SequenceData, m: SeqMeasure, index: ReadonlyMap<string, number>, half: (i: number) => number,
 ): Need[] {
   const out: Need[] = [];
   for (const box of data.boxes ?? []) {
@@ -62,12 +61,7 @@ function boxLabelNeeds(
     if ((box.label ?? '') === '' || at.length === 0) continue;
     const [a, b] = [minOf(at), maxOf(at)];
     const width = m.text(box.label!).width + SEQ.boxPad * 2;
-    if (a < b) {
-      out.push({ a, b, room: width - half(a) - half(b) - SEQ.boxPad * 2 });
-      continue;
-    }
-    const beside = (i: number) => (i < 0 || i >= data.participants.length ? 0 : half(i) + pad(i) + SEQ.columnGap);
-    out.push({ a: a - 1, b: a, room: width / 2 + beside(a - 1) }, { a, b: a + 1, room: width / 2 + beside(a + 1) });
+    if (a < b) out.push({ a, b, room: width - half(a) - half(b) - SEQ.boxPad * 2 });
   }
   return out;
 }
@@ -94,14 +88,22 @@ export function columnsOf(data: SequenceData, m: SeqMeasure, left: number): Colu
   for (const b of data.boxes ?? []) for (const id of b.members) if (!boxOf.has(id)) boxOf.set(id, b.id);
   const half = (i: number) => (heads[i]?.width ?? 0) / 2;
   const boxPad = (i: number) => (i >= 0 && i < ps.length && boxOf.has(ps[i]!.id) ? SEQ.boxPad : 0);
+  const boxHalf = new Map<number, number>();
+  for (const b of data.boxes ?? []) {
+    const members = new Set(b.members.flatMap((id) => index.get(id) ?? []));
+    if (members.size !== 1 || !b.label) continue;
+    const [i] = members;
+    boxHalf.set(i!, Math.max(boxHalf.get(i!) ?? 0, m.text(b.label).width / 2 + SEQ.boxPad));
+  }
+  const reach = (i: number) => Math.max(half(i) + boxPad(i), boxHalf.get(i) ?? 0);
   // gaps[i] runs from lifeline i - 1 to lifeline i; gaps[0] from the left margin, gaps[n] to the right one.
   const gaps = Array.from({ length: ps.length + 1 }, (_, i) => {
-    if (i === 0) return half(0) + boxPad(0);
-    if (i === ps.length) return half(i - 1) + boxPad(i - 1);
+    if (i === 0) return reach(0);
+    if (i === ps.length) return reach(i - 1);
     const split = boxOf.get(ps[i - 1]!.id) !== boxOf.get(ps[i]!.id);
-    return half(i - 1) + half(i) + SEQ.columnGap + (split ? boxPad(i - 1) + boxPad(i) : 0);
+    return half(i - 1) + half(i) + SEQ.columnGap + (split ? reach(i - 1) - half(i - 1) + reach(i) - half(i) : 0);
   });
-  const needs = [...needsOf(data, m, index, half), ...boxLabelNeeds(data, m, index, half, boxPad)].sort((p, q) => (p.b - p.a) - (q.b - q.a));
+  const needs = [...needsOf(data, m, index, half), ...boxLabelNeeds(data, m, index, half)].sort((p, q) => (p.b - p.a) - (q.b - q.a));
   for (const { a, b, room } of needs) {
     const lo = Math.max(a, -1) + 1;
     const hi = Math.min(b, ps.length) + 1;

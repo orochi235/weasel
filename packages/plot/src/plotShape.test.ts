@@ -167,6 +167,16 @@ describe('binXySeries', () => {
     expect(bins.mean[1]).toBeCloseTo(4, 12);
   });
 
+  it('allocates storage only for occupied bins across a sparse category axis', () => {
+    const bins = binXySeries([7, 3, 5], [11000.5, 1000.5, 11000.75], 1);
+    expect([...bins.start]).toEqual([1000, 11000]);
+    expect([...bins.count]).toEqual([1, 2]);
+    expect([...bins.mean]).toEqual([3, 6]);
+    for (const array of [bins.start, bins.min, bins.max, bins.mean, bins.count]) {
+      expect(array.buffer.byteLength).toBe(array.byteLength);
+    }
+  });
+
   it('bins a chart laid out backward, and an empty one', () => {
     expect([...binXySeries([1, 2, 3], [9, 5, 1], 4).start]).toEqual([0, 4, 8]);
     expect(binXySeries([], [], 4).start).toHaveLength(0);

@@ -6,10 +6,11 @@ import { labZoomAt } from '../../canvas/camera';
 import type { WorldFrame } from '../../canvas/worldSpec';
 import type { ViewTransform2D } from '../../instrument/types';
 import type { LoupeRenderArgs } from '../lite/types';
+import { lensAimIn } from './lensAim';
 import type { LensSource, LensSourceRequest } from './lensSource';
 
 /** A Live source whose content is React, rendered into each lens slot by a `<RenderSourcePortals>` the host mounts. */
-export interface RenderSource<C> extends LensSource<C> {
+export interface RenderSource<C> extends Extract<LensSource<C>, { produces: 'dom' }> {
   /** The slots attached now, each with its latest request. */
   cells(): ReadonlyMap<HTMLElement, LensSourceRequest<C>>;
   /** What one slot shows for its request. */
@@ -96,7 +97,8 @@ export interface DomLensOptions {
 
 /**
  * A render source's content for DOM a host draws through a camera: `render` again at the host's camera zoomed by the
- * lens's factor about the reticle, on a stage the host's size, slid so the reticle sits in the middle of the lens.
+ * lens's factor about the reticle, on a stage the host's size, slid so the reticle sits in the middle of the lens. A
+ * camera zooms both axes alike, so where they are drawn at different scales the stage is stretched down by the rest.
  */
 export function domLensContent<C>({
   host,
@@ -108,21 +110,20 @@ export function domLensContent<C>({
     const el = host();
     if (!el) return null;
     const box = contentBoxOf(el);
-    const aim = {
-      x: (request.reticle.x - box.left) / box.scale.x,
-      y: (request.reticle.y - box.top) / box.scale.y,
-    };
+    const { aim, factor } = lensAimIn(el, request);
+    const stretch = factor.y / factor.x;
+    const slide = `translate(${request.size.width / 2 - aim.x}px, ${request.size.height / 2 - aim.y * stretch}px)`;
     const size = { width: box.width, height: box.height };
     const style: CSSProperties = {
       width: `${size.width}px`,
       height: `${size.height}px`,
-      transform: `translate(${request.size.width / 2 - aim.x}px, ${request.size.height / 2 - aim.y}px)`,
+      transform: stretch === 1 ? slide : `${slide} scale(1, ${stretch})`,
     };
     return (
       <div className="lk-loupe__stage" style={style}>
         {render({
-          view: labZoomAt(view(), request.factor, aim, { frame: frame?.() }),
-          factor: request.factor,
+          view: labZoomAt(view(), factor.x, aim, { frame: frame?.() }),
+          factor: factor.x,
           mode: 'vector',
           size,
         })}

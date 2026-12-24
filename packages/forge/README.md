@@ -23,6 +23,10 @@ its declaration to see whether it is one. Anything else the file exports, such
 as `export const rows = makeRows()` or a constant from another module, is not
 listed.
 
+A native story's `config` may not declare a top-level `$globals` or
+`$playhead`, which forge keeps in the trial's config for itself: the types
+refuse one, and loading the file throws, naming the story. A nested one is fine.
+
 ## Where a story renders
 
 A story renders inside a host element in the workshop document. The host
@@ -39,7 +43,8 @@ export const Interactive = story({ isolate: 'asserts placement against the windo
 // CSF: parameters: { forge: { isolate: 'asserts placement against the window edge' } }
 ```
 
-It then renders in an iframe. The frame path
+It then renders in an iframe. Its component's index page, a custom one included,
+shows the reason and a link to the story rather than a specimen. The frame path
 gets no new features; `npm run check:forge-isolate`
 lists the isolated stories and fails when their number goes above the one the
 script holds, so the count only goes down. The value is read from the source
@@ -74,6 +79,8 @@ The vite plugin takes two optional config modules:
   `title` names the workshop in its header and as the document title
   (default `weaselforge`). The CSS Vars panel stays hidden until its header toggle
   is pressed, and the lab remembers the choice; `cssVars: false` leaves out both.
+  `trialTheme` names the theme a trial shows at its globals, so the panel saves into that theme's
+  definition alone.
   `libraries` names the project's libraries, each a stretch of file path, a
   label and an optional badge tint: `{ path: '/packages/ui/', label: 'ui' }`.
   The tree's package filter, index pages, and Get Info show the label; a
@@ -264,9 +271,11 @@ server closes.
 
 Every component — every story title — has an index page, opened by clicking
 the component's row in the sidebar (its fold mark only folds it) and routed at
-`#/<title id>:index`. It renders all
+`#/<id>:index`, the id being the one its story ids start with: its meta's `id`,
+else its title, sanitized. It renders all
 of the component's stories in one trial: each at its defaults, then once per
-value of each of its boolean and enum controls, one control at a time.
+value of each of its boolean and enum controls, one control at a time. A story
+that fails to load shows its error in its place, or ahead of a custom page.
 
 Under its title, an index page lists the components it uses and the ones that
 use it, each linking to that component's index page. The plugin reads these
@@ -298,7 +307,7 @@ export default meta({
 ```
 
 A custom page gets the list as `Dependencies`, and `gallery` says whether the
-component is one.
+component is one: whether every story of it is tagged `gallery`.
 
 Above the list the page says when the component's source file was created and
 last changed, each with the release that shipped it. All of it comes from git:

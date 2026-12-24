@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { type ComponentType, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { LoadedStory, StoryContext } from '../../story/types';
+import { createLocalsHolder } from '../argsContext';
 import { loadCsfModule } from '../loadCsfModule';
 import { useArgs } from './preview-api';
 
@@ -55,6 +56,26 @@ describe('useArgs with values that cannot cross the port', () => {
       { default: { title: 'ui/Button', args: { n: 1, label: 'x', onClick: original } }, A: annotations },
       'Auto',
     )[0] as LoadedStory;
+
+  it('retains the latest nonempty report from the standalone mounts still present', () => {
+    const holder = createLocalsHolder();
+    const first = {};
+    const second = {};
+    const a = { label: { overlay: { value: 'first', covers: [] } } };
+    const b = { label: { overlay: { value: 'second', covers: [] } } };
+    const onChange = vi.fn();
+    holder.subscribe(null, onChange);
+    holder.report(null, first, a);
+    holder.report(null, second, {});
+    expect(holder.current(null)).toBe(a);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    holder.report(null, second, b);
+    expect(holder.current(null)).toBe(b);
+    holder.drop(null, second);
+    expect(holder.current(null)).toBe(a);
+    holder.drop(null, first);
+    expect(holder.current(null)).toEqual({});
+  });
 
   it('sends cloneable values and keeps the rest in the frame', () => {
     let captured: ReturnType<typeof useArgs> | undefined;
@@ -150,6 +171,51 @@ describe('useArgs with values that cannot cross the port', () => {
     expect(screen.getByText('number:16')).toBeInTheDocument();
     replace({ size: '8' });
     expect(screen.getByText('number:8')).toBeInTheDocument();
+  });
+
+  it.each([[1, '1'], [null, 'null']] as const)('keeps the string form of %s distinct from its choice', (option, text) => {
+    let captured: ReturnType<typeof useArgs> | undefined;
+    const [story] = loadCsfModule({
+      default: { args: { mode: text }, argTypes: { mode: { control: 'select', options: [option, 'star'] } } },
+      A: { render: function Read() { captured = useArgs(); return null; } },
+    }, 'Auto');
+    const { replace } = mount(story!);
+    expect(captured?.[0].mode).toBe(text);
+    replace({ mode: String(option) });
+    expect(captured?.[0].mode).toBe(option);
+    act(() => captured?.[1]({ mode: text }));
+    expect(captured?.[0].mode).toBe(text);
+  });
+
+  it('can select null and undefined over a frame-local default and reset to it', () => {
+    let captured: ReturnType<typeof useArgs> | undefined;
+    const icon = <span />;
+    const [story] = loadCsfModule({
+      default: { args: { icon }, argTypes: { icon: { control: 'select', options: [null, undefined, 'star'] } } },
+      A: { render: function Read() { captured = useArgs(); return null; } },
+    }, 'Auto');
+    const { sent, replace } = mount(story!);
+    expect(captured?.[0].icon).toBe(icon);
+    replace({ icon: 'null' });
+    expect(captured?.[0].icon).toBeNull();
+    act(() => captured?.[1]({ icon: undefined }));
+    expect(sent).toContainEqual(['icon', 'undefined']);
+    expect(captured?.[0].icon).toBeUndefined();
+    act(() => captured?.[2](['icon']));
+    expect(captured?.[0].icon).toBe(icon);
+  });
+
+  it('keeps literal dotted and empty arg names local', () => {
+    let captured: ReturnType<typeof useArgs> | undefined;
+    const [story] = loadCsfModule({
+      default: { args: { 'border.width': 1, '': 'default', n: 2 } },
+      A: { render: function Read() { captured = useArgs(); return null; } },
+    }, 'Auto');
+    const { sent } = mount(story!);
+    expect(captured?.[0]).toEqual({ 'border.width': 1, '': 'default', n: 2 });
+    act(() => captured?.[1]({ 'border.width': 3, '': 'next' }));
+    expect(sent).toEqual([]);
+    expect(captured?.[0]).toEqual({ 'border.width': 3, '': 'next', n: 2 });
   });
 
   it('clears an arg updated to undefined, rather than putting the story’s own back', () => {
@@ -280,6 +346,41 @@ describe('useArgs with values that cannot cross the port', () => {
   });
 
   const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  it('keeps writes ordered when config echoes asynchronously', async () => {
+    let captured: ReturnType<typeof useArgs> | undefined;
+    const next = () => 'next';
+    mount(load({ render: function Read() { captured = useArgs(); return null; } }), undefined, { async: true });
+    act(() => {
+      captured?.[1]({ n: 2, label: 'sent' });
+      captured?.[1]({ n: undefined, label: next });
+    });
+    await flush();
+    expect(captured?.[0].n).toBeUndefined();
+    expect(captured?.[0].label).toBe(next);
+    act(() => {
+      captured?.[1]({ label: next });
+      captured?.[1]({ label: 'last' });
+      captured?.[1]({ onClick: 'pending' });
+      captured?.[2](['onClick']);
+    });
+    await flush();
+    expect(captured?.[0].label).toBe('last');
+    expect(captured?.[0].onClick).toBe(original);
+  });
+
+  it('restores panel edits against the last object the story wrote', () => {
+    let captured: ReturnType<typeof useArgs> | undefined;
+    const [story] = loadCsfModule({
+      default: { args: { button: { label: 'original', callback: original } } },
+      A: { render: function Read() { captured = useArgs(); return null; } },
+    }, 'Auto');
+    const { replace } = mount(story!);
+    act(() => captured?.[1]({ button: { label: 'replacement' } }));
+    expect(captured?.[0].button).toEqual({ label: 'replacement' });
+    replace({ button: { label: 'panel' } });
+    expect(captured?.[0].button).toEqual({ label: 'panel' });
+  });
+
   const label = (value: unknown) =>
     value === original ? 'original' : typeof value === 'function' ? 'fn' : String(value);
 

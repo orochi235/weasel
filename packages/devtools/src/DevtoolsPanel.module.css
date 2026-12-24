@@ -74,6 +74,12 @@
   overflow: hidden;
 }
 
+.emptyBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
 .empty {
   margin: 0;
   padding: var(--wzl-space-6);

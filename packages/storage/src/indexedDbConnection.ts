@@ -1,0 +1,112 @@
+/** `database` at `version`, or at whatever version it has when omitted, with `store` created by an
+ *  upgrade. Answers the version it opened at instead when that has no `store`, since only an upgrade
+ *  past it can create one. */
+function request(database: string, store: string, version: number | undefined): Promise<IDBDatabase | number> {
+  return new Promise((resolve, reject) => {
+    const req = version === undefined ? indexedDB.open(database) : indexedDB.open(database, version);
+    // A blocked open is still pending, and lands once the connections in its way close; until then nothing
+    // this adapter holds reads or writes, so say why.
+    req.onblocked = () => {
+      console.warn(`[storage] IndexedDB database "${database}" waits for another tab to close it before it can add the store "${store}"`);
+    };
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(store)) req.result.createObjectStore(store);
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      if (db.objectStoreNames.contains(store)) {
+        resolve(db);
+        return;
+      }
+      db.close();
+      resolve(db.version);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/** A connection to `database` holding `store`, upgrading the database one version to create it. */
+async function openWithStore(database: string, store: string): Promise<IDBDatabase> {
+  if (typeof indexedDB === 'undefined') throw new Error('[storage] IndexedDB is not available here');
+  let db = await request(database, store, undefined);
+  // Another connection upgrading first makes the version stale, so a few tries.
+  for (let tries = 0; typeof db === 'number' && tries < 3; tries++) {
+    db = await request(database, store, db + 1).catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === 'VersionError') return request(database, store, undefined);
+      throw error;
+    });
+  }
+  if (typeof db === 'number') {
+    throw new Error(`[storage] IndexedDB database "${database}" would not take a store "${store}"`);
+  }
+  return db;
+}
+
+/** Runs `body` in one transaction, and answers what the function `body` returned gives once that has committed. Where
+ *  `canceled` answers a value, that is the answer and no transaction begins. */
+export type RunTransaction = <T>(
+  mode: IDBTransactionMode,
+  body: (s: IDBObjectStore) => () => T,
+  canceled?: () => T | undefined,
+) => Promise<T>;
+
+/** Transactions on `store` in `database`, over one connection opened on first use and again whenever it closes. */
+export function createTransactions(database: string, store: string): RunTransaction {
+  let opened: Promise<IDBDatabase> | null = null;
+  let connection: IDBDatabase | null = null;
+  const forget = (db: IDBDatabase): void => {
+    if (connection !== db) return;
+    connection = null;
+    opened = null;
+  };
+  const open = (): Promise<IDBDatabase> => {
+    if (opened) return opened;
+    const mine = (async (): Promise<IDBDatabase> => {
+      const live = await openWithStore(database, store);
+      connection = live;
+      // The browser closing the connection: site data cleared, or evicted.
+      live.onclose = () => forget(live);
+      // Another connection wants to delete or upgrade the database, and
+      // waits for as long as this one stays open.
+      live.onversionchange = () => {
+        live.close();
+        forget(live);
+      };
+      return live;
+    })();
+    opened = mine;
+    // A failed open is not kept, so the next call tries again.
+    mine.catch(() => {
+      if (opened === mine) opened = null;
+    });
+    return mine;
+  };
+
+  return async <T>(
+    mode: IDBTransactionMode,
+    body: (s: IDBObjectStore) => () => T,
+    canceled?: () => T | undefined,
+  ): Promise<T> => {
+    let db = await open();
+    const abandoned = canceled?.();
+    if (abandoned !== undefined) return abandoned;
+    let tx: IDBTransaction;
+    try {
+      tx = db.transaction(store, mode);
+    } catch {
+      // A connection that closed without saying so. One more, on a new one.
+      forget(db);
+      db = await open();
+      const abandoned = canceled?.();
+      if (abandoned !== undefined) return abandoned;
+      tx = db.transaction(store, mode);
+    }
+    return new Promise<T>((resolve, reject) => {
+      const result = body(tx.objectStore(store));
+      tx.oncomplete = () => resolve(result());
+      // A failed request's error reaches the transaction before `tx.error` is set.
+      tx.onerror = (e) => reject((e.target as IDBRequest | null)?.error ?? tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  };
+}

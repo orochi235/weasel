@@ -1,0 +1,293 @@
+{
+ "run": 1145,
+ "areas": [
+  {
+   "area": "routing.interactions.actions.invoke",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/invoker.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/invoker.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/invocationCtx.ts",
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+        "packages/routing/src/interactions/actions/invoker.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/keyOrder.ts",
+        "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/useOngoingAction.ts",
+        "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+        "packages/routing/src/interactions/actions/registry.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperationStack.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperationStack.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/tuning.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/tuning.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts",
+        "packages/routing/src/interactions/actions/scopeOperationHost.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/modifierRoles.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/modifierRoles.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/proposedNode.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/scopeNode.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] an ongoing action's docs don't say which deps its callbacks get: fixed 2804dbe0c1 (scour). Documentation only, so no changeset.",
+       "sha": "2804dbe0c1"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] `onMove`/`onEnd`/`onWheel` lose the action's param type: fixed 9dfd8cc795 (scour)",
+       "sha": "9dfd8cc795"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] adjusting a key-held edit rechecks `enabled` at the wrong point: fixed 7064fdd650 (scour). Adds the optional `InvocationCtx.gatePoint`.",
+       "sha": "7064fdd650"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] when the active canvas unmounts, commands go to the newest mount rather than the one used before it: fixed b8bf9933df (scour)",
+       "sha": "b8bf9933df"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] `enabled` is asked at the raw point or view, not the one a tuning sets: fixed 2c59a81ac6 (scour)",
+       "sha": "2c59a81ac6"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] a control's open edit isn't committed when its actions registry changes: fixed 555c96c3d0 (scour)",
+       "sha": "555c96c3d0"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] an edit is lost when its rerun throws inside a journal: fixed 80b4225d93 (scour)",
+       "sha": "80b4225d93"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] the last operation is still offered after history evicts its entry: fixed 92c6686f55 (scour)",
+       "sha": "92c6686f55"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a gesture's params are read after its commit: fixed d985e52846 (scour)",
+       "sha": "d985e52846"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] a tuned action's `preview` loses `this`: fixed 6937fb917e (scour)",
+       "sha": "6937fb917e"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] edits made in a gesture's wheel hook aren't counted as its own: fixed 8712795290 (scour)",
+       "sha": "8712795290"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] adjusting replays a drag whose action was replaced under the same id: fixed 21e90fa959 (scour). An inline `actions` entry with a new closure each render still counts as a replacement. A held action isn't recorded, because a hold's handle has no `replay`.",
+       "sha": "21e90fa959"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] `mod` isn't read as this platform's key when a modifier role moves: fixed 2ec083b674 (scour)",
+       "sha": "2ec083b674"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] shortcut conflict detection has the same `mod` fault: fixed 2ec083b674 (scour). Same cause and same commit as D33.",
+       "sha": "2ec083b674"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] `ProposedNode` rejects the scene fields its docs promise: fixed 4c9009534a (scour). Adds the exported, augmentable `ProposedNodeFields`, which core fills from `AddNodeSpec`.",
+       "sha": "4c9009534a"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] activating an outer canvas leaves root commands on its nested canvas: fixed b8bf9933df (scour). Same cause and same commit as D38.",
+       "sha": "b8bf9933df"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1145-routing.interactions.actions.invoke-b1",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4395,
+       "total": 4395
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 6.1453872,
+     "minutes": 22.836466666666666
+    },
+    {
+     "n": 2,
+     "on": "5c7e39f0ada1e1289ea5ffa9aaea6b9cc9a30e74",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/actions/useCommand.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Two command shortcuts resolve params from the same shortcut after a rerender (scour): fixed 04f7cca2f5. `live` now reuses a copy only inside the value being copied, so each place in `keys` gets its own lookup and a cycle still ends. The new test for the reported rerender failed before the fix and passes after. The cyclic-params test is kept and passes.",
+       "sha": "04f7cca2f5"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1145-routing.interactions.actions.invoke-b2",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4395,
+       "total": 4395
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.312611,
+     "minutes": 1.5742333333333334
+    }
+   ]
+  }
+ ],
+ "commit": "2a308073d05f799d7173a15a559c17e1ac15b116",
+ "on": "main",
+ "started": "2026-12-23T09:27:39.462Z",
+ "finished": "2026-12-23T13:55:42.727Z",
+ "stopped": true,
+ "landing": "main merged a2c259c8e0 by hand"
+}

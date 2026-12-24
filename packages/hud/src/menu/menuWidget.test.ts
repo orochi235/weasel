@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
+import { bidi } from '@weasel-js/bidi';
+import { registerBidi, textEngineGeneration } from '@weasel-js/text';
 import type { OpenMenu } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import type { MenuEntry } from '@weasel-js/menu';
 import { createMenuWidget } from './menuWidget';
-import { menuTokens, measureBy } from './menu.fixture';
+import { THEME_METRICS as m, menuTokens, measureBy } from './menu.fixture';
 import { menuMeasureEnv } from './menuEnv';
 import { menuPanelMetrics, menuRowSpans } from '@weasel-js/ui-logic';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
@@ -67,6 +69,18 @@ describe('createMenuWidget links', () => {
   });
 });
 
+it("resolves and follows a link in the canvas's window", () => {
+  const assign = vi.fn();
+  const frame = { document: { baseURI: 'https://frame.test/app/' }, location: { assign } } as unknown as Window;
+  const w = createMenuWidget({
+    open: { ...open, source: 'keyboard', entries: [{ kind: 'item', key: 'docs', label: 'Docs', href: 'docs', run }] },
+    close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), canvasWindow: () => frame,
+    measure: measureBy((t) => t.length * 7), onChange: () => {},
+  });
+  w.onKey!(keydown('Enter'));
+  expect(assign).toHaveBeenCalledExactlyOnceWith('https://frame.test/app/docs');
+});
+
 describe('createMenuWidget', () => {
   it('places its panel at the open point and claims every gesture', () => {
     const { w } = widget();
@@ -121,6 +135,15 @@ describe('createMenuWidget', () => {
   it('ignores a release with no press on it, as when the opening right-click lets go', () => {
     run.mockClear();
     const { w, close } = widget();
+    w.onPointer({ type: 'up', x: 110, y: 110, native: null });
+    expect(run).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it.each([['its padding', 1], ['a separator', m.padY + m.rowHeight + 1]])('runs no row on a release after a press on %s', (_, dy) => {
+    run.mockClear();
+    const { w, close } = widget();
+    w.onPointer({ type: 'down', x: 110, y: w.bounds.y + dy, native: null });
     w.onPointer({ type: 'up', x: 110, y: 110, native: null });
     expect(run).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
@@ -213,10 +236,12 @@ describe('createMenuWidget', () => {
         { kind: 'item', key: 'a', label: 'A', description: 'Does A', run },
         { kind: 'item', key: 'b', label: 'B', description: 'Does B', disabled: true, disabledReason: 'Not now', run },
         { kind: 'text', key: 't', label: 'T', value: 'x', disabled: true, disabledReason: 'Locked', set: () => {} },
+        { kind: 'color', key: 'ro', label: 'RO', value: '#000000', disabledReason: 'From the theme' },
         { kind: 'item', key: 'c', label: 'C', run },
       ],
     });
-    expect(w.accessibleTree!.read().children!.map((n) => n.description)).toEqual(['Does A', 'Not now', 'Locked', undefined]);
+    expect(w.accessibleTree!.read().children!.map((n) => n.description))
+      .toEqual(['Does A', 'Not now', 'Locked', 'From the theme', undefined]);
   });
 
   it('draws every color from a real theme as a concrete value', () => {
@@ -409,4 +434,37 @@ describe('createMenuWidget setEntries', () => {
     expect(after).toHaveBeenCalledExactlyOnceWith('abcx');
     expect(before).not.toHaveBeenCalled();
   });
+});
+
+it('remeasures an open menu when text engines change', () => {
+  const before = textEngineGeneration();
+  const w = createMenuWidget({
+    open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
+    measure: measureBy((t) => t.length * (before === textEngineGeneration() ? 7 : 70)), onChange: () => {},
+  });
+  w.draw(ctx);
+  const deps = w.deps!(ctx);
+  const width = w.bounds.width;
+  const restore = registerBidi(bidi);
+  try {
+    expect(w.deps!(ctx)).not.toEqual(deps);
+    w.draw(ctx);
+    expect(w.bounds.width).toBeGreaterThan(width);
+  } finally {
+    restore();
+  }
+});
+
+it('discards the draft when an open text row is replaced by a disabled row', () => {
+  const set = vi.fn();
+  const row = { kind: 'text' as const, key: 'name', label: 'Name', value: 'Name', set };
+  const { w } = widget({ ...open, source: 'keyboard', entries: [row] });
+  w.onKey!(keydown('Enter'));
+  w.onKey!(keydown('x'));
+  expect(w.textInput!.read()).not.toBeNull();
+  w.setEntries([{ ...row, disabled: true }]);
+  expect(w.textInput!.read()).toBeNull();
+  w.onKey!(keydown('Enter'));
+  expect(set).not.toHaveBeenCalled();
+  expect(w.textInput!.read()).toBeNull();
 });

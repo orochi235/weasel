@@ -13,7 +13,8 @@ import { GLMeshCache } from './cache/GLMeshCache';
 import { GLTextureCache } from './cache/GLTextureCache';
 import { GLImageCache, type ImageMinification } from './cache/GLImageCache';
 import { GradientRampAtlas } from './cache/GradientRampAtlas';
-import type { GlyphPaintKind } from './draw';
+import type { DrawContext, GlyphPaintKind } from './draw';
+import { registerRendererParts } from './rendererParts';
 import { DrawBatch } from './drawBatch';
 import { QUAD_VERTICES, QUAD_INDICES } from './shaders/customPrelude';
 import { createWhiteTexture } from './cache/whiteTexture';
@@ -46,7 +47,7 @@ export class ContextResources {
   textureCache: GLTextureCache;
   imageCache: GLImageCache;
   gradRamps: GradientRampAtlas;
-  quad: { vertices: GpuBuffer; indices: GpuBuffer } | null = null;
+  quad: { vertices: GpuBuffer<'vertex'>; indices: GpuBuffer<'index'> } | null = null;
   drawBatch: DrawBatch;
   /** 1x1 white, so a batch flush sampling no image still samples something —
    *  see `shaders/batchFill.ts`. */
@@ -56,6 +57,44 @@ export class ContextResources {
   paintResources: OwnedPaintResources = createPaintResources();
   /** From a context loss until its restore. */
   private lost = false;
+
+  registerParts(renderer: object, groupState: GroupState): void {
+    registerRendererParts(renderer, () => ({
+      drawBatch: this.drawBatch, batchVariants: this.batchVariants, meshCache: this.meshCache,
+      textureCache: this.textureCache, imageCache: this.imageCache, gradRamps: this.gradRamps,
+      drawContext: (frame) => this.drawContext(frame),
+      groupState,
+    }));
+  }
+
+  drawContext(frame: Omit<DrawContext, keyof ReturnType<ContextResources['drawResources']>>): DrawContext {
+    return Object.assign(this.drawResources(), frame);
+  }
+
+  private drawResources() {
+    const res = this;
+    const { pathFill, pathFillVColor, gradFill, patternFill, glyphPaintPrograms, glyphLayerPrograms } = res;
+    return {
+      gpu: this.gpu,
+      get pathFill() { return pathFill.get(); },
+      get pathFillVColor() { return pathFillVColor.get(); },
+      batchFill: res.batchFill,
+      batchVariants: res.batchVariants,
+      get gradFill() { return gradFill.get(); },
+      get patternFill() { return patternFill.get(); },
+      meshCache: res.meshCache,
+      textureCache: res.textureCache,
+      imageCache: res.imageCache,
+      gradRamps: res.gradRamps,
+      glyphPaintProgram: (kind: GlyphPaintKind) => glyphPaintPrograms[kind].get(),
+      glyphLayerProgram: (area: boolean) => glyphLayerPrograms[Number(area)].get(),
+      textLayers: res.textLayers,
+      quad: res.quad,
+      drawBatch: res.drawBatch,
+      whiteTexture: res.whiteTexture,
+      paintResources: res.paintResources,
+    };
+  }
 
   constructor(gpu: GpuDevice, imageMinification: ImageMinification) {
     this.gpu = gpu;
@@ -116,28 +155,60 @@ export class ContextResources {
     }
   }
 
+  /** Bracket a tile bake, which draws between frames. */
+  beginBake(): void {
+    this.textLayers.beginBake();
+    this.imageCache.beginOffscreen();
+  }
+
+  endBake(): void {
+    this.imageCache.endOffscreen();
+    this.meshCache.freeTransient();
+    this.textLayers.endBake();
+  }
+
   /** Rebuild everything after the context comes back, rethrowing after the last what a paint kind's release threw.
-   *  What the lost one held is dropped, not deleted: its handles died with it. */
+   *  A rebuild that fails frees what it had made, stays lost, and throws. */
   restore(imageMinification: ImageMinification): void {
-    const gpu = this.gpu;
+    this.lost = true;
     const released = settle(() => this.paintResources.release());
+    try {
+      this.rebuild(imageMinification);
+    } catch (err) {
+      for (const free of this.frees()) settle(free);
+      throw err;
+    }
     this.lost = false;
+    released();
+  }
+
+  get isLost(): boolean { return this.lost; }
+
+  private rebuild(imageMinification: ImageMinification): void {
+    this.dropLost(imageMinification);
+    const gpu = this.gpu;
+    this.batchFill = createBatchFill(gpu);
+    this.uploadQuadGeometry();
+    this.drawBatch = new DrawBatch(gpu, this.batchFill);
+    this.whiteTexture = createWhiteTexture(gpu);
+    this.startFirstFrame();
+  }
+
+  /** Drop what the lost context held, not deleting it: its handles died with it. Done before anything is made, so a
+   *  rebuild that fails frees its own work alone. */
+  private dropLost(imageMinification: ImageMinification): void {
+    const gpu = this.gpu;
     this.paintResources = createPaintResources();
     for (const lazy of this.lazyPrograms()) lazy.abandon();
-    this.batchFill = createBatchFill(gpu);
     this.idComposite = null;
+    this.quad = null;
+    this.whiteTexture = null;
     this.textLayers.abandon();
     this.meshCache = new GLMeshCache(gpu);
     this.textureCache = new GLTextureCache(gpu, (source) => this.imageCache.noteDrawn(source));
     this.imageCache.abandon();
     this.imageCache = new GLImageCache(gpu, imageMinification, this.imageCache);
     this.gradRamps = new GradientRampAtlas(gpu);
-
-    this.uploadQuadGeometry();
-    this.drawBatch = new DrawBatch(gpu, this.batchFill);
-    this.whiteTexture = createWhiteTexture(gpu);
-    this.startFirstFrame();
-    released();
   }
 
   /** Stop answering for the images the lost context held, so a context that

@@ -29,6 +29,8 @@ export interface GraphFit {
 }
 
 const [, B, C] = samplePage().data.nodes;
+/** `n` with no place or size, which a format that holds neither would warn of. */
+const unplaced = ({ at: _at, width: _width, height: _height, ...n }: DataNode): DataNode => n;
 /** A container's theme style is dashed already, so an empty dash is one of its own. */
 const REGION_COLOR_SAMPLES: Samples<Partial<NodeStyle>> = { ...NODE_COLOR_SAMPLES, dash: { changes: NODE_COLOR_SAMPLES.dash.changes } };
 
@@ -46,19 +48,21 @@ export function sweepGraph(coverage: GraphCoverage, write: (doc: DiagramDocument
   const container = fit.container?.base ?? BASE_CONTAINER;
   const lane = fit.lane?.base ?? BASE_LANE;
 
+  const colored = fit.node?.base ?? BASE_NODE;
+  const beside = colored.at === undefined ? [unplaced(B!), unplaced(C!)] : [B!, C!];
+
   const faults: string[] = [];
   const sweep = <T extends object>(name: string, table: Coverage<T>, base: T, samples: Samples<T>, own: Fit<T> | undefined, run: (item: T) => Swept) => {
     for (const fault of sweepCoverage({ base: own?.base ?? base, table, samples: { ...samples, ...own?.samples }, write: run })) faults.push(`${name}: ${fault}`);
   };
   sweep('page', coverage.page, { ...on, data: around(plain.data) }, PAGE_SAMPLES, fit.page && { samples: fit.page.samples ?? {} }, writePage);
-  sweep('node', coverage.node, BASE_NODE, NODE_SAMPLES, fit.node, (n) => data({ nodes: [n, B!, C!] }));
-  const colored = fit.node?.base ?? BASE_NODE;
+  sweep('node', coverage.node, BASE_NODE, NODE_SAMPLES, fit.node, (n) => data({ nodes: [n, ...beside] }));
   sweep('node colors', coverage.nodeColors, {}, NODE_COLOR_SAMPLES, fit.nodeColors,
-    (colors) => data({ nodes: [{ ...colored, rows: [{ kind: 'header', text: 'H' }], colors }, B!, C!] }));
+    (colors) => data({ nodes: [{ ...colored, rows: [{ kind: 'header', text: 'H' }], colors }, ...beside] }));
   for (const kind of Object.keys(ROW_SAMPLES) as Row['kind'][]) {
     const { base, samples } = ROW_SAMPLES[kind] as { base: object; samples: Samples<object> };
     sweep<object>(`${kind} row`, coverage.rows[kind], base, samples, fit.rows?.[kind],
-      (row) => data({ nodes: [{ ...colored, rows: [{ kind, ...row } as Row] }, B!, C!] }));
+      (row) => data({ nodes: [{ ...colored, rows: [{ kind, ...row } as Row] }, ...beside] }));
   }
   sweep('edge', coverage.edge, edge, EDGE_SAMPLES, fit.edge, (e) => data({ edges: [e] }));
   sweep('edge style', coverage.edgeStyle, { stroke: '#000000' }, EDGE_STYLE_SAMPLES, fit.edgeStyle, (colors) => data({ edges: [{ ...edge, colors }] }));

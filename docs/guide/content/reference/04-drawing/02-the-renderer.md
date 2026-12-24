@@ -46,6 +46,8 @@ renderer.render(commands);
 
 ### `WeaselRendererOptions`
 
+Supply at least one of `gpu`, `gl`, or `canvas`.
+
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `gpu` | `WebGPUSurface` | none | Build on WebGPU: `{ device, canvas, context?, antialias? }`. Wins over `gl` and `canvas`. `antialias` (default `true`) draws the canvas 4× multisampled. |
@@ -75,9 +77,9 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 | `renderIdsAsync(commands, viewMatrix?, opts?)` | The same, as a promise. |
 | `readPixels(rect)` | `Promise<Uint8Array>`: the canvas's pixels in `rect` as the last frame left them, RGBA, premultiplied, rows top-down. |
 | `readPixelsSync(rect)` | The same at once. Throws on WebGPU. |
-| `registerProgram(handle)` | Compiles a registered program now rather than on its first draw, throwing `ShaderCompileError` on failure. Throws when the id has no registered source. |
+| `registerProgram(handle)` | Starts compiling a registered program before its first draw. Missing registrations or source for the backend throw immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL compilation failures are logged asynchronously. |
 | `programsReady()` | Whether every program started compiling has finished, asked without waiting. A frame drawn sooner waits. |
-| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`; `null` gives the whole buffer back. |
+| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`. `null` removes the offset and the scissor: the renderer draws at its configured size from the buffer's bottom-left, and its clear covers the whole buffer. Only `resize` changes the size. |
 | `resize({ width, height, dpr })` | New drawing size; resizes the canvas's buffer. |
 | `setFlattenTolerance(t)`, `setRetainBudget(bytes)` | Change the option; `undefined` restores the default. |
 | `setImageMinification(mode)` | The same, and frees every image texture, each re-uploading when next drawn. |
@@ -88,6 +90,9 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 
 - **`readPixels` takes device pixels.** `rect` must be whole numbers inside the canvas; anything else throws a
   `RangeError`.
+- **On a WebGL context you made without `preserveDrawingBuffer: true`, read before the browser presents the
+  frame.** A later read can answer transparent black. Core's `CANVAS_CONTEXT_ATTRIBUTES` has the settings to
+  open one with, and a context the renderer opens itself preserves its buffer.
 - **`RenderTarget`** is `{ origin, clear? }`. `origin` is the top-left in CSS pixels from the buffer's top-left;
   the size is the renderer's own. `clear` (default `true`) clears color and stencil inside the rect first. Pass
   `false` only when the caller clears the whole buffer for every renderer sharing it: a frame that clears
@@ -172,7 +177,7 @@ multisampled, which would average an id at every edge.
 | `RenderIdsOptions` | Default | Meaning |
 |---|---|---|
 | `rect` | the whole drawing | The part to read, in CSS pixels, covering every device pixel it touches. Only commands that can reach it are drawn, so a small rect is a cheap frame. |
-| `minAlpha` | `1 / 255` | The least alpha, 0 to 1, a fragment claims its pixel with. 0.5 claims the pixels whose centers a shape covers. Outside 0..1 throws a `RangeError`. |
+| `minAlpha` | `1 / 255` | The least alpha, 0 to 1, a fragment claims its pixel with. For opaque paint at full group opacity, 0.5 approximates pixel-center coverage. Paint and group opacity also affect fragment alpha. Outside 0..1 throws a `RangeError`. |
 | `exclude` | none | Groups whose `pickId` is in this set are left out, children and all. |
 | `screen` | | As `RenderOptions.screen`. |
 
@@ -203,7 +208,7 @@ recommended form. A source with neither language throws.
 - **`gl_FragCoord` counts from whatever buffer the draw lands in**: a renderer confined to part of a canvas,
   a group's effects, and a retained surface each move it. Declare `uniform vec2 u_fragOrigin;` and read
   `gl_FragCoord.xy - u_fragOrigin`, the device pixel from the bottom-left of the renderer's own buffer. A
-  retained group holding a program that reads `gl_FragCoord` without it is drawn straight through.
+  retained group holding a program that reads device-pixel components of `gl_FragCoord` without directly subtracting the origin from each read is drawn straight through.
 - **Uniform values** are `ShaderUniform`s ([§4.1](01-draw-commands.md#shader-quad)).
 
 ### Re-registering
@@ -225,7 +230,8 @@ compiles ahead and throws instead. `ShaderCompileError` carries `stage` (`'verte
 ### Writing WGSL
 
 A WGSL program supplies plain functions; the kit's prelude declares the types and the entry points that call
-them. A module declaring its own entry points is compiled as it is.
+them. A `frag` containing a whole module with both `@vertex` and `@fragment` entry points is
+compiled as is, and `vert` is ignored. Other sources must provide `fn fragment`.
 
 | Program | Supplies | Reads |
 |---|---|---|

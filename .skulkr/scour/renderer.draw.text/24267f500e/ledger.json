@@ -6,6 +6,7 @@
   "packages/renderer/src/draw/textLayer.ts",
   "packages/renderer/src/draw/triangleCut.ts",
   "packages/renderer/src/draw/uniforms.ts",
+  "packages/renderer/src/draw/uploadTexture.ts",
   "packages/renderer/src/draw/vertexColors.ts"
  ],
  "occasions": [
@@ -64,6 +65,50 @@
    "at": "2026-12-05T23:32:46.946Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5092364,
+   "minutes": 2.382966666666667,
+   "at": "2026-12-22T16:42:35.543Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.49378940000000004,
+   "minutes": 1.9361166666666667,
+   "at": "2026-12-22T16:44:36.478Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5181339,
+   "minutes": 2.1957666666666666,
+   "at": "2026-12-22T16:46:49.346Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5008055,
+   "minutes": 2.24745,
+   "at": "2026-12-22T16:49:06.633Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -372,6 +417,222 @@
      5
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Triangle cutting can traverse millions of grid cells in candidate scans without charging any work to the cut budget.",
+   "where": "packages/renderer/src/draw/triangleCut.ts:169 (candidates)",
+   "severity": "low",
+   "scenario": "Stroke a compound path with an inner or outer alignment and many long, thin diagonal contours passing through the empty center between two clusters of filled contours. Each ribbon triangle's bounding box can span many empty grid cells. The cutter visits every cell in each box, but empty cells cost zero, so this work can blow past the limit meant to send expensive cuts to the stencil.",
+   "size": "function",
+   "cause": "the search budget charges triangle entries only",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Picking (ID-only) frames alone retain every text layer ever uploaded.",
+   "where": "packages/renderer/src/draw/textLayer.ts:126 (endIdFrame)",
+   "severity": "medium",
+   "scenario": "A renderer used for offscreen picking calls renderIds repeatedly with new immutable text arrays, before any color render. Both colorSerial and each new layer's shown start at -1. The eviction condition therefore treats all old ID-only layers as belonging to the last color frame, retaining their GPU buffers and geometry until a color render or disposal.",
+   "size": "line",
+   "cause": "the sentinel for never shown also matches the sentinel for no color frame",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A zoomed text layer loses glyph placement precision far from the first line.",
+   "where": "packages/renderer/src/draw/textLayer.ts:309 (InstanceWriter.group)",
+   "severity": "medium",
+   "scenario": "Draw a long code view as one layer with its first line at y=0 and a visible line near y=60000. Pan to that line and magnify it by 256 with atlas rendering enabled. The span still uses y=0 as its origin, so glyph corners near y=60000 are quantized to 1/256 of a layer unit before the view transform and can shift by up to half a screen pixel. The GPU can round again when multiplying the large local coordinate and then applying the span translation. Separate text commands place those corners in doubles before storing screen coordinates.",
+   "fix": [
+    "packages/renderer/src/shaders/glyphLayer.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts"
+   ],
+   "size": "design",
+   "cause": "the span reach bounds local rounding without accounting for zoom or cancellation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A colored aligned glyph stroke clips against neighboring glyphs.",
+   "where": "packages/renderer/src/draw/text.ts:124 (drawAlignedGlyphStroke)",
+   "severity": "medium",
+   "scenario": "Draw two tightly spaced copies of a glyph with the same vertex-colored outer stroke, close enough for the first glyph's doubled ribbon to reach the second glyph's fill. The stencil is the union of both glyph fills, so the second glyph removes part of the first glyph's outer stroke. An equivalent uniform-colored stroke is clipped against each glyph's own fill before the ribbons are merged and retains that part.",
+   "size": "design",
+   "cause": "the merged stencil loses the association between a ribbon and its glyph",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/glyphOutlineMesh.ts",
+    "packages/renderer/src/draw/triangleCut.ts",
+    "packages/renderer/src/draw/alignedRibbon.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Text strokes accept per-anchor colors but give no way to match them to varying glyph topology.",
+   "where": "packages/renderer/src/draw/text.ts:103 (drawTextOutlineGroup)",
+   "severity": "medium",
+   "scenario": "Set one outlined run with per-anchor stroke colors sized for its first glyph, then append a glyph with more outline anchors, such as replacing an I-only label with IO. The same color array is read at both glyphs' anchor indices. The extra anchors read undefined and interpolate NaN into the GPU color buffer. The text run uses the general Stroke type, whose color array is defined for the anchors of a caller-supplied path, but the caller supplies text and the renderer chooses the outlines.",
+   "fix": [
+    "packages/renderer/src/glyphOutlineMesh.ts",
+    "packages/text/src/layout/paintRuns.ts",
+    "packages/text/src/runs/resolveRuns.ts",
+    "packages/renderer/src/draw/vertexColors.ts"
+   ],
+   "size": "design",
+   "cause": "a path-specific color array is reused across glyphs with different anchor counts",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Wide custom-painted atlas text samples the scratch texture beyond the painted area.",
+   "where": "packages/renderer/src/draw/text.ts:313 (drawPaintedGlyphs)",
+   "severity": "low",
+   "scenario": "Draw a long run with a registered paint that varies horizontally, such as a stacked paint containing a gradient, on a target whose visible text region exceeds the scratch texture's maximum side. The scratch pass caps its width, but the draw still emits every glyph quad with that one scratch texture. Glyphs beyond the painted window sample its edge instead of the paint at their position.",
+   "fix": [
+    "packages/renderer/src/draw/scratchPass.ts"
+   ],
+   "size": "design",
+   "cause": "scratch allocation is capped without splitting the glyph draw to match",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Outer triangle cuts can exhaust memory despite their work budget.",
+   "where": "packages/renderer/src/draw/triangleCut.ts:54 (cutToTriangles)",
+   "severity": "low",
+   "scenario": "Render a complex outer-aligned dashed path whose long miter tips and exterior ribbon triangles extend past the fill's grid. Each ribbon triangle with no candidates consumes zero work and is copied into fresh output vertices and indices. The cut can therefore duplicate an arbitrarily large ribbon even with the work budget exhausted, instead of handing the stroke to the stencil.",
+   "size": "line",
+   "cause": "ribbon traversal and emission are uncharged",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Rebuilding a text layer during an ID frame loses the record that it belongs to the last color frame",
+   "where": "packages/renderer/src/draw/textLayer.ts:103 (TextLayers.layerFor)",
+   "severity": "low",
+   "scenario": "Draw a text layer in a color frame, let a glyph bake advance the generation, and draw the layer in an ID frame. Its replacement starts with shown = -1. A subsequent ID frame that omits it frees the replacement even though the last color frame drew the layer. The next color draw must build it again.",
+   "size": "line",
+   "cause": "last color frame stamp dropped on replacement",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Fill preprocessing for triangle cuts is not charged to the cut work limit",
+   "where": "packages/renderer/src/draw/triangleCut.ts:167 (candidates)",
+   "severity": "low",
+   "scenario": "Apply an outer stroke to a compound path with many separated small contours and long ribbon triangles whose bounding boxes span the empty spaces. Every empty grid cell visited costs zero budget, so the actual search can do far more than the advertised maximum. A dense imported path also runs through all of buildTriangles and allocates its plane and box lists before the grid entry limit can reject it.",
+   "size": "function",
+   "cause": "work charged only after some loops and allocations",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -432,8 +693,35 @@
     "matcher": "claude-opus-5-5",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 5152
  },
  "lines": 1265,
- "firstArea": "renderer.draw_4"
+ "firstArea": "renderer.draw_4",
+ "reviewAt": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
+ "fixMoves": [
+  {
+   "run": 724,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "e0d820e0b881108621e0b33ea04b00ef01e484fe",
+   "changed": true
+  },
+  {
+   "run": 1096,
+   "after": 9,
+   "from": "17584aa777311461cb6acc782296a1c76dd5dadd",
+   "to": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "e0d820e0b881108621e0b33ea04b00ef01e484fe",
+   "to": "17584aa777311461cb6acc782296a1c76dd5dadd",
+   "kept": 0.998,
+   "gained": 1
+  }
+ ]
 }

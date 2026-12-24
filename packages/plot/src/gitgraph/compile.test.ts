@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLOT_THEME } from '../theme';
+import { PLOT_THEME, seriesColor } from '../theme';
 import { compileGitGraph } from './compile';
 import type { GitCommand, GitGraphData } from './types';
 
@@ -44,5 +44,62 @@ describe('compileGitGraph layout', () => {
     const coords = (link.data.path as { coords: Float32Array }).coords;
     expect(coords).toHaveLength(4);
     expect(layout.points[2]!.y).toBe(layout.points[1]!.y);
+  });
+
+  it('runs a merge\'s link along the merged branch\'s lane when that branch has no commit of its own', () => {
+    const check = (commands: GitCommand[], merged: number, head: number) => {
+      const { marks, layout } = compile(graph(commands), { width: 800, height: 300 });
+      const at = commands.length - 1;
+      const link = marks.find((m) => m.key === `merge:${at}`)!;
+      const { coords } = link.data.path as { coords: Float32Array };
+      const [from, to] = [layout.points[head]!, layout.points.at(-1)!];
+      const lane = layout.lanes[merged]!;
+      expect(layout.history.error).toBeUndefined();
+      expect([...coords]).toEqual([from.x, from.y, from.x, lane, to.x, lane, to.x, to.y].map(Math.fround));
+      expect(link.data.stroke).toMatchObject({ paint: { color: seriesColor(PLOT_THEME, merged) } });
+    };
+    const main: GitCommand = { kind: 'checkout', name: 'main' };
+    check([{ kind: 'commit' }, { kind: 'branch', name: 'dev' }, main, { kind: 'commit' }, { kind: 'merge', branch: 'dev' }], 1, 0);
+    check([
+      { kind: 'commit' }, { kind: 'branch', name: 'dev' }, { kind: 'commit' }, { kind: 'branch', name: 'late' }, main, { kind: 'commit' },
+      { kind: 'merge', branch: 'late' },
+    ], 2, 1);
+  });
+
+  const labels = (marks: ReturnType<typeof compile>['marks'], kind: 'tag' | 'id') => marks.filter((m) => m.key.endsWith(`:${kind}`)).map((m) => m.pose);
+
+  it('spaces commits running across so their tags and ids stay apart and inside the chart, where the width allows', () => {
+    const { marks } = compile(graph([
+      { kind: 'commit', id: 'a-rather-long-commit-id', tag: 'release-candidate-1' }, { kind: 'commit', id: 'another-long-commit-id', tag: 'release-candidate-2' },
+    ]), { width: 600, height: 200 });
+    for (const kind of ['tag', 'id'] as const) {
+      const [a, b] = labels(marks, kind);
+      expect(a!.x).toBeGreaterThanOrEqual(0);
+      expect(a!.x + a!.width).toBeLessThan(b!.x);
+      expect(b!.x + b!.width).toBeLessThanOrEqual(600);
+    }
+    const ordinary = compile(graph([{ kind: 'commit' }, { kind: 'commit', tag: 'v1' }]), { width: 600, height: 200 }).layout.points;
+    expect(ordinary[1]!.x - ordinary[0]!.x).toBeCloseTo(50);
+  });
+
+  it('gives a tag running down the room it needs when the lanes leave some over', () => {
+    const { marks } = compile(graph([{ kind: 'commit', tag: 't'.repeat(27) }], { orientation: 'TB', mainBranch: 'm'.repeat(20) }), { width: 400, height: 300 });
+    expect(labels(marks, 'tag')[0]!.x).toBeGreaterThanOrEqual(0);
+    const name = marks.find((m) => m.key === 'branch:0:label')!.pose;
+    expect(name.x + name.width).toBeLessThanOrEqual(400);
+  });
+
+  it('keeps commits and lanes inside a chart too narrow for their labels, in order', () => {
+    const long = (k: number): GitCommand => ({ kind: 'commit', id: `${k}`.repeat(40), tag: 't'.repeat(40) });
+    for (const orientation of ['LR', 'TB', 'BT'] as const) {
+      const { layout } = compile(graph([
+        long(1), long(2), { kind: 'branch', name: 'dev' }, long(3),
+      ], { orientation }), { width: 200, height: 200 });
+      const run = layout.points.map((p) => (orientation === 'LR' ? p.x : orientation === 'TB' ? p.y : -p.y));
+      expect(run).toEqual([...run].sort((a, b) => a - b));
+      expect(new Set(run).size).toBe(3);
+      expect(layout.lanes[1]!).toBeGreaterThan(layout.lanes[0]!);
+      for (const p of layout.points) for (const v of [p.x, p.y]) { expect(v).toBeGreaterThan(0); expect(v).toBeLessThan(200); }
+    }
   });
 });

@@ -29,3 +29,15 @@ describe('loupeAimActions without a HUD of its own', () => {
     expect(b.heard).toEqual(['aim 250', 'leave']);
   });
 });
+
+it('aims and leaves by dispatch surface when canvases overlap', () => {
+  const back = surface(0);
+  const front = surface(0);
+  const [aim, leave] = loupeAimActions(undefined, new Set([back.element, front.element])) as unknown as { invoker: Run }[];
+  aim!.invoker.run({ inputSurface: front.element }, { clientX: 50, clientY: 50 });
+  leave!.invoker.run({ inputSurface: back.element });
+  aim!.invoker.run({ inputSurface: front.element }, { clientX: 110, clientY: 50, held: true });
+  leave!.invoker.run({ inputSurface: front.element });
+  expect(back.heard).toEqual([]);
+  expect(front.heard).toEqual(['aim 50', 'aim 110', 'leave']);
+});

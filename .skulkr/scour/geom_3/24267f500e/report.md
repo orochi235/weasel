@@ -1,11 +1,11 @@
 # geom_3: saturation
 
-Repeated blind reviews of the area `geom_3` (14 files, 1433 lines) at the frozen commit
+Repeated blind reviews of the area `geom_3` (13 files, 1433 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D5 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.54. `skulkr scour report geom_3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D17 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.41. `skulkr scour report geom_3` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | claude |        4 |   0 |        6 |   3 |   1 |        7.3 |    1.3 |    18.9% | $0.73 |    $0.92 |     2.2 |
 |   7 | codex  |        1 |   1 |        7 |   4 |   1 |        9.6 |    2.6 |    24.6% | $0.02 |    $0.79 |     0.2 |
 |   8 | codex  |       13 |   8 |       16 |  11 |   2 |       42.5 |   26.5 |    37.3% | $0.23 |    $0.36 |     1.9 |
+|   9 | codex  |        7 |   7 |       23 |  18 |   2 |       95.0 |   72.0 |    50.0% | $0.33 |    $0.27 |     1.5 |
+|  10 | codex  |        7 |   2 |       25 |  15 |   7 |       39.5 |   14.5 |    32.4% | $0.33 |    $0.26 |     1.4 |
+|  11 | codex  |        5 |   1 |       26 |  16 |   3 |       64.8 |   38.8 |    32.8% | $0.32 |    $0.26 |     1.2 |
+|  12 | codex  |        5 |   0 |       26 |  15 |   4 |       51.8 |   25.8 |    27.5% | $0.30 |    $0.27 |     1.1 |
+|  13 | codex  |        5 |   0 |       26 |  14 |   4 |       48.6 |   22.6 |    23.4% | $0.30 |    $0.28 |     1.2 |
 
 ## Estimates
 
@@ -31,9 +36,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         2 |       13 |       29.5 |   16.5 |    73.5% |       – |
-| all sources    | Chao2     |         9 |       16 |        8.0 |   14.8 |    32.1% |       – |
-| claude × codex | Chapman   |         – |       16 |       23.5 |    7.5 |        – |       3 |
+| codex          | Chao2     |         5 |       10 |       11.8 |    1.8 |     7.8% |       – |
+| all sources    | Chao2     |        14 |       26 |       13.0 |   15.7 |    21.2% |       – |
+| claude × codex | Chapman   |         – |       26 |       41.0 |   15.0 |        – |       3 |
 
 ## Defects
 
@@ -57,3 +62,13 @@ Each source's column counts the occasions that found the defect.
 | D14 | Differentiating a polynomial with large finite coefficients can cause the solver to miss both roots.                                      | packages/geom/src/polyRoots.ts:17 (polynomialRoots01)                                                                                                                                 |     8 |      0 |     1 | low      |
 | D15 | Trimmed outline traversal drops a nonempty curve span when both endpoints project to the same chord endpoint.                             | packages/geom/src/outlineSegments.ts:40 (someSegment)                                                                                                                                 |     8 |      0 |     1 | medium   |
 | D16 | A lasso misses a stroke lying entirely on its right edge.                                                                                 | packages/geom/src/pathHitTest.ts:353 (polygonIntersectsPath)                                                                                                                          |     8 |      0 |     1 | medium   |
+| D17 | A trimmed stroke can miss its exact Bézier endpoint                                                                                       | packages/geom/src/outlineSegments.ts:59 (someSegment)                                                                                                                                 |     9 |      0 |     5 | medium   |
+| D18 | A cancelled fill contour still hits when the query touches it at a vertex                                                                 | packages/geom/src/pathHitTest.ts:89 (pathContainsPoint)                                                                                                                               |     9 |      0 |     5 | medium   |
+| D19 | A line-shaped containment query can cross a hole and still count as contained                                                             | packages/geom/src/pathHitTest.ts:166 (fillContains)                                                                                                                                   |     9 |      0 |     5 | medium   |
+| D20 | A lasso can report full containment when its interior hole excludes part of a filled shape                                                | packages/geom/src/pathHitTest.ts:264 (polygonContainsPath)                                                                                                                            |     9 |      0 |     3 | medium   |
+| D21 | A backwards query rectangle hits a polygon and misses the equivalent rect                                                                 | packages/geom/src/pathHitTest.ts:214 (pathIntersectsRect)                                                                                                                             |     9 |      0 |     1 | low      |
+| D22 | Changing the default open fill leaves previously resolved hit-test geometry stale                                                         | packages/geom/src/openFill.ts:7 (setDefaultOpenFill)                                                                                                                                  |     9 |      0 |     4 | medium   |
+| D23 | Flat outline runs lose the authored close on two-vertex contours                                                                          | packages/geom/src/pathSubpaths.ts:105 (flatten)                                                                                                                                       |     9 |      0 |     2 | low      |
+| D24 | Grid alignment keeps coordinate literals in its return type after changing their values                                                   | packages/geom/src/outputGrid.ts:23 (alignToGrid)                                                                                                                                      |    10 |      0 |     1 | low      |
+| D25 | A line-shaped marquee misses an overlapping open path                                                                                     | packages/geom/src/pathHitTest.ts:178 (fillMeets)                                                                                                                                      |    10 |      0 |     2 | low      |
+| D26 | Region intersection can lose a quadratic bulge during fill resolution                                                                     | packages/geom/src/pathHitTest.ts:187 (fillMeets)                                                                                                                                      |    11 |      0 |     1 | medium   |

@@ -1,18 +1,17 @@
 import { createMenuController, isChoosable, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
 import { faceGeneration } from '@weasel-js/font';
+import { textEngineGeneration } from '@weasel-js/text';
 import type { ClaimableGesture, OpenMenu } from '@weasel-js/core';
-import { createEmitter, createPart } from '@weasel-js/registry';
+import { createEmitter } from '@weasel-js/registry';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { createRevision, type HudAccessibleTree, type HudTextInput, type HudKeyEvent, type Widget, type WidgetBounds } from '../widget';
-import { accessibleMenu } from './accessibleMenu';
-import { menuPanelMetrics, menuRowSpans, type InlineDirection, type MenuPanelMetrics } from '@weasel-js/ui-logic';
-import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme';
+import { accessibleMenu, UNNAMED_MENU } from './accessibleMenu';
+import { menuRowSpans, type InlineDirection } from '@weasel-js/ui-logic';
 import { panelCommands, type MenuIcons } from './panelCommands';
-import { rowUnder, scrollShowing } from './menuScroll';
-import { createMenuPointer, fieldEdge } from './menuPointer';
-import { menuMeasureEnv } from './menuEnv';
-import { textLine, type TextLine, type TextMeasure } from './textWidth';
-import { createPlacer, type PlacedPanel } from './placePanels';
+import { rowUnder, shownSpan } from './menuScroll';
+import { createMenuPointer, fieldEdge, rowOf } from './menuPointer';
+import { createMenuPanels, type MenuPanels } from './menuPanels';
+import { textLine, type TextMeasure } from './textWidth';
 import { caretX } from './valueRows';
 import { createTextEditor, editMods } from './textEdit';
 import { DEFAULT_MENU_PALETTE, pickerTexts, withColorPickers } from './colorPicker';
@@ -28,9 +27,13 @@ export interface MenuWidgetOptions {
   open: OpenMenu;
   /** The menu is done: an item was chosen, or it was dismissed. */
   close(): void;
-  /** Viewport point to canvas CSS pixels, for `open.client` and `open.under`. */
-  toCanvas(client: Point): Point;
+  /** Viewport point to canvas CSS pixels, for `open.client` and `open.under`. Null where it maps nowhere: the menu
+   *  then opens at the canvas's corner, or without the box it opened under. */
+  toCanvas(client: Point): Point | null;
   canvasSize(): { width: number; height: number };
+  /** The window the canvas is in, which a row's `href` resolves against and navigates. Read as the row is chosen;
+   *  absent or null, the window this script runs in. */
+  canvasWindow?(): Window | null;
   /** How a run of text lays out in the family the hud draws with: what sizes the panels and places a caret.
    *  Defaults to {@link textLine}, the layout the text is drawn with. */
   measure?: TextMeasure;
@@ -47,10 +50,10 @@ export interface MenuWidgetOptions {
   onChange(): void;
 }
 
-function underOnCanvas(r: MenuRect, toCanvas: (client: Point) => Point): MenuRect {
+function underOnCanvas(r: MenuRect, toCanvas: (client: Point) => Point | null): MenuRect | null {
   const a = toCanvas({ x: r.x, y: r.y });
   const b = toCanvas({ x: r.x + r.width, y: r.y + r.height });
-  return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
+  return a && b && { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
 }
 
 /** The box around every panel. */
@@ -62,24 +65,25 @@ function union(panels: readonly MenuRect[]): WidgetBounds {
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
-/** The edit `typing` runs as a widget's text input: its caret's place on the canvas, read off `panels()`, and its
- *  composition, heard through `edits`. `lineOf` lays out a run of a row's text. `drawn` is called after
- *  each layout, and tells the input when the layout moved the caret (a font landing, a new theme). */
+/** The edit `typing` runs as a widget's text input: its caret's place on the canvas, read off `panels`, and its
+ *  composition, heard through `edits`. `drawn` is called after each layout, and tells the
+ *  input when the layout moved the caret (a font landing, a new theme). */
 function createMenuTextInput(
-  c: Pick<MenuController, 'entriesAt'>, typing: ReturnType<typeof createTextEditor>, panels: () => readonly PlacedPanel[],
-  metrics: () => MenuPanelMetrics, lineOf: (text: string) => TextLine, edits: ReturnType<typeof createEmitter>,
+  c: Pick<MenuController, 'entriesAt'>, typing: ReturnType<typeof createTextEditor>, panels: MenuPanels,
+  edits: ReturnType<typeof createEmitter>,
 ): HudTextInput & { drawn(): void } {
   const read = () => {
     const edit = typing.current();
-    const ps = panels();
-    const m = metrics();
+    const ps = panels.placed();
+    const m = panels.metrics();
     for (let level = 0; edit && level < ps.length; level++) {
       const entries = c.entriesAt(level);
       const i = entries.indexOf(edit.entry);
       if (i < 0) continue;
       const { rect: p, layout, scroll } = ps[level]!, r = menuRowSpans(entries, m)[i]!;
-      const x = p.x + caretX(edit, p.width, m, lineOf, fieldEdge(layout, i));
-      return { rect: { x, y: p.y + r.y - scroll, width: Math.max(1, p.x + p.width - x), height: r.h }, label: edit.entry.label };
+      const x = p.x + caretX(edit, p.width, m, panels.lineOf, fieldEdge(layout, i));
+      const shown = shownSpan(ps[level]!, m, p.y + r.y - scroll, r.h);
+      return { rect: { x, width: Math.max(1, p.x + p.width - x), ...shown }, label: edit.entry.label };
     }
     return null;
   };
@@ -92,23 +96,12 @@ function createMenuTextInput(
   };
 }
 
-let builtIn: ResolvedTheme | null = null;
-
 /** A widget drawing one open menu, which a redraw of that menu hands its new entries. */
 export interface MenuWidget extends Widget {
-  /** Draw `entries` in place of the menu's, keeping its highlight, open submenus, and what is being typed, each on
-   *  the row with the same `key` (`MenuController.setEntries`). */
-  setEntries(entries: readonly MenuEntry[]): void;
-}
-
-/** The row keyed `key` anywhere in `entries`. */
-function entryWithKey(entries: readonly MenuEntry[], key: string): MenuEntry | undefined {
-  for (const e of entries) {
-    if (e.key === key) return e;
-    const found = e.kind === 'submenu' ? entryWithKey(e.entries, key) : undefined;
-    if (found) return found;
-  }
-  return undefined;
+  /** Draw `entries` in place of the menu's, keeping its highlight, open submenus, held number chip, and what is being
+   *  typed, each on the row with the same `key` in the same submenu (`MenuController.setEntries`). With `menu`,
+   *  the menu is called its label from now on. */
+  setEntries(entries: readonly MenuEntry[], menu?: Pick<OpenMenu, 'label'>): void;
 }
 
 /** A key pressed while the menu is open: the text row being typed into takes it first, then the menu, after which
@@ -125,12 +118,8 @@ function menuKey(
   if (typing.key(mods.mod || mods.ctrl ? chordKey(evt) : evt.key, mods)) return true;
   // A key an edit lets through (copy, cut, paste) goes on to the platform, which fires the clipboard event.
   if (typing.current()) return false;
-  const level = c.stack().length - 1;
-  const at = c.stack()[level];
-  const row = at == null ? undefined : c.entriesAt(level)[at];
-  // Plain Enter and Space activate a row, as they do in the DOM menu; a chord activates none.
-  if (plain && (evt.key === 'Enter' || evt.key === ' ') && row?.kind === 'text') typing.start(row);
-  else if (plain) { c.key(evt.key, direction); moved(); }
+  // A chord activates no row, as in the DOM menu.
+  if (plain) { c.key(evt.key, direction); moved(); }
   // Every key belongs to the open menu, so no canvas binding fires under it.
   return true;
 }
@@ -139,12 +128,8 @@ function menuKey(
  *  its panel unmounts. */
 function leaveHidden(c: Pick<MenuController, 'stack' | 'entriesAt'>, typing: ReturnType<typeof createTextEditor>): void {
   const edit = typing.current();
-  if (edit && !c.stack().some((_, level) => c.entriesAt(level).includes(edit.entry))) typing.leave();
+  if (edit && !rowOf(c, edit.entry)) typing.leave();
 }
-
-const metricsByDirection = createPart((tokens: ResolvedTheme): Record<InlineDirection, MenuPanelMetrics> => ({
-  ltr: menuPanelMetrics(menuMeasureEnv(tokens, '', () => 0)), rtl: menuPanelMetrics(menuMeasureEnv(tokens, '', () => 0, 'rtl')),
-}));
 
 /** A widget that draws `open` as one panel per open level, driven by a menu controller it owns. Its panels are
  *  sized by `measureMenuPanel` in the hud's theme, as the DOM menu's stylesheet sizes it. */
@@ -154,100 +139,96 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   const edits = createEmitter();
   const rev = createRevision(() => { opts.onChange(); edits.emit(); });
   const pick = (entries: readonly MenuEntry[]) => withColorPickers(
-    withLinks(entries, (href) => window.location.assign(href)), opts.palette ?? DEFAULT_MENU_PALETTE, () => c,
+    withLinks(entries, (href) => {
+      const view = opts.canvasWindow?.() ?? window;
+      const url = URL.parse(href, view.document.baseURI);
+      if (url) view.location.assign(url.href);
+    }), opts.palette ?? DEFAULT_MENU_PALETTE, () => c,
   );
   let pickers = pick(opts.open.entries);
   const c = createMenuController({
     entries: pickers.entries, highlightFirst: opts.open.source === 'keyboard', onClose: opts.close,
+    onEdit: (level, index) => typing.start(c.entriesAt(level)[index]),
+    onCarry: (carried) => { typing.follow((e) => carried.get(e)); pointer.carry(carried); },
   });
   const texts = pickerTexts({ unheld: (e) => pickers.unheld(e) }, () => c);
-  const place = createPlacer({
-    anchor: opts.toCanvas(opts.open.client),
-    ...(opts.open.under ? { under: underOnCanvas(opts.open.under, opts.toCanvas) } : {}),
+  const under = opts.open.under && underOnCanvas(opts.open.under, opts.toCanvas);
+  const panels = createMenuPanels(c, {
+    anchor: opts.toCanvas(opts.open.client) ?? { x: 0, y: 0 },
+    ...(under ? { under } : {}),
     ...(opts.open.side ? { side: opts.open.side } : {}),
     canvasSize: opts.canvasSize,
-    measure,
+    measure, locale, dir: opts.open.dir,
   });
-  // The hud's font, theme and direction are known only once it draws.
-  let family: string | null = null;
-  let direction: InlineDirection = 'ltr';
-  /** The menu's metrics, read once per theme. */
-  const metrics = () => metricsByDirection(tokens)[direction];
-  builtIn ??= resolveTheme(weaselTheme);
-  let tokens = builtIn;
-  let placed = place(c, family, tokens);
-  let panels: MenuRect[] = placed.map((p) => p.rect);
-  const replace = () => { placed = place(c, family, tokens, direction); panels = placed.map((p) => p.rect); };
+  const { placed, rects, metrics, lineOf } = panels;
   let disposed = false;
-  const lineOf = (s: string) => measure(s, metrics().font.size, family ?? '');
   const typing = createTextEditor(texts, rev.changed, lineOf);
-  const chips = createChipHold(c, (x, y) => chipUnder(c, placed, metrics(), x, y, (s) => lineOf(s).width), opts.repeat);
-  c.subscribe(() => { leaveHidden(c, typing); replace(); rev.changed(); });
-  /** Scroll `level` to `y`, redrawing when its rows moved. */
+  const chips = createChipHold(c, (x, y) => chipUnder(c, placed(), metrics(), x, y), opts.repeat);
+  // Leaving an edit runs its row's setter, which may throw with the menu already changed.
+  c.subscribe(() => { try { leaveHidden(c, typing); } finally { panels.replace(); rev.changed(); } });
+  // A menu opened by keyboard shows its first row from the start, and again once the first draw lays it out in the
+  // hud's own font and theme, unless the wheel has scrolled it by then. After that only a key or the wheel scrolls it.
+  let settled = false;
+  panels.reveal();
   const scrollTo = (level: number, y: number) => {
-    if (!place.scrollTo(level, y)) return;
-    replace();
+    settled = true;
+    if (!panels.scrollTo(level, y)) return;
     rev.changed();
+    panels.closeHidden();
   };
-  /** Scroll the level the keys move in to show its highlighted row. */
-  const showHighlight = () => {
-    const level = c.stack().length - 1, at = c.stack()[level], p = placed[level];
-    if (at != null && p) scrollTo(level, scrollShowing(c.entriesAt(level), metrics(), p, at));
+  const showHighlight = () => { if (panels.reveal()) rev.changed(); };
+  const pointer = createMenuPointer({ c, typing, chips, placed, metrics, lineOf, scrollTo, changed: rev.changed, closed: () => disposed });
+  const textInput = createMenuTextInput(c, typing, panels, edits);
+
+  let name = opts.open.label || UNNAMED_MENU;
+  const accessibleTree: HudAccessibleTree = {
+    read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale, name), subscribe: c.subscribe,
   };
-  const pointer = createMenuPointer({
-    c, typing, chips, placed: () => placed, metrics, lineOf, scrollTo, changed: rev.changed,
-  });
-
-  const textInput = createMenuTextInput(
-    c, typing, () => placed, metrics, lineOf, edits,
-  );
-
-  const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale), subscribe: c.subscribe };
 
   return {
-    setEntries(entries) {
+    setEntries(entries, menu) {
       if (disposed) return;
+      if (menu) name = menu.label || UNNAMED_MENU;
       pickers = pick(entries);
-      // The row being typed into keeps its draft on the redrawn row of the same key; it commits only as the menu closes.
-      typing.follow((e) => entryWithKey(pickers.entries, e.key));
       c.setEntries(pickers.entries);
+      panels.closeHidden();
     },
     id: `weasel-menu-${opts.open.seq}`,
-    get bounds() { return union(panels); },
+    get bounds() { return union(rects()); },
     hidden: false,
     get disposed() { return disposed; },
     claims: CLAIMS,
     focusable: true,
     focusRing: false,
-    accessibleName: 'Context menu',
+    get accessibleName() { return name; },
     accessibleTree,
     textInput,
-    deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, ctx.direction, faceGeneration(), opts.icons?.getVersion()],
+    deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, ctx.direction, faceGeneration(), textEngineGeneration(), opts.icons?.getVersion()],
     draw: (ctx) => {
-      family = ctx.defaultFont;
-      tokens = ctx.tokens;
-      direction = ctx.direction ?? 'ltr';
-      replace();
+      panels.adopt(ctx);
+      if (!settled) { settled = true; panels.reveal(); }
+      panels.closeHidden();
       textInput.drawn();
       const values = {
-        number: c.numberValue, text: texts.textValue, editing: typing.current(), swatch: pickers.swatchOf,
+        number: c.numberValue, text: texts.textValue, color: c.colorValue, editing: typing.current(), swatch: pickers.swatchOf,
         measure, locale,
       };
-      return placed.flatMap(({ rect, layout, scroll, height }, level) => panelCommands(
-        ctx, rect, c.entriesAt(level), paintedHighlight(c, level, pointer.overRow()), opts.icons, values, layout, { scroll, height },
+      const read = { ...ctx, direction: panels.direction() };
+      return placed().flatMap(({ rect, layout, scroll, height }, level) => panelCommands(
+        read, rect, c.entriesAt(level), paintedHighlight(c, level, pointer.overRow()), opts.icons, values, layout, { scroll, height },
       ));
     },
-    hitTest: (x, y) => levelAt(panels, x, y) >= 0,
+    hitTest: (x, y) => levelAt(rects(), x, y) >= 0,
     cursorAt: (x, y) => {
-      const level = levelAt(panels, x, y);
+      const level = levelAt(rects(), x, y);
       if (level < 0) return 'default';
       const entries = c.entriesAt(level);
-      const index = rowUnder(entries, metrics(), placed[level]!, y);
+      const index = rowUnder(entries, metrics(), placed()[level]!, y);
       const entry = index === null ? undefined : entries[index];
       return entry && isChoosable(entry) ? 'pointer' : 'default';
     },
     onPointer: pointer.handle,
-    onKey: (evt) => menuKey(c, typing, evt, direction, showHighlight),
+    onKey: (evt) => menuKey(c, typing, evt, panels.direction(), showHighlight),
     dispose() {
       chips.stop();
       disposed = true;

@@ -76,6 +76,23 @@ describe('weaselPrefsCss', () => {
       .toContain('--gap: 7px;');
   });
 
+  it('watches an imported file whose syntax prevents the sheet from loading', async () => {
+    const plugin = plugins()[0]!;
+    (plugin.configResolved as (config: typeof server.config) => void)(server.config);
+    const watched: string[] = [];
+    const load = () => (plugin.load as (this: unknown, id: string) => Promise<string>)
+      .call({ addWatchFile: (file: string) => watched.push(file) }, '\0virtual:weasel-prefs.css');
+    const file = join(root, 'look.ts');
+    writeFileSync(file, 'export const GAP = ;');
+    try {
+      await expect(load()).rejects.toThrow();
+      expect(watched).toContain(file);
+    } finally {
+      writeFileSync(file, look(7));
+    }
+    expect(await load()).toContain('--gap: 7px;');
+  });
+
   it('emits the sheet as a CSS asset in a build', async () => {
     writeFileSync(join(root, 'look.ts'), look(5));
     const out = (await build({
@@ -130,5 +147,35 @@ describe('weaselPrefsCss', () => {
     })) as Rolldown.RolldownOutput;
     const css = out.output.find((file) => file.fileName.endsWith('.css')) as Rolldown.OutputAsset;
     expect(String(css.source)).toContain('--gap:11');
+  });
+
+  it('reads the schemas under the mode, env variables, and defines the app is built with', async () => {
+    let prod = -1;
+    writeFileSync(join(root, '.env.staging'), 'VITE_PAD=13\n');
+    writeFileSync(join(root, 'envPrefs.ts'), [
+      `import { pref } from ${JSON.stringify(BUILD)};`,
+      `const env = import.meta.env;`,
+      `export const SCHEMA = pref.group('Prefs', {`,
+      `  mode: pref.number('Mode', import.meta.env.MODE === 'staging' ? 21 : 1),`,
+      `  pad: pref.number('Pad', Number(env.VITE_PAD ?? 2)),`,
+      `  prod: pref.number('Prod', import.meta.env.PROD ? 1 : 0),`,
+      `  size: pref.number('Size', APP_SIZE),`,
+      `  flag: pref.number('Flag', import.meta.env.APP_FLAG),`,
+      `});`,
+    ].join('\n'));
+    const out = (await build({
+      root,
+      mode: 'staging',
+      configFile: false,
+      define: { APP_SIZE: 17, 'import.meta.env.APP_FLAG': 5 },
+      plugins: [{
+        name: 'same-env-as-app',
+        configResolved: (config) => { prod = config.env.PROD ? 1 : 0; },
+      }, weaselPrefsCss({ schemas: { './envPrefs.ts': 'SCHEMA' } })],
+      logLevel: 'silent',
+      build: { write: false, rolldownOptions: { input: join(root, 'main.js') } },
+    })) as Rolldown.RolldownOutput;
+    const css = String((out.output.find((file) => file.fileName.endsWith('.css')) as Rolldown.OutputAsset).source);
+    for (const line of ['--mode:21', '--pad:13', `--prod:${prod}`, '--size:17', '--flag:5']) expect(css).toContain(line);
   });
 });

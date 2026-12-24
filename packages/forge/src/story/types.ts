@@ -1,5 +1,5 @@
 import type { ConfigSchema } from '@weasel-js/labkit/config';
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, JSXElementConstructor, ReactNode } from 'react';
 import type { StoryGlobals, StoryLayout, StoryViewport } from '../protocol/messages.ts';
 import type { TimelineSpec } from '../timeline/types.ts';
 
@@ -31,6 +31,9 @@ export interface MetaSpec {
   /** What the file's story ids are made from in place of `title`, as Storybook's meta `id`. Read from the source, so
    *  it must be a string literal, inline or in a top-level `const`. */
   id?: string;
+  /** The component the file's stories show, whose dependencies, history and API its index page lists. Read from the
+   *  source; without it, the import the title's last segment names stands in. */
+  component?: JSXElementConstructor<never>;
   decorators?: Decorator[];
   layout?: StoryLayout;
   /** Renders this story in its own frame document, for a reason the value states. The default is the workshop document. */
@@ -52,7 +55,8 @@ export interface IndexContext {
   /** In file order. */
   stories: readonly LoadedStory[];
   globals: StoryGlobals;
-  /** One story, interactive, at its defaults with `config` over them. */
+  /** One story, interactive, at its defaults with `config` over them. An isolated story shows its reason and a link
+   *  to it instead, here and in `Variants`. */
   Story: ComponentType<IndexStoryProps>;
   /** One story rendered once per value of each of its boolean and enum controls, the rest at their defaults. */
   Variants: ComponentType<{ story: LoadedStory }>;
@@ -65,7 +69,7 @@ export interface IndexContext {
   History: ComponentType;
   /** The component's props and what its `ref` exposes, as the generated page shows them beside its stories. */
   Api: ComponentType;
-  /** Whether the meta is tagged `gallery`. */
+  /** Whether every story of the component is tagged `gallery`, by its meta or itself. */
   gallery: boolean;
   /** Shows story `id` in this page's trial in its place. */
   open: (id: string) => void;
@@ -83,11 +87,16 @@ export interface IndexStoryProps {
 /** A custom index page for a component, given as `MetaSpec.index`. */
 export type IndexRender = (ctx: IndexContext) => ReactNode;
 
-/** What `story()` takes. `config` declares the story's controls; `initialState`, given, seeds its state from the config. */
-export interface StorySpec<C = Record<string, never>, S = undefined> {
+/**
+ * What `story()` takes. `config` declares the story's controls; `initialState` seeds its state from the config. A
+ * story without them gets `{}` and `null`, so each may be omitted only where `C` or `S` allows that, and a `config`
+ * with a top-level key forge owns, which the workshop would strip before `render`, is refused.
+ */
+export type StorySpec<C = Record<string, never>, S = null> = {
   name?: string;
+  /** The story's controls. Its top level may not declare `$globals` or `$playhead`, which forge keeps for itself. */
   config?: ConfigSchema<C>;
-  /** The state a trial of this story opens on, from its config. */
+  /** The state a trial of this story opens on, from its config; without it the state is `null`. */
   initialState?: (config: C) => S;
   render: (ctx: StoryContext<C, S>) => ReactNode;
   decorators?: Decorator[];
@@ -101,12 +110,15 @@ export interface StorySpec<C = Record<string, never>, S = undefined> {
   /** Gives the story a playhead, which it reads with `usePlayhead` or `useTimeline`, and its trial a transport. A
    *  function is handed the trial's config, for a span that follows a control. */
   timeline?: TimelineSpec | ((config: C) => TimelineSpec);
-}
+} & ([Record<never, never>] extends [C] ? { config?: ConfigSchema<C> } : { config: ConfigSchema<C> })
+  & ([null] extends [S] ? { initialState?: (config: C) => S } : { initialState: (config: C) => S })
+  & ([Extract<keyof C, '$globals' | '$playhead'>] extends [never] ? unknown : { config: never });
 
 /** labkit's `AnswerSource`, which answers for trial `null` too: a story rendered outside a lab. */
 export interface StoryAnswers {
   subscribe(trialId: string | null, listener: () => void): () => void;
   version(trialId: string | null): unknown;
+  setGlobals?(trialId: string | null, globals: StoryGlobals | undefined): void;
 }
 
 /** One story, normalized — what both the native and CSF loaders produce. */

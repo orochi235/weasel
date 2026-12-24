@@ -44,6 +44,18 @@ Owner tags, after the priority (2026-10-26):
   kinds and families registered by the package that owns them, each pseudokind defined in §5.19 by what it
   denotes), the selection naming is settled, and a check fails on a shipped tag whose noun nobody registers.
 
+- **(P2) [agent] [scour] A node locked partway through a move, rotate or resize drag is still written at release, or
+  the release throws.** (2026-12-22; scour area editing.actions.resize, D46.) Move and rotate commit through core's
+  `commitRunOps` (`packages/core/src/interactions/actions/runLifecycle.ts`), which has no lock check, while the
+  commands check in `commitTransform` (`packages/editing/src/actions/lockedWrites.ts`). A scene commit reaches
+  `scene.setPose`, which throws on a locked node (`core/scene/fieldEdits.ts`), so the error escapes the release
+  handler; a host's `createResizeAction({ commit })` or an `applyOps` that writes elsewhere still receives the poses.
+  Fix the shared commit: `commitRunOps` answers false when the batch, once followers have finished it, would write a
+  locked node (the `writtenBy` check `writesLocked` is built on), and `createResizeAction`'s host commit is not called
+  when a previewed node is locked. Insert uses the same path, so check it too. Closes when move, rotate and resize
+  each have a test that locks a written node, a held child and a follower's node mid-drag, and the release changes
+  nothing, does not throw, and reports `onRunEnd(false)`.
+
 - **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
   `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
   `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts
@@ -101,6 +113,12 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
+- **(P3) [agent] Booleans and Outline Stroke count the marker heads of a stroke with no paint (scour editing.booleans
+  D11).** A stroke with no line paint still draws heads that have a paint of their own (SVG draws markers under
+  `stroke="none"`), but `inkOf` treats the stroke as absent, and `outlineStroke.ts` (path-tools) makes the same choice.
+  Under `include`, and for unfilled operands under `unfilled`, take the heads' region: give `strokeToPath`/`strokeRegion`
+  a heads-only outline (today they always add the ribbon), and rule the fill the result wears when heads differ in
+  paint. Closes when both booleans and Outline Stroke take the heads' region of an unpainted stroke, each with a test.
 - **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
   geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,
   re-subdividing and rescoring it each time (`tweenPaths.ts`). The replacements both change the starts chosen: an exact
@@ -135,7 +153,8 @@ Owner tags, after the priority (2026-10-26):
 - **(P2) [maintainer] Tune Resample hands-on, with the maintainer driving.** First-draft behavior: no key,
   run as a command whose params are adjusted afterward in the last-operation panel; a count of 0 keeps
   the path's anchor count, corners are held by default, the refit tolerance is 0.5 and a piece that
-  misses it is halved up to six times, so the result can hold more anchors than asked for (`packages/path-tools/src/resample/resample.ts`,
+  misses it is split, at a turning original anchor inside it or else in half, until it holds, so the
+  result can hold more anchors than asked for (`packages/path-tools/src/resample/resample.ts`,
   `packages/geom/src/paths/resamplePath.ts`).
   Closes when the maintainer has driven Resample hands-on and the defaults and keys he picks are
   committed.
@@ -560,6 +579,17 @@ only story runner in the repo.
   page gets the edit within seconds rather than never. The cause needs the machine in that state.
   Closes when a capture of `fseventsd` in that state (a `sample` or `spindump`) names what holds it, or
   on 2026-12-31 with no sighting, delete it.
+- **(P2) [agent] [scour] A Pixels capture of a story in the workshop document renders at the story host's width, so
+  media queries, `vw`/`vh` and `innerWidth` answer the host box where the screen answers the workshop window.**
+  (2026-12-22; scour area forge.vite.capture, D51.) `render` (`packages/forge/src/vite/capture/browser.ts`) sizes the
+  page to the host box because the payload never carries the window's size. One change across forge.shell.loupe,
+  forge.vite.capture and forge.frame: `capturePayload.ts` sends `viewport` (the `innerWidth`/`innerHeight` of
+  `host.ownerDocument.defaultView`); `payload.ts` validates it and it joins the cache key; `browser.ts` sets the
+  page's viewport from it while the shot stays the `[data-fg-capture]` element at `box`; `capture.css` and
+  `CaptureView` are checked with a box larger than the viewport. An isolated story keeps its frame's own viewport
+  (`capture.css` relies on `100vh` being the box there), and `captureBoxFits`' device-pixel limit is restated for a
+  viewport and box that differ. Closes when a workshop story whose layout switches on a media query captures in the
+  layout the screen shows, with a test on a box wider than the viewport.
 
 ---
 
@@ -581,6 +611,17 @@ only story runner in the repo.
   and put the lock test in one place every control reads, where seven of the nineteen are a control that forgot it.
   Closes when no two steps hold identical copies of a source file, a check fails on a new one, and the nineteen
   scenarios pass in every step that has the feature.
+
+- **(P2) [agent] [scour] `decodeSceneDocument` casts node data to the caller's `TData` unchecked, so a Stoat step's Open
+  loads foreign nodes and `addedBoxesOf` / `listedOf` throw on `n.data.role`** (scour apps.guide-stoat.src.steps
+  13-bindings D12, 12-gestures D13, 15-keys D8; engine fix approved by Mike 2026-12-20; three fix runs returned it as
+  too big). Core: two overloads, node data `unknown` without a guard, and with `(data: unknown) => data is TData` the
+  guard runs on every decoded node, absent data included, throwing `SnapshotShapeError` naming the first refused. Stoat:
+  a guard per step's own `StoatData` union (it changes at steps 18 and 23 and later, and admits `undefined` from 23),
+  passed at all 26 callers (25 `steps/*/file.ts`, `steps/51-viewer/document.ts`). Update the core and editor tests and
+  docs that call the decoder; `major` changeset. Do it after the entry above, which leaves fewer copies of `file.ts`.
+  Closes when every Stoat caller passes a guard, a refused Open leaves the scene and its history unchanged, and a file
+  saved by each step still opens there with its history restored.
 
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
@@ -706,6 +747,12 @@ these entries are what is left of them.
   resolves aliases and evaluates integer constant expressions, and have directives, bindings, uniform layouts, and
   entry inputs and outputs all read that. Closes when each of the eleven scenarios passes as a test and no regex
   reads WGSL declarations in those three files; then re-read the defect count once both areas have been delved again.
+- **(P3) [agent] [scour] WebGPU charges every binding to both shader stages (renderer.gpu.webgpu.device D26).**
+  `layoutEntry` (wgpuProgram.ts) makes every binding visible to vertex and fragment, so a valid module with 10
+  vertex-only and 10 fragment-only textures is refused at the default 16 per stage; `layout: 'auto'` is out because the
+  uniform ring needs dynamic offsets. Once the WGSL parser above lands, have it also report which module variables each
+  entry point reaches through its calls, and set each layout entry's visibility from that. Closes when that module draws
+  on a device with the default limits and the kit programs' parity tests still pass.
 
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
 
@@ -838,17 +885,104 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P3) [agent] The route grammar has no form for a physical key (scour routing.tools.reflection D61).**
+  `routesForSpec` prints `{ key: 'x', code: 'BracketRight' }` as `keyDown(x)`, so the inspector hides that the binding
+  also fires on BracketRight, and copying the route into an override loses it. Add a `code` arg (for example
+  `keyDown(code:BracketRight)`) to `parseRoute`, `formatRoute`, `routeToSpec`, `keyRouteGrammar.ts`, and `keySpecRoute`
+  in gestures, and emit it as one more alternative route in reflection. Closes when a key spec with a `code` round-trips
+  through routes without losing it.
+
+- **(P3) [agent] A turned group under a non-uniformly scaled container loses the shear (scour kernel3d_2 D16).**
+  `composePose3` multiplies scales axis by axis and keeps the child's own axes, so under a container flattened on y, a
+  group turned 90° about z carries the zero on its own y, and its children's local x offsets still move them along world
+  y, out of the flat plane. Give `Pose3` an optional linear part, as a 2D pose carries `transform`, so composition is
+  exact; it reaches `poseMatrix`, bounds, picking, decompose, interpolation, and serialization, and the composePose3
+  comment and 3D reference that say children "compose flat along that axis" get corrected with it. Closes when a
+  property test finds `worldPoseOf`'s matrix equal to the product of the chain's matrices under arbitrary non-uniform
+  scales and turns.
+
+- **(P3) [agent] A pin warp's smooth map never folds a squeezed strip (scour geom.warp D19).** `vertexDerivatives`
+  (geom `warp/cloughTocher.ts`) gives each vertex the area-weighted mean of its triangles' derivatives, which overshoots a
+  strongly squeezed strip's own slope: an edge with chord slope 0.01 and end derivatives 0.5 has a negative cubic
+  derivative at its middle, so the outline runs backwards though every mesh triangle keeps its winding. The guarantee is
+  never to fold (correctness first): limit the derivatives, or refine the squeezed triangles, until every Clough-Tocher
+  piece's Jacobian is positive, giving up smoothness locally where no smooth interpolant of those triangles is found.
+  Closes when a strip squeezed to a hundredth between unsqueezed neighbors has a positive Jacobian at every sample and
+  no backward stretch of outline, with `pinWarpSmooth.test.ts` still passing.
+
+- **(P2) [agent] A Pixels capture carries a null state and a state entry holding undefined as the screen has them (scour
+  forge.shell.loupe.lenses D16, D20).** `null` doubles as "not initialized", so `CaptureView` runs `initialState` over a
+  story that set its state to null (D20), and `withoutUndefined` strips an entry holding undefined, so a story testing
+  `Object.hasOwn` renders another branch (D16). One change across forge.shell.loupe, forge.vite.capture and forge.frame:
+  `capturePayload.ts` encodes state so undefined entries survive JSON, with `payload.ts` owning the encoding and its
+  decoding; the endpoint cache key is taken from the encoded form; the payload or the published `TrialInputs` says
+  whether the trial has initialized its state, so `CaptureView` never infers it from null; a trial whose `initialState`
+  is pending or threw is reported as not capturable. `StoryTrial` and `storySession` read null as uninitialized on a
+  remount too, and change with it. Refusing undefined entries instead would undo 7d3a1d67e3 (2026-11-22), which made
+  those stories capturable on purpose. Closes when a story that sets its state to null, and one whose state is
+  `{ hovered: undefined }` and tests `Object.hasOwn`, each capture as the screen shows them.
+
+- **(P2) [agent] Pick inside nested isolated groups by the chain of composites they land through (scour
+  renderer.draw.effects D23, D27).** `composeMapping` collapses enclosing isolated groups into one matrix and one alpha,
+  but what is drawn is a chain (per level: 0 stays 0, matrix, clamp, opacity), so intermediate clamps are lost (D23) and
+  `outer.alpha * inner.alpha` moves the inner opacity past the outer matrix's alpha row and bias (D27). Make
+  `IdFrame.owed` an ordered list of levels, and have one evaluator per language, shared by the id output
+  (shaders/idOutput.ts, `weasel_out`) and both id composites, apply each level in turn. Fold two levels on the CPU only
+  where exact (identity inner matrix folds into the outer matrix's alpha column scaled by the inner opacity; identity
+  outer matrix multiplies its opacity onto the inner), and decide what happens past the levels a uniform array holds.
+  Replace the idFrame.test.ts case that pins the collapsed form. Adds uniforms and fragment work to every id-writing
+  program, so it ships with before/after numbers for ordinary and id frames. Closes when a property test over random
+  nests of isolated groups with alpha matrices, biases, and opacities claims an id exactly where the drawn alpha reaches
+  minAlpha, on both backends.
+
+- **(P2) [agent] Scope a paint kind's shader programs to its registration (scour renderer.paints D34, D35).** Program
+  ids are one global table, so a kind and the override covering it cannot each keep their own source for an id. Reachable
+  today: kind k declares `p:A`, an override declares `p:B`, the app calls `registerProgram('p', B)`, and disposing the
+  override pops the kind stack before `holdPrograms` throws, leaving k live with the wrong shader. Resolve `bind`'s
+  program name in the kind's own `programs` first, then the global registry. This drops the documented
+  `ExtensionConflictError` for kind programs (`PaintDrawKind.programs` in paintKindTypes.ts) and changes what
+  `getProgramSource(id)` returns for a kind's program; touches paintKinds.ts, draw/paintBind.ts,
+  shaders/CustomPrograms.ts, and program warm-up, with a changeset saying it is breaking. Closes when an override,
+  another kind, and `registerProgram` can each hold the same id with different source, and disposing any of them leaves
+  the others drawing their own.
+
+- **(P2) [agent] A group drawn through a buffer (isolated, or with effects) applies a color matrix's alpha bias only
+  where the buffer's alpha is above 0, so a transparent image texel the same matrix reveals on a plain group stays hidden
+  (scour renderer.effects D15).** The 2026-12-06 ruling (rulings form q22, option a) says an isolated group tints exactly
+  where it would without `isolate`, and the 2026-12-22 meshPaint D33 ruling says a transparent texel inside a paint's
+  area is still mapped, but a buffer that records only color cannot tell a transparent texel from empty space. Give group
+  buffers true coverage: every built-in fill, image, glyph, and mesh program writes coverage to a second attachment on
+  both backends, the composite (`effectPrelude.ts`, `gpu/webgpu/wgsl/composite.ts`) and the id composites read it, and
+  the effect contract says what coverage is after a pass (a blur or dilate spreads it; a third-party effect that says
+  nothing keeps its input's). Spans renderer.shaders, renderer.gpu, renderer.draw, and renderer.effects and adds a
+  texture per group buffer, so it is an arc with before/after numbers. Closes when an alpha-biased matrix on an image
+  with transparent texels draws the same with and without `isolate`, and with an effect, on both backends.
+
+- **(P2) [agent] Gradient ramps point-sample their stops at 256 fixed texels, so a band narrower than a texel is lost
+  at every zoom and every hard stop smears across one texel (about 4px on a 1,000px gradient) (scour renderer.cache
+  D22).** Have the shader find the stop interval and blend within it, from stop offsets and colors stored in the atlas
+  row, keeping baked texels only where a non-sRGB `interpolate` needs them. This changes the atlas row format, the GLSL
+  and WGSL gradient programs, both batch programs, gradient-filled text, and the `ramp` `PaintBindContext` gives
+  registered paint kinds, so it is an arc of its own with before/after benchmarks (CLAUDE.md, architectural changes).
+  Averaging texels or widening the ramp are not the fix. Closes when a 0.499–0.501 red band on a 1,000px rect draws as a
+  red band about two pixels wide on both backends, for linear, radial, and conic gradients.
+
+- **(P2) [agent] `History` has no batch, so labkit's `trialHistoryOf` runs a config write ungrouped: a
+  `useTrialConfigChange` handler's edit lands as a second undo entry beside the setting, and a slider drag can leave
+  several (scour labkit.trial.history D33; `sceneTrialHistory` groups through `scene.batch`).** Add
+  `History.batch(label, write, { coalesceKey? })`: every `apply`, `applyOps` and `recordEntry` on that history inside
+  `write` lands in one entry, folded into the top one under the same key while its run is open. Say what a throw inside
+  `write`, a nested batch, undo or redo inside one, and an open journal each do, and fold entries whose forward and base
+  halves differ (`record` in packages/history/src/recording.ts does not today). Then `trialHistoryOf` implements
+  `batch` with it and trialConfigChange.ts gets its one-step wording back for those histories. Closes when a test sees a
+  setting plus a handler edit undo together and a slider drag stay one step.
+
 - **(P3) [agent] PropertyField's `format` changes only what the slider readout shows, while text typed into the readout
   is read as the raw value, so a `format` that derives another value shows one number and takes another (found beside
   scour apps.theme-editor.src.layers D8, whose hue gap stopped using `format`).** Give the readout a matching `parse`, or
   a `Display` kind that both formats and parses, and parse typed text through it. Closes when a test typing into a
   field whose `format` scales its value writes the unscaled value.
 
-- **(P2) [agent] WebGL keeps stale mipmaps where WebGPU now drops them: `WebGLDevice.beginPass` drops only
-  `target.color`'s mips, never the id texture's, and misses draws made after `generateMipmaps` (found beside scour
-  renderer.gpu.webgpu.device fix 775, which settled the rule on WebGPU).** Apply WebGPU's rule: a pass that clears or
-  draws drops every mip it touches. Closes when the WebGPU mip browser tests (`passMips`, `mipmaps`) run on WebGL too and
-  pass.
 - **(P3) [agent] A `WeaselRenderer` constructor that throws after `openWebGPU` returns leaves the canvas claimed until
   the page reloads (found beside scour fix 775).** Release the claim (`releaseCanvasContext`) on that path. Closes when a
   test that makes the constructor throw can open the same canvas again.
@@ -955,8 +1089,10 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   drawn stroke but not the pick reach (path and derived painters), a miter tip past the round envelope is unpickable,
   and a large arrowhead's reach is applied along the whole line.** Pick a stroked outline against the ribbon
   strokeToPath builds in the renderer's stroke spaces, cached per framed path as derivedPainter's FRAMED is, with
-  heads at their placements, keeping the envelope only as a broad phase. Closes when a stretched stroke, a miter tip
-  and the side of a thin line far from its arrowhead each pick exactly as painted.
+  heads at their placements, keeping the envelope only as a broad phase. Closes when each of these picks exactly as
+  painted: a stretched stroke, a miter tip, the side of a thin line far from its arrowhead, a head on the inward side of
+  a painted stroke, an absolute-length trim under a stretching pose, a square cap's corner, a narrow stretch of a
+  vertexWidths stroke, and a point beside a bar marker (scour core.canvas.nodeShapes.outlines D16, D18-D21).
 - **(P3) [agent] Path snap targets on a parallax layer other than the gesture's are compared in the wrong plane:
   sceneSnapIndex indexes each node in its own layer's coordinates and pathSnapSource queries it with probes in the
   gesture's plane (SnapCollect.plane covers only the probes).** Give the snap query a per-layer plane reader, query
@@ -1005,8 +1141,15 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   curveFaces' tol and minArea, cutEdges' 100 x snap loop cutoff), so a feature small relative to the operands' spread
   is dropped silently: a thin component of a cut compound path, a small closed curve loop in union and in divide, and
   a small intact face far from a large one.** Give each test a local scale (the component's own extent or the edge's
-  local thickness) and never discard a closed component without a fallback or a reported failure. Closes when each of
-  those four scenarios keeps its small component.
+  local thickness) and never discard a closed component without a fallback or a reported failure. The same weld also
+  merges parallel edges across a real gap (scour geom.booleans.curves D12): cutContours gives cutEdges a snap of 1e-6
+  of the extent, which sharedStretch, mergeCoincident, and the Vertices grid all treat as one point, and coverEdges'
+  side probe (at least 1e-7 of the extent) steps over a narrower gap. Weld only as close as coordinate rounding
+  explains (float32 coords from the path's origin, plus curve evaluation error), keep the probe under half the distance
+  to the nearest other outline, and decline to the clipper when that can't be resolved. Closes when each of those four
+  scenarios keeps its small component, and the union of two curved shapes whose facing straight edges sit a
+  representable gap below 1e-6 of the extent apart keeps both edges and leaves the gap empty, with the coincident-outline
+  tests in curveBoolean.test.ts still keeping curves.
 - **(P3) [agent] pinWarpMesh's ringsOf (geom warp) passes a self-crossing contour straight to nesting once it exceeds
   the crossing resolver's work cap, so a large even-odd bow tie's lobes cancel and the pin warp degenerates to a
   translation.** Resolve crossings with a resolver whose cost scales (sweep based) instead of falling back to
@@ -1065,3 +1208,37 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   component.** Keep one tree across the switch (the curved wrapper present in both, inert for a line), or restore
   focus to the same item after the swap, shared by all of them. Closes when a test switches each one's run between
   line and arc with an item focused and focus stays on that item.
+- **(P2) [agent] [scour] A d3 `join()` inside a `scene.batch` that throws cancels a pending exit for good: the batch
+  rolls back, but the exited node is never removed.** (2026-12-22; scour area d3, D26.) `Scene` offers no commit or
+  revert hook: `batch` reports a throw only to its caller, and an edit pass added mid-batch does not hear that batch,
+  so `join` can neither wait for the commit nor restore the exit on a rollback. Let code inside a `scene.batch`
+  register work to run when the outermost batch commits and work to run when it is reverted; d3's `join` then cancels
+  pending exits on commit only. Closes when a join inside a batch that throws leaves the exit running and still
+  removing its node, with a core test of both hooks under nesting.
+- **(P2) [agent] [scour] A composite animation (`stagger`, `loop`) passes its pause and rate down through the child's
+  own `pause`/`resume`/`setTimeScale`, so whichever wrote last wins: a child scaled 2 under a composite at 0.5 runs at
+  0.5, and the composite's resume resumes a child its caller had paused.** (2026-12-22; scour area animator.rig, D9.)
+  An animation holds one `paused` and one `timeScale` (`packages/animator/src/engine/context.ts`). Give each entry an
+  inherited pause and rate beside its own, combined (multiplied, as the global scale already is) where the rate is
+  read (`rateOf` in `engine/schedule.ts`, the frame's scale in `engine/frame.ts`) and passed on through `onRate` so
+  nested composites and handed-off runs follow it; stagger and loop set only the inherited part. `timeScale()` and
+  `isPaused()` keep reporting the animation's own values, as documented. Build the composition in blits first if it
+  lacks it (animator runs on blits). Closes when an item or pass scaled 2 under a composite at 0.5 runs at 1, stays
+  paused through the composite's resume if its caller paused it, and both hold for a nested composite.
+- **(P2) [agent] [scour] `foldPlotText` and `foldSequenceText` decide that the text editor wrote an entry by comparing
+  text with a fresh compile, so whenever the two differ for another reason (another measure, a stale mark, a write
+  refused on a locked node) they undo someone else's edit.** (2026-12-22; scour area plot.editing, D25; D1, D6 and D24
+  were earlier cases.) Only the editor knows whether it wrote. Give text-tools' `useSceneTextEdit` `onEnd` a second
+  argument saying whether this edit wrote to the scene (`packages/text-tools/src/editor/useSceneTextEdit.ts`);
+  `foldPlotText` (`packages/plot/src/editing/textEdit.ts`) and `foldSequenceText`
+  (`packages/diagram/src/sequence/commit.ts`) take that answer, and `foldPlotText` drops `compiledText` and its
+  `measure` parameter; apps/chart's `endTextEdit` (`ChartWorkspace.tsx`) passes it to both. Reading it back from
+  history is not sound (an open journal's edits, a zero history limit, a restyle). Closes when neither fold function
+  infers a write from text, with a test where the text differs from a fresh compile but the editor did not write.
+- **(P2) [agent] [scour] A scoped unit's offset is added to sizes as well as positions: `resolveScoped`
+  (`packages/quantity/src/scope.ts`) and `resolveUnit` always add the offset, and prefs' `unitScopedPrefUnit` adds it
+  to every `measure: 'length'` leaf, width as well as x.** (2026-12-22; scour area quantity.units, D52.) Add a length
+  counterpart in quantity (the unit's factor times `lengthInRoot`, no offset), document `resolveScoped` as for
+  positions only and correct the `scopesOf` doc, and let a prefs length leaf say whether it is a position or a size so
+  only positions take the offset. Closes when a scoped width and a scoped x resolve differently by exactly the offset,
+  in quantity and in a prefs form.

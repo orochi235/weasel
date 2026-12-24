@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { IngestItem } from '@weasel-js/routing';
+import type { PendingIngestItem } from '@weasel-js/routing';
 import { UNKNOWN_MIME } from '@weasel-js/gestures';
 import type { ContentHandlerEntry } from '@weasel-js/core';
 import { ghostBounds, previewIngest } from './ghost';
 
-const pending = (kind: 'file' | 'string', mime: string): IngestItem =>
-  ({ pending: kind, mime }) as unknown as IngestItem;
+const pending = (kind: 'file' | 'string', mime: string): PendingIngestItem => ({ pending: kind, mime });
 
 const handler = (match: string | string[]): ContentHandlerEntry => ({ id: `t:${match}`, match, handle: () => {} });
 const IMAGES_AND_TEXT = [handler('image/*'), handler('text/plain')];

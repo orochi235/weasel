@@ -22,7 +22,7 @@ export const C4_COVERAGE: GraphCoverage = {
     field: { ...MERMAID_ROWS.field, label: 'kept', value: 'kept' },
     ports: MERMAID_ROWS.ports, slot: MERMAID_ROWS.slot, divider: MERMAID_ROWS.divider,
   },
-  edge: { ...mermaidEdge('C4 diagrams'), from: 'kept', to: 'kept', label: 'kept', fromPort: 'kept', toPort: 'kept' },
+  edge: { ...mermaidEdge('C4 diagrams'), from: 'kept', to: 'kept', label: 'kept', fromPort: 'kept', toPort: 'kept', style: 'kept', colors: 'kept' },
   edgeStyle: {
     ...MERMAID_EDGE_STYLE, stroke: 'kept', label: 'kept', markerStart: 'kept', markerEnd: 'kept',
     width: { lost: 'Mermaid C4 diagram connectors hold no widths; they were dropped.' },

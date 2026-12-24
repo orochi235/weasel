@@ -1,0 +1,238 @@
+{
+ "run": 805,
+ "areas": [
+  {
+   "area": "labkit.loupe.sources",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "509905cdf6a32e6fdb985f6ab8c6538275fb2c7a",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/sources/pixelSource.ts",
+        "packages/labkit/src/loupe/sources/canvasHold.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/pixelSource.ts",
+        "packages/labkit/src/loupe/sources/stackSource.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/stackSource.ts",
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/pixelSource.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/pixelSource.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/stackSource.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/sceneSource.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/sceneSource.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/sceneSource.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/sources/relay.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/relay.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/frameCell.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/CanvasStack.tsx",
+        "packages/labkit/src/canvas/useLayerScheduler.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/canvasLens.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/sources/useFrameSchedule.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Failed initial redraw strands a canvas retain (scour) | fixed `3f95954c37`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Replacing a canvas attachment leaves two canvases painting (scour) | fixed `49a966e266`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A pixel source can omit capture (scour) | fixed `18b2730b46`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Pixel density label ignores the presented frame (scour) | fixed `36840a4571`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] A hidden canvas wins source selection (scour) | fixed `cc1d8cd84a`, `3fc79e58d0`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] A detached stack reports availability (scour) | fixed `cc1d8cd84a`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A scene without a host reports availability (scour) | fixed `cc1d8cd84a`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] A fixed camera replaces a followed thunk without a redraw (scour) | fixed `2c0bd7bd50`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Scene removal leaves the old scene visible (scour) | fixed `2c0bd7bd50`, `f8b38fc9ba`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A new subscription hides a canvas replacement (scour) | fixed `9efb7fa105`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Static stack mount leaves subscribers stale (scour) | fixed `9efb7fa105`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Repeated updates start multiple paint loops (scour) | fixed `516b57fe92`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Hiding a static layer leaves a subscribed readout stale (scour) | fixed `9efb7fa105`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] A failed vector layer leaves canvas state behind (scour) | fixed `eb45089b03`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] An unmounted scheduler retains queued callbacks (scour) | fixed `9f3f52b9a0`",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour805-labkit.loupe.sources-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 568,
+       "total": 568
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.2443662,
+     "minutes": 16.033083333333334
+    }
+   ]
+  }
+ ],
+ "commit": "509905cdf6a32e6fdb985f6ab8c6538275fb2c7a",
+ "on": "main",
+ "started": "2026-12-22T07:13:40.235Z"
+}

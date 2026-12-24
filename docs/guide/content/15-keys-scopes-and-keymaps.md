@@ -96,7 +96,8 @@ on a tree with two other kinds of tier above them:
 A lookup made from a scope answers from that scope, then its yoke, then the root, and never from another scope. A
 lookup made from the root, such as Stoat's buttons asking for an action, answers from the **active scope**: the
 one last pressed, scrolled, or given the keys. So Delete on the toolbar deletes through whichever canvas was
-used last, and Chapter 13's dispatch log follows it too.
+used last, and Chapter 13's dispatch log follows it too. `WatchTrace`, a child of each canvas, keeps that canvas's trace
+recording from mount, so the log has even the press that switches canvases.
 
 ```mermaid
 flowchart TB
@@ -216,6 +217,7 @@ dispatcher listens. B adds a box before anything is pressed, because the main ca
 tooltips of Add box and Undo, opened by focus from the keyboard, name keys read from their bindings. With Start and
 a second added box selected, tapping A opens Arrange and L aligns the box left to Start, as one "Align" entry.
 After a Shift-click on empty overview, which takes the keys and leaves the selection alone, A and L do nothing and
-B still adds a box. They read pixels because the alignment is only visible in what the canvas paints, and they run
+B still adds a box. The last three shrink the window and pan the caption past the canvas's edge, and find the panels, the
+log, and the whole page still in reach. They read pixels because the alignment is only visible in what the canvas paints, and they run
 in a real browser because the canvas needs WebGL and the dispatcher measures real pointer events against each
 canvas's rect.

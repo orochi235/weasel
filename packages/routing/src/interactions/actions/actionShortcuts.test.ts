@@ -67,6 +67,26 @@ describe('actionShortcuts', () => {
     expect(of([{ spec: { kind: 'key', key: ['Delete', 'Backspace'] }, opts: {} }]).map((s) => s.key)).toEqual(['Delete', 'Backspace']);
   });
 
+  it('lists a non-ASCII character of its own, but not one Alt types on the key before it', () => {
+    const keys = (mods?: object) => of([{ spec: { kind: 'key', key: ['n', 'ñ'], ...(mods ? { mods } : {}) }, opts: {} }]).map((s) => s.key);
+    expect(keys()).toEqual(['n', 'ñ']);
+    expect(keys({ mod: true })).toEqual(['n', 'ñ']);
+    expect(keys({ alt: true })).toEqual(['n']);
+    expect(keys({ alt: 'optional' })).toEqual(['n']);
+  });
+
+  it('adds the keycap a code names only where no listed key stands for it', () => {
+    const keys = (key: string | string[], code: string | string[], mods = {}) =>
+      of([{ spec: { kind: 'keyHeld', key, code, mods }, opts: {} }]).map((s) => s.key);
+    expect(keys('F13', ['ShiftLeft', 'ShiftRight'])).toEqual(['F13', 'Shift']);
+    expect(keys('a', 'KeyQ')).toEqual(['a', 'q']);
+    for (const [key, code] of [['0', 'Digit0'], [']', 'BracketRight'], ['|', 'Backslash'], ['p', 'KeyP'], ['Space', 'Space'], ['1', 'Numpad1']]) {
+      expect(keys(key!, code!)).toEqual([key]);
+    }
+    expect(keys([']', '‘'], 'BracketRight', { mod: true, alt: true })).toEqual([']']);
+    expect(keys('я', 'KeyZ')).toEqual(['я']);
+  });
+
   it('treats an optional modifier as not required', () => {
     expect(of([{ spec: { kind: 'key', key: 'z', mods: { mod: true, shift: 'optional' } }, opts: {} }]))
       .toEqual([{ key: 'z', mod: true, alt: false, shift: false }]);
@@ -178,7 +198,7 @@ describe('actionItemShortcuts', () => {
   });
 
   it('gives the bindings for the entry\'s params when no text is declared', () => {
-    const [x, y] = actionItems({ ...flip, shortcut: undefined, variants: flip.variants!.map((v) => ({ ...v, shortcut: undefined })) });
+    const [x, y] = actionItems({ ...flip, shortcut: undefined, settings: undefined, variants: flip.variants!.map((v) => ({ ...v, shortcut: undefined })) });
     expect(actionItemShortcuts(x!)).toEqual([{ key: 'h', mod: false, alt: false, shift: false }]);
     expect(actionItemShortcuts(y!)).toEqual([]);
   });

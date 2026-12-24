@@ -1,3 +1,4 @@
+import { checkResolveTarget } from '../resolveTarget';
 /**
  * The GPU layer over a WebGPU device. Uniforms go through one ring buffer at
  * dynamic offsets (`UniformRing`); everything else a draw is drawn under
@@ -10,7 +11,7 @@ import type {
 } from '../types';
 import { BufferUsage, ShaderStage } from './flags';
 import { Frame, UniformRing } from './wgpuFrame';
-import { DEFAULT_ATTRIBUTE, needsDefaultAttribute, ensurePipeline } from './wgpuPipelines';
+import { DEFAULT_ATTRIBUTE, needsDefaultAttribute, ensurePipeline, triedAs } from './wgpuPipelines';
 import { NDC_GROUP, WgpuProgram, type WgpuProgramHost } from './wgpuProgram';
 import * as res from './wgpuResources';
 import { mergeSampling } from '../samplingMerge';
@@ -31,6 +32,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   readonly ndcLayout: GPUBindGroupLayout;
   readonly dummyTexture: res.WgpuTexture;
   readonly standardLayout = navigator.gpu?.wgslLanguageFeatures?.has('uniform_buffer_standard_layout') ?? false;
+  private disposed = false;
   private readonly frame: Frame;
   private readonly ring: UniformRing;
   private readonly utility: UtilityDraws;
@@ -47,6 +49,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     antialias: boolean,
   ) {
     this.limits = {
+      maxRenderTargetSize: device.limits.maxTextureDimension2D,
       maxTextureSize: device.limits.maxTextureDimension2D, samples: antialias ? 4 : 0, stencil: true, horizontalTieUp: false,
     };
     this.ring = new UniformRing(device, RING_BYTES);
@@ -74,6 +77,10 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     return deviceIsLost(this.device);
   }
 
+  canvasResized(): void {
+    this.canvas.dispose();
+  }
+
   canvasSize(): { width: number; height: number } {
     return { width: this.surface.width, height: this.surface.height };
   }
@@ -93,7 +100,12 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     (program as WgpuProgram).pipelines.clear();
   }
 
-  createBuffer(kind: GpuBuffer['kind'], init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer {
+  holdInTrial(candidate: GpuProgram, predecessor: GpuProgram | null): void {
+    const program = candidate as WgpuProgram;
+    program.trial = predecessor && (() => triedAs(this.device, program, predecessor as WgpuProgram));
+  }
+
+  createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {
     return res.createBuffer(this.frame, kind, init, usage);
   }
 
@@ -165,14 +177,14 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   setViewport(rect: GpuRect): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.viewport = rect;
+    pass.viewport = { ...rect };
     this.frame.applyViewport(pass);
   }
 
   setScissor(rect: GpuRect | null): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.scissor = rect;
+    pass.scissor = rect && { ...rect };
     this.frame.applyScissor(pass);
   }
 
@@ -244,6 +256,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
+    checkResolveTarget(source, dest);
     const from = source as WgpuTarget;
     const into = dest as WgpuTarget;
     this.frame.outsidePass((encoder) => encodeResolve(this.frame, encoder, from, into, width, height, x, y));
@@ -264,13 +277,15 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     let read: () => Promise<Uint8Array> = () => Promise.resolve(new Uint8Array(rect.width * rect.height * 4));
     const texture = this.canvas.frameTexture();
     this.frame.outsidePass((encoder) => {
-      read = encodeReadTexture(this.device, encoder, texture, this.surface.height, rect);
+      read = encodeReadTexture(this.device, encoder, texture, this.surface.width, this.surface.height, rect);
     });
     this.frame.flush();
     return read();
   }
 
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.frame.end();
     this.canvas.release();
     releaseCanvasContext(this.context);

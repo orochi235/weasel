@@ -17,7 +17,8 @@ type Story = StoryObj<typeof Jog>;
 const STEPS_PER_SECOND = 4;
 
 /** A Jog holding its own `index` and `playing`, taken up again from the args whenever either changes, so the controls
- *  reach the preview after any click. Playing advances a step at a time and stops on the last. */
+ *  reach the preview after any click. Playing advances a step at a time, stops on the last, and waits while the Jog is
+ *  held. Play on the last step starts over. */
 function useLive(args: JogProps, scrub?: boolean): JogProps {
 	const { count } = args;
 	const last = Math.max(0, count - 1);
@@ -33,17 +34,23 @@ function useLive(args: JogProps, scrub?: boolean): JogProps {
 		if (seen.playing !== args.playing) setPlaying(args.playing);
 		setSeen({ index: args.index, playing: args.playing });
 	}
-	if (playing && index >= last) setPlaying(false);
-	const seek = (next: number) => setIndex(Math.min(last, Math.max(0, next)));
-	useEvery(playing, 1000 / STEPS_PER_SECOND, () =>
-		setIndex((i) => Math.min(last, i + 1)),
+	const clamp = (step: number) => Math.min(last, Math.max(0, step));
+	const at = clamp(index);
+	const held = args.disabled === true || args.readOnly === true;
+	if (playing && at >= last) setPlaying(false);
+	const seek = (next: number) => setIndex(clamp(next));
+	useEvery(playing && !held && at < last, 1000 / STEPS_PER_SECOND, () =>
+		seek(at + 1),
 	);
 	return {
 		...args,
-		index,
+		index: at,
 		playing,
-		onPlayingChange: setPlaying,
-		onStep: (by) => seek(index + by),
+		onPlayingChange: (next) => {
+			if (next && at >= last) seek(0);
+			setPlaying(next);
+		},
+		onStep: (by) => seek(at + by),
 		...(scrub ? { onSeek: seek } : {}),
 	};
 }

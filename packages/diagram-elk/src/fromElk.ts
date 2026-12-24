@@ -26,12 +26,11 @@ export function fromElk(root: ElkNode, index: ElkIndex): ElkPlacement {
   const visit = (n: ElkNode) => {
     edges.push(...(n.edges ?? []));
     for (const child of n.children ?? []) {
-      const x = child.x ?? 0;
-      const y = child.y ?? 0;
+      const at = placedAt(child);
       const node = index.nodes.get(child.id);
-      if (node !== undefined) out.nodes.set(node.id, { x, y });
+      if (node !== undefined && at !== undefined) out.nodes.set(node.id, at);
       const cluster = index.clusters.get(child.id);
-      if (cluster !== undefined) out.clusters.set(cluster.id, { x, y, width: child.width ?? 0, height: child.height ?? 0 });
+      if (cluster !== undefined && at !== undefined) out.clusters.set(cluster.id, { ...at, width: child.width ?? 0, height: child.height ?? 0 });
       visit(child);
     }
   };
@@ -44,20 +43,26 @@ export function fromElk(root: ElkNode, index: ElkIndex): ElkPlacement {
     for (const s of sectionOrder(e.sections ?? [])) route.push(s.startPoint, ...(s.bendPoints ?? []), s.endPoint);
     if (route.length > 0) out.routes.set(drawn.id, dedupe(route));
     const label = e.labels?.[0];
-    if (label !== undefined && drawn.label !== undefined) {
-      out.labels.set(drawn.id, { x: label.x ?? 0, y: label.y ?? 0, width: label.width ?? 0, height: label.height ?? 0 });
-    }
+    const at = label !== undefined ? placedAt(label) : undefined;
+    if (at !== undefined && drawn.label !== undefined) out.labels.set(drawn.id, { ...at, width: label!.width ?? 0, height: label!.height ?? 0 });
   }
   return out;
+}
+
+/** Where ELK put a shape's top-left, or nothing where it left the shape unplaced: a runner need not place every one. */
+function placedAt(shape: { x?: number; y?: number }): Vec2 | undefined {
+  return shape.x !== undefined && shape.y !== undefined ? { x: shape.x, y: shape.y } : undefined;
 }
 
 /** An edge's sections from source to target, following the links between them, which ELK need not list in that
  *  order. Sections the links do not chain follow in the order ELK lists them. */
 function sectionOrder(sections: readonly ElkEdgeSection[]): ElkEdgeSection[] {
-  const byId = new Map(sections.map((s) => [s.id, s]));
-  const first = sections.find((s) => !(s.incomingSections ?? []).some((id) => byId.has(id)));
+  // ELK may give a link from one side only, so a link is read from whichever of its two sections names it.
+  const follows = (a: ElkEdgeSection, b: ElkEdgeSection) =>
+    a !== b && ((a.outgoingSections ?? []).includes(b.id) || (b.incomingSections ?? []).includes(a.id));
+  const first = sections.find((s) => !sections.some((p) => follows(p, s)));
   const out: ElkEdgeSection[] = [];
-  for (let at = first; at !== undefined && !out.includes(at); at = byId.get(at.outgoingSections?.[0] ?? '')) out.push(at);
+  for (let at = first; at !== undefined && !out.includes(at); at = sections.find((s) => follows(at!, s))) out.push(at);
   return [...out, ...sections.filter((s) => !out.includes(s))];
 }
 

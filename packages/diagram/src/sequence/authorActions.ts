@@ -9,7 +9,8 @@ import { sequenceLayout } from './layout';
 import { diagramThemeOf, themeFont } from '../theme/resolve';
 import { addParticipant, newParticipant, type SeqParticipantKind } from './author';
 import { insertMark, insertNote } from './authorSteps';
-import { columnIndexAt, columnNear, sequenceAt, slotNear, type SequenceHit } from './authorPlace';
+import { sequenceLocked } from './layer';
+import { columnIndexAt, columnNear, sequenceAt, sequenceUnderPointer, slotNear, type SequenceHit } from './authorPlace';
 import { sequenceCommitOf, startSequence, type SequenceEditOptions } from './commit';
 import { SEQUENCE_MARK_PARAMS, SEQUENCE_PARTICIPANT_PARAMS } from './authorParams';
 
@@ -78,7 +79,8 @@ export function createAddParticipantAction(opts: SequenceAuthorOptions = {}): Ac
         const click = clickOf(deps, params);
         if (click === null) return 'pass';
         const kind: SeqParticipantKind = params?.kind === 'actor' ? 'actor' : 'participant';
-        const { hit } = click;
+        const hit = sequenceUnderPointer(click.scene, click.at, true);
+        if (hit !== null && sequenceLocked(click.scene, hit.root.id)) return 'pass';
         if (hit === null) {
           if (start === null) return 'pass';
           const first = firstAt(click.scene, click.at, newParticipant({ participants: [], steps: [] }, kind), opts);
@@ -99,13 +101,12 @@ export function createAddParticipantAction(opts: SequenceAuthorOptions = {}): Ac
  * the nearest lifeline, or beside it on the click's side when the click is
  * farther than {@link NOTE_OVER_REACH} from it.
  */
-export function noteAt(hit: SequenceHit, x: number, y: number): SequenceData {
+export function noteAt(hit: SequenceHit, x: number, y: number, slot = slotNear(hit.root, y)): SequenceData {
   const column = columnNear(hit.root, x);
-  const slot = slotNear(hit.root, y);
   if (column === null || slot === null) return hit.data;
   const dx = x - column.x;
   const side = Math.abs(dx) <= NOTE_OVER_REACH ? undefined : dx > 0 ? 'right' as const : 'left' as const;
-  return insertNote(hit.data, { over: [column.id], at: slot.place, ...(side ? { side } : {}) });
+  return insertNote(hit.data, { over: [column.id], at: slot.place, side });
 }
 
 /** The Note tool's click: a note on the row nearest the click, over or beside the nearest lifeline. */

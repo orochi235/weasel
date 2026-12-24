@@ -1,0 +1,65 @@
+import { expect, it } from 'vitest';
+import * as quantity from '../index';
+
+const { parseAs, present } = quantity;
+
+it('reads the displayed unit alongside alternative inputs', () => {
+  const display = quantity.unit('mm', { accepts: { cm: 10 } });
+  expect(parseAs(present(12, display).text, display)).toBe(12);
+  expect(parseAs('2cm', display)).toBe(20);
+  expect(parseAs('5ft 3in', quantity.unit('ft', { accepts: { ft: 12, in: 1 } }))).toBe(63);
+});
+
+it('rounds decimal duration ties and carries into the next minute', () => {
+  const display = quantity.duration({ places: 2 });
+  expect(present(1.005, display).text).toBe('0:01.01');
+  expect(present(-59.995, display).text).toBe('−1:00.00');
+});
+
+it('promotes units when decimal rounding reaches the next magnitude', () => {
+  expect(present(999999.99995, quantity.bytes({ places: 7 })).text).toBe('1 MB');
+  expect(present(999.99999995, quantity.compact({ places: 7 })).text).toBe('1.00K');
+});
+
+it('reads fractional duration units in either case', () => {
+  expect(parseAs('1H 1M 0.005S', quantity.duration(), { locale: 'de-DE' })).toBe(3660.005);
+});
+
+it('uses English ordinal suffixes regardless of locale tag case', () => {
+  expect(present(22, quantity.ordinal(), { locale: 'EN-US' }).text).toBe('22nd');
+});
+
+it('shares localized percent parsing between percent and zoom', () => {
+  for (const display of [quantity.percent(), quantity.zoom()]) {
+    expect(parseAs('%150', display, { locale: 'tr-TR' })).toBe(1.5);
+    expect(parseAs('%25%', display)).toBeNaN();
+  }
+});
+
+it('reads a signed power with an implicit mantissa', () => {
+  const display = quantity.scientific();
+  expect(parseAs('−10³', display)).toBe(-1000);
+  expect(parseAs('+10^−3', display)).toBe(0.001);
+});
+
+it('keeps negative scientific values negative in Arabic MathML', () => {
+  expect(present(-1200, quantity.scientific(), { locale: 'ar-EG' }).mathml)
+    .toContain('<mo>−</mo><mn>١٫٢٠</mn>');
+});
+
+it('applies a constant to the fractional term of a mixed number', () => {
+  const display = quantity.fraction({ of: 'π' });
+  expect(parseAs('1 1/2π', display)).toBeCloseTo(1 + Math.PI / 2);
+  expect(parseAs('−1¹⁄₂π', display)).toBeCloseTo(-(1 + Math.PI / 2));
+});
+
+it('reads localized exponents in fractions counted in e', () => {
+  expect(parseAs('١e٣', quantity.fraction({ of: 'e' }), { locale: 'ar-EG' })).toBe(1000);
+});
+
+it('speaks the minus sign in the readout language', () => {
+  const locale = { locale: 'fr' };
+  expect(present(-1.5, quantity.decimal(), locale).spoken).toBe('moins 1,5');
+  expect(present(-1, quantity.integer(), locale).spoken).toBe('moins 1');
+  expect(present(-1500, quantity.compact(), locale).spoken).toMatch(/^moins /);
+});

@@ -15,7 +15,13 @@ export interface TokenEntry {
 }
 
 /** A token's new value, or null to drop its override. */
-export type OnTokenChange = (name: string, value: string | null) => void;
+export interface TokenChange {
+  name: string;
+  value: string | null;
+}
+
+/** Every change one edit makes, each token at most once: a group's reset drops all its overrides in one call. */
+export type OnTokenChange = (changes: readonly TokenChange[]) => void;
 
 /** How the panel's number fields show an amount. */
 export const NUMBER_FORMAT = { maximumFractionDigits: 4, useGrouping: false } as const;
@@ -59,6 +65,20 @@ export function generatedAmounts(scale: TokenScale): (number | undefined)[] {
         return base + rule.step * i;
     }
   });
+}
+
+/**
+ * The amount each of `scale`'s tokens stands at in the scale's unit, which a refit fits. The unit is that of the first
+ * step where the rule puts it, or else of the first with an amount. A step in another unit, or missing from `tokens`,
+ * stands at what the rule gives it. A bare zero is in every unit.
+ */
+export function standingAmounts(scale: TokenScale, tokens: readonly TokenEntry[]): number[] {
+  const made = generatedAmounts(scale);
+  const held = scale.tokens.map((name) => splitUnit(tokens.find((t) => t.name === name)?.value ?? ''));
+  const sized = held.map((h) => (h && !(h.amount === 0 && h.unit === '') ? h : null));
+  const ruled = sized.find((h, i) => h && made[i] !== undefined && shownAlike(h.amount, made[i]));
+  const unit = (ruled ?? sized.find((h) => h !== null))?.unit.toLowerCase();
+  return held.map((h, i) => (h && (sized[i] === null || h.unit.toLowerCase() === unit) ? h.amount : (made[i] ?? scale.base)));
 }
 
 /** A fitted multiplier, ratio or step, kept to the places a number field shows, so a refit regenerates the steps it

@@ -137,12 +137,25 @@ describe('the compare menu', () => {
     expect(onPixels?.enabled?.({})).toBe(true);
   });
 
-  it('counts a Difference lens as showing Pixels only where the workshop has a Pixels source', () => {
+  it('counts a lens as showing Pixels where its comparison would, by what its source can answer', () => {
     const { api, lensId } = createSettledLensApi();
-    const difference = { ...settingsOf(api.scene, lensId)!, view: 'difference' as const };
-    expect(showsPixels(difference, {})).toBe(false);
-    expect(showsPixels(difference, { pixels: {} as LensSource<ForgeComparison> })).toBe(true);
-    expect(showsPixels(null, { pixels: {} as LensSource<ForgeComparison> })).toBe(false);
+    const own = settingsOf(api.scene, lensId)!;
+    const source = (kind: 'live' | 'pixels', status: true | string) =>
+      ({ kind, status: () => status, capture: async () => ({ reason: 'none' }) }) as unknown as LensSource<ForgeComparison>;
+    const live = source('live', true);
+    const pixels = source('pixels', true);
+    const down = source('pixels', 'install playwright');
+
+    const difference = { ...own, view: 'difference' as const, compare: null };
+    expect(showsPixels(difference, { live })).toBe(false);
+    expect(showsPixels(difference, { live, pixels })).toBe(true);
+    expect(showsPixels(difference, { live, pixels: down })).toBe(false);
+
+    const swap = { ...own, view: 'swap' as const };
+    expect(showsPixels({ ...swap, source: 'live' }, { live, pixels })).toBe(false);
+    expect(showsPixels({ ...swap, source: 'pixels' }, { live, pixels })).toBe(true);
+    expect(showsPixels({ ...swap, source: 'pixels' }, { live, pixels: down })).toBe(false);
+    expect(showsPixels(null, { live, pixels })).toBe(false);
   });
 
   it('disables a row whose global or arg option is disabled, with its reason, and never applies it', () => {

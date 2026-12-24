@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BufferUsage, MapMode, TextureUsage } from '../gpu/webgpu/flags';
 import { fakeGpuDevice } from './fakeGpuDevice';
 
 describe('fakeGpuDevice', () => {
@@ -11,9 +12,21 @@ describe('fakeGpuDevice', () => {
 
   it('hands out a canvas texture per frame, sized to the canvas when taken', () => {
     const fake = fakeGpuDevice(64, 64);
+    fake.context.configure({ device: fake.device, format: 'bgra8unorm' });
     const first = fake.context.getCurrentTexture();
     expect(fake.context.getCurrentTexture()).toBe(first);
+    const other = fake.contextOf({ width: 4, height: 4 });
+    other.configure({ device: fake.device, format: 'rgba8unorm', usage: TextureUsage.COPY_SRC });
+    const otherTexture = other.getCurrentTexture();
+    expect(otherTexture.usage).toBe(TextureUsage.COPY_SRC);
+    expect(first).toMatchObject({ format: 'bgra8unorm', usage: TextureUsage.RENDER_ATTACHMENT });
     fake.device.queue.submit([]);
+    expect(fake.context.getCurrentTexture()).toBe(first);
+    expect(other.getCurrentTexture()).toBe(otherTexture);
+    fake.present();
+    expect(other.getCurrentTexture()).not.toBe(otherTexture);
+    other.unconfigure();
+    expect(() => other.getCurrentTexture()).toThrow(expect.objectContaining({ name: 'InvalidStateError' }));
     const second = fake.context.getCurrentTexture();
     expect(second).not.toBe(first);
     expect(fake.textures[0].destroyed).toBe(true);
@@ -43,4 +56,172 @@ describe('fakeGpuDevice', () => {
     device.dispatchEvent(Object.assign(new Event('uncapturederror'), { error: { message: 're-raised' } }));
     expect(seen).toEqual(['re-raised']);
   });
+});
+
+it('routes pipeline errors past scopes with other filters', async () => {
+  const fake = fakeGpuDevice();
+  fake.device.pushErrorScope('validation');
+  fake.device.pushErrorScope('out-of-memory');
+  fake.failPipelines = true;
+  fake.device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+  expect(await fake.device.popErrorScope()).toBeNull();
+  expect(await fake.device.popErrorScope()).toMatchObject({ message: 'invalid pipeline' });
+});
+
+it.each(['lose', 'destroy'] as const)('rejects buffer mapping after %s', async (end) => {
+  const fake = fakeGpuDevice();
+  const buffer = fake.device.createBuffer({ size: 4, usage: 1 });
+  if (end === 'lose') fake.lose();
+  else fake.device.destroy();
+  await expect(buffer.mapAsync(1)).rejects.toThrow();
+});
+
+it('decodes dictionary and array texture extents', () => {
+  const { device } = fakeGpuDevice();
+  for (const size of [{ width: 64, height: 32, depthOrArrayLayers: 2 }, [64, 32, 2]]) {
+    const texture = device.createTexture({ size, format: 'rgba8unorm', usage: 1 });
+    expect([texture.width, texture.height, texture.depthOrArrayLayers]).toEqual([64, 32, 2]);
+  }
+});
+
+it('expires the current texture on reconfiguration', () => {
+  const fake = fakeGpuDevice();
+  fake.context.configure({ device: fake.device, format: 'bgra8unorm' });
+  const first = fake.context.getCurrentTexture();
+  fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+  expect(fake.textures[0].destroyed).toBe(true);
+  expect(fake.context.getCurrentTexture()).not.toBe(first);
+});
+
+it('rejects mapping a destroyed readback buffer', async () => {
+  const { device } = fakeGpuDevice();
+  const buffer = device.createBuffer({ size: 4, usage: 1 });
+  buffer.destroy();
+  await expect(buffer.mapAsync(1)).rejects.toMatchObject({ name: 'OperationError' });
+});
+
+it('keeps the dynamic offsets a pass was given when the caller refills them, and its objects by identity', () => {
+  const fake = fakeGpuDevice();
+  const pass = fake.device.createCommandEncoder().beginRenderPass({ colorAttachments: [] });
+  const group = {} as GPUBindGroup;
+  const offsets = [256];
+  pass.setBindGroup(0, group, offsets);
+  offsets[0] = 512;
+  expect(fake.passCalls[0]).toEqual(['setBindGroup', 0, group, [256]]);
+  expect(fake.passCalls[0][2]).toBe(group);
+});
+
+describe('buffer mapping', () => {
+  const open = (extra: Partial<GPUBufferDescriptor> = {}) => {
+    const fake = fakeGpuDevice();
+    return { fake, buffer: fake.device.createBuffer({ size: 256, usage: BufferUsage.MAP_READ, ...extra }) };
+  };
+  type Opened = ReturnType<typeof open>;
+
+  it.each<[string, (o: Opened) => void]>([
+    ['unmap', ({ buffer }) => buffer.unmap()],
+    ['destroying the buffer', ({ buffer }) => buffer.destroy()],
+    ['destroying the device', ({ fake }) => fake.device.destroy()],
+    ['losing the device', ({ fake }) => fake.lose()],
+  ])('aborts a pending map on %s', async (_, end) => {
+    const opened = open();
+    const map = opened.buffer.mapAsync(MapMode.READ);
+    expect(opened.buffer.mapState).toBe('pending');
+    end(opened);
+    await expect(map).rejects.toMatchObject({ name: 'AbortError' });
+    expect(opened.buffer.mapState).toBe('unmapped');
+  });
+
+  it.each<[string, (o: Opened) => void, GPUBufferMapState]>([
+    ['unmap', ({ buffer }) => buffer.unmap(), 'unmapped'],
+    ['destroying the buffer', ({ buffer }) => buffer.destroy(), 'unmapped'],
+    ['destroying the device', ({ fake }) => fake.device.destroy(), 'unmapped'],
+    ['losing the device', ({ fake }) => fake.lose(), 'mapped'],
+  ])('leaves a mapped buffer as WebGPU does on %s', async (_, end, after) => {
+    const opened = open();
+    await opened.buffer.mapAsync(MapMode.READ);
+    const range = opened.buffer.getMappedRange();
+    end(opened);
+    expect(opened.buffer.mapState).toBe(after);
+    expect(range.byteLength).toBe(after === 'mapped' ? 256 : 0);
+  });
+
+  it('refuses a second map while one is pending or mapped, and maps again after unmap', async () => {
+    const { buffer } = open();
+    const first = buffer.mapAsync(MapMode.READ);
+    await expect(buffer.mapAsync(MapMode.READ)).rejects.toMatchObject({ name: 'OperationError' });
+    await first;
+    await expect(buffer.mapAsync(MapMode.READ)).rejects.toMatchObject({ name: 'OperationError' });
+    buffer.unmap();
+    await expect(buffer.mapAsync(MapMode.READ)).resolves.toBeUndefined();
+  });
+
+  it('gives a range only while mapped, and only the bytes asked for', async () => {
+    const { buffer } = open();
+    const refused = expect.objectContaining({ name: 'OperationError' });
+    expect(() => buffer.getMappedRange()).toThrow(refused);
+    const map = buffer.mapAsync(MapMode.READ);
+    expect(() => buffer.getMappedRange()).toThrow(refused);
+    await map;
+    expect(buffer.getMappedRange(0, 4).byteLength).toBe(4);
+    for (const [offset, size] of [[4, 4], [8, 3], [8, 256], [0, 8]]) {
+      expect(() => buffer.getMappedRange(offset, size)).toThrow(refused);
+    }
+    expect(buffer.getMappedRange(8).byteLength).toBe(248);
+    buffer.unmap();
+    expect(() => buffer.getMappedRange()).toThrow(refused);
+  });
+
+  it('keeps what was written to a buffer mapped at creation, and nothing written to one mapped for reading', async () => {
+    const { buffer } = open({ mappedAtCreation: true });
+    new Uint8Array(buffer.getMappedRange(8, 4)).set([1, 2, 3, 4]);
+    buffer.unmap();
+    for (let i = 0; i < 2; i++) {
+      await buffer.mapAsync(MapMode.READ);
+      const bytes = new Uint8Array(buffer.getMappedRange(8, 4));
+      expect([...bytes]).toEqual([1, 2, 3, 4]);
+      bytes.fill(9);
+      buffer.unmap();
+    }
+  });
+});
+
+it('gives a texture the sample and mip counts it was made with, one of each by default', () => {
+  const { device } = fakeGpuDevice();
+  const make = (extra: Partial<GPUTextureDescriptor>) => (
+    device.createTexture({ size: [8, 8], format: 'rgba8unorm', usage: TextureUsage.RENDER_ATTACHMENT, ...extra })
+  );
+  expect(make({})).toMatchObject({ sampleCount: 1, mipLevelCount: 1, dimension: '2d' });
+  expect(make({ sampleCount: 4 })).toMatchObject({ sampleCount: 4, mipLevelCount: 1 });
+  expect(make({ mipLevelCount: 4 })).toMatchObject({ sampleCount: 1, mipLevelCount: 4 });
+});
+
+it('records each pass with the descriptor it began with and its own calls', () => {
+  const fake = fakeGpuDevice();
+  const view = () => fake.device
+    .createTexture({ size: [8, 8], format: 'rgba8unorm', usage: TextureUsage.RENDER_ATTACHMENT }).createView();
+  const [first, second, stencil] = [view(), view(), view()];
+  const clearValue = [0, 0, 0, 1];
+  const color: GPURenderPassColorAttachment = { view: first, loadOp: 'clear', storeOp: 'store', clearValue };
+  const depthStencilAttachment: GPURenderPassDepthStencilAttachment = { view: stencil, stencilLoadOp: 'clear' };
+  const encoder = fake.device.createCommandEncoder();
+  const a = encoder.beginRenderPass({ colorAttachments: [color], depthStencilAttachment });
+  Object.assign(color, { view: second, loadOp: 'load' });
+  clearValue[3] = 0;
+  depthStencilAttachment.stencilLoadOp = 'load';
+  const b = encoder.beginRenderPass({ colorAttachments: [null, color] });
+  b.draw(3);
+  a.draw(6);
+
+  const [one, two] = fake.passes;
+  const [cleared] = one.desc.colorAttachments;
+  expect(cleared).toMatchObject({ loadOp: 'clear', clearValue: [0, 0, 0, 1] });
+  expect(cleared?.view).toBe(first);
+  expect(one.desc.depthStencilAttachment?.stencilLoadOp).toBe('clear');
+  const [none, loaded] = two.desc.colorAttachments;
+  expect(none).toBeNull();
+  expect(loaded?.loadOp).toBe('load');
+  expect(loaded?.view).toBe(second);
+  expect([one.calls, two.calls]).toEqual([[['draw', 6]], [['draw', 3]]]);
+  expect(fake.passCalls).toEqual([['draw', 3], ['draw', 6]]);
 });

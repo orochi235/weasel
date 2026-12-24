@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import { deleteAnchorsAt, moveHandleTo, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
+import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
 import { pathAnchorPoints } from './pathConstraints';
-import { constrainPathsEdit, type PathLink } from './pathsEdit';
+import { constrainPathsEdit, type PathLink, type PathsEditItem } from './pathsEdit';
 import type { PathConstraint } from './types';
 
 const poly = (...pts: [number, number][]) => polygonFromPoints(pts.map(([x, y]) => ({ x, y }))) as PolygonPath;
@@ -201,6 +202,25 @@ describe('constrainPathsEdit', () => {
     expect(anchor.inHandle!.y).toBeLessThan(o);
   });
 
+  it('leaves a path the edit left alone where it is while the dragged anchor alone can keep the link', () => {
+    const sq = square();
+    const other = poly([0, 0], [-50, 0], [-50, -50]);
+    const link: PathLink = { constraint: { kind: 'coincident', anchors: [0, 4] }, paths: [0, 1] };
+    const edit = drag(sq, 0, 1000, 0);
+    const solve = (over: Partial<PathsEditItem>) => constrainPathsEdit([
+      { before: sq, after: edit.path, constraints: [], origins: edit.origins, ...over },
+      { before: other, after: other, constraints: [] },
+    ], [link]);
+    const free = solve({});
+    expect(free.converged).toBe(true);
+    expect(free.items[1].path).toBe(other);
+    expect(pathAnchorPoints(free.items[0].path)[0].x).toBeCloseTo(0, 2);
+    // With the dragged anchor unable to come back, the other path gives way after all.
+    const locked = solve({ locked: true });
+    expect(locked.converged).toBe(true);
+    expect(pathAnchorPoints(locked.items[1].path)[0].x).toBeCloseTo(1000, 2);
+  });
+
   it('keeps a path the edit left alone nearly in place when a link pulls a dragged one to it', () => {
     const sq = square();
     const moved = poly([10, 20], [110, 20], [110, 120], [10, 120]);
@@ -215,5 +235,63 @@ describe('constrainPathsEdit', () => {
     expect(Math.hypot(b.x, b.y)).toBeLessThan(0.1);
     const [a] = pathAnchorPoints(r.items[0].path);
     expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(1e-3);
+  });
+
+  it('reads a path listed twice through each place\'s own projection', () => {
+    const shape = poly([0, 0], [10, 0], [5, 40]);
+    const other = poly([100, 0], [110, 5]);
+    const shift = { scale: { x: 1, y: 1 }, offset: { x: -10, y: 0 } };
+    // Anchor 1 seen 10 to the left sits on anchor 0.
+    const link: PathLink = { constraint: { kind: 'coincident', anchors: [0, 4] }, paths: [0, 0], projections: [null, shift] };
+    const edit = drag(shape, 1, 0, 30);
+    const r = constrainPathsEdit([
+      { before: shape, after: edit.path, constraints: [], origins: edit.origins },
+      { before: other, after: other, constraints: [] },
+    ], [link]);
+    expect(r.links).toEqual([{ constraint: link.constraint, satisfied: true }]);
+    const [p, q] = pathAnchorPoints(r.items[0].path);
+    expect(q).toEqual({ x: 10, y: 30 });
+    expect(p.x).toBeCloseTo(0, 3);
+    expect(p.y).toBeCloseTo(30, 3);
+  });
+
+  it('levels a link in its reference frame, through a reversal of a path it names', () => {
+    const a = poly([0, 0], [50, 0]);
+    const b = new PathBuilder().moveTo(0, 20).lineTo(50, 20).build() as PolygonPath;
+    // Path b seen 20 higher: its anchors are level with a's.
+    const up = { scale: { x: 1, y: 1 }, offset: { x: 0, y: -20 } };
+    const link: PathLink = { constraint: { kind: 'horizontal', segment: [1, 2] }, paths: [0, 1], projections: [null, up] };
+    const turned = editAnchorSetTracked(b, (set) => { reverseSubpaths(set); })!;
+    const r = constrainPathsEdit([
+      { before: a, after: a, constraints: [] },
+      { before: b, after: turned.path, constraints: [], origins: turned.origins },
+    ], [link]);
+    expect(r.links).toEqual([{ constraint: { kind: 'horizontal', segment: [1, 3] }, satisfied: true }]);
+    expect(pathAnchorPoints(r.items[1].path)).toEqual([{ x: 50, y: 20 }, { x: 0, y: 20 }]);
+  });
+
+  /** A path of two anchors stored from `origin`, level but for `miss`. */
+  const level = (origin: [number, number], x: number, y: number, miss: number) =>
+    new PathBuilder().setOrigin(...origin).moveTo(x, y).lineTo(x + 10, y + miss).build() as PolygonPath;
+  const LEVEL: PathConstraint[] = [{ kind: 'horizontal', segment: [0, 1] }];
+
+  it('judges what an edit placed from the origin it was stored from', () => {
+    const r = constrainPathsEdit([{
+      before: level([0, 0], 0, 0, 0), after: level([0, 1e6], 0, 1e6, 0.05), constraints: LEVEL, locked: true,
+    }]);
+    expect(r.items[0].unsatisfied).toEqual([0]);
+    expect(r.converged).toBe(false);
+  });
+
+  it('keeps a constraint that held to its path\'s rounding when the whole path moves to a nearer origin', () => {
+    const before = level([0, 0], 0, 1e6, 0.0625);
+    const after = level([0, 0], 500, 0, 0.0625);
+    const near = level([400, 0], 500, 0, 0.0625);
+    for (const moved of [after, near]) {
+      const r = constrainPathsEdit([{ before, after: moved, constraints: LEVEL, locked: true }]);
+      expect(r.items[0].unsatisfied).toEqual([]);
+      expect(r.converged).toBe(true);
+      expect(r.items[0].path).toBe(moved);
+    }
   });
 });

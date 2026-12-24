@@ -1,0 +1,135 @@
+{
+ "run": 1152,
+ "areas": [
+  {
+   "area": "svg.paintServers",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/namespaceMeta.ts",
+        "packages/svg/src/readMeta.ts",
+        "packages/svg/src/metaXml.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/namespaceMeta.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serialize.ts",
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serialize.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/openSubpathFill.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/openSubpathFill.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readRuns.ts",
+        "packages/svg/src/readText.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Metadata siblings in different namespaces reorder on export (scour): fixed 3db73f5701. A bucket's `content` can now name another prefix's element as `prefix:local`. When top-level children span more than one prefix, `parseSvg` records one ordered list on the first element's bucket. `metaElementsXml` writes that list first, writes each element once, and skips undeclared prefixes. `mergeMeta` (moved to `mergeMeta.ts`) keeps each bucket's order and drops references to names the other side replaced. Tests cover the root and a group, with both prefixes declared and with only `b` declared, plus the merge.",
+       "sha": "3db73f5701"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A text-only bucket content list is silently dropped (scour): fixed 3db73f5701. Bucket `content` is now `NamespacedRef[]` (`{ child, index }`), so text there can't be written. The type's doc comment says so, and a `major` changeset with a before/after snippet says the type narrowed.",
+       "sha": "3db73f5701"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Splitting a see-through marked stroke paints overlapping shafts twice (scour): fixed 51826cf127. One predicate, `writesOutlineOn(path, stroke)` in the new `outlinedStroke.ts`, outlines a see-through stroke that SVG would otherwise draw in parts. \"See-through\" means stroke or paint opacity below 1, a color alpha below 1, a gradient stop alpha below 1, or a pattern. \"In parts\" means markers over several subpaths, or a trim cut into more than one run. Everything that used to ask `writesOutline` about a path now asks this predicate: `serialize.ts`, `writesOutlines`, `strokeParts`, `seatCut.ts`, `animate/trim.ts` and `withTrimDrawn`. `withTrimDrawn` shares `strokeRunsOf` with `strokeRuns`, so the two count runs the same way. A see-through stroke over a filled closed subpath plus an open one now stays one element instead of splitting. The `{ px }` warning names the new case, and the `strokeOutlineSvg.ts` header records the choice. Tests cover crossing subpaths at half opacity with an end arrow, the same with a trim, the opaque version staying native, and the mixed fill case.",
+       "sha": "51826cf127"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Metadata element ids can collide with generated paint ids (scour): fixed 8e0ce3e68a (moved by ee5dd67755). The `id` and `xml:id` of metadata elements, at any depth, on nodes (groups included) and in `documentMeta`, are reserved as written, without the idPrefix scope. Tests: `grad0` on a node, one nested in `documentMeta` as `xml:id`, one equal to a marker key, and one equal to a scoped id under idPrefix. All four failed before the fix.",
+       "sha": "8e0ce3e68a"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Splitting an outlined stroke erases zero-length subpaths its trim reaches (scour): fixed f428e7f8a9. `strokeParts` returns the whole path whenever the stroke is outlined. `trimOnPart`, `strokeOnPart`, `NOTHING_DRAWN`, `anchorsBySubpath` and the `anchors`/`subs` fields are deleted. The vertex-widths case now expects one whole stroke, and the `strokeOutlineSvg.test.ts` trim case now expects one stroke with the whole path's window. The new test (closed triangle, zero-length open line, `trim: {}`) checks that the dot is drawn.",
+       "sha": "f428e7f8a9"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Projecting a trim onto each part remeasures the whole path every time (scour): fixed f428e7f8a9. Same cause as D50: no part is projected or measured any more.",
+       "sha": "f428e7f8a9"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Deeply nested tspans bypass the SVG nesting limit (scour): fixed a9a9c563a5. The depth counter and `nested()` moved from `parse.ts` into `nestingLimit.ts`. These text walks now count on from the depth of the `<text>` and stop at the same depth: `readRuns`' child pass, the `walk` in `tspanStretches`, `shownText`, `keptIn`, `drawsRun`/`isHiddenElement`, and also `collapsesWithin` in `glyphShifts.ts`. Only the drawing walks pass the warning. The test covers a chain 10 past the limit: the shallower text and the sibling rect are kept, and one warning is given. I dropped the \"deep enough to overflow\" test because jsdom doesn't overflow even at 8,000 deep. It is just slow: before the fix 8,000 deep took 52 s with no warning, after it 5.8 s with one; a 50,000-deep case took 5 minutes. I timed this with a throwaway script and deleted it. One edge left: `hiddenFlat`'s `drawsRun` on an element flattened out of a tspan counts from the text's depth rather than that element's. It is still bounded and doesn't affect list positions.",
+       "sha": "a9a9c563a5"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1152-svg.paintServers-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 793,
+       "total": 793
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.7273656,
+     "minutes": 39.86893333333333
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T11:06:44.926Z",
+ "landing": "main merged db9501bd60 by hand"
+}

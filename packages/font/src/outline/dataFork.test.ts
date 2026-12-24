@@ -44,6 +44,22 @@ describe('a .dfont\'s sfnt resources', () => {
     expect(sfntResources(fork)).toEqual([]);
   });
 
+  it('reads two resources built from the same payload', () => {
+    const resource = { type: 'sfnt', data: REGULAR };
+    expect(sfntResources(dataFork([resource, resource])).map(asArray))
+      .toEqual([Array.from(REGULAR), Array.from(REGULAR)]);
+  });
+
+  it('reads a collection with padding before its resource map', () => {
+    const map = new DataView(FORK).getUint32(4);
+    const padding = 8;
+    const padded = new Uint8Array(FORK.byteLength + padding);
+    padded.set(new Uint8Array(FORK, 0, map));
+    padded.set(new Uint8Array(FORK, map), map + padding);
+    new DataView(padded.buffer).setUint32(4, map + padding);
+    expect(sfntFromCollection(padded.buffer, 'Face-Bold').bytes).toEqual(BOLD.slice().buffer);
+  });
+
   it('hands back the first when no face is named', () => {
     const { bytes, matched } = sfntFromCollection(FORK);
     expect(asArray(bytes!)).toEqual(Array.from(REGULAR));
@@ -79,6 +95,16 @@ describe('a .dfont\'s sfnt resources', () => {
     const refs = sfntReferences(view);
     view.setUint32(refs + 12 + 4, view.getUint32(refs + 4));
     expect(() => sfntResources(fork)).toThrow(/\.dfont.*damaged.*overlap/);
+  });
+
+  it('refuses a resource whose length word overlaps another resource', () => {
+    const fork = FORK.slice(0);
+    const view = new DataView(fork);
+    const refs = sfntReferences(view);
+    const second = view.getUint32(refs + 16) & 0xffffff;
+    view.setUint32(refs + 16, second - 4);
+    view.setUint32(view.getUint32(0) + second - 4, BOLD.length);
+    expect(() => sfntResources(fork)).toThrow(/overlap/);
   });
 
   it('refuses a type list that names the sfnt references twice', () => {

@@ -175,3 +175,16 @@ describe('a scrolled container leaving the scene', () => {
     expect([...scene.scroll.ids()]).toEqual([]);
   });
 });
+
+it('applies scrolling within the adapter’s child frame', () => {
+  const { scene, c } = sceneWith();
+  const adapter = {
+    ...(scenePoseAdapter(scene) as PoseAdapter<RectPose>),
+    childFrame: (_id: string, world: RectPose) => ({ ...world, y: world.y + 5 }),
+  };
+  const view = viewPoseAdapter(scene, adapter);
+  const world = box(100, 150, 10, 10, 0);
+  expect(view.childFrame!(c, world).y).toBe(155);
+  scene.scroll.set(c, { x: 0, y: 40 });
+  expect(view.childFrame!(c, world).y).toBe(115);
+});

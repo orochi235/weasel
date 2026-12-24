@@ -26,11 +26,18 @@ export interface DragGhostProps {
  */
 export function DragGhost({ at, from, children, centered, bare }: DragGhostProps) {
   const seat = fixedSeat(from);
+  const reflectedX = !centered && seat.scale.x < 0;
+  const reflectedY = !centered && seat.scale.y < 0;
+  const left = at.left + (reflectedX ? at.width ?? 0 : 0);
+  const shiftX = reflectedX && at.width === undefined;
   // Pixel positioning: the point is the pointer's, known only at runtime. So is the face: the host is an ancestor of
   // whatever set the list's font, and would hand the ghost its own.
+  const local = seat.toLocal(left, at.top);
   const style: CSSProperties = {
-    left: (at.left - seat.left) / seat.scale.x, top: (at.top - seat.top) / seat.scale.y,
-    width: at.width === undefined ? undefined : at.width / seat.scale.x,
+    left: local.x,
+    top: local.y,
+    width: at.width === undefined ? undefined : at.width / Math.abs(seat.scale.x),
+    translate: shiftX || reflectedY ? `${shiftX ? '-100%' : '0'} ${reflectedY ? '-100%' : '0'}` : undefined,
     fontFamily: getComputedStyle(from).fontFamily,
   };
   return createPortal(

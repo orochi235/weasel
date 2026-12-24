@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useInsertionEffect, useRef } from 'react';
 import { useLatest } from './useLatest';
 
 /** How {@link useWindowEvent} listens. */
@@ -25,11 +25,16 @@ export function useWindowEvent<K extends keyof WindowEventMap>(
   const passive = options?.passive;
   const enabled = options?.enabled ?? true;
   const committed = useLatest({ handler, type, capture, passive, enabled });
+  const mounted = useRef(false);
+  useInsertionEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
     const listener = (event: WindowEventMap[K]) => {
       const now = committed.current;
-      if (!now.enabled || now.type !== type || now.capture !== capture || now.passive !== passive) return;
+      if (!mounted.current || !now.enabled || now.type !== type || now.capture !== capture || now.passive !== passive) return;
       now.handler(event);
     };
     window.addEventListener(type, listener, { capture, passive });

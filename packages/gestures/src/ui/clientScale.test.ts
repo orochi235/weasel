@@ -34,6 +34,36 @@ describe('clientScaleOf', () => {
     expect(clientScaleOf(styled(1, { width: 200.4, height: 10.3 }))).toEqual({ x: 1, y: 1 });
   });
 
+  describe.each([0.375, 10.3, 100.25, 100])('on a box %spx across', (size) => {
+    // Within an exact size's layout-unit slack, a client size reads as unscaled.
+    const expected = (scale: number): number => (Math.abs(size * scale - size) > 1 / 32 ? scale : 1);
+    it.each([0, 0.999, 1, 1.04, 2])('reads a scale of %s on one axis and on both', (scale) => {
+      const one = styled(1, { width: size, height: size });
+      one.getBoundingClientRect = () => DOMRect.fromRect({ width: size * scale, height: size });
+      const along = clientScaleOf(one);
+      expect(along.x).toBeCloseTo(expected(scale), 9);
+      expect(along.y).toBe(1);
+      const both = styled(scale, { width: size, height: size });
+      const read = clientScaleOf(both);
+      expect(read.x).toBeCloseTo(expected(scale), 9);
+      expect(read.y).toBeCloseTo(expected(scale), 9);
+    });
+  });
+
+  it.each([10.3, 100.25])('reads a %spx box scaled to its whole-px offset size as scaled', (size) => {
+    const el = styled(1, { width: size, height: 50 });
+    el.getBoundingClientRect = () => DOMRect.fromRect({ width: Math.round(size), height: 50 });
+    expect(clientScaleOf(el).x).toBeCloseTo(Math.round(size) / size, 9);
+  });
+
+  it('reads an element with no layout, its style giving a size it does not have, as unscaled', () => {
+    const hidden = shown(0, { width: 0, height: 0 });
+    hidden.style.width = '100px';
+    hidden.style.height = '0.5em';
+    document.body.append(hidden);
+    expect(clientScaleOf(hidden)).toEqual({ x: 1, y: 1 });
+  });
+
   it('reads an axis a given rect leaves out as unscaled', () => {
     expect(clientScaleOf(shown(2), { width: 400 })).toEqual({ x: 2, y: 1 });
   });

@@ -5,7 +5,8 @@ import { compositeKey } from '@weasel-js/registry';
 /** Whether `selection` already shows `want`: a set, as the same ids in any order; one id, as its latest pick. */
 function agrees(selection: readonly string[], want: string | null | readonly string[]): boolean {
   if (typeof want === 'string' || want === null) return (selection.at(-1) ?? null) === want;
-  return selection.length === want.length && want.every((id) => selection.includes(id));
+  const ids = new Set(want);
+  return selection.length === ids.size && selection.every((id) => ids.has(id));
 }
 
 const idsKey = (ids: readonly string[]): string => compositeKey(ids);
@@ -28,18 +29,19 @@ export function useMirroredSelection(
 ): () => void {
   const want = selected ?? null;
   const key = want === null ? null : typeof want === 'string' ? compositeKey([true, want]) : compositeKey([false, ...want]);
-  const pushed = useRef<string | null | undefined>(undefined);
+  // The prop last pushed in, and the store it went to: a store swapped in starts without it.
+  const pushed = useRef<{ key: string | null; to: object } | null>(null);
   // The selection the host already knows of: the last one reported, or pushed in.
   const known = useRef<string | null>(null);
   useEffect(() => {
-    if (pushed.current === key) return;
-    pushed.current = key;
-    if (!agrees(selection.get() as string[], want)) {
-      selection.set((want === null ? [] : typeof want === 'string' ? [want] : [...want]) as NodeId[]);
+    if (pushed.current?.key === key && pushed.current.to === selection) return;
+    pushed.current = { key, to: selection };
+    if (!agrees(selection.get(), want)) {
+      selection.set((want === null ? [] : typeof want === 'string' ? [want] : [...new Set(want)]) as NodeId[]);
     }
-    known.current = idsKey(selection.get() as string[]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the prop changes, not the canvas
-  }, [key]);
+    known.current = idsKey(selection.get());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `want` is read through `key`, so a new array of the same ids pushes nothing
+  }, [key, selection]);
   const onSelectRef = useLatest(onSelect);
   const report = useCallback(() => {
     const ids = [...selection.get()] as string[];
@@ -49,7 +51,7 @@ export function useMirroredSelection(
   useEffect(() => {
     if (subscribe === undefined) return;
     let live = true;
-    const changed = () => known.current !== null && idsKey(selection.get() as string[]) !== known.current;
+    const changed = () => known.current !== null && idsKey(selection.get()) !== known.current;
     const off = subscribe(() => {
       // Later, so a click's own report goes first and this one finds nothing new.
       if (changed()) queueMicrotask(() => { if (live && changed()) report(); });

@@ -5,6 +5,7 @@ import { strokeReachAt } from './paintedBounds';
 import { mat3 } from '@weasel-js/geom';
 import { PATH_M, PATH_L, PATH_C } from '@weasel-js/geom';
 import { blur, vignette } from './effects/builtins';
+import { registerProgram } from './shaders/registerProgram';
 
 const SCREEN = { x: 0, y: 0, width: 800, height: 600 };
 const paint = { color: '#000000' };
@@ -237,6 +238,11 @@ describe('cullDrawCommands', () => {
     expect(cullDrawCommands([text, shader], I, SCREEN, 1)).toEqual([text, shader]);
   });
 
+  it('drops empty sprite runs inside plain groups', () => {
+    const sprites = { kind: 'sprites', image: {}, sprites: new Float32Array() } as DrawCommand;
+    expect(cullDrawCommands([sprites, { kind: 'group', children: [sprites] }], I, SCREEN, 1)).toEqual([]);
+  });
+
   it('bounds images and sprite runs by their quads', () => {
     const image = { kind: 'image', image: {}, x: 900, y: 0, width: 10, height: 10 } as unknown as DrawCommand;
     const sprites = {
@@ -258,3 +264,22 @@ function rotation(theta: number) {
   const c = Math.cos(theta), s = Math.sin(theta);
   return new Float32Array([c, s, 0, -s, c, 0, 0, 0, 1]);
 }
+
+describe('cullDrawCommands on a group holding a custom shader', () => {
+  const program = { id: 'cull-replaced' };
+  const frag = '#version 300 es\nprecision highp float;\nout vec4 c;\nvoid main() { c = vec4(1.0); }';
+  const shader: DrawCommand = { kind: 'shader', program, uniforms: {}, bounds: { x: -5000, y: 0, width: 1, height: 1 } };
+  const group: DrawCommand = { kind: 'group', retain: 'layer', children: [shader] };
+
+  it('keeps it without a lookup, since a renderer may still draw the source before the registered one', () => {
+    registerProgram(program.id, { glsl: { vert: 'void main() {}', frag } });
+    registerProgram(program.id, { glsl: { frag } }, { replace: true });
+    expect(cullDrawCommands([group], I, SCREEN, 1)).toEqual([group]);
+    expect(cullDrawCommands([group], I, SCREEN, 1, () => ({ glsl: { frag } }))).toEqual([]);
+  });
+
+  it('drops it where its own clip is out of view', () => {
+    const clipped: DrawCommand = { ...group, clip: { kind: 'rect', x: -900, y: 0, width: 10, height: 10 } };
+    expect(cullDrawCommands([clipped], I, SCREEN, 1)).toEqual([]);
+  });
+});

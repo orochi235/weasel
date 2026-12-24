@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createEditingSession } from './editingSession';
+
 import { createScene } from './scene';
 import { createSetPoseOp } from '../ops/setPose';
 import type { LayoutStrategy } from '../../layout/types';
@@ -8,8 +10,9 @@ import type { PoseRemoval, PoseWrite } from './poseWrites';
 const at = (x: number, y = 0): RectPose => ({ x, y, width: 10, height: 10 });
 const A = asNodeId('a');
 
-function setup() {
+function setup(coalesceWindowMs?: number) {
   const scene = createScene<null, 'l', RectPose>({
+    coalesceWindowMs,
     systemLayers: [{ id: 'l' }],
     initial: [{ id: A, kind: 'mark', layer: 'l', pose: at(0), data: null }],
   });
@@ -23,6 +26,31 @@ function setup() {
 }
 
 describe('Scene.onPoseWrite', () => {
+  it('captures the departing pose before its writer reuses the buffer', () => {
+    const { scene, removed } = setup();
+    const pose = at(3);
+    scene.overrides.set(A, { pose });
+    scene.batch('Remove', () => {
+      scene.remove(A);
+      pose.x = 50;
+    });
+    expect(removed[0]?.[0]?.pose).toEqual(at(3));
+  });
+
+  it('reports the actual endpoints when replaying a coalesced move', () => {
+    const { scene, seen } = setup(500);
+    scene.setPose(A, at(5));
+    scene.setPose(A, at(10));
+    seen.length = 0;
+
+    scene.undo();
+    scene.redo();
+    expect(seen.map(([write]) => [write?.from, write?.to])).toEqual([
+      [at(10), at(0)],
+      [at(0), at(10)],
+    ]);
+  });
+
   it('reports a bare setPose as a call, with the pose it left', () => {
     const { scene, seen } = setup();
     scene.setPose(A, at(5));
@@ -256,5 +284,68 @@ describe('Scene.onPoseWrite', () => {
     off();
     scene.setPose(A, at(2));
     expect(order).toEqual(['write', 'notify', 'notify']);
+  });
+});
+
+describe('departure frames', () => {
+  const group = asNodeId('departure-frame');
+
+  it('keeps a separately removed child in the world position where it departed', () => {
+    const { scene, removed } = setup();
+    const initial = { ...at(10), rotation: Math.PI / 2 };
+    scene.add({ id: group, kind: 'group', layer: 'l', pose: initial, data: null });
+    scene.move(A, group);
+    scene.setPose(A, at(3));
+    scene.batch('Remove child and parent', () => {
+      scene.remove(A);
+      scene.setPose(group, at(60));
+      scene.remove(group);
+    });
+    const [parent] = removed[0]!;
+    const world = scene.composition.compose(parent!.pose, parent!.children[0]!.pose);
+    const expected = scene.composition.compose(initial, at(3));
+    expect(world.x).toBeCloseTo(expected.x);
+    expect(world.y).toBeCloseTo(expected.y);
+    expect(world.rotation).toBeCloseTo(expected.rotation!);
+  });
+
+  it.each([false, true])('uses the original position through a temporary scrolled parent (removed first: %s)', (separate) => {
+    const { scene, removed } = setup();
+    scene.batch('Temporary grouping', () => {
+      scene.add({ id: group, kind: 'group', layer: 'l', pose: at(20), data: null });
+      scene.move(A, group);
+      scene.setPose(A, at(5));
+      scene.scroll.set(group, { x: 2, y: 0 });
+      if (separate) scene.remove(A);
+      scene.remove(group);
+    });
+    expect(removed[0]).toMatchObject([{ id: A, parent: null, pose: { x: 23 } }]);
+  });
+
+  it('reports a child in its surviving parent’s updated frame', () => {
+    const { scene, removed } = setup();
+    scene.add({ id: group, kind: 'group', layer: 'l', pose: at(10), data: null });
+    scene.move(A, group);
+    scene.setPose(A, at(3));
+    scene.batch('Remove child and move parent', () => {
+      scene.remove(A);
+      scene.setPose(group, at(60));
+    });
+    expect(scene.composition.compose(at(60), removed[0]![0]!.pose).x).toBeCloseTo(13);
+  });
+
+  it.each([false, true])('reports departures as each session showed them (session edits: %s)', (sessionEdits) => {
+    const { scene, removed } = setup();
+    const session = createEditingSession(scene);
+    const departing: PoseRemoval<RectPose>[] = [];
+    const sameView: PoseRemoval<RectPose>[] = [];
+    session.onPoseWrite((_writes, batch) => departing.push(...batch));
+    session.onPoseWrite((_writes, batch) => sameView.push(...batch));
+    session.overrides.set(A, { pose: at(80), alpha: 0.5 });
+    session.scroll.set(A, { x: 5, y: 2 });
+    (sessionEdits ? session : scene).remove(A);
+    expect(removed[0]![0]!.pose.x).toBe(0);
+    expect(departing).toMatchObject([{ id: A, pose: { x: 80 }, alpha: 0.5, scroll: { x: 5, y: 2 } }]);
+    expect(sameView).toEqual(departing);
   });
 });

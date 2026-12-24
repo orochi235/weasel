@@ -1,3 +1,4 @@
+import { changedDiagramIds } from '../editSummary';
 /**
  * Label placement on a live scene: a scene edit pass that moves the labels
  * an edit covered to the nearest clear station, in that edit's own history
@@ -114,18 +115,18 @@ interface Seen {
 
 /** The boxes and routes `summary`'s edit changed, as they were and as they are. */
 function changesOf(scene: Reading, summary: SceneEditSummary, seen: Seen) {
-  const touched = (id: string) => summary.added.has(id as NodeId) || summary.posed.has(id as NodeId) || summary.dataChanged.has(id as NodeId);
+  const changed = changedDiagramIds(summary);
   const edges = new Set<string>();
   const routes: (readonly Vec2[])[] = [];
   for (const r of scene.routes.values()) {
-    if (!touched(r.id) && !r.ends.some((e) => touched(e) || summary.removed.has(e as NodeId))) continue;
+    if (!changed.has(r.id) && !r.ends.some((e) => changed.has(e))) continue;
     edges.add(r.id);
     routes.push(...runsIn(r));
     routes.push(...seen.routes.get(r.id) ?? []);
   }
   const shapes: Bounds[] = [];
   for (const s of scene.shapes) {
-    if (!touched(s.id)) continue;
+    if (!changed.has(s.id)) continue;
     shapes.push(s.box);
     const was = seen.shapes.get(s.id);
     if (was !== undefined) shapes.push(was);
@@ -135,7 +136,7 @@ function changesOf(scene: Reading, summary: SceneEditSummary, seen: Seen) {
     if (shape !== undefined) shapes.push(shape);
     routes.push(...seen.routes.get(id) ?? []);
   }
-  return { touched, edges, routes, shapes };
+  return { touched: (id: string) => changed.has(id), edges, routes, shapes };
 }
 
 /** The boxes `label` stands in now and would stand in at its preference, grown by `gap`. */
@@ -213,7 +214,7 @@ function placementOps<TPose>(
 }
 
 const any = (s: SceneEditSummary): boolean =>
-  s.added.size + s.removed.size + s.posed.size + s.reparented.size + s.dataChanged.size > 0;
+  changedDiagramIds(s).size > 0;
 
 /**
  * Move `scene`'s edge labels off whatever an edit leaves covering them, from

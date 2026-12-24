@@ -4,46 +4,48 @@ import { configKey } from '../protocol/messages';
 
 type Args = Record<string, unknown>;
 
-/** A frame-local arg, and the config value it was set over: it applies only while config still holds that. */
 export interface LocalArg {
-  value: unknown;
-  over: string;
+  overlay?: { value: unknown; covers: readonly string[]; resetTo?: string };
+  base?: { value: unknown };
 }
 
 export type LocalArgs = Record<string, LocalArg>;
 
-/** A config value in the form `LocalArg.over` records. */
+/** A config value in the form a local overlay records. */
 export const coverOf = (value: unknown): string => configKey(value);
 
 /** The frame-local values that still apply over `config`. */
 export const appliedLocal = (local: LocalArgs, config: Args): Args =>
   Object.fromEntries(
     Object.entries(local)
-      .filter(([key, entry]) => coverOf(getOwn(config, key)) === entry.over)
-      .map(([key, entry]) => [key, entry.value]),
+      .filter(([key, entry]) => entry.overlay?.covers.includes(coverOf(getOwn(config, key))))
+      .map(([key, entry]) => [key, entry.overlay?.value]),
   );
 
 /** Each trial's frame-local args as its story last committed them, for what reads args outside the render. Trial
- *  `null` is the one render outside a lab, as in a frame. */
+ *  `null` holds standalone renders. */
 export interface LocalsHolder {
   current(trialId: string | null): LocalArgs;
   subscribe(trialId: string | null, listener: () => void): () => void;
   /** Records what `render` holds for `trialId`; a render gone from the page takes its args with it through `drop`. */
   report(trialId: string | null, render: object, local: LocalArgs): void;
-  /** Forgets `trialId`'s args, where `render` is the one that last reported them. */
+  /** Forgets the args reported by `render`. */
   drop(trialId: string | null, render: object): void;
 }
 
 const NO_LOCALS: LocalArgs = {};
 
 export function createLocalsHolder(): LocalsHolder {
-  const held = new Map<string | null, { render: object; local: LocalArgs }>();
+  const held = new Map<string | null, Map<object, LocalArgs>>();
   const changed = createKeyedEmitter<string | null>();
-  const current = (trialId: string | null): LocalArgs => held.get(trialId)?.local ?? NO_LOCALS;
+  const current = (trialId: string | null): LocalArgs => Array.from(held.get(trialId)?.values() ?? []).at(-1) ?? NO_LOCALS;
   const replace = (trialId: string | null, render: object, local: LocalArgs) => {
     const before = current(trialId);
-    if (Object.keys(local).length === 0) held.delete(trialId);
-    else held.set(trialId, { render, local });
+    const renders = held.get(trialId) ?? new Map<object, LocalArgs>();
+    renders.delete(render);
+    if (Object.keys(local).length > 0) renders.set(render, local);
+    if (renders.size === 0) held.delete(trialId);
+    else held.set(trialId, renders);
     if (current(trialId) !== before) changed.emit(trialId);
   };
   return {
@@ -51,7 +53,7 @@ export function createLocalsHolder(): LocalsHolder {
     subscribe: changed.subscribe,
     report: replace,
     drop(trialId, render) {
-      if (held.get(trialId)?.render === render) replace(trialId, render, NO_LOCALS);
+      replace(trialId, render, NO_LOCALS);
     },
   };
 }
@@ -70,6 +72,8 @@ export interface ArgsScope {
   defaults: Args;
   /** The story's own args, before config and the frame-local ones. */
   original: Args;
+  pending: Map<string, string[]>;
+  encode: (key: string, value: unknown) => unknown;
   setConfig: (path: string, value: unknown) => void;
   /** Args a MessagePort would not deliver intact, kept in the frame because config crosses one. */
   setLocal: Dispatch<SetStateAction<LocalArgs>>;

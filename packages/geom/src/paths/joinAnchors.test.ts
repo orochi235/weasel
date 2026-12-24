@@ -233,6 +233,30 @@ describe('joinSubpathEnds on degenerate runs', () => {
     expect(closed.anchors).toEqual([[pt(0, 0), pt(10, 10)]]);
   });
 
+  it('keeps the corner spec of either merged end, the surviving anchor\'s own where both carry one', () => {
+    const r = (radius: number) => ({ shape: 'round' as const, radius });
+    const across: AnchorSet = { anchors: [[pt(0, 0), pt(10, 0)], [pt(10, 10), { ...pt(10, 0), corner: r(2) }]], closed: [false, false] };
+    joinSubpathEnds(across, { sub: 0, end: 'last' }, { sub: 1, end: 'last' });
+    expect(across.anchors).toEqual([[pt(0, 0), { ...pt(10, 0), corner: r(2) }, pt(10, 10)]]);
+    const both: AnchorSet = {
+      anchors: [[pt(0, 0), { ...pt(10, 0), corner: r(1) }], [{ ...pt(10, 0), corner: r(2) }, pt(10, 10)]], closed: [false, false],
+    };
+    joinSubpathEnds(both, { sub: 0, end: 'last' }, { sub: 1, end: 'first' });
+    expect(both.anchors[0][1].corner).toEqual(r(1));
+    const loop: AnchorSet = { anchors: [[pt(0, 0), pt(10, 0), pt(10, 10), { ...pt(0, 0), corner: r(3) }]], closed: [false] };
+    joinSubpathEnds(loop, { sub: 0, end: 'last' }, { sub: 0, end: 'first' });
+    expect(loop.anchors).toEqual([[{ ...pt(0, 0), corner: r(3) }, pt(10, 0), pt(10, 10)]]);
+  });
+
+  it('heads along the last span that has a direction, past anchors stacked on the end', () => {
+    const set: AnchorSet = {
+      anchors: [[pt(0, 0), pt(10, 0), pt(10, 0)], [pt(10, 10), pt(10, 10), pt(20, 10)]], closed: [false, false],
+    };
+    joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 1, end: 'first' }, { tension: 0.3 });
+    expect(set.anchors[0][2].outHandle).toEqual(pt(13, 0));
+    expect(set.anchors[0][3].inHandle).toEqual(pt(7, 10));
+  });
+
   it('leaves along an end handle however short it is', () => {
     const set: AnchorSet = {
       anchors: [[{ x: 0, y: 0, outHandle: pt(6, 0) }, { x: 10, y: 0, inHandle: pt(10, -0.0000005) }], [pt(20, 0), pt(30, 0)]],

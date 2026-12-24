@@ -2,9 +2,17 @@ export type {
   Affordance,
   AffordanceBinding,
   AffordanceRegion,
+  AffordanceRegionBase,
+  AnnulusRegionPaint,
+  AnnulusRegionShape,
   CommonAffordanceScratch,
   CustomPaintContext,
+  CustomRegionPaint,
   LayerHit,
+  PointRegionPaint,
+  PointRegionShape,
+  RegionLook,
+  RegionShape,
 } from './types';
 export { composeAffordanceLayer } from './composeAffordanceLayer';
 export {

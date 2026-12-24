@@ -79,7 +79,7 @@ export function trialUndoBindings(args: {
     const mark = dir === 'undo' ? marks.store.undoStamp() : marks.store.redoStamp();
     const step = dir === 'undo' ? steps?.undoStamp() : steps?.redoStamp();
     if (mark === undefined || step === undefined) return true;
-    return dir === 'undo' ? mark > step : mark < step;
+    return dir === 'undo' ? mark > step : mark <= step;
   };
   return {
     canUndo: (marks?.moves.undo ?? false) || (steps?.canUndo() ?? false),

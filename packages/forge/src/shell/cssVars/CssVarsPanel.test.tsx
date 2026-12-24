@@ -11,6 +11,7 @@ import { connectFrame, flush, installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { scalesFor } from './themeScales';
+import { forgetWritten } from './trialTheme';
 
 vi.mock('./themeScales', async (original) => {
   const actual = await original<typeof import('./themeScales')>();
@@ -32,6 +33,7 @@ const b: IndexEntry = { id: 'x--b', title: 'X', name: 'B', exportName: 'B', file
 const ready: FromFrame = { type: 'ready', schema: describeSchema(f.schema({})), layout: 'centered', viewport: null };
 
 afterEach(() => {
+  forgetWritten();
   history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
 });
@@ -71,11 +73,11 @@ function vars() {
   return within(screen.getByRole('region', { name: 'CSS Vars' }));
 }
 
-async function openTrial(name: string) {
+async function openTrial(name: string, hello: FromFrame = ready) {
   await waitFor(() => expect(screen.getByRole('region', { name: `Trial X > ${name}` })).toBeInTheDocument());
   const iframe = screen.getByRole('region', { name: `Trial X > ${name}` }).querySelector('iframe.fg-frame-view');
   const link = connectFrame(iframe as HTMLIFrameElement);
-  link.frame.send(ready);
+  link.frame.send(hello);
   await flush();
   await showVars();
   return { ...link, iframe: iframe as HTMLIFrameElement };
@@ -228,6 +230,51 @@ describe('CssVarsPanel', () => {
     expect(font.queryByRole('textbox', { name: '--wzl-font-size-md value' })).toBeNull();
   });
 
+  it('resets every step of a scale from its group’s reset, those a filter hides too', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    await editFontBase(String(editedBase));
+    fireEvent.change(vars().getByLabelText('Filter'), { target: { value: 'font-size-md' } });
+    fireEvent.click(row(vars(), 'font').getByRole('button', { name: 'Reset font' }));
+    await flush();
+    const cleared = (setsOf(received) as VarsSet[]).filter((m) => m.value === null);
+    expect(cleared.map((m) => m.name).sort()).toEqual(fontSteps.map((s) => `--wzl-font-size-${s}`).sort());
+  });
+
+  it('keeps a token a value filter matched listed while its value is typed over, until the filter changes', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await openTrial('A');
+    const filter = (value: string) => fireEvent.change(vars().getByLabelText('Filter'), { target: { value } });
+    filter('#f5f5f6');
+    const field = row(vars(), '--wzl-gray-50').getByRole('textbox');
+    fireEvent.change(field, { target: { value: '#12' } });
+    await flush();
+    expect(row(vars(), '--wzl-gray-50').getByRole('textbox')).toBe(field);
+    expect(field).toHaveValue('#12');
+    filter('#f5f5f');
+    expect(vars().queryByRole('group', { name: '--wzl-gray-50' })).toBeNull();
+  });
+
+  it('keeps a step under its slider while a drag takes it off the value the filter matched', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    fireEvent.change(vars().getByLabelText('Filter'), { target: { value: '16px' } });
+    const slider = row(vars(), 'space').getByRole('slider', { name: '--wzl-space-8' });
+    slider.parentElement!.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 24);
+    fireEvent.pointerDown(slider, { clientX: 500, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 12, pointerId: 1 });
+    await flush();
+    fireEvent.pointerMove(document, { clientX: 250, clientY: 12, pointerId: 1 });
+    await flush();
+    expect(row(vars(), 'space').getByRole('slider', { name: '--wzl-space-8' })).toBe(slider);
+    fireEvent.pointerUp(document, { clientX: 250, clientY: 12, pointerId: 1 });
+    await flush();
+    expect((setsOf(received) as VarsSet[]).at(-1)).toMatchObject({ name: '--wzl-space-8', value: expect.stringMatching(/px$/) });
+  });
+
   it('files the theme’s tokens into collapsible sections, with the gray ramp as one row of swatches', async () => {
     location.hash = '#/x--a';
     renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
@@ -358,6 +405,46 @@ describe('CssVarsPanel', () => {
     expect(vars().getByRole('button', { name: 'Save to theme' })).toBeInTheDocument();
   });
 
+  it('leaves a closed trial’s records deleted when its save lands after', async () => {
+    location.hash = '#/x--a';
+    const { calls, release } = stubHeldStore();
+    const storage = createMemoryAdapter();
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={storage} />);
+    await openBoth();
+    await focusTrial('A');
+    await editToken('--wzl-gray-50', '#111111');
+    const kept = () => JSON.stringify(storage.listSync?.('')).includes('fg-css-overrides');
+    await waitFor(() => expect(kept()).toBe(true), { timeout: 5000 });
+    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method === 'PUT')).toBe(true));
+    fireEvent.click(trial('A').getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(kept()).toBe(false), { timeout: 5000 });
+    await release();
+    // Past labkit's wait before it writes.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    expect(kept()).toBe(false);
+  });
+
+  it('keeps every step of a scale edited while a save is in flight, those that round alike at both bases too', async () => {
+    location.hash = '#/x--a';
+    const { calls, release } = stubHeldStore();
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    // 0.77 of either rounds to 12px.
+    await editFontBase('15.2');
+    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+    await editFontBase('16');
+    await release();
+    expect((setsOf(received) as VarsSet[]).some((m) => m.value === null)).toBe(false);
+
+    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+    await release();
+    const put = calls.filter((c) => c.init?.method === 'PUT').at(-1);
+    const { definition } = JSON.parse(String(put?.init?.body));
+    expect(definition.seeds['ui-base'].comfortable).toBe(16);
+    expect(Object.keys(definition.pins).filter((name) => fontSteps.some((step) => name === `font-size-${step}`))).toEqual([]);
+  });
+
   it('saves a font base edit into the current density’s seed, then drops the overrides the theme now carries', async () => {
     location.hash = '#/x--a';
     const calls = stubStore({ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } });
@@ -380,6 +467,7 @@ describe('CssVarsPanel', () => {
       fontSteps.map((step) => `--wzl-font-size-${step}`).sort(),
     );
     expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
+    expect(row(vars(), 'font').getByRole('textbox', { name: 'font base' })).toHaveValue(String(editedBase));
   });
 
   it('saves a scale edit and pins over it a step edited by hand after it', async () => {
@@ -475,6 +563,33 @@ describe('CssVarsPanel', () => {
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     const pin = weasel.pins?.['accent-strong'] as unknown as { dark: object; light: object };
     expect(body.definition.pins['accent-strong']).toEqual({ ...pin, light: { ...pin.light, value: '#123456' } });
+  });
+
+  it('saves into the branch the story’s own globals pick, over the lab’s', async () => {
+    location.hash = '#/x--a';
+    const calls = stubStore({ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } });
+    const density = { label: 'Density', default: 'comfortable', options: ['compact', 'comfortable'].map((value) => ({ value, label: value })) };
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" config={{ globals: { density } }} storage={createMemoryAdapter()} />);
+    await openTrial('A', { ...ready, globals: { density: 'compact' } });
+    await editFontBase('16');
+
+    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
+    expect(body.definition.seeds['ui-base']).toEqual({ ...uiBase, compact: 16 });
+  });
+
+  it('offers no save while the trial shows a theme with no definition file, and says so', async () => {
+    location.hash = '#/x--a';
+    const theme = { label: 'Theme', default: 'win9x', options: ['weasel', 'win9x'].map((value) => ({ value, label: value })) };
+    const config = { globals: { theme }, trialTheme: (globals: Readonly<Record<string, unknown>>) => String(globals.theme) };
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" config={config} storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    expect(vars().queryByText('This theme has no file to save to.')).toBeNull();
+    await editToken('--wzl-gray-50', '#111111');
+    expect(setsOf(received)).toHaveLength(1);
+    expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
+    expect(vars().getByText('This theme has no file to save to.')).toBeInTheDocument();
   });
 
   it('reports a file changed on disk and keeps the edit', async () => {

@@ -35,27 +35,30 @@ function holds(surface: object, x: number, y: number): boolean {
 
 /**
  * `loupe.aim` and `loupe.leave` for the HUD's contribution, driving the loupes on `hud`. A contribution built without
- * one, which may be installed on several surfaces, drives the loupes of the HUD attached to the surface the aim point
- * is over (the one it last aimed on, while a button is held), and sends `leave` to the one it last aimed on.
+ * one drives the HUD attached to the dispatch surface. Calls without a surface use the aim point and retain
+ * the last surface during a press.
  */
 export function loupeAimActions(hud: Hud | undefined, surfaces: ReadonlySet<object>): Action[] {
   const drive = (on: Hud | undefined, fn: (input: LoupeAimInput) => void): void => {
     for (const input of on ? loupesOf(on).keys() : []) fn(input);
   };
   let aimedOn: object | null = null;
-  const aimAt = (clientX: number, clientY: number, held: boolean): void => {
+  const aimAt = (clientX: number, clientY: number, held: boolean, surface?: HTMLElement): void => {
     if (hud) { drive(hud, (input) => input.aimAt(clientX, clientY, held)); return; }
+    if (surface && !surfaces.has(surface)) return;
     const kept = held && aimedOn !== null && surfaces.has(aimedOn) ? aimedOn : null;
     const only = surfaces.size === 1 ? surfaces.values().next().value ?? null : null;
-    const over = kept ?? only ?? [...surfaces].find((s) => holds(s, clientX, clientY)) ?? null;
+    const over = surface ?? kept ?? only ?? [...surfaces].find((s) => holds(s, clientX, clientY)) ?? null;
     if (aimedOn !== null && aimedOn !== over) drive(hudBySurface.get(aimedOn), (input) => input.leave());
     aimedOn = over;
     if (over !== null) drive(hudBySurface.get(over), (input) => input.aimAt(clientX, clientY, held));
   };
-  const leave = (): void => {
+  const leave = (surface?: HTMLElement): void => {
     if (hud) { drive(hud, (input) => input.leave()); return; }
-    if (aimedOn !== null) drive(hudBySurface.get(aimedOn), (input) => input.leave());
+    if (aimedOn === null || (surface && surface !== aimedOn)) return;
+    const previous = aimedOn;
     aimedOn = null;
+    drive(hudBySurface.get(previous), (input) => input.leave());
   };
   const [aimAction, leaveAction] = createLoupeAimActions({ aimAt, leave });
   return [aimAction, leaveAction];

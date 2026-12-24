@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isPrefLeaf, prefGroupIsPage, type PrefGroup } from '@weasel-js/prefs';
 import { setOwn, getOwn } from '@weasel-js/registry';
-import { ResizeHandle } from '../ResizeHandle';
 import { dropDrawnPath, withDrop } from './drop';
 import { useDropMotion } from './dropMotion';
 import { formAttrs, useDropFrame } from './dropTarget';
@@ -9,15 +8,13 @@ import { NoMatches } from './NoMatches';
 import type { PrefsFormProps } from './PrefsForm';
 import { PrefsPane } from './PrefsPane';
 import { PrefsRail } from './PrefsRail';
+import { RailResizer, useRailWidth } from './railWidth';
 import { markScrollbar } from './scrollbar';
 import { useAttachRef } from '../../useAttachRef';
 import type { WalkCtx } from './PrefsRow';
-import { looseEntryName, prefGroupNests, prefGroupOpensPage, prefPageHasOwn, prefRailAbove, prefRailItems, prefRailParent } from './schema';
+import { looseEntryName, prefGroupNests, prefGroupOpensPage, prefPageHasOwn, prefRailAbove, prefRailItems, prefRailParent, type PrefRailItem } from './schema';
 import { pathWithin, type SelectionRoot } from './selection';
 import s from './Prefs.module.css';
-
-/** The rail's width before a drag; the stylesheet's fallback for `--wzl-prefs-rail-width`. */
-const RAIL_WIDTH = 176;
 
 /** The rail layout's own state: which page is open, and where the pane is
  *  scrolled to within it. Split out so the columns layout runs none of it. */
@@ -37,21 +34,7 @@ export function RailLayout(props: PrefsFormProps & {
   );
   const rail = useRailWidth(props.railWidth, props.onRailWidthChange);
   const requested = props.section ?? uncontrolled;
-  // A filter can take the open group out of the rail entirely, and a section
-  // the schema never had can arrive from a consumer's stale state. Either way
-  // the first surviving entry is what the reader should be looking at.
-  const opens = (path: string): boolean => items.some((i) => i.path === path);
-  // A page that went while it was open, its group now a section of the page above, leaves that page open.
-  let above: string | null = requested;
-  while (above !== null && above !== '' && !opens(above)) above = prefRailParent(above);
-  let open = above !== null && opens(above) ? above : (items.find((i) => i.depth === 0)?.path ?? '');
-  // A page with nothing of its own opens the first entry under it.
-  while (root !== null && open !== '' && !hasOwn(paneGroup(root, open, schema.name))) {
-    const under = open;
-    const first = items.find((i) => prefRailAbove(items, i.path) === under);
-    if (first === undefined) break;
-    open = first.path;
-  }
+  const open = openPage(root, items, requested, schema.name);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const markPane = useAttachRef(markScrollbar);
@@ -67,7 +50,8 @@ export function RailLayout(props: PrefsFormProps & {
   };
   const setOpen = (path: string): void => {
     show(path);
-    toTop();
+    // The entry of the page already open: any other scrolls to its top below, once its owner opens it.
+    if (openPage(root, items, path, schema.name) === open) toTop();
   };
   // The pane's scrolling box outlives the page in it, and a page opens at its top however it came to open.
   useLayoutEffect(toTop, [open]);
@@ -117,9 +101,7 @@ export function RailLayout(props: PrefsFormProps & {
         foldable={props.foldable === true} hidden={props.ctx.hidden}
         dropInto={drop?.rail && drop.where === 'into' ? drop.path : null}
       />
-      {props.resizableRail === true && (
-        <ResizeHandle value={rail.value ?? RAIL_WIDTH} min={120} max={360} onInput={rail.onInput} onChange={rail.onChange} aria-label="Resize sections" />
-      )}
+      {props.resizableRail === true && <RailResizer width={rail} />}
       {group === null ? (
         <div className={s.pane} ref={markPane} data-pref-into="" data-pref-scroll="">
           <NoMatches query={query} onClear={onClearFilter} />
@@ -132,15 +114,24 @@ export function RailLayout(props: PrefsFormProps & {
   );
 }
 
-/** The rail's width: the owner's `kept`, or what a drag since it last changed left. Unset, the stylesheet's. */
-function useRailWidth(kept: number | undefined, onChange: ((width: number) => void) | undefined) {
-  const [live, setLive] = useState<number | null>(null);
-  const [seen, setSeen] = useState(kept);
-  if (!Object.is(seen, kept)) {
-    setSeen(kept);
-    setLive(null);
+/**
+ * The page a rail opens when asked for `asked`. A filter can take that group out of the rail entirely, and a section
+ * the schema never had can arrive from a consumer's stale state: either way it is the first surviving entry. A page
+ * that went while it was open, its group now a section of the page above, leaves that page open. One with nothing of
+ * its own opens the first entry under it.
+ */
+function openPage(root: PrefGroup | null, items: readonly PrefRailItem[], asked: string, rootName: string): string {
+  const opens = (path: string): boolean => items.some((i) => i.path === path);
+  let above: string | null = asked;
+  while (above !== null && above !== '' && !opens(above)) above = prefRailParent(above);
+  let open = above !== null && opens(above) ? above : (items.find((i) => i.depth === 0)?.path ?? '');
+  while (root !== null && !hasOwn(paneGroup(root, open, rootName))) {
+    const under = open;
+    const first = items.find((i) => prefRailAbove(items, i.path) === under);
+    if (first === undefined) break;
+    open = first.path;
   }
-  return { value: live ?? kept, onInput: setLive, onChange: (next: number) => onChange?.(next) };
+  return open;
 }
 
 /**

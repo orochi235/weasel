@@ -1,0 +1,197 @@
+{
+ "run": 953,
+ "areas": [
+  {
+   "area": "diagram.avoid.search",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/router.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/specRoutes.ts",
+        "packages/diagram/src/avoid/router.ts",
+        "packages/diagram/src/avoid/obstacles.ts",
+        "packages/diagram/src/avoid/dragIndex.ts",
+        "packages/diagram/src/avoid/sceneInput.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/scenes.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Moved labels crossing accepted routes (scour) | fixed b5c5623d8c",
+       "sha": "b5c5623d8c"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Container headers colliding with authored node IDs (scour) | fixed 368ed0e489",
+       "sha": "368ed0e489"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Property tests missing settled label crossings (scour) | fixed 7723d236c3",
+       "sha": "7723d236c3"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour953-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 283,
+       "total": 283
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8089674,
+     "minutes": 14.95972857142857
+    }
+   ]
+  },
+  {
+   "area": "diagram.effect.runner",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/types.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/useEffectRunner.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Failed previews closing a shared bitmap (scour) | fixed 5108260afb",
+       "sha": "5108260afb"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Delayed clear acknowledgements closing newer previews (scour) | fixed 5108260afb",
+       "sha": "5108260afb"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Drawing an intermediate run closing a newer run’s bitmap (scour) | fixed 5108260afb",
+       "sha": "5108260afb"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour953-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 283,
+       "total": 283
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8089674,
+     "minutes": 14.95972857142857
+    }
+   ]
+  },
+  {
+   "area": "diagram.sequence.layout",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Rebuilds switching the selected activation (scour) | fixed 85ab8cc5e0",
+       "sha": "85ab8cc5e0"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour953-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 283,
+       "total": 283
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.2696558,
+     "minutes": 4.98657619047619
+    }
+   ]
+  }
+ ],
+ "commit": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T19:54:43.618Z"
+}

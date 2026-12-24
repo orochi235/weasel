@@ -44,6 +44,8 @@ interface HarnessProps {
   children?: ReactNode;
 }
 
+const NO_CORNERS: readonly Corner[] = [];
+
 function Harness({ anchor = 'top-left', inset, snapCorners, onChange, children = 'x' }: HarnessProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [placement, setPlacement] = useState<FloatingPlacement>({ x: 0, y: 0, anchor });
@@ -267,6 +269,14 @@ describe('useFloatingPlacement dragging', () => {
     fireEvent.pointerDown(panel, { clientX: 0, clientY: 0 });
     fireEvent.pointerMove(panel, { clientX: 400, clientY: 300 });
     // Clamped inside the container, but not snapped to the bottom-right inset.
+    expect(panel.style.left).toBe('300px');
+    expect(panel.style.top).toBe('260px');
+  });
+
+  it('is caught by no corner when given none', () => {
+    const { panel } = renderPanel(<Harness snapCorners={NO_CORNERS} />);
+    fireEvent.pointerDown(panel, { clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(panel, { clientX: 400, clientY: 300 });
     expect(panel.style.left).toBe('300px');
     expect(panel.style.top).toBe('260px');
   });

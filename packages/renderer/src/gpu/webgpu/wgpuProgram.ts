@@ -1,3 +1,4 @@
+import { uniformWriteLength } from '../uniformTypes';
 /**
  * A WGSL program: its module, the layout of its bind groups reflected from
  * the source, and the values set on it by name, held until set again as GL
@@ -7,11 +8,12 @@ import type {
   GpuProgram, GpuSampling, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
 import { ShaderStage } from './flags';
-import { reflectWgsl, type WgslType } from './wgslReflect';
-import { createUniformBlock, type UniformBlock } from './wgslUniforms';
+import { reflectWgsl } from './wgslReflect';
+import { createUniformBlock, uniformElements, type UniformBlock } from './wgslUniforms';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
-import { KIT_WGSL_ALIASES as ALIASES } from './wgslNames';
+import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
+import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
 import { checkSamplerIndex } from '../samplerIndex';
@@ -58,20 +60,6 @@ interface Binding {
   readonly block?: BlockSlot;
 }
 
-/** The GLSL element type of a WGSL array element, as `GpuProgram.array` names it. */
-function glslType(t: WgslType, structs: ReturnType<typeof reflectWgsl>['structs']): string {
-  switch (t.kind) {
-    case 'scalar': return t.scalar === 'f32' ? 'float' : t.scalar === 'i32' ? 'int' : 'uint';
-    case 'vector': return `${t.scalar === 'f32' ? '' : t.scalar[0]}vec${t.n}`;
-    case 'matrix': return t.cols === t.rows ? `mat${t.cols}` : `mat${t.cols}x${t.rows}`;
-    case 'array': return glslType(t.element, structs);
-    case 'struct': {
-      const only = structs.get(t.name)?.members;
-      return only && only.length === 1 ? glslType(only[0].type, structs) : t.name;
-    }
-  }
-}
-
 let nextProgramId = 1;
 
 export class WgpuProgram implements GpuProgram {
@@ -84,15 +72,18 @@ export class WgpuProgram implements GpuProgram {
   /** Bind groups 0 and 1, each binding in order. */
   readonly groups: readonly (readonly Binding[])[];
   readonly usesNdc: boolean;
-  /** A key's pipeline, or `null` once the GPU refused to make it. */
-  readonly pipelines = new Map<string, GPURenderPipeline | null>();
+  readonly pipelines = new Map<string, PipelineSlot>();
   /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does. */
   readonly unsettled = new Set<GPURenderPipeline>();
-  /** The GPU refused the module, which was reported: a draw with it would
-   *  void every command submitted beside it. */
+  /** The GPU refused the module: a draw with it would void every command
+   *  submitted beside it. */
   refused = false;
+  /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: makes the
+   *  pipelines the trial asks for, and answers whether the GPU has settled them all. */
+  trial: (() => boolean) | null = null;
   private reportedPipeline = false;
   private compiled = false;
+  private readonly compilation: Promise<void>;
   private failure: ShaderCompileError | null = null;
   private readonly targetHeight: Member | null;
   /** The names `lookupUniforms` and `lookupUniformArrays` were given: the only ones the program is written through. */
@@ -108,14 +99,14 @@ export class WgpuProgram implements GpuProgram {
   constructor(private readonly host: WgpuProgramHost, readonly code: string) {
     const device = host.device;
     this.module = device.createShaderModule({ code });
-    void this.module.getCompilationInfo().then((info) => {
+    this.compilation = this.module.getCompilationInfo().then((info) => {
       this.compiled = true;
       const errors = info.messages.filter((m) => m.type === 'error');
       if (errors.length > 0) {
         this.refused = true;
         const log = errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n');
         this.failure = new ShaderCompileError('link', log);
-        console.error(`weasel: a WGSL program failed to compile:\n${log}`);
+        if (!this.trial) console.error(`weasel: a WGSL program failed to compile:\n${log}`);
       }
     }, () => { this.compiled = true; });
     this.entries = reflectEntries(code);
@@ -134,7 +125,7 @@ export class WgpuProgram implements GpuProgram {
         const slot: BlockSlot = { group: b.group, binding: b.binding, block, dirty: true, offset: 0, lap: -1 };
         this.blocks.push(slot);
         for (const m of reflection.structs.get(b.struct!)!.members) {
-          const array = m.type.kind === 'array' ? { type: glslType(m.type, reflection.structs), size: m.type.count } : undefined;
+          const array = m.type.kind === 'array' ? uniformElements(m.type, reflection.structs) : undefined;
           const named = this.members.get(m.name) ?? [];
           named.push({ slot, member: m.name, array });
           this.members.set(m.name, named);
@@ -172,22 +163,26 @@ export class WgpuProgram implements GpuProgram {
 
   /** `u_samplers_0`… answer to `u_samplers` as GLSL's sampler array does. */
   private collectTextureArrays(): void {
-    const counts = new Map<string, number>();
-    for (const name of this.textures.keys()) {
-      const m = /^(\w+)_(\d+)$/.exec(name);
-      if (m) counts.set(m[1], Math.max(counts.get(m[1]) ?? 0, Number(m[2]) + 1));
+    for (const [name, size] of wgslTextureArrays(new Set(this.textures.keys()))) {
+      this.textureArrays.set(name, { type: 'sampler2D', size });
     }
-    for (const [name, size] of counts) this.textureArrays.set(name, { type: 'sampler2D', size });
   }
 
-  /** Stop drawing with the pipeline of `key` once the GPU's refusal of it
+  /** Stop drawing with the pipeline in `slot` once the GPU's refusal of it
    *  arrives, reporting the program's first refusal. The program's other
    *  pipelines, made for other geometry or state, still draw. */
-  refusePipeline(key: string, message: string): void {
-    this.pipelines.set(key, null);
+  refusePipeline(slot: PipelineSlot, message: string): void {
+    slot.pipeline = null;
+    if (this.trial) {
+      this.failure ??= new ShaderCompileError('link', message);
+      return;
+    }
     if (this.reportedPipeline) return;
     this.reportedPipeline = true;
-    console.error(`weasel: the GPU refused a pipeline of a WGSL program, whose draws with that layout and state then draw nothing: ${message}`);
+    // A module that failed to compile is refused a pipeline too, and has its own report.
+    void this.compilation.then(() => {
+      if (!this.refused) console.error(`weasel: the GPU refused a pipeline of a WGSL program, whose draws with that layout and state then draw nothing: ${message}`);
+    });
   }
 
   /** The member `name` names: a kit name's member of the prelude's group-0 block, else the program's own
@@ -212,10 +207,11 @@ export class WgpuProgram implements GpuProgram {
   }
 
   private textureName(name: string, index: number): string | undefined {
-    const alias = getOwn(ALIASES, name);
-    const base = this.textures.has(name) ? name : alias && this.textures.has(alias) ? alias : undefined;
-    if (base !== undefined && index === 0) return base;
-    const slot = `${name}_${index}`;
+    const base = declaredTextureName(this.textures, name);
+    if (base !== undefined) return index === 0 ? base : undefined;
+    const array = this.textureArrayName(name);
+    if (array === undefined) return undefined;
+    const slot = `${array}_${index}`;
     return this.textures.has(slot) ? slot : undefined;
   }
 
@@ -228,10 +224,14 @@ export class WgpuProgram implements GpuProgram {
   }
 
   lookupAttributes(): void {}
-  /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it. */
-  ready(): boolean { return this.compiled; }
+  /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it, and in
+   *  trial for the pipelines it needs too. */
+  ready(): boolean {
+    if (!this.compiled || this.failure || !this.trial) return this.compiled;
+    return this.trial();
+  }
 
-  /** Throw the module's compile failure once the GPU has reported one. WebGPU cannot be waited on here, so before
+  /** Throw the module's compile failure, or the refusal of a pipeline tried, once the GPU has reported one. WebGPU cannot be waited on here, so before
    *  `ready()` this returns as if it compiled. */
   settle(): void {
     if (this.failure) throw this.failure;
@@ -257,8 +257,15 @@ export class WgpuProgram implements GpuProgram {
   private reflectedArray(name: string): GpuUniformArray | undefined {
     const member = this.member(name);
     if (member) return member.array;
+    if (declaredTextureName(this.textures, name)) return undefined;
+    const array = this.textureArrayName(name);
+    return array === undefined ? undefined : this.textureArrays.get(array);
+  }
+
+  private textureArrayName(name: string): string | undefined {
+    if (this.textureArrays.has(name)) return name;
     const alias = getOwn(ALIASES, name);
-    return this.textureArrays.get(name) ?? (alias ? this.textureArrays.get(alias) : undefined);
+    return alias && this.textureArrays.has(alias) ? alias : undefined;
   }
 
   attribute(name: string): number | undefined {
@@ -287,17 +294,20 @@ export class WgpuProgram implements GpuProgram {
     this.write(name, x);
   }
 
-  set(name: string, _type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void {
+  set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void {
+    const length = uniformWriteLength(type, data.length, offset, count);
+    if (length === 0) return;
     if (offset === undefined && count === undefined) {
       this.write(name, data);
       return;
     }
     const from = offset ?? 0;
-    const to = count === undefined ? data.length : from + count;
+    const to = from + length;
     this.write(name, Array.prototype.slice.call(data, from, to) as number[]);
   }
 
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
+    if (!this.lookedUpName(name)) return;
     const slot = this.textureName(name, index);
     if (slot !== undefined) {
       this.textures.set(slot, texture as WgpuTexture | null);

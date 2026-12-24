@@ -74,6 +74,18 @@ describe('PlotDataPanel', () => {
     expect(toggles).toEqual(['Show details', 'Hide details']);
   });
 
+  it('marks the edited XY bound invalid when it equals the other bound', () => {
+    const onChange = vi.fn();
+    render(<Host initial={{ kind: 'xychart', y: { min: 0, max: 10 }, series: [] }} onChange={onChange} />);
+    const from = screen.getByRole('spinbutton', { name: 'Y from' });
+    fireEvent.focus(from);
+    fireEvent.change(from, { target: { value: '10' } });
+    fireEvent.blur(from);
+    expect(from).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert')).toHaveTextContent('The two explicit Y bounds must be different.');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('drops a failed edit\'s error once a different chart is passed in, and lets the host\'s own error through', () => {
     const field = plotSchemaOf(PIE).fields.find((f) => f.key === 'showData')!;
     const set = vi.spyOn(field, 'set').mockImplementationOnce(() => { throw new Error('no such value'); });

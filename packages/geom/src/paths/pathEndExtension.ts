@@ -40,7 +40,7 @@ export interface PathEndFrame {
 /** Shape options for the `'eased'` mode. */
 export interface EaseOptions {
   /** How far, in radians, the spiral turns before the extension runs
-   *  straight. Default π/6 (30°). */
+   *  straight. Default π/6 (30°), at most π/2 (90°): a larger value is held to π/2. */
   easeTurn?: number;
 }
 
@@ -81,7 +81,7 @@ export function endBends(frame: PathEndFrame, distance: number): boolean {
 }
 
 /** The ease length: the arc length over which the eased spiral of `frame`
- *  turns `easeTurn`. Infinite on a straight end. */
+ *  turns `easeTurn`, held to at most π/2. Infinite on a straight end. */
 export function easeLength(frame: PathEndFrame, opts: EaseOptions = {}): number {
   const k = Math.abs(frame.curvature);
   return k > 0 ? (2 * easeTurnOf(opts)) / k : Infinity;

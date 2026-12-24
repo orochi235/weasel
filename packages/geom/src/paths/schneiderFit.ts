@@ -9,8 +9,10 @@ import { distance } from '../points2';
  * segments approximate the samples within `errorTolerance` world units.
  *
  * Output shape: an initial `M` to the first sample, followed by N
- * `C` cubic segments. For colinear / two-point inputs, returns a single
- * degenerate cubic. For empty input, returns an empty polygon path. Far
+ * `C` cubic segments. Two samples give a single straight cubic; longer
+ * input, collinear or not, is fitted like any other, so a straight trace
+ * that doubles back can take several. For empty input, returns an empty
+ * polygon path. Far
  * from 0 the result is measured from an origin, as `PathBuilder`
  * picks one.
  */
@@ -121,8 +123,9 @@ interface CubicFit {
  *
  * `params` is the curve parameter each sample starts at, chord length when
  * omitted; `passes` is how many times those are refined and the lengths
- * solved again. Throws a `RangeError` for no samples, or a `passes` that is
- * not a whole number of at least 0.
+ * solved again. Throws a `RangeError` for no samples, a `params` that does
+ * not hold one value per sample, or a `passes` that is not a whole number of
+ * at least 0.
  */
 export function fitCubicWithTangents(
   samples: ReadonlyArray<Point>,
@@ -131,6 +134,9 @@ export function fitCubicWithTangents(
   opts: { params?: ReadonlyArray<number>; passes?: number } = {},
 ): { cp1: Point; cp2: Point } {
   if (samples.length === 0) throw new RangeError('fitCubicWithTangents: no samples to fit');
+  if (opts.params && opts.params.length !== samples.length) {
+    throw new RangeError(`fitCubicWithTangents: params holds ${opts.params.length} values for ${samples.length} samples`);
+  }
   const passes = opts.passes ?? 4;
   if (!(Number.isInteger(passes) && passes >= 0)) {
     throw new RangeError(`fitCubicWithTangents: passes must be a whole number of at least 0, not ${passes}`);
@@ -208,7 +214,8 @@ function solveLS(
   let alpha1: number;
   let alpha2: number;
   const trace = c11 + c22;
-  if (Math.abs(det) < 1e-12) {
+  // Measured against the columns' own scales, so short or near-end handles don't pass for parallel ones.
+  if (Math.abs(det) <= 1e-12 * c11 * c22) {
     // Rank one, as when both tangents run along one line: the least-norm lengths solve it where any do.
     const t2 = trace * trace;
     alpha1 = t2 > 0 ? (c11 * x1 + c12 * x2) / t2 : 0;
@@ -229,23 +236,16 @@ function solveLS(
 /** The normal equations of the two handle lengths: `[c11 c12; c12 c22] α = [x1; x2]`. */
 interface HandleEquations { c11: number; c12: number; c22: number; x1: number; x2: number }
 
-/**
- * Handle lengths `alpha1` and `alpha2` held above `floor`. A length below it is
- * set to it and the other solved again given that, as least squares bounded
- * below would; only when that fails too do both fall back to a third of the chord.
- */
+/** Minimize the squared residual with both handle lengths bounded below. */
 function heldAboveFloor(alpha1: number, alpha2: number, eq: HandleEquations, floor: number, chord: number): [number, number] {
-  const ok1 = alpha1 > floor, ok2 = alpha2 > floor;
-  if (ok1 && ok2) return [alpha1, alpha2];
-  if (ok2 && eq.c22 > 0) {
-    const other = (eq.x2 - eq.c12 * floor) / eq.c22;
-    if (other > floor) return [floor, other];
-  }
-  if (ok1 && eq.c11 > 0) {
-    const other = (eq.x1 - eq.c12 * floor) / eq.c11;
-    if (other > floor) return [other, floor];
-  }
-  return [chord / 3, chord / 3];
+  const { c11, c12, c22, x1, x2 } = eq;
+  if (c11 === 0 && c22 === 0) return [chord / 3, chord / 3];
+  if (alpha1 >= floor && alpha2 >= floor) return [alpha1, alpha2];
+  const a = c11 > 0 ? Math.max(floor, (x1 - c12 * floor) / c11) : floor;
+  const b = c22 > 0 ? Math.max(floor, (x2 - c12 * floor) / c22) : floor;
+  const gainA = c11 * (a - floor) ** 2;
+  const gainB = c22 * (b - floor) ** 2;
+  return gainA >= gainB ? [a, floor] : [floor, b];
 }
 
 function reparameterize(

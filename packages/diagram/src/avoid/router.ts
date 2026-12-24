@@ -11,12 +11,13 @@ import { labelObstacle, labelObstacles } from './labels';
 import { routeEdge, type EdgeRouteContext } from './edgeRoute';
 import { nudge, type NudgeRoute } from './nudge';
 import { inflatedBox, ObstacleIndex } from './obstacles';
+import { settleLabels } from './settleLabels';
 import { SegmentIndex } from './segments';
-import { AVOID_DEFAULTS, type AvoidEdge, type AvoidInput, type AvoidObstacle, type AvoidOptions, type Box } from './types';
+import { AVOID_DEFAULTS, obstacleKey, type AvoidEdge, type AvoidInput, type AvoidObstacle, type AvoidOptions, type Box } from './types';
 
 /** How one {@link AvoidRouter.update} runs. */
 export interface AvoidUpdateOptions {
-  /** A drag frame: route against the committed obstacles without replacing
+  /** A drag frame: route against the frame's obstacles without committing
    *  them, with no crossing penalty and no nudging. With nothing committed
    *  yet, every connector routes against `input`'s obstacles. */
   preview?: boolean;
@@ -52,7 +53,7 @@ const now = (): number => globalThis.performance?.now() ?? Date.now();
 /** The box every search window may grow to: everything, with room around it.
  *  A coordinate that is not finite, a degenerate pose's, is left out, so the
  *  limit stays one a window can reach. */
-function limitOf(input: AvoidInput, margin: number): Box {
+export function limitOf(input: AvoidInput, margin: number): Box {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -76,8 +77,26 @@ function limitOf(input: AvoidInput, margin: number): Box {
   return { x: x0 - 2 * margin, y: y0 - 2 * margin, width: x1 - x0 + 4 * margin, height: y1 - y0 + 4 * margin };
 }
 
+function heldRoutes(raw: ReadonlyMap<string, Vec2[]>, shown: ReadonlyMap<string, Vec2[]>) {
+  /** The route `edge` holds now, with its ends. */
+  const routeOf = (edge: AvoidEdge): Vec2[] => {
+    const mine = shown.get(edge.id);
+    return mine !== undefined && edge.route !== undefined && samePoints(mine.slice(1, -1), edge.route) ? mine : fullRoute(edge);
+  };
+  const rawOf = (edge: AvoidEdge): Vec2[] => {
+    const mine = shown.get(edge.id);
+    return mine !== undefined && raw.has(edge.id) && edge.route !== undefined && samePoints(mine.slice(1, -1), edge.route)
+      ? raw.get(edge.id)! : routeOf(edge);
+  };
+  return { routeOf, rawOf };
+}
+
 /** A router with `options` over the defaults. */
 export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
+  return createAvoidRouterWithSettlement(options, settleLabels);
+}
+
+export function createAvoidRouterWithSettlement(options: AvoidOptions, settle: typeof settleLabels): AvoidRouter {
   const opts = { ...AVOID_DEFAULTS, ...options };
   let committed = new Map<string, AvoidObstacle>();
   const keys = new Map<string, string>();
@@ -89,16 +108,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
   /** Where each connector sat in the last committed input, to find a dirty one in a frame without a scan. */
   let positions = new Map<string, number>();
 
-  /** The route `edge` holds now, with its ends. */
-  const routeOf = (edge: AvoidEdge): Vec2[] => {
-    const mine = shown.get(edge.id);
-    return mine !== undefined && edge.route !== undefined && samePoints(mine.slice(1, -1), edge.route) ? mine : fullRoute(edge);
-  };
-  const rawOf = (edge: AvoidEdge): Vec2[] => {
-    const mine = shown.get(edge.id);
-    return mine !== undefined && raw.has(edge.id) && edge.route !== undefined && samePoints(mine.slice(1, -1), edge.route)
-      ? raw.get(edge.id)! : routeOf(edge);
-  };
+  const { routeOf, rawOf } = heldRoutes(raw, shown);
 
   function forget(input: AvoidInput): void {
     const live = new Set(input.edges.map((e) => e.id));
@@ -106,9 +116,9 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
   }
 
   /** Index what `input`, as committed, holds now, for the drag frames that follow. */
-  function indexForDrag(input: AvoidInput): void {
+  function indexForDrag(input: AvoidInput, supplied: readonly AvoidObstacle[]): void {
     const routes = new Map(input.edges.map((e) => [e.id, routeOf(e)]));
-    drag = new DragIndex(input, routes, opts.clearance, limitOf(input, opts.margin), opts.labelClearance, opts.margin);
+    drag = new DragIndex(input, routes, opts.clearance, limitOf(input, opts.margin), opts.labelClearance, opts.margin, new Set(supplied.map(obstacleKey)));
     positions = new Map(input.edges.map((e, k) => [e.id, k]));
   }
 
@@ -121,27 +131,25 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
   function preview(input: AvoidInput, budgetMs: number): AvoidRoutes {
     const start = now();
     const spent = () => now() - start > budgetMs;
-    if (drag === null) {
-      const index = new ObstacleIndex([...input.obstacles, ...labelObstacles(input.edges, routeOf)], opts.clearance, opts.labelClearance);
-      const byId = new Map(input.edges.map((e) => [e.id, e]));
-      const frame = { index, dirty: [...byId.keys()], limit: limitOf(input, opts.margin) };
-      return previewFrame(frame, (id) => byId.get(id), previews, opts, spent);
-    }
-    return previewFrame(drag.frame(input.obstacles), (id) => edgeIn(input.edges, id), previews, opts, spent);
+    if (drag === null) return initialPreview(input, routeOf, previews, opts, spent);
+    const frame = drag.frame(input.obstacles);
+    const dirty = new Set(frame.dirty);
+    for (const edge of input.edges) if (keys.get(edge.id) !== stopsKey(edge)) dirty.add(edge.id);
+    return previewFrame({ ...frame, dirty: [...dirty] }, (id) => edgeIn(input.edges, id), previews, opts, spent);
   }
 
   /** Route `dirty` around `obstacles`, which hold `input`'s labels as they stand, and commit. */
-  function commit(input: AvoidInput, dirty: AvoidEdge[], obstacles: readonly AvoidObstacle[]): AvoidRoutes {
+  function commit(input: AvoidInput, dirty: AvoidEdge[], obstacles: readonly AvoidObstacle[], changed: boolean): AvoidRoutes {
     previews.clear();
     const index = new ObstacleIndex(obstacles, opts.clearance, opts.labelClearance);
-    const limit = limitOf(input, opts.margin);
+    const limit = limitOf({ ...input, obstacles }, opts.margin);
     const dirtyIds = new Set(dirty.map((e) => e.id));
     const crossings = new SegmentIndex();
     const clean = new SegmentIndex();
     for (const e of input.edges) {
       if (dirtyIds.has(e.id)) continue;
       crossings.add(e.id, routeOf(e));
-      clean.add(e.id, rawOf(e));
+      if (e.route !== undefined && e.locked !== true) clean.add(e.id, rawOf(e));
     }
     const fresh = routeDirty(dirty, { index, options: opts, limit, crossings });
     for (const edge of dirty) keys.set(edge.id, stopsKey(edge));
@@ -157,24 +165,36 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       shown.set(id, full);
       if (was === null || !samePoints(was, full)) out.set(id, full.slice(1, -1));
     }
+    if (changed && obstacles.some((o) => o.kind === 'label')) {
+      const held = { obstacles: input.obstacles, edges: input.edges.map((edge) => withRoute(edge, out)) };
+      const repaired = settle(held, { options: opts, limit }, (edge) =>
+        edge.route === undefined ? undefined : routeOf(edge), rawOf, routeOf, bundleOf);
+      for (const [id, route] of repaired) {
+        const edge = byId.get(id)!;
+        const previous = routeOf(withRoute(edge, out));
+        raw.set(id, route.raw);
+        shown.set(id, route.full);
+        if (!samePoints(previous, route.full) || out.has(id)) out.set(id, route.full.slice(1, -1));
+      }
+    }
     const edges = input.edges.map((e) => withRoute(e, out));
     const settled = [...input.obstacles, ...labelObstacles(edges, routeOf)];
-    committed = new Map(settled.map((o) => [o.id, o]));
-    indexForDrag({ obstacles: settled, edges });
+    committed = new Map(settled.map((o) => [obstacleKey(o), o]));
+    indexForDrag({ obstacles: settled, edges }, input.obstacles);
     return out;
   }
 
   return {
     seed(input) {
       const obstacles = [...input.obstacles, ...labelObstacles(input.edges, fullRoute)];
-      committed = new Map(obstacles.map((o) => [o.id, o]));
+      committed = new Map(obstacles.map((o) => [obstacleKey(o), o]));
       keys.clear();
       raw.clear();
       shown.clear();
-      for (const e of input.edges) keys.set(e.id, stopsKey(e));
+      for (const e of input.edges) if (e.locked !== true) keys.set(e.id, stopsKey(e));
       pathless.clear();
       previews.clear();
-      indexForDrag({ obstacles, edges: input.edges });
+      indexForDrag({ obstacles, edges: input.edges }, input.obstacles);
     },
     update(input, updateOpts = {}) {
       if (updateOpts.preview === true) return preview(input, updateOpts.budgetMs ?? Infinity);
@@ -184,7 +204,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       // The route before nudging too, which a nudge spreads a clean connector from.
       const dirty = dirtyEdges(input.edges, keys, changed, (e) => [routeOf(e), rawOf(e)], pathless).filter((e) => e.locked !== true);
       forget(input);
-      return commit(input, dirty, obstacles);
+      return commit(input, dirty, obstacles, dirty.length > 0 || changed.ids.size > 0 || input.edges.length !== positions.size);
     },
     beginPreview() {
       previews.clear();
@@ -193,6 +213,17 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       for (const id of ids) for (const map of [keys, raw, shown, pathless]) map.delete(id);
     },
   };
+}
+
+function initialPreview(
+  input: AvoidInput, routeOf: (edge: AvoidEdge) => Vec2[], previews: AvoidRoutes,
+  opts: EdgeRouteContext['options'], spent: () => boolean,
+): AvoidRoutes {
+  const obstacles = [...input.obstacles, ...labelObstacles(input.edges, routeOf)];
+  const index = new ObstacleIndex(obstacles, opts.clearance, opts.labelClearance);
+  const byId = new Map(input.edges.map((e) => [e.id, e]));
+  const frame = { index, dirty: [...byId.keys()], limit: limitOf({ ...input, obstacles }, opts.margin) };
+  return previewFrame(frame, (id) => byId.get(id), previews, opts, spent);
 }
 
 /** Reroute `frame`'s dirty connectors, each found by `edgeOf`, into `previews`
@@ -237,7 +268,7 @@ function routeDirty(dirty: readonly AvoidEdge[], ctx: EdgeRouteContext & { cross
       const line = full ?? fullRoute(unrouted(edge));
       for (const label of edge.labels) {
         const o = labelObstacle(edge.id, label, line);
-        if (o === null) ctx.index.delete(label.id);
+        if (o === null) ctx.index.delete(obstacleKey(label));
         else ctx.index.replace(o);
       }
       moves++;

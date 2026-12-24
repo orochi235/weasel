@@ -20,7 +20,9 @@
  */
 
 import { isDataForkFont, sfntResources } from './dataFork';
+import { decodeName, nameRecordCount, nameRecords } from './nameTable';
 import { tagAt } from './tag';
+import { writeSfnt } from './writeSfnt';
 
 export { isDataForkFont };
 
@@ -33,7 +35,7 @@ export function isFontCollection(bytes: ArrayBuffer): boolean {
   return tagAt(new DataView(bytes), 0) === 'ttcf';
 }
 
-interface TableRecord { tag: string; offset: number; length: number; checksum: number }
+interface TableRecord { tag: string; offset: number; length: number }
 
 const truncatedDirectory = (): Error => new Error('font collection is truncated: a table directory runs past the end of the file');
 
@@ -46,7 +48,6 @@ function readTableDirectory(view: DataView, dirOffset: number): TableRecord[] {
     const at = dirOffset + SFNT_HEADER_BYTES + i * TABLE_RECORD_BYTES;
     records.push({
       tag: tagAt(view, at),
-      checksum: view.getUint32(at + 4),
       offset: view.getUint32(at + 8),
       length: view.getUint32(at + 12),
     });
@@ -105,25 +106,34 @@ export function withTablesHidden(bytes: ArrayBuffer, tags: readonly string[]): A
 
 /** The PostScript name of a single font, or `null` when it carries none or its `name` table cannot be read. */
 export function postScriptNameOf(bytes: ArrayBuffer): string | null {
-  return memberName(new DataView(bytes), 0);
-}
-
-/** The PostScript name of the member whose directory is at `dirOffset`, or `null` when it carries none or its
- *  directory or `name` table runs past the end of the file: a member that cannot be read leaves the rest selectable. */
-function memberName(view: DataView, dirOffset: number): string | null {
-  try {
-    return postScriptNameAt(view, readTableDirectory(view, dirOffset));
-  } catch {
-    return null;
-  }
+  const name = tableOf(bytes, 'name');
+  return name && postScriptNameIn(name);
 }
 
 /**
- * {@link memberName} for each member of a collection, reading a directory or `name` table that several members
- * share once. Throws once the members' directories and `name` tables, laid over one another, list more records than
- * the file has bytes: the same bytes read once per member would otherwise cost the square of the file's size.
+ * The PostScript name (nameID 6) in a `name` table, or `null` when it carries none: the first such record that lies
+ * inside the table and is not empty.
  */
-function createMemberNamer(view: DataView): (dirOffset: number) => string | null {
+function postScriptNameIn(table: DataView): string | null {
+  for (const r of nameRecords(table)) {
+    if (r.id !== 6) continue;
+    const name = decodeName(table, r);
+    if (name) return name;
+  }
+  return null;
+}
+
+/** The tables of one font that name it and its instances. Members that share a table's bytes share its view. */
+interface NamingTables { readonly name: DataView | null; readonly fvar: DataView | null }
+
+/**
+ * The name and {@link NamingTables} of each member of a collection, reading a directory or `name` table that several
+ * members share once. A member whose directory or table runs past the end of the file reads as having none, which
+ * leaves the rest selectable. Throws once the members' directories and `name` tables, laid over one another, list more
+ * records than the file has bytes: the same bytes read once per member would otherwise cost the square of the file's
+ * size.
+ */
+function createMemberReader(view: DataView): (dirOffset: number) => { name: string | null; tables: NamingTables } {
   let left = view.byteLength;
   const spend = (records: number): void => {
     left -= records;
@@ -132,57 +142,33 @@ function createMemberNamer(view: DataView): (dirOffset: number) => string | null
         + 'the file holds');
     }
   };
-  const byDir = new Map<number, string | null>();
-  const byTable = new Map<string, string | null>();
+  const byDir = new Map<number, { name: string | null; tables: NamingTables }>();
+  const views = new Map<string, DataView>();
+  const nameByTable = new Map<DataView, string | null>();
+  const tableIn = (records: readonly TableRecord[], tag: string): DataView | null => {
+    const r = records.find((t) => t.tag === tag);
+    if (!r || r.offset + r.length > view.byteLength) return null;
+    const key = `${r.offset}:${r.length}`;
+    if (!views.has(key)) views.set(key, new DataView(view.buffer, r.offset, r.length));
+    return views.get(key)!;
+  };
   return (dirOffset) => {
-    if (byDir.has(dirOffset)) return byDir.get(dirOffset)!;
+    const held = byDir.get(dirOffset);
+    if (held) return held;
     let records: TableRecord[] = [];
     try {
       records = readTableDirectory(view, dirOffset);
     } catch { /* a member that cannot be read leaves the rest selectable */ }
     spend(records.length);
-    const table = records.find((r) => r.tag === 'name');
-    const key = table ? `${table.offset}:${table.length}` : '';
-    if (table && !byTable.has(key)) {
-      if (table.length >= 6 && table.offset + table.length <= view.byteLength) {
-        spend(Math.min(view.getUint16(table.offset + 2), Math.floor((table.length - 6) / 12)));
-      }
-      byTable.set(key, postScriptNameAt(view, records));
+    const tables = { name: tableIn(records, 'name'), fvar: tableIn(records, 'fvar') };
+    if (tables.name && !nameByTable.has(tables.name)) {
+      spend(nameRecordCount(tables.name));
+      nameByTable.set(tables.name, postScriptNameIn(tables.name));
     }
-    const name = table ? byTable.get(key)! : null;
-    byDir.set(dirOffset, name);
-    return name;
+    const member = { name: tables.name && nameByTable.get(tables.name)!, tables };
+    byDir.set(dirOffset, member);
+    return member;
   };
-}
-
-/**
- * PostScript name (`name` table, nameID 6) of a sub-font, or `null` when it carries none: the first such record that
- * lies inside the `name` table and is not empty. Unicode and Windows records are UTF-16BE; any other is read a byte
- * a character, which is right for the ASCII the specification asks of a PostScript name.
- */
-function postScriptNameAt(view: DataView, records: readonly TableRecord[]): string | null {
-  const name = records.find((r) => r.tag === 'name');
-  if (!name || name.length < 6 || name.offset + name.length > view.byteLength) return null;
-  const base = name.offset;
-  const end = base + name.length;
-  const count = view.getUint16(base + 2);
-  const stringOffset = view.getUint16(base + 4);
-  for (let i = 0; i < count && base + 6 + (i + 1) * 12 <= end; i++) {
-    const rec = base + 6 + i * 12;
-    if (view.getUint16(rec + 6) !== 6) continue; // nameID 6 === PostScript name
-    const platform = view.getUint16(rec);
-    const length = view.getUint16(rec + 8);
-    const start = base + stringOffset + view.getUint16(rec + 10);
-    if (start + length > end) continue;
-    const wide = platform === 0 || platform === 3;
-    let out = '';
-    for (let b = 0; b + (wide ? 1 : 0) < length; b += wide ? 2 : 1) {
-      const code = wide ? view.getUint16(start + b) : view.getUint8(start + b);
-      if (code !== 0) out += String.fromCharCode(code);
-    }
-    if (out.length > 0) return out;
-  }
-  return null;
 }
 
 /** Throws unless each table is listed once and no two share bytes, so a member's copy is no larger than its file. */
@@ -204,46 +190,14 @@ function checkDistinctTables(records: readonly TableRecord[]): void {
 /** Re-emit the table directory at `dirOffset` as a standalone sfnt buffer. */
 function extractFont(source: ArrayBuffer, view: DataView, dirOffset: number): ArrayBuffer {
   const records = readTableDirectory(view, dirOffset);
-  // Tables are copied 4-byte aligned, which is what the format requires and
-  // what every checksum in the directory was computed over.
-  const padded = (n: number): number => (n + 3) & ~3;
-  let total = SFNT_HEADER_BYTES + records.length * TABLE_RECORD_BYTES;
   for (const r of records) {
     if (r.offset + r.length > source.byteLength) {
       throw new Error(`font collection is truncated: table "${r.tag}" runs past the end of the file`);
     }
-    total += padded(r.length);
   }
   checkDistinctTables(records);
-
-  const out = new ArrayBuffer(total);
-  const dst = new DataView(out);
-  const dstBytes = new Uint8Array(out);
-  const srcBytes = new Uint8Array(source);
-
-  dst.setUint32(0, view.getUint32(dirOffset));           // sfntVersion
-  dst.setUint16(4, records.length);
-  // searchRange / entrySelector / rangeShift are a binary-search hint over the
-  // table records. Recomputed rather than copied: the member directory's
-  // values describe its own table count, which is usually but not always the
-  // same, and a wrong hint is a parser walking off the end of the directory.
-  const entrySelector = Math.floor(Math.log2(records.length));
-  const searchRange = 2 ** entrySelector * 16;
-  dst.setUint16(6, searchRange);
-  dst.setUint16(8, entrySelector);
-  dst.setUint16(10, records.length * 16 - searchRange);
-
-  let cursor = SFNT_HEADER_BYTES + records.length * TABLE_RECORD_BYTES;
-  records.forEach((r, i) => {
-    const at = SFNT_HEADER_BYTES + i * TABLE_RECORD_BYTES;
-    for (let b = 0; b < 4; b++) dst.setUint8(at + b, r.tag.charCodeAt(b));
-    dst.setUint32(at + 4, r.checksum);
-    dst.setUint32(at + 8, cursor);
-    dst.setUint32(at + 12, r.length);
-    dstBytes.set(srcBytes.subarray(r.offset, r.offset + r.length), cursor);
-    cursor += padded(r.length);
-  });
-  return out;
+  const tables = new Map(records.map(({ tag, offset, length }) => [tag, new Uint8Array(source, offset, length)]));
+  return writeSfnt(tables, view.getUint32(dirOffset));
 }
 
 /**
@@ -275,14 +229,29 @@ export function collectionNamesOf(bytes: ArrayBuffer): readonly (string | null)[
   return membersOf(bytes)?.map((m) => m.name) ?? [];
 }
 
-interface Member { name: string | null; bytes: () => ArrayBuffer }
+/** One font of a file: its PostScript name, the tables that name its instances, and its bytes, cut out when asked for. */
+export interface FontMember { name: string | null; tables: NamingTables; bytes: () => ArrayBuffer }
+
+function memberOf(font: ArrayBuffer): FontMember {
+  return {
+    name: postScriptNameOf(font),
+    tables: { name: tableOf(font, 'name'), fvar: tableOf(font, 'fvar') },
+    bytes: () => font,
+  };
+}
+
+/** Every font of a file, in file order: a container's members, or the `single` font it is. In-package only. */
+export function fontMembers(file: ArrayBuffer): { single: boolean; members: readonly FontMember[] } {
+  const members = membersOf(file);
+  return members ? { single: false, members } : { single: true, members: [memberOf(file)] };
+}
 
 /** The fonts a container holds, or `null` when `bytes` is a single font. */
-function membersOf(bytes: ArrayBuffer): Member[] | null {
+function membersOf(bytes: ArrayBuffer): FontMember[] | null {
   if (isDataForkFont(bytes)) {
     const fonts = sfntResources(bytes);
     if (fonts.length === 0) throw new Error('Datafork TrueType (.dfont) holds no sfnt resource.');
-    return fonts.map((font) => ({ name: memberName(new DataView(font), 0), bytes: () => font }));
+    return fonts.map(memberOf);
   }
   if (!isFontCollection(bytes)) return null;
 
@@ -294,14 +263,11 @@ function membersOf(bytes: ArrayBuffer): Member[] | null {
     throw new Error('font collection is truncated: its member offsets run past the end of the file');
   }
 
-  const members: Member[] = [];
-  const nameOf = createMemberNamer(view);
+  const members: FontMember[] = [];
+  const read = createMemberReader(view);
   for (let i = 0; i < numFonts; i++) {
     const dirOffset = view.getUint32(12 + i * 4);
-    members.push({
-      name: nameOf(dirOffset),
-      bytes: () => extractFont(bytes, view, dirOffset),
-    });
+    members.push({ ...read(dirOffset), bytes: () => extractFont(bytes, view, dirOffset) });
   }
   return members;
 }

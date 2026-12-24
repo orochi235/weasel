@@ -5,7 +5,7 @@
  * under `#/dev/toolkits` (sibling to `RegistryInspector` at `#/dev/registry`).
  */
 import { solid } from '@weasel-js/paint';
-import { asNodeId, type FeaturePreset, type Fill, SceneCanvas, useActionsRegistry, useScene } from '@weasel-js/core';
+import { asNodeId, type FeaturePreset, type Fill, type SceneCanvasApi, SceneCanvas, useActionsRegistry, useScene } from '@weasel-js/core';
 import { FEATURE_NAMES, type FeatureName, namedFeatures } from '@weasel-js/editing';
 import { usePathToolsTools } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
@@ -17,7 +17,7 @@ import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import {
   ActionTable, ConflictTable, createInPagePanelTransport, DevtoolsPanel, ResolutionView, RouteTable, ToolTable, useToolReflection,
 } from '@weasel-js/devtools';
-import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowEvent } from '@weasel-js/react';
 import { DevShell } from './DevShell';
 import s from './ToolkitBuilder.module.css';
@@ -84,6 +84,9 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
   const actions = useRegisteredActions();
   const actionsRegistry = useActionsRegistry();
   const bindingOverrides = actionsRegistry?.bindingOverrides();
+  const canvasRef = useRef<SceneCanvasApi>(null);
+  const resolve = useCallback((input: Parameters<SceneCanvasApi['resolveAll']>[0]) =>
+    canvasRef.current?.resolveAll(input, { evaluateShadowed: true }) ?? [], []);
   const reflection = useToolReflection({ actions, bindingOverrides });
   const pathToolsTools = usePathToolsTools();
   const features: FeaturePreset[] = [
@@ -94,7 +97,7 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
     <div className={s.layout}>
       {/* Left column: canvas. */}
       <section className={s.canvas}>
-        <SceneCanvas features={features}
+        <SceneCanvas ref={canvasRef} features={features}
           aria-label="Toolkit canvas"
           scene={scene}
           width={520}
@@ -115,7 +118,8 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
       <section className={s.catalog}>
         <ToolTable tools={reflection.tools} slots={reflection.slots} shortcuts={reflection.shortcuts} />
         <ResolutionView
-          tools={reflection.tools}
+          resolve={resolve}
+          tools={reflection.bindingTools}
           actions={actions}
           activeToolId={reflection.activeToolId}
           hotkeyStack={reflection.hotkeyStack}

@@ -66,16 +66,48 @@ const byTitle = (a: string, b: string): number => a.localeCompare(b);
  * (or, when that is declared in the story file itself, the import the title's last segment names), found by
  * following imports and re-exports to the file declaring it. What a component uses is every listed component that
  * its own declaration reaches, directly or through the file's local helpers and the relative imports in its own
- * directory. Each file is read and parsed once and each import resolved once, until `invalidate` names it.
+ * directory. Files and import resolutions are cached while builds reach them, until invalidated.
  */
 export function createComponentGraph({ root, read }: ComponentGraphOptions): ComponentGraphBuilder {
   const modules = new Map<string, ModuleInfo | null>();
   const resolutions: Resolutions = new Map();
 
+  const reached = new Set<string>();
+  let activeBuilds = 0;
+  const visit = (file: string): void => {
+    reached.add(file);
+  };
+
   const info = (file: string): ModuleInfo | null => {
+    visit(file);
     if (!modules.has(file)) modules.set(file, readModule(read, file));
     return modules.get(file) ?? null;
   };
+
+  async function build(entries: readonly IndexEntry[], resolve: ResolveImport): Promise<ComponentGraph> {
+    const bindings = createBindings(info, resolutions, resolve, visit);
+    const components = await componentsOf(entries, bindings);
+    const byKey = new Map<Key, string[]>();
+    for (const [title, key] of components) if (key) byKey.set(key, [...(byKey.get(key) ?? []), title]);
+    const keys = { byKey, files: new Set([...byKey.keys()].map(fileOfKey)) };
+
+    const graph: ComponentGraph = {};
+    for (const [title, key] of components) {
+      setOwn(graph, title, { source: key ? posixRelative(root, fileOfKey(key)) : null, uses: [], usedBy: [] });
+    }
+    for (const [title, key] of components) {
+      if (!key) continue;
+      const uses = new Set<string>();
+      for (const target of await componentsReachedFrom(key, keys, info, bindings)) {
+        for (const other of byKey.get(target) ?? []) if (other !== title) uses.add(other);
+      }
+      const node = getOwn(graph, title) as ComponentNode;
+      node.uses = [...uses].sort(byTitle);
+      for (const other of node.uses) getOwn(graph, other)?.usedBy.push(title);
+    }
+    for (const node of Object.values(graph)) node.usedBy.sort(byTitle);
+    return Object.fromEntries(Object.entries(graph).sort(([a], [b]) => byTitle(a, b)));
+  }
 
   return {
     invalidate(file) {
@@ -91,28 +123,16 @@ export function createComponentGraph({ root, read }: ComponentGraphOptions): Com
     },
 
     async build(entries, resolve) {
-      const bindings = createBindings(info, resolutions, resolve);
-      const components = await componentsOf(entries, bindings);
-      const byKey = new Map<Key, string[]>();
-      for (const [title, key] of components) if (key) byKey.set(key, [...(byKey.get(key) ?? []), title]);
-      const keys = { byKey, files: new Set([...byKey.keys()].map(fileOfKey)) };
-
-      const graph: ComponentGraph = {};
-      for (const [title, key] of components) {
-        setOwn(graph, title, { source: key ? posixRelative(root, fileOfKey(key)) : null, uses: [], usedBy: [] });
-      }
-      for (const [title, key] of components) {
-        if (!key) continue;
-        const uses = new Set<string>();
-        for (const target of await componentsReachedFrom(key, keys, info, bindings)) {
-          for (const other of byKey.get(target) ?? []) if (other !== title) uses.add(other);
+      activeBuilds++;
+      try {
+        return await build(entries, resolve);
+      } finally {
+        if (--activeBuilds === 0) {
+          for (const file of modules.keys()) if (!reached.has(file)) modules.delete(file);
+          for (const file of resolutions.keys()) if (!reached.has(file)) resolutions.delete(file);
+          reached.clear();
         }
-        const node = getOwn(graph, title) as ComponentNode;
-        node.uses = [...uses].sort(byTitle);
-        for (const other of node.uses) getOwn(graph, other)?.usedBy.push(title);
       }
-      for (const node of Object.values(graph)) node.usedBy.sort(byTitle);
-      return Object.fromEntries(Object.entries(graph).sort(([a], [b]) => byTitle(a, b)));
     },
   };
 }

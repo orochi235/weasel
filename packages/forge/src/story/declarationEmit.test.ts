@@ -44,5 +44,6 @@ describe('story declarations', () => {
     const { diagnostics, dts } = emitDeclarations(fixture);
     expect(diagnostics).toEqual([]);
     expect(dts).toContain('export declare const Grouped');
+    expect(dts).toMatch(/export declare const Bare: .*StorySpec</);
   }, 60_000);
 });

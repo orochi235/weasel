@@ -40,11 +40,12 @@ export interface Spectrum {
 }
 
 /** Welch's method: frames of `size` under a periodic Hann window, half overlapped, averaged.
- *  `size` is a power of two, at least 2: the transform is radix-2. */
+ *  At least one full frame is required. The radix-2 transform requires a power-of-two size of at least 2. */
 export function powerSpectrum(x: ArrayLike<number>, rate: number, size = 2048): Spectrum {
   if (!Number.isInteger(size) || size < 2 || (size & (size - 1)) !== 0) {
     throw new RangeError(`powerSpectrum: size must be a power of two, at least 2 (got ${size})`);
   }
+  if (x.length < size) throw new RangeError('powerSpectrum: signal must contain at least one full frame');
   const power = new Float64Array(size / 2);
   const re = new Float64Array(size);
   const im = new Float64Array(size);
@@ -58,7 +59,7 @@ export function powerSpectrum(x: ArrayLike<number>, rate: number, size = 2048): 
     for (let k = 0; k < size / 2; k += 1) power[k] += re[k] * re[k] + im[k] * im[k];
     frames += 1;
   }
-  if (frames > 0) for (let k = 0; k < power.length; k += 1) power[k] /= frames;
+  for (let k = 0; k < power.length; k += 1) power[k] /= frames;
   return { power, binHz: rate / size };
 }
 
@@ -83,7 +84,7 @@ export function octaveDensityDb(s: Spectrum, hz: number): number {
 export function centroid(s: Spectrum): number {
   let num = 0;
   let den = 0;
-  for (let k = 1; k < s.power.length; k += 1) {
+  for (let k = 0; k < s.power.length; k += 1) {
     num += k * s.binHz * s.power[k];
     den += s.power[k];
   }
@@ -93,8 +94,8 @@ export function centroid(s: Spectrum): number {
 /** Frequencies of the `count` strongest local maxima, strongest first. */
 export function peaks(s: Spectrum, count: number): number[] {
   const found: { hz: number; p: number }[] = [];
-  for (let k = 1; k < s.power.length - 1; k += 1) {
-    if (s.power[k] > s.power[k - 1] && s.power[k] >= s.power[k + 1]) {
+  for (let k = 1; k < s.power.length; k += 1) {
+    if (s.power[k] > s.power[k - 1] && (k + 1 === s.power.length || s.power[k] >= s.power[k + 1])) {
       found.push({ hz: k * s.binHz, p: s.power[k] });
     }
   }

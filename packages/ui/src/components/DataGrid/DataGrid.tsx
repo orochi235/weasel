@@ -1,3 +1,4 @@
+import { useFieldLocale } from '../../useFieldLocale';
 /**
  * Lightweight sortable data grid for inspector tables. Intentionally narrow.
  * Not: virtual scrolling, column resizing, multi-column sort, filtering,
@@ -75,11 +76,15 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
   /** Which rows offer the disclosure. Default: every row `renderDetail` draws something for, which then renders
    *  each row's detail to find out; pass this to skip that. */
   rowExpandable?: (row: Row) => boolean;
+  /** Whether pressing an expandable row, by a click or Enter/Space, toggles its detail as its disclosure does, leaving
+   *  the other rows as they are: two controls over one state agree. A row that is not expandable takes no focus and
+   *  leaves its keys to the page, unless `onRowClick` is given too; that is then called after the toggle. Default false. */
+  pressExpands?: boolean;
   /** Expanded row ids, controlled. Pair with `onExpandedChange`. */
   expandedIds?: ReadonlySet<string>;
   /** Initially expanded row ids when uncontrolled. */
   defaultExpandedIds?: Iterable<string>;
-  /** Called with the next expanded set when a disclosure toggles. */
+  /** Called with the next expanded set when a disclosure, or a press under `pressExpands`, toggles a row. */
   onExpandedChange?: (ids: ReadonlySet<string>) => void;
   /** Group the rows: each group, in the order its first row comes in `rows`, under a full-width heading row, and a
    *  sort orders the rows within each group. */
@@ -100,27 +105,28 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const {
     rows, columns, defaultSort, rowLabel, empty = '—', className,
     rowClassName, renderDetail, rowExpandable, expandedIds, defaultExpandedIds, groupOf, groupHeader,
+    pressExpands = false,
   } = props;
   const hold = useControlHold(props, { readonlyRole: false });
   const { onReorder, onExpandedChange, ...calls } = hold.callbacks(props, { looks: ['onRowClick', 'onExpandedChange'] });
   // Without it a disabled row leaves its keys to the page.
   const onRowClick = hold.disabled ? undefined : calls.onRowClick;
-  const activates = !!props.onRowClick;
   const [sortState, setSort] = useState<SortState>(defaultSort ?? null);
   const sort = sortIn(sortState, columns);
   const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
   const detailIdBase = useId();
   const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
 
+  const locale = useFieldLocale();
   const groups = useMemo(() => {
-    const grouped = groupedRows(sortedRows(rows, columns, sort), rows, groupOf);
+    const grouped = groupedRows(sortedRows(rows, columns, sort, locale), rows, groupOf);
     const out: (typeof grouped[number] & { start: number })[] = [];
     for (const g of grouped) {
       const prev = out[out.length - 1];
       out.push({ ...g, start: prev ? prev.start + prev.rows.length : 0 });
     }
     return out;
-  }, [rows, columns, sort, groupOf]);
+  }, [rows, columns, sort, groupOf, locale]);
   const shownRows = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
 
   const cycleSort = (columnId: string) => {
@@ -181,7 +187,8 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                   dragRefused={sort ? SORTED_REFUSAL : undefined}
                   rowLabel={rowLabel}
                   rowClassName={rowClassName}
-                  activates={activates}
+                  clickable={!!props.onRowClick}
+                  pressExpands={pressExpands}
                   onRowClick={onRowClick}
                   detail={renderDetail && {
                     expandable: rowExpandable?.(row),

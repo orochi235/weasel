@@ -1,0 +1,625 @@
+{
+ "area": "font.outline.parser",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/font/src/outline/localFonts.ts",
+  "packages/font/src/outline/opentypeParser.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.746773,
+   "minutes": 1.5224333333333333,
+   "at": "2026-12-02T20:52:33.609Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 0.5718974,
+   "minutes": 1.616,
+   "at": "2026-12-02T20:54:10.873Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.7625687999999999,
+   "minutes": 2.2752833333333333,
+   "at": "2026-12-02T20:56:28.955Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7331065999999999,
+   "minutes": 2.1390333333333333,
+   "at": "2026-12-02T20:58:37.923Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.8502067999999999,
+   "minutes": 2.6722,
+   "at": "2026-12-02T21:01:19.079Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.5731918,
+   "minutes": 1.593,
+   "at": "2026-12-02T21:02:55.232Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.143004,
+   "minutes": 0.12536666666666665,
+   "at": "2026-12-05T03:05:28.691Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2981761,
+   "minutes": 0.9896166666666667,
+   "at": "2026-12-22T22:51:52.850Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3263037,
+   "minutes": 1.3478166666666667,
+   "at": "2026-12-22T22:53:16.255Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.27265480000000003,
+   "minutes": 1.0516666666666667,
+   "at": "2026-12-22T22:54:24.841Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2848056,
+   "minutes": 1.1035666666666666,
+   "at": "2026-12-22T22:55:45.189Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "CFF2 outlines (font.tables.cff2) are reported as truetype by embeddingOf, which misroutes PDF and SVG font embedding",
+   "where": "packages/font/src/outline/opentypeParser.ts:185 (embeddingOf)",
+   "severity": "medium",
+   "scenario": "a variable OpenType font with a `CFF2` table and no `glyf`. The parser accepts it (`checkCff` handles CFF2, and opentype.js reads it), but `outlines` is `'cff'` only when `t.cff` is set. If opentype.js stores a CFF2 Top DICT anywhere other than `tables.cff`, the embedding says `'truetype'`, so a PDF writer embeds it as a TrueType program with no `glyf` table and the glyphs come out blank. The check should be on the sfnt's own tables (`tableOf(sfnt, 'CFF ') ?? tableOf(sfnt, 'CFF2')`, as the parser already does). The `FaceEmbedding.outlines` doc (\"a `CFF ` table and no `glyf`\") is silent on CFF2. Not verified: opentype.js is not installed in this tree.",
+   "cause": "outline kind read from parser state rather than tables",
+   "fix": [
+    "packages/font/src/outline/opentypeParser.ts",
+    "packages/font/src/outline/OutlineFace.ts"
+   ],
+   "size": "line",
+   "confidence": "sure",
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "font.outline",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D2",
+    "sightings": [
+     1,
+     5
+    ]
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D2",
+   "claim": "The cmap and CFF checks read a different table than opentype.js parses when a tag is listed twice or a table's length runs past the file",
+   "where": "packages/font/src/outline/opentypeParser.ts:236 (createOpenTypeParser), packages/font/src/outline/sfnt.ts:63 (tableOf)",
+   "severity": "high",
+   "scenario": "`tableOf` takes the first record with a tag, and returns null when `offset + length` runs past the file. opentype.js reads tables at their offset, ignores the length, and keeps the last record for `CFF `/`CFF2` and parses every `cmap` record. So (a) a truncated or damaged file whose `CFF ` or `cmap` record states an overlong length skips `checkCff`/`checkCmap` entirely, and opentype.js then parses the table from its offset; (b) a font listing `cmap` or `CFF ` twice has only the first copy checked. Either way the hang and heap blow-up the checks were written to refuse reach opentype.js. The same mismatch decides `glyf`/`loca` presence: an overlong `glyf` record makes the code treat a TrueType font as CFF. These should refuse a duplicate tag or out-of-file table, or check exactly what opentype.js will read.",
+   "fix": [
+    "packages/font/src/outline/sfnt.ts",
+    "packages/font/src/outline/opentypeParser.ts"
+   ],
+   "size": "function",
+   "cause": "table lookup disagrees with parser's",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "font.outline",
+    "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+    "id": "D6",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "enableLocalFontOutlines registers every named instance of an installed variable font, but the parser it attaches rejects every instance except the default",
+   "where": "packages/font/src/outline/localFonts.ts:177 (enableLocalFontOutlines)",
+   "severity": "medium",
+   "scenario": "a machine with a variable font installed (macOS ships several, e.g. Skia or SF Pro). `queryLocalFonts()` lists each named instance as its own FontData (\"Skia-Regular-Bold\", \"Skia-Regular-Light\", …), all from the one file. Each one is registered with `createOpenTypeParser(font.postscriptName)`. At the first glyph request, `opentypeParser.ts:250` sees `fvar`, finds that the name is not nameID 6, and rejects. So each non-default instance becomes a registration that can never load. It still counts in `faces` and `families`, and the registry warns once per slot. Under `replace: true` it also displaces a working face the app had registered for that variant. Instead, these instances should be skipped (and left out of the counts) at registration time, or the parser should be able to draw them.",
+   "fix": [
+    "packages/font/src/outline/localFonts.ts",
+    "packages/font/src/outline/opentypeParser.ts"
+   ],
+   "size": "design",
+   "cause": "registration doesn't check what the parser accepts",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "styleQualifierCount does not count a style word that joins a width and a weight (\"CondensedBold\") as a qualifier, so the condensed face can take the plain face's slot",
+   "where": "packages/font/src/outline/localFonts.ts:110 (styleQualifierCount)",
+   "severity": "low",
+   "scenario": "a family whose `style` strings have no spaces, \"Bold\" and \"CondensedBold\". Both parse to 700/normal. In `styleQualifierCount(\"CondensedBold\")` the single word \"condensedbold\" goes through `weightOf`, which substring-matches \"bold\", so the word is treated as a weight and the count is 0, the same as for \"Bold\". The tie keeps whichever came first in `queryLocalFonts` order (sorted by PostScript name), so the Condensed face can be registered for the family's 700 slot. Expected: the plain \"Bold\" wins. The weight test should match a whole word, not a substring.",
+   "fix": [
+    "packages/font/src/outline/localFonts.ts"
+   ],
+   "size": "function",
+   "cause": "substring weight match reused for word classification",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    7
+   ],
+   "sources": {
+    "claude": [
+     1
+    ],
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "embeddingOf takes the embedding ascent/descent from hhea while the face's own ascender comes from faceMetrics, so the two disagree",
+   "where": "packages/font/src/outline/opentypeParser.ts:199 (embeddingOf)",
+   "severity": "low",
+   "scenario": "a font with USE_TYPO_METRICS set, or with typo metrics that differ from hhea: `createOutlineFace` sets `ascender` from `faceMetricsFromTables` (line 99), but `embedding().ascent`/`descent` use `font.ascender`/`font.descender` (hhea) whenever those are finite. They fall back to the faceMetrics values only when hhea states none. A document written from `embedding()` describes different vertical metrics than the face used to set the text. Expected: one source for the face's ascent and descent.",
+   "size": "line",
+   "cause": "the same metric decided in two places",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "\"ExtraHeavy\" / \"UltraHeavy\" parse as weight 900 instead of 950 like ExtraBlack",
+   "where": "packages/font/src/outline/localFonts.ts:55 (WEIGHT_WORDS)",
+   "severity": "low",
+   "scenario": "`parseFontStyle('ExtraHeavy')` → \"extraheavy\" matches only `heavy` → 900. In a family that also has \"Heavy\", both faces then land on the 900 slot and one is dropped. Expected: 950, matching extrablack/ultrablack.",
+   "size": "function",
+   "cause": "missing table entries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "claude": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/font/src/outline/localFonts.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A family's \"Roman\" or \"Plain\" face loses its weight-400 slot to a lighter \"Book\" face",
+   "where": "packages/font/src/outline/localFonts.ts:105 (styleQualifierCount), WEIGHT_WORDS at :54",
+   "severity": "medium",
+   "scenario": "macOS Avenir reports faces with style \"Book\" and \"Roman\". Both parse to 400/normal. \"book\" is in WEIGHT_WORDS, so \"Book\" counts 0 qualifiers. \"roman\" is not, so \"Roman\" counts 1 and loses the slot. The 400 slot gets the lighter Book outlines, and the Roman (regular) face is never registered. Canvas `400 Avenir` on the SDF tier draws Roman, so text changes weight when it crosses the outline-size threshold. Times (\"Roman\") and faces styled \"Plain\" are counted the same way, as qualified, so any \"Condensed\" or other sibling that also lands on 400 ties with them, and the tie goes to whichever face the browser listed first.",
+   "fix": [
+    "packages/font/src/outline/localFonts.ts"
+   ],
+   "size": "line",
+   "cause": "\"roman\"/\"plain\" missing from the non-qualifier words",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "When the family has no plain face at a given weight, a width-qualified face (e.g. Condensed) is registered in the plain family's slot for that weight",
+   "where": "packages/font/src/outline/localFonts.ts:166 (enableLocalFontOutlines)",
+   "severity": "medium",
+   "scenario": "macOS \"Helvetica Neue\" ships \"Condensed Black\" but no plain Black. `parseFontStyle(\"Condensed Black\")` gives 900/normal, the collision pass has only that candidate, so it is registered as \"Helvetica Neue\" 900/normal, and `local(HelveticaNeue-CondensedBlack)` is set as the DOM `cssSrc`. Text in Helvetica Neue at weight 900 then renders condensed from outlines above the size threshold. Below it, the canvas/SDF tier asks CSS for weight 900 at normal stretch and gets the nearest normal-width face, which is Bold. So a size change across the threshold changes the text's width. `styleQualifierCount` only ranks candidates against each other. It never refuses a face whose qualifier (Condensed, Narrow, Compressed, Expanded…) names a different stretch.",
+   "fix": [
+    "packages/font/src/outline/localFonts.ts"
+   ],
+   "size": "function",
+   "cause": "font-stretch qualifiers not part of the slot, only a tie-break",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "outlinesEmbeddable ignores the fsType No Subsetting bit, so a font that forbids subsetting is subset into PDFs",
+   "where": "packages/font/src/outline/opentypeParser.ts:186 (outlinesEmbeddable)",
+   "severity": "low",
+   "scenario": "a face whose OS/2 `fsType` sets 0x0100 (No subsetting) with installable or editable embedding reports `embeddable: true`; the PDF writer subsets embedded fonts by default, which that bit forbids. It should report the face as not embeddable-by-subset (or let the writer embed it whole), as it already does for 0x0200 Bitmap only.",
+   "fix": [
+    "packages/font/src/outline/opentypeParser.ts",
+    "packages/font/src/outline/OutlineFace.ts"
+   ],
+   "size": "function",
+   "cause": "one fsType bit unhandled",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The result's families list leaves out a family whose installed faces were all kept, though the doc says it lists every family that now has an outline face",
+   "where": "packages/font/src/outline/localFonts.ts:179 (enableLocalFontOutlines)",
+   "severity": "low",
+   "scenario": "the app registered outlines for \"Inter\" 400/normal itself; the machine has Inter installed with only that face. The call counts it in `kept` and skips `families.add`, so `families` lacks \"Inter\" although Inter has an outline face, contradicting `LocalFontOutlinesResult.families` (\"Families that now have at least one outline face\"). A consumer building its outline-capable font menu from `families` drops it.",
+   "size": "line",
+   "cause": "`families.add` placed after the `kept` continue",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A disposable machine-font request can lose its outlines when local fonts are enabled",
+   "where": "packages/font/src/outline/localFonts.ts:227 (registerLocalFontOutlines)",
+   "severity": "medium",
+   "scenario": "Mount a consumer that calls holdMachineFontOutlines, enable the same family permanently with enableLocalFontOutlines, then call holdMachineFontOutlines from a second consumer. The permanent call replaces the original shared slot with one absent from sharedHolds. The second consumer replaces that permanent slot with a disposable one and releasing its hold removes the outlines even though the permanent enable succeeded and the first consumer still holds them.",
+   "size": "design",
+   "cause": "ownership is tracked only for shared requests and is lost on replacement",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/font/src/outline/localFonts.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A glyph-ready subscriber can make local registration reject after a face has already been registered",
+   "where": "packages/font/src/outline/localFonts.ts:240 (registerLocalFontOutlines)",
+   "severity": "low",
+   "scenario": "A glyph-ready subscriber reconciles outline registrations against a font menu that has disabled a family and unregisters the new slot as soon as it is announced. registerFontOutlines emits synchronously before returning. The subsequent outlineCssSource returns null and reading registration throws. Any earlier faces in this request remain registered and the caller gets no release for them. If the subscriber installs an app face in the slot instead, the lookup marks that app face as a local registration, and a later call can replace it with replace omitted.",
+   "fix": [
+    "packages/font/src/outline/outlineRegistry.ts"
+   ],
+   "size": "design",
+   "cause": "registration identity is recovered by lookup after synchronous notification",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Case differences in family names block local outline upgrades",
+   "where": "packages/font/src/outline/localFonts.ts:205 (registerLocalFontOutlines)",
+   "severity": "medium",
+   "scenario": "An app renders CSS family arial and calls enableLocalFontOutlines with families set to ['arial']. Chromium can render Arial by that spelling and returns the installed face with family Arial, but the case-sensitive filter skips it. Registering against the requested family spelling would allow the app's outline lookup to find the face.",
+   "size": "function",
+   "cause": "exact string matching for a CSS family name",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Named instances inside variable font collections fail before instance lookup",
+   "where": "packages/font/src/outline/opentypeParser.ts:256 (createOpenTypeParser)",
+   "severity": "medium",
+   "scenario": "A caller passes a variable TTC and the PostScript name of a nondefault instance of one member, as local registration does for a named face. Collection selection compares that name to the members' default PostScript names only. It throws before reading fvar, even when one member explicitly names the requested instance.",
+   "fix": [
+    "packages/font/src/outline/sfnt.ts",
+    "packages/font/src/outline/opentypeParser.ts"
+   ],
+   "size": "design",
+   "cause": "member selection happens before named-instance resolution",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A synthesized instance name can override an explicit PostScript name",
+   "where": "packages/font/src/outline/opentypeParser.ts:324 (requireInstanceCoordinates)",
+   "severity": "low",
+   "scenario": "A variable font with family prefix Example lists a Bold instance first with explicit PostScript name Example-TextBold, and a second instance at a different weight explicitly named Example-Bold. A caller requests Example-Bold from the font's published face names. The first instance's synthesized alias matches before the second instance's explicit name is considered, so advances, paths and any cut font come from the wrong weight.",
+   "size": "function",
+   "cause": "generated aliases and authoritative names share a first-match scan",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/font/src/outline/opentypeParser.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Hiragino Sans W0 and W1 map to the same weight, so the two faces compete for one outline slot",
+   "where": "packages/font/src/outline/localFonts.ts:102 (numberedWeight)",
+   "severity": "low",
+   "scenario": "A macOS installation returns both Hiragino Sans W0 and W1. Both map to 100/normal with zero qualifiers, so enumeration order can register the lighter W0 for W1's slot and drop W1. The outline for CSS weight 100 can then be lighter than the canvas face.",
+   "size": "function",
+   "cause": "clamping the two lightest numbered faces to the same weight",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Width detection misses an abbreviated width that follows a standalone Demi weight, so the width-qualified face is not recognized as one",
+   "where": "packages/font/src/outline/localFonts.ts:206 (registerLocalFontOutlines)",
+   "severity": "low",
+   "scenario": "An installed family returns a face with style `Demi Cond`. The width check receives `demicond`, so the boundary-sensitive `cond` alternative misses. The condensed outline takes the normal-width 600 slot, even when the normal-width face is absent and the slot should stay empty.",
+   "size": "line",
+   "cause": "weight joining removes a width word boundary",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "font.outline",
+ "carried": {
+  "area": "font.outline",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1655634,
+    "minutes": 0.15428333333333333,
+    "at": "2026-11-25T21:17:48.092Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.993646,
+    "minutes": 2.868333333333333,
+    "at": "2026-11-26T14:51:01.432Z",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.6762152,
+    "minutes": 3.1264166666666666,
+    "at": "2026-11-26T14:54:09.188Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.7561924000000001,
+    "minutes": 3.175783333333333,
+    "at": "2026-11-26T14:57:19.886Z",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7927011999999999,
+    "minutes": 3.423983333333333,
+    "at": "2026-11-26T15:00:45.497Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7159244000000001,
+    "minutes": 3.149366666666667,
+    "at": "2026-11-26T15:03:54.607Z",
+    "findings": 3
+   }
+  ],
+  "lines": 2223
+ },
+ "lines": 472,
+ "firstArea": "font.outline_2",
+ "reviewAt": "3439c86b421bdc767d4d81373d7df12c8de9730e",
+ "drifts": [
+  {
+   "after": 7,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "3439c86b421bdc767d4d81373d7df12c8de9730e",
+   "kept": 0.645
+  }
+ ]
+}

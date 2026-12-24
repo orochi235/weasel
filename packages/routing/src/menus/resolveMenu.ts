@@ -1,7 +1,7 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
-  isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt,
-  prefStatusAt, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolveOrder, resolvePrefGroupConditions,
+  isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt, prefLeafLacks,
+  prefOwnerAt, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolveOrder, resolvePrefGroupConditions,
   type PrefConditionJudge, type PrefOwner,
   type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefConditionReader, type PrefEnum, type PrefGroup,
   type PrefField, type PrefGroupAs, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
@@ -10,14 +10,17 @@ import {
 import type { Action } from '../interactions/actions/action';
 import type { ActionDeps } from '../interactions/actions/invoker';
 import type { UiOngoingControl } from '../interactions/dispatcher/dispatcherApi';
+import type { ImmediateParams } from '../interactions/dispatcher/inputFacts';
 import { actionItems, type ActionItem } from '../interactions/actions/actionItems';
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
 import { checkActive, checkEnabled, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
 import { actionSettingsParams, readActionSettings } from '../interactions/actions/actionSettings';
-import { createWarnOnce, isDev } from '@weasel-js/registry';
+import { isDev } from '@weasel-js/registry';
+import { itemsNamed } from './itemsNamed';
 import { sep, tidy, withReason } from './separators';
 import { booleanRows, colorRows, enumRows, numberRows, stringRows } from './valueRows';
-import type { MenuDef } from './types';
+import { partSeparators } from './pickMenu';
+import type { MenuDef, MergedMenuDef } from './types';
 import {
   fieldRows, listRows, mapRows, objectRows, paintRows, unionRows, type MenuAccess, type MenuDraw,
 } from './compoundRows';
@@ -28,8 +31,9 @@ import type { Point } from '@weasel-js/geom';
 export interface MenuSources {
   actions(): readonly Action[];
   depsFor(action: Action): ActionDeps | undefined;
-  /** Whether `action`'s `eligible` rule lets it run now. A row it refuses is disabled. Absent, every action may. */
-  eligible?(action: Action): boolean;
+  /** Whether `action`'s `eligible` rule lets it run now, in the view `viewId` where the row's params name one. A row it
+   *  refuses is disabled. Absent, every action may. */
+  eligible?(action: Action, viewId?: string | null): boolean;
   trigger(id: string, params?: Record<string, unknown>): boolean;
   /** Opens an ongoing action as the registry's `begin` does, which `trigger` never runs: a change in such an action's
    *  settings submenu opens it here and commits at once. Absent, that change goes to `trigger`. */
@@ -40,6 +44,9 @@ export interface MenuSources {
    *  are checked only with it. */
   values?(path: string): unknown;
   onChange?(path: string, value: unknown): void;
+  /** Told after a change in an action's settings submenu, which runs the action rather than `onChange`. What draws the
+   *  menu resolves it again after either, since a value written can add or take away rows. */
+  valuesChanged?(): void;
   /** The schema an `alias` leaf's `of` is read in. Default: the menu's own. */
   over?: PrefGroup | PrefSection;
   /** The rows of an app-defined leaf, which a menu otherwise leaves out. `values` and `onChange` read and write
@@ -57,7 +64,8 @@ export interface MenuCustomAt extends MenuAccess {
 type Ctx = {
   src: MenuSources;
   byId: Map<string, Action>;
-  root: PrefGroup;
+  /** The schemas drawn, each a contribution to the menu; an alias or a `field` in one may name a leaf of another. */
+  roots: readonly PrefGroup[];
   read?: PrefConditionReader;
   at?: Point;
   params?: Record<string, unknown>;
@@ -77,24 +85,37 @@ const noop = () => {};
 const withAccess = (access?: string): { access?: string } => (access ? { access } : {});
 
 /** What an `action` leaf says of its row over the registered action's own. */
-type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon' | 'activeIf'>;
+type ActionOwn = Pick<PrefAction, 'access' | 'shortcut' | 'icon' | 'activeIf' | 'grade'>;
+
+/** What a row shows of `it` besides its label and state: the leaf's words, `own`, where it has them, over the
+ *  registered action's. */
+function shownOf(it: ActionItem, own: ActionOwn) {
+  const icon = own.icon ?? it.icon;
+  const grade = own.grade ?? it.grade;
+  const shortcut = own.shortcut ?? shortcutOf(it);
+  return {
+    ...withAccess(own.access),
+    ...(icon ? { icon } : {}),
+    ...(it.description ? { description: it.description } : {}),
+    ...(grade ? { grade } : {}),
+    ...(shortcut ? { shortcut } : {}),
+  };
+}
 
 function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, own: ActionOwn = {}): MenuEntry {
   const deps = ctx.src.depsFor(it.action);
   const params = { ...ctx.params, ...it.params, ...(ctx.at ? { world: ctx.at } : {}) };
-  const { enabled, reason }: ActionEnabledResult = ctx.src.eligible?.(it.action) === false
+  const view = (params as ImmediateParams).viewId;
+  const { enabled, reason }: ActionEnabledResult = ctx.src.eligible?.(it.action, view) === false
     ? { enabled: false }
-    : checkEnabled(it.action, deps, ctx.at, params);
+    : checkEnabled(it.action, deps, ctx.at, params, view);
   const why = !off && reason !== undefined ? { disabledReason: reason } : {};
   if (it.action.settings) return settingsOf(ctx, it, params, key, label, off || !enabled, why, own);
   return {
     kind: 'item',
     key,
     label,
-    ...withAccess(own.access),
-    icon: own.icon ?? it.icon,
-    ...hintOf(it),
-    shortcut: own.shortcut ?? shortcutOf(it),
+    ...shownOf(it, own),
     disabled: off || !enabled,
     ...why,
     checked: own.activeIf !== undefined && ctx.read
@@ -108,11 +129,6 @@ const shortcutOf = (it: ActionItem): string | ActionShortcut | undefined => {
   const shown = actionItemShortcuts(it);
   return typeof shown === 'string' ? shown : shown[0];
 };
-
-const hintOf = ({ description, grade }: ActionItem): Pick<ActionItem, 'description' | 'grade'> => ({
-  ...(description ? { description } : {}),
-  ...(grade ? { grade } : {}),
-});
 
 /** An action carrying settings as a submenu of its form's rows, read when the
  *  menu resolves; each change runs the action with the params it makes, an ongoing one as one whole edit. */
@@ -136,11 +152,12 @@ function settingsOf(
     else ctx.src.trigger(it.action.id, params);
     now = read();
     mixed = new Set(now?.mixed ?? []);
+    ctx.src.valuesChanged?.();
   };
   const form: Ctx = {
     ...ctx,
     src: { ...ctx.src, values, onChange, over: settings.schema },
-    root: settings.schema,
+    roots: [settings.schema],
     read: (path, from) => (from === 'item' ? undefined : values(path)),
   };
   const entries = state ? rootRows(form, settings.schema) : [];
@@ -148,36 +165,10 @@ function settingsOf(
     kind: 'submenu',
     key,
     label,
-    ...((own.icon ?? it.icon) ? { icon: own.icon ?? it.icon } : {}),
-    ...hintOf(it),
-    ...withAccess(own.access),
+    ...shownOf(it, own),
     ...(entries.length === 0 ? { disabled: true, ...why } : {}),
     entries,
   };
-}
-
-/** The items a registry key names: an action's (one per variant), or the one
- *  variant `id:variant` picks. */
-function itemsNamed(ctx: Ctx, name: string): ActionItem[] {
-  const action = ctx.byId.get(name);
-  const variant = variantNamed(ctx, name);
-  if (!action) return variant;
-  if (variant.length) {
-    warnCollision(`weasel: menu row "${name}" names both an action and a variant of "${variant[0]!.action.id}"; the action wins. Rename one.`, name);
-  }
-  return actionItems(action);
-}
-
-const warnCollision = createWarnOnce();
-
-/** The variant `name` picks as `id:variant`, trying each colon, since an action id may hold one itself. */
-function variantNamed(ctx: Ctx, name: string): ActionItem[] {
-  for (let colon = name.indexOf(':'); colon > 0; colon = name.indexOf(':', colon + 1)) {
-    const owner = ctx.byId.get(name.slice(0, colon));
-    const hit = owner ? actionItems(owner).filter((it) => it.key === name) : [];
-    if (hit.length) return hit;
-  }
-  return [];
 }
 
 function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): MenuEntry[] {
@@ -188,9 +179,11 @@ function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): Menu
     if (isDev()) console.warn(`weasel: menu row "${key}" names no registered action, so it does nothing`);
     return [{ kind: 'item', key, label: own, disabled: true, run: noop }];
   }
-  const items = itemsNamed(ctx, leaf.action);
+  const items = itemsNamed(ctx.byId, leaf.action);
   if (items.length === 1) return [itemOf(ctx, items[0]!, key, own || items[0]!.label, off, leaf)];
-  return items.map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));
+  // What the leaf says of one row, its icon, shortcut, and letter, is each variant's own to say; the rest holds for all.
+  const { access: _access, icon: _icon, shortcut: _shortcut, ...all } = leaf;
+  return items.map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off, all));
 }
 
 /** The items of an `actions` leaf's group, in registry order but for the keys its `order` names, which lead. */
@@ -207,6 +200,11 @@ function leafRows(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: bool
 }
 
 function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolean): MenuEntry[] {
+  const lacks = prefLeafLacks(leaf);
+  if (lacks !== undefined) {
+    if (isDev()) console.warn(`weasel: menu row "${key}" is a leaf of kind "${leaf.kind}" with no "${lacks}", so it does nothing`);
+    return [{ kind: 'item', key, label: leaf.name, disabled: true, run: noop }];
+  }
   switch (leaf.kind) {
     case 'action': return actionRows(ctx, leaf as PrefAction, key, off);
     case 'actions': return groupItems(ctx, leaf as PrefActions).map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));
@@ -226,12 +224,19 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolea
       return [{ kind: 'item', key, label: leaf.name, ...withAccess(leaf.access), disabled: true, run: noop }];
     case 'alias': {
       const alias = leaf as Parameters<typeof prefAliasTarget>[0];
-      const over = ctx.src.over ?? ctx.root;
-      const target = prefAliasTarget(alias, (p) => prefLeafAt(over, p));
+      const overs = ctx.src.over ? [ctx.src.over] : ctx.roots;
+      const holding = (p: string) => overs.find((over) => prefLeafAt(over, p) !== undefined);
+      const target = prefAliasTarget(alias, (p) => {
+        const over = holding(p);
+        return over && prefLeafAt(over, p);
+      });
       // The target's own conditions, and those of the groups it sits in, hold its alias too.
-      const theirs = target && prefStatusAt(over, target.path, holdsIn(ctx));
-      if (!target || !theirs!.shown) return [];
-      return leafRows(ctx, prefAliasedLeaf(alias, target.leaf), key, target.path, off || !theirs!.enabled);
+      const owner = target && prefOwnerAt(holding(target.path)!, target.path, holdsIn(ctx));
+      if (!target || !owner!.status.shown) return [];
+      const { leafOwner: _alias, ...rest } = ctx;
+      // Its fields are the target's, so the target's switch stays live, but for an alias itself disabled, which disables them all.
+      const inner: Ctx = off ? rest : { ...rest, leafOwner: { path: target.path, owner: owner! } };
+      return leafRows(inner, prefAliasedLeaf(alias, target.leaf), key, target.path, off || !owner!.status.enabled);
     }
     default: {
       const { values, onChange, customRows } = ctx.src;
@@ -263,7 +268,7 @@ function compound(ctx: Ctx, rows: (draw: MenuDraw) => MenuEntry[]): MenuEntry[] 
 function drawIn(ctx: Ctx, values: (path: string) => unknown): MenuDraw {
   const { onChange } = ctx.src;
   return {
-    root: ctx.src.over && !isPrefSection(ctx.src.over) ? ctx.src.over : ctx.root,
+    roots: ctx.src.over && !isPrefSection(ctx.src.over) ? [ctx.src.over] : ctx.roots,
     access: { values, ...(onChange ? { onChange } : {}) },
     leaf: (leaf, key, access, off, entry) => {
       const inner = through(ctx, access, entry);
@@ -353,24 +358,30 @@ export function resolveSchemaMenu(
   at?: Point,
   params?: Record<string, unknown>,
 ): MenuEntry[] {
-  const values = src.values;
-  const ctx: Ctx = {
-    src,
-    byId: new Map(src.actions().map((a) => [a.id, a])),
-    root: schema,
-    read: values ? (path, from) => (from === 'item' ? undefined : values(path)) : undefined,
-    at,
-    params,
-  };
-  return rootRows(ctx, schema);
+  return partsRows([schema], src, at, params);
 }
 
-/** Turn a declared menu into model entries; see {@link resolveSchemaMenu}. */
+/** Turn a menu into model entries; see {@link resolveSchemaMenu}. A merged menu's contributions are each drawn under
+ *  their own root's conditions, with a separator between those that show anything. */
 export function resolveMenu(
-  def: MenuDef,
+  def: MenuDef | MergedMenuDef,
   src: MenuSources,
   at?: Point,
   params?: Record<string, unknown>,
 ): MenuEntry[] {
-  return resolveSchemaMenu(def.menu, src, at, params);
+  return partsRows('parts' in def ? def.parts : [def.menu], src, at, params);
+}
+
+function partsRows(roots: readonly PrefGroup[], src: MenuSources, at?: Point, params?: Record<string, unknown>): MenuEntry[] {
+  const values = src.values;
+  const ctx: Ctx = {
+    src,
+    byId: new Map(src.actions().map((a) => [a.id, a])),
+    roots,
+    read: values ? (path, from) => (from === 'item' ? undefined : values(path)) : undefined,
+    at,
+    params,
+  };
+  const seps = partSeparators(roots);
+  return tidy(roots.flatMap((root, i) => (i === 0 ? rootRows(ctx, root) : [sep(seps[i - 1]!), ...rootRows(ctx, root)])));
 }

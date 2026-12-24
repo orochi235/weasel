@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { formatError, outDirPolicy } from './policy';
 
@@ -62,4 +65,18 @@ describe('formatError', () => {
   it('prints a thrown non-error as a string', () => {
     expect(formatError('nope', { WEASELFORGE_DEBUG: '1' })).toBe('weaselforge: nope');
   });
+});
+
+it('checks the destination of an output link, including a missing child', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'forge-output-'));
+  try {
+    const root = join(temp, 'project');
+    mkdirSync(root);
+    symlinkSync(temp, join(root, 'parent'));
+    symlinkSync(tmpdir(), join(root, 'external'));
+    expect(outDirPolicy('parent', root, root)).toMatchObject({ ok: false });
+    expect(outDirPolicy('external/forge-output', root, root)).toMatchObject({ ok: true, emptyOutDir: false });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 });

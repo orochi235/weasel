@@ -204,3 +204,19 @@ describe('createDomFocusScope', () => {
     expect(fn.mock.calls).toEqual([[el('a')], [null]]);
   });
 });
+
+it('uses the radio group’s tab stop even when it is outside the scope', () => {
+  const form = document.body.appendChild(document.createElement('form'));
+  form.innerHTML = `
+    <input type="radio" name="size" id="first">
+    <div><input type="radio" name="size" id="inside"></div>
+    <input type="radio" name="size" id="last">`;
+  const scope = createDomFocusScope(form.querySelector('div')!);
+  expect(scope.tabOrder('next')).toEqual([]);
+  expect(scope.tabOrder('prev')).toEqual([]);
+
+  form.querySelector<HTMLInputElement>('#inside')!.checked = true;
+  expect(scope.tabOrder().map((el) => el.id)).toEqual(['inside']);
+  form.querySelector<HTMLInputElement>('#last')!.checked = true;
+  expect(scope.tabOrder()).toEqual([]);
+});

@@ -1,7 +1,7 @@
 /** Where a cut crosses the contours of a path. */
 
 import type { Point } from '../paths/cubicMath';
-import { type Contour, type Station, evalSeg, sideCoeffs, signChanges, endSide } from './contourSegments';
+import { type Contour, type Seg, type Station, bernsteinRoots, evalSeg, sideCoeffs, signChanges, endSide } from './contourSegments';
 
 export interface Crossing extends Station {
   contour: number;
@@ -45,7 +45,8 @@ export function findCrossings(boundaries: Contour[], cut: Point[]): Crossing[] {
   return out.sort((x, y) => x.s - y.s);
 }
 
-interface JointCandidate extends CutStation {
+interface JointCandidate extends Station {
+  s: number;
   joint: number;
   line: number;
 }
@@ -59,35 +60,32 @@ export function cutStations(contour: Contour, closed: boolean, cut: Point[]): Cu
   const out: CutStation[] = [];
   const atJoints: JointCandidate[] = [];
   const n = contour.length;
-  const events: number[][] = contour.map(() => []);
+  const path = { contour, closed };
   for (let k = 0; k + 1 < cut.length; k++) {
     const a = cut[k];
     const d = { x: cut[k + 1].x - a.x, y: cut[k + 1].y - a.y };
-    const push = (seg: number, t: number, before: number, after: number) => {
+    const push = (seg: number, t: number) => {
       const pt = evalSeg(contour[seg], t);
       const joint = cutJoint(cut, k, pt);
       if (joint !== null) {
-        atJoints.push({ seg, t, pt, s: joint, before, after, joint, line: k });
-      } else if (before !== after) {
+        atJoints.push({ seg, t, pt, s: joint, joint, line: k });
+      } else {
         const s = cutPosition(cut, k, pt);
-        if (s !== null) out.push({ seg, t, pt, s, before, after });
+        if (s !== null) recordCrossing(out, path, cut, { seg, t, pt, s });
       }
     };
     const fs = contour.map((s) => sideCoeffs(s, a, d));
     fs.forEach((f, si) => {
-      for (const c of signChanges(f, false)) {
-        events[si].push(c.t);
-        push(si, c.t, c.before, c.after);
-      }
+      for (const c of signChanges(f, false)) push(si, c.t);
       if (f[0] !== 0) return;
       const after = endSide(f, true);
       if (after === 0) return;
       let before = 0;
       for (let j = 1; j <= (closed ? n : si) && before === 0; j++) before = endSide(fs[(si - j + n) % n], false);
-      if (before !== 0) push(si, 0, before, after);
+      if (before !== 0) push(si, 0);
     });
   }
-  return out.concat(jointCrossings({ contour, closed, events }, cut, atJoints));
+  return out.concat(jointCrossings(path, cut, atJoints));
 }
 
 /**
@@ -95,7 +93,7 @@ export function cutStations(contour: Contour, closed: boolean, cut: Point[]): Cu
  * A detection is made against one segment's line, so it can be a touch of the
  * cut that crosses that line, or a crossing that only touches it.
  */
-function jointCrossings(path: ProbedContour, cut: Point[], cands: JointCandidate[]): CutStation[] {
+function jointCrossings(path: CutContour, cut: Point[], cands: JointCandidate[]): CutStation[] {
   const { contour, closed } = path;
   const out: CutStation[] = [];
   const used = new Set<JointCandidate>();
@@ -107,18 +105,7 @@ function jointCrossings(path: ProbedContour, cut: Point[], cands: JointCandidate
     for (const o of group) used.add(o);
     const rep = group.find((o) => o.line === c.joint) ?? c;
 
-    const ahead = probe(path, rep.seg, rep.t, 1);
-    const after = ahead ? jointSide(cut, c.joint, ahead) : rep.after;
-    // The contour goes on along the cut: the crossing, if any, is at the end of that run.
-    if (after === 0) continue;
-    const behind = probe(path, rep.seg, rep.t, -1);
-    let before = behind ? jointSide(cut, c.joint, behind) : rep.before;
-    if (before === 0 && behind) {
-      // The contour arrives along the cut: its side before the run, as seen by the line it ran along.
-      const line = lineSide(cut, prevSeg(cut, c.joint), c.joint, behind) === 0 ? prevSeg(cut, c.joint) : c.joint;
-      before = group.find((o) => o.line === line)?.before ?? 0;
-    }
-    if (before !== 0 && before !== after) out.push({ seg: rep.seg, t: rep.t, pt: rep.pt, s: rep.s, before, after });
+    recordCrossing(out, path, cut, rep);
   }
   return out;
 }
@@ -143,56 +130,108 @@ function cutJoint(cut: Point[], k: number, pt: Point): number | null {
   return null;
 }
 
-/** The side of the cut, near joint `j`, that `q` is on: +1 left, -1 right, 0 on it. */
-function jointSide(cut: Point[], j: number, q: Point): number {
-  const p = prevSeg(cut, j);
-  const sIn = lineSide(cut, p, j, q), sOut = lineSide(cut, j, j, q);
-  const a = cut[p], b = cut[j], c = cut[j + 1];
-  const turn = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
-  if (turn > 0) return sIn > 0 && sOut > 0 ? 1 : sIn < 0 || sOut < 0 ? -1 : 0;
-  if (turn < 0) return sIn < 0 && sOut < 0 ? -1 : sIn > 0 || sOut > 0 ? 1 : 0;
-  // A cut that doubles back leaves no wedge between its two runs: every point off it is on one side.
-  if ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) < 0) return sIn === 0 && sOut === 0 ? 0 : -1;
-  return sOut;
-}
-
-/** The side of cut segment `k`'s line that `q` is on, seen from joint `j`, with a relative tolerance. */
-function lineSide(cut: Point[], k: number, j: number, q: Point): number {
-  const a = cut[k], b = cut[k + 1], o = cut[j];
-  const dx = b.x - a.x, dy = b.y - a.y, qx = q.x - o.x, qy = q.y - o.y;
-  const c = dx * qy - dy * qx;
-  const r = 1e-9 * Math.hypot(dx, dy) * Math.hypot(qx, qy);
-  return c > r ? 1 : c < -r ? -1 : 0;
-}
-
-/** A contour, with the parameters on each segment where it crosses a line of the cut. */
-interface ProbedContour {
+interface CutContour {
   contour: Contour;
   closed: boolean;
-  events: number[][];
 }
 
-/**
- * A point just before (`dir` -1) or after (+1) the station on the contour, or null past an open end.
- * It stays short of the segment's next crossing of a cut line, so it cannot step past one.
- */
-function probe(path: ProbedContour, seg: number, t: number, dir: 1 | -1): Point | null {
-  const { contour, closed } = path;
+function recordCrossing(out: CutStation[], path: CutContour, cut: Point[], station: Station & { s: number }): void {
+  const after = sideAlongContour(path, cut, station, 1, false);
+  if (after === 0) return;
+  const before = sideAlongContour(path, cut, station, -1, true);
+  if (before !== 0 && before !== after) {
+    const { seg, t, pt, s } = station;
+    out.push({ seg, t, pt, s, before, after });
+  }
+}
+
+function sideAlongContour(
+  { contour, closed }: CutContour, cut: Point[], station: Station & { s: number }, dir: 1 | -1, follow: boolean,
+): number {
   const n = contour.length;
-  let step = 1e-4;
-  for (const e of path.events[seg]) {
-    const gap = (e - t) * dir;
-    if (gap > 1e-9) step = Math.min(step, gap / 2);
+  let { seg, t, pt, s } = station;
+  const end = dir > 0 ? 1 : 0;
+  const last = cut.length - 1;
+  let walked = 0;
+  while (walked <= n) {
+    if (t === end) {
+      const next = seg + dir;
+      if (!closed && (next < 0 || next >= n)) return 0;
+      seg = (next + n) % n;
+      t = 1 - end;
+      walked++;
+    }
+    const curve = contour[seg];
+    const { side, shared } = localSide(curve, t, pt, cut, s, dir);
+    if (shared === null || !follow) return side;
+
+    const direction = directionOf(cut, shared);
+    const position = along(cut, shared, pt);
+    const alongSign = localSign(projections(curve, pt, direction), t, dir);
+    if (alongSign === 0) {
+      t = end;
+      continue;
+    }
+    const target = alongSign < 0 ? shared : shared + 1;
+    const endpoint = alongSign < 0 ? 0 : 1;
+    if (Math.abs(position - endpoint) > 1e-9) {
+      const roots = bernsteinRoots(projections(curve, cut[target], direction)).filter((root) => (root - t) * dir > 1e-9);
+      const next = dir > 0 ? roots[0] : roots[roots.length - 1];
+      if (next !== undefined) {
+        t = next;
+        pt = cut[target];
+        s = target === last && !isOpen(cut) ? 0 : target;
+        continue;
+      }
+    }
+    t = end;
+    pt = curve[dir > 0 ? curve.length - 1 : 0];
+    s = shared + Math.max(0, Math.min(1, along(cut, shared, pt)));
+    if (s === last && !isOpen(cut)) s = 0;
   }
-  let tt = t + dir * step, si = seg;
-  if (tt < 0) {
-    if (!closed && si === 0) return null;
-    si = (si - 1 + n) % n; tt += 1;
-  } else if (tt > 1) {
-    if (!closed && si === n - 1) return null;
-    si = (si + 1) % n; tt -= 1;
+  return 0;
+}
+
+function localSide(
+  curve: Seg, t: number, pt: Point, cut: Point[], s: number, dir: 1 | -1,
+): { side: number; shared: number | null } {
+  const last = cut.length - 1;
+  const k = Math.min(Math.floor(s), last - 1);
+  const outgoing = directionOf(cut, k);
+  const sOut = localSign(sideCoeffs(curve, pt, outgoing), t, dir);
+  const joint = Number.isInteger(s) && (s > 0 && s < last || s === 0 && !isOpen(cut));
+  if (!joint) return { side: sOut, shared: sOut === 0 ? k : null };
+  const prev = prevSeg(cut, k);
+  const incoming = directionOf(cut, prev);
+  const sIn = localSign(sideCoeffs(curve, pt, incoming), t, dir);
+  if (sIn === 0 && localSign(projections(curve, pt, incoming), t, dir) < 0) return { side: 0, shared: prev };
+  if (sOut === 0 && localSign(projections(curve, pt, outgoing), t, dir) > 0) return { side: 0, shared: k };
+  const turn = incoming.x * outgoing.y - incoming.y * outgoing.x;
+  if (turn > 0) return { side: sIn > 0 && sOut > 0 ? 1 : -1, shared: null };
+  if (turn < 0) return { side: sIn < 0 && sOut < 0 ? -1 : 1, shared: null };
+  return { side: incoming.x * outgoing.x + incoming.y * outgoing.y < 0 ? -1 : sOut, shared: null };
+}
+
+function localSign(coefficients: number[], t: number, dir: 1 | -1): number {
+  // The station lies on the line; the first nonzero derivative decides its side.
+  let terms = coefficients;
+  let direction = 1;
+  while (terms.length > 1) {
+    terms = terms.slice(1).map((value, i) => value - terms[i]);
+    direction *= dir;
+    let values = terms;
+    while (values.length > 1) values = values.slice(1).map((value, i) => (1 - t) * values[i] + t * value);
+    if (values[0] !== 0) return Math.sign(values[0]) * direction;
   }
-  return evalSeg(contour[si], tt);
+  return 0;
+}
+
+function directionOf(cut: Point[], k: number): Point {
+  return { x: cut[k + 1].x - cut[k].x, y: cut[k + 1].y - cut[k].y };
+}
+
+function projections(curve: Seg, pt: Point, direction: Point): number[] {
+  return sideCoeffs(curve, pt, { x: direction.y, y: -direction.x });
 }
 
 function along(cut: Point[], k: number, pt: Point): number {

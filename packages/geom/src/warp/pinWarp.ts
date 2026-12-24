@@ -7,6 +7,7 @@
  * (Clough–Tocher) interpolation of the deformed mesh, so a bend has no kink
  * where two triangles meet.
  */
+import { fillsOpenSubpaths } from '../openFill';
 import type { PolygonPath } from '../path';
 import type { Point } from '../paths/cubicMath';
 import { createArapSolver, type ArapSolveOptions, type ArapSolver } from './arap';
@@ -34,7 +35,8 @@ interface Rig {
 const rigs = new WeakMap<PolygonPath, Rig>();
 
 function ensureRig(source: PolygonPath, pins: readonly WarpPin[]): Rig {
-  const key = pins.map((p) => `${p.from.x},${p.from.y}`).join(';');
+  // The mesh covers what fills, which the default open fill can change under a path that names no rule.
+  const key = [fillsOpenSubpaths(source), ...pins.map((p) => `${p.from.x},${p.from.y}`)].join(';');
   const held = rigs.get(source);
   if (held?.key === key) return held;
   const mesh = pinWarpMesh(source, pins.map((p) => p.from));
@@ -104,7 +106,13 @@ export function pinWarpSolve(
   if (pins.length === 0) return null;
   const rig = ensureRig(source, pins);
   const vertices = solveRig(rig, pins, opts);
-  return vertices ? { mesh: rig.mesh, vertices } : null;
+  if (!vertices) return null;
+  const mesh = {
+    vertices: rig.mesh.vertices.slice(),
+    triangles: rig.mesh.triangles.slice(),
+    pinVertex: rig.mesh.pinVertex.slice(),
+  };
+  return { mesh, vertices };
 }
 
 /** How many points a rig remembers the spot of before starting over. */
@@ -126,8 +134,10 @@ function spotOf(rig: Rig, p: Point): MeshSpot | null {
 /**
  * The point `map` sends to `target`, found by Newton steps from `guess` through
  * the map's local Jacobian, each halved until it shrinks the miss, until the
- * miss is within `tolerance`. A smooth map that turns the shape any amount
- * converges in a few steps. Returns the point with the smallest miss found.
+ * miss is within `tolerance`. Where the map flattens the plane onto a line, a
+ * step goes along the direction it still moves in. A smooth map that turns the
+ * shape any amount converges in a few steps. Returns the point with the
+ * smallest miss found.
  */
 export function unwarpPoint(
   map: (p: Point) => Point,
@@ -142,6 +152,17 @@ export function unwarpPoint(
   let p = { x: guess.x, y: guess.y };
   let e = missAt(p);
   let miss = Math.hypot(e.x, e.y);
+  /** Where the longest halving of the step `(sx, sy)` that shrinks the miss lands, or null when none does. */
+  const shorten = (sx: number, sy: number) => {
+    if (!Number.isFinite(sx) || !Number.isFinite(sy)) return null;
+    for (let t = 1; t > 1e-6; t /= 2) {
+      const q = { x: p.x + t * sx, y: p.y + t * sy };
+      const f = missAt(q);
+      const m = Math.hypot(f.x, f.y);
+      if (m < miss) return { p: q, e: f, miss: m };
+    }
+    return null;
+  };
   for (let k = 0; k < 50 && miss > tolerance; k++) {
     // Each axis steps by its own scale, so a far-off x does not coarsen the derivative along y.
     const dx = 1e-6 * Math.max(1, Math.abs(p.x)), dy = 1e-6 * Math.max(1, Math.abs(p.y));
@@ -150,20 +171,13 @@ export function unwarpPoint(
     const j00 = (ax.x - bx.x) / (2 * dx), j10 = (ax.y - bx.y) / (2 * dx);
     const j01 = (ay.x - by.x) / (2 * dy), j11 = (ay.y - by.y) / (2 * dy);
     const det = j00 * j11 - j01 * j10;
-    // Where the map folds flat here, step by the miss itself.
-    let sx = e.x, sy = e.y;
-    if (Number.isFinite(det) && det !== 0) {
-      sx = (j11 * e.x - j01 * e.y) / det;
-      sy = (j00 * e.y - j10 * e.x) / det;
-    }
-    let moved = false;
-    for (let t = 1; t > 1e-6; t /= 2) {
-      const q = { x: p.x + t * sx, y: p.y + t * sy };
-      const f = missAt(q);
-      const m = Math.hypot(f.x, f.y);
-      if (m < miss) { p = q; e = f; miss = m; moved = true; break; }
-    }
-    if (!moved) break;
+    const size = j00 * j00 + j01 * j01 + j10 * j10 + j11 * j11;
+    const newton = shorten((j11 * e.x - j01 * e.y) / det, (j00 * e.y - j10 * e.x) / det);
+    // Where the map folds flat here, Newton's step is noise: the least-squares step goes along the one direction it still moves in.
+    const flat = shorten((j00 * e.x + j10 * e.y) / size, (j01 * e.x + j11 * e.y) / size);
+    const next = newton && flat ? (flat.miss < newton.miss ? flat : newton) : newton ?? flat;
+    if (!next) break;
+    ({ p, e, miss } = next);
   }
   return p;
 }

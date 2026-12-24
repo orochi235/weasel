@@ -1,3 +1,4 @@
+import { checkResolveTarget } from '../resolveTarget';
 /** The GPU layer over a WebGL2 context. */
 import { PREMULTIPLIED } from '../blend';
 import { createPart } from '@weasel-js/registry';
@@ -21,6 +22,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   /** One transparent texel, sampled where a program has no texture it can sample, as WebGPU's dummy is. */
   private unset: res.GlTexture | null = null;
   private renderers = 0;
+  private watchingRestore = false;
+  private readonly onRestore = () => { this.parallel = completionStatusOf(this.gl); };
 
   readonly limits: GpuLimits;
   private parallel: number | null;
@@ -29,12 +32,17 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.cache = new GlCache(gl);
     this.parallel = completionStatusOf(gl);
     // A restored context keeps this object but has every extension disabled again.
-    const canvas = gl.canvas as Partial<EventTarget> | undefined;
-    canvas?.addEventListener?.('webglcontextrestored', () => { this.parallel = completionStatusOf(gl); });
+    this.watchRestore();
     this.limits = {
       get maxTextureSize(): number | undefined {
         const reported: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
         return typeof reported === 'number' && reported > 0 ? reported : undefined;
+      },
+      get maxRenderTargetSize(): number | undefined {
+        const texture = this.maxTextureSize;
+        const stencil: unknown = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+        if (typeof stencil !== 'number' || stencil <= 0) return texture;
+        return Math.min(texture ?? stencil, stencil);
       },
       // SAMPLES answers for the bound draw framebuffer: read the default one's, and put back whatever was bound.
       get samples(): number | undefined {
@@ -61,8 +69,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   }
 
   isContextLost(): boolean {
-    return this.gl.isContextLost();
+    return this.gl.isContextLost() === true;
   }
+
+  canvasResized(): void {}
 
   canvasSize(): { width: number; height: number } {
     return { width: this.gl.drawingBufferWidth, height: this.gl.drawingBufferHeight };
@@ -100,11 +110,11 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   deleteProgram(program: GpuProgram): void {
     const gl = program as GlProgram;
-    this.cache.forgetProgram(gl.handle);
+    this.cache.releaseProgram(gl.handle);
     gl.delete();
   }
 
-  createBuffer(kind: GpuBuffer['kind'], init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer {
+  createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {
     return res.createBuffer(this.gl, this.cache, kind, init, usage);
   }
 
@@ -160,6 +170,14 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     deleteTarget(this.gl, this.cache, target as GlTarget);
   }
 
+  restoreCanvasBinding({ viewport, scissor }: Pick<GpuPassDesc, 'viewport' | 'scissor'>): void {
+    this.beginFrame();
+    this.cache.bindFramebuffer(null);
+    this.cache.setDrawBuffers(null, 'single');
+    this.cache.setViewport(viewport);
+    this.cache.setScissor(scissor ?? null);
+  }
+
   beginPass(desc: GpuPassDesc): void {
     const gl = this.gl;
     const cache = this.cache;
@@ -167,18 +185,17 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.target = target;
     this.drawnInto = target ? [target.color, target.ids] : [];
     cache.bindFramebuffer(target ? target.fbo : null);
-    if (target?.color) {
-      res.dropTextureMips(this.gl, cache, target.color);
-      cache.unbindTexture(target.color.handle);
-    }
+    if (target?.color) cache.unbindTexture(target.color.handle);
+    if (target?.ids) cache.unbindTexture(target.ids.handle);
     cache.setViewport(desc.viewport);
     cache.setScissor(desc.scissor ?? null);
     const clear = desc.clear;
     if (!clear || (!clear.color && !clear.stencil)) return;
     let bits = 0;
     if (clear.color) {
+      this.dropPassMips(true, true);
       cache.setColorMask(true);
-      if (target?.ids) cache.setDrawBuffers(target.fbo, 'both');
+      cache.setDrawBuffers(target?.fbo ?? null, target?.ids ? 'both' : 'single');
       bits |= gl.COLOR_BUFFER_BIT;
     }
     if (clear.stencil) {
@@ -186,6 +203,12 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
       bits |= gl.STENCIL_BUFFER_BIT;
     }
     gl.clear(bits);
+  }
+
+  private dropPassMips(color: boolean, ids: boolean): void {
+    const target = this.target;
+    if (color && target?.color) res.dropTextureMips(this.gl, this.cache, target.color);
+    if (ids && target?.ids) res.dropTextureMips(this.gl, this.cache, target.ids);
   }
 
   endPass(): void {
@@ -222,7 +245,9 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
       cache.setDrawBuffers(target.fbo, !state.ids ? 'color' : state.colorWrite ? 'both' : 'ids');
     } else {
       cache.setColorMask(state.colorWrite);
+      if (state.colorWrite) cache.setDrawBuffers(target?.fbo ?? null, 'single');
     }
+    this.dropPassMips(state.colorWrite, state.ids === true);
     cache.setStencil(state.stencil);
     const geom = geometry as res.GlGeometry;
     cache.bindVertexArray(geom.vao);
@@ -236,12 +261,25 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   /** One more renderer draws through this device; its `dispose` is the release. */
   retain(): void {
+    if (!this.watchingRestore) {
+      this.onRestore();
+      this.watchRestore();
+    }
     this.renderers++;
+  }
+
+  private watchRestore(): void {
+    const canvas = this.gl.canvas as Partial<EventTarget> | undefined;
+    canvas?.addEventListener?.('webglcontextrestored', this.onRestore);
+    this.watchingRestore = true;
   }
 
   dispose(): void {
     if (--this.renderers > 0) return;
     this.renderers = 0;
+    const canvas = this.gl.canvas as Partial<EventTarget> | undefined;
+    canvas?.removeEventListener?.('webglcontextrestored', this.onRestore);
+    this.watchingRestore = false;
     if (this.unset) res.deleteTexture(this.gl, this.cache, this.unset);
     this.unset = null;
   }
@@ -253,6 +291,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   };
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
+    checkResolveTarget(source, dest);
     resolve(this.gl, this.cache, source as GlTarget, dest as GlTarget, width, height, x, y);
   }
 
@@ -276,7 +315,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
         + '`CANVAS_CONTEXT_ATTRIBUTES` from `@weasel-js/core`.');
     }
     const bytes = new Uint8Array(rect.width * rect.height * 4);
-    this.cache.bindFramebuffer(null);
+    this.cache.bindFramebuffer(null, true);
+    gl.readBuffer(gl.BACK);
     readRgba(gl, rect, bytes);
     return bytes;
   };

@@ -99,6 +99,21 @@ describe('fairAnchors', () => {
     expect(fairAnchors(stored)).toBe(false);
   });
 
+  it('evens out a short handle on a path far wider than it', () => {
+    const at = 10000;
+    const set: AnchorSet = {
+      anchors: [[
+        { x: at - 20, y: 10, outHandle: { x: at - 10, y: 5 } },
+        { x: at, y: 0, inHandle: { x: at - 1, y: 0 }, outHandle: { x: at + 1.08, y: 0 } },
+        { x: at + 20, y: 10, inHandle: { x: at + 10, y: 5 } },
+      ]],
+      closed: [false],
+    };
+    expect(fairAnchors(set)).toBe(true);
+    const [k0, k1] = curvatureEitherSide(set, 1);
+    expect(k0 / k1).toBeCloseTo(1, 9);
+  });
+
   it('leaves corners, open ends, and inflecting anchors alone', () => {
     const set: AnchorSet = {
       anchors: [[

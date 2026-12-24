@@ -44,9 +44,9 @@ export { alignedRibbonStroke } from './alignedRibbonStroke';
 export { markerSites } from './markerSites';
 export type { MarkerSite, MarkerSiteInsets, MarkerSiteRequest } from './markerSites';
 export {
-  markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerReach, markerShape,
+  markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerReach, markerShape, paintedMarkerParts,
 } from './markerHeads';
-export type { MarkerHead, MarkerPlacement } from './markerHeads';
+export type { MarkerHead, MarkerPlacement, PaintedMarkerParts } from './markerHeads';
 
 export { nearestStrokeEdge } from './strokeEdge';
 export type { StrokeEdgeHit, StrokeEdgeOptions, StrokeSide } from './strokeEdge';

@@ -144,13 +144,14 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
 
   useImperativeHandle(ref, () => ({
     addStage: (type, client) => {
-      const { doc: d, specs: shown, look: l, options: opts, onChange: report } = now.current;
+      const { doc, specs: shown, look: l, options: opts, onChange: report } = now.current;
+      const d = ensureWireIds(doc);
       const stage = stageFromType(type, nextStageId(d.pipeline, type.type));
       if (l !== 'nodeGraph') {
-        report(addStage(ensureWireIds(d), stage), 'Add stage');
+        report(addStage(d, stage), 'Add stage');
         return stage.id;
       }
-      const pinned = ensureWireIds(pinShown(d, shown));
+      const pinned = pinShown(d, shown);
       const dropped = client ? view.current?.worldAt(client.x, client.y) : null;
       if (dropped) {
         report(addStage(pinned, stage, dropped), 'Add stage');
@@ -169,7 +170,7 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
       const next = clusterStages(base, ids);
       if (next === base) return null;
       report(next, 'Group');
-      return nextClusterId(d.pipeline);
+      return nextClusterId(base.pipeline);
     },
     dissolveCluster: (id) => {
       const { doc: d, specs: shown, look: l, onChange: report } = now.current;

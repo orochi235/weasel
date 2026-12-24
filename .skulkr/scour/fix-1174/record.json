@@ -1,0 +1,211 @@
+{
+ "run": 1174,
+ "areas": [
+  {
+   "area": "ui.components.part4_3",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5cd25e20e7d6e82c7b443dc4203c7f6ab1e92a24",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/useRangeEdit.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.module.css"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineRange/InlineRange.module.css"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Input/Input.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Fill and marks run backward under CSS `direction: rtl` (scour): fixed fece37862b",
+       "sha": "fece37862b"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Held range still calls capture-phase handlers (scour): fixed 32fc9cc5ab",
+       "sha": "32fc9cc5ab"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Drag begun while held can edit after the hold lifts (scour): fixed 8187468dc4",
+       "sha": "8187468dc4"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Canceled drag still reaches native onInput/onChange (scour): fixed 8187468dc4",
+       "sha": "8187468dc4"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Read-only range claims the pointer and takes Escape (scour): fixed 8187468dc4",
+       "sha": "8187468dc4"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Click on an unset range at its drawn value leaves it unset (scour): fixed 0c1eefaa4e",
+       "sha": "0c1eefaa4e"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Secondary-button press claims a range drag (scour): fixed 8187468dc4",
+       "sha": "8187468dc4"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Idle range takes Escape during a press (scour): fixed 8187468dc4",
+       "sha": "8187468dc4"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Press after a window blur blocks the arrow keys (scour): fixed 8187468dc4",
+       "sha": "8187468dc4"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Implicit capture loss cancels a valid release (scour): fixed c28ff31ed4",
+       "sha": "c28ff31ed4"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Range loses its track and marks in forced colors (scour): fixed da269bbc1e",
+       "sha": "da269bbc1e"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Unfilled range paints its marks behind the track (scour): fixed 181b1dfb5b",
+       "sha": "181b1dfb5b"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Right-click in an Input's frame moves focus (scour): fixed 9ba48b16fb",
+       "sha": "9ba48b16fb"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1174-ui.components.part4_3-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 4.480057200000001,
+     "minutes": 30.03145
+    }
+   ]
+  }
+ ],
+ "commit": "5cd25e20e7d6e82c7b443dc4203c7f6ab1e92a24",
+ "on": "main",
+ "started": "2026-12-23T16:09:24.907Z",
+ "ready": "scour1174-ui.components.part4_3-b1",
+ "finished": "2026-12-23T16:44:39.460Z",
+ "landing": "main merged 36ea82909f by hand"
+}

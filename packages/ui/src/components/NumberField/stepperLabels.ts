@@ -1,12 +1,14 @@
-import { getOwn } from '@weasel-js/registry';
+/** A stepper's accessible name, given the name of the field it steps. */
+export type StepperLabel = (a: { fieldLabel: string }) => string;
 
-/** A stepper's accessible name in one locale, given the name of the field it steps. */
+/** A field's stepper names in one locale. */
 interface StepperLabels {
-  increase: (a: { fieldLabel: string }) => string;
-  decrease: (a: { fieldLabel: string }) => string;
+  increase: StepperLabel;
+  decrease: StepperLabel;
 }
 
-// React Aria's own strings for its NumberField's buttons, so the two fields' steppers read alike in every locale.
+// React Aria's own strings for its NumberField's buttons, but for Slovenian's decrease, which there is "to decline".
+// Both number fields' steppers are named from here, so they read alike in every locale.
 const LABELS: Readonly<Record<string, StepperLabels>> = {
   'ar-AE': { increase: a => `زيادة ${a.fieldLabel}`, decrease: a => `خفض ${a.fieldLabel}` },
   'bg-BG': { increase: a => `Усилване ${a.fieldLabel}`, decrease: a => `Намаляване ${a.fieldLabel}` },
@@ -35,7 +37,7 @@ const LABELS: Readonly<Record<string, StepperLabels>> = {
   'ro-RO': { increase: a => `Creștere ${a.fieldLabel}`, decrease: a => `Scădere ${a.fieldLabel}` },
   'ru-RU': { increase: a => `Увеличение ${a.fieldLabel}`, decrease: a => `Уменьшение ${a.fieldLabel}` },
   'sk-SK': { increase: a => `Zvýšiť ${a.fieldLabel}`, decrease: a => `Znížiť ${a.fieldLabel}` },
-  'sl-SI': { increase: a => `Povečajte ${a.fieldLabel}`, decrease: a => `Upadati ${a.fieldLabel}` },
+  'sl-SI': { increase: a => `Povečajte ${a.fieldLabel}`, decrease: a => `Zmanjšajte ${a.fieldLabel}` },
   'sr-SP': { increase: a => `Povećaj ${a.fieldLabel}`, decrease: a => `Smanji ${a.fieldLabel}` },
   'sv-SE': { increase: a => `Öka ${a.fieldLabel}`, decrease: a => `Minska ${a.fieldLabel}` },
   'tr-TR': { increase: a => `${a.fieldLabel} arttır`, decrease: a => `${a.fieldLabel} azalt` },
@@ -44,11 +46,40 @@ const LABELS: Readonly<Record<string, StepperLabels>> = {
   'zh-TW': { increase: a => `放大 ${a.fieldLabel}`, decrease: a => `縮小 ${a.fieldLabel}` },
 };
 
-/** The stepper labels for `locale`: its own, else the first for its language, else US English. */
+/** Whom a field's steppers name: the elements naming its input, else the text that does. */
+export type SteppedField =
+  | { labelledBy: string; fieldLabel?: undefined }
+  | { labelledBy?: undefined; fieldLabel: string };
+
+/** The attributes naming stepper `id` by `label` and its field, in the order `label` puts them: German has the
+ *  field's name first. */
+export function stepperName(label: StepperLabel, id: string, { labelledBy, fieldLabel = '' }: SteppedField) {
+  const fieldFirst = label({ fieldLabel: '#' }).startsWith('#');
+  return {
+    id,
+    'aria-label': label({ fieldLabel }).trim(),
+    'aria-labelledby': labelledBy && (fieldFirst ? `${labelledBy} ${id}` : `${id} ${labelledBy}`),
+  };
+}
+
+/** The stepper labels for `locale`, a BCP 47 tag in any case and with any extensions: of the entries in its language,
+ *  those in its script if any are, the one for its region, else the first. US English for any other tag. */
 export function stepperLabelsFor(locale: string): StepperLabels {
-  const own = getOwn(LABELS, locale);
-  if (own) return own;
-  const language = locale.split('-')[0];
-  const kin = Object.keys(LABELS).find((l) => l.split('-')[0] === language);
-  return getOwn(LABELS, kin ?? 'en-US') ?? LABELS['en-US'];
+  const asked = likelyParts(locale);
+  const kin = Object.entries(LABELS)
+    .map(([tag, labels]) => ({ labels, parts: likelyParts(tag) }))
+    .filter(({ parts }) => parts?.language === asked?.language);
+  const sameScript = kin.filter(({ parts }) => parts?.script === asked?.script);
+  const near = sameScript.length > 0 ? sameScript : kin;
+  return (near.find(({ parts }) => parts?.region === asked?.region) ?? near[0])?.labels ?? LABELS['en-US'];
+}
+
+/** `tag`'s language, script, and region, each filled in with the likeliest where the tag leaves it out; undefined for
+ *  a tag `Intl` refuses. */
+function likelyParts(tag: string): Intl.Locale | undefined {
+  try {
+    return new Intl.Locale(tag).maximize();
+  } catch {
+    return undefined;
+  }
 }

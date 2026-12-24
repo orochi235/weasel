@@ -10,6 +10,7 @@
   "packages/ui/src/components/MotifFrame/motifs/divider.module.css",
   "packages/ui/src/components/MotifFrame/motifs/divider.tsx",
   "packages/ui/src/components/MotifFrame/motifs/index.ts",
+  "packages/ui/src/components/MotifFrame/motifs/ink.module.css",
   "packages/ui/src/components/MotifFrame/motifs/notch.module.css",
   "packages/ui/src/components/MotifFrame/motifs/notch.tsx",
   "packages/ui/src/components/MotifFrame/motifs/plaque.module.css",
@@ -72,6 +73,72 @@
    "at": "2026-12-06T05:00:11.963Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2953316,
+   "minutes": 1.1352666666666666,
+   "at": "2026-12-22T14:35:58.083Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3268154,
+   "minutes": 1.3518333333333334,
+   "at": "2026-12-22T14:37:22.274Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3317396,
+   "minutes": 1.3428833333333334,
+   "at": "2026-12-22T14:38:44.052Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3013577,
+   "minutes": 1.2312833333333333,
+   "at": "2026-12-22T14:39:59.413Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3327795,
+   "minutes": 1.6746833333333333,
+   "at": "2026-12-22T14:41:41.185Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3501251,
+   "minutes": 1.5474833333333333,
+   "at": "2026-12-22T14:43:14.905Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -432,13 +499,24 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6,
+    10,
+    11
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6,
+     10,
+     11
     ]
-   }
+   },
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/plaque.module.css",
+    "packages/ui/src/components/MotifFrame/MotifFrame.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/plaque.tsx"
+   ]
   },
   {
    "id": "D16",
@@ -456,6 +534,254 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Accent-derived tint changes color when the frame also supplies a stance accent",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.module.css:227 (stance accent scope)",
+   "severity": "medium",
+   "scenario": "Put a rule frame with `stance=\"debug\"` and an accent-reference tint inside a blue-accent container under a theme with a green debug accent. The tint marker suppresses the tint recolor rule, but the stance recolor rule still sets the frame's own accent to green. The tint's CSS variable then reads green on the frame itself, although the accent-reference path in `useAppearance` promises to keep the inherited accent.",
+   "fix": [
+    "packages/ui/scripts/gen-stances.ts",
+    "packages/ui/scripts/stanceCss.ts",
+    "packages/ui/scripts/stanceCss.test.ts"
+   ],
+   "size": "line",
+   "cause": "stance recoloring ignores the accent-reference tint marker",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Plaque drops the panel title-row actions width",
+   "where": "packages/ui/src/components/MotifFrame/motifs/plaque.tsx:46 (plaque render)",
+   "severity": "medium",
+   "scenario": "Place a titled labkit ControlMatrix under `<DefaultMotif panel={plaque()}>`. ControlMatrix moves the column headers to the panel's actions slot and sets `--wzl-prop-panel-actions-basis` so the headers occupy the same share as the value columns. Plaque inserts the header grid as a plain flex child and never reads the width and alignment hooks. The headers no longer line up over their columns.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+   ],
+   "size": "function",
+   "cause": "actions bypass the panel sizing wrapper",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Buttons on tinted heading bars can lose their visible keyboard focus indicator",
+   "where": "packages/ui/src/components/MotifFrame/motifs/ink.module.css:4 (.inked)",
+   "severity": "medium",
+   "scenario": "Put the Heading Parts story's ghost button on a top stereo bar and use a saturated tint in a theme with a light foreground. The label and button text switch to the bar's contrast ink, but the button's keyboard outline still uses the frame's tint mixed with the theme foreground. That outline can be nearly the same color as the bar, where it should use a color that contrasts with the bar.",
+   "size": "line",
+   "cause": "focus-ring token left outside the local ink scope",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A rule group nested inside a plaque can paint unreadable input text",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.module.css:32 (input surface override)",
+   "severity": "medium",
+   "scenario": "In dark mode put a default PropertyGroup containing a framed PropertyField inside a light-tinted plaque. The plaque sets black foreground and a light local input surface. The nested rule frame keeps the black foreground and its sunken fill comes from the plaque, but its input-surface override restores the global dark surface. The field paints black text on that dark surface instead of using a surface that works with its inherited foreground.",
+   "size": "design",
+   "cause": "nested input surface resolves against the outer theme instead of the local palette",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Tinted divider titles bypass the frame's resolved title color",
+   "where": "packages/ui/src/components/MotifFrame/motifs/divider.module.css:9 (.title)",
+   "severity": "low",
+   "scenario": "Render a MotifFrame with tint={1} and emphasis=\"low\", then switch between rule() and divider(). The rule title takes the muted color set by the frame's low emphasis, while the divider title takes the raw tint and loses its low emphasis. The divider's trailing rule can still use the tint independently of its title.",
+   "size": "line",
+   "cause": "raw tint takes precedence over the resolved title slot",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Plaque gives solid buttons ink meant for the plaque while leaving their raised surface in the outer theme",
+   "where": "packages/ui/src/components/MotifFrame/motifs/plaque.module.css:19 (.content)",
+   "severity": "medium",
+   "scenario": "In a dark theme, give a plaque a pale tint such as #f0e0b0 and put a standard solid Button in its body. Plaque chooses black ink and sets the button's foreground through --wzl-fg. In the flat button treatment the button still paints the inherited dark --wzl-surface-raised, so its black label is difficult to read even though the plaque title is legible.",
+   "size": "function",
+   "cause": "foreground rescoping leaves the raised control surface inherited",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Frame stories drop the actions supplied through their story args",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.stories.tsx:67 (Wall)",
+   "severity": "low",
+   "scenario": "Supply an actions button in the story args for StereoSides or PlaqueMix. Wall spreads args and then replaces actions with its own undefined value, so the button never appears. These stories should forward the supplied actions when Wall has no override.",
+   "size": "line",
+   "cause": "undefined override after props spread",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Changing a panel's motif applies title typography to its action text",
+   "where": "packages/ui/src/components/MotifFrame/motifs/divider.module.css:3 (.title)",
+   "severity": "low",
+   "scenario": "Set a PropertyPanel's motif to divider() and give it an action with a mixed-case label. Its action wrapper inherits the heading font, uppercase transformation and tracking from the entire title row. PropertyPanel promises that actions keep their own typography when placed beside the heading. Notch also sets title font properties on the whole legend, and plaque sets them on the whole head row.",
+   "fix": [
+    "packages/ui/src/components/MotifFrame/motifs/notch.module.css",
+    "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+   ],
+   "size": "line",
+   "cause": "title typography declared on the container shared with actions",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The plaque's disclosure lozenge blends into a dark plaque",
+   "where": "packages/ui/src/components/MotifFrame/motifs/plaque.module.css:26 (.content)",
+   "severity": "low",
+   "scenario": "Open a collapsible PropertyGroup with plaque() and a black tint. The plaque chooses white ink, but DisclosureMark fills its lozenge with the plaque's 18% Oklab white mix, which has about 1.12:1 contrast against black. The white sign remains visible while the lozenge nearly disappears. The other painted motifs explicitly set both the lozenge fill and sign against their ground.",
+   "size": "line",
+   "cause": "disclosure fill falls through to the subtle accent mix",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Inked motifs drop emphasis inherited from non-frame containers",
+   "where": "packages/ui/src/components/MotifFrame/MotifFrame.tsx:96 (MotifFrame)",
+   "severity": "medium",
+   "scenario": "Put a titlebar MotifFrame with a ghost button in its actions inside a SidebarPanel with emphasis=\"low\". The sidebar sets the inherited emphasis token, but the frame only looks for emphasis in its own React context. The titlebar clears the inherited token and never reapplies low emphasis against the bar's ink, so the button uses the full-strength foreground.",
+   "fix": [
+    "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx",
+    "packages/ui/src/components/MotifFrame/root.ts"
+   ],
+   "size": "design",
+   "cause": "emphasis context tracks only MotifFrame ancestors",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A valid gray titlebar foreground can make the fold sign disappear",
+   "where": "packages/ui/src/components/MotifFrame/motifs/ink.module.css:13 (.inked)",
+   "severity": "low",
+   "scenario": "A theme uses a white titlebar surface and sets its documented --wzl-titlebar-fg hook to oklch(0.5 0 0). The title and fold lozenge are both legible against white, but the sign is drawn in the same gray as the lozenge because 1 - 0.5 is 0.5. Both fold states lose the visible sign.",
+   "size": "line",
+   "cause": "inverted lightness does not ensure contrast",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
@@ -477,7 +803,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1753
  },
  "lines": 914,
  "spotFixes": [
@@ -491,5 +818,23 @@
    "changed": true
   }
  ],
- "reviewAt": "4825e274d8aa497278cb2751457a25b23d93cdd8"
+ "reviewAt": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+ "fixMoves": [
+  {
+   "run": 534,
+   "after": 5,
+   "from": "4825e274d8aa497278cb2751457a25b23d93cdd8",
+   "to": "53d6c9fc3ffb850e70a3dd4f52b48aa9a75a1410",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "53d6c9fc3ffb850e70a3dd4f52b48aa9a75a1410",
+   "to": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+   "kept": 0.975,
+   "gained": 1
+  }
+ ]
 }

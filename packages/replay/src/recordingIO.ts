@@ -7,35 +7,57 @@
  *  Magic-byte sniffing on load keeps pre-gzip recordings playable.
  */
 
-import type { RecordedEvent, Recording } from './recorder';
+import { getOwn } from '@weasel-js/registry';
+import { KEY_TYPES, MOUSE_TYPES, POINTER_TYPES, type RecordedEvent, type Recording } from './recording';
 
 const EVENT_TYPES: ReadonlySet<unknown> = new Set<RecordedEvent['type']>([
-  'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown', 'keyup',
+  ...POINTER_TYPES, ...MOUSE_TYPES, ...KEY_TYPES,
 ]);
 
 const TARGETS: ReadonlySet<unknown> = new Set<RecordedEvent['target']>(['canvas', 'document', 'other']);
-const NUMBER_FIELDS = [
-  'button', 'buttons', 'deltaX', 'deltaY', 'deltaMode', 'm', 'pointerId', 'pressure', 'tiltX', 'tiltY', 'twist',
-] as const satisfies readonly (keyof RecordedEvent)[];
-const STRING_FIELDS = ['key', 'code', 'pointerType'] as const satisfies readonly (keyof RecordedEvent)[];
-const BOOLEAN_FIELDS = ['repeat', 'isPrimary'] as const satisfies readonly (keyof RecordedEvent)[];
+type FieldCheck = (value: unknown) => string | null;
+const required = (valid: (value: unknown) => boolean, fault: string): FieldCheck =>
+  (value) => valid(value) ? null : fault;
+const optional = (check: FieldCheck): FieldCheck => (value) => value === undefined ? null : check(value);
+const text = (value: unknown) => typeof value === 'string';
+const number = (name: string) => optional(required(Number.isFinite, `has a ${name} that is not a number`));
+const string = (name: string) => optional(required(text, `has a ${name} that is not text`));
+const flag = (name: string) => optional(required((value) => typeof value === 'boolean', `has a ${name} that is not true or false`));
+
+/** Whether `o` is a canvas origin: a finite `left` and `top`. */
+function isOrigin(o: unknown): boolean {
+  return isObject(o) && Number.isFinite((o as { left?: unknown }).left) && Number.isFinite((o as { top?: unknown }).top);
+}
+
+const EVENT_FIELDS = {
+  type: required((value) => EVENT_TYPES.has(value), 'is not a pointer, wheel or key event'),
+  t: required(Number.isFinite, 'has no time'),
+  target: required((value) => TARGETS.has(value), 'has no target'),
+  origin: optional(required(isOrigin, 'has an invalid canvas origin')),
+  clientX: number('clientX'), clientY: number('clientY'), key: string('key'),
+  button: number('button'), buttons: number('buttons'),
+  deltaX: number('deltaX'), deltaY: number('deltaY'), deltaMode: number('deltaMode'),
+  m: number('m'), pointerId: number('pointerId'), pressure: number('pressure'),
+  tiltX: number('tiltX'), tiltY: number('tiltY'), twist: number('twist'),
+  code: string('code'), pointerType: string('pointerType'),
+  repeat: flag('repeat'), isPrimary: flag('isPrimary'),
+  altKey: flag('altKey'), ctrlKey: flag('ctrlKey'), metaKey: flag('metaKey'), shiftKey: flag('shiftKey'),
+} satisfies Record<keyof RecordedEvent, FieldCheck>;
 
 /** What keeps `e` from being an event replay can dispatch as recorded, or null for nothing. */
 function eventFault(e: unknown): string | null {
   if (!isObject(e)) return 'is not an object';
   const ev = e as Partial<Record<keyof RecordedEvent, unknown>>;
-  if (!EVENT_TYPES.has(ev.type)) return 'is not a pointer, wheel or key event';
-  if (!Number.isFinite(ev.t)) return 'has no time';
-  if (!TARGETS.has(ev.target)) return 'has no target';
+  const headerFault = EVENT_FIELDS.type(ev.type) ?? EVENT_FIELDS.t(ev.t) ?? EVENT_FIELDS.target(ev.target);
+  if (headerFault) return headerFault;
   const located = ev.type !== 'keydown' && ev.type !== 'keyup';
   if (located && !(Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY))) return 'has no position';
-  if (!located && typeof ev.key !== 'string') return 'has no key';
-  const number = NUMBER_FIELDS.find((k) => ev[k] !== undefined && !Number.isFinite(ev[k]));
-  if (number) return `has a ${number} that is not a number`;
-  const string = STRING_FIELDS.find((k) => ev[k] !== undefined && typeof ev[k] !== 'string');
-  if (string) return `has a ${string} that is not text`;
-  const flag = BOOLEAN_FIELDS.find((k) => ev[k] !== undefined && typeof ev[k] !== 'boolean');
-  return flag ? `has a ${flag} that is not true or false` : null;
+  if (!located && !text(ev.key)) return 'has no key';
+  for (const [field, check] of Object.entries(EVENT_FIELDS)) {
+    const fault = check(getOwn(ev, field as keyof RecordedEvent));
+    if (fault) return fault;
+  }
+  return null;
 }
 
 const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -48,10 +70,6 @@ const isSceneSnapshot = (s: unknown): boolean => {
   const b = s as { version?: unknown; scene?: unknown; view?: unknown; tool?: unknown };
   return b.version === 2 && 'scene' in b && 'view' in b && (b.tool === undefined || typeof b.tool === 'string');
 };
-
-/** Whether `o` is a canvas origin: a finite `left` and `top`. */
-const isOrigin = (o: unknown): boolean =>
-  isObject(o) && Number.isFinite((o as { left?: unknown }).left) && Number.isFinite((o as { top?: unknown }).top);
 
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */
 const GZIP_MAGIC_0 = 0x1f;
@@ -142,6 +160,16 @@ export async function deserializeRecording(blob: Blob): Promise<Recording> {
 }
 
 /** `text` read as a recording, or an error naming what it lacks. */
+const RECORDING_FIELDS = {
+  version: required((value) => value === 1, 'version 1 marker'),
+  events: required(Array.isArray, 'events list'),
+  scene: required(isSceneSnapshot, 'scene a replay can restore'),
+  startedAt: required(text, 'start timestamp'),
+  profile: optional(required((value) => value === 'full' || value === 'gesture-only' || value === 'events-only', 'known profile')),
+  origin: optional(required(isOrigin, 'canvas origin a replay can read')),
+  viewport: () => null,
+} satisfies Record<keyof Recording, FieldCheck>;
+
 function asRecording(text: string): Recording {
   let json: unknown;
   try {
@@ -152,14 +180,18 @@ function asRecording(text: string): Recording {
   const missing = (what: string) => new Error(`This file is not an input recording: it has no ${what}.`);
   if (json === null || typeof json !== 'object' || Array.isArray(json)) throw missing('recording object');
   const rec = json as Partial<Record<keyof Recording, unknown>>;
-  if (rec.version !== 1) throw missing('version 1 marker');
-  if (!Array.isArray(rec.events)) throw missing('events list');
+  const versionFault = RECORDING_FIELDS.version(rec.version);
+  if (versionFault) throw missing(versionFault);
+  const eventsFault = RECORDING_FIELDS.events(rec.events);
+  if (eventsFault || !Array.isArray(rec.events)) throw missing(eventsFault ?? 'events list');
   for (const [i, e] of rec.events.entries()) {
     const fault = eventFault(e);
     if (fault !== null) throw new Error(`This file is not an input recording: its event ${i + 1} ${fault}.`);
   }
-  if (rec.scene === undefined || !isSceneSnapshot(rec.scene)) throw missing('scene a replay can restore');
-  if (rec.origin !== undefined && !isOrigin(rec.origin)) throw missing('canvas origin a replay can read');
+  for (const [field, check] of Object.entries(RECORDING_FIELDS)) {
+    const fault = check(getOwn(rec, field as keyof Recording));
+    if (fault) throw missing(fault);
+  }
   return { ...(json as Recording), viewport: viewportOf(rec.viewport) };
 }
 

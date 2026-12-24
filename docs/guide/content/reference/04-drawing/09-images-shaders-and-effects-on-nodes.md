@@ -113,7 +113,7 @@ adopts.
 | `imagePending(src)` | Whether a load, or a vector re-raster, is in flight. |
 | `imageLoadsSettled()` | Settles once every load in flight at the call has landed or failed, re-rasters included, with how many it waited for. Never rejects. |
 | `subscribeImageReady(cb)` | Calls `cb` after any load lands or fails. Returns the unsubscribe. |
-| `retryImage(src)` | Loads a failed `src` again. Does nothing in any other state; a failure otherwise lasts for the page's life. |
+| `retryImage(src)` | Loads a failed `src` again, or lets a loaded SVG ask again for a size its re-raster failed at. Does nothing in any other state; a failure otherwise lasts for the page's life. |
 | `releaseImage(src)` | Closes the bitmap, frees every renderer's textures for it (an image pattern's included), drops a decoded SVG, and abandons a load in flight. A later read loads it again. |
 | `setImageCacheBudget(bytes)` | Sets the decoded RGBA the cache aims to hold and returns the previous value. Default 256 MB; `Infinity` never drops. Takes effect when the next image lands. |
 | `holdImageBitmaps()` | Keeps every bitmap the cache drops open until the returned release is called. Release is idempotent. |
@@ -172,7 +172,7 @@ the first time it draws one.
 | `Int32Array`, `Uint32Array` of 1 to 4 | `int` to `ivec4`, `uint` to `uvec4`. |
 | Tuple of 2, 3, or 4 numbers | `vec2`, `vec3`, `vec4`. |
 | `number` | `float`. |
-| Flat array keyed by an array uniform's bare name | Fills the array from slot 0. A length that is not a whole number of elements, or overruns the declaration, throws in development. |
+| Flat array keyed by an array uniform's bare name | Fills the array from slot 0. Partial elements throw in development. Extra elements are dropped with a development warning at the linked active length on WebGL or the declared length on WebGPU. |
 
 - **A name the program does not declare warns once** per program and name. A uniform the shader never reads is
   removed by the driver and so warns too.
@@ -180,7 +180,7 @@ the first time it draws one.
   `u_fragOrigin`, `u_screenToLocal`, and `u_worldOrigin`. `u_worldOrigin` stays 0 until the world point under
   the bounds' corner is 8192 units or more from the origin, where it rebases so `v_worldLocal` keeps float32
   precision. A transform with no inverse sends zeros for both.
-- **The enclosing clip applies,** as do the groups' `alpha` and `colorMatrix`.
+- **The enclosing clip applies.** The kit maps group alpha and color matrices for WGSL `fragment()` and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders the kit cannot wrap apply those operations themselves.
 
 ## Color matrices
 
@@ -193,8 +193,7 @@ four weights against `r, g, b, a` plus its bias in column 5 ([§4.1](01-draw-com
 | `composeColorMatrix(outer, inner, out)` | Writes `outer ∘ inner` (inner first) into `out` and returns it. `out` may alias either input. |
 | `applyColorMatrix(m, r, g, b, a)` | One straight color through `m`, each channel clamped to 0..1. Group alpha is not part of it. |
 
-- **Nested matrices compose,** outer after inner, and every command below meets the product: paths, text,
-  images, sprites, vertex colors, and shader output alike.
+- **Nested matrices compose,** outer after inner, and the product applies to paths, text, images, sprites, vertex colors, and shaders whose output the kit maps.
 - **The result is clamped per fragment.** A matrix moving a channel out of 0..1 clips there.
 - **A bias tints only pixels the group paints.** Under `effects` or `isolate` the matrix runs once on the
   finished surface, after un-premultiplying, and pixels the group left empty stay empty.
@@ -221,7 +220,8 @@ A group's `effects` run full-screen passes over the group's own pixels before it
 
 **How a group runs them.** The children draw into a pooled offscreen buffer, each pass reads the previous
 one's output, and the last is composited back under the group's `transform`, `alpha`, `colorMatrix`, and
-`composite`, inside the clip that encloses it.
+`composite`, inside the group's own `clip` and the clip that encloses it. An effect so reads what the children
+painted outside the group's `clip`; a clip on a child group hides it.
 
 - **The buffer covers what the group paints grown by `effectsReach`,** within the target it joins grown by as
   much. Content past the edge of the drawing buffer inside that reach is drawn, so a blur near the edge reads

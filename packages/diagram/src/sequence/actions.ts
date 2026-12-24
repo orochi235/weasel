@@ -6,11 +6,14 @@
  */
 import type { Action, InvocationCtx, OngoingHandle, RectPose, SurfaceContribution, Vec2, AnyScene } from '@weasel-js/core';
 import { findStep, hasId, moveParticipant, moveStep, reconnectMessage } from './edit';
+import { slotNear } from './authorPlace';
 import { flatSteps } from './columns';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { SELECT_SEQUENCE_PART_ACTION_ID, selectSequencePartAction } from './select';
 import { SEQUENCE_AFFORDANCE_KIND, SEQUENCE_LAYER_ID, placedSequences, createSequenceLayer, sequenceScratchOf, type PlacedSequence, type SequenceScratch } from './layer';
 import { sequencePartOf, sequenceRootOf } from './trait';
+import type { DiagramSceneData } from '../dataTypes';
+import { messagePaths } from './specs';
 import type { SequenceData } from './types';
 
 /** The action that drags a sequence part. */
@@ -49,13 +52,11 @@ function carries(s: SequenceScratch, part: NonNullable<ReturnType<typeof sequenc
   return s.part === 'end' && part.part === 'message' && part.id === s.id;
 }
 
-function pressOf(ctx: InvocationCtx): Press | null {
-  const scratch = sequenceScratchOf(ctx.drag?.affordance);
-  const scene = ctx.deps.scene as AnyScene | undefined;
+function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: Vec2): Press | null {
   const node = scratch === null ? undefined : scene?.get(scratch.root as never);
   const held = node === undefined ? null : sequenceRootOf(node);
-  const root = scene === undefined || held === null ? undefined : placedSequences(scene).find((p) => p.id === scratch!.root);
-  if (scratch === null || scene === undefined || held === null || root === undefined) return null;
+  const root = scene === undefined || held === null ? undefined : placedSequences(scene).find((p) => p.id === scratch.root);
+  if (scene === undefined || held === null || root === undefined) return null;
   const carried = new Map<string, RectPose>();
   const steps = scratch.part === 'step' ? stepsMoved(held.sequence, scratch.id) : new Set<string>();
   for (const id of scene.childrenOf(scratch.root as never)) {
@@ -63,7 +64,7 @@ function pressOf(ctx: InvocationCtx): Press | null {
     const part = sequencePartOf(child);
     if (part !== null && carries(scratch, part, steps)) carried.set(id, child.pose as RectPose);
   }
-  return { scratch, scene, root, data: held.sequence, start: ctx.drag?.start ?? { x: ctx.world.x, y: ctx.world.y }, carried };
+  return { scratch, scene, root, data: held.sequence, start, carried };
 }
 
 /** The nearest of `xs` to `x`, by index. */
@@ -72,12 +73,17 @@ const nearest = (xs: readonly number[], x: number): number =>
 
 /** The data the drag leaves with the pointer at `at`, and what undo calls it. */
 function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
-  const { geometry, origin } = p.root;
-  const local = { x: at.x - origin.x, y: at.y - origin.y };
+  const { geometry } = p.root;
+  const local = p.root.toLocal(at);
+  const start = p.root.toLocal(p.start);
+  if (local === null || start === null) return { data: p.data, label: '' };
   const { scratch } = p;
   if (scratch.part === 'box' || scratch.part === 'mark') return { data: p.data, label: '' };
   if (scratch.part === 'head') {
-    const index = geometry.columns.filter((c) => c.x < local.x).length;
+    const column = geometry.columns.find((c) => c.id === scratch.id);
+    if (column === undefined) return { data: p.data, label: '' };
+    const center = column.x + (local.x - start.x);
+    const index = geometry.columns.filter((c) => c.x < center).length;
     return { data: moveParticipant(p.data, scratch.id, index), label: 'Move participant' };
   }
   if (scratch.part === 'end') {
@@ -85,24 +91,48 @@ function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
     if (column === undefined) return { data: p.data, label: '' };
     return { data: reconnectMessage(p.data, scratch.id, scratch.end!, column.id), label: 'Reconnect message' };
   }
-  const slot = geometry.slots[nearest(geometry.slots.map((s) => s.y), local.y)];
-  if (slot === undefined) return { data: p.data, label: '' };
+  const slot = slotNear(p.root, local.y);
+  if (slot === null) return { data: p.data, label: '' };
   return { data: moveStep(p.data, scratch.id, slot.place), label: 'Move step' };
 }
 
 /** A carried part's pose with the pointer at `at`: along the drag's axis, or for an end, its line stretched to the pointer. */
-function previewOf(p: Press, id: string, pose: RectPose, at: Vec2): RectPose {
-  const dx = at.x - p.start.x;
-  const dy = at.y - p.start.y;
+function previewOf(p: Press, pose: RectPose, at: Vec2): RectPose {
+  const local = p.root.toLocal(at);
+  const start = p.root.toLocal(p.start);
+  if (local === null || start === null) return pose;
+  const dx = local.x - start.x;
+  const dy = local.y - start.y;
   if (p.scratch.part === 'head') return { ...pose, x: pose.x + dx };
   if (p.scratch.part === 'step') return { ...pose, y: pose.y + dy };
-  const m = p.root.geometry.messages.find((q) => q.id === p.scratch.id);
-  if (m === undefined || id !== `${p.scratch.root}/msg:${p.scratch.id}` || m.loopY !== undefined) return pose;
-  // The line's other end stays; the dragged one follows the pointer.
-  const shift = pose.x - Math.min(m.x1, m.x2);
-  const still = (p.scratch.end === 'from' ? m.x2 : m.x1) + shift;
-  const moving = (p.scratch.end === 'from' ? m.x1 : m.x2) + shift + dx;
-  return { ...pose, x: Math.min(still, moving), width: Math.abs(moving - still) };
+  return pose;
+}
+
+function endPreview(p: Press, at: Vec2): ReadonlyMap<string, { pose: RectPose; data: DiagramSceneData }> {
+  const result = new Map<string, { pose: RectPose; data: DiagramSceneData }>();
+  if (p.scratch.part !== 'end') return result;
+  const local = p.root.toLocal(at);
+  const message = findStep(p.data.steps, p.scratch.id);
+  const geometry = p.root.geometry.messages.find((m) => m.id === p.scratch.id);
+  if (local === null || message?.kind !== 'message' || geometry === undefined) return result;
+  const { loopY, ...line } = geometry;
+  const x1 = p.scratch.end === 'from' ? local.x : line.x1;
+  const x2 = p.scratch.end === 'to' ? local.x : line.x2;
+  const lost = message.head === 'cross';
+  const original = messagePaths(geometry, lost);
+  const next = messagePaths({ ...line, x1, x2, ...(x1 === x2 && loopY !== undefined ? { loopY } : {}) }, lost);
+  for (const [index, part] of next.entries()) {
+    const id = `${p.scratch.root}/msg:${message.id}${part.suffix}`;
+    const pose = p.carried.get(id);
+    const data = p.scene.get(id as never)?.data as DiagramSceneData | undefined;
+    if (pose === undefined || data?.diagram === undefined || !('mark' in data.diagram)) continue;
+    const prior = original[index]!.box;
+    result.set(id, {
+      pose: { ...pose, ...part.box, x: pose.x + part.box.x - prior.x, y: pose.y + part.box.y - prior.y },
+      data: { ...data, diagram: { ...data.diagram, mark: { ...data.diagram.mark, d: part.path } } },
+    });
+  }
+  return result;
 }
 
 /** The `diagram.sequence.drag` action: an ongoing drag of whatever sequence part was pressed. */
@@ -117,26 +147,36 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
     invoker: {
       timing: 'ongoing',
       start(ctx: InvocationCtx): OngoingHandle {
-        const p = pressOf(ctx);
+        const scratch = sequenceScratchOf(ctx.drag?.affordance);
+        if (scratch === null) return {};
+        const start = ctx.drag?.start ?? { x: ctx.world.x, y: ctx.world.y };
+        const read = (live: InvocationCtx) => pressOf((live.deps.scene ?? ctx.deps.scene) as AnyScene | undefined, scratch, start);
+        let p = read(ctx);
         if (p === null) return {};
         // Null until the pointer moves, so a still click commits nothing.
         let at: Vec2 | null = null;
         let open = true;
+        let endpoints: ReturnType<typeof endPreview> | undefined;
         return {
           kind: 'diagram-sequence-drag',
           onMove(move: InvocationCtx): void {
+            p = read(move);
             at = { x: move.world.x, y: move.world.y };
+            endpoints = p === null ? undefined : endPreview(p, at);
           },
-          previewIds: () => (open && at !== null ? [...p.carried.keys()] : null),
+          previewIds: () => (open && at !== null && p !== null ? [...p.carried.keys()] : null),
           previewPose: (id) => {
-            const pose = p.carried.get(id);
-            return open && at !== null && pose !== undefined ? previewOf(p, id, pose, at) : null;
+            const pose = p?.carried.get(id);
+            return open && at !== null && p !== null && pose !== undefined ? endpoints?.get(id)?.pose ?? previewOf(p, pose, at) : null;
           },
+          previewData: (id) => open ? endpoints?.get(id)?.data ?? null : null,
           onEnd(end: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason !== 'commit' || at === null) return;
-            const next = proposed(p, { x: end.world.x, y: end.world.y });
-            if (next.data !== p.data) commit({ id: p.scratch.root, data: next.data, label: next.label }, { deps: { ...ctx.deps, scene: p.scene as never } });
+            const live = read(end);
+            if (live === null) return;
+            const next = proposed(live, { x: end.world.x, y: end.world.y });
+            if (next.data !== live.data) commit({ id: scratch.root, data: next.data, label: next.label }, { deps: { ...ctx.deps, ...end.deps } });
           },
         };
       },

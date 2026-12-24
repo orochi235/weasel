@@ -36,13 +36,20 @@ export const MOD_SHIFT = 8;
  *  kept never set it. */
 export const MOD_ALTGRAPH = 16;
 
-/** One input event as recorded: its type, its time since `start()`, and the fields replay needs to fire it again. */
-export interface RecordedEvent {
-  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel' | 'wheel' | 'keydown' | 'keyup';
+export const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerleave'] as const;
+export const KEY_TYPES = ['keydown', 'keyup'] as const;
+export const MOUSE_TYPES = ['wheel', 'contextmenu'] as const;
+
+export type PointerType = RecordedPointer['type'];
+
+/** What every `RecordedEvent` may carry, whatever its `type`. */
+export interface RecordedEventFields {
   /** Milliseconds since `start()`. Monotonic; first event is near 0. */
   t: number;
   clientX?: number;
   clientY?: number;
+  /** The canvas corner when it changed since the previous positioned event. */
+  origin?: Recording['origin'];
   button?: number;
   buttons?: number;
   key?: string;
@@ -81,6 +88,16 @@ export interface RecordedEvent {
   target: 'canvas' | 'document' | 'other';
 }
 
+/** A pointer event in a recording, with the client position it fired at. */
+export type RecordedPointer = RecordedEventFields & { type: (typeof POINTER_TYPES)[number]; clientX: number; clientY: number };
+
+/** Positioned events require client coordinates. Keyboard events require the key reported by the browser. */
+export type RecordedEvent = RecordedEventFields & (
+  | RecordedPointer
+  | { type: (typeof MOUSE_TYPES)[number]; clientX: number; clientY: number }
+  | { type: (typeof KEY_TYPES)[number]; key: string }
+);
+
 /** A `RecordedEvent`'s modifier state as the flags the DOM event constructors expect.
  *  Falls back to the deprecated boolean fields so legacy recordings still replay. */
 export function decodeModifiers(rec: Pick<RecordedEvent, 'm' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>): {
@@ -118,9 +135,8 @@ export interface Recording<TView = unknown> {
   profile?: RecordingProfile;
   /** Viewport size at record time. Kept for a reader of the file; replay does not read it. */
   viewport: { width: number; height: number };
-  /** Where the canvas's top-left corner was in the window at record time, in client pixels. Replay moves each
-   *  event's position by how far the canvas has moved since. Absent from files saved before 2026-12-06, which
-   *  replay at their recorded positions. */
+  /** Where the canvas's top-left corner was at recording start, in client pixels. An event's origin
+   *  takes effect for that event and the following events, until another origin appears. */
   origin?: { left: number; top: number };
   /** Baseline scene captured at `start()`, for replay to restore before the first event.
    *  Null if the caller didn't pass a snapshot fn. */

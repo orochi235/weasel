@@ -7,21 +7,21 @@
  * live preview and the reported gesture bounds use.
  */
 import { getOwn } from '@weasel-js/registry';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { InsertDep, InsertEnds, InsertExtras, InsertLive, ShapeGenerator } from '@weasel-js/core/engine';
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
 import { insertSite, minSizeOf } from '@weasel-js/core';
 import { poseDescriptorOf, createCommitSelectionOps, insertPreviewExtent } from '@weasel-js/core/engine';
-import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertedNode } from '@weasel-js/core';
+import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode } from '@weasel-js/core';
 import {
   rectPath,
   ellipsePath,
   regularPolygonPath,
   starPath,
   linePath,
-  polygonFromPoints,
+  polylineFromPoints,
   schneiderFit,
   type PathFillRule,
   type PolygonPath, type Rect,
@@ -128,7 +128,7 @@ function kitData(
     case 'pencil': {
       const samples = geom.samples as { x: number; y: number }[];
       if (samples.length >= 4) return { path: schneiderFit(samples, 2.0), ...painted() };
-      if (samples.length >= 2) return { path: polygonFromPoints(samples), ...painted() };
+      if (samples.length >= 2) return { path: polylineFromPoints(samples), ...painted() };
       return { path: rectPath(0, 0, extent.bounds.width, extent.bounds.height), ...painted('rect') };
     }
     case 'box':
@@ -145,17 +145,15 @@ export function useInsertDepSource(
   adapter: OpsApplier,
   factories?: InsertNodeFactories,
 ): void {
-  const sceneRef = useLatest(scene);
-  const adapterRef = useLatest(adapter);
-  const factoriesRef = useLatest(factories);
+  const factoriesRef = useLatest(factories as Readonly<Record<string, InsertNodeFactory | undefined>> | undefined);
   const registry = useDepRegistry();
   const insertSeqRef = useRef(0);
   const liveRef = useRef<InsertLive>({ gesture: null });
   useDepSource('insertLive', () => liveRef.current);
 
-  useDepSource('insert', (): InsertDep => {
-    const sc = sceneRef.current;
-    const ad = adapterRef.current;
+  const dep = useMemo((): InsertDep => {
+    const sc = scene;
+    const ad = adapter;
 
     const site = (at?: { x: number; y: number }) =>
       insertSite(sc, {
@@ -207,8 +205,9 @@ export function useInsertDepSource(
     };
     const make = (...args: Parameters<NonNullable<InsertDep['build']>>): ({ id: NodeId; ops: Op[] } & Hooks) | null => {
       const [bounds, extras, ends] = args;
-      const made = nodeFor(bounds, extras, ends, ++insertSeqRef.current);
+      const made = nodeFor(bounds, extras, ends, insertSeqRef.current + 1);
       if (made === null) return null;
+      insertSeqRef.current++;
       const { batch, inserted, ...node } = made;
       const id = sc.mintId();
       return {
@@ -245,5 +244,6 @@ export function useInsertDepSource(
         return built.id;
       },
     };
-  });
+  }, [scene, adapter, factoriesRef, registry]);
+  useDepSource('insert', () => dep);
 }

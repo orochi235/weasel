@@ -4,7 +4,7 @@
  * ribbon into the region the stroke covers.
  */
 import { clipper } from './clipper';
-import { multiPolygonToPath } from './adapter';
+import { multiPolygonToPath, ringsAsDrawn } from './adapter';
 import { junctionRings } from './meshJunctions';
 import { meshEdges, meshOutline } from './meshOutline';
 import { coverageBoundary } from './coverageBoundary';
@@ -13,8 +13,8 @@ import type { PolygonPath } from '../path';
 /**
  * Union the triangles of an indexed mesh (`vertices` as x, y pairs; `indices`
  * three per triangle) into canonical, non-overlapping rings. Overlaps count
- * once, triangles with no area are skipped, and a vertex lying on another
- * triangle's edge joins it there rather than leaving a crack. The result
+ * once, triangles with no area are skipped, and neighboring triangles
+ * sharing part of an edge use the same vertices along their shared edge. The result
  * holds only M/L/Z.
  */
 export function trianglesToPath(vertices: ArrayLike<number>, indices: ArrayLike<number>): PolygonPath {
@@ -34,5 +34,5 @@ export function trianglesToPath(vertices: ArrayLike<number>, indices: ArrayLike<
   }
   // The loops bound the region, outer ones counterclockwise and holes clockwise, so they fill it as they stand. A
   // clipper pass over them would only rebuild them, and at a stroke a million wide it dropped some of its slivers.
-  return multiPolygonToPath(loops.map((loop) => [loop]));
+  return ringsAsDrawn(loops);
 }

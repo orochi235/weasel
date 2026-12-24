@@ -1,7 +1,7 @@
 /** What a WGSL module's entry points read and write: the names its vertex
  *  stage takes attributes under, by location, and the locations its fragment
  *  stage writes. */
-import { attributeInt, moduleConsts, stripWgslComments, WGSL_ATTRIBUTES } from './wgslLexical';
+import { attributeInt, moduleConsts, wgslReaderSource, WGSL_ATTRIBUTES } from './wgslLexical';
 
 export interface WgslEntries {
   readonly vertex: string;
@@ -49,17 +49,30 @@ function entry(src: string, stage: 'vertex' | 'fragment'): { name: string; param
 }
 
 /** Locations a parameter list reads, directly or through a struct parameter. */
+function structInputs(src: string, params: string): string[] {
+  return [...params.matchAll(/(?:^|,)\s*\w+\s*:\s*(\w+)\s*(?=,|$)/g)]
+    .map((param) => structBody(src, param[1]));
+}
+
+/** Whether a whole module supplies drawing-buffer coordinates to its fragment stage. */
+export function fragmentHasPositionInput(src: string): boolean {
+  const position = /@builtin\s*\(\s*position\s*\)/;
+  try {
+    const { params } = entry(src, 'fragment');
+    return position.test(params) || structInputs(src, params).some((body) => position.test(body));
+  } catch {
+    return true;
+  }
+}
+
 function inputsOf(src: string, params: string, consts: ReadonlyMap<string, number>): Array<[string, number]> {
   const out = locationsIn(params, consts);
-  const structParam = /(?:^|,)\s*(\w+)\s*:\s*(\w+)\s*(?=,|$)/g;
-  for (let m = structParam.exec(params); m; m = structParam.exec(params)) {
-    out.push(...locationsIn(structBody(src, m[2]), consts));
-  }
+  for (const body of structInputs(src, params)) out.push(...locationsIn(body, consts));
   return out;
 }
 
 export function reflectEntries(source: string): WgslEntries {
-  const src = stripWgslComments(source);
+  const src = wgslReaderSource(source);
   const vs = entry(src, 'vertex');
   const fs = entry(src, 'fragment');
   const consts = moduleConsts(src);

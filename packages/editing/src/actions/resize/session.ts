@@ -1,12 +1,12 @@
 import type { PoseLinear } from '@weasel-js/geom';
-import { operandMethods, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, createBareSnapSession } from '@weasel-js/core/engine';
+import { operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, createBareSnapSession } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
-import type { Op, NodeId, Scene, Bounds, BoundsConstraint, GestureContext, ResizeAnchor, MinSize } from '@weasel-js/core';
+import type { Op, NodeId, Scene, Bounds, BoundsConstraint, GestureContext, ResizeAnchor } from '@weasel-js/core';
 import { buildGestureContext, captureBox, captureStarts, captureTargets, resolvePolicy, type ResizeStarts } from './capture';
 import { derivedBoxOwner } from '../derivedBox';
-import { boxMinimum } from './minimum';
+import { boxMinimum, type ResizeMinimum } from './minimum';
 import { boxFrame } from './boxFrame';
 import { captureHeld, type HeldNode } from './held';
 
@@ -20,12 +20,14 @@ export interface ResizeBox {
   readonly rotation: number;
   /** A lone target's `transform`; none for a group. */
   readonly transform?: PoseLinear;
-  /** World position of the corner opposite the dragged one, which a resize
-   *  in a turned or skewed frame pins. */
+  /** `bounds` with its ink, in its own frame: the box the handles sit on, which
+   *  the drag moves the edges of. */
+  readonly ink: Bounds;
+  /** World position of the corner of `ink` opposite the dragged one, which a
+   *  resize in a turned or skewed frame pins. */
   readonly fixedWorld: { x: number; y: number };
-  /** How far the ink reaches past `bounds` in its own frame. The handles sit
-   *  on `bounds` grown by it, and the constraints see that box; the stroke
-   *  does not scale, so the same extents come off whatever box they return. */
+  /** How far the ink reaches past `bounds` in its own frame. The stroke does
+   *  not scale, so the same extents come off whatever box `ink` is taken to. */
   readonly extents: InkExtents;
 }
 
@@ -50,9 +52,9 @@ export interface ResizeSession {
   /** World reads and local writes over the scene's composition strategy. */
   readonly poseFrame: PoseFrame<unknown>;
   readonly view: unknown;
-  /** The smallest `box` may be resized to, from the written nodes' own
-   *  minimums: a floor under every constraint. `null` for none. */
-  readonly minimum: MinSize | null;
+  /** How small the resize may go, from the written nodes' own minimums: a
+   *  floor under every constraint. `null` for none. */
+  readonly minimum: ResizeMinimum | null;
   readonly constraints: readonly BoundsConstraint<Bounds>[];
   /** Reused across the drag; constraints mutate its `scratch`. */
   readonly gestureCtx: GestureContext<Bounds>;
@@ -96,13 +98,14 @@ export function captureResize(
   anchor: ResizeAnchor,
   deps: Pick<ActionDeps, 'poseDescriptor' | 'resizePolicy' | 'view' | 'boundsIncludeStroke' | 'drawnBoxes'>,
   locked: 'refuse' | 'keep' = 'refuse',
+  /** What poses are read and written through: a drag passes its gesture's own. */
+  geometry: PoseDescriptor<unknown> = poseDescriptorOf(deps.poseDescriptor),
 ): {
   place: ResizePlace;
   ruleOrigin: Bounds;
   policy: ActionDeps['resizePolicy'];
   constraints: readonly BoundsConstraint<Bounds>[];
 } | null {
-  const geometry = poseDescriptorOf(deps.poseDescriptor);
   const policy = deps.resizePolicy;
   const { constraints, expandIds } = resolvePolicy(policy);
   const geometryOf = nodeDescriptors(scene, geometry);
@@ -194,13 +197,15 @@ export function beginResize(
   const scene = ctx.deps.scene;
   if (!selection || !scene) return null;
 
-  const ids = selection.get() as NodeId[];
+  const ids = selection.get();
   if (ids.length === 0) return null;
 
   const anchor = ctx.drag?.affordance?.anchor;
   if (!anchor) return null;
 
-  const captured = captureResize(scene, ids, anchor, ctx.deps);
+  const captured = captureResize(
+    scene, ids, anchor, ctx.deps, 'refuse', poseDescriptorForGesture(poseDescriptorOf(ctx.deps.poseDescriptor)),
+  );
   if (!captured) return null;
   const { place, ruleOrigin, policy, constraints } = captured;
   const startWorld = { x: ctx.drag?.start.x ?? 0, y: ctx.drag?.start.y ?? 0 };

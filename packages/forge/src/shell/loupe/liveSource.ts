@@ -3,12 +3,12 @@ import { createEmitter } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import type { ForgeComparison, ResolveContext, ResolvedConditions } from './conditions';
 import type { LiveLenses, LiveRequest } from './liveLenses';
-import { createSizeWatcher, trialAt } from './trialAt';
+import { createSizeWatcher, PROBE_ATTR, trialAt } from './trialAt';
 
 export const NOTHING_UNDER = 'Nothing under the reticle';
 
 /** The Live source, plus a way for its host to have every attached lens look again at what lies under it. */
-export interface LiveSource extends LensSource<ForgeComparison> {
+export interface LiveSource extends Extract<LensSource<ForgeComparison>, { produces: 'dom' }> {
   /** Re-reads the trial under each lens: for a scroll, a resize, or a trial closing, none of which moves a reticle. */
   remeasure(): void;
 }
@@ -44,9 +44,18 @@ function sameRequest(a: LiveRequest | null, b: LiveRequest): boolean {
 /** What changes a story's look without moving its DOM: a hover, a focus, a transition ending. */
 const LOOK_EVENTS = ['pointerover', 'pointerout', 'focusin', 'focusout', 'transitionend'] as const;
 
+/** Whether a mutation is only a readout's hit test marking what it reads, which changes nothing about the story. */
+const isProbe = (r: MutationRecord) => r.type === 'attributes' && r.attributeName === PROBE_ATTR;
+
 /** Calls `notify` whenever the element it is pointed at changes; pointing it at null stops it. */
 function createWatcher(notify: () => void): (el: HTMLElement | null) => void {
-  const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(notify);
+  const observer =
+    typeof MutationObserver === 'undefined'
+      ? null
+      : new MutationObserver((records) => {
+          // A readout's own probe is no change to the story: notified of it, the readout would read and probe again.
+          if (!records.every(isProbe)) notify();
+        });
   let watched: HTMLElement | null = null;
   return (el) => {
     if (el === watched) return;

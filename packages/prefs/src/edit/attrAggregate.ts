@@ -1,4 +1,4 @@
-import { isPrefLeaf, prefObjectField, prefObjectOf, prefSectionLeaves, type PrefLeaf, type PrefObject } from '../index';
+import { isPrefLeaf, prefChildrenOf, prefObjectField, prefObjectOf, prefSectionLeaves, type PrefLeaf, type PrefObject } from '../index';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { autoRowsOf, withAutoRow, type AutoRow } from './autoRows';
 import { attributeSchema, type AttributeSchema, type CustomKinds, type KindAttrs } from './kindSchemas';
@@ -22,7 +22,7 @@ function splitObject(
   const mixed: string[] = [];
   // A field's key is dotted where it sits in a section (`nib.angle`), and is read and written as a path.
   const agree = (key: string, value: unknown) => { agreed = withObjectField(agreed, key.split('.'), value) ?? {}; };
-  for (const [key, field] of prefSectionLeaves(def.children)) {
+  for (const [key, field] of prefSectionLeaves(prefChildrenOf(def))) {
     const held = each.map((value) => prefObjectField(prefObjectOf(def, value), key));
     if (held.every((value) => deepEqual(value, held[0]))) {
       if (held[0] !== undefined) agree(key, held[0]);

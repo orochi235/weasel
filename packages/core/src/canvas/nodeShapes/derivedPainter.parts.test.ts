@@ -83,7 +83,7 @@ describe('kit:derived — picking a path in parts under a pose', () => {
   });
 
   it('picks a part that draws only its arrowhead at the head, not along its unpainted line', () => {
-    const stroke: Stroke = { width: 4, markerEnd: { key: 'arrow', size: 5 } };
+    const stroke: Stroke = { width: 4, markerEnd: { key: 'red-arrow', size: 5, drawing: { d: 'M0 0 L-3 1.5 L-3 -1.5 Z', fill: { color: '#f00' } } } };
     const parts: DerivedPart[] = [{ path: linePath({ x: 0, y: 0 }, { x: 100, y: 0 }), fill: null, stroke }];
     const node = { id: 'n', data: {}, dependsOn: ['a'] };
     const pose = { x: 0, y: 0, width: 0, height: 0 };

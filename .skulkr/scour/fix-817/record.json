@@ -1,0 +1,235 @@
+{
+ "run": 817,
+ "areas": [
+  {
+   "area": "geom.along",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/lengthTable.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/lengthTable.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/lengthTable.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/lengthTable.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/lengthTable.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/3d/ray3.ts",
+        "packages/geom/src/bvh/bvhQuery.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/3d/ray3.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/bvh/bvhQuery.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/affine.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathMap.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/affineFit.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/pathTable.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/positions.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/angle.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/box.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] 3D queries accept 2D tables | scour | fixed `3418bd6d2c`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Length tables read edited geometry | scour | fixed `eb5df919df`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Hand-built tables satisfy the query type | scour | fixed `fb32ae5c2e`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Explicit returns count the closing edge twice | scour | fixed `7418153317`; recorded the segment-count ruling in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Large runs exceed the argument limit | scour | fixed `ac6adc0a42`; verified with a temporary 200,000-point probe.",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Slab subtraction overflows before division | scour | fixed `d637807ced`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Zero-distance hits can return NaN | scour | fixed `d01c63d694`; verified with a temporary probe.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] BVH raycasts accept incomplete directions | scour | fixed `94bc849b1f`; recorded the rejection rule in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Scale-about-pivot instructions reverse the composition | scour | fixed `09c3082b53`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Rectangle path mapping accepts impossible expansion | scour | fixed `9afcd2fbf9`; `rectToRect` retains the fallback required by the existing ruling.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Affine fitting loses the thin axis | scour | fixed `74af7367ce`, `06ff3602f9`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Short closed Bézier loops lose their length | scour | fixed `ffe4e28e8c`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Stationary subpaths mask the first drawn point | scour | fixed `754f0a5074`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Wrapping discards small positive angles | scour | fixed `8addf2fce0`; verified with a temporary probe.",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Zero-area rectangles pass interior overlap | scour | fixed `8d29dd8552`; verified with a temporary probe.",
+       "sha": null
+      }
+     ],
+     "commits": 20,
+     "branch": "scour817-geom.along-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5656,
+       "total": 5656
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7935711,
+     "minutes": 16.211766666666666
+    }
+   ]
+  }
+ ],
+ "commit": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+ "on": "main",
+ "started": "2026-12-22T09:55:11.852Z"
+}

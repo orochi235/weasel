@@ -5,7 +5,7 @@ import { createScene } from 'core/scene/scene';
 import { asNodeId as id, type RectPose } from 'core/scene/types';
 import type { ProposedNode } from '@weasel-js/routing';
 import { createAlphaChanges } from './alphaChanges';
-import { quadsIn, tiledView, xsIn } from './tiledView.fixture';
+import { drawOne, quadsIn, tiledView, xsIn } from './tiledView.fixture';
 
 const at = (x: number, y = 10): RectPose => ({ x, y, width: 10, height: 10 });
 
@@ -134,6 +134,27 @@ describe('a tiled layer of a detached view', () => {
     expect(xsIn(v.settle())).not.toContain(20);
     colorOverrides.clear('a', 'fill');
     expect(xsIn(v.frame())).toContain(20);
+  });
+
+  it('bakes every tile again under another painter', () => {
+    const v = tiledView(sceneOf(), TILES);
+    v.settle();
+    v.paint.drawOne = ((node: unknown, pose: RectPose) => drawOne(node, { ...pose, x: pose.x + 1 })) as never;
+    expect(new Set(xsIn(v.settle(), v.baker))).toEqual(new Set([2, 21, 201, 4]));
+    v.frame();
+    expect(v.host.stats().baked).toBe(0);
+  });
+
+  it('leaves no old ink where a painter that gives no bounds draws away from its nodes', () => {
+    const scene = sceneOf();
+    const v = tiledView(scene, TILES);
+    v.paint.drawOne = ((node: unknown, pose: RectPose) => drawOne(node, { ...pose, x: pose.x + 200 })) as never;
+    v.paint.paintBounds = undefined;
+    v.settle();
+    scene.setPose(id('a'), at(40));
+    const xs = xsIn(v.settle(), v.baker);
+    expect(xs).toContain(240);
+    expect(xs).not.toContain(220);
   });
 
   it('frees a layer\'s tiles once the view hides it', () => {

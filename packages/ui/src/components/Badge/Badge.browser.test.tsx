@@ -589,3 +589,29 @@ describe('a removable badge with an action', () => {
     expect([clicks, removes]).toEqual([2, 1]);
   });
 });
+
+test.each(['slant', 'puzzle'] as const)('joins %s caps in right-to-left reading order', (cap) => {
+  const { container } = render(
+    <div dir="rtl">
+      <Powerline gap={0} variant="solid">
+        <Badge endCap={cap}>First</Badge><Badge>Second</Badge>
+      </Powerline>
+    </div>,
+  );
+  const [first, second] = container.querySelectorAll<SVGPathElement>('.badge-fill');
+  const points = (path: SVGPathElement) => {
+    const coords = path.getAttribute('d')!.matchAll(/[ML] (-?[\d.]+) (-?[\d.]+)/g);
+    const matrix = path.getScreenCTM()!;
+    return Array.from(coords, ([, x, y]) => new DOMPoint(Number(x), Number(y)).matrixTransform(matrix));
+  };
+  const firstPoints = points(first);
+  const secondPoints = points(second);
+  const end = firstPoints.slice(1, -64);
+  const start = [secondPoints[0], ...secondPoints.slice(66).reverse()];
+  expect(end).toHaveLength(start.length);
+  expect(end.some((point) => point.x < end[0].x - 1)).toBe(true);
+  end.forEach((point, index) => {
+    expect(point.x).toBeCloseTo(start[index].x, 1);
+    expect(point.y).toBeCloseTo(start[index].y, 1);
+  });
+});

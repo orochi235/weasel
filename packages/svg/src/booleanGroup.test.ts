@@ -97,7 +97,7 @@ describe('a boolean group in SVG', () => {
       point: { x: 175, y: 175 },
       viewportWorldRect: () => ({ x: 0, y: 0, width: 10_000, height: 10_000 }),
       applyOps: (ops: Op[]) => nodes.push(...ops.map((op) => (op.args as { node: (typeof nodes)[number] }).node)),
-      scene: { layers: [{ id: 'main' }], mintId: () => `svg-${minted++}`, composition: RIGID_POSE_COMPOSITION },
+      scene: { layers: [{ id: 'main' }], mintId: () => `svg-${minted++}`, composition: RIGID_POSE_COMPOSITION, registry: {} },
     } as unknown as IngestCtx;
     await unpackSvgFiles([new File([xml], 'a.svg', { type: 'image/svg+xml' })], ctx);
     const operands = nodes.filter((n) => n.parent === nodes[0]!.id);

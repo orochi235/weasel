@@ -1,3 +1,4 @@
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { useMemo } from 'react';
 import { useStore } from 'zustand/react';
 import type { TrialContribution, TrialSidebar } from '../chrome/types';
@@ -6,15 +7,35 @@ import type { UndockedPanels } from '../state/undock';
 import { Trial } from '../trial/Trial';
 import { useLabCommands } from './LabContext';
 import type { LabProps } from './labProps';
+import { useShownPanels } from './panelHost';
 import { type PanelDescriptor, type TrialLayout, Workspace } from './Workspace';
+import { panelNodeId } from './workspaceStore';
 
-function panelsOf(undocked: UndockedPanels): PanelDescriptor[] {
-  return Object.entries(undocked).map(([key, panel]) => ({
-    key,
-    title: panel.sectionId,
-    as: panel.as,
-    trialId: panel.trialId,
-  }));
+/** The undocked panels some trial can show now. */
+function panelsOf(undocked: UndockedPanels, shown: ReadonlySet<string>): PanelDescriptor[] {
+  return Object.entries(undocked)
+    .filter(([key]) => shown.has(key))
+    .map(([key, panel]) => ({
+      key,
+      title: panel.sectionId,
+      as: panel.as,
+      trialId: panel.trialId,
+    }));
+}
+
+/** `next`, a layout of the tiles on screen, with the stored extents of the undocked panels that are not. */
+function withHiddenPanels(
+  next: TrialLayout,
+  stored: TrialLayout,
+  undocked: UndockedPanels,
+  shown: ReadonlySet<string>,
+): TrialLayout {
+  const out = { ...next };
+  for (const key of Object.keys(undocked)) {
+    const extent = shown.has(key) ? undefined : getOwn(stored, panelNodeId(key));
+    if (extent) setOwn(out, panelNodeId(key), extent);
+  }
+  return out;
 }
 
 /** Whether a double-click opens a trial in its lightbox, asked of its record when the lab's answer is a function. */
@@ -52,7 +73,8 @@ export function TrialWorkspace({
   const commands = useLabCommands();
   const layout = useStore(store, (s) => s.layout);
   const undockedPanels = useStore(store, (s) => s.undockedPanels);
-  const panels = useMemo(() => panelsOf(undockedPanels), [undockedPanels]);
+  const shown = useShownPanels();
+  const panels = useMemo(() => panelsOf(undockedPanels, shown), [undockedPanels, shown]);
   return (
     <Workspace
       panels={panels}
@@ -61,7 +83,12 @@ export function TrialWorkspace({
       reorderable
       onReorder={(next) => commands.reorderTrials(next)}
       layout={layout as TrialLayout}
-      onLayoutChange={(next) => store.getState().setLayout(next)}
+      onLayoutChange={(next) => {
+        const held = store.getState();
+        held.setLayout(
+          withHiddenPanels(next, held.layout as TrialLayout, held.undockedPanels, shown),
+        );
+      }}
       expandOnDoubleClick={doubleClickExpands(expandOnDoubleClick, store)}
     >
       {ids.map((id) => (

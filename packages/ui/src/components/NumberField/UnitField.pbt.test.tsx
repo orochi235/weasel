@@ -84,9 +84,9 @@ class Spin implements fc.Command<Model, Real> {
     act(() => { r.field.focus(); });
     act(() => { fireEvent.keyDown(r.field, { key: this.key }); });
     const typed = m.draft === null ? m.value : read(m.draft);
-    const from = Number.isFinite(typed) ? typed : Number.isFinite(m.value) ? m.value : 0;
-    const next = spinKey(this.key, from, m.bounds);
-    if (next !== null) {
+    const from = Number.isFinite(typed) ? typed : Number.isFinite(m.value) ? m.value : null;
+    const next = spinKey(this.key, from ?? 0, m.bounds);
+    if (next !== null && next !== from) {
       m.seen.count(m.draft !== null && Number.isFinite(typed) ? 'spun from typing' : 'spun');
       if (next !== m.value) m.value = next;
       m.draft = null;

@@ -189,3 +189,22 @@ describe('a snapshot saved without pages', () => {
     expect(snapshotRebuildsTree({ nodes: [], doc: { 'core:pages': pages } })).toBe(true);
   });
 });
+
+it('detaches typed arrays in document values', () => {
+  const samples = new Float32Array([1]);
+  const json = { version: 3 as const, systemLayers: [], nodes: [], doc: { samples } };
+  (docFromSnapshot(json)?.samples as Float32Array).fill(2);
+  expect(samples[0]).toBe(1);
+});
+
+it('runs registry upgrades once when a snapshot gains page nodes', () => {
+  const json: SerializedScene<{ count: number }, 'main', RectPose> = {
+    version: 3,
+    systemLayers: [{ id: 'main' }],
+    nodes: [{ id: 'a', kind: 'mark', layer: 'main', pose: { x: 1, y: 1, width: 1, height: 1 }, data: { count: 1 } }],
+  };
+  const specs = nodeSpecsFromSnapshot(json, {
+    upgrades: { increment: (node) => node.id === 'a' ? { ...node, data: { count: (node.data as { count: number }).count + 1 } } : node },
+  }, undefined, { pages: { pages: [{ id: 'page', width: 100, height: 100 }] } });
+  expect(specs.find((spec) => spec.id === 'a')?.data.count).toBe(2);
+});

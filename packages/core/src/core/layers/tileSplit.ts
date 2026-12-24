@@ -73,7 +73,7 @@ export interface TileBakes {
   /** Bake `key`, or more of it, until `deadline`: the tile once it is whole, else null. `frame` numbers
    *  the caller's frames: a tile part-baked and asked for in this frame or the one before keeps its
    *  place over `key`, which bakes only whole. */
-  bake(key: PlaneTileKey, draw: Draw, deadline: number, frame: number): TileTexture | null;
+  bake(key: PlaneTileKey, draw: Draw, deadline: number, frame: number, first?: boolean): TileTexture | null;
   /** Close `frame`: throw away a part-baked tile asked for in neither it nor the one before. */
   prune(frame: number): void;
   /** Throw away a tile part-baked under any of `boxes`, in world units, or under anything for `'all'`:
@@ -84,7 +84,7 @@ export interface TileBakes {
   dispose(): void;
 }
 
-/** `dropped` hears of each part-baked tile thrown away, for whatever reason: its next bake starts over. */
+/** `dropped` hears of each bake request that leaves no tile or part in flight: its next bake starts over. */
 export function createTileBakes(
   baker: TileBaker, scheme: Scheme, tilePx: number, clock: () => number, dropped?: (key: PlaneTileKey) => void,
 ): TileBakes {
@@ -102,7 +102,7 @@ export function createTileBakes(
     }
     return best;
   };
-  let part: { id: string; key: PlaneTileKey; bake: TileBake; todo: Box[]; frame: number } | null = null;
+  let part: { id: string; key: PlaneTileKey; bake: TileBake | null; todo: Box[]; frame: number } | null = null;
 
   const drawn = (key: PlaneTileKey, draw: Draw, box: Box): DrawCommand[] => {
     const k = scheme.texelsPerUnit(key);
@@ -124,49 +124,45 @@ export function createTileBakes(
     const was = part;
     part = null;
     if (!was) return;
-    was.bake.cancel();
+    was.bake?.cancel();
     dropped?.(was.key);
   };
 
   return {
-    bake(key, draw, deadline, frame) {
+    bake(key, draw, deadline, frame, first = true) {
       const id = scheme.idOf(key);
+      const drop = () => {
+        dropped?.(key);
+        return null;
+      };
       // A tile part-baked and still wanted keeps its place, though another is asked for first while a pan
       // uncovers it: that one may only bake whole.
       const yields = part !== null && part.id !== id && wanted(part, frame);
       if (part && part.id !== id && !yields) cancel();
       if (!part || yields) {
         const cost = costAt(key.z);
-        const fits = cost !== undefined && cost.fixed + cost.rate * area <= Math.max(deadline - clock(), yields ? 0 : FLOOR_MS);
-        if (cost !== undefined && (fits || (!yields && !worthCutting(cost, area)))) {
-          return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size, viewToMat3(viewOf(scheme, key))));
+        const fits = cost !== undefined && cost.fixed + cost.rate * area <= Math.max(deadline - clock(), first && !yields ? FLOOR_MS : 0);
+        if (cost !== undefined && (fits || (first && !yields && !worthCutting(cost, area)))) {
+          return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size, viewToMat3(viewOf(scheme, key)))) ?? drop();
         }
-        if (yields) return null;
-        const bake = baker.begin(size, viewToMat3(viewOf(scheme, key)));
-        if (!bake) return null;
-        part = { id, key, bake, todo: [[0, 0, size, size]], frame };
+        if (yields) return drop();
+        part = { id, key, bake: null, todo: [[0, 0, size, size]], frame };
       }
       const p = part!;
       p.frame = frame;
       let did = 0;
       while (p.todo.length > 0) {
-        const box = p.todo.pop()!;
-        const w = box[2] - box[0], h = box[3] - box[1];
-        const known = costAt(key.z);
-        const est = known === undefined ? (w > size * PROBE_PART ? Infinity : 0) : known.fixed + known.rate * w * h;
-        const left = Math.max(deadline - clock(), did === 0 ? FLOOR_MS : 0);
-        // A part one texel across has no middle to cut at.
-        if (est > left && w > size * MIN_PART && Math.min(w, h) > 1 && (known === undefined || worthCutting(known, w * h))) {
-          p.todo.push(...quarters(box).reverse());
-          continue;
-        }
-        if (did > 0 && est > left) {
-          p.todo.push(box);
-          break;
-        }
+        const box = nextPart(p.todo, size, costAt(key.z), () => Math.max(deadline - clock(), first && did === 0 ? FLOOR_MS : 0), first && did === 0);
+        if (!box) break;
+        const texels = (box[2] - box[0]) * (box[3] - box[1]);
         let ok: boolean;
         try {
-          ok = timed(key.z, w * h, () => p.bake.draw(drawn(key, draw, box)));
+          const bake = p.bake ??= baker.begin(size, viewToMat3(viewOf(scheme, key)));
+          if (!bake) {
+            cancel();
+            return null;
+          }
+          ok = timed(key.z, texels, () => bake.draw(drawn(key, draw, box)));
         } catch (error) {
           cancel();
           throw error;
@@ -178,9 +174,12 @@ export function createTileBakes(
         did++;
         if (clock() >= deadline) break;
       }
-      if (p.todo.length > 0) return null;
+      if (p.todo.length > 0) {
+        if (!p.bake) cancel();
+        return null;
+      }
       part = null;
-      return p.bake.finish();
+      return p.bake?.finish() ?? drop();
     },
     damaged(boxes, reachPx) {
       if (!part) return null;
@@ -202,6 +201,25 @@ export function createTileBakes(
     get inFlight() { return part !== null; },
     dispose: cancel,
   };
+}
+
+function nextPart(
+  todo: Box[], size: number, cost: Pick<Cost, 'fixed' | 'rate'> | undefined, remaining: () => number, first: boolean,
+): Box | undefined {
+  while (todo.length > 0) {
+    const box = todo.pop()!;
+    const w = box[2] - box[0], h = box[3] - box[1];
+    const est = cost === undefined ? (w > size * PROBE_PART ? Infinity : 0) : cost.fixed + cost.rate * w * h;
+    const left = remaining();
+    if (est > left && w > size * MIN_PART && Math.min(w, h) > 1 && (cost === undefined || worthCutting(cost, w * h))) {
+      todo.push(...quarters(box).reverse());
+      continue;
+    }
+    if (first || est <= left) return box;
+    todo.push(box);
+    return undefined;
+  }
+  return undefined;
 }
 
 /** A part-baked tile asked for in `frame` or the one before it. */

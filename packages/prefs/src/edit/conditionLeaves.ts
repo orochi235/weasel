@@ -2,6 +2,7 @@ import {
   isPrefLeaf,
   isPrefSection,
   prefHoldsValue,
+  prefLeafLacks,
   prefSchemaHolding,
   prefSectionLeaves,
   prefTagLeafOf,
@@ -37,6 +38,7 @@ export function conditionLeafOf(leaves: readonly ConditionLeaf[], test: PrefTest
 
 /** Value paths under an object or union, with condition choices shared by every variant. */
 function fieldsOf(leaf: PrefLeaf): Map<string, PrefLeaf> {
+  if (prefLeafLacks(leaf) !== undefined) return new Map();
   if (leaf.kind === 'object') {
     const fields = prefSectionLeaves((leaf as PrefObject).children);
     const out = new Map(fields);
@@ -57,7 +59,7 @@ function fieldsOf(leaf: PrefLeaf): Map<string, PrefLeaf> {
     if (out.has(path)) continue;
     const variants = [field, ...others.map((other) => other.get(path))];
     if (!variants.every((variant) => variant?.kind === field.kind)) continue;
-    if (field.kind !== 'enum') out.set(path, field);
+    if (field.kind !== 'enum' || variants.some((variant) => prefLeafLacks(variant!) !== undefined)) out.set(path, field);
     else {
       const options = new Map<string, PrefEnum['options'][number]>();
       for (const variant of variants as PrefEnum[]) {

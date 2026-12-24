@@ -24,6 +24,7 @@ import {
 } from 'core/scene/nodeFnFields';
 import { statedFields } from 'core/scene/statedFields';
 import type { Bounds } from '../core/viewport/fitViewToBounds';
+import type { LayoutStrategy } from '../layout/types';
 import type { InsertSite } from './deps/insertSite';
 import { isFollower } from 'core/pages/pagePlacement';
 import type { CanDropIntoDep } from 'interactions/actions/layoutDeps';
@@ -108,6 +109,7 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
   const covered = (id: string): boolean => holderOf(idSet, id, parentOf) !== null;
   // A hidden node cannot be selected, so one that a copied node derives from
   // comes with it, ahead of it: without it the paste would leave the copy out.
+  // What hid it may be a container or a layer that stays behind, so it says so itself.
   const carrying = new Set<string>();
   const carrySources = (id: string): void => {
     if (carrying.has(id)) return;
@@ -115,9 +117,11 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
     const n = scene.get(asNodeId(id));
     if (!n) return;
     for (const source of sourcesOf(n)) {
-      if (taken.has(source) || covered(source) || scene.get(source)?.hidden !== true) continue;
+      if (taken.has(source) || covered(source) || scene.get(source) === undefined || !scene.isHidden(source)) continue;
       carrySources(source);
+      const at = items.length;
       capture(source, true);
+      if (items[at]) items[at] = { ...items[at], hidden: true };
     }
     if (hasChildren(n)) for (const cid of scene.childrenOf(asNodeId(id))) carrySources(cid);
   };
@@ -132,8 +136,7 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
 // methods on it: neither is something a pasted node can run.
 const isLive = (value: unknown): boolean =>
   typeof value === 'function'
-  || (typeof value === 'object' && value !== null
-    && Object.values(value).some((member) => typeof member === 'function'));
+  || typeof (value as Partial<LayoutStrategy<unknown>> | null | undefined)?.childPoses === 'function';
 
 /**
  * The item's function fields: for each, what its registry key names in this
@@ -192,6 +195,21 @@ function omissions<TData, TLayer extends string, TPose>(
   return out;
 }
 
+/** `items` in their order, but each after its parent, which another app's clipboard may list later. */
+function parentsFirst<T extends { id: string; parent: string | null }>(items: readonly T[]): T[] {
+  const waiting = new Map(items.map((item) => [item.id, item]));
+  const out: T[] = [];
+  for (const item of items) {
+    const chain: T[] = [];
+    for (let at = waiting.get(item.id); at !== undefined; at = at.parent === null ? undefined : waiting.get(at.parent)) {
+      waiting.delete(at.id);
+      chain.push(at);
+    }
+    out.push(...chain.reverse());
+  }
+  return out;
+}
+
 export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
   env: SceneClipboardEnv<TData, TLayer, TPose>,
   clipboard: ClipboardSnapshot,
@@ -211,7 +229,7 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     const omission = omitted.get(item.id);
     if (omission) ctx.onOmit(omission);
   }
-  const src = omitted.size === 0 ? all : all.filter((item) => !omitted.has(item.id));
+  const src = parentsFirst(omitted.size === 0 ? all : all.filter((item) => !omitted.has(item.id)));
 
   const idMap = new Map<string, NodeId>();
   for (const item of src) idMap.set(item.id, env.scene.mintId());
@@ -289,7 +307,7 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     const moved = env.translate(copyField(item.pose), dx + shift.dx, dy + shift.dy, item);
     return landing(root)?.local(moved) as TPose ?? moved;
   };
-  // `src` is parents-before-children and this keeps it, so children re-attach
+  // `src` is parents-before-children, so children re-attach
   // to freshly inserted parents when the caller's InsertOps apply in order.
   return src.map((item) => ({
     id: idMap.get(item.id)!,

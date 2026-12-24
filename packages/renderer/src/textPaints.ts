@@ -39,6 +39,11 @@ function textPaintBox(cmd: TextDrawCommand, layout: () => LaidOutRuns): Rect {
     for (const line of lines) {
       left = Math.min(left, line.x0);
       right = Math.max(right, line.x1 ?? line.x0 + bounds.width);
+      // Tracking tighter than a glyph carries the pen back over it, so the line's end can fall short of its glyphs.
+      for (const g of line.glyphs) {
+        left = Math.min(left, g.x);
+        right = Math.max(right, g.x + g.advance);
+      }
     }
   }
   return { x: cmd.x + left, y: cmd.y, width: width ?? right - left, height: cmd.height ?? bounds.height };

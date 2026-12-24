@@ -8,6 +8,7 @@ const request = (over: Partial<LensSourceRequest<null>> = {}): LensSourceRequest
   reticle: { x: 30, y: 20 },
   factor: 4,
   size: { width: 100, height: 80 },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 1,
   ...over,
@@ -152,6 +153,16 @@ describe('a clone source', () => {
     const copied = slot.querySelector<HTMLInputElement>('input[value="s"]');
     expect(own?.checked).toBe(true);
     expect(copied?.checked).toBe(true);
+  });
+
+  it('mirrors a programmatic input value change without a DOM event', () => {
+    const { root, slot } = setup('<input value="before">');
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const input = root.querySelector('input') as HTMLInputElement;
+    frame();
+    input.value = 'after';
+    frame();
+    expect(slot.querySelector('input')?.value).toBe('after');
   });
 
   it('keeps a copied control that names the trial’s form by id out of that form', () => {
@@ -303,7 +314,7 @@ describe('a clone source keeping its copy current', () => {
     expect(copied('select').selectedIndex).toBe(1);
   });
 
-  it('marks the copy of a showing popover, and unmarks it once the popover hides', () => {
+  it('shows the copy of a showing popover, and leaves it as it was once the popover hides', () => {
     const { root, slot } = setup('<p class="probe">hi</p><div class="tip" popover>tip</div>');
     const tip = root.querySelector('.tip') as HTMLElement;
     let showing = true;
@@ -313,11 +324,12 @@ describe('a clone source keeping its copy current', () => {
     );
     createCloneSource<null>({ onFrame }).attach(slot, request());
     const copied = slot.querySelector('.lk-lens-copy .tip') as HTMLElement;
-    expect(copied.hasAttribute('data-lk-popover-open')).toBe(true);
+    expect(copied.style.getPropertyValue('position')).toBe('fixed');
+    expect(copied.style.getPropertyPriority('display')).toBe('important');
     showing = false;
     tip.dispatchEvent(new Event('toggle'));
     frame();
-    expect(copied.hasAttribute('data-lk-popover-open')).toBe(false);
+    expect(copied.outerHTML).toBe(tip.outerHTML);
   });
 
   it('scrolls its copy’s scrollers as far as the trial’s own', () => {

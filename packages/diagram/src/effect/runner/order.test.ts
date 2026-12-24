@@ -34,3 +34,12 @@ describe('runOrder', () => {
     expect(runOrder(p).order).toEqual(['a', 'b']);
   });
 });
+
+it('orders a pipeline deeper than the JavaScript call stack', () => {
+  const ids = Array.from({ length: 12000 }, (_, i) => String(i));
+  const result = runOrder({
+    stages: ids.map(stage),
+    wires: ids.slice(1).map((id, i) => wire(ids[i]!, id)),
+  });
+  expect(result).toEqual({ order: ids, cyclic: [] });
+});

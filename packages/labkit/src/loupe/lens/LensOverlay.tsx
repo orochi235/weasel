@@ -1,5 +1,6 @@
 import {
   type ActionsRegistry,
+  clientScaleOf,
   effectivePose,
   type NodeId,
   type RectPose,
@@ -11,28 +12,34 @@ import {
 } from '@weasel-js/core';
 import { commitDeleteToScene, createDeleteAction } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
+import { useLatest } from '@weasel-js/react';
 import { useElementSize } from '@weasel-js/routing/react';
 import {
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useMemo,
+  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useSurfaceCanvas, useSurfaceOptional } from '../../surface/useSurfaceTile';
-import type { LensDescribeContext, LensSlotProps, LensSources } from '../sources/lensSource';
-import { createSeamPreview, type SeamPreview, seamAction, seamLayer, seamOf } from './compare';
-import { LensChrome } from './LensChrome';
-import { LensSlot } from './LensSlot';
-import { LensZoom } from './LensZoom';
+import type { LensDescribeContext, LensSources } from '../sources/lensSource';
+import { createSeamPreview, seamAction, seamLayer } from './compare';
+import { LensInterior, type LensReadoutProps } from './LensInterior';
 import { sceneToClient } from './lensApi';
-import { boxStyle, hitBoxStyle } from './lensBoxStyle';
-import { HANDLE_SLOP, hitBoxesOf, interiorOf, type LensHitBox } from './lensHitBoxes';
-import { applyLensOps, lensClosure, lensesOf, settingsOf } from './lensScene';
-import { RIM_PX } from './lensShapes';
+import { hitBoxStyle } from './lensBoxStyle';
+import {
+  hitBoxesOf,
+  interiorOf,
+  type LensPressing,
+  lensStack,
+  pressableLensBoxes,
+} from './lensHitBoxes';
+import { applyLensOps, lensClosure, lensesOf } from './lensScene';
 import type { LensIds, LensNodeData, LensScene, LoupePoint } from './lensTypes';
 import { reticleFollower } from './reticleFollower';
 import { ScopeOf } from './ScopeOf';
@@ -40,6 +47,7 @@ import { useFocusReports } from './useFocusReports';
 import { useLensCanvasTarget } from './useLensCanvasTarget';
 import { useLensShapes } from './useLensShapes';
 import { useWheelPassThrough } from './useWheelPassThrough';
+import { watchMoves } from './watchMoves';
 
 /** The camera a lens scene is drawn and picked through, in the px of the
  *  layer the lens canvas covers. */
@@ -79,104 +87,30 @@ export interface LensOverlayProps<C> {
   /** The positioned element the lenses cover when no lab surface is above: the layer portals into it, with a canvas
    *  of its own that fills it. Ignored under a surface, whose container they cover. */
   container?: HTMLElement | null;
-  /** The lens riding the pointer, such as a latched Glass lens, or null. Its body takes no press: it sits under the
+  /** The lens riding the pointer, such as a latched Glass lens, or null. Nothing of it takes a press: it sits under the
    *  pointer, so it would take every press meant for what it is over, the toggle that turns it off included. */
   riding?: () => string | null;
 }
-
-/** What a host's readouts are drawn from: the lens's slot props, and the lens's interior, which holds whatever its
- *  sources attached, such as a host's copy of a story. Null until the interior has mounted. */
-export interface LensReadoutProps<C> extends LensSlotProps<C> {
-  interior: HTMLElement | null;
-}
-
-const TILE = 'lab-loupe';
 
 const sameSize = (
   a: { width: number; height: number } | null,
   b: { width: number; height: number },
 ) => a !== null && a.width === b.width && a.height === b.height;
 
-function LensInterior<C>({
-  lens,
-  rect,
-  reticle,
-  scene,
-  sources,
-  describe,
-  renderReadouts,
-  onFocus,
-  onRelease,
-  preview,
-}: {
-  lens: LensIds;
-  rect: LensHitBox['rect'];
-  reticle: LoupePoint;
-  scene: LensScene<C>;
-  sources: LensSources<C>;
-  describe: (compare: C, at: LensDescribeContext) => string;
-  renderReadouts: ((props: LensReadoutProps<C>) => ReactNode) | undefined;
-  onFocus: ((lensId: string) => void) | undefined;
-  /** Hands the keys back to the lens canvas and focus to its input element, as a press on a lens would. */
-  onRelease: () => void;
-  preview: SeamPreview;
-}) {
-  const [interior, setInterior] = useState<HTMLDivElement | null>(null);
-  const settings = settingsOf(scene, lens.lensId);
-  if (!settings) return null;
-  const props = {
-    lens,
-    settings: { ...settings, seam: seamOf(settings, preview, lens.lensId) },
-    sources,
-    reticle,
-    size: { width: rect.width, height: rect.height },
-    describe,
-  };
-  return (
-    <div
-      ref={setInterior}
-      className="lk-lens-interior"
-      data-lens={lens.lensId}
-      data-shape={settings.shape}
-      style={{
-        ...boxStyle(rect),
-        ['--lk-lens-slop' as string]: `${HANDLE_SLOP}px`,
-        ['--lk-lens-rim-in' as string]: `${RIM_PX / 2}px`,
-      }}
-    >
-      <LensSlot {...props} />
-      {renderReadouts && settings.readouts.length > 0 ? (
-        <div className="lk-lens-readouts">{renderReadouts({ ...props, interior })}</div>
-      ) : null}
-      <LensChrome
-        {...props}
-        {...(onFocus ? { onFocus } : {})}
-        hostReadouts={renderReadouts !== undefined}
-      />
-      <LensZoom
-        scene={scene}
-        lensId={lens.lensId}
-        factor={settings.factor}
-        shape={settings.shape}
-        size={props.size}
-        {...(onFocus ? { onFocus } : {})}
-        onRelease={onRelease}
-      />
-    </div>
-  );
-}
-
-/** A lens's reticle center in client px: its pose through the view, from the layer's own origin and at its scale. */
-function reticleClient<C>(
+/** Where a lens aims on the page: its reticle center in client px, its pose through the view from the layer's own origin
+ *  and at its scale, and that scale. */
+function aimOnPage<C>(
   scene: LensScene<C>,
   lens: LensIds,
   view: View,
   layer: HTMLElement,
-): LoupePoint {
+): { reticle: LoupePoint; slotScale: { x: number; y: number } } {
+  const slotScale = clientScaleOf(layer);
   const node = scene.get(lens.reticle);
-  if (!node) return { x: 0, y: 0 };
+  if (!node) return { reticle: { x: 0, y: 0 }, slotScale };
   const p = effectivePose(scene, node);
-  return sceneToClient(layer, view, { x: p.x + p.width / 2, y: p.y + p.height / 2 });
+  const center = { x: p.x + p.width / 2, y: p.y + p.height / 2 };
+  return { reticle: sceneToClient(layer, view, center), slotScale };
 }
 
 /** Registers the lens tile on the layer and keeps the layer's size, which is
@@ -184,6 +118,7 @@ function reticleClient<C>(
  *  the layer covers `own` and takes its measured size. */
 function useLensTile(layer: HTMLElement | null, redraw: () => void, own: HTMLElement | null) {
   const surface = useSurfaceOptional();
+  const tile = `lab-loupe-${useId()}`;
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const ownRef = useMemo(() => ({ current: surface ? null : own }), [surface, own]);
   const measured = useElementSize(ownRef);
@@ -196,18 +131,18 @@ function useLensTile(layer: HTMLElement | null, redraw: () => void, own: HTMLEle
   );
   useEffect(() => {
     if (!surface || !layer) return;
-    return surface.registerTile(TILE, layer);
-  }, [surface, layer]);
+    return surface.registerTile(tile, layer);
+  }, [surface, layer, tile]);
   useEffect(
     () =>
-      surface?.registerPainter(TILE, (rect) => {
+      surface?.registerPainter(tile, (rect) => {
         const next = { width: rect.width, height: rect.height };
         setSize((prev) => (sameSize(prev, next) ? prev : next));
         // After the surface commits the size: the renderer reads its size from
         // the last render, and a redraw landing first paints at the old one.
         return redraw;
       }),
-    [surface, redraw],
+    [surface, redraw, tile],
   );
   if (!surface) return { container: own, size: ownSize };
   return { container: surface.getContainer(), size };
@@ -225,28 +160,39 @@ function ReticleFollower<C>({ scene }: { scene: LensScene<C> }) {
  * which claims a press on a split lens's seam so the drag reaches `loupe.seam`
  * rather than the body's move, and the `delete` and `loupe.seam` actions.
  */
-function useLensCanvas<C>(scene: LensScene<C>) {
+function useLensCanvas<C>(
+  scene: LensScene<C>,
+  attachment: LensAttachment,
+  pressing: () => LensPressing,
+) {
   const sceneCanvas = useRef<SceneCanvasApi | null>(null);
   const redraw = useCallback(() => sceneCanvas.current?.requestRedraw(), []);
   const [preview] = useState(createSeamPreview);
+  const latest = useLatest(pressing);
   useSyncExternalStore(preview.subscribe, preview.version, preview.version);
   const unregisterSeam = useRef<(() => void) | null>(null);
   const attachSceneCanvas = useCallback(
     (api: SceneCanvasApi | null) => {
       sceneCanvas.current = api;
       unregisterSeam.current?.();
-      unregisterSeam.current = api ? api.registerLayer(seamLayer(scene, preview)) : null;
+      unregisterSeam.current = api
+        ? api.registerLayer(seamLayer(scene, preview, () => latest.current()))
+        : null;
     },
-    [scene, preview],
+    [scene, preview, latest],
   );
   const actions = useMemo(
     () => ({
       delete: createDeleteAction({
         commit: (ids, deps) => commitDeleteToScene(lensClosure(scene, ids) as NodeId[], deps),
       }),
-      'loupe.seam': seamAction({ scene, apply: (ops) => applyLensOps(scene, ops) }, preview),
+      'loupe.seam': seamAction(
+        { scene, apply: (ops) => applyLensOps(scene, ops) },
+        preview,
+        attachment.view,
+      ),
     }),
-    [scene, preview],
+    [scene, preview, attachment],
   );
   // A reticle's size is its lens's patch, which the body and the factor set, so only a body takes resize handles.
   const selectTool = useMemo(
@@ -261,12 +207,32 @@ function useLensCanvas<C>(scene: LensScene<C>) {
   return { redraw, preview, attachSceneCanvas, actions, selectTool };
 }
 
+/** The camera the lenses are drawn through, rendering again whenever it, the scene or a node's override changes. */
+function useLensView<C>(scene: LensScene<C>, attachment: LensAttachment): View {
+  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  // A Follow reticle moves through the scene's overrides, which bump no version.
+  useSyncExternalStore(
+    scene.overrides.subscribe,
+    scene.overrides.getGeneration,
+    scene.overrides.getGeneration,
+  );
+  return useSyncExternalStore(attachment.subscribe, attachment.view, attachment.view);
+}
+
+/** Renders again when `container` may have moved on the page: a reticle's client point is measured in a render, and
+ *  nothing else renders one then. */
+function useRenderOnMove(container: HTMLElement | null): void {
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => (container ? watchMoves(container, refresh) : undefined), [container]);
+}
+
 /**
  * The lab's lenses: a scene painted into the surface's `top` buffer, on a
  * layer covering the whole surface container. The layer and its input element
  * take no input; each body, reticle and seam has a hit box inside the input element
  * that does, so a press on a lens bubbles to the dispatcher and a press
- * anywhere else falls through to the trials.
+ * anywhere else falls through to the trials. The boxes and the interiors stack
+ * in one order, the scene's paint order, so a press lands on the topmost lens.
  */
 export function LensOverlay<C>({
   scene,
@@ -286,28 +252,26 @@ export function LensOverlay<C>({
     lensActions?.activate();
     input?.focus();
   }, [lensActions, input]);
-  const { redraw, preview, attachSceneCanvas, actions, selectTool } = useLensCanvas(scene);
+  // The interiors draw the dividers, and only over sources.
+  const pressing = () => ({ rider: riding?.() ?? null, seams: sources !== undefined });
+  const { redraw, preview, attachSceneCanvas, actions, selectTool } = useLensCanvas(
+    scene,
+    attachment,
+    pressing,
+  );
   const { container, size } = useLensTile(layer, redraw, own);
   const { canvas, attachOwn } = useLensCanvasTarget(top, size, redraw);
   const attachLayer = useLensShapes(scene, redraw, setLayer);
 
-  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
-  // A Follow reticle moves through the scene's overrides, which bump no version.
-  useSyncExternalStore(
-    scene.overrides.subscribe,
-    scene.overrides.getGeneration,
-    scene.overrides.getGeneration,
-  );
-  const view = useSyncExternalStore(attachment.subscribe, attachment.view, attachment.view);
+  const view = useLensView(scene, attachment);
   useEffect(() => attachment.subscribe(redraw), [attachment, redraw]);
   const selection = scene.getSelection();
   const selected = new Set(selection);
   const boxes = hitBoxesOf(scene, selected, view, preview);
-  const rider = riding?.() ?? null;
-  const pressable =
-    rider === null
-      ? boxes
-      : boxes.filter((b) => scene.get(b.nodeId as NodeId)?.data.lensId !== rider);
+  const pressed = pressing();
+  const pressable = pressableLensBoxes(scene, boxes, pressed);
+  const stack = lensStack(boxes);
+  useRenderOnMove(boxes.length > 0 ? container : null);
   useWheelPassThrough(input, layer);
 
   const pressFocus = useFocusReports(scene, onFocusLens);
@@ -331,7 +295,8 @@ export function LensOverlay<C>({
                 key={lens.lensId}
                 lens={lens}
                 rect={interiorOf(b.rect, selected.has(b.nodeId as NodeId))}
-                reticle={reticleClient(scene, lens, view, layer)}
+                z={stack.interior(b)}
+                {...aimOnPage(scene, lens, view, layer)}
                 scene={scene}
                 sources={sources}
                 describe={describe}
@@ -339,6 +304,7 @@ export function LensOverlay<C>({
                 onFocus={onFocusLens}
                 onRelease={release}
                 preview={preview}
+                riding={lens.lensId === pressed.rider}
               />
             ) : null;
           })
@@ -348,8 +314,9 @@ export function LensOverlay<C>({
         className="lk-lens-input"
         role="application"
         aria-label="Lenses"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: role="application" is the interactive case — the dispatcher listens here, and undo and delete keys reach it only with focus.
-        tabIndex={0}
+        // The dispatcher listens here, and undo and delete keys reach it only with focus. With no lens up it is no tab
+        // stop, yet still takes focus, so undo can bring back a lens just deleted.
+        tabIndex={boxes.length > 0 ? 0 : -1}
       >
         {pressable.map((b) => (
           <div
@@ -359,7 +326,7 @@ export function LensOverlay<C>({
             data-role={b.role}
             data-round={b.round ? '' : undefined}
             data-clip={b.clip ? '' : undefined}
-            style={hitBoxStyle(b)}
+            style={hitBoxStyle(b, stack.box(b))}
           />
         ))}
       </div>

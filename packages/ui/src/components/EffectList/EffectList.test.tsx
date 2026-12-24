@@ -1,9 +1,11 @@
+import { expectTypeOf } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { cssColorLiteral } from '@weasel-js/paint';
 import { renderWithIcons } from '../../testing/withIcons';
-import { EffectList, type EffectKind, type EffectListItem, type EffectListProps } from './EffectList';
+import { EffectList, type EffectKind, type EffectListEdited, type EffectListItem, type EffectListProps } from './EffectList';
 
 const KINDS: Record<string, EffectKind> = {
   match: { label: 'Match', color: cssColorLiteral('#7fd0ff') },
@@ -60,6 +62,27 @@ function stubRows(): void {
 }
 
 describe('EffectList', () => {
+  it('leaves keyboard events from portalled settings to the editor', () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held
+      selected="a"
+      onItems={onItems}
+      renderBody={() => createPortal(<button type="button">Editor</button>, document.body)}
+    />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Editor' }), { key: 'ArrowDown', altKey: true });
+    expect(onItems).not.toHaveBeenCalled();
+    fireEvent.keyDown(handle('A'), { key: 'ArrowDown', altKey: true });
+    expect(ids(onItems.mock.lastCall![0])).toEqual(['b', 'a', 'c']);
+  });
+
+  it('returns focus to the card handle when its focused settings close', () => {
+    const renderBody = () => <input aria-label="Strength" />;
+    const { rerender } = renderWithIcons(<Held selected="a" renderBody={renderBody} />);
+    act(() => screen.getByRole('textbox', { name: 'Strength' }).focus());
+    rerender(<Held selected={null} renderBody={renderBody} />);
+    expect(handle('A')).toHaveFocus();
+  });
+
   it('moves a card dragged by its number', () => {
     const onItems = vi.fn();
     renderWithIcons(<Held onItems={onItems} />);
@@ -127,6 +150,16 @@ describe('EffectList', () => {
     fireEvent.keyDown(field, { key: 'ArrowUp', altKey: true });
     expect(ids(onItems.mock.lastCall![0])).toEqual(['a', 'b', 'c']);
     expect(field).toHaveFocus();
+  });
+
+  it("leaves an input method's Alt+arrows to it", () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held onItems={onItems} />);
+    const field = screen.getByRole('textbox', { name: 'Name of card 1' });
+    for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+      expect(fireEvent.keyDown(field, { key: 'ArrowDown', altKey: true, ...init })).toBe(true);
+    }
+    expect(onItems).not.toHaveBeenCalled();
   });
 
   it('leaves focus where it went after a keyboard move the owner did not make', () => {
@@ -340,4 +373,14 @@ describe('EffectList', () => {
     expect(screen.getByText('source of C')).toBeTruthy();
     expect(screen.queryByText('Settings of A')).toBeNull();
   });
+});
+
+it('widens edited fields while preserving each item variant', () => {
+  type Item = { id: string; kind: 'source'; name: 'Source'; on: true; count: number }
+    | { id: string; kind: 'filter'; name: string; on: boolean; filter: string };
+  type Source = Extract<EffectListEdited<Item>, { kind: 'source' }>;
+  expectTypeOf<Source['name']>().toEqualTypeOf<string>();
+  expectTypeOf<Source['on']>().toEqualTypeOf<boolean>();
+  expectTypeOf<Source['count']>().toEqualTypeOf<number>();
+  expectTypeOf<(next: Item[]) => void>().not.toExtend<EffectListProps<Item>['onChange']>();
 });

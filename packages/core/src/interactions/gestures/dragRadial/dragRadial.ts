@@ -81,6 +81,7 @@ export function useDragRadial<TScratch = unknown>(
 
   const [overlay, setOverlay] = useState<DragRadialState | null>(null);
 
+  const pressRef = useRef<{ point: DragRadialPoint; modifiers: ModifierState }>(null);
   const scratchRef = useRef<DragRadialScratch<TScratch> | null>(null);
 
   const writeOverlay = useCallback(() => {
@@ -89,8 +90,7 @@ export function useDragRadial<TScratch = unknown>(
     setOverlay(stateFrom(s));
   }, []);
 
-  const buildCtx = useCallback((): DragRadialCtx<TScratch> => {
-    const s = scratchRef.current!;
+  const buildCtx = useCallback((s: DragRadialScratch<TScratch>): DragRadialCtx<TScratch> => {
     const state = stateFrom(s);
     return {
       ...state,
@@ -101,33 +101,32 @@ export function useDragRadial<TScratch = unknown>(
 
   const gesture = useDragGesture<DragRadialScratch<TScratch>>({
     initScratch: () => {
+      const { point, modifiers } = pressRef.current!;
       const init = optsRef.current.initScratch
         ? optsRef.current.initScratch()
         : ({} as TScratch);
-      return {
-        center: { x: 0, y: 0 },
-        current: { x: 0, y: 0 },
-        modifiers: { shift: false, alt: false, meta: false, ctrl: false },
+      const scratch: DragRadialScratch<TScratch> = {
+        center: point,
+        current: point,
+        modifiers,
         consumer: init,
       };
+      scratchRef.current = scratch;
+      return scratch;
     },
     onStart: (ctx) => {
       const opts = optsRef.current;
-      const p: DragRadialPoint = { x: ctx.start.worldX, y: ctx.start.worldY };
-      ctx.scratch.center = p;
-      ctx.scratch.current = p;
-      ctx.scratch.modifiers = ctx.modifiers;
-      scratchRef.current = ctx.scratch;
+      const p = ctx.scratch.center;
       setOverlay({ center: p, radius: 0, rotation: 0 });
       dlog('drag-radial', 'start', p);
-      opts.onStart?.(buildCtx());
+      opts.onStart?.(buildCtx(ctx.scratch));
     },
     onMove: (ctx) => {
       const opts = optsRef.current;
       ctx.scratch.current = { x: ctx.current.worldX, y: ctx.current.worldY };
       ctx.scratch.modifiers = ctx.modifiers;
       writeOverlay();
-      opts.onMove?.(buildCtx());
+      opts.onMove?.(buildCtx(ctx.scratch));
     },
     onEnd: (ctx) => {
       const opts = optsRef.current;
@@ -154,7 +153,7 @@ export function useDragRadial<TScratch = unknown>(
     onCancel: (ctx) => {
       dlog('drag-radial', 'cancel');
       try {
-        optsRef.current.onCancel?.(buildCtx());
+        optsRef.current.onCancel?.(buildCtx(ctx.scratch));
       } finally {
         if (scratchRef.current === ctx.scratch) {
           scratchRef.current = null;
@@ -167,6 +166,7 @@ export function useDragRadial<TScratch = unknown>(
   });
 
   const start = useCallback((worldX: number, worldY: number, modifiers: ModifierState) => {
+    pressRef.current = { point: { x: worldX, y: worldY }, modifiers };
     gesture.start({ worldX, worldY, clientX: worldX, clientY: worldY }, modifiers);
   }, [gesture]);
 

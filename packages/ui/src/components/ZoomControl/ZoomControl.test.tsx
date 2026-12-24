@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubRect } from '../Slider/testing/stubRect';
 import { ZoomControl } from './ZoomControl';
 
-const field = () => screen.getByRole('textbox', { name: 'Zoom' }) as HTMLInputElement;
+const field = () => screen.getByRole('spinbutton', { name: 'Zoom' }) as HTMLInputElement;
 
 describe('ZoomControl', () => {
   it('shows the zoom as a percentage', () => {
@@ -94,4 +95,57 @@ describe('ZoomControl', () => {
     expect(onZoomCancel).toHaveBeenCalledTimes(1);
     expect(onZoomChange).not.toHaveBeenCalled();
   });
+});
+
+it('commits actual size with a fractional minimum', () => {
+  const onZoomChange = vi.fn();
+  render(<ZoomControl zoom={0.5} min={0.125} onZoomChange={onZoomChange} />);
+  fireEvent.change(field(), { target: { value: '100%' } });
+  fireEvent.blur(field());
+  expect(onZoomChange).toHaveBeenCalledExactlyOnceWith(1);
+});
+
+it.each(['escape', 'return'])('restores the exact zoom outside the displayed range on %s', (end) => {
+  const input = vi.fn();
+  const change = vi.fn();
+  const cancel = vi.fn();
+  function Controlled() {
+    const [zoom, setZoom] = useState(4);
+    return <ZoomControl zoom={zoom} min={0.5} max={2} onZoomChange={change} onZoomCancel={cancel}
+      onZoomInput={(next) => { input(next); setZoom(next); }} />;
+  }
+  render(<Controlled />);
+  const thumb = screen.getByRole('slider', { name: 'Zoom' });
+  stubRect(thumb.parentElement!, { left: 0, width: 200 });
+  fireEvent.pointerDown(thumb, { clientX: 200, clientY: 4, pointerId: 1, button: 0 });
+  fireEvent.pointerMove(document, { clientX: 100, clientY: 4, pointerId: 1 });
+  expect(input).toHaveBeenLastCalledWith(1);
+  if (end === 'escape') {
+    fireEvent.keyDown(thumb, { key: 'Escape' });
+  } else {
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 4, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 200, clientY: 4, pointerId: 1 });
+  }
+  expect(input).toHaveBeenLastCalledWith(4);
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(change).not.toHaveBeenCalled();
+});
+
+it.each(['escape', 'unreadable', 'untouched'])('handles a typed zoom ending with %s', (end) => {
+  const cancel = vi.fn();
+  const input = vi.fn();
+  const change = vi.fn();
+  render(<ZoomControl zoom={1} onZoomCancel={cancel} onZoomInput={input} onZoomChange={change} />);
+  const editor = field();
+  act(() => editor.focus());
+  if (end !== 'untouched') fireEvent.change(editor, { target: { value: '150%' } });
+  if (end === 'escape') {
+    fireEvent.keyDown(editor, { key: 'Escape' });
+  } else {
+    if (end === 'unreadable') fireEvent.change(editor, { target: { value: 'unreadable' } });
+    fireEvent.blur(editor);
+  }
+  expect(cancel).toHaveBeenCalledTimes(end === 'untouched' ? 0 : 1);
+  expect(input).not.toHaveBeenCalled();
+  expect(change).not.toHaveBeenCalled();
 });

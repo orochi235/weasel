@@ -65,6 +65,61 @@
    "at": "2026-12-06T04:20:03.937Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4108419,
+   "minutes": 1.8793,
+   "at": "2026-12-20T16:11:30.622Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4324292,
+   "minutes": 2.0326,
+   "at": "2026-12-20T16:13:33.619Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4031401,
+   "minutes": 1.7561666666666667,
+   "at": "2026-12-20T16:15:19.722Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3907313,
+   "minutes": 1.6511,
+   "at": "2026-12-20T16:16:59.448Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.399478,
+   "minutes": 1.7934166666666667,
+   "at": "2026-12-20T16:18:47.741Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -591,6 +646,445 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "A language span can label neighboring fallback content with the wrong language",
+   "where": "packages/pdf/src/textOps.ts:184 (writeText)",
+   "severity": "low",
+   "scenario": "With document language en, export embedded French text followed by Japanese text in a canvas-only face with rasterization enabled. The Japanese image is emitted inside the still-open French marked-content span. The French span should end before the unrelated fallback content.",
+   "fix": [
+    "packages/pdf/src/textOps.ts"
+   ],
+   "size": "function",
+   "cause": "fallback items bypass language span transitions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Mixed vector and raster text clips glyph overhang and repaints neighboring ink",
+   "where": "packages/pdf/src/textOps.ts:192 (writeText)",
+   "severity": "medium",
+   "scenario": "Export adjacent embedded and canvas-only runs with rasterization enabled. An italic canvas glyph extending past its advance is clipped at the slot boundary, and any neighboring embedded glyph ink extending into that slot is rendered again by the image. The raster callback receives the entire text command behind the slot clip, so it cannot isolate the intended glyphs.",
+   "fix": [
+    "packages/pdf/src/groupOps.ts"
+   ],
+   "size": "design",
+   "cause": "advance rectangles are used to isolate glyph paint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The catalog can infer a language that visible fallback text does not share",
+   "where": "packages/pdf/src/writePdf.ts:144 (writePages)",
+   "severity": "low",
+   "scenario": "Omit the document language and export an English run in an embeddable face alongside a Japanese run in a CFF-only face with outlines. Both runs appear, but only English enters the language map, so the catalog gets en despite the documented requirement that all runs share a language.",
+   "fix": [
+    "packages/pdf/src/textOps.ts"
+   ],
+   "size": "function",
+   "cause": "language tracking counts embedded segments only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A screen-sized arrow can leave a gap at the end of a world-width shaft",
+   "where": "packages/pdf/src/strokeOps.ts:78 (writeNative)",
+   "severity": "medium",
+   "scenario": "Export a horizontal solid line with a world-unit width, an inset arrowhead sized in pixels, and a group scaled fourfold horizontally and unchanged vertically. The head is placed in screen metric space, while PDF cuts the shaft back by the marker inset converted using mean scale. The shaft stops too early on this axis and can leave a visible gap to the head.",
+   "fix": [
+    "packages/pdf/src/strokeOps.ts"
+   ],
+   "size": "function",
+   "cause": "native shaft cutting drops the marker's metric",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Outlining a stroke discards the screen geometry of its line-colored heads",
+   "where": "packages/pdf/src/strokeOps.ts:127 (writeStroke)",
+   "severity": "medium",
+   "scenario": "Export a gradient line with an arrow sized in pixels under a group that scales one axis fourfold. The line-colored arrow is built by strokeToPath using a scalar marker size and stretches with the group. An equivalent solid line emits its head through metric-aware placement and keeps the requested screen shape.",
+   "fix": [
+    "packages/stroke/src/strokeToPath.ts"
+   ],
+   "size": "design",
+   "cause": "the stroke outline path loses resolved marker spaces",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Native text stroking leaves a synthetic italic glyph's ribbon unsheared",
+   "where": "packages/pdf/src/textSegment.ts:285 (writeSegment)",
+   "severity": "medium",
+   "scenario": "Export synthetic italic text with a centered solid world-unit stroke. The text matrix shears the glyph, then PDF strokes that sheared path at the current graphics-state width. The renderer builds the ribbon around the upright glyph and shears it together with the glyph, so widths and joins on the tilted edges differ.",
+   "fix": [
+    "packages/pdf/src/textSegment.ts"
+   ],
+   "size": "function",
+   "cause": "native stroke eligibility ignores synthetic italic shear",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A gradient fill makes a native text stroke depend on optional outlines",
+   "where": "packages/pdf/src/textSegment.ts:305 (writeSegment)",
+   "severity": "medium",
+   "scenario": "Supply valid embedding bytes but return null from the outline callback. A solid centered stroke around embedded text works with a solid fill. Change the fill to a gradient and the same stroke is omitted with a missing-outline report even though the embedded font can draw that stroke.",
+   "fix": [
+    "packages/pdf/src/textSegment.ts"
+   ],
+   "size": "function",
+   "cause": "the clipping branch always switches strokes to outline painting",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Synthetic italic fallback shears text-local paint along with the glyph",
+   "where": "packages/pdf/src/textOutlines.ts:91 (outlineCommand)",
+   "severity": "medium",
+   "scenario": "Export a synthetic italic glyph with a stroke and a local vertical gradient. The wrapper shears the gradient coordinates together with the upright glyph path. The renderer places the sheared glyph and ribbon into the original text frame before resolving paint in that frame, so the gradient should stay vertical.",
+   "fix": [
+    "packages/pdf/src/textOutlines.ts"
+   ],
+   "size": "function",
+   "cause": "the outline wrapper changes the paint frame",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Synthetic bold can turn embeddable text invisible when outlines are unavailable",
+   "where": "packages/pdf/src/textSegment.ts:294 (writeSegment)",
+   "severity": "medium",
+   "scenario": "Supply a custom font source that can embed the regular face but supplies no outlines, then export synthetic bold text in a translucent solid color. The writer emits invisible text and its outline pass skips every glyph. The same face paints successfully at full opacity. The embedded glyphs could still provide visible ink when the exact bold treatment is unavailable.",
+   "fix": [
+    "packages/pdf/src/textSegment.ts"
+   ],
+   "size": "function",
+   "cause": "the bold outline branch replaces visible text before checking outline availability",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Missing optional outlines disable the dash-length guard on embedded glyphs",
+   "where": "packages/pdf/src/textSegment.ts:232 (dashLength)",
+   "severity": "low",
+   "scenario": "Embed a face whose outline callback returns null, then draw a large outlined heading with a very dense dash pattern such as [0.001, 0.001]. With zero as the inferred contour length, the writer emits the pattern even when the real contours exceed the renderer's dash cap and should go solid.",
+   "fix": [
+    "packages/pdf/src/fonts/embedFont.ts"
+   ],
+   "size": "design",
+   "cause": "unavailable contour lengths are treated as zero",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A whole-command raster can paint an emoji that the PDF reports as omitted",
+   "where": "packages/pdf/src/textOps.ts:197 (writeText)",
+   "severity": "medium",
+   "scenario": "Put a renderer-backed color emoji beside a canvas-tier word with no embedding or outline, with a raster hook capable of drawing both. The emoji produces a glyph skip, then the whole-command fallback draws the emoji along with the word. The same emoji by itself is omitted.",
+   "size": "design",
+   "cause": "whole-command raster bypasses the glyph decisions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An outline lookup error prevents a canvas face from using the raster fallback",
+   "where": "packages/pdf/src/textOps.ts:169 (writeText)",
+   "severity": "low",
+   "scenario": "Use the renderer-backed canvas face from packages/pdf/src/textOps.raster.test.ts with a host PdfFontSource whose embedding returns null and whose outline lookup throws for that face. With a working raster hook, returning null from outline draws the word, while throwing discards the same drawable word. The outline error can be reported while still trying the independent renderer path.",
+   "size": "function",
+   "cause": "outline lookup failure blocks independent raster fallback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A native square-capped point stroke disappears",
+   "where": "packages/pdf/src/strokeOps.ts:121 (writeStroke)",
+   "severity": "medium",
+   "scenario": "Stroke `M5 5L5 5` with a solid paint, width 4 and square cap. The renderer draws the square from (3,3) to (7,7), as exercised by stroke.zeroLength.test.ts. PDF's native stroker omits a degenerate subpath with a projecting square cap, so the PDF draws nothing.",
+   "size": "function",
+   "cause": "native stroke eligibility ignores degenerate subpaths",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Dash rounding can turn a visible ribbon into an all-gap pattern",
+   "where": "packages/pdf/src/strokeOps.ts:40 (strokeStyleOps)",
+   "severity": "low",
+   "scenario": "A 4-point line at page scale with butt caps and dash [0.00004, 0.00006] is below the renderer's 100,000-run cutoff and has a 40% ink duty cycle. PDF writes [0 0.0001], which paints no positive-length dashes. The all-zero safeguard misses this case.",
+   "size": "function",
+   "cause": "dash entries rounded independently without preserving positive ink intervals",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The blank filter discards the drawable Ogham space mark",
+   "where": "packages/pdf/src/textOps.ts:139 (writeText)",
+   "severity": "low",
+   "scenario": "Export U+1680 in a face that draws it. isSpace explicitly excludes it so it can ink, but the next check matches it with JavaScript's whitespace class and silently drops it.",
+   "size": "line",
+   "cause": "whitespace suppression overrides the drawable-space exception",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An outlined stroke can cover a preceding glyph's stroke with a later fill",
+   "where": "packages/pdf/src/textSegment.ts:251 (paintOutlines)",
+   "severity": "medium",
+   "scenario": "Give a tightly tracked heading overlapping glyphs, a light fill and a dark inner stroke to select outline painting. The renderer paints all fills in the group before its stroke pass. PDF fills and strokes each glyph in turn, so a later light glyph can cover a stroke that should sit on top.",
+   "fix": [
+    "packages/pdf/src/textOutlines.ts"
+   ],
+   "size": "function",
+   "cause": "per-glyph fill and stroke interleaving",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "PDF strokes lose constant screen width under nonuniform scaling",
+   "where": "packages/pdf/src/strokeOps.ts:120 (writeStroke)",
+   "severity": "medium",
+   "scenario": "Export a group scaled 2× horizontally and 1× vertically containing horizontal and vertical edges with a 2 px stroke. Both the PDF native shaft and the outlined fallback use a scalar width in local space. Their widths differ on the page, whereas the renderer uses the screen metric to keep both at 2 px. Screen-sized marker insets on the shaft have the same metric loss.",
+   "fix": [
+    "packages/pdf/src/textSegment.ts"
+   ],
+   "size": "function",
+   "cause": "resolved stroke spaces are passed to markers only",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Export can use stale bounds for local text gradients after font loading",
+   "where": "packages/pdf/src/textOps.ts:115 (writeText)",
+   "severity": "medium",
+   "scenario": "Create an auto-sized text command with a local gradient before its font finishes loading, then export after the face changes the measured width, before the next renderer draw. The PDF recomputes layout but uses the old world coordinates already resolved into the run's paint. The renderer's laidOutText refreshes measured paints on outline generation changes, so the gradient reaches a different endpoint in the subsequent canvas draw.",
+   "fix": [
+    "packages/renderer/src/textLayout.ts"
+   ],
+   "size": "function",
+   "cause": "independent export layout bypasses measured-paint refresh",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -609,8 +1103,47 @@
     "at": "2026-11-26T05:17:29.240Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3543
  },
  "lines": 815,
- "firstArea": "pdf_4"
+ "firstArea": "pdf_4",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 316,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "b33b4f24506f03c20938e9155555a7deeede5ba7",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b33b4f24506f03c20938e9155555a7deeede5ba7",
+   "to": "de97c09ad657d0318791552d6688f1710274170b",
+   "changed": false
+  },
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "de97c09ad657d0318791552d6688f1710274170b",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.936
+  }
+ ]
 }

@@ -40,14 +40,15 @@ export interface SandParams {
   tolerance?: number;
 }
 
-/** A point the brush passed, and the view's scale when it did. */
+/** A point the brush passed, with the brush radius and view scale at that point. */
 interface Sample {
   at: Point;
+  radiusPx: number;
   scale: { x: number; y: number } | undefined;
 }
 
 /** Add to `gathered` every anchor of `set` the brush covers sweeping from `from` to `to`. */
-function gatherSpan(set: AnchorSet, gathered: Set<number>, from: Point, to: Sample, radiusPx: number): void {
+function gatherSpan(set: AnchorSet, gathered: Set<number>, from: Point, to: Sample, radiusPx = to.radiusPx): void {
   for (const i of anchorsUnderBrush(set, from, to.at, { radiusPx, scale: to.scale })) gathered.add(i);
 }
 
@@ -92,18 +93,17 @@ export const sandAction = inPlane(defineAction({
 
       const params = () => resolveParams(opts?.params);
       const radiusPx = (): number => radiusOf(params());
-      // Every sample, with the view's scale as it was taken, for a replay at another size.
       const trail: Sample[] = [];
       const gathered = new Set<number>();
       let current: { path: PolygonPath; origins?: readonly (PointOrigin | null)[] } | null = null;
       let builtAt: number | null = null;
 
       const sweepTo = (p: Point): void => {
-        const sample = { at: { x: p.x, y: p.y }, scale: ctx.deps.view?.get().scale };
+        const sample = { at: { x: p.x, y: p.y }, scale: ctx.deps.view?.get().scale, radiusPx: radiusPx() };
         const from = trail.at(-1)?.at ?? sample.at;
         trail.push(sample);
         const before = gathered.size;
-        gatherSpan(originSet, gathered, from, sample, radiusPx());
+        gatherSpan(originSet, gathered, from, sample);
         const tolerance = toleranceOf(params());
         if (gathered.size === before && tolerance === builtAt) return;
         builtAt = tolerance;
@@ -126,14 +126,21 @@ export const sandAction = inPlane(defineAction({
         onMove(moveCtx): void {
           sweepTo(moveCtx.world);
         },
-        onEnd(_endCtx, reason): void {
+        onEnd(endCtx, reason): void {
+          if (reason === 'commit') {
+            sweepTo(endCtx.world);
+            commit(gathered, toleranceOf(params()));
+          }
           current = null;
-          // The tolerance as it stands at release decides the commit.
-          if (reason === 'commit') commit(gathered, toleranceOf(params()));
         },
         replay(p): void {
+          const radius = radiusOf(p);
+          if (p.radiusPx === undefined || radius === trail.at(-1)?.radiusPx) {
+            commit(gathered, toleranceOf(p));
+            return;
+          }
           const again = new Set<number>();
-          trail.forEach((sample, i) => gatherSpan(originSet, again, (trail[i - 1] ?? sample).at, sample, radiusOf(p)));
+          trail.forEach((sample, i) => gatherSpan(originSet, again, (trail[i - 1] ?? sample).at, sample, radius));
           commit(again, toleranceOf(p));
         },
         overlay: () => ({ kind: 'brush', points: trail.map((s) => s.at), radiusPx: radiusPx() }),

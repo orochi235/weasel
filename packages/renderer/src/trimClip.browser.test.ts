@@ -6,9 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { strokeInsets } from '@weasel-js/stroke';
 import type { CommandStroke, Stroke } from '@weasel-js/paint';
-import { capCases, paintCases, metricCases, cutsOf, disposeAfterEach, edgesOf, frame, offCuts, paint, TRIMS, zigzag } from '@weasel-js/renderer/testing/trimClip';
-
-disposeAfterEach();
+import { capCases, paintCases, metricCases, edgesOf, frame, offCuts, paint, TRIMS, zigzag } from '@weasel-js/renderer/testing/trimClip';
 
 describe('a trimmed stroke clipped in the shader', () => {
   capCases(false);
@@ -21,9 +19,10 @@ describe('a trimmed stroke clipped in the shader', () => {
       const clipped = paint(frame(zigzag, stroke), false, true);
       const rebuilt = paint(frame(zigzag, stroke), false, false);
       expect(clipped.programs).toBe(1);
+      expect(rebuilt.programs).toBe(0);
       const inset = strokeInsets(stroke as Stroke, 6).end;
       const edges = edgesOf(zigzag, stroke, { end: inset });
-      expect(offCuts(clipped.px, rebuilt.px, cutsOf(zigzag, trim), edges, 1 / 16, 0), JSON.stringify(trim)).toEqual([]);
+      expect(offCuts(clipped.px, rebuilt.px, [], edges, 1 / 16), JSON.stringify(trim)).toEqual([]);
     }
   });
 });

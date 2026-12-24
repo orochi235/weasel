@@ -11,9 +11,11 @@ export function itemDepsFor(item: ActionItem, scope: ActionScope | null, depReg:
   return depReg ? createActionDeps(item.action, depReg) : {};
 }
 
-/** Whether `item`'s `eligible` rule lets it run now, read where {@link itemDepsFor} reads its deps. */
+/** Whether `item`'s `eligible` rule lets it run now, in the view its params name, if any, read where
+ *  {@link itemDepsFor} reads its deps. */
 export function itemEligibleFor(item: ActionItem, scope: ActionScope | null, depReg: DepRegistry | null): boolean {
-  return scope ? scope.eligibleNow(item.action) : eligibleNow(item.action, depReg?.get('ruleCtx'));
+  const { viewId } = (item.params ?? {}) as ImmediateParams;
+  return scope ? scope.eligibleNow(item.action, viewId) : eligibleNow(item.action, depReg?.get('ruleCtx'), viewId);
 }
 
 /** Whether `item` can run, asked as the registry's `trigger` asks it: at the world point and in the view its params

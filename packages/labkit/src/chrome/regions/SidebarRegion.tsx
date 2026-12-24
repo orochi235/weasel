@@ -8,6 +8,7 @@ import type {
   SidebarSlotContext,
   TrialChromeContext,
 } from '../types';
+import { isDocked } from './docked';
 import { inLayoutOrder, inRegion } from './groupsOf';
 
 /** Props for `<SidebarRegion>`. */
@@ -120,14 +121,14 @@ export function SidebarRegion<TCtx extends SidebarSlotContext = TrialChromeConte
   ctx,
   region = 'sidebar',
 }: SidebarRegionProps<TCtx>) {
-  const mine = inRegion(contributions, region);
+  const mine = inLayoutOrder(inRegion(contributions, region)).filter((c) =>
+    isDocked(c, ctx.undockedPanels),
+  );
   if (mine.length === 0) return null;
   return (
     <>
-      {inLayoutOrder(mine).map((c) => {
+      {mine.map((c) => {
         if (c.render) return <div key={c.id}>{c.render(ctx)}</div>;
-        if (!c.item) return null;
-        if (ctx.undockedPanels?.includes(c.id)) return null;
         const item = c.item as SidebarSection;
         return (
           <Section

@@ -111,11 +111,50 @@ describe('useSceneTextEdit — drafts', () => {
     expect(scene.get(T)!.data).toBe(stored);
   });
 
+  it('cancels the edit when its node locks, letting its draft go, and takes no input after', () => {
+    const { scene, container, hook } = setup();
+    act(() => hook.result.current.startEdit('t'));
+    type(container, '!');
+    const overlay = container.querySelector<HTMLElement>('div[contenteditable="true"]')!;
+    act(() => {
+      scene.setLayerLocked('main', true);
+      expect(scene.overrides.ids()).toEqual([]);
+      overlay.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(hook.result.current.editingId).toBeNull();
+    expect(scene.overrides.ids()).toEqual([]);
+    expect(scene.get(T)!.data.text).toBe('hello');
+  });
+
+  it('commits the edit when its node is hidden', () => {
+    const { scene, container, hook } = setup();
+    act(() => hook.result.current.startEdit('lone'));
+    type(container, '!');
+    act(() => scene.setHidden(LONE, true));
+    expect(hook.result.current.editingId).toBeNull();
+    expect(scene.get(LONE)!.data.text).toBe('alone!');
+    scene.undo();
+    expect(scene.get(LONE)!.data.text).toBe('alone');
+    expect(scene.isHidden(LONE)).toBe(true);
+  });
+
+  it('keeps an edit of text an effect shows while the text is hidden, until the effect is hidden too', () => {
+    const { scene, container, hook } = setup();
+    act(() => hook.result.current.startEdit('t'));
+    type(container, '!');
+    act(() => scene.setHidden(T, true));
+    act(() => scene.setHidden(P, true));
+    expect(hook.result.current.editingId).toBe('t');
+    act(() => scene.setHidden(FX, true));
+    expect(hook.result.current.editingId).toBeNull();
+    expect(scene.get(T)!.data.text).toBe('hello!');
+  });
+
   it('ends the edit writing nothing when the node is locked before the commit, as when it is removed', () => {
     const { scene, container, hook } = setup();
     act(() => hook.result.current.startEdit('lone'));
     type(container, '!');
-    scene.setLocked(LONE, true);
+    act(() => scene.setLocked(LONE, true));
     act(() => hook.result.current.commitEdit());
     expect(hook.result.current.editingId).toBeNull();
     expect(scene.overrides.ids()).toEqual([]);

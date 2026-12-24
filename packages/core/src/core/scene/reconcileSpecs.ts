@@ -1,5 +1,6 @@
 import { sameValue as same } from './sameValue';
-import type { AddNodeSpec, Node, NodeId, Scene } from './types';
+import { reconcileShape } from './specShape';
+import type { AddNodeSpec, NodeId, Scene } from './types';
 
 /**
  * Bring `scene` from `prev` to `next`: add what `next` gained, remove what it
@@ -13,9 +14,8 @@ import type { AddNodeSpec, Node, NodeId, Scene } from './types';
  * Every spec needs an `id`, and `next` must be in an order `createScene` would
  * accept — parents and dependencies before what names them. Siblings stand in
  * `next`'s order wherever a parent's children in it differ from `prev`'s, by an
- * addition or a reorder; elsewhere a reorder made in the scene stays. A node whose
- * `kind` or derive functions change is removed and added again, along with
- * everything its removal takes with it, and stays selected and scrolled if it was.
+ * addition or a reorder; elsewhere a reorder made in the scene stays. Changes to
+ * a node's kind or derive functions preserve its identity and connections.
  */
 export function reconcileSpecs<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -24,42 +24,28 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
 ): void {
   const prevById = byId(prev);
   const nextById = byId(next);
-  const gone: NodeId[] = [];
-  for (const [id, before] of prevById) {
-    const after = nextById.get(id);
-    if (after === undefined || needsReplace(before, after)) gone.push(id);
-  }
-  const removing = scene.removalClosure(gone.filter((id) => scene.get(id) !== undefined));
-  const removed = new Set(removing);
-  // A node removal takes only because it goes with a replaced one comes back as the scene had it.
-  const replaced = new Set(gone);
-  const taken = new Map(removing.filter((id) => !replaced.has(id)).map((id) => [id, scene.get(id)!] as const));
-
-  // A replaced node is the same node to whoever selected it or scrolled it.
-  const selected = scene.getSelection();
-  const scrolled = removing.flatMap((id) => {
-    const offset = scene.scroll.get(id);
-    return offset === undefined ? [] : [[id, offset] as const];
-  });
-  // `setLayer` carries a node's subtree with it, so a member whose own layer did not change is put back after.
+  const gone = [...prevById.keys()].filter((id) => !nextById.has(id) && scene.get(id) !== undefined);
+  const changedLayers = new Map<NodeId, TLayer>();
   const startLayer = new Map<NodeId, TLayer>();
   for (const spec of next) {
-    const node = scene.get(spec.id!);
-    if (node !== undefined) startLayer.set(spec.id!, node.layer);
+    const id = spec.id!;
+    const before = prevById.get(id);
+    if (!before || spec.layer === before.layer || !scene.get(id)) continue;
+    changedLayers.set(id, spec.layer);
+    rememberSubtreeLayers(scene, id, startLayer);
   }
 
   // Syncing to outside data reaches a node a lock guards, as a replay does.
   scene.untracked(() => scene.unlocked(() => {
-    scene.removeMany(removing);
     for (const spec of next) {
       const id = spec.id!;
       const before = prevById.get(id);
-      if (scene.get(id) === undefined || before === undefined || removed.has(id)) {
+      const node = scene.get(id);
+      if (!node || !before) {
         scene.add(spec);
-        const live = taken.get(id);
-        if (live !== undefined && before !== undefined) restoreLive(scene, id, spec, before, live);
         continue;
       }
+      reconcileShape(scene, node, before, spec);
       const parent = spec.parent ?? null;
       const moves = parent !== (before.parent ?? null);
       const relayers = spec.layer !== before.layer;
@@ -68,7 +54,6 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       if (layerFirst) scene.setLayer(id, spec.layer);
       if (moves) scene.move(id, parent);
       if (relayers && !layerFirst) scene.setLayer(id, spec.layer);
-      else if (!relayers) restoreLayer(scene, id, startLayer.get(id));
       // A retarget moves the data's `foundHidden` along, so it goes first: data `next` states is already in its order.
       if (!same(spec.dependsOn, before.dependsOn)) scene.setDependsOn(id, spec.dependsOn);
       if (!same(spec.data, before.data)) scene.update(id, { data: spec.data });
@@ -81,41 +66,47 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       if ((spec.hidden === true) !== (before.hidden === true)) scene.setHidden(id, spec.hidden === true);
       if ((spec.locked === true) !== (before.locked === true)) scene.setLocked(id, spec.locked === true);
     }
-    reorderToSpecs(scene, prev, next);
-    for (const [id, offset] of scrolled) if (scene.get(id) !== undefined) scene.scroll.set(id, offset);
-    if (selected.some((id) => removed.has(id))) {
-      scene.setSelection(selected.filter((id) => scene.get(id) !== undefined));
+    if (startLayer.size) {
+      for (const node of scene.renderOrderNodes()) {
+        restoreLayer(scene, node.id, changedLayers.get(node.id) ?? startLayer.get(node.id));
+      }
     }
+    removeDropped(scene, gone, next);
+    reorderToSpecs(scene, prev, next);
   }));
 }
 
-/** Give `id`, just added again from `spec`, each field `live` held where `spec` and `before` agree on it: what the
- *  scene did to the node since `before` survives its re-add as it survives an update. */
-function restoreLive<TData, TLayer extends string, TPose>(
+function removeDropped<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
-  id: NodeId,
-  spec: AddNodeSpec<TData, TLayer, TPose>,
-  before: AddNodeSpec<TData, TLayer, TPose>,
-  live: Node<TData, TLayer, TPose>,
+  gone: NodeId[],
+  next: readonly AddNodeSpec<TData, TLayer, TPose>[],
 ): void {
-  const kept = <T>(stated: T, was: T, now: T): boolean => same(stated, was) && !same(now, stated);
-  if (kept(spec.parent ?? null, before.parent ?? null, live.parent) && (live.parent === null || scene.get(live.parent) !== undefined)) {
-    scene.move(id, live.parent);
+  if (!gone.length) return;
+  let closure = new Set(scene.removalClosure(gone));
+  for (const spec of next) {
+    const id = spec.id!;
+    if (!closure.has(id)) continue;
+    const node = scene.get(id)!;
+    if (node.parent !== null && closure.has(node.parent)) scene.move(id, spec.parent ?? null);
+    if (Array.isArray(node.dependsOn) && node.dependsOn.some((dep) => closure.has(dep))) {
+      scene.setDependsOn(id, spec.dependsOn);
+    }
+    closure = new Set(scene.removalClosure(gone));
   }
-  if (spec.layer === before.layer) restoreLayer(scene, id, live.layer);
-  if (kept(spec.dependsOn, before.dependsOn, live.dependsOn)) scene.setDependsOn(id, live.dependsOn);
-  if (kept(spec.data, before.data, live.data)) scene.update(id, { data: live.data });
-  if (kept(spec.units, before.units, live.units)) scene.setUnits(id, live.units ?? null);
-  if (spec.clip === before.clip && live.clip !== spec.clip) scene.setClip(id, live.clip ?? null);
-  if (kept(spec.page, before.page, live.page)) scene.setPage(id, live.page ?? null);
-  if (kept(spec.pageRun, before.pageRun, live.pageRun)) scene.setPageRun(id, live.pageRun ?? null);
-  if (kept(spec.lod, before.lod, live.lod)) scene.setLod(id, live.lod ?? null);
-  if (kept(spec.pose, before.pose, live.pose)) scene.setPose(id, live.pose);
-  if ((spec.hidden === true) === (before.hidden === true) && (live.hidden === true) !== (spec.hidden === true)) {
-    scene.setHidden(id, live.hidden === true);
-  }
-  if ((spec.locked === true) === (before.locked === true) && (live.locked === true) !== (spec.locked === true)) {
-    scene.setLocked(id, live.locked === true);
+  scene.removeMany(gone);
+}
+
+function rememberSubtreeLayers<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  root: NodeId,
+  layers: Map<NodeId, TLayer>,
+): void {
+  const pending = [root];
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (layers.has(id)) continue;
+    layers.set(id, scene.get(id)!.layer);
+    for (const child of scene.childrenOf(id)) pending.push(child);
   }
 }
 
@@ -184,18 +175,4 @@ function byId<T extends { id?: NodeId }>(specs: readonly T[]): Map<NodeId, T> {
     out.set(spec.id, spec);
   }
   return out;
-}
-
-function needsReplace<TData, TLayer extends string, TPose>(
-  a: AddNodeSpec<TData, TLayer, TPose>,
-  b: AddNodeSpec<TData, TLayer, TPose>,
-): boolean {
-  return a.kind !== b.kind
-    || a.pickable !== b.pickable
-    || a.consumesChildren !== b.consumesChildren
-    || a.derivePath !== b.derivePath
-    || a.derivePose !== b.derivePose
-    || a.clipFromPose !== b.clipFromPose
-    || a.copiesFromPose !== b.copiesFromPose
-    || a.layout !== b.layout;
 }

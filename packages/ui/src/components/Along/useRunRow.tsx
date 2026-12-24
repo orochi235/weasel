@@ -4,7 +4,7 @@ import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
 import { placeStyle } from './placeOnRun';
 import type { RunItemsOf, RunKeyOf } from './useItemLengths';
-import { SCROLLS, useRunScroll } from './useRunScroll';
+import { RUN_ROW, SCROLLS, useRunScroll, type RunPlacement } from './useRunScroll';
 import { useRunText } from './runText';
 import s from './runRow.module.css';
 
@@ -20,6 +20,7 @@ export interface RunRowArgs {
   root: RefObject<HTMLElement | null>;
   /** Which of the root's children lie on the run, in run order: those it reads a key off. */
   keyOf: RunKeyOf;
+  keys: readonly string[];
   /** Where under the root the items are found. Default: its own children. */
   itemsOf?: RunItemsOf;
   run: TrackRun;
@@ -35,12 +36,17 @@ export interface RunRowArgs {
   ownsPress?: (target: Element) => boolean;
 }
 
-/** Where one item of a run row goes: the class and style that put it there, and its center as a share of the run. */
+/** Where one item of a run row goes: the class and style that put it there, and its center as a share of the run.
+ *  `center` is that center in px, unwrapped: an item scrolled off an end keeps the place past it that it would have,
+ *  though it is drawn held at the end. `turned` says it took the half turn that stands it upright. */
 export interface RunItemPlace {
   className: string;
   style: CSSProperties;
   clipped: RunPlace['clipped'] | undefined;
   at: number;
+  past: 'extend' | 'hold';
+  center: number;
+  turned: boolean;
 }
 
 /** A row of items laid along a run, as {@link useRunRow} places them. */
@@ -48,6 +54,7 @@ export interface RunRow {
   place(index: number): RunItemPlace;
   /** Spread on the row's root, whose class composes `root` from `runRow.module.css`: the mark and the handler that scroll it. */
   rootProps: {
+    [RUN_ROW]: '';
     'data-scrolls': '' | undefined;
     onFocusCapture: (e: ReactFocusEvent) => void;
   };
@@ -65,28 +72,38 @@ export interface RunRow {
  * along it, its items fading as they slide off either end and kept focusable past it, or with `overflow: 'center'`
  * sits centered on it, overflowing it straight along its end tangents as a straight row overflows its box. Every item is a child of `root` that `keyOf` reads a key off, drawn in run order.
  */
-export function useRunRow({ root, keyOf, itemsOf, run, lengths, gap, align, overflow = 'scroll', modReorders, ownsPress }: RunRowArgs): RunRow {
+export function useRunRow({ root, keyOf, keys, itemsOf, run, lengths, gap, align, overflow = 'scroll', modReorders, ownsPress }: RunRowArgs): RunRow {
   const band = useRef<SVGSVGElement>(null);
   const full = runLength(lengths, gap);
   // A zero-length run has no direction to carry items along: they all sit at its one point, and scrolling moves none.
   const flat = run.length <= 0;
   const scrolling = overflow === 'scroll' && !flat && full - run.length > RUN_SLACK;
   const total = scrolling ? full : 0;
-  let spots: RunPlace[] = [];
-  const scroll = useRunScroll({ root, keyOf, itemsOf, frame: band, run, total, spots: () => spots, lengths, modReorders, ownsPress });
-  useRunText(root, run, band);
-  const past = overflow === 'center' ? 'extend' : 'hold';
-  spots = placeAlongRun(run, lengths, { gap, align, offset: scrolling ? scroll.offset : Math.max(0, (full - run.length) / 2), past });
+  const placements = new Map<string, RunPlacement>();
+  const scroll = useRunScroll({ root, keyOf, itemsOf, frame: band, run, total, placements, modReorders, ownsPress });
+
+  const past = scrolling ? 'hold' : 'extend';
+  const spots = placeAlongRun(run, lengths, { gap, align, offset: scrolling ? scroll.offset : Math.max(0, (full - run.length) / 2), past });
+  for (const [i, key] of keys.entries()) {
+    placements.set(key, { center: spots[i]!.center, length: lengths[i]!, past });
+  }
+  useRunText(root, run, band, function* (el) {
+    for (const item of itemsOf ? itemsOf(el) : el.children) {
+      const key = keyOf(item);
+      const placement = key === null ? undefined : placements.get(key);
+      if (placement !== undefined) yield { item: item as HTMLElement, placement };
+    }
+  });
   const place = (i: number): RunItemPlace => {
     const spot = spots[i]!;
     const style: CSSProperties = placeStyle(flat ? run.at(0.5) : spot);
     if (scrolling) Object.assign(style, { '--along-shown': shownOf(spot.center, lengths[i] ?? 0, run.length) });
-    return { className: s.item!, style, clipped: scrolling ? spot.clipped : undefined, at: flat ? 0.5 : spot.center / run.length };
+    return { className: scrolling ? `${s.item} ${s.scrollItem}` : s.item!, style, past, clipped: scrolling ? spot.clipped : undefined, at: flat ? 0.5 : spot.center / run.length, center: spot.center, turned: spot.turned };
   };
   const scrolls = total > run.length;
   return {
     place,
-    rootProps: { [SCROLLS]: scrolls ? '' : undefined, onFocusCapture: scroll.onFocusCapture },
+    rootProps: { [RUN_ROW]: '', [SCROLLS]: scrolls ? '' : undefined, onFocusCapture: scroll.onFocusCapture },
     scrolls,
     reveal: scroll.reveal,
     past: { start: scroll.offset > 0, end: total - scroll.offset > run.length },

@@ -5,6 +5,11 @@ import { idReadRect, withoutPickIds } from './idRender';
 const spec = (rect: { x: number; y: number; width: number; height: number }, dpr = 1) => ({ width: 100, height: 50, dpr, rect });
 
 describe('idReadRect', () => {
+  it.each([[0, 50], [100, 0], [0, 0]])('returns an empty pick when the drawing is %s by %s', (width, height) => {
+    const rect = { x: 10, y: 10, width: 0, height: 0 };
+    expect(idReadRect({ width, height, dpr: 1, scaleX: width / width, scaleY: height / height, rect }))
+      .toEqual({ x: 0, y: 0, width: 0, height: 0 });
+  });
   it('reads one device pixel for a point, at the density', () => {
     expect(idReadRect(spec({ x: 10.25, y: 3, width: 0, height: 0 }, 2))).toEqual({ x: 20, y: 6, width: 1, height: 1 });
   });

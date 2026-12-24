@@ -1,0 +1,260 @@
+{
+ "run": 867,
+ "areas": [
+  {
+   "area": "diagram.avoid.search",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0747a8a8c49c55c476b7bc84da30b29e4f76d1d0",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/router.ts",
+        "packages/diagram/src/avoid/dragIndex.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/router.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/router.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/router.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/router.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/specRoutes.ts",
+        "packages/diagram/src/avoid/router.ts",
+        "packages/diagram/src/avoid/obstacles.ts",
+        "packages/diagram/src/avoid/dragIndex.ts",
+        "packages/diagram/src/avoid/sceneInput.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/specRoutes.ts",
+        "packages/diagram/src/avoid/sceneInput.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/specRoutes.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/scenes.fixture.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/visibility.ts",
+        "packages/diagram/src/avoid/search.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/segments.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "not a defect",
+       "line": "[D14] Rotary drag preview (scour) | not a defect (no longer applies). Preview compares port coordinates and headings even when obstacle bounds stay fixed.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Attached labels outside search bounds (scour) | fixed be75f592a0",
+       "sha": "be75f592a0"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Unlocking immediately after seeding (scour) | fixed 5056ccc606",
+       "sha": "5056ccc606"
+      },
+      {
+       "id": "D8",
+       "verdict": "question",
+       "line": "[D8] Later labels crossing accepted routes (scour) | question (what should the router keep if the bounded reroute passes end with a label still crossing an accepted route?). The current commit settles labels without revisiting those routes, and the finding remains open.",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Fallback lines written back as avoid routes (scour) | fixed 69db03479d",
+       "sha": "69db03479d"
+      },
+      {
+       "id": "D5",
+       "verdict": "question",
+       "line": "[D5] Header and node ID collision (scour) | question (can callers of `avoidSceneInput` rely on the current header display IDs?). The collision still applies, and obstacle identity needs to stay consistent across the commit map, drag diff, and spatial index.",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Missing obstacles for labels on skipped connectors (scour) | fixed 2aeddfa06d",
+       "sha": "2aeddfa06d"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Locked spec routes overwritten (scour) | fixed 1a0ceb9a9a",
+       "sha": "1a0ceb9a9a"
+      },
+      {
+       "id": "D9",
+       "verdict": "question",
+       "line": "[D9] Label clearance omitted from the property oracle (scour) | question (should attached-label clearance be asserted once D8 is resolved?). The oracle skips labels today, and asserting clearance against settled labels would also test the open routing defect.",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Aligned ports unable to detour (scour) | fixed d2cae670db, following 08a290ea7b",
+       "sha": "d2cae670db"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Crossing penalty lost at straight waypoints (scour) | fixed 8f2091d771",
+       "sha": "8f2091d771"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour867-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 15,
+      "testFiles": {
+       "failed": 0,
+       "passed": 249,
+       "total": 249
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6360037,
+     "minutes": 12.004866666666667
+    }
+   ]
+  },
+  {
+   "area": "diagram.effect.runner",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0747a8a8c49c55c476b7bc84da30b29e4f76d1d0",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/types.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/useEffectRunner.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "question",
+       "line": "[D11] Failed preview closes a shared bitmap (scour) | question (may the shared ownership fix extend the acknowledgement API?). The requested joint fix depends on identifying which reset D16 acknowledges.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "question",
+       "line": "[D16] Cleared-frame acknowledgement closes a newer preview (scour) | question (may `drawn` accept a reset token?). An `undefined` acknowledgement cannot distinguish delayed acknowledgements of different resets.",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "question",
+       "line": "[D12] Intermediate acknowledgement closes a newer run’s bitmap (scour) | question (may the joint fix carry a reset token?). The current cleanup preserves bitmaps from the acknowledged run alone, and the ruling groups this repair with D11 and D16.",
+       "sha": null
+      }
+     ],
+     "commits": 8,
+     "branch": "scour867-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 15,
+      "testFiles": {
+       "failed": 0,
+       "passed": 249,
+       "total": 249
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  }
+ ],
+ "commit": "0747a8a8c49c55c476b7bc84da30b29e4f76d1d0",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T15:11:19.499Z"
+}

@@ -3,9 +3,10 @@
  * caret sits in: a key it sets, and a key it takes off as `false` (a flag) or `undefined`. So a shortcut can take
  * bold off at the end of a bold word, and the character typed next lands as a write of the same patch over it would.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { applyStyleToRange, type RangeStyle, type RunStylePatch } from '@weasel-js/text';
+import { useSessionState, type PublishingSession } from './sessionState';
 
 /** Flags whose `false` is no override. Not `italic`, whose `false` is upright under italic text. */
 const FLAGS: ReadonlySet<string> = new Set(['bold', 'underline', 'strikethrough', 'overline']);
@@ -60,22 +61,23 @@ const NO_PENDING: RunStylePatch = Object.freeze({});
  * The style armed at a collapsed caret, published for render and held in refs for `beforeinput`, which fires well
  * before React has re-rendered: the patch, and the caret offset it was armed at, `null` when nothing is armed.
  */
-export function usePendingStyle() {
-  const [pendingStyle, setPendingStyle] = useState<RunStylePatch>(NO_PENDING);
+export function usePendingStyle(publishing: PublishingSession) {
+  const [pendingStyle, setPendingStyle] = useSessionState<RunStylePatch>(publishing, NO_PENDING);
   const pendingRef = useRef<RunStylePatch>(NO_PENDING);
   const pendingAtRef = useRef<number | null>(null);
   const armPending = useCallback((next: RunStylePatch, at: number) => {
     const empty = Object.keys(next).length === 0;
-    pendingRef.current = empty ? NO_PENDING : next;
+    const armed = empty ? NO_PENDING : next;
+    pendingRef.current = armed;
     pendingAtRef.current = empty ? null : at;
-    setPendingStyle(pendingRef.current);
-  }, []);
+    setPendingStyle(() => armed);
+  }, [setPendingStyle]);
   const dropPending = useCallback(() => {
     if (pendingAtRef.current === null) return;
     pendingRef.current = NO_PENDING;
     pendingAtRef.current = null;
-    setPendingStyle(NO_PENDING);
-  }, []);
+    setPendingStyle(() => NO_PENDING);
+  }, [setPendingStyle]);
   /** The style armed for the next character at the caret `at`: none when it was armed at another caret. */
   const pendingAt = useCallback((at: number): RunStylePatch => (
     at === pendingAtRef.current ? pendingRef.current : NO_PENDING

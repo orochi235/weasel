@@ -7,11 +7,14 @@
   "packages/geom/src/poseFrame.ts",
   "packages/geom/src/poseRotation.ts",
   "packages/geom/src/pxExtent.ts",
+  "packages/geom/src/resolvedFill.ts",
   "packages/geom/src/scalar.ts",
   "packages/geom/src/screenBand.ts",
   "packages/geom/src/snap/flat.ts",
   "packages/geom/src/snap/pathSnap.ts",
-  "packages/geom/src/snap/resolve.ts"
+  "packages/geom/src/snap/quadrants.ts",
+  "packages/geom/src/snap/resolve.ts",
+  "packages/geom/src/snap/screenMetric.ts"
  ],
  "occasions": [
   {
@@ -69,6 +72,61 @@
    "at": "2026-12-06T05:53:00.145Z",
    "matcher": "claude-opus-5-5",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3992464,
+   "minutes": 2.0834333333333332,
+   "at": "2026-12-22T21:22:52.414Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4543884,
+   "minutes": 2.449116666666667,
+   "at": "2026-12-22T21:25:21.828Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3680105,
+   "minutes": 1.6712833333333332,
+   "at": "2026-12-22T21:27:03.684Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3958293,
+   "minutes": 1.81985,
+   "at": "2026-12-22T21:28:55.889Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4160204,
+   "minutes": 2.0985,
+   "at": "2026-12-22T21:31:05.373Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -796,6 +854,371 @@
      4
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "N-dimensional port controls accept mismatched dimensions and return NaN",
+   "where": "packages/geom/src/portCurve.ts:28 (portControls)",
+   "severity": "low",
+   "scenario": "A caller of the public nd API connects a 3D port at [0, 0, 0] to a waypoint stored as [10, 20]. Both arrays satisfy the signature. The third chord component reads undefined, contaminating the reach and the controls. The shared dimension should be enforced by the API or the mismatch rejected before producing a drawing.",
+   "size": "design",
+   "cause": "independent unshaped arrays for points and normals",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Path snap queries can read target indices against a different list",
+   "where": "packages/geom/src/snap/pathSnap.ts:242 (findPathSnaps)",
+   "severity": "low",
+   "scenario": "A custom PathSnapIndex supplies a fresh list of current centers on each targets('center') call. If the first call returns an empty snapshot and the second returns a center within reach, targetsIn indexes the second snapshot and returns 0. The caller reads index 0 from the first snapshot and throws at t.paths. A query should read and index the same snapshot.",
+   "size": "function",
+   "cause": "target list fetched twice per kind",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A bounded face can be dropped even when it intersects the drag plane within reach",
+   "where": "packages/geom/src/snap/resolve.ts:157 (liveCandidates)",
+   "severity": "medium",
+   "scenario": "In 3D with identity screen mapping, an origin probe and zero raw move, constrain input to z=y. Offer a face at x=0 with 5≤y≤10 and 0≤z≤10, plus a guide plane y=5, each with reach 10. They can jointly pin (0,5,5), about 7.1 units away. The face's initial clamp returns (0,5,0), off the input plane, so the face never enters the pool and the guide snaps alone.",
+   "fix": [
+    "packages/geom/src/snap/flat.ts"
+   ],
+   "size": "design",
+   "cause": "sequential projections in place of projection onto the bounded intersection",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A compatible required candidate can lose after a point pins the input",
+   "where": "packages/geom/src/snap/resolve.ts:280 (search)",
+   "severity": "medium",
+   "scenario": "In free 2D input from raw (0,0), offer an ordinary target at (0,1) and a required fallback line x=0, both for the origin probe with identity screen mapping. Targets are sorted first, so the point reaches dimension zero before search can add the required line. The required line then wins alone at (0,0), although (0,1) meets both and has higher target codimension.",
+   "size": "function",
+   "cause": "search stops at dimension zero before checking redundant required candidates",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The resolver can reject a 3D guide whose closest screen point is within reach",
+   "where": "packages/geom/src/snap/resolve.ts:304 (screenMetricFor)",
+   "severity": "medium",
+   "scenario": "The kernel3d session supplies a 3D world point and returns two screen coordinates. Take an orthographic view where the drag plane z=0 projects to (4x,y) in relative pixels, an origin probe at zero raw move, and a guide x+y=10 on that plane with 12px reach. The nonsquare Jacobian triggers world projection to (5,5,0), which moves the probe over 20px and drops the guide. The screen-nearest point (10/17,160/17,0) moves it under 10px and qualifies.",
+   "fix": [
+    "packages/geom/src/snap/screenMetric.ts",
+    "packages/geom/src/snap/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "world-metric fallback for the normal 3D-to-2D projection",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A half-turn changes which rectangle corner starts the rotated path",
+   "where": "packages/geom/src/poseRotation.ts:48 (rotatePathAbout)",
+   "severity": "medium",
+   "scenario": "Rotate a rect at (0,0) of size 10×6 by π about its center. Its first corner should map to (10,6), as it does if the same rect is supplied as a four-corner polygon. The rect fast path normalizes the bounds and emits (0,0) first. A caller reading anchors or applying a trim or dash from the path start gets a different result for equivalent input paths.",
+   "fix": [
+    "packages/geom/src/paths/transformPath.ts"
+   ],
+   "size": "function",
+   "cause": "conversion to a normalized rectangle discards corner order",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Bounded snap targets pass admission and then lose their endpoint snap",
+   "where": "packages/geom/src/snap/resolve.ts:214 (extend)",
+   "severity": "medium",
+   "scenario": "With free XY input, an origin probe, raw delta (12,1), and a target segment from (0,0) to (10,0) within a 4px reach, liveCandidates admits the endpoint (10,0). extend recomputes (12,0) on the infinite line and rejects it for leaving the span. A bounded edge target such as the ones in kernel3d's snap sources should snap to its endpoint when that is the closest feasible move.",
+   "size": "design",
+   "cause": "combination projection drops span constraints",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A target pool filled by fallbacks drops the target before tier ranking",
+   "where": "packages/geom/src/snap/resolve.ts:185 (pool)",
+   "severity": "medium",
+   "scenario": "Give one probe poolSize 1, a fallback grid point one pixel away and a target anchor three pixels away, both in reach. The fallback takes the only slot and the anchor never reaches the search, even though targets claim axes ahead of fallbacks. The same happens with the default size when 24 closer fallback candidates fill the probe's pool.",
+   "size": "function",
+   "cause": "tier-blind pooling before tier-aware search",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The documented null-normal waypoint fallback leaves a kink",
+   "where": "packages/geom/src/portCurve.ts:22 (portControls)",
+   "severity": "low",
+   "scenario": "Join an unported leg from (0,0) to (20,0) with one from (20,0) to (20,20), passing null normals as described for an unported waypoint. The chord controls give a horizontal incoming tangent and a vertical outgoing tangent, so the route has a right-angle kink despite the comment promising a smooth waypoint. The diagram router gets smooth joins by computing explicit shared tangents.",
+   "size": "line",
+   "cause": "documentation attributes shared tangent behavior to chord interpolation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A collapsed snap metric can discard a stroke with eligible nearest points",
+   "where": "packages/geom/src/snap/pathSnap.ts:269 (findPathSnaps)",
+   "severity": "low",
+   "scenario": "Query the stroke M0 0 L20 0 with nearest enabled, origin (0,0), probe (10,1), radius 2, and scale {x:0,y:1}. A zero scale is explicitly supported. The entire stroke is one pixel away under the query metric, and points such as (20,0) are eligible. The scaled segment collapses and returns t=0, which offer rejects as the origin, leaving no hit.",
+   "size": "function",
+   "cause": "origin exclusion happens after picking a single tied minimizer",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Translating a thin closed path can erase one quadrant snap",
+   "where": "packages/geom/src/snap/quadrants.ts:64 (quadrantPoints)",
+   "severity": "medium",
+   "scenario": "A rectangle of width 100 and height 0.0005 has four distinct centerline crossings at the origin. Move it to x=1000000 with y unchanged, which a RectPath can represent directly. The deduplication radius grows to about 0.001 world units. The two vertical centerline crossings are only 0.0005 apart, so one disappears even though the path geometry and both crossings are preserved.",
+   "size": "function",
+   "cause": "absolute position sets a merge radius larger than a geometric feature",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A bounded snap can be lost when it sorts before the guide that makes it feasible",
+   "where": "packages/geom/src/snap/resolve.ts:220 (extend)",
+   "severity": "medium",
+   "scenario": "With an origin probe, identity screen map, unrestricted 2D input and raw move (11,4), offer two targets within 5 px: the horizontal segment from (0,5) to (10,5) and the vertical guide x=8. The segment enters the pool at sqrt(2) px from its endpoint and sorts before the guide at 3 px. The search rejects the segment's singleton at (11,5) and never tries adding it after the guide. It selects (8,4) instead of the higher-codimension in-reach combination at (8,5).",
+   "size": "design",
+   "cause": "bounded candidate eligibility changes when extending a partial combination",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Screen projection can erase a direction that the world flat keeps",
+   "where": "packages/geom/src/snap/screenMetric.ts:25 (screenNearest)",
+   "severity": "medium",
+   "scenario": "Use input directions (1,0) and (1,0.001), identity origin, raw move (0,10) and an affine screen scale of (2000,1). In world units both directions survive and the flat is the entire plane. In screen units the raw directions differ by a relative angle of 5e-7 and least squares drops the second direction. Even without any candidates, resolveSnap returns (0,0) instead of the valid zero-distance move (0,10).",
+   "size": "function",
+   "cause": "repeats rank selection on the original basis in screen space",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Bounded projection enumerates every free or fixed state even for repeated directions",
+   "where": "packages/geom/src/snap/flat.ts:101 (nearestInSpan)",
+   "severity": "medium",
+   "scenario": "A bounded flat formed by summing 20 horizontal unit contributions, each with range [0,1], is a segment from (0,0) to (20,0). Asking for its nearest point to (21,0) rejects the all-free case and visits all 3^20 states even after finding the exact endpoint. Repeated directions are explicitly supported and this one-dimensional projection can hang a caller.",
+   "size": "design",
+   "cause": "exponential enumeration over declared directions instead of effective geometry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A small rect rotation about a remote pivot loses part of the translation",
+   "where": "packages/geom/src/poseRotation.ts:47 (rotatePathAbout)",
+   "severity": "low",
+   "scenario": "Rotate a 10-by-10 rect at (0,100000000) about (0,0) by 5e-10 radians. All four corners should shift about 0.05 world units left. The rect fast path drops the off-diagonal term from the absolute corner coordinates, so the polygon starts at x=0 while the equivalent input polygon starts near x=-0.05. A zoomed view with rebased coordinates can expose the full shift.",
+   "fix": [
+    "packages/geom/src/paths/transformPath.ts"
+   ],
+   "size": "line",
+   "cause": "treats edge-relative slant tolerance as permission to discard absolute cross terms",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The first intersection snap computes and deduplicates every crossing before looking near the pointer",
+   "where": "packages/geom/src/snap/pathSnap.ts:113 (createPathSnapIndex)",
+   "severity": "medium",
+   "scenario": "Enable intersection snapping on an imported drawing with 200 horizontal and 200 vertical lines crossing in a grid. Even a probe outside the grid triggers all 40,000 crossings on its first query. pathCrossings scans the accumulated crossings for every new one, roughly 800 million comparisons in this drawing, before the BVH can return zero local targets. This blocks the interactive query and grows as the fourth power of the line count for this layout.",
+   "fix": [
+    "packages/geom/src/intersect/pathCrossings.ts"
+   ],
+   "size": "design",
+   "cause": "global crossing construction with linear duplicate detection per hit",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -814,7 +1237,8 @@
     "at": "2026-11-25T21:18:47.740Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4411
  },
  "lines": 1474,
  "firstArea": "geom.part2_2",
@@ -829,5 +1253,23 @@
    "changed": true
   }
  ],
- "reviewAt": "7ca31a5809c62418b8c454916ecbc179085cbcdd"
+ "reviewAt": "91e418df07f31932d0d7d4380c4592681e4f8610",
+ "fixMoves": [
+  {
+   "run": 733,
+   "after": 5,
+   "from": "7ca31a5809c62418b8c454916ecbc179085cbcdd",
+   "to": "7c90319c78c0add2dd87a795ffb2a56735409956",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "7c90319c78c0add2dd87a795ffb2a56735409956",
+   "to": "91e418df07f31932d0d7d4380c4592681e4f8610",
+   "kept": 0.99,
+   "gained": 3
+  }
+ ]
 }

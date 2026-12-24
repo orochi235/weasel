@@ -107,7 +107,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
 
   // The wrapper's `<InputScope>` provides it.
   const actionsRegistry = useActionsRegistry();
-  const { dispatcher, gestureSource, previewIdsExtra, previewPoseExtra } = useCanvasDispatcher(actionsRegistry, scene as Scene<unknown, string, unknown>);
+  const { dispatcher, resolveAll, resolverRef, gestureSource, previewIdsExtra, previewPoseExtra } = useCanvasDispatcher(actionsRegistry, scene as Scene<unknown, string, unknown>);
   useMagnificationCheck(scene as Scene<unknown, string, unknown>);
 
   // An inline `layers` object is new each render; a new one rebuilds the overlays, which drops their caches.
@@ -143,7 +143,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   // The consumer's handle extends the primitive's with `ingest`, which needs the action stack.
   const { handleRef, ready: canvasReady } = useSceneCanvasHandle({
     ref, elementRef: internalCanvasRef, apiRef: canvasApiRef, onElement: chrome.trackHoverOn,
-    ingest, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit,
+    ingest, resolveAll, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit,
   });
   const viewInputs = useSurfaceViewInputs({ picking, selection, resizeHandles: layered.resizeHandles, selectionChrome: enabled.selectionChrome,
     descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge,
@@ -179,7 +179,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
         selection={selection} descriptor={descriptor as PoseDescriptor<unknown>}
         picking={{ ...picking, adapter: adapter as unknown as BridgeAdapter }} nodeAtPointRef={getNodeAtPointRef}
         tools={tools} heldModifiers={heldModifiers} viewOn={enabled.has('view')} camera={{ viewState, viewAnimation }}
-        dispatcher={dispatcher} pathEdit={{ state: pathEditState }} content={{ publish: publishContent, gestureSource, previewPoseExtra, picking, sceneSlot: layered.sceneSlot, inWorker: props.worker !== undefined } as ContentSource}
+        dispatcher={dispatcher} resolverRef={resolverRef} pathEdit={{ state: pathEditState }} content={{ publish: publishContent, gestureSource, previewPoseExtra, picking, sceneSlot: layered.sceneSlot, inWorker: props.worker !== undefined } as ContentSource}
         chrome={chrome} overlay={layered} ingestionClipboard={ingestionClipboard} ingestionHandlers={ingestionHandlers} debug={debugOverride}
         canvas={{ elementRef: internalCanvasRef, apiRef: canvasApiRef, ready: canvasReady }} snapSources={enabled.snapSources} snapStore={layered.snapStore}
       />

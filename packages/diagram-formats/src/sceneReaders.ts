@@ -282,7 +282,7 @@ export function readCluster(scene: ReadScene, node: ReadNode, theme: DiagramThem
     const row = scene.get(clusterRowIdOf(node.id, i) as never);
     if (row === undefined || typeof dataOf(row).text !== 'string') break;
     // A heading is set a size under the diagram's, bold or not as its row says.
-    rows.push(textRow(dataOf(row), { ...optional('style', rowStyleOf(dataOf(row).style, { ...font, fontSize: font.fontSize - 1 })) }) as ClusterRow);
+    rows.push(textRow(dataOf(row), { ...optional('style', rowStyleOf(dataOf(row).style, { ...font, fontSize: Math.max(1, font.fontSize - 1) })) }) as ClusterRow);
   }
   const members = (Array.isArray(node.dependsOn) ? node.dependsOn : []).filter((id) => {
     const member = scene.get(id as never);

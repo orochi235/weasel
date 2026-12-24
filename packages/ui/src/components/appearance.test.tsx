@@ -18,6 +18,7 @@ describe('useAppearance', () => {
     const { result } = renderHook(() => useAppearance({ grade: 'danger', emphasis: 'high' }));
     expect(result.current.style).toEqual({
       '--wzl-grade': 'var(--wzl-danger)',
+      '--_emphasis': 'high',
       '--wzl-emphasis-fg': 'var(--wzl-accent-fg)',
     });
   });

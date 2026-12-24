@@ -1,5 +1,6 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import type { RefObject } from 'react';
 import { formatTick, linearScale, tickDecimals, type TickFormatCtx } from '@weasel-js/scale';
+import { useTextWidths } from '../../useTextWidths';
 import type { TickSettings } from './Plot2D';
 import s from './Plot2D.module.css';
 
@@ -46,36 +47,10 @@ export function resolveTicks(
   return values.map((value) => ({ value, at: toPlot(value), label: format(value, ctx) }));
 }
 
-/**
- * The width of the widest label under `labelsRef`, measured whenever `labels` changes while `measuring`, once web
- * fonts land, and whenever the labels' drawn box resizes: a hidden plot shown, or a theme's font size changed. An
- * inside y column is right-aligned against it, which only the rendered text can say.
- */
+/** The width of the widest label under `labelsRef`, 0 before it is measured. An inside y column is right-aligned
+ *  against it, which only the rendered text can say. */
 export function useLabelWidth(labelsRef: RefObject<SVGGElement | null>, measuring: boolean, labels: readonly ResolvedTick[]): number {
-  const [width, setWidth] = useState(0);
-  const key = measuring ? labels.map((t) => t.label).join('\n') : '';
-  useLayoutEffect(() => {
-    if (!measuring) return;
-    const measure = (): void => {
-      let widest = 0;
-      for (const el of labelsRef.current?.querySelectorAll('text') ?? []) {
-        if (typeof el.getComputedTextLength === 'function') widest = Math.max(widest, el.getComputedTextLength());
-      }
-      setWidth((prev) => (prev === widest ? prev : widest));
-    };
-    measure();
-    let live = true;
-    // A web font landing after the first measure changes every width.
-    document.fonts?.ready.then(() => { if (live) measure(); });
-    const group = labelsRef.current;
-    const resized = group && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    if (group) resized?.observe(group);
-    return () => {
-      live = false;
-      resized?.disconnect();
-    };
-  }, [measuring, key, labelsRef]);
-  return width;
+  return Math.max(0, ...useTextWidths(labelsRef, labels.map((t) => ({ id: t.value, text: t.label })), measuring));
 }
 
 interface TicksProps {

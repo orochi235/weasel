@@ -68,7 +68,7 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
       for (let i = 0; i < aw.length; i++) mid[i] = lerp(aw[i], bw[i], t);
       // What does not interpolate is the nearer end's, as `lerpCorners` takes a corner's shape.
       const { corners: _a, ...bare } = withWorldCoords(t < 0.5 ? a : b, mid);
-      const corners = lerpCorners(a.corners, b.corners, t);
+      const corners = lerpCorners(a, b, t);
       return corners ? { ...bare, corners } : bare;
     }
     throw new Error('pathPoseDescriptor.lerp: incompatible path shapes');

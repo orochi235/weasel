@@ -111,7 +111,8 @@ export function menuRowAtY(spans: readonly { y: number; h: number }[], y: number
  * A menu panel's box: rows a small control tall, a separator its rule and the space around it, padded by the
  * panel's inset; as wide as its widest row's icon, label, and trailing columns with their gaps, never under
  * {@link MENU_MIN_WIDTH}, and held to `c`. Every row keeps both gaps, the DOM row being a three-track grid, whose
- * first track is at the right where the env reads right to left.
+ * first track is at the right where the env reads right to left. In a panel too narrow for a row's label and trailing
+ * part, the longer of the two gives way, neither below half the room they share.
  */
 export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: MeasureEnv): Measured<MenuPanelLayout> {
   const m = menuPanelMetrics(env);
@@ -119,7 +120,7 @@ export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: Measu
   const trailingWidth = (t: string | number | undefined, current?: boolean) => {
     if (typeof t !== 'string') return t ?? 0;
     const font = current ? m.currentFont : m.font;
-    return env.text(collapseLabelWhitespace(t), { ...font, family: m.shortcutFamily ?? font.family }).width;
+    return env.text(collapseLabelWhitespace(t), { ...font, family: m.shortcutFamily ?? font.family, tabular: true }).width;
   };
   const labelText = (r: { label: string; current?: boolean }) => env.text(collapseLabelWhitespace(r.label), r.current ? m.currentFont : m.font);
   const intrinsic = maxOf(face.rows, (r) => (r.kind === 'separator' ? 0
@@ -137,7 +138,9 @@ export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: Measu
       return { kind: 'separator', rect, line: { x: m.inset, y: y + (h - 1) / 2, width: rect.width, height: 1 } };
     }
     const icon = { x: m.padX, y: y + (h - m.iconSize) / 2, width: m.iconSize, height: m.iconSize };
-    const tw = trailingWidth(r.trailing, r.current);
+    const available = Math.max(0, width - m.padX * 2 - m.iconSize - m.gap * 2);
+    const labelNeeds = labelText(r).width + m.labelPad;
+    const tw = Math.min(trailingWidth(r.trailing, r.current), Math.max(available / 2, available - labelNeeds));
     const right = width - m.padX;
     const labelX = m.padX + m.iconSize + m.gap;
     const label = { x: labelX, y: y + (h - m.lineHeight) / 2, width: Math.max(0, right - tw - m.gap - labelX), height: m.lineHeight };

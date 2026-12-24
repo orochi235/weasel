@@ -28,7 +28,7 @@ export function headed({ title, inline, twisty, leading, actions }: HeadingParts
 
 /** The frame's own emphasis resolved again, for an element under its root that redraws the theme's colors. */
 export function emphasisStyle(root: RootProps): CSSProperties | undefined {
-  const emphasis = root['data-emphasis'] ?? root['data-inherited-emphasis'];
+  const emphasis = root['data-emphasis'];
   if (emphasis === undefined || !Object.hasOwn(EMPHASIS_FG, emphasis)) return undefined;
   return { '--wzl-emphasis-fg': EMPHASIS_FG[emphasis as Emphasis] } as CSSProperties;
 }

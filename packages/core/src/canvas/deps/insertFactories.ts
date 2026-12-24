@@ -19,13 +19,10 @@ import type { Rect } from '@weasel-js/geom';
  * of an insert's drag, inserting nothing, so a preview can show where the
  * scene's quantize rule lands the node: it must not count or mint anything.
  */
-export type InsertNodeFactory<E extends InsertExtras = InsertExtras> = {
-  // Method syntax makes `extras` bivariant, so a factory typed for one kind's extras fits the map's string index.
-  factory(
-    bounds: Rect,
-    extras: E,
-  ): InsertedNode | null;
-}['factory'];
+export type InsertNodeFactory<E extends InsertExtras = InsertExtras> = (
+  bounds: Rect,
+  extras: E,
+) => InsertedNode | null;
 
 /** What an {@link InsertNodeFactory} builds: the node's `data`, an optional `pose`, and what its commit does
  *  beyond inserting it. */
@@ -44,8 +41,16 @@ export type KitInsertKind = InsertExtras extends infer E
   ? E extends { kind: infer K extends string } ? (string extends K ? never : K) : never
   : never;
 
-/** `<SceneCanvas insertNodeFactories>`: a factory per insert `kind`. A kit kind's entry
- *  receives that kind's extras (`pencil` gets `samples`); any other kind gets the open shape. */
-export type InsertNodeFactories =
-  & { [K in KitInsertKind]?: InsertNodeFactory<Extract<InsertExtras, { kind: K }>> }
-  & { [kind: string]: InsertNodeFactory | undefined };
+/** The extras each of the kit's own insert kinds carries, which {@link InsertExtrasByKind} starts from. */
+export type KitInsertExtrasByKind = { [K in KitInsertKind]: Extract<InsertExtras, { kind: K }> };
+
+/** Extras supplied to factories by insert kind. Augment this interface to register custom kinds. */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Consumers augment this interface.
+export interface InsertExtrasByKind extends KitInsertExtrasByKind {}
+
+/** Factories registered by insert kind, each receiving the extras declared for that kind. */
+export type InsertNodeFactories = {
+  [K in keyof InsertExtrasByKind]?: InsertExtrasByKind[K] extends InsertExtras & { kind: K }
+    ? InsertNodeFactory<InsertExtrasByKind[K]>
+    : never;
+};

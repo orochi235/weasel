@@ -5,14 +5,14 @@
  * puts them, with the tier forced on for every glyph whatever its size.
  */
 
-import type { Stroke, Fill } from '@weasel-js/paint';
+import { paintAlpha, tryParseColor, type Stroke, type Fill, type Paint } from '@weasel-js/paint';
 
-import { loadFontOutlines, cachedFontVariant, type FontStyle } from '@weasel-js/font';
+import { loadFontOutlines, cachedFontVariant, warmFonts, type FontStyle } from '@weasel-js/font';
 import {
   PATH_L, PATH_M, PATH_Z, coordsFrom, joinPaths, originFor, poseFrameOf, transformPath, type PathInWorldPose, type PolygonPath, type Rect,
 } from '@weasel-js/geom';
 import {
-  assertRunsOutlinable, colorGlyphError, paintsOf, placedGlyphOutline,
+  assertRunsOutlinable, colorGlyphError, paintsOf, placedGlyphOutline, runFaceIsPending, runHasSpacing, runNeedsFace,
 } from './glyphOutlines';
 import { lineDecorations } from './layout/decorationMetrics';
 import { layoutRuns } from './layout/layoutRuns';
@@ -53,6 +53,18 @@ export interface TextPaintPath {
   path: PolygonPath;
 }
 
+/** One outline layer, in drawing order. */
+export interface TextPaintLayer extends TextPaintPath {
+  layer: 'glyphs' | 'rules' | 'combined';
+}
+
+function mayBeTranslucent(paint: Paint): boolean {
+  if (paintAlpha(paint) < 1) return true;
+  const translucent = (color: string): boolean => (tryParseColor(color)?.[3] ?? 0) < 1;
+  if ('stops' in paint) return paint.stops.some((stop) => translucent(stop.color));
+  return paint.kind === undefined || paint.kind === 'solid' ? translucent(paint.color) : true;
+}
+
 /** A text node as {@link textToPath} reads it: its data and its pose. */
 export interface TextNodeSource {
   data: TextOutlineSource;
@@ -73,6 +85,7 @@ function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number
     out.set(`${family}|${weight}|${style}`, { family, weight, style });
   };
   for (const r of runs) {
+    if (!runNeedsFace(r)) continue;
     add(r.fontFamily, r.fontWeight, r.fontStyle);
     const v = cachedFontVariant(r.fontFamily, r.fontWeight, r.fontStyle);
     // A substitute still loading is the face the text waits for.
@@ -125,15 +138,16 @@ function walkOutlines(
   pose: PathInWorldPose,
   opts: TextToPathOptions,
   caller: 'textToPath' | 'textToPathsByPaint',
-): { paints: { fill: Fill | null; stroke?: Stroke }[]; paths: PolygonPath[] } {
+): TextPaintLayer[] {
   const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts);
-  assertRunsOutlinable(runs, Infinity, caller);
+  if (!runs.some(runNeedsFace)) return [];
+  assertRunsOutlinable(runs, caller);
   const laid = layoutRuns(runs, layoutOpts);
   const { paints, paintOf, ruleOf } = paintsOf(runs);
   const dx = pose.x;
   const dy = pose.y + verticalAlignOffset(data.verticalAlign, pose.height, laid.bounds.height);
   const parts: PolygonPath[][] = paints.map(() => []);
-  const rules: PolygonPath[][] = paints.map(() => []);
+  const rules: { paint: number; path: PolygonPath }[] = [];
   const faceOf = runFaces(runs);
   const rulePaint = rulePaintOf(runs);
   for (const line of laid.lines) {
@@ -148,17 +162,36 @@ function walkOutlines(
       if (glyph) parts[paintOf[g.run]]!.push(glyph);
     }
     for (const r of deco.end()) {
-      rules[ruleOf[r.run]!]!.push(ruleContour(r.x0 + dx, r.y0 + dy, r.x1 + dx, r.y1 + dy));
+      rules.push({ paint: ruleOf[r.run]!, path: ruleContour(r.x0 + dx, r.y0 + dy, r.x1 + dx, r.y1 + dy) });
     }
   }
 
   const frame = poseFrameOf(pose);
-  const paths = parts.map((glyphs, i) => {
-    const path = joinPaths([...glyphs, ...rules[i]!]);
-    if (!frame || path.commands.length === 0) return path;
-    return transformPath(path, frame) as PolygonPath;
+  const splitRules = caller === 'textToPathsByPaint' && rules.some(({ paint }) => {
+    const fill = paints[paint]!.fill?.paint;
+    return fill != null && mayBeTranslucent(fill);
   });
-  return { paints, paths };
+  const out: TextPaintLayer[] = [];
+  const add = (paint: number, path: PolygonPath, layer: TextPaintLayer['layer']): void => {
+    if (path.commands.length === 0) return;
+    out.push({ ...paints[paint]!, path: frame ? transformPath(path, frame) as PolygonPath : path, layer });
+  };
+  const glyphPaints = new Set(parts.flatMap((paths, i) => paths.length > 0 ? [i] : []));
+  const rulePaints = new Set<number>();
+  if (!splitRules) {
+    for (const { paint, path } of rules) {
+      parts[paint]!.push(path);
+      rulePaints.add(paint);
+    }
+  }
+  parts.forEach((paths, paint) => {
+    const layer = !rulePaints.has(paint) ? 'glyphs' : glyphPaints.has(paint) ? 'combined' : 'rules';
+    if (paths.length > 0) add(paint, joinPaths(paths), layer);
+  });
+  if (splitRules) {
+    for (const { paint, path } of rules) add(paint, path, 'rules');
+  }
+  return out;
 }
 
 /**
@@ -182,50 +215,52 @@ export function textToPath(
   pose: PathInWorldPose,
   opts: TextToPathOptions = {},
 ): PolygonPath {
-  return joinPaths(walkOutlines(data, pose, opts, 'textToPath').paths);
+  return joinPaths(walkOutlines(data, pose, opts, 'textToPath').map(({ path }) => path));
 }
 
 /**
- * {@link textToPath}, split by paint: one path per distinct resolved fill and
- * stroke, each gathering the glyphs and decoration rules that wear it — a
- * rule takes the fill of the run it underlines and no stroke, as the renderer
- * draws it. Groups come in the order
- * their paint first appears in the text; a paint whose runs put down no ink
- * has none. Paint resolves as the renderer resolves it. Throws as
- * `textToPath` does.
+ * {@link textToPath}, split by resolved fill and stroke. A rule wears the
+ * run's fill alone. When decorations can be translucent, glyph paths come
+ * first and individual rules follow in renderer order, preserving alpha where
+ * they overlap. Opaque decorations can share their glyphs' paths. A paint that
+ * puts down no ink has no path. Throws as `textToPath` does.
  */
 export function textToPathsByPaint(
   data: TextOutlineSource,
   pose: PathInWorldPose,
   opts: TextToPathOptions = {},
-): TextPaintPath[] {
-  const { paints, paths } = walkOutlines(data, pose, opts, 'textToPathsByPaint');
-  const out: TextPaintPath[] = [];
-  paints.forEach((paint, i) => {
-    if (paths[i]!.commands.length > 0) out.push({ ...paint, path: paths[i]! });
-  });
-  return out;
+): TextPaintLayer[] {
+  return walkOutlines(data, pose, opts, 'textToPathsByPaint');
 }
 
 /**
- * Load the outlines of every face `data` is set in — the requested faces and
- * the ones they resolve to — so a following {@link textToPath} does not fail
- * with `'outlines-loading'`. Resolves once each has loaded or failed.
+ * Load outlines for the requested and resolved faces that supply geometry
+ * to {@link textToPath}, and wait for the atlases needed for layout.
+ * Resolves once each font load settles.
  */
 export async function loadTextOutlines(
   data: TextOutlineSource,
   opts: TextToPathOptions = {},
 ): Promise<void> {
-  const textPose: TextPose = {
-    x: 0, y: 0, width: 0, height: 0,
-    text: data.text,
-    runs: data.runs as StyledRun[] | undefined,
-    style: data.style,
-  };
-  const { runs } = textPoseLayoutInput(textPose, opts.scale ?? 1);
-  await Promise.all(facesOf(runs).map((f) => loadFontOutlines(f.family, { weight: f.weight, style: f.style })));
-  // An outline-only family resolves to its own face only once that face has
-  // parsed; before, it resolved to whatever stood in. Ask again.
-  await Promise.all(facesOf(runs).map((f) => loadFontOutlines(f.family, { weight: f.weight, style: f.style })));
-}
+  const { runs } = outlineLayoutInput(data, { x: 0, y: 0, width: 0, height: 0 }, opts);
+  if (!runs.some(runNeedsFace)) return;
 
+  const loadFaces = () => Promise.all(facesOf(runs).map(({ family, weight, style }) =>
+    loadFontOutlines(family, { weight, style })));
+  const requestOf = (run: ResolvedRun) => ({
+    family: run.fontFamily, weight: run.fontWeight, style: run.fontStyle,
+  });
+  const warmRun = (run: ResolvedRun) => warmFonts([requestOf(run)]).catch(() => {});
+  const pendingRuns = () => runs.filter((run) => {
+    if (!runNeedsFace(run) && !runHasSpacing(run)) return false;
+    const { family, weight, style } = requestOf(run);
+    return runFaceIsPending(run, cachedFontVariant(family, weight, style));
+  });
+
+  await Promise.all([loadFaces(), ...runs.filter(runNeedsFace).map(warmRun)]);
+  await loadFaces();
+  for (let pending = pendingRuns(); pending.length > 0; pending = pendingRuns()) {
+    await Promise.all(pending.map(warmRun));
+    await loadFaces();
+  }
+}

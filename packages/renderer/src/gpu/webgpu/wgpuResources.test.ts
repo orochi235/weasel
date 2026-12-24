@@ -10,6 +10,7 @@ const SAMPLING = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp
 function tainted() {
   const fake = fakeGpuDevice();
   fake.device.queue.copyExternalImageToTexture = () => { throw new DOMException('tainted', 'SecurityError'); };
+  fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
   const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
   const flush = () => {
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
@@ -50,6 +51,7 @@ describe('a WebGPU target emptied while a pass draws into it', () => {
       encoder.beginRenderPass = (pass: GPURenderPassDescriptor) => { passes.push(pass); return begin(pass); };
       return encoder;
     }) as GPUDevice['createCommandEncoder'];
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const target = gpu.createTarget({ width: 4, height: 4 }) as WgpuTarget;
     gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 4, height: 4 } });
@@ -64,10 +66,23 @@ describe('a WebGPU target emptied while a pass draws into it', () => {
 describe('a WebGPU target whose color is mipmapped', () => {
   it('counts every level its color holds in its bytes', () => {
     const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const target = gpu.createTarget({ width: 256, height: 256 });
     gpu.generateMipmaps(target.color!);
     gpu.writeTexture(target.color!, { width: 256, height: 256, data: new Uint8Array(256 * 256 * 4) });
     expect(target.bytes).toBe(349524);
   });
+});
+
+it('rejects oversized allocation and replacement before creating a GPU texture', () => {
+  const { fake, gpu } = tainted();
+  const texture = gpu.createTexture('rgba8', SAMPLING, { width: 8192, height: 1, data: null }) as WgpuTexture;
+  const original = { gpu: texture.gpu, width: texture.width, height: texture.height, version: texture.version };
+  const count = fake.textures.length;
+  expect(() => gpu.createTexture('rgba8', SAMPLING, { width: 1, height: 8193, data: null })).toThrow(RangeError);
+  expect(() => gpu.writeTexture(texture, image(8193))).toThrow(RangeError);
+  expect(fake.textures).toHaveLength(count);
+  expect(texture).toMatchObject(original);
+  expect(texture.gpu).toBe(original.gpu);
 });

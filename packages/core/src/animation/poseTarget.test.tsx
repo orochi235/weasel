@@ -184,3 +184,74 @@ describe('poseAxes', () => {
     expect(Math.cos(shown().rotation!)).toBeCloseTo(1, 6);
   });
 });
+
+describe('scenePoseTarget as its node changes under it', () => {
+  const moving = () => {
+    const s = setup();
+    const target = scenePoseTarget(s.scene, s.a)!;
+    act(() => { s.animator().tween({ target, to: at(100), ms: 100, easing: linear }); });
+    s.frame(0);
+    s.frame(40);
+    return { ...s, target };
+  };
+
+  it('answers undefined for a node removed mid-flight', () => {
+    const { scene, a } = moving();
+    act(() => { scene.remove(a); });
+    expect(scenePoseTarget(scene, a)).toBeUndefined();
+  });
+
+  it('lets go of a node loadState replaced, though the new one holds the same pose', () => {
+    const { frame, scene, a, shown, target } = moving();
+    act(() => { scene.loadState(scene.toJSON()); });
+    frame(50);
+    expect(shown()).toEqual(at(100));
+    expect(scene.overrides.has(a)).toBe(false);
+    expect(target.active).toBe(false);
+    expect(scenePoseTarget(scene, a)).not.toBe(target);
+  });
+
+  it('writes nothing to the node that replaced its own as what moves it is canceled', () => {
+    const { animator, scene, a } = moving();
+    act(() => { scene.loadState(scene.toJSON()); });
+    act(() => { animator().cancelAll(); });
+    expect(scene.get(a)!.pose).toEqual(at(100));
+  });
+
+  it('does not resume on a node an undo brought back', () => {
+    const { frame, scene, a, shown } = moving();
+    act(() => { scene.remove(a); });
+    act(() => { scene.undo(); });
+    frame(50);
+    expect(shown()).toEqual(at(100));
+    expect(scene.overrides.has(a)).toBe(false);
+  });
+
+  it('makes a target for a new shape while the old one is still moving', () => {
+    type Line = { pts: number[] };
+    const line: PoseDescriptor<Line> = {
+      getBounds: () => ({ x: 0, y: 0, width: 1, height: 1 }),
+      remapBounds: (p) => p,
+      fromBounds: (_b, p) => p,
+      axes: (like) => ({ count: like.pts.length, to: (p) => [...p.pts], from: (v) => ({ pts: Array.from(v) }) }),
+    };
+    const { animator, frame } = setup();
+    const scene = createScene<object, 'main', Line>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: { pts: [0, 0] }, data: {} });
+    const shown = () => effectivePose(scene, scene.get(id)!).pts;
+    const old = scenePoseTarget(scene, id, line)!;
+    act(() => { animator().tween({ target: old, to: { pts: [10, 10] }, ms: 100, easing: linear }); });
+    frame(0);
+    frame(50);
+    scene.setPose(id, { pts: [10, 10, 10] });
+    const next = scenePoseTarget(scene, id, line)!;
+    expect(next.axisCount).toBe(3);
+    expect(shown()).toEqual([10, 10, 10]);
+    act(() => { animator().tween({ target: next, to: { pts: [20, 20, 20] }, ms: 100, easing: linear }); });
+    frame(50);
+    frame(100);
+    expect(shown()).toEqual([15, 15, 15].map((n) => expect.closeTo(n)));
+    expect(old.active).toBe(false);
+    expect(scenePoseTarget(scene, id, line)).toBe(next);
+  });
+});

@@ -10,7 +10,7 @@ import { sampleTrack, type ClipTrack, type ClipValue, type SampledTrack } from '
 import type { SvgNode } from '@weasel-js/svg';
 import { setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
-import { axisOf, easesApart, mapProp, readScalar, readVector, trackOf, type Prop } from './keys';
+import { axisOf, easesApart, heldFromStart, mapProp, readScalar, readVector, trackOf, type Prop } from './keys';
 import type { RawProp, RawTransform } from './json';
 import { checkKeys, TRANSFORM_KEYS } from './vocabulary';
 
@@ -50,7 +50,7 @@ function positionParts(raw: RawTransform['p'], faces: boolean, ctx: ReadCtx, wha
     if (faces) ctx.warn(`${what} turns to face along its path while its x and y move on keys or easings of their own, which the import does not carry; it moves without turning`);
   };
   if (raw?.s === true) {
-    const x = readScalar(raw.x as RawProp, 0, ctx, `${what}'s position x`);
+    const x = readScalar(raw.x, 0, ctx, `${what}'s position x`);
     const y = readScalar(raw.y, 0, ctx, `${what}'s position y`);
     if (x.keys || y.keys) apart();
     return [partOf('translate', mapProp(x, (v) => [v, 0]), 'x'), partOf('translate', mapProp(y, (v) => [0, v]), 'y')];
@@ -104,6 +104,9 @@ export interface Chain {
   wrap(children: SvgNode[]): SvgNode[];
   /** Every transform above the content, its own parts included, at rest. */
   readonly inner: Affine;
+  /** How many of its parts a track moves, and how many of those scale or skew. */
+  readonly moves: number;
+  readonly scales: number;
   /** Set where a part that never moves cannot be inverted (a still scale of 0), so the content never shows. */
   readonly collapsed: boolean;
 }
@@ -112,16 +115,19 @@ export interface Chain {
  * `t` as nested groups under `above`, the matrix of everything outside them. Each moving part is a
  * group with an id from `owner`, recorded in `ctx.transforms`, with its track pushed to `tracks`.
  * A moving part is laid down at its first value, or where that cannot be inverted (a scale from 0),
- * at the type's neutral value, which the track moves away from on its first frame. A still part that
+ * at the type's neutral value, faded out: the track moves away from it on the clip's first frame, where
+ * a constant `<id>.opacity` track of 1 fades it back in. A still part that
  * cannot be inverted collapses the chain, whose content the caller leaves out. `faces` is a layer's
  * auto-orient (`ao`).
  */
 export function chainOf(t: RawTransform | undefined, owner: string, above: Affine, ctx: ReadCtx, tracks: ClipTrack[], what: string, faces = false): Chain {
   if (t) checkKeys(TRANSFORM_KEYS, t, what, ctx);
-  const groups: { id?: string; transform: Affine }[] = [];
+  const groups: { id?: string; transform: Affine; opacity?: number }[] = [];
   let ctm = above;
   let still: Affine | null = null;
   let collapsed = false;
+  let moves = 0;
+  let scales = 0;
   const flush = () => {
     if (still && still.some((v, k) => v !== IDENTITY[k])) {
       if (!invertible(still)) collapsed = true;
@@ -143,15 +149,24 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
     // A faced position opens turned the way it sets out.
     const opens = track?.face ? sampleTrack({ kind: 'sampled', keys: track.keys, pace: track.pace, face: track.face } as SampledTrack<number[]>, track.keys[0].t) : undefined;
     let own = MATRIX[part.type](opens ?? part.prop.rest);
-    if (!invertible(own)) own = MATRIX[part.type](NEUTRAL[part.type]);
-    groups.push({ id, transform: own });
+    const neutral = !invertible(own);
+    if (neutral) {
+      own = MATRIX[part.type](NEUTRAL[part.type]);
+      ctx.concealed.add(id);
+      tracks.push({ kind: 'sampled', target: `${id}.opacity`, keys: [{ t: 0, value: 1 }] });
+    }
+    groups.push({ id, transform: own, ...(neutral ? { opacity: 0 } : {}) });
+    moves++;
+    if (part.type === 'scale' || part.type === 'skewX') scales++;
     setOwn(ctx.transforms, id, { above: ctm, own, ...(part.type === 'motion' ? { moved: true } : {}) });
     ctm = multiply(ctm, own);
-    if (track) tracks.push(track);
+    if (track) tracks.push(neutral ? heldFromStart(track, ctx) : track);
   }
   flush();
   return {
     inner: ctm,
+    moves,
+    scales,
     collapsed,
     wrap: (children) => groups.reduceRight<SvgNode[]>((inside, g) => [{ kind: 'group', ...g, children: inside }], children),
   };

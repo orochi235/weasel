@@ -7,6 +7,7 @@
   "packages/geom/src/paths/fairing.ts",
   "packages/geom/src/paths/fitHandles.ts",
   "packages/geom/src/paths/fitRun.ts",
+  "packages/geom/src/paths/growOffset.ts",
   "packages/geom/src/paths/growRegion.ts",
   "packages/geom/src/paths/handleEdits.ts",
   "packages/geom/src/paths/joinAnchors.ts",
@@ -68,6 +69,61 @@
    "at": "2026-12-05T21:29:29.991Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.44230590000000003,
+   "minutes": 2.59875,
+   "at": "2026-12-22T20:55:17.798Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4005523,
+   "minutes": 2.0644166666666663,
+   "at": "2026-12-22T20:57:24.332Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3638127,
+   "minutes": 1.9136833333333332,
+   "at": "2026-12-22T20:59:23.586Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4086282,
+   "minutes": 2.2664166666666667,
+   "at": "2026-12-22T21:01:43.376Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.35844780000000004,
+   "minutes": 1.9127333333333332,
+   "at": "2026-12-22T21:03:39.739Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -677,6 +733,501 @@
      2
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "roundRectPath returns NaN coordinates for a NaN radius instead of a plain rectangle or a RangeError",
+   "where": "packages/geom/src/paths/markers.ts:63 (roundRectPath)",
+   "severity": "low",
+   "scenario": "`roundRectPath(0, 0, 10, 10, NaN)` (a radius read from an unset style or a cleared input) → `Math.max(0, Math.min(NaN, 5))` is NaN, `radius === 0` is false, and every coordinate comes out NaN, so the marker draws nothing and its bounds are NaN. The function already validates `cornerSamples` with a RangeError and clamps `r` into range; a non-finite `r` should take one of those two paths too (a rect, as `r <= 0` does, or a throw).",
+   "size": "line",
+   "cause": "NaN passes through the clamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.measure",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "geom.paths.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D24",
+     "sightings": [
+      20
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "geom.paths.measure",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "roundRectPath still emits zero-length straight edges when the radius is just short of a pill",
+   "where": "packages/geom/src/paths/markers.ts:80 (roundRectPath)",
+   "severity": "low",
+   "scenario": "Build a rounded marker at (0,0) with width 20.0000001, height 20, and radius 10. The top and bottom straight runs count as positive in doubles, but their respective tangency coordinates round to the same float32 pairs in the returned path. The samples should be coalesced where the stored straight edge has zero length.",
+   "size": "function",
+   "cause": "testing side length before quantizing the emitted vertices",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/paths/markers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.measure",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D26",
+    "sightings": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "geom.paths.measure",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "roundRectPath writes duplicate consecutive points when the radius is half a side (pill shapes)",
+   "where": "packages/geom/src/paths/markers.ts:79 (roundRectPath)",
+   "severity": "low",
+   "scenario": "`roundRectPath(0, 0, 40, 20, 10)` clamps the radius to 10 = height/2. The right corners' arcs then end and start at the same point (x+w, y+r): the top-right arc's last sample and the bottom-right arc's first sample. The path gets a zero-length `L` at each side that has no straight run. A stroked pill marker then has degenerate segments, where join and miter math has no direction to work from. The answer should skip a corner's first sample when it equals the previous corner's last.",
+   "size": "function",
+   "cause": "every corner emits both of its end samples, even when the straight run between corners has no length",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/paths/markers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.measure",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "geom.paths.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D4",
+     "sightings": [
+      2,
+      7,
+      10,
+      12,
+      13
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "geom.paths.measure",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An internal contour can add a miter spike outside the original region's grown outline",
+   "where": "packages/geom/src/paths/growRegion.ts:74 (growRegion)",
+   "severity": "medium",
+   "scenario": "Grow a positively wound rectangle covering [0,100] × [0,100] by 10 with default joins. Add a same-winding equilateral triangle wholly inside it with its upward tip at (50,1) and a horizontal base. The triangle changes no nonzero fill, but its 60-degree tip grows to (50,-19), beyond the rectangle's grown top at y=-10.",
+   "size": "function",
+   "cause": "contours filled on both sides still generate offsets",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/growRegion.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Full-length shared edges bypass the pre-growth merge",
+   "where": "packages/geom/src/paths/growRegion.ts:101 (crossOrOverlap)",
+   "severity": "medium",
+   "scenario": "Grow two same-winding triangles sharing a full vertical edge from (0,0) to (0,20), with their other vertices at (-20,20) and (20,20). Their union has a 90-degree tip at (0,0). Each half instead receives a 45-degree tip miter, which reaches y=-(1+sqrt(2)) times the growth distance. The union's single 90-degree miter reaches y=-sqrt(2) times that distance. The overlap contributes only t=0 and t=1, so testing exclusively for interior cuts misses the shared edge.",
+   "size": "function",
+   "cause": "fully coincident straight edges have no interior overlap cuts",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Two-point fallback pieces can exceed the fitting tolerance by more than an order of magnitude",
+   "where": "packages/geom/src/paths/fitRun.ts:92 (fitOne)",
+   "severity": "medium",
+   "scenario": "The existing two-point test supplies (0,0) and (10,0), diagonally upward-facing unit handles at both ends, and tolerance 0.1. The unchecked one-third-chord handles put the midpoint about 1.77 units above the input line. The same fallback handles adjacent sample pairs when a longer simplify or warp run fails to fit. Shorter positive handles can preserve both tangent directions and stay within tolerance.",
+   "size": "function",
+   "cause": "fixed fallback handle lengths bypass the distance check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/fitRun.ts",
+    "packages/geom/src/paths/fitRun.test.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "Close but distinct axis turns can require two Add Extrema invocations",
+   "where": "packages/geom/src/paths/extremaAnchors.ts:37 (segmentExtremaTs)",
+   "severity": "low",
+   "scenario": "For the cubic (0,0), (100,100), (100,100), (0,0.06), the x turn is at t=0.5 and the y turn is near t=0.500075. The first invocation with both axes inserts only the x turn even though its tangent is not horizontal. Splitting reparameterizes the surviving y turn to about t=0.00015 on the second half, so a second invocation adds the missing anchor.",
+   "size": "function",
+   "cause": "one parameter threshold conflates distinct x and y turns",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Kneading a straight edge moves points outside the brush",
+   "where": "packages/geom/src/paths/kneadPath.ts:79 (refine)",
+   "severity": "medium",
+   "scenario": "Dab the horizontal line from (-12,0) to (12,0) with center (0,0), radius 10, delta (0,10), and default detail. The leftmost split under the brush is at x=-9 and moves upward, while x=-12 stays put. The connecting straight segment now lifts points with x between -12 and -10, where the documented falloff is zero.",
+   "size": "function",
+   "cause": "midpoint subdivision leaves segments spanning the brush rim",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A retracted cubic handle can hide an offset error larger than the tolerance",
+   "where": "packages/geom/src/paths/growOffset.ts:83 (offsetSeg)",
+   "severity": "medium",
+   "scenario": "Grow M0 0 C0 0 0.01 0 0.01 100 L-100 100 L-100 0 Z by 1 with tolerance 0.1. The first cubic's tangent rotates from rightward to nearly vertical within the first 1/64 of its parameter. The resulting first offset piece spans that entire interval when the depth limit is reached. At one fifth of that piece its x is about 0.1, while the point moved by its true normal is at x about 1.",
+   "size": "function",
+   "cause": "unconditional subdivision depth limit accepts an out-of-tolerance fit",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A duplicate endpoint makes a curved join lose the path's heading",
+   "where": "packages/geom/src/paths/joinAnchors.ts:175 (headingAtLast)",
+   "severity": "low",
+   "scenario": "Join the last anchor of SVG subpath M0 0 L10 0 L10 0 to the first anchor of M10 10 L20 10 with tension 0.3. The final zero-length line hides the preceding horizontal heading, so the outgoing bridge handle points vertically toward the other endpoint. Removing the redundant line, which leaves the original path's geometry unchanged, gives a horizontal handle. A duplicate initial anchor causes the corresponding failure in headingAtFirst.",
+   "size": "function",
+   "cause": "tangent lookup stops at the immediately adjacent degenerate span",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A small circular hole can reopen when growth is below the curve tolerance",
+   "where": "packages/geom/src/paths/growRegion.ts:287 (collapsed)",
+   "severity": "medium",
+   "scenario": "Inside a positively wound square, place a negatively wound four-cubic circle of radius 0.02 using the usual circle handles, then grow by 0.08 at the default tolerance of 0.1. The hole should already be filled. Each offset endpoint passes through the center to the opposite side, the endpoint handle scales clamp to zero, and the resulting offset pieces still wind negatively around the center. The collapse check is skipped because distance minus tolerance is negative, so the center stays unfilled.",
+   "size": "function",
+   "cause": "the tolerance disables collapse detection on small holes",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Placing a near-full-turn spiral can leave its evaluated endpoint at the start",
+   "where": "packages/geom/src/paths/eulerSpiral.ts:95 (placeEulerSegment)",
+   "severity": "low",
+   "scenario": "Fit chord-relative angles -π + 1e-10 and π - 1e-10, then place the fit from (0,0) to (10,0). These are valid angles within the documented half-turn range. The symmetric fit has a positive normalized chord of about 3e-11. Placement substitutes the chord length for the arc length and eulerPointAt(seg,1) lands near (0,0), although seg.p1 is (10,0).",
+   "size": "function",
+   "cause": "short normalized chords silently use an incompatible scale",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Normalizing an exterior winding can turn a redundant contour into a hole",
+   "where": "packages/geom/src/paths/growRegion.ts:79 (growRegion)",
+   "severity": "medium",
+   "scenario": "Grow M0 0 H100 V100 H0 Z M120 0 V40 H160 V0 Z M130 10 V30 H150 V10 Z by 2. The second and third rectangles both have negative winding and the third is entirely inside the second, so the entire right-hand shape starts filled. Growth reverses the second rectangle to match the larger positive rectangle but retains the third rectangle's negative winding because both of its sides already border fill. The third rectangle then cancels the grown second rectangle at (140,20).",
+   "size": "function",
+   "cause": "redundant filled contours survive boundary winding normalization",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/contourSides.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "A short handle can make the grown outline spike hundreds of units",
+   "where": "packages/geom/src/paths/growOffset.ts:83 (offsetSeg)",
+   "severity": "medium",
+   "scenario": "Grow M0 0 C0.01 0 0 100 0 200 L-100 200 L-100 0 Z outward by 10 at the default tolerance. The initial signed curvature is about 666,667 per unit. Even after six halvings the first source handle is 0.01/64 units long, so the curvature multiplier still puts its offset handle over 1,000 units from the start. The depth-limit branch emits that cubic despite its error, sending the outline hundreds of units outward where the true offset is about 10 units out.",
+   "size": "function",
+   "cause": "depth-limit accept retains an unbounded derivative-matched handle",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The fit distance check rejects nearby runs that double back",
+   "where": "packages/geom/src/paths/fitHandles.ts:134 (worstFromPolyline)",
+   "severity": "medium",
+   "scenario": "Compare a straight cubic from (0,0) to (10,0) with one-third controls against the run (0,0), (8,0.2), (2,0.2), (10,0), at tolerance 0.5. The whole run and cubic are within 0.2 in either direction. After the sample at x=8, the next lookup cannot see any cubic edge near x=2, so the fit fails. Refit callers can produce backtracking samples when simplifying a folded segment or applying a warp that folds it.",
+   "fix": [
+    "packages/geom/src/paths/fitHandles.ts"
+   ],
+   "size": "function",
+   "cause": "closest-edge search assumes monotone correspondence",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Retraction reports no change when it converts a cubic to a line",
+   "where": "packages/geom/src/paths/handleEdits.ts:19 (retractHandles)",
+   "severity": "low",
+   "scenario": "Decode `M0 0 C0 0 10 0 10 0` and retract both endpoints. Both handle objects are deleted, which would encode a line, but the function returns false because both handle positions were already on their anchors. An edit callback using that return value discards the conversion. The existing no-change case with a live handle at the far end still encodes a cubic and does not need to change.",
+   "fix": [
+    "packages/geom/src/paths/handleEdits.ts"
+   ],
+   "size": "function",
+   "cause": "change detection compares coordinates without checking segment kind",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The Euler fitter can return a tangent nearly opposite the requested one",
+   "where": "packages/geom/src/paths/eulerSpiral.ts:64 (fitEulerSegment)",
+   "severity": "low",
+   "scenario": "Fit a horizontal chord with start angle -π and end angle +π, both valid chord-relative representations of a backward-pointing tangent. The raw angle subtraction sets k0 to 2π, with a starting chord integral near zero and an unstable chord angle. After 12 Newton steps the start-angle residual is about -3.09 radians, and the function returns that fit. Equivalent representations of the backward direction should still produce the requested endpoint tangents.",
+   "size": "function",
+   "cause": "angle branch ambiguity and unchecked Newton residual",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Refitting a straight run that backtracks on itself deletes the reversal",
+   "where": "packages/geom/src/paths/fitRun.ts:95 (fitOne)",
+   "severity": "medium",
+   "scenario": "A sampled straight run with x coordinates 0, 8, 2, 10 and all y coordinates zero, with chord-aligned end tangents, passes withinLine at any positive tolerance. The refit emits one line from 0 to 10, losing the 8-to-2 retrace. The cubic path checks progression in both directions, but the straight fast path bypasses it.",
+   "size": "function",
+   "cause": "straight shortcut checks containment without sample order",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Inside offsets flatten a backward tangent into a stationary endpoint",
+   "where": "packages/geom/src/paths/growOffset.ts:64 (offsetSeg)",
+   "severity": "low",
+   "scenario": "For the cubic with controls (0,0), (10,0), (20,10), (30,30), a left-side offset of 20 units has start derivative scale 1 - 20×(2/30) = -1/3. The true offset starts by moving backward. The offset code collapses the first handle onto the endpoint instead of following that derivative, including on the first piece after any number of subdivisions.",
+   "size": "function",
+   "cause": "negative offset derivative scale is clamped to zero",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Fairing discards representable handle changes on a wide path",
+   "where": "packages/geom/src/paths/fairing.ts:65 (movedFar)",
+   "severity": "low",
+   "scenario": "For a path with local x around 10000 at the edited anchor, let the incoming and outgoing handles have lengths 1 and 1.08 and let the far controls lie equally far on the same side of the tangent. Fairing computes lengths near 1.039, correcting roughly a 17% curvature mismatch, but rolls back both edits as the local magnitude sets a movement threshold near 0.076. Each edit is about forty Float32 steps there.",
+   "size": "function",
+   "cause": "coordinate tolerance overrides a significant relative handle change",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Joining coincident ends can discard the only corner shape",
+   "where": "packages/geom/src/paths/joinAnchors.ts:100 (joinSubpathEnds)",
+   "severity": "low",
+   "scenario": "Join a straight horizontal subpath ending at (10,0) to a straight vertical subpath starting at (10,0). Give the vertical start a nonzero corner radius and leave the horizontal end without one. The merged anchor retains the horizontal end and copies only the outgoing handle. The corner specification disappears, so the new elbow is sharp despite the surviving position having an authored corner shape.",
+   "size": "function",
+   "cause": "coincident-end merge transfers the handle and drops the donor corner specification",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Kneading tests the unrounded anchor path instead of the rendered outline with its corner shapes",
+   "where": "packages/geom/src/paths/kneadPath.ts:49 (kneadPath)",
+   "severity": "medium",
+   "scenario": "Dab with a one-unit brush centered on the original corner of a large square with a ten-unit corner radius. The rounded outline is more than one unit away, but the unrounded anchor lies at the brush center and is translated, changing the rendered square where the brush never touched its outline.",
+   "size": "design",
+   "cause": "brush hit testing uses decoded controls before corner resolution",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -739,11 +1290,12 @@
     "matcher": "claude-opus-5-5",
     "findings": 6
    }
-  ]
+  ],
+  "lines": 5706
  },
  "lines": 1499,
  "firstArea": "geom.paths.part1_4",
- "reviewAt": "b41d0593672dee42afbe2e065c350266ce2167ab",
+ "reviewAt": "7719f0ed9d47e1fb7d051122305aef9d6043aa7c",
  "fixMoves": [
   {
    "run": 385,
@@ -751,6 +1303,22 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
    "changed": true
+  },
+  {
+   "run": 498,
+   "after": 5,
+   "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "to": "5e5e9ea6bb4c0ab1783414b1ca15d25805f8f1ab",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "5e5e9ea6bb4c0ab1783414b1ca15d25805f8f1ab",
+   "to": "7719f0ed9d47e1fb7d051122305aef9d6043aa7c",
+   "kept": 0.997,
+   "gained": 1
   }
  ]
 }

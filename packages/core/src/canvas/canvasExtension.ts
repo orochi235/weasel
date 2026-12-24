@@ -3,7 +3,8 @@ import type { LayerHit } from '../affordances/types';
 import type { Dims, LayerDims, RenderLayer } from '../core/layers/render';
 import type { LayerStack } from '../core/layers/layerStack';
 import type { View } from '../core/viewport/view';
-import type { IngestItem } from '@weasel-js/routing';
+import type { InputEvent } from '@weasel-js/gestures';
+import type { IngestItem, ResolveAllOptions, ResolvedCandidate } from '@weasel-js/routing';
 import type { AnimateToBoundsOptions, ViewAnimationOptions } from '../core/viewport/useViewAnimation';
 import type { Bounds } from '../core/viewport/fitViewToBounds';
 import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
@@ -103,8 +104,10 @@ export interface CanvasExtensionApi {
    * makes for hover and for its registered layers' hit-tests, so a point
    * converted here lands where the canvas says it does. Before the canvas
    * mounts there is nothing to measure and the point comes back unchanged.
+   * Null while a transform flattens the canvas, where no client point maps in,
+   * or where the override answers null.
    */
-  clientToWorld(clientX: number, clientY: number): [number, number];
+  clientToWorld(clientX: number, clientY: number): [number, number] | null;
   requestRedraw(): void;
   /**
    * Run `fn` after every paint, on the frame that painted — for chrome that
@@ -263,6 +266,8 @@ export interface CanvasExtensionApi {
  * @public
  */
 export interface SceneCanvasApi extends CanvasExtensionApi {
+  /** List matching bindings in dispatch order using the canvas's live root surface context. */
+  resolveAll(input: InputEvent, options?: ResolveAllOptions): ResolvedCandidate[];
   ingest(input: File[] | IngestItem[], point?: { x: number; y: number }): boolean;
   /**
    * Glide the camera to `to` rather than jumping there — a fit-to-selection, a
@@ -306,8 +311,8 @@ export interface SceneCanvasApi extends CanvasExtensionApi {
    * The innermost view painted under `at`, a point in CSS px from the
    * canvas's top-left, whether or not that view takes input: its id, its
    * camera, and the rect it paints into. Where no view is, the canvas itself,
-   * with `id: null`. `except` passes over a view and the views nested in it —
-   * a lens asking what is beneath itself.
+   * with `id: null`. Views declared with `follows`, the view named by
+   * `except`, and their descendants are skipped.
    */
   viewAt(at: { x: number; y: number }, opts?: { except?: string }): ViewAt;
   /** What view `id` shows (`null`: the canvas's own camera), or `null` while no such view is mounted. */

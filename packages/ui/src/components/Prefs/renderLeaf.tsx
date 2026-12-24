@@ -3,21 +3,20 @@
  * that are its own: how an object leaf lays out its fields, and how a one-control field is sized.
  */
 import type { ReactNode } from 'react';
-import { prefTaggedAs, prefVariantOf, type PrefAction, type PrefActions, type PrefAlias, type PrefLeaf, type PrefMap, type PrefUnion } from '@weasel-js/prefs';
+import { prefLeafLacks, prefTaggedAs, prefVariantOf, type PrefAction, type PrefActions, type PrefAlias, type PrefLeaf, type PrefMap, type PrefUnion } from '@weasel-js/prefs';
 import { renderBarLeaf, withBarLabel } from '../Bar/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../ActionButton/controlForm';
 import type { PropertyControlProps } from '../Properties/PropertyField';
 import type { ParamsSurface } from './commitPolicy';
 import { entriesDisabled, entryConditions } from './entry';
 import { leafField } from './leafField';
-import { prefLeafLacks } from './prefField';
 import { leafAtValues } from './leafAtValues';
 import { ListLeaf } from './ListLeaf';
 import { MapEditor } from './MapEditor';
 import { ActionLeaf } from './ActionLeaf';
 import { ActionsLeaf } from './ActionsLeaf';
 import { PrefMixed } from './PrefMixed';
-import { rendererOf } from '../PrefsSource/rendererOf';
+import { leafRendererOf, rendererOf } from '../PrefsSource/rendererOf';
 import { aliasOfNothing, prefDrawsNoControl, PrefWords } from './PrefWords';
 import type { LeafContext, LeafRenderer } from './renderContext';
 import { UnionPicker, unionReads } from './UnionPicker';
@@ -51,6 +50,7 @@ export function entryContext(
     ...ctx,
     ...conditions,
     path,
+    rowPath: undefined,
     pref: readoutUnder(ctx.pref, name === undefined ? drawn : { ...drawn, name }),
     value,
     mixed: false,
@@ -97,6 +97,8 @@ export function renderNestedLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.
 /** A built-in leaf's control in `form`: its bar form in a bar's, else its row form. `name` is its accessible name. */
 export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.name, form: ControlForm = 'row'): ReactNode {
   const { pref, value, mixed, setValue } = ctx;
+  const lacks = prefLeafLacks(pref);
+  if (lacks !== undefined) return <span className={s.unrenderable}>({pref.kind}: no renderer, no {lacks})</span>;
   if (drawsBarForm(form)) {
     return renderBarLeaf({
       leaf: pref,
@@ -169,17 +171,14 @@ export function renderLeaf(ctx: LeafContext, parts: LeafParts, name = ctx.pref.n
   // A surface draws a resolved alias as its target, so one that reaches here points at nothing.
   if (pref.kind === 'alias') return <span className={s.unrenderable}>{aliasOfNothing(pref as PrefAlias)}</span>;
   const field = leafField(ctx, parts.surface, parts.nested);
-  // App-defined kind with no `renderers` entry, or a built-in one missing a field it needs: a labeled placeholder, not a crash.
-  if (field === null) {
-    const lacks = prefLeafLacks(pref);
-    return <span className={s.unrenderable}>({pref.kind}: no renderer{lacks === undefined ? '' : `, no ${lacks}`})</span>;
-  }
+  // App-defined kind with no `renderers` entry: a labeled placeholder, not a crash.
+  if (field === null) return <span className={s.unrenderable}>({pref.kind}: no renderer)</span>;
   return parts.control(field, ctx, name);
 }
 
 /** A leaf's renderer for its path or its kind where the surface has one, else the built-in; for a bar, with its words. */
 export function renderLeafControl(ctx: LeafContext, parts: LeafParts, form: ControlForm = 'row', name?: string): ReactNode {
-  const custom = rendererOf(parts.renderers, ctx.path, ctx.pref.kind);
+  const custom = leafRendererOf(parts.renderers, ctx, ctx.pref.kind);
   if (!custom) return renderLeaf(ctx, parts, name, form);
   return drawsBarForm(form) ? withBarLabel(ctx.pref, custom(ctx)) : custom(ctx);
 }

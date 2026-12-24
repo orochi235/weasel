@@ -96,3 +96,9 @@ describe('sampleCurve at either end of the double range', () => {
     }
   });
 });
+
+it.each([0, 0.5, 1])('keeps coincident anchors stationary at alpha %s', (alpha) => {
+  const anchor = { x: 0, y: 0 };
+  const neighbor = { x: 10, y: 0 };
+  expect(segmentSampleAt(neighbor, anchor, anchor, neighbor, 0.5, alpha)).toEqual(anchor);
+});

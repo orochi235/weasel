@@ -2,18 +2,20 @@
  * Property test of the route-conflict detector against the matcher it describes: two key bindings, each firing
  * its own action, are reported together exactly when some keystroke, on some platform and in some engagement
  * state, matches both at equal specificity, so that declaration order alone picks one. Owners engage on their
- * own, and a keystroke names a key, a physical key `code`, or both, as a press of a lettered key does.
+ * own, and a keystroke names a key, a physical key `code`, or both, as a press on a US or a French AZERTY keyboard
+ * reports them. A hotkey action shadows a tool's binding exactly when some keystroke matches both, at any rank.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { codeLetter, matchSpec, specificity, type KeySpec, type PhaseSpec } from '@weasel-js/gestures';
+import { eventKeyName, matchSpec, specificity, type KeySpec, type PhaseSpec } from '@weasel-js/gestures';
 import type { Contribution } from '../../../contributions/types';
 import { keyEvents, modSpec, runs, tally, timeoutFor } from '../../../pbt.fixture';
-import { findConflicts } from './conflicts';
+import { findConflicts, findScopedConflicts } from './conflicts';
+import type { Action } from '../../../interactions/actions/action';
 
-const KEYS = ['a', 'A', 'b', '1', ['a', 'Enter'], 'Enter', '+'] as const;
-const EVENT_KEYS = ['a', 'b', '1', 'Enter', '+'];
-const CODES = ['KeyA', 'Enter', 'Digit1'];
+const KEYS = ['a', 'A', 'b', '1', '&', '!', ['a', 'Enter'], 'Enter', '+', 'Esc', 'Escape', 'Space', ' ', 'Asterisk', '*', 'Shift'] as const;
+const EVENT_KEYS = ['a', 'b', '1', '&', '!', 'Enter', '+', 'Escape', ' ', '*', 'Shift'];
+const CODES = ['KeyA', 'Enter', 'Digit1', 'Space', 'ShiftLeft', 'Escape'];
 /** What no spec's `key` names: alone it matches by `code`, and as a chord, typing no Latin character, by the
  *  letter or digit its code bears too. */
 const UNNAMED = 'я';
@@ -37,11 +39,11 @@ const subsets = <T>(xs: readonly T[]): T[][] => xs.reduce<T[][]>((acc, x) => [..
 const KEYSTROKES = [
   ...EVENT_KEYS.flatMap((key) => keyEvents(key)),
   ...CODES.flatMap((code) => keyEvents(UNNAMED).map((e) => ({ ...e, code }))),
-  // A press of a lettered key on a Latin layout: it types the letter its code bears.
-  ...CODES.flatMap((code) => {
-    const typed = codeLetter(code);
-    return typed === undefined ? [] : keyEvents(typed.toLowerCase()).map((e) => ({ ...e, code }));
-  }),
+  // What each code types on a US or an AZERTY keyboard, in the Shift state it takes: AZERTY's digits take Shift.
+  ...([['a', 'KeyA'], ['Enter', 'Enter'], ['1', 'Digit1'], [' ', 'Space'], ['Shift', 'ShiftLeft'], ['Escape', 'Escape']] as const)
+    .flatMap(([key, code]) => keyEvents(key).map((e) => ({ ...e, code }))),
+  ...keyEvents('!').filter((e) => e.shiftKey).map((e) => ({ ...e, code: 'Digit1' })),
+  ...keyEvents('&').filter((e) => !e.shiftKey).map((e) => ({ ...e, code: 'Digit1' })),
 ];
 
 interface Bound { owner: string; spec: KeySpec }
@@ -71,7 +73,7 @@ function tie(a: Bound, b: Bound): boolean {
   return false;
 }
 
-const keysOf = (b: Bound) => [b.spec.key].flat().map((k) => k.toLowerCase());
+const keysOf = (b: Bound) => [b.spec.key].flat().map((k) => eventKeyName(k).toLowerCase());
 const sharesKey = (a: Bound, b: Bound) => keysOf(a).some((k) => keysOf(b).includes(k));
 /** Whether they tie with both owners engaged or both idle, which the detector once read as the only states. */
 function tieOnKeysTogether(a: Bound, b: Bound): boolean {
@@ -111,5 +113,30 @@ describe('findConflicts', () => {
       }
     }), runs(400));
     t.expectHit('tie', 'apart alone', 'tie apart', 'tie by code', 'tie by chord');
+  }, timeoutFor(400, 10));
+});
+
+/** Whether some keystroke fires both, whatever their ranks. */
+function bothMatch(a: KeySpec, b: KeySpec): boolean {
+  return [true, false].some((apple) => KEYSTROKES.some((e) => {
+    const ev = { kind: 'key' as const, ...e };
+    return matchSpec(ev, a, apple) && matchSpec(ev, b, apple);
+  }));
+}
+
+const unphased = keySpec.map(({ phase: _phase, ...spec }) => spec as KeySpec);
+
+describe('findScopedConflicts', () => {
+  it('reports a hotkey action shadowing a tool exactly when one keystroke fires both', async () => {
+    const t = tally();
+    await fc.assert(fc.property(unphased, unphased, (a, b) => {
+      const action = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: a, invoker: { timing: 'immediate', run: () => {} } } as Action;
+      const tool: Contribution<unknown> = { id: 't', eligibility: { focus: true }, bindings: [{ spec: b, actionId: 't.act' }] };
+      const want = bothMatch(a, b);
+      t.hit(want ? 'shadow' : 'apart');
+      const got = findScopedConflicts({ registry: [tool], actions: [action] }).some((c) => c.shadows === true);
+      expect(got, `${JSON.stringify(a)} over ${JSON.stringify(b)}`).toBe(want);
+    }), runs(400));
+    t.expectHit('shadow', 'apart');
   }, timeoutFor(400, 10));
 });

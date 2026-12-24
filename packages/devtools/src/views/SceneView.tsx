@@ -1,9 +1,11 @@
 /** The Scene tab: a root's node tree beside the node picked in it. */
-import { useEffect, useRef, useState, type PointerEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactElement } from 'react';
 import type { DevtoolsNodeSummary } from '../protocol';
 import { Tree, type TreeNode } from '@weasel-js/ui/components/Tree';
 import type { DevtoolsViewProps } from '../tabs';
 import { NodeDetail } from './NodeDetail';
+import { REREAD_MS, usePoll } from '../hooks';
+import { isBranch } from './sceneTreeReader';
 import { useSceneTree } from './useSceneTree';
 import s from './SceneView.module.css';
 
@@ -38,36 +40,47 @@ function toNodes(
     label: <span data-node-id={row.id}>{row.id}</span>,
     trailing: <RowFacts row={row} />,
     muted: row.hidden,
-    ...(row.kind === 'group' && row.childCount > 0 ? { children: toNodes(levels, row.id, seen) } : {}),
+    ...(isBranch(row) ? { children: toNodes(levels, row.id, seen) } : {}),
   }));
 }
 
 export function SceneView({ client, rootId }: DevtoolsViewProps): ReactElement {
   const tree = useSceneTree(client, rootId);
+  usePoll(tree.retry, REREAD_MS, tree.failing);
   const [selected, setSelected] = useState<string | null>(null);
   const hovered = useRef<string | null>(null);
 
-  const highlight = (id: string | null): void => {
+  const treePane = useRef<HTMLDivElement>(null);
+  const highlight = useCallback((id: string | null): void => {
     if (hovered.current === id) return;
     hovered.current = id;
     client.request(rootId, { type: 'highlight', ids: id ? [id] : [] }).catch(() => {});
-  };
+  }, [client, rootId]);
   // A tab switched from the keyboard unmounts the tree under a resting pointer, and no pointerleave follows.
   useEffect(() => () => {
-    if (hovered.current !== null) client.request(rootId, { type: 'highlight', ids: [] }).catch(() => {});
-  }, [client, rootId]);
+    highlight(null);
+  }, [highlight]);
+  useEffect(() => {
+    const id = hovered.current;
+    if (id !== null && !Array.from(treePane.current?.querySelectorAll('[data-node-id]') ?? [])
+      .some((label) => label.getAttribute('data-node-id') === id)) highlight(null);
+  }, [tree.levels, tree.expanded, highlight]);
   const onPointerOver = (e: PointerEvent<HTMLDivElement>): void => {
-    const row = (e.target as Element).closest('[role="treeitem"]');
-    highlight(row?.querySelector('[data-node-id]')?.getAttribute('data-node-id') ?? null);
+    const target = e.target as Element;
+    // An item wraps its open branch's rows too, so only its own row box, its first child, counts as the node.
+    const box = target.closest('[role="treeitem"]')?.firstElementChild;
+    const label = box?.contains(target) ? box.querySelector('[data-node-id]') : null;
+    highlight(label?.getAttribute('data-node-id') ?? null);
   };
 
   return (
     <div className={s.split}>
-      <div className={s.treePane} data-pane="tree" onPointerOver={onPointerOver} onPointerLeave={() => highlight(null)}>
+      <div ref={treePane} className={s.treePane} data-pane="tree" onPointerOver={onPointerOver} onPointerLeave={() => highlight(null)}>
+        {tree.branchErrors.map((message) => <p key={message} className={s.note} role="alert">{message}</p>)}
         <Tree
           aria-label="Scene nodes"
           nodes={toNodes(tree.levels, '')}
-          empty={<p className={s.note}>{tree.error ?? 'The scene is empty.'}</p>}
+          empty={<p className={s.note}>{tree.error ?? (tree.levels.has('') ? 'The scene is empty.' : 'Loading scene…')}</p>}
           expandedIds={tree.expanded}
           onExpandedChange={tree.setExpanded}
           selectionMode="single" pressFolds={false}

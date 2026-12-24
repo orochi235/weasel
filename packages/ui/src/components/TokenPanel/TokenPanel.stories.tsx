@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useCallback, useState } from 'react';
-import { TokenPanel, type TokenPanelProps } from '@weasel-js/ui/components/TokenPanel';
+import { type OnTokenChange, TokenPanel, type TokenPanelProps } from '@weasel-js/ui/components/TokenPanel';
 import type { TokenEntry } from '@weasel-js/ui/components/TokenPanel';
 import st from './TokenPanel.stories.module.css';
 
@@ -47,10 +47,14 @@ const TOKENS: readonly TokenEntry[] = [
 /** The panel over `tokens`, its edits kept as overrides and passed on to `onChange`. */
 function Editable({ tokens: given = TOKENS, onChange: report, ...args }: Partial<TokenPanelProps>) {
   const [values, setValues] = useState<Record<string, string>>({});
-  const onChange = useCallback(
-    (name: string, value: string | null) => {
-      setValues(({ [name]: _dropped, ...rest }) => (value === null ? rest : { ...rest, [name]: value }));
-      report?.(name, value);
+  const onChange = useCallback<OnTokenChange>(
+    (changes) => {
+      setValues((was) => {
+        const changed = new Set(changes.map((change) => change.name));
+        const kept = Object.entries(was).filter(([name]) => !changed.has(name));
+        return Object.fromEntries([...kept, ...changes.flatMap(({ name, value }) => (value === null ? [] : [[name, value] as const]))]);
+      });
+      report?.(changes);
     },
     [report],
   );

@@ -60,6 +60,12 @@ describe('layoutLine', () => {
     expect(layoutLine(2, 1e-3, HEAD)).toEqual({ headLen: 0, headHalf: 0, shaftHalf: 2, cutPx: 0 });
   });
 
+  it('draws no head with no width to see, and runs the shaft to the end at its own', () => {
+    for (const aspect of [0, 1e-3]) {
+      expect(layoutLine(2, 100, { ...HEAD, aspect })).toEqual({ headLen: 0, headHalf: 0, shaftHalf: 2, cutPx: 0 });
+    }
+  });
+
   it('caps against the whole run on screen', () => {
     expect(layoutLine(6, 60, HEAD).headLen).toBeCloseTo(30);
   });

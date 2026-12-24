@@ -1,0 +1,221 @@
+{
+ "run": 854,
+ "areas": [
+  {
+   "area": "core.core.scene.poses",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "76d9017df3f8c0f7c56de5ef8cf7908cc15d4617",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/plyStacks.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseFeed.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseSnapshot.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scene.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseWrites.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/proposedNodes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "question",
+       "line": "[D4] Reconciliation drops scene-authored children and edges (scour) | question (unresolved). The replacement still removes the live closure. The internal in-place replacement is pending.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "question",
+       "line": "[D16] Reconciliation discards live edits on replaced nodes (scour) | question (unresolved). The current restoration covers indirectly removed nodes. The in-place replacement needs to preserve fields unchanged between specs.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "question",
+       "line": "[D15] Relayering overwrites unspecced child layers (scour) | question (unresolved). Reconciliation snapshots layers only for nodes in the incoming specs.",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "question",
+       "line": "[D5] Reconciliation changes a replaced node’s sibling order (scour) | question (unresolved). Rebuilding still appends the node, and the reorder step skips unchanged spec order.",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "question",
+       "line": "[D13] Removing a temporary group reports children in the wrong frame (scour) | question (unresolved). Promotion changes the reported parent without rebasing the captured pose.",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "question",
+       "line": "[D12] A removed child inherits its parent’s later transform (scour) | question (unresolved). The report still nests poses captured in different parent frames without rebasing.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A throwing edit-pass op leaves earlier external effects applied (scour) | fixed `a1acbb5630`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "not a defect",
+       "line": "[D8] A failed untracked edit leaves a joined external op in history (scour) | not a defect (no longer applies). `applyBatch` rejects calls inside `untracked` before applying or recording any op.",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] A shared override entry reuses its first node’s claim (scour) | fixed `09ef432eec`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] The pose feed misses document pose changes under a steady override (scour) | fixed `20b109c84c`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Reusing an override buffer changes the reported departure pose (scour) | fixed `41c98dc7bb`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "question",
+       "line": "[D18] Session removals capture the default view (scour) | question (unresolved). The shared log still captures the default view. Per-listener session capture is pending.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Coalesced undo and redo report the wrong starting pose (scour) | fixed `eedea321f8`",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Negative insertion indices disagree between preview and commit (scour) | fixed `447a96015c`",
+       "sha": null
+      }
+     ],
+     "commits": 6,
+     "branch": "scour854-core.core.scene.poses-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3152,
+       "total": 3152
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.8626587000000001,
+     "minutes": 26.977483333333332
+    }
+   ]
+  }
+ ],
+ "commit": "76d9017df3f8c0f7c56de5ef8cf7908cc15d4617",
+ "on": "main",
+ "started": "2026-12-22T13:14:16.644Z"
+}

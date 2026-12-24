@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { DragGrip } from '../DragGrip';
 import { useDockHandle } from '../ToolbarDock/dockContext';
-import { BAR_LEAD } from './useBarOverflow';
+import { BAR_LEAD } from './barMarks';
 
 /** The lead a bar draws: the attributes for its span, and what the span holds. */
 export interface BarLeadDraw {

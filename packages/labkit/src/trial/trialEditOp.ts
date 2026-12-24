@@ -20,24 +20,19 @@ export const TRIAL_LAYERS_OP = 'labkit:trialLayers';
 export const TRIAL_GUIDES_OP = 'labkit:trialGuides';
 
 /** A trial edit entry's args: plain data, so the entry survives a reload. */
-export interface TrialEditArgs {
-  /** `'settings'` steps the trial's config and auto paths; `'edit'`, its state with them. */
-  fields: 'settings' | 'edit';
-  before: TrialSettings | TrialEdit;
-  /** What to redo to: read in each time the entry is undone. */
-  after?: TrialSettings | TrialEdit;
+export type TrialEditArgs =
+  | { fields: 'settings'; before: TrialSettings; after?: TrialSettings }
+  | { fields: 'edit'; before: TrialEdit; after?: TrialEdit };
+
+function copySettings(value: TrialSettings): TrialSettings {
+  return structuredClone({ config: value.config, auto: value.auto });
 }
 
-/** A copy of `value` for an entry to keep or write back: its state through `codec`, so a class instance the
- *  instrument round-trips stays one. */
-function copyOf(
-  value: TrialSettings | TrialEdit,
-  fields: TrialEditArgs['fields'],
-  codec: TrialStateCodec | undefined,
-): TrialSettings | TrialEdit {
-  const settings = structuredClone({ config: value.config, auto: value.auto });
-  if (fields !== 'edit') return settings;
-  return { ...settings, state: cloneTrialState(codec, (value as TrialEdit).state, value.config) };
+function copyEdit(value: TrialEdit, codec: TrialStateCodec | undefined): TrialEdit {
+  return {
+    ...copySettings(value),
+    state: cloneTrialState(codec, value.state, value.config),
+  };
 }
 
 /**
@@ -54,24 +49,27 @@ export function trialEditOp(
   trialId: string,
   codec?: TrialStateCodec,
 ): Op {
-  const read = (): TrialSettings | TrialEdit | undefined => {
-    const record = store.getState().trials.find((t) => t.id === trialId);
-    if (!record) return undefined;
-    return args.fields === 'edit' ? readTrialEdit(record) : readTrialSettings(record);
+  const write = (side: 'before' | 'after'): void => {
+    if (args.fields === 'edit') {
+      const value = side === 'before' ? args.before : args.after;
+      if (value) writeTrialEdit(store, trialId, copyEdit(value, codec), true);
+    } else {
+      const value = side === 'before' ? args.before : args.after;
+      if (value) writeTrialEdit(store, trialId, copySettings(value), false);
+    }
   };
-  const write = (value: TrialSettings | TrialEdit): void =>
-    writeTrialEdit(store, trialId, copyOf(value, args.fields, codec), args.fields === 'edit');
   const forward: Op = {
     name: TRIAL_EDIT_OP,
     args,
     label: 'state',
-    apply: () => {
-      if (args.after !== undefined) write(args.after);
-    },
+    apply: () => write('after'),
     invert: () => {
-      const now = read();
-      if (now) args.after = copyOf(now, args.fields, codec);
-      return { label: 'state', apply: () => write(args.before), invert: () => forward };
+      const record = store.getState().trials.find((t) => t.id === trialId);
+      if (record) {
+        if (args.fields === 'edit') args.after = copyEdit(readTrialEdit(record), codec);
+        else args.after = copySettings(readTrialSettings(record));
+      }
+      return { label: 'state', apply: () => write('before'), invert: () => forward };
     },
   };
   return forward;
@@ -85,6 +83,9 @@ export function trialEditOf(
   store: LabStore,
   codec?: TrialStateCodec,
 ): Op {
-  const before = fields === 'edit' ? readTrialEdit(record) : readTrialSettings(record);
-  return trialEditOp({ fields, before: copyOf(before, fields, codec) }, store, record.id, codec);
+  const args: TrialEditArgs =
+    fields === 'edit'
+      ? { fields, before: copyEdit(readTrialEdit(record), codec) }
+      : { fields, before: copySettings(readTrialSettings(record)) };
+  return trialEditOp(args, store, record.id, codec);
 }

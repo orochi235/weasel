@@ -1,12 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
-import { DEVTOOLS_PROTOCOL, createInPageTransports, type PageMessage, type PanelMessage, type PanelTransport } from './protocol';
+import { DEVTOOLS_PROTOCOL, NO_NODE, createInPageTransports, type PageMessage, type PanelMessage, type PanelTransport } from './protocol';
 import { createDevtoolsHook, createDevtoolsRoot, type DevtoolsRootSource } from './hook';
+import { createScene } from '@weasel-js/core';
+import type { DevtoolsHistoryRecord } from './protocol';
 import { createDispatchTrace, createTraceRing } from '@weasel-js/core/routing';
 import { connectDevtools, createDevtoolsClient } from './client';
 import { createInPagePanelTransport } from './inPageTransport';
+import { followHistory } from './history';
 import { followTrace } from './trace';
 
-function setup() {
+function setup(sourceOverrides: Partial<DevtoolsRootSource> = {}) {
   const trace = createDispatchTrace(10, false);
   const coords = createTraceRing<never>(10, false);
   let tool: string | null = 'select';
@@ -25,6 +28,7 @@ function setup() {
     frame: () => null,
     overlays: () => null,
     setOverride: () => {},
+    ...sourceOverrides,
   };
   const root = createDevtoolsRoot(source);
   let flush: (() => void) | null = null;
@@ -86,6 +90,12 @@ describe('connectDevtools', () => {
     await expect(client.request(t.root.id, { type: 'get-state' })).rejects.toThrow('port gone');
     fail = false;
     await expect(client.request(t.root.id, { type: 'get-state' })).resolves.toMatchObject({ activeTool: 'select' });
+  });
+
+  it('rejects a request naming a node the scene does not hold with the code for it', async () => {
+    const t = setup({ scene: () => createScene<unknown, string>({ systemLayers: [{ id: 'main' }] }) as never });
+    const client = connectDevtools(t.transport);
+    await expect(client.request(t.root.id, { type: 'get-children', nodeId: 'gone' })).rejects.toMatchObject({ code: NO_NODE });
   });
 
   it('rejects a request the page refuses, with its message', async () => {
@@ -259,6 +269,31 @@ describe('two clients over one channel', () => {
     await expect(b.request(t.root.id, { type: 'get-state' })).resolves.toMatchObject({ activeTool: 'select' });
   });
 
+  it('ignores a queued request from the previous connection and answers legacy requests', async () => {
+    const t = setup();
+    const shared = createInPagePanelTransport(t.hook);
+    const queued: PanelMessage[] = [];
+    const transport = { ...shared, send: (m: PanelMessage) => { queued.push(m); } };
+    const flush = () => { for (const m of queued.splice(0)) shared.send(m); };
+    const a = connectDevtools(transport);
+    flush();
+    const b = connectDevtools(transport);
+    const prior = a.request(t.root.id, { type: 'set-tool', toolId: 'rect' });
+    const next = b.request(t.root.id, { type: 'get-state' });
+    await Promise.resolve();
+    flush();
+    await expect(prior).rejects.toThrow(/another devtools panel/);
+    await expect(next).resolves.toMatchObject({ activeTool: 'select' });
+    const listener = vi.fn();
+    const off = shared.onMessage(listener);
+    shared.send({ type: 'get-state', protocol: DEVTOOLS_PROTOCOL, rootId: t.root.id, requestId: 100 });
+    expect(listener).toHaveBeenCalledWith(expect.objectContaining({ type: 'result', requestId: 100 }));
+    off();
+    b.close();
+    a.close();
+    flush();
+  });
+
   it('ignores a page message tagged for another session', () => {
     let deliver: (m: PageMessage) => void = () => {};
     const client = connectDevtools({ send: () => {}, onMessage: (l) => { deliver = l; return () => {}; } });
@@ -321,6 +356,8 @@ describe('the end of a connection', () => {
       vi.advanceTimersByTime(5000);
       expect(client.state()).toMatchObject({ status: 'error', error: /no devtools hook/ });
       await expect(waiting).rejects.toThrow(/no devtools hook/);
+      t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: sessionOf(t.sent) });
+      expect(client.state().status).toBe('error');
       client.close();
       client.open();
       t.deliver({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [], session: (t.sent.at(-1) as { session?: string }).session });
@@ -347,6 +384,29 @@ describe('the end of a connection', () => {
     expect(client.state().status).toBe('connecting');
     client.close();
   });
+  it.each(['sup', 'root-removed'] as const)('keeps reopened requests after %s', async (type) => {
+    const t = manual();
+    const client = connectDevtools(t.transport);
+    const root = { id: 'a', label: 'board', dimension: '2d' as const };
+    const greet = { type: 'sup' as const, protocol: DEVTOOLS_PROTOCOL, kitVersion: '1', roots: [root] };
+    t.deliver(greet);
+    let reopened: Promise<unknown> | undefined;
+    const stop = client.subscribe(() => {
+      if (client.state().status !== 'connected' || client.state().roots.length) return;
+      stop();
+      client.close();
+      client.open();
+      reopened = client.request('a', { type: 'get-state' });
+    });
+    t.deliver(type === 'sup' ? { ...greet, roots: [] } : { type, protocol: DEVTOOLS_PROTOCOL, rootId: 'a' });
+    const request = t.sent.at(-1) as Extract<PanelMessage, { type: 'get-state' }>;
+    await Promise.resolve();
+    t.deliver(greet);
+    t.deliver({ type: 'result', protocol: DEVTOOLS_PROTOCOL, requestId: request.requestId, result: null });
+    await expect(reopened).resolves.toBeNull();
+    client.close();
+  });
+
   it('reports a yo whose transport throws something other than an error', () => {
     const client = createDevtoolsClient({ send: () => { throw 'unplugged'; }, onMessage: () => () => {} });
     client.open();
@@ -361,6 +421,27 @@ describe('the end of a connection', () => {
 });
 
 describe('createInPagePanelTransport', () => {
+  it('lets an untagged goodbye close only an untagged session', async () => {
+    const t = setup();
+    const transport = createInPagePanelTransport(t.hook);
+    const listen = vi.fn();
+    const off = transport.onMessage(listen);
+    const yo = { type: 'yo', protocol: DEVTOOLS_PROTOCOL } as const;
+    const bye = { ...yo, type: 'bye' } as const;
+    transport.send(yo);
+    transport.send(bye);
+    listen.mockClear();
+    transport.send({ type: 'get-state', protocol: DEVTOOLS_PROTOCOL, requestId: 1, rootId: t.root.id });
+    expect(listen).not.toHaveBeenCalled();
+    off();
+
+    transport.send(yo);
+    const client = connectDevtools(transport);
+    transport.send(bye);
+    await expect(client.request(t.root.id, { type: 'get-state' })).resolves.toBeDefined();
+    client.close();
+  });
+
   it('fails a yo when there is no hook to connect to', () => {
     const client = connectDevtools(createInPagePanelTransport(null));
     expect(client.state()).toMatchObject({ status: 'error', error: /no devtools hook/ });
@@ -378,7 +459,29 @@ describe('createInPagePanelTransport', () => {
   });
 });
 
+it('captures history entry options when reads are queued', async () => {
+  const scene = createScene({ systemLayers: [{ id: 'main' }] });
+  const history = createTraceRing<DevtoolsHistoryRecord>(10, false);
+  const t = setup({ scene: () => scene, history });
+  const follower = followHistory(connectDevtools(t.transport), t.root.id);
+  const first = follower.read();
+  follower.setHistoryEntries(true);
+  await Promise.all([first, follower.read()]);
+  const requests = t.sent.filter((m) => m.type === 'get-history');
+  expect(requests.map((m) => m.historyEntries)).toEqual([undefined, true]);
+});
+
 describe('followTrace', () => {
+  it('captures the coord option when reads are queued', async () => {
+    const t = setup();
+    const follower = followTrace(connectDevtools(t.transport), t.root.id);
+    t.coords.push({ ts: 1 } as never);
+    const first = follower.read();
+    follower.setCoords(true);
+    const [without, withCoords] = await Promise.all([first, follower.read()]);
+    expect(without.coords).toBeUndefined();
+    expect(withCoords.coords).toMatchObject([{ ts: 1 }]);
+  });
   it('hands back only what was traced since the last read, with coords once asked for', async () => {
     const t = setup();
     const client = connectDevtools(t.transport);

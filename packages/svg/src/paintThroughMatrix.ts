@@ -38,9 +38,12 @@ export type BoxOf = () => Rect | null;
  *  one follows the box by itself under a positive scale along the axes, flips
  *  its fractions under a mirror or a quarter turn, and under any other turn or
  *  skew is placed on `box` and mapped as one in coordinates. `onWarn` hears
- *  what `m` does to one that the paint cannot hold. */
-export function fillThroughMatrix(fill: Paint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf): Paint {
-  if (isBoxRelative(fill)) return boundsThroughMatrix(fill, m, onWarn, box);
+ *  what `m` does to one that the paint cannot hold. `scale` is what a radius
+ *  takes, `m`'s uniform scale where the caller has none more exact. */
+export function fillThroughMatrix(
+  fill: Paint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
+): Paint {
+  if (isBoxRelative(fill)) return boundsThroughMatrix(fill, m, onWarn, box, scale);
   if (!isPlacedInCoordinates(fill)) return fill;
   const at = (p: { x: number; y: number }): { x: number; y: number } => applyMatrix(m, p.x, p.y);
   if (isPatternPaint(fill)) {
@@ -56,8 +59,8 @@ export function fillThroughMatrix(fill: Paint, m: Matrix, onWarn?: (message: str
     return { ...fill, from: at(fill.from), to: similar ? at(fill.to) : linearEnd(fill.from, fill.to, m) };
   }
   if (fill.kind === 'radial-gradient') {
-    if (!similar) onWarn?.('a radial gradient under a skew or non-uniform scale is painted circular, at the uniform part of its radius');
-    return { ...fill, center: at(fill.center), radius: fill.radius * uniformScaleOf(m) };
+    if (stretchesRadial(fill, m)) onWarn?.('a radial gradient under a skew or non-uniform scale is painted circular, at the uniform part of its radius');
+    return { ...fill, center: at(fill.center), radius: fill.radius * scale };
   }
   if (fill.kind === 'conic-gradient') {
     if (!similar || m[0] * m[3] - m[1] * m[2] < 0) {
@@ -93,7 +96,13 @@ export function needsBox(paint: Paint, m: Matrix): boolean {
   return !axial || (paint.kind !== 'linear-gradient' && paint.kind !== 'radial-gradient' && !(m[0] > 0 && m[3] > 0));
 }
 
-function boundsThroughMatrix(fill: Paint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf): Paint {
+/** Whether `m` makes an ellipse of `paint`, a radial gradient placed in coordinates or one it places there:
+ *  a shape the paint cannot hold, so only a frame keeps it (`needsFrame`). */
+export function stretchesRadial(paint: Paint, m: Matrix): boolean {
+  return paint.kind === 'radial-gradient' && isNonUniform(m) && (isPlacedInCoordinates(paint) || needsBox(paint, m));
+}
+
+function boundsThroughMatrix(fill: Paint, m: Matrix, onWarn: ((message: string) => void) | undefined, box: BoxOf | undefined, scale: number): Paint {
   if (!needsBox(fill, m)) {
     const at = boxFractionsThrough(m)!;
     if (fill.kind === 'linear-gradient') return { ...fill, from: at(fill.from), to: at(fill.to) };
@@ -101,7 +110,7 @@ function boundsThroughMatrix(fill: Paint, m: Matrix, onWarn?: (message: string) 
     return fill;
   }
   const frame = box?.();
-  return frame ? fillThroughMatrix(paintToLocalUnits(fill, frame) as Paint, m, onWarn) : fill;
+  return frame ? fillThroughMatrix(paintToLocalUnits(fill, frame) as Paint, m, onWarn, undefined, scale) : fill;
 }
 
 /** Where a linear gradient from `from` to `to` ends once `m` maps it: its
@@ -143,8 +152,14 @@ export function documentPaintThrough(paint: Paint, back: Matrix, onWarn?: (messa
   return mapped as Paint;
 }
 
-export function paintThroughMatrix(paint: SvgPaint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf): SvgPaint {
-  return paint.kind === 'gradient' ? { ...paint, paint: fillThroughMatrix(paint.paint, m, onWarn, box) } : paint;
+/** `paint`'s gradient or pattern through `m`; a paint of any other kind as it is. `box` answers the painted
+ *  shape's bounds before `m`, asked only where a `'bounds'` paint's fractions cannot follow `m`; without it
+ *  such a paint is left as it is. `scale` is `m`'s uniform scale, or a closer one where the caller knows it.
+ *  `onWarn` hears what the mapped paint could not hold. */
+export function paintThroughMatrix(
+  paint: SvgPaint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
+): SvgPaint {
+  return paint.kind === 'gradient' ? { ...paint, paint: fillThroughMatrix(paint.paint, m, onWarn, box, scale) } : paint;
 }
 
 /** `stroke` through `m`: its lengths at `m`'s uniform scale, or at `scale` where the caller knows it more exactly
@@ -155,7 +170,7 @@ export function strokeThroughMatrix(
   const scaled = scaleStroke(stroke, scale);
   return carryUserScale(scaled, {
     ...scaled,
-    paint: paintThroughMatrix(stroke.paint, m, onWarn, box),
+    paint: paintThroughMatrix(stroke.paint, m, onWarn, box, scale),
     ...(scaled.nib ? { nib: nibThroughMatrix(scaled.nib, m) } : {}),
     ...(scaled.vertexWidths && m[0] * m[3] - m[1] * m[2] < 0 ? { vertexWidths: scaled.vertexWidths.map(mirroredWidth) } : {}),
   });

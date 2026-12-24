@@ -28,3 +28,11 @@ describe('SegmentIndex.crossings', () => {
     expect(i.crossings('me', 0, 100, 100, 100)).toBe(0);
   });
 });
+
+it('counts crossings at straight-through waypoints', () => {
+  const i = new SegmentIndex();
+  i.add('vertical', [{ x: 50, y: 0 }, { x: 50, y: 50 }, { x: 50, y: 100 }]);
+  i.add('horizontal', [{ x: 100, y: 50 }, { x: 50, y: 50 }, { x: 0, y: 50 }]);
+  expect(i.crossings('me', 0, 50, 100, 50)).toBe(1);
+  expect(i.crossings('me', 50, 0, 50, 100)).toBe(1);
+});

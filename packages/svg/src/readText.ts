@@ -12,7 +12,7 @@ import { anchorOffset } from './textAnchor';
 import { placeNode } from './placeBox';
 import { readFirstLength } from './lengths';
 import { DEFAULT_FONT_SIZE, fontSizeOf } from './fontSize';
-import { DEFAULT_LINE_HEIGHT, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from './tspanLines';
+import { ALIGN_ATTR, DEFAULT_LINE_HEIGHT, DIRECTION_ATTR, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from './tspanLines';
 import { LAID_ATTR } from './laidLines';
 import { readRuns } from './readRuns';
 import { inheritedLang } from './textLang';
@@ -222,7 +222,10 @@ export function parseTextElement(
   );
   if (hasStyling) node.runs = runs;
   if (el.getAttribute('data-weasel-wrap') === 'true') textStyle.wrap = true;
-  if (el.getAttribute('data-weasel-align') === 'justify') textStyle.align = 'justify';
+  // Read after the box is placed, so it stays where the written direction put it.
+  const align = el.getAttribute(ALIGN_ATTR);
+  if (align === 'justify' || align === 'start' || align === 'end') textStyle.align = align;
+  if (writtenByWeasel(el) && el.getAttribute(DIRECTION_ATTR) === 'auto') delete textStyle.direction;
   const va = el.getAttribute('data-weasel-vertical-align');
   if (va === 'center' || va === 'bottom') node.verticalAlign = va;
   if (Object.keys(textStyle).length > 0) node.style = textStyle;

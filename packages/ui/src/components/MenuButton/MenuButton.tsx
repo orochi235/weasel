@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
 import { attachRef, useLatest } from '@weasel-js/react';
 import type { MenuEntry } from '@weasel-js/menu';
 import { type OverlayPortalProps } from '../../overlays/portalHost';
@@ -9,6 +9,8 @@ import s from './MenuButton.module.css';
 import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/buttonTooltip';
 import { useDisabled, type DisableableProps } from '../Disabled';
 import type { ListOption } from '../listOption';
+
+const EMPTY_ENTRIES: readonly MenuEntry[] = [];
 
 /** One row in a {@link MenuButton}'s list: a {@link ListOption} whose label is text, since a row is named and typed
  *  against its label, and which draws no glyph. */
@@ -32,6 +34,8 @@ export type MenuButtonProps<T extends string = string> = {
   current?: boolean;
   /** Fired with the value of the row chosen. A menu of links can go without. */
   onAction?: (value: T) => void;
+  /** Called once the menu has opened or closed, after any `onAction`, focus already back on the button if it returns there. */
+  onOpenChange?: (open: boolean) => void;
   /** Draws the trigger as its label and a caret in the type around it, with
    *  no field frame: for a heading that opens a list. */
   bare?: boolean;
@@ -66,6 +70,7 @@ export function MenuButton<T extends string = string>({
   items,
   entries,
   onAction,
+  onOpenChange,
   disabled,
   bare,
   className,
@@ -78,19 +83,8 @@ export function MenuButton<T extends string = string>({
 }: MenuButtonProps<T>) {
   const off = useDisabled({ disabled, disabledReason }).disabled;
   const held = useButtonAccess({ disabled, disabledReason, holdsValue: current === true }).state !== 'enabled';
-  const trigger = useMenuTrigger(portalContainer, held);
   // A row runs the `onAction` of the latest render, not the one the menu opened under.
   const latestAction = useLatest(onAction);
-  const triggerButtonRef = trigger.button;
-  const setButton = useCallback(
-    (el: HTMLButtonElement | null) => {
-      triggerButtonRef.current = el;
-      if (!el) return undefined;
-      const detach = attachRef(ref, el);
-      return () => { triggerButtonRef.current = null; detach(); };
-    },
-    [triggerButtonRef, ref],
-  );
   const fromItems = useMemo(
     (): MenuEntry[] | null => items ? items.map((item) => ({
       kind: 'item',
@@ -106,8 +100,27 @@ export function MenuButton<T extends string = string>({
     })) : null,
     [items, latestAction],
   );
-  const build = (): ReadonlyArray<MenuEntry> =>
-    typeof entries === 'function' ? entries() : entries ?? fromItems ?? [];
+  const staticEntries = typeof entries === 'function' ? undefined : entries ?? fromItems ?? EMPTY_ENTRIES;
+  const trigger = useMenuTrigger(portalContainer, held, staticEntries);
+  const { open } = trigger;
+  const latestOpenChange = useLatest(onOpenChange);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    latestOpenChange.current?.(open);
+  }, [open, latestOpenChange]);
+  const triggerButtonRef = trigger.button;
+  const setButton = useCallback(
+    (el: HTMLButtonElement | null) => {
+      triggerButtonRef.current = el;
+      if (!el) return undefined;
+      const detach = attachRef(ref, el);
+      return () => { triggerButtonRef.current = null; detach(); };
+    },
+    [triggerButtonRef, ref],
+  );
+  const build = (): ReadonlyArray<MenuEntry> => typeof entries === 'function' ? entries() : staticEntries ?? EMPTY_ENTRIES;
   return (
     <>
       {trigger.anchor}

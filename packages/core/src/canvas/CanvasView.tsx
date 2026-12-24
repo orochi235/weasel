@@ -17,13 +17,11 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { useViewHelpers } from './useViewHelpers';
 import { chromeColorFrom, type ChromeColorReader } from 'core/selection/chromeColors';
 import { useViewAim } from './useViewAim';
-import { hitAtOf } from './deps/dispatchSources';
 import { useViewPicking } from './useViewPicking';
-import { useViewOwnDeps } from './useViewOwnDeps';
+import { useViewDispatchDeps, useViewOwnDeps } from './useViewOwnDeps';
 import { useViewDispatcher } from './useViewDispatcher';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import { snapDepIn, type SnapDep } from 'interactions/actions/snapDep';
 import { useOptionalViewInputs, type SurfaceViewInputs } from './viewInputs';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
 export type { CanvasViewProps, ViewRect } from './canvasViewProps';
@@ -70,7 +68,7 @@ function useCameraBounds(inputs: SurfaceViewInputs | null, camera: () => View) {
 
 /** The viewport node that paints a view: what it draws, through its camera, in its rect. */
 function viewLayer({
-  id, label, parent, background, registry, drawnLayers, cameraAt, rectAt, frameIn, helpersRef,
+  id, label, parent, background, registry, drawnLayers, layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
 }: {
   id: string;
   label: string | undefined;
@@ -78,6 +76,7 @@ function viewLayer({
   background: CanvasViewProps['background'];
   registry: ViewRegistry | null;
   drawnLayers: () => readonly RenderLayer<unknown>[];
+  layerVisibility: () => CanvasViewProps['layerVisibility'];
   cameraAt: (outer: View, dims: Dims) => View;
   rectAt: (outer: View, dims: Dims) => ViewRect;
   frameIn: (outer: View, dims: Dims) => { clip?: ViewRect } | null;
@@ -87,6 +86,7 @@ function viewLayer({
     id,
     label: label ?? id,
     source: () => [...drawnLayers(), ...(registry?.markerLayers(id) ?? [])],
+    layerVisibility,
     view: cameraAt,
     bounds: (outer, dims) => rectAt(outer, dims),
     ...(parent !== undefined ? { clip: (outer: View, dims: Dims) => frameIn(outer, dims)?.clip ?? NO_RECT } : {}),
@@ -129,7 +129,7 @@ export function CanvasView(props: CanvasViewProps): null {
   });
 
   const {
-    frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, selectionNow,
+    frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, layerGate, layerRank, selectionNow,
   } = useViewNesting(registry, live);
 
   /** The rect for the surface's current frame — what a client point and a
@@ -148,7 +148,7 @@ export function CanvasView(props: CanvasViewProps): null {
   useEffect(() => clearSubscribers, [clearSubscribers]);
   useImperativeHandle(cameraRef, () => ({ getView: camera, setView, subscribeView }), [camera, setView, subscribeView]);
 
-  const { viewApi, ingestionApi } = useViewOwnDeps(camera, setViewFromInput, rectNow, layerIsPainted, depRegistryRef);
+  const ownDeps = useViewOwnDeps(camera, setViewFromInput, rectNow, layerGate, depRegistryRef);
 
   const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera);
   const inputsRef = useLatest(inputs);
@@ -164,6 +164,7 @@ export function CanvasView(props: CanvasViewProps): null {
     ...own,
     selection: () => selectionNow().current,
     layerIsPainted,
+    layerRank,
     drawnNow: inputs?.drawnNow && (() => inputs.drawnNow!(id)),
     chromeColor,
     getIsVisible: () => inputsRef.current?.chromeCaps?.isVisible(ruleInputs()) ?? ALWAYS_VISIBLE,
@@ -173,7 +174,11 @@ export function CanvasView(props: CanvasViewProps): null {
   const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas } = useViewClientMaps(registry, rectNow, camera);
 
   const { affordanceAt, classifyTarget } = useViewPicking({
-    id, registry, inputs, camera, rectNow, drawnLayers, layerIsPainted, selectionNow, helpersRef, depRegistryRef,
+    id, registry, inputs, camera, rectNow, drawnLayers, layerGate, selectionNow, helpersRef, depRegistryRef,
+  });
+
+  const dispatchDeps = useViewDispatchDeps({
+    viewId: id, dispatcher, classifyTarget, brought: () => live.current.deps, own: ownDeps, depRegistryRef,
   });
 
   const registration = useMemo<ViewRegistration>(() => ({
@@ -183,12 +188,13 @@ export function CanvasView(props: CanvasViewProps): null {
     interactive,
     paint,
     held,
+    followsView: () => live.current.follows !== undefined,
     aim,
     setAim,
     layer: viewLayer({
-      id, label, parent, background, registry, drawnLayers, cameraAt, rectAt, frameIn, helpersRef,
+      id, label, parent, background, registry, drawnLayers, layerVisibility: () => live.current.layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
     }),
-    layerIsPainted,
+    ...layerGate,
     drawnLayers,
     worldToCanvas: toCanvas,
     target: {
@@ -197,21 +203,15 @@ export function CanvasView(props: CanvasViewProps): null {
       classifyTarget,
       clientToWorld: clientToWorldHere,
       clientToLocal: clientToLocalHere,
-      deps: () => ({
-        // The surface's snap, told which view casts the gesture; one the view brings replaces it.
-        ...snapOf(depRegistryRef.current?.get('snap'), id),
-        ...live.current.deps, view: viewApi, ingestion: ingestionApi, hitAt: hitAtOf(classifyTarget),
-        // An Escape here cancels what is in flight here.
-        dispatcher: { cancelAll: (reason) => dispatcher.cancelAll(reason) },
-      }),
+      deps: dispatchDeps,
       // Action eligibility is chrome-caps evaluated against this view, so a
       // rule that hides an action in one panel cannot decline a gesture in
       // another.
       getRuleCtx: () => inputsRef.current?.chromeCaps?.ruleCtx(ruleInputs()),
     },
-  }), [id, parent, order, interactive, paint, held, aim, setAim, label, background, rectAt, cameraAt, viewApi,
-       affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, ingestionApi, drawnLayers,
-       layerIsPainted, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, depRegistryRef]);
+  }), [id, parent, order, interactive, paint, held, aim, setAim, label, background, rectAt, cameraAt,
+       affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers,
+       layerGate, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
 
   useEffect(() => {
     if (!registry) return;
@@ -229,8 +229,4 @@ export function CanvasView(props: CanvasViewProps): null {
   });
 
   return null;
-}
-
-function snapOf(surface: SnapDep | undefined, viewId: string): { snap?: SnapDep } {
-  return surface ? { snap: snapDepIn(surface, viewId) } : {};
 }

@@ -1,0 +1,208 @@
+{
+ "run": 862,
+ "areas": [
+  {
+   "area": "core.interactions.gestures.drags",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Hover stays latched after zone detachment (scour) | fixed e4f2ea8839",
+       "sha": "e4f2ea8839"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Ghosts double-count padding and borders (scour) | fixed dcb35873b7",
+       "sha": "dcb35873b7"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Ghost descendants intercept drop-zone hit tests (scour) | fixed f399eb4d96",
+       "sha": "f399eb4d96"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Canceled drags retain click guards (scour) | fixed 6a6a3db3fe",
+       "sha": "6a6a3db3fe"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Nested handles claim the same press (scour) | fixed c6e6a6c831. The ownership rule is recorded in `docs/unruled.md`.",
+       "sha": "c6e6a6c831"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] A refused drag suppresses clicks (scour) | fixed f8110ab814",
+       "sha": "f8110ab814"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Source removal during ghost creation strands the drag (scour) | fixed f8110ab814",
+       "sha": "f8110ab814"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] The threshold-crossing move skips hover (scour) | fixed 647fcc495f",
+       "sha": "647fcc495f"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Removing the threshold strands a pending drag (scour) | fixed 69ca56095a",
+       "sha": "69ca56095a"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Termination callbacks see an active controller (scour) | fixed 5eddb95a8e",
+       "sha": "5eddb95a8e"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] A pending release reports a commit (scour) | fixed 425af0aeef",
+       "sha": "425af0aeef"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Ending from `onGestureStart` reports the wrong press (scour) | fixed 5ee5eecb46",
+       "sha": "5ee5eecb46"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Canceling from `onGestureStart` throws (scour) | fixed 5ee5eecb46",
+       "sha": "5ee5eecb46"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour862-core.interactions.gestures.drags-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4018,
+       "total": 4018
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.0122756,
+     "minutes": 14.742933333333333
+    }
+   ]
+  }
+ ],
+ "commit": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+ "on": "main",
+ "started": "2026-12-22T14:34:17.461Z"
+}

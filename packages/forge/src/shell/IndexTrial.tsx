@@ -11,6 +11,8 @@ import { LiveCopies } from './loupe/LiveCopies';
 import { TrialHost } from './TrialHost';
 import { setRoute } from './useRoute';
 
+const ignoreOpen = () => {};
+
 export interface IndexTrialProps {
   bundle: IndexBundle;
   setup: FrameSetup;
@@ -27,16 +29,16 @@ export function IndexTrial({ bundle, setup, config }: IndexTrialProps) {
     lab.swapTrial(trialId, id);
     setRoute(id, { inPlace: true });
   };
-  const render = (globals: StoryGlobals) => (
-    <IndexPage env={indexEnvOf(bundle, { graph, globals, decorators: frameDecorators(setup), open })} render={bundle.render} />
+  const render = (globals: StoryGlobals, openStory: (id: string) => void) => (
+    <IndexPage env={indexEnvOf(bundle, { graph, globals, decorators: frameDecorators(setup), open: openStory })} render={bundle.render} />
   );
   return (
     <>
       <TrialHost layout="fullscreen" setup={setup} config={config}>
-        {render}
+        {(globals) => render(globals, open)}
       </TrialHost>
       <LiveCopies trialId={trialId} layout="fullscreen" setup={setup} trialConfig={config}>
-        {render}
+        {(globals) => render(globals, ignoreOpen)}
       </LiveCopies>
     </>
   );

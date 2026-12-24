@@ -3,7 +3,8 @@ import { createEmitter } from '@weasel-js/registry';
 /** What a source's listeners hear through now: the thing it belongs to, compared by identity, and its subscription. */
 export interface RelayFeed {
   owner: object;
-  subscribe: (fn: () => void) => () => void;
+  subscribe?: (fn: () => void) => () => void;
+  presentation?: object | boolean;
 }
 
 /**
@@ -15,20 +16,28 @@ export interface RelayFeed {
 export function createRelay(feedOf: () => RelayFeed | null) {
   const listeners = createEmitter();
   let owner: object | null = null;
+  let subscribe: RelayFeed['subscribe'];
+  let presentation: RelayFeed['presentation'];
   let off: (() => void) | null = null;
   /** Moves the upstream subscription to what `feedOf` names now; true when that changed it. */
   const bind = (): boolean => {
     const feed = listeners.size > 0 ? feedOf() : null;
     const next = feed?.owner ?? null;
-    if (next === owner) return false;
-    off?.();
-    off = null;
+    const changed = next !== owner || feed?.presentation !== presentation;
+    const nextSubscribe = feed?.subscribe;
+    const feedChanged = next !== owner || nextSubscribe !== subscribe;
+    if (feedChanged) {
+      off?.();
+      subscribe = nextSubscribe;
+      off = subscribe?.(() => listeners.emit()) ?? null;
+    }
     owner = next;
-    if (feed) off = feed.subscribe(() => listeners.emit());
-    return true;
+    presentation = feed?.presentation;
+    return changed || feedChanged;
   };
   return {
     subscribe(listener: () => void): () => void {
+      if (listeners.size > 0 && bind()) listeners.emit();
       const unsubscribe = listeners.subscribe(listener);
       bind();
       return () => {

@@ -45,10 +45,16 @@ export interface ColorSourceContext extends ColorContext {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** The name the tint list answers to: `{ ref: 'tint', index: 2 }` is the third tint, wrapping. */
+export const TINT_REF = 'tint';
+
+/** Whether `index` can follow `ref`: a whole number, from the end when negative for the tint list, which wraps. */
+const isRefIndex = (ref: string, index: unknown): boolean => Number.isInteger(index) && ((index as number) >= 0 || ref === TINT_REF);
+
 function isSerializableItem(item: unknown): boolean {
   if (typeof item === 'string') return true;
   if (!isRecord(item)) return false;
-  if ('ref' in item) return typeof item.ref === 'string' && (item.index === undefined || (Number.isInteger(item.index) && (item.index as number) >= 0));
+  if ('ref' in item) return typeof item.ref === 'string' && (item.index === undefined || isRefIndex(item.ref, item.index));
   return typeof item.space === 'string' && Array.isArray(item.coords) && item.coords.every((c) => typeof c === 'number')
     && (item.alpha === undefined || typeof item.alpha === 'number');
 }

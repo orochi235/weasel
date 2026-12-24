@@ -6,11 +6,12 @@ import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { Unheld } from '../Disabled/Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
-import { itemsOf, rowRuns } from './items';
+import { type ItemKind, itemsOf, resetTokens, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
 import { Scale } from './Scale';
 import type { ScaleDragCallbacks } from './useScaleEdits';
 import { TokenControl } from './TokenControl';
+import { groupMark, useStillSections } from './useStillSections';
 import s from './TokenPanel.module.css';
 import {
   type OnTokenChange as OnChange,
@@ -25,7 +26,10 @@ import {
  *  nothing reaches `onChange` or `onScaleChange`; sections still fold, and a swatch still picks the step it shows. */
 export interface TokenPanelProps extends HoldProps {
   tokens: readonly TokenEntry[];
-  /** A token's new value, or null to drop its override. Keep it stable: rows re-render only when it or their token changes. */
+  /** The names of the tokens to draw, as a filter leaves them; every token when absent. A group's rule and its reset
+   *  still cover the steps left out. */
+  shown?: ReadonlySet<string>;
+  /** An edit's new values, each null to drop that token's override, to apply together as one step. Keep it stable: rows re-render only when it or their token changes. */
   onChange: OnChange;
   /** Sections held closed, by category. Omit to let the panel keep that state itself. */
   collapsed?: Readonly<Partial<Record<TokenCategory, boolean>>>;
@@ -37,10 +41,11 @@ export interface TokenPanelProps extends HoldProps {
   /**
    * A step's value to preview while a scale's slider is dragged or stepped by a key. That edit commits once at its end,
    * through `onScaleChange` or `onChange`; an abandoned one previews its start again and calls `onCancel`. Without
-   * `onInput` the slider draws the drag itself. See "Edit callbacks" in `docs/conventions.md`.
+   * `onInput` the slider draws a step's drag itself. See "Edit callbacks" in `docs/conventions.md`.
    */
   onInput?: OnChange;
-  /** A scale's rule to preview while its slider is dragged, as `onInput` is for a step. */
+  /** A scale's rule to preview while its slider is dragged, as `onInput` is for a step. Each is told of its own part of a
+   *  drag, and without this one the slider draws a rule's drag itself. */
   onScaleInput?: (group: string, scale: TokenScale) => void;
   /** A scale slider's edit ended with nothing to keep, after its previews are put back. */
   onCancel?: () => void;
@@ -69,11 +74,12 @@ const TokenRow = memo(
     leadHidden?: boolean;
     onChange: OnChange;
   }) {
-    const set = useCallback((value: string) => onChange(token.name, value), [onChange, token.name]);
+    const set = useCallback((value: string) => onChange([{ name: token.name, value }]), [onChange, token.name]);
     return (
       <div
         className={s.row}
         role="group"
+        {...groupMark(token.group)}
         aria-label={token.name}
         data-overridden={token.overridden ? '' : undefined}
         data-unset={token.value === '' ? '' : undefined}
@@ -89,7 +95,7 @@ const TokenRow = memo(
         <div className={s.edit}>
           <TokenControl token={token} set={set} />
         </div>
-        {token.overridden ? <Reset name={token.name} onPress={() => onChange(token.name, null)} /> : null}
+        {token.overridden ? <Reset name={token.name} onPress={() => onChange([{ name: token.name, value: null }])} /> : null}
       </div>
     );
   },
@@ -100,6 +106,7 @@ const TokenRow = memo(
     a.lead === b.lead &&
     a.leadHidden === b.leadHidden &&
     a.token.name === b.token.name &&
+    a.token.group === b.token.group &&
     a.token.type === b.token.type &&
     a.token.value === b.token.value &&
     a.token.overridden === b.token.overridden &&
@@ -109,6 +116,7 @@ const TokenRow = memo(
 function Family({
   group,
   tokens,
+  panelTokens,
   prefix,
   picked,
   onPick,
@@ -116,6 +124,8 @@ function Family({
 }: {
   group: string;
   tokens: readonly TokenEntry[];
+  /** The group's tokens across the panel, drawn or not. */
+  panelTokens: readonly TokenEntry[];
   prefix: string;
   /** The swatch picked, which its section keeps so a fold does not forget it. */
   picked: string | null;
@@ -125,9 +135,9 @@ function Family({
   const labels = useMemo(() => stepLabels(tokens.map((t) => shortName(t.name, prefix))), [tokens, prefix]);
   const at = tokens.findIndex((t) => t.name === picked);
   const token = tokens[at] ?? null;
-  const overridden = tokens.filter((t) => t.overridden);
+  const overridden = resetTokens('family', tokens, panelTokens);
   return (
-    <div className={s.family} role="group" aria-label={group}>
+    <div className={s.family} role="group" aria-label={group} {...groupMark(group)}>
       <span className={s.name} title={group}>
         {shortName(group, prefix)}
       </span>
@@ -155,12 +165,7 @@ function Family({
         ))}
       </div>
       {overridden.length > 0 ? (
-        <Reset
-          name={group}
-          onPress={() => {
-            for (const t of overridden) onChange(t.name, null);
-          }}
-        />
+        <Reset name={group} onPress={() => onChange(overridden.map(({ name }) => ({ name, value: null })))} />
       ) : null}
       {token ? (
         <TokenRow token={token} label={familyStepName(shortName(group, prefix), shortName(token.name, prefix), labels[at] ?? '')} onChange={onChange} />
@@ -177,6 +182,7 @@ function Section({
   tokens,
   familySize,
   scales,
+  kept,
   byGroup,
   prefix,
   onChange,
@@ -191,13 +197,15 @@ function Section({
   tokens: readonly TokenEntry[];
   familySize: number;
   scales?: Readonly<Record<string, TokenScale>>;
-  /** Every token in the panel, by group, for a scale whose steps other sections hold too. */
+  /** What the group being edited stays drawn in; see `itemsOf`. */
+  kept?: ReadonlyMap<string, ItemKind>;
+  /** Every token in the panel, by group, for a group other sections hold some of too. */
   byGroup: ReadonlyMap<string, readonly TokenEntry[]>;
   onChange: OnChange;
   onScaleChange?: (group: string, scale: TokenScale) => void;
   drag: ScaleDragCallbacks;
 }) {
-  const items = useMemo(() => itemsOf(tokens, familySize, scales), [tokens, familySize, scales]);
+  const items = useMemo(() => itemsOf(tokens, familySize, scales, kept), [tokens, familySize, scales, kept]);
   const runs = useMemo(() => rowRuns(items, prefix), [items, prefix]);
   const [picked, setPicked] = useState<ReadonlyMap<string, string>>(new Map());
   const pick = useCallback((group: string, name: string | null) => {
@@ -209,7 +217,7 @@ function Section({
     });
   }, []);
   return (
-    <section className={s.section} aria-label={title} data-token-category={id}>
+    <section className={s.section} aria-label={title} data-token-category={id} data-spy-section={id}>
       {/* The panel's hold keeps its values, not its layout: a held panel still folds. */}
       <Unheld>
         <DisclosureRow className={s.sectionHead} open={open} onOpenChange={onToggle} label={title}>
@@ -233,7 +241,7 @@ function Section({
                 key={`scale:${item.group}`}
                 group={item.group}
                 tokens={item.tokens}
-                panelTokens={byGroup.get(item.group)}
+                panelTokens={byGroup.get(item.group) ?? item.tokens}
                 generator={scales && getOwn(scales, item.group)}
                 prefix={prefix}
                 onChange={onChange}
@@ -245,6 +253,7 @@ function Section({
                 key={`family:${item.group}`}
                 group={item.group}
                 tokens={item.tokens}
+                panelTokens={byGroup.get(item.group) ?? item.tokens}
                 prefix={prefix}
                 picked={picked.get(item.group) ?? null}
                 onPick={(name) => pick(item.group, name)}
@@ -274,6 +283,7 @@ export function TokenPanel(props: TokenPanelProps) {
 
 function HeldTokenPanel({
   tokens,
+  shown,
   onChange,
   collapsed,
   onCollapsedChange,
@@ -289,16 +299,8 @@ function HeldTokenPanel({
 }: TokenPanelProps) {
   const [ownCollapsed, setOwnCollapsed] = useState<Partial<Record<TokenCategory, boolean>>>({});
   const closed = collapsed ?? ownCollapsed;
-  const byCategory = useMemo(() => {
-    const sections = new Map<TokenCategory, TokenEntry[]>();
-    for (const token of tokens) {
-      const category = categorize(token);
-      const section = sections.get(category);
-      if (section) section.push(token);
-      else sections.set(category, [token]);
-    }
-    return sections;
-  }, [tokens, categorize]);
+  const drawn = useMemo(() => (shown ? tokens.filter((token) => shown.has(token.name)) : tokens), [tokens, shown]);
+  const { sections, kinds, panel } = useStillSections({ tokens: drawn, categorize, familySize, scales });
   const byGroup = useMemo(() => {
     const groups = new Map<string, TokenEntry[]>();
     for (const token of tokens) {
@@ -315,9 +317,9 @@ function HeldTokenPanel({
   const drag = useMemo<ScaleDragCallbacks>(() => ({ onInput, onScaleInput, onCancel }), [onInput, onScaleInput, onCancel]);
 
   return (
-    <div className={[s.panel, className].filter(Boolean).join(' ')} data-held={held ? access.state : undefined}>
+    <div {...panel} className={[s.panel, className].filter(Boolean).join(' ')} data-held={held ? access.state : undefined}>
       {TOKEN_CATEGORIES.map(({ id, title }) => {
-        const inSection = byCategory.get(id);
+        const inSection = sections.get(id);
         if (!inSection) return null;
         const open = !closed[id];
         return (
@@ -333,6 +335,7 @@ function HeldTokenPanel({
             tokens={inSection}
             familySize={familySize}
             scales={scales}
+            kept={kinds}
             byGroup={byGroup}
             prefix={namePrefix}
             onChange={edits.onChange}

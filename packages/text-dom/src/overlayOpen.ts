@@ -5,7 +5,8 @@ import { resolveRunFace } from '@weasel-js/text';
 import { cssFontFamily, cssFontFamilyLoading } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
 import { charOffsetToDomPosition } from './domRuns';
-import { docOf } from './ownDocument';
+import { docOf, selectionIn, shadowOf } from './ownDocument';
+import { selectOffsets } from './overlaySelection';
 import type { TextEditSelection } from './textEditTypes';
 
 /**
@@ -15,27 +16,31 @@ import type { TextEditSelection } from './textEditTypes';
  * `@font-face`, is waited on through `doc`'s font set.
  */
 export function holdForFaces(
-  style: ResolvedTextStyle, runs: readonly StyledRun[], doc: Document = document,
+  style: ResolvedTextStyle, runs: readonly StyledRun[], doc: Document = document, text = '',
 ): Promise<unknown> | null {
-  const faces = new Map<string, ReturnType<typeof resolveRunFace>>();
-  for (const r of [{ text: '' }, ...runs]) {
+  const faces = new Map<string, { face: ReturnType<typeof resolveRunFace>; samples: string[] }>();
+  for (const r of [{ text: runs.length === 0 ? text : '' }, ...runs]) {
     const face = resolveRunFace(r, style);
-    faces.set(`${face.fontFamily}|${face.fontWeight}|${face.fontStyle}`, face);
+    const key = JSON.stringify([face.fontFamily, face.fontWeight, face.fontStyle]);
+    const entry = faces.get(key);
+    if (entry) entry.samples.push(r.text);
+    else faces.set(key, { face, samples: [r.text] });
   }
   const pending = [...faces.values()]
-    .map((f) => cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle) ?? cssFaceLoading(doc, f))
+    .map(({ face: f, samples }) =>
+      cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle) ?? cssFaceLoading(doc, f, samples.join('')))
     .filter((p) => p !== null);
   return pending.length === 0 ? null : Promise.all(pending);
 }
 
 /** The load of a face `doc`'s CSS defines and has not loaded yet, or `null`. */
-function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>): Promise<unknown> | null {
+function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>, sample: string): Promise<unknown> | null {
   const fonts = doc.fonts as FontFaceSet | undefined;
   if (!fonts) return null;
   const font = `${face.fontStyle} ${face.fontWeight} 16px ${cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle)}`;
   try {
-    if (fonts.check(font)) return null;
-    return fonts.load(font).catch(() => {});
+    if (fonts.check(font, sample)) return null;
+    return fonts.load(font, sample);
   } catch {
     return null;
   }
@@ -62,14 +67,26 @@ export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end'
   return range;
 }
 
+/** Focus `overlay` and put its selection where `caret` says. */
+export function moveCaret(overlay: HTMLElement, caret: number | 'all' | 'end' | TextEditSelection, focus: () => void): void {
+  const range = openingRange(overlay, caret);
+  // Focus first, then place the caret: focusing an editable host itself
+  // moves the selection (jsdom collapses to the start; browsers vary).
+  focus();
+  if (typeof caret === 'object' && caret.backward) return selectOffsets(overlay, caret);
+  const sel = selectionIn(overlay);
+  sel?.removeAllRanges();
+  sel?.addRange(range);
+}
+
 /**
- * Inject a `<style>` element into `doc`, scoped to `overlayClass` so the edit overlay's
+ * Inject a `<style>` element where it reaches `container`, scoped to `overlayClass` so the edit overlay's
  * `::selection` matches the configured colors, or `null` when none are set.
  * A value that is not a CSS color is left out with a warning: it comes from
  * stored document data and is written into a page-wide stylesheet.
  */
 export function installSelectionStyle(
-  doc: Document,
+  container: HTMLElement,
   overlayClass: string,
   style: ResolvedTextStyle,
 ): HTMLStyleElement | null {
@@ -79,10 +96,11 @@ export function installSelectionStyle(
   const color = selectionColorOf('selectionColor', style.selectionColor);
   if (color !== null) decls.push(`color: ${color};`);
   if (decls.length === 0) return null;
+  const doc = docOf(container);
   const el = doc.createElement('style');
   // A run span's text takes its own `::selection`, not the overlay's, where highlights don't inherit.
   el.textContent = `.${overlayClass}::selection, .${overlayClass} *::selection { ${decls.join(' ')} }`;
-  doc.head.appendChild(el);
+  (shadowOf(container) ?? doc.head).appendChild(el);
   return el;
 }
 

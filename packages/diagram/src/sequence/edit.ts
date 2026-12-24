@@ -174,7 +174,7 @@ export function setSequenceText(data: SequenceData, target: SeqTextTarget, text:
   if ('participant' in target) {
     const at = data.participants.findIndex((p) => p.id === target.participant);
     const p = data.participants[at];
-    if (p === undefined || (p.label ?? p.id) === text) return data;
+    if (p === undefined || (p.label ?? p.id) === (text || p.id)) return data;
     const { label: _label, ...rest } = p;
     const next = text === '' || text === p.id ? rest : { ...rest, label: text };
     return { ...data, participants: data.participants.map((q, i) => (i === at ? next : q)) };

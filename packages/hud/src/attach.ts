@@ -211,7 +211,10 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
   };
 
   const detachLayer = api.registerLayer(layer);
-  const pressedAt = (cx: number, cy: number) => hitsAt(hud, ...clientToHud(api, cx, cy))?.claimants.pointer ?? null;
+  const pressedAt = (cx: number, cy: number) => {
+    const at = clientToHud(api, cx, cy);
+    return (at && hitsAt(hud, ...at)?.claimants.pointer) ?? null;
+  };
   const detachFocus = api.element ? wireFocus(api.element, hud, pressedAt) : () => {};
 
   hud.bind(canvasHost(api));
@@ -239,8 +242,8 @@ function canvasHost(api: CanvasExtensionApi): HudHost {
     requestRedraw: api.requestRedraw,
     subscribeFrame: api.subscribeFrame,
     toCanvas: (client) => {
-      const [x, y] = clientToHud(api, client.x, client.y);
-      return { x, y };
+      const at = clientToHud(api, client.x, client.y);
+      return at && { x: at[0], y: at[1] };
     },
     size: () => {
       const { width, height } = api.getSurfaceRect();
@@ -251,8 +254,8 @@ function canvasHost(api: CanvasExtensionApi): HudHost {
 }
 
 /** A client point in the HUD's space, through the canvas's own `clientToWorld` (and any override it was given) and
- *  its view, as the layer's hit-test maps it. */
-function clientToHud(api: CanvasExtensionApi, clientX: number, clientY: number): [number, number] {
-  const [wx, wy] = api.clientToWorld(clientX, clientY);
-  return worldToScreen(wx, wy, viewToTransform(api.getView()));
+ *  its view, as the layer's hit-test maps it. Null where the canvas maps it nowhere. */
+function clientToHud(api: CanvasExtensionApi, clientX: number, clientY: number): [number, number] | null {
+  const at = api.clientToWorld(clientX, clientY);
+  return at && worldToScreen(at[0], at[1], viewToTransform(api.getView()));
 }

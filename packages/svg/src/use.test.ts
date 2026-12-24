@@ -15,6 +15,30 @@ describe('<use>', () => {
     expect(rect.fill).toEqual({ kind: 'solid', color: '#ff0000' });
   });
 
+  it.each([
+    ['a shape', '<rect id="target" width="10" height="10" opacity="inherit" clip-path="inherit"/>'],
+    ['a symbol child', '<symbol id="target" opacity="inherit" clip-path="inherit"><rect width="10" height="10" opacity="inherit" clip-path="inherit"/></symbol>'],
+    ['nested references', '<use id="target" href="#r" opacity="inherit" clip-path="inherit"/><rect id="r" width="10" height="10" opacity="inherit" clip-path="inherit"/>'],
+  ])('resolves explicit opacity and clip inheritance on %s', (_kind, target) => {
+    const out = parse(
+      '<defs><clipPath id="c"><rect width="4" height="4"/></clipPath>' + target + '</defs>'
+      + '<use href="#target" opacity="0.5" clip-path="url(#c)"/>',
+    );
+    expect(out.warnings).toEqual([]);
+    const clip = { kind: 'rect', x: 0, y: 0, width: 4, height: 4 };
+    const shape = { kind: 'group', clip, children: [{ kind: 'path', opacity: 0.5 }] };
+    const instance = target.startsWith('<rect') ? shape : { kind: 'group', opacity: 0.5, clip, children: [shape] };
+    expect(out.nodes).toMatchObject([{ kind: 'group', opacity: 0.5, clip, children: [instance] }]);
+  });
+
+  it("resolves a symbol's explicit display inheritance before drawing its children", () => {
+    const out = parse(
+      '<defs display="none"><symbol id="s" display="inherit"><rect width="2" height="2" display="inherit"/></symbol></defs>'
+      + '<use href="#s" display="inline"/>',
+    );
+    expect(out.nodes.map((node) => node.kind)).toEqual(['path']);
+  });
+
   it('reads xlink:href, and draws a <symbol>\'s children, which draw nothing in place', () => {
     const out = parse('<symbol id="s"><rect width="1" height="1"/><circle r="1"/></symbol><use xlink:href="#s"/>');
     expect(out.nodes.map((n) => n.kind)).toEqual(['path', 'path']);
@@ -61,6 +85,15 @@ describe('<use>', () => {
     expect(out.warnings.some((w) => w.includes('reference cycle'))).toBe(true);
     expect(out.warnings).toContain('<use> references #none, which the document does not define');
   });
+  it('stops an indirect reference cycle before resolving inherited display', () => {
+    const out = parse(
+      '<defs><g id="a" display="inherit"><use href="#b" display="inherit"/></g>'
+      + '<g id="b" display="inherit"><use href="#a" display="inherit"/></g></defs>'
+      + '<use href="#a" display="inherit"/>',
+    );
+    expect(out.warnings).toContain('<use> referencing #a is part of a reference cycle; it is not drawn');
+  });
+
   it('counts a chain of references toward the nesting limit', () => {
     const n = 2000;
     const uses = Array.from({ length: n }, (_, i) => `<use id="u${i}" href="#u${i + 1}"/>`).join('');
@@ -143,6 +176,58 @@ describe('<use>', () => {
     );
     expect(out.warnings).toEqual([]);
     expect((out.nodes[0] as SvgPathNode).path).toMatchObject({ width: 50 });
+  });
+
+  it.each<[string, string, string, { width: number; height: number }]>([
+    ['a symbol by the <use>\'s size', '<symbol id="s"><rect width="100%" height="100%"/></symbol>', 'width="40" height="20"', { width: 40, height: 20 }],
+    ['a symbol by its own size', '<symbol id="s" width="30" height="10"><rect width="100%" height="100%"/></symbol>', '', { width: 30, height: 10 }],
+    ['a symbol by the <use>\'s size over its own', '<symbol id="s" width="30" height="10"><rect width="100%" height="100%"/></symbol>', 'width="40"', { width: 40, height: 10 }],
+    ['a symbol by a percentage of the viewport the <use> is in', '<symbol id="s"><rect width="100%" height="100%"/></symbol>', 'width="50%" height="auto"', { width: 200, height: 200 }],
+    ['an <svg> by the <use>\'s size over its own', '<svg id="s" width="30" height="10"><rect width="100%" height="100%"/></svg>', 'width="40"', { width: 40, height: 10 }],
+  ])('resolves a percentage in an instance of %s', (_what, target, size, box) => {
+    const out = parseSvg(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><defs>${target}</defs><use href="#s" ${size}/></svg>`,
+    );
+    expect((out.nodes[0] as SvgPathNode).path).toMatchObject(box);
+  });
+
+  /** `<defs>` of `target`, whose undrawn part is a tenth of the budget, then twenty references to it and one to a rect. */
+  const heavy = (target: (inert: string) => string): string => `<defs>${target('<rect/>'.repeat(USE_ELEMENT_BUDGET / 10))}<rect id="seen" width="1" height="1"/></defs>`
+    + `${'<use href="#t"/>'.repeat(20)}<use href="#seen"/>`;
+
+  it.each<[string, (inert: string) => string, number]>([
+    ['a hidden target', (inert) => `<g id="t" display="none">${inert}</g>`, 1],
+    ['the <defs> of a symbol', (inert) => `<symbol id="t"><defs>${inert}</defs><rect width="1" height="1"/></symbol>`, 21],
+    ['a hidden group in a target', (inert) => `<g id="t"><g style="display:none">${inert}</g></g>`, 21],
+    ['what a <switch> passes over', (inert) => `<switch id="t"><rect width="1" height="1"/><g>${inert}</g></switch>`, 21],
+  ])('spends none of the budget on %s', (_what, target, drawn) => {
+    const out = parse(heavy(target));
+    expect(out.warnings).toEqual([]);
+    expect(out.nodes).toHaveLength(drawn);
+  }, 20_000);
+
+  it('spends the budget on a hidden target that is kept', () => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${heavy((inert) => `<g id="t" display="none">${inert}</g>`)}</svg>`, { keepHidden: true });
+    expect(out.warnings).toEqual([expect.stringContaining(`more than ${USE_ELEMENT_BUDGET} elements`)]);
+  }, 20_000);
+
+  it('places a transform-origin in the stroke box each copy draws, by the stroke it takes from its <use>', () => {
+    const out = parse('<defs><rect id="r" width="20" height="10" style="transform-box:stroke-box;transform-origin:0% 0%;transform:rotate(90deg)"/></defs>'
+      + '<use href="#r" stroke="black" stroke-width="10"/><use href="#r" stroke="black" stroke-width="2"/><use href="#r"/>');
+    // A quarter turn about (-o, -o) carries the rect's 0..10 rows to x = -2o-10..-2o.
+    expect(out.nodes.map((n) => { const b = boundsOfPath((n as SvgPathNode).path); return b.x + b.width; })).toEqual([-10, -2, 0].map((x) => expect.closeTo(x)));
+  });
+
+  it('places a transform-origin in the viewport its copy is drawn in', () => {
+    const out = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><rect id="r" width="10" height="10" style="transform-origin:100% 0;transform:rotate(180deg)"/></defs>'
+      + '<svg viewBox="0 0 100 100"><use href="#r"/></svg></svg>');
+    const [n] = out.nodes;
+    expect(boundsOfPath((n as SvgPathNode).path).x).toBeCloseTo(190);
+  });
+
+  it('takes white space and language from its <use>', () => {
+    const out = parse('<defs><text id="t">a  b</text></defs><use href="#t" xml:space="preserve" xml:lang="sr"/>');
+    expect(out.nodes[0]).toMatchObject({ text: 'a  b', style: { lang: 'sr' } });
   });
 
   it('refuses every reference after the budget runs out without counting what its target holds', () => {

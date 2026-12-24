@@ -1,0 +1,78 @@
+{
+ "run": 908,
+ "areas": [
+  {
+   "area": "kernel3d.lines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1cf65d6884d490445c840bd33e41af32d09d5b62",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Retraced arrow points sideways (scour) | fixed b7ca4e1b73",
+       "sha": "b7ca4e1b73"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Arrowhead base leaves the path at a tight bend (scour) | fixed b7ca4e1b73",
+       "sha": "b7ca4e1b73"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Reversing shaft extends past the arrow tip (scour) | fixed b7ca4e1b73",
+       "sha": "b7ca4e1b73"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour908-kernel3d.lines-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 625,
+       "total": 625
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3440474,
+     "minutes": 9.717616666666666
+    }
+   ]
+  }
+ ],
+ "commit": "1cf65d6884d490445c840bd33e41af32d09d5b62",
+ "on": "main",
+ "started": "2026-12-22T16:34:19.399Z"
+}

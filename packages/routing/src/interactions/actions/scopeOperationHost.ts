@@ -7,30 +7,29 @@ import type { Action } from './action';
 import { checkEnabled, checkEnabledCarrying } from './actionEnabled';
 import { createActionDeps } from './buildDeps';
 import type { DepName, DepRegistry } from './depRegistry';
-import type { ActionDeps, WorldPoint } from './invoker';
+import type { ActionDeps } from './invoker';
 import type { ImmediateParams } from '../dispatcher/inputFacts';
+import { viewOf } from './runParams';
 import { eligibleNow } from '../dispatcher/ranking';
 import type { GestureWhere, LastOperationHost } from './lastOperation';
-import { bindKeeps, keepParams, tunedParams, type ActionTuning } from './tuning';
+import { bindKeeps, invokedParams, keepParams, tunedParams, type ActionTuning } from './tuning';
 
 /** The deps an action is invoked with: its declared `requires`, as the dispatcher builds them. */
 export function depsFor(a: Action, r: DepRegistry | null): ActionDeps {
   return r ? createActionDeps(a, r) : {};
 }
 
-/** The world point a trigger's params carry, if any. */
-export function pointOf(params: Record<string, unknown> | undefined): WorldPoint | undefined {
-  return (params as ImmediateParams | undefined)?.world;
-}
-
-/** The view a trigger's params name, if any. */
-export function viewOf(params: Record<string, unknown> | undefined): string | null | undefined {
-  return (params as ImmediateParams | undefined)?.viewId;
-}
-
-/** Whether `a`'s `enabled` allows a run with `params`, at the point and in the view they carry, as the dispatcher asks it. */
+/** Whether `a`'s `enabled` allows a run handed `params`, asked at the point and in the view the run would take from
+ *  them and `a`'s tunings, as the dispatcher asks it. */
 export function enabledFor(a: Action, deps: ActionDeps, params: Record<string, unknown> | undefined): boolean {
-  return checkEnabled(a, deps, pointOf(params), params, viewOf(params)).enabled;
+  const { enabled } = a;
+  if (!enabled) return true;
+  // Resolved inside the gate, where a tuning's thunk that throws reads as disabled.
+  const asked: Action['enabled'] = () => {
+    const { world, viewId } = invokedParams(a, params) as ImmediateParams;
+    return enabled(deps, world, undefined, params, viewId);
+  };
+  return checkEnabled({ ...a, enabled: asked }, deps).enabled;
 }
 
 /** What a scope answers the last operation from: the deps and the descriptor for an id where its reads start, and
@@ -38,6 +37,7 @@ export function enabledFor(a: Action, deps: ActionDeps, params: Record<string, u
 export interface OperationScope {
   deps(): DepRegistry | null;
   resolve(id: string): Action | undefined;
+  registrant(id: string): Action | undefined;
   tuningsOf(id: string): ActionTuning[];
 }
 
@@ -47,7 +47,7 @@ export function createScopeOperationHost(scope: OperationScope): LastOperationHo
     const a = scope.resolve(id);
     if (!a?.invoker) return false;
     const r = scope.deps();
-    if (!eligibleNow(a, r?.get('ruleCtx'))) return false;
+    if (!eligibleNow(a, r?.get('ruleCtx'), where ? where.viewId : viewOf(params))) return false;
     if (!where) return enabledFor(a, depsFor(a, r), params);
     return checkEnabledCarrying(a, depsFor(a, r), where.at, where.carried, params, where.viewId).enabled;
   };
@@ -56,6 +56,7 @@ export function createScopeOperationHost(scope: OperationScope): LastOperationHo
     takeSelection: () => scope.deps()?.get('selectionSnapshot')?.take() ?? null,
     paramsOf: (id, given) => tunedParams(scope.tuningsOf(id), given),
     admits,
+    registered: (id) => scope.registrant(id),
     rerun: (id, params) => {
       const a = scope.resolve(id);
       if (a?.invoker?.timing !== 'immediate' || !admits(id, params)) return false;

@@ -43,7 +43,7 @@ them, each node's id taken from the layer, group or item's name:
 | solid and null layers, parenting | a filled rectangle; a parent's transform lent to each child |
 | in and out points | a nested timeline track's `window`, hiding the layer through `<id>.display` |
 | markers | the clip's `ranges`, by name |
-| precompositions, start time, stretch, time remap | a group of their layers on a nested clock: its `at`, `rate`, or `remap` |
+| precompositions, start time, stretch, time remap | a group of their layers on a nested clock: its `at`, `rate` (below 0 for a reversed one), or `remap` |
 
 What it cannot carry is said through `onWarn`, once each, and skipped: expressions (their own value
 is read), masks, mattes, effects, blend modes, image, text and other layer types, modifiers such as repeaters and

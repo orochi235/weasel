@@ -11,7 +11,7 @@ import type { TileOptions } from 'core/layers/tiles';
 import type { Node, Scene } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import { buildSceneLayers, type SceneSlotConfig } from './buildSceneLayer';
-import { defaultPaintBounds } from './defaultDrawOne';
+import { tilePaintBounds } from './defaultDrawOne';
 import type { LodOptions } from './lod/lodWalk';
 import type { SceneViewDrawOne } from './NodeShape';
 import type { PaintBoundsFn } from './paintCull';
@@ -53,14 +53,15 @@ export interface SceneViewTiles {
 
 /** The tiled layers of one view. A view needs its own: a damage feed is drained by the view that reads it. */
 export function createSceneViewTiles(): SceneViewTiles {
-  let kept: { scene: unknown; paintBounds: unknown; sources: SceneTileSources } | null = null;
+  let kept: { scene: unknown; drawOne: unknown; paintBounds: unknown; sources: SceneTileSources } | null = null;
   let animated: PaintOverrides | undefined;
   return {
     frame<TData, TLayer extends string, TPose>(host: TileHost, tiles: Readonly<Record<string, TileOptions>>, { scene, drawOne, paintBounds, alphaFor, overrides, lod, camera }: TiledViewPaint<TData, TLayer, TPose>): TiledViewLayers {
-      const bounds = paintBounds ?? defaultPaintBounds;
+      const bounds = tilePaintBounds(drawOne, paintBounds);
       animated = overrides;
-      if (kept?.scene !== scene || kept.paintBounds !== bounds) {
-        kept = { scene, paintBounds: bounds, sources: createSceneTileSources(scene, bounds as NonNullable<typeof paintBounds>, undefined, () => animated) };
+      // Fresh sources stale every tile, which another painter's hold.
+      if (kept?.scene !== scene || kept.drawOne !== drawOne || kept.paintBounds !== bounds) {
+        kept = { scene, drawOne, paintBounds: bounds, sources: createSceneTileSources(scene, bounds, undefined, () => animated) };
       }
       // A tile shows a small part of the scene, and so does what is drawn live through its tiles.
       const slot: SceneSlotConfig<Node<TData, TLayer, TPose>, TPose> = { drawOne, tiles, cull: true, ...(paintBounds ? { paintBounds } : {}), ...(lod ? { lod } : {}) };

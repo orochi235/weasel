@@ -1,0 +1,335 @@
+{
+ "run": 940,
+ "areas": [
+  {
+   "area": "replay",
+   "ledgerCommit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36d916243fb33ac82e61dbe8f47315d13c11f9dd",
+     "defects": [
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recording.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/pointerLog.ts",
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/eventRecords.ts",
+        "packages/replay/src/recordingIO.ts",
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/eventRecords.ts",
+        "packages/replay/src/recordingIO.ts",
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/pointerLog.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recordingIO.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/recordingIO.ts",
+        "packages/replay/src/eventRecords.ts",
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recordingIO.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recorder.ts",
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/recordingIO.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Unheld pointer moves lose primary state (scour) fixed `8a4f8a4f14`, `2e39d2d765`",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Hover throttles survive pointer exit (scour) fixed `b80468dc65`",
+       "sha": null
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Buttonless moves leave stale pointer holds (scour) fixed `80ccc0cd04`",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Recordings omit context menus (scour) fixed `b80468dc65`",
+       "sha": null
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Recordings omit canvas pointer exits (scour) fixed `b80468dc65`",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Window blur leaves recorded keys held (scour) fixed `74e3836774`",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Ignored field repeats erase accepted key holds (scour) fixed `19e06a2c48`",
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Subscriber stop saves an unresolved field chord (scour) fixed `19e06a2c48`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Frame recordings use the wrong viewport (scour) fixed `c8dc7b5132`",
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Recordings lose off-canvas drag moves (scour) fixed `80ccc0cd04`",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Import accepts string modifier flags (scour) fixed `b9a1ca5503`",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Event types admit records the loader rejects (scour) fixed `b9a1ca5503`",
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Import accepts invalid recording metadata (scour) fixed `b9a1ca5503`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Synchronous abort can stall replay preparation (scour) fixed `ef3b7489e3`",
+       "sha": null
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Cleanup keyups retain released modifiers (scour) fixed `74e3836774`",
+       "sha": null
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Replay positions drift when the canvas moves (scour) fixed `924b456195`, `5a27cdd914`",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour940-replay-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4376,
+       "total": 4376
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.5850068,
+     "minutes": 7.751716666666667
+    },
+    {
+     "n": 2,
+     "on": "17c6efbb7c1ac5aefe1112ec19b1c84ca6cb0f2d",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/session.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/session.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/canvas.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Reattaching leaves the old canvas recording (scour) — fixed `7945def4b4`",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Reattaching leaves the old replay running (scour) — fixed `7945def4b4`",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Private text-field shortcuts enter recordings (scour) — fixed `35b68ff731`. The ownership marker lives in gestures so replay’s main entry stays independent of routing.",
+       "sha": null
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Modified Record shortcuts disappear from recordings (scour) — fixed `1b8a13289d`",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour940-replay-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4376,
+       "total": 4376
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.0057953000000002,
+     "minutes": 7.156983333333334
+    }
+   ]
+  }
+ ],
+ "commit": "36d916243fb33ac82e61dbe8f47315d13c11f9dd",
+ "on": "main",
+ "started": "2026-12-22T17:45:10.656Z"
+}

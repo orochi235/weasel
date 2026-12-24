@@ -202,3 +202,29 @@ describe('resizeAction — a frame refused as nonfinite', () => {
     expect(s.scene.get(s.a)!.pose).toMatchObject({ width: 150, height: 150 });
   });
 });
+
+describe('resizeAction — a shape collapsed flat', () => {
+  function flat(at: { x: number; y: number }) {
+    const s = setup({});
+    s.scene.setPose(s.a, { x: 0, y: 0, width: 0, height: 100 });
+    const start = { x: 0, y: 100 };
+    const to = (p: { x: number; y: number }) =>
+      ({ ...s.base, drag: { ...s.base.drag!, start, current: p, delta: { x: p.x - start.x, y: p.y - start.y } } }) as InvocationCtx;
+    recordTransform(s.scene, { kind: 'translate', dx: 5, dy: 0 }, [s.a]);
+    const handle = invoker().start(to(start), undefined);
+    handle.onMove?.(to(at));
+    handle.onEnd?.(to(at), 'commit');
+    return s;
+  }
+
+  it('leaves Transform Again nothing to repeat when the resize reopens it', () => {
+    const s = flat({ x: 30, y: 100 });
+    expect(s.scene.get(s.a)!.pose.width).toBe(30);
+    expect(lastTransform(s.scene)).toBeUndefined();
+  });
+
+  it('is recorded for Transform Again when it stays flat and scales the other way', () => {
+    const s = flat({ x: 0, y: 150 });
+    expect(lastTransform(s.scene)).toMatchObject({ kind: 'scale', to: { width: 1, height: 1.5 } });
+  });
+});

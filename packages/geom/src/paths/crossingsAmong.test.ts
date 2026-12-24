@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cubicEvalAt } from '../curve';
 import { crossingsAmong } from './crossingsAmong';
 import { lineSegment, type CubicSegment } from './cubicContours';
 
@@ -50,5 +51,79 @@ describe('crossingsAmong', () => {
     expect(x).toMatchObject({ a: 0, b: 0 });
     expect(x!.s).toBeCloseTo(0.25, 9);
     expect(x!.t).toBeCloseTo(0.75, 9);
+  });
+});
+
+it('excludes an interior touch that stays on the same side of a line', () => {
+  expect(crossingsAmong([lineSegment(0, 0, 12, 0), { c: [0, 3, 4, -1, 8, -1, 12, 3], line: false }])).toEqual([]);
+});
+
+it('finds shallow crossings against a straight cubic at its own parameter', () => {
+  const arch: CubicSegment = { c: [0, -1e-5, 33, 1e-5, 67, 1e-5, 100, -1e-5], line: false };
+  const straight: CubicSegment = { c: [0, 0, 25, 0, 75, 0, 100, 0], line: false };
+  for (const [a, b] of [[arch, straight], [straight, arch]]) {
+    const hits = crossingsAmong([a, b]);
+    expect(hits).toHaveLength(2);
+    for (const { s, t } of hits) expect(cubicEvalAt(...a.c, s)[0]).toBeCloseTo(cubicEvalAt(...b.c, t)[0], 10);
+  }
+});
+
+describe('crossingsAmong on two bent cubics', () => {
+  const bent = (...c: CubicSegment['c']): CubicSegment => ({ c, line: false });
+  const shifted = ({ c }: CubicSegment, by: number) => bent(...(c.map((v) => v + by) as CubicSegment['c']));
+  const reversed = ({ c }: CubicSegment) => bent(c[6], c[7], c[4], c[5], c[2], c[3], c[0], c[1]);
+  /** `y = k x³` from x = -1 to 2, which crosses the x axis along it at t = 1/3. */
+  const inflecting = (k: number) => bent(-1, -k, 0, 2 * k, 1, -4 * k, 2, 8 * k);
+
+  it('reports none between curves that run along each other', () => {
+    const arch = bent(0, 0, 0, 100, 100, 100, 100, 0);
+    const lopsided = bent(0, 0, 10, 90, 70, 140, 100, 30);
+    for (const c of [arch, lopsided]) {
+      expect(crossingsAmong([c, c])).toEqual([]);
+      expect(crossingsAmong([c, reversed(c)])).toEqual([]);
+    }
+  });
+
+  it('reports none between curves that come close without meeting', () => {
+    expect(crossingsAmong([
+      bent(0, 0, 1000, 0.002, 2000, 0.002, 3000, 0),
+      bent(1000, -0.0001, 1300, 0.0002, 1700, -0.0002, 2000, 0.0001),
+    ])).toEqual([]);
+    const lower = parabola(0, 16, (x) => x * x, (x) => 2 * x);
+    const upper = parabola(0.5, 16.5, (x) => x * x + 1e-5, (x) => 2 * x);
+    expect(crossingsAmong([lower, upper])).toEqual([]);
+  });
+
+  it('finds a crossing on a straight cubic that slows to a stop partway', () => {
+    const slowing = bent(0, 0, 100, 0, 0, 0, 100, 0);
+    const across = bent(50.001, -50, 60.001, -25, 40.001, 25, 50.001, 50);
+    for (const by of [0, 1e6]) {
+      const [x, ...rest] = crossingsAmong([shifted(slowing, by), shifted(across, by)]);
+      expect(rest).toEqual([]);
+      expect(x!.t).toBeCloseTo(0.5, 9);
+      expect(cubicEvalAt(...slowing.c, x!.s)[0]).toBeCloseTo(50.001, 6);
+    }
+  });
+
+  it('tells curves that cross with one tangent from curves that touch', () => {
+    for (const by of [0, 1e4]) {
+      const [x, ...rest] = crossingsAmong([shifted(inflecting(1), by), shifted(inflecting(-0.5), by)]);
+      expect(rest).toEqual([]);
+      expect(x!.s).toBeCloseTo(1 / 3, 3);
+      expect(x!.t).toBeCloseTo(1 / 3, 3);
+      const up = parabola(-1, 2, (v) => v * v, (v) => 2 * v), down = parabola(-1, 2, (v) => -v * v, (v) => -2 * v);
+      expect(crossingsAmong([shifted(up, by), shifted(down, by)])).toEqual([]);
+    }
+  });
+
+  it('finds where one curve ends on the inside of another', () => {
+    const arch = bent(0, 0, 0, 100, 100, 100, 100, 0);
+    const [ex, ey] = cubicEvalAt(...arch.c, 0.3);
+    for (const [x, y] of [[-50, 150], [60, 10]]) {
+      const crossings = crossingsAmong([bent(x!, y!, x! + 10, y!, ex + (x! - ex) / 3, ey + 5, ex, ey), arch]);
+      expect(crossings).toHaveLength(1);
+      expect(crossings[0]!.s).toBeCloseTo(1, 9);
+      expect(crossings[0]!.t).toBeCloseTo(0.3, 9);
+    }
   });
 });

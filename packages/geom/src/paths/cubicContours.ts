@@ -134,12 +134,12 @@ export function readCubicContours(path: Path, opts: CubicContoursOptions & { kee
 }
 
 /** A rect's one closed contour, its sides of no length dropped as any polygon's are. */
-function rectContours({ x, y, width: w, height: h }: RectPath, opts: CubicContoursOptions): CubicContour[] {
+function rectContours({ x, y, width: w, height: h }: RectPath, opts: CubicContoursOptions & { keepEmpty?: boolean }): CubicContour[] {
   const corners = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] as const;
   const segs: CubicSegment[] = [];
   corners.forEach(([ax, ay], i) => {
     const [bx, by] = corners[(i + 1) % 4]!;
-    if (ax !== bx || ay !== by) segs.push(lineSegment(ax, ay, bx, by));
+    if (opts.keepEmpty || ax !== bx || ay !== by) segs.push(lineSegment(ax, ay, bx, by));
   });
   if (segs.length === 0 && opts.keepDots) segs.push(lineSegment(x, y, x, y));
   return segs.length > 0 ? [{ closed: true, segs }] : [];

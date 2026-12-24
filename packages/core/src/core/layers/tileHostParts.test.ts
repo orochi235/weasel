@@ -76,3 +76,12 @@ describe('a tiled layer baking in parts', () => {
     expect(r.host.owesFrame()).toBe(false);
   });
 });
+
+it('leaves a paused partial bake off the redraw schedule', () => {
+  const r = rig(40);
+  r.frame();
+  expect(r.host.owesFrame()).toBe(true);
+  r.host.setBudget({ tiles: 0 });
+  r.frame();
+  expect(r.host.owesFrame()).toBe(false);
+});

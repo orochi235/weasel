@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createCornerResizeAffordance, type CornerResizeScratch } from './cornerResize';
 import { composeAffordanceLayer } from '@weasel-js/core';
 import { hitAffordanceRegions, transformOf } from '@weasel-js/core';
-import { pointRegionScreenQuadForTests as pointRegionScreenQuad } from '@weasel-js/core/test-seams';
+import { pointRegionScreenAreaForTests as pointRegionScreenArea } from '@weasel-js/core/test-seams';
 import type { ChromeState } from '@weasel-js/core';
 import type { View } from '@weasel-js/core';
 import type { CursorGlyphSpec } from '@weasel-js/cursor';
 import { asNodeId } from '@weasel-js/core/engine';
 import { MULTI_RESIZE_TARGET_ID } from '@weasel-js/core';
+
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 const NO_MOD = { alt: false, shift: false, meta: false, ctrl: false };
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
@@ -50,12 +53,12 @@ describe('createCornerResizeAffordance', () => {
       unionBounds: null,
       modifiers: NO_MOD,
     };
-    expect(aff.regions(state)).toEqual([]);
+    expect(aff.regions(state, AT_ONE)).toEqual([]);
   });
 
   it('produces a point region per corner and edge for a single selection in single-mode', () => {
     const aff = createCornerResizeAffordance();
-    const regions = aff.regions(stateWithSingle());
+    const regions = aff.regions(stateWithSingle(), AT_ONE);
     expect(regions).toHaveLength(8);
     for (const r of regions) {
       expect(r.shape.kind).toBe('point');
@@ -65,7 +68,7 @@ describe('createCornerResizeAffordance', () => {
 
   it('produces 8 point regions for the union AABB in multi-mode', () => {
     const aff = createCornerResizeAffordance();
-    const regions = aff.regions(stateWithMulti());
+    const regions = aff.regions(stateWithMulti(), AT_ONE);
     expect(regions).toHaveLength(8);
     for (const r of regions) {
       expect(r.targetId).toBe(MULTI_RESIZE_TARGET_ID);
@@ -145,8 +148,8 @@ function stateRotated(rotation: number): ChromeState {
   };
 }
 
-const cursorOf = (state: ChromeState, tag: string, view: View = VIEW) => {
-  const r = createCornerResizeAffordance().regions(state).find((x) => x.id === `corner-${tag}`);
+const cursorOf = (state: ChromeState, tag: string, view: View = VIEW, kind: 'corner' | 'edge' = 'corner') => {
+  const r = createCornerResizeAffordance().regions(state, AT_ONE).find((x) => x.id === `${kind}-${tag}`);
   const c = typeof r?.cursor === 'function' ? r.cursor({ x: 0, y: 0 }, view) : r?.cursor;
   return c as CursorGlyphSpec | undefined;
 };
@@ -192,11 +195,18 @@ describe('corner-resize cursors', () => {
     expect(c?.angle).toBeCloseTo(Math.atan2(2, 1), 9);
   });
 
-  it('keeps a keyword fallback matching the unrotated diagonal', () => {
-    // The image is what carries the rotation; if the browser drops it, the
-    // parity keyword is still a better answer than `default`.
-    const c = cursorOf(stateRotated(Math.PI / 3), 'min-min');
-    expect(c).toMatchObject({ fallback: 'nwse-resize' });
+  it('falls back to the keyword nearest the axis as it is drawn', () => {
+    const corner = (state: ChromeState, view?: View) => cursorOf(state, 'min-min', view)?.fallback;
+    const side = (state: ChromeState) => cursorOf(state, 'max-mid', VIEW, 'edge')?.fallback;
+    expect([corner(stateRotated(Math.PI / 4)), side(stateRotated(Math.PI / 4))]).toEqual(['ns-resize', 'nwse-resize']);
+    expect([corner(stateRotated(Math.PI / 2)), side(stateRotated(Math.PI / 2))]).toEqual(['nesw-resize', 'ns-resize']);
+    const mirrored: ChromeState = {
+      ...stateWithSingle(),
+      boundsOf: () => ({ x: 100, y: 100, width: 50, height: 40, transform: [-1, 0, 0, 1] }),
+    };
+    expect(corner(mirrored)).toBe('nesw-resize');
+    // Stretched 4:1 across, the diagonal lies 14 degrees off horizontal.
+    expect(corner(stateWithSingle(), { x: 0, y: 0, scale: { x: 4, y: 1 } })).toBe('ew-resize');
   });
 });
 
@@ -233,9 +243,9 @@ describe('corner handles on a small selection', () => {
   });
 
   it('records the narrowed square as the debug hitbox', () => {
-    const [topLeft] = createCornerResizeAffordance().regions(small());
+    const [topLeft] = createCornerResizeAffordance().regions(small(), AT_ONE);
     if (topLeft.shape.kind !== 'point') throw new Error('expected a point region');
-    const quad = pointRegionScreenQuad(topLeft.shape, transformOf(small(), 'a'), VIEW, (x, y) => [x, y]);
+    const quad = pointRegionScreenArea(topLeft.shape, transformOf(small(), 'a'), VIEW, (x, y) => [x, y]);
     expect(quad).toEqual([{ x: 92, y: 92 }, { x: 100, y: 92 }, { x: 100, y: 100 }, { x: 92, y: 100 }]);
   });
 });
@@ -284,7 +294,7 @@ describe('edge handles', () => {
   });
 
   it('can be left out', () => {
-    expect(createCornerResizeAffordance({ edges: false }).regions(roomy())).toHaveLength(4);
+    expect(createCornerResizeAffordance({ edges: false }).regions(roomy(), AT_ONE)).toHaveLength(4);
     expect(hitAt(200, 130, roomy(), { edges: false })).toBeNull();
   });
 

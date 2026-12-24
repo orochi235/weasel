@@ -1,11 +1,11 @@
 # forge.vite.watch: saturation
 
-Repeated blind reviews of the area `forge.vite.watch` (8 files, 892 lines) at the frozen commit
+Repeated blind reviews of the area `forge.vite.watch` (9 files, 892 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (16.2%). The next defect should cost about $0.10. `skulkr scour report forge.vite.watch` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D43 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report forge.vite.watch` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       12 |   6 |       20 |  14 |   6 |       30.9 |   10.9 |    37.7% | $0.30 |    $0.03 |     2.4 |
 |   4 | codex  |       16 |   4 |       24 |  11 |   8 |       29.7 |    5.7 |    17.6% | $0.39 |    $0.04 |     3.2 |
 |   5 | codex  |       12 |   2 |       26 |  10 |   7 |       31.7 |    5.7 |    13.7% | $0.32 |    $0.05 |     2.7 |
+|   6 | codex  |       10 |  10 |       36 |  20 |   7 |       59.8 |   23.8 |    27.4% | $0.32 |    $0.05 |     1.4 |
+|   7 | codex  |        7 |   2 |       38 |  17 |  12 |       48.3 |   10.3 |    19.4% | $0.29 |    $0.05 |     1.1 |
+|   8 | codex  |       13 |   5 |       43 |  18 |  12 |       54.8 |   11.8 |    18.0% | $0.37 |    $0.05 |     2.0 |
+|   9 | codex  |        9 |   3 |       46 |  19 |  13 |       58.3 |   12.3 |    17.4% | $0.35 |    $0.06 |     1.7 |
+|  10 | codex  |       12 |   2 |       48 |  20 |   9 |       68.0 |   20.0 |    17.3% | $0.34 |    $0.06 |     1.5 |
 
 ## Estimates
 
@@ -28,9 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       27 |       34.2 |    7.2 |    15.9% |       – |
-| claude      | Chao2     |        27 |       10 |       11.9 |    1.9 |    17.7% |       – |
-| all sources | Chao2     |        33 |       36 |        5.0 |    6.8 |    16.2% |       – |
+| codex       | Chao2     |         5 |       22 |       42.0 |   20.0 |    17.8% |       – |
+| all sources | Chao2     |        38 |       58 |       10.0 |   18.4 |    17.5% |       – |
 
 ## Defects
 
@@ -74,3 +78,25 @@ Each source's column counts the occasions that found the defect.
 | D34 | watchRecovery's quiet sweep replays an edit the watcher is about to report, warning "changed with no file event" and pushing the change twice                   | packages/forge/src/vite/watchRecovery.ts:105 (sweep / missed)                                     |     – |     0 | low      |
 | D35 | The recovering warning promises a sweep "within seconds", but a quietMs longer than one timer means the sweep never runs                                        | packages/forge/src/vite/watchProbe.ts:91 (RECOVERING / warnWhenWatchIsSilent)                     |     – |     0 | low      |
 | D36 | typeText prints a template literal type without escaping backticks or `${` in its text parts, so the printed type is malformed                                  | packages/forge/src/vite/typedoc/print.ts:39 (typeText, case 'templateLiteral')                    |     – |     0 | low      |
+| D37 | Bracketed string property names are emitted as computed keys                                                                                                    | packages/forge/src/vite/typedoc/print.ts:112 (nameText)                                           |     6 |     3 | medium   |
+| D38 | Setter-only properties are documented as readable                                                                                                               | packages/forge/src/vite/typedoc/print.ts:128 (memberText)                                         |     6 |     3 | medium   |
+| D39 | Unmatched request URLs accumulate for the life of the server                                                                                                    | packages/forge/src/vite/watchRecovery.ts:107 (learn)                                              |     6 |     5 | medium   |
+| D40 | A cached alias miss survives the first successful transform                                                                                                     | packages/forge/src/vite/watchRecovery.ts:108 (learn)                                              |     6 |     5 | medium   |
+| D41 | Recovery retains its watcher callbacks after teardown                                                                                                           | packages/forge/src/vite/watchRecovery.ts:150 (stop)                                               |     6 |     3 | low      |
+| D42 | A dependency deleted before discovery never receives a recovered unlink                                                                                         | packages/forge/src/vite/watchServed.ts:102 (stampDep)                                             |     6 |     3 | medium   |
+| D43 | Former dependencies keep triggering recovered updates                                                                                                           | packages/forge/src/vite/watchServed.ts:99 (stampDep)                                              |     6 |     5 | medium   |
+| D44 | A newly changed file can inherit an earlier missed-event deadline                                                                                               | packages/forge/src/vite/watchServed.ts:136 (sweep)                                                |     6 |     1 | medium   |
+| D45 | A request can replay a deletion before the watcher's grace period                                                                                               | packages/forge/src/vite/watchRecovery.ts:101 (check)                                              |     6 |     3 | medium   |
+| D46 | A defaulted parameter before a required parameter loses its undefined input                                                                                     | packages/forge/src/vite/typedoc/print.ts:150 (signatureParts)                                     |     6 |     4 | medium   |
+| D47 | A silently recreated module stays outside recovery after a missed deletion                                                                                      | packages/forge/src/vite/watchRecovery.ts:55 (startRecovery)                                       |     7 |     1 | medium   |
+| D48 | A watch callback can settle the probe before it tests its write                                                                                                 | packages/forge/src/vite/watchProbe.ts:81 (fileEventsArrive)                                       |     7 |     1 | low      |
+| D49 | A TypeDoc link label containing brackets can break its Markdown link                                                                                            | packages/forge/src/vite/typedoc/print.ts:171 (inlineTag)                                          |     8 |     3 | low      |
+| D50 | TypeDoc references can link to an export but cannot resolve its type                                                                                            | packages/forge/src/vite/typedoc/json.ts:161 (indexProject)                                        |     8 |     2 | medium   |
+| D51 | Polling selected through the environment still triggers the OS watch probe                                                                                      | packages/forge/src/vite/watchProbe.ts:120 (warnWhenWatchIsSilent)                                 |     8 |     1 | low      |
+| D52 | macOS servers without usable fsevents skip write settling                                                                                                       | packages/forge/src/vite/watchSettle.ts:17 (settledWatch)                                          |     8 |     1 | low      |
+| D53 | A linked helper's forge installation is missed when the helper returns a story                                                                                  | packages/forge/src/vite/wrappers.ts:57 (createWrapperResolver)                                    |     8 |     2 | medium   |
+| D54 | A synchronous watch report still triggers a write after the probe has cleaned up                                                                                | packages/forge/src/vite/watchProbe.ts:88 (fileEventsArrive)                                       |     9 |     1 | low      |
+| D55 | Recovery replays a reported deletion and a missed deletion with different cache behavior                                                                        | packages/forge/src/vite/watchRecovery.ts:121 (startRecovery)                                      |     9 |     1 | medium   |
+| D56 | The wrapper resolver conflates distinct forge entry points in one package directory                                                                             | packages/forge/src/vite/wrappers.ts:50 (install)                                                  |     9 |     1 | low      |
+| D57 | A future file timestamp delays request recovery beyond its grace interval                                                                                       | packages/forge/src/vite/watchRecovery.ts:101 (check)                                              |    10 |     1 | low      |
+| D58 | The watch probe tests the temporary filesystem instead of the workspace                                                                                         | packages/forge/src/vite/watchProbe.ts:45 (fileEventsArrive)                                       |    10 |     1 | medium   |

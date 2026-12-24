@@ -7,7 +7,7 @@ import type { PolygonPath } from '../path';
 import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { CornerSpec } from './cornerSpec';
 import { pathFromD } from './pathFromD';
-import { joinPaths, worldCoords } from './pathOrigin';
+import { joinPaths, joinPathsFrom, worldCoords } from './pathOrigin';
 
 const FAR = 262_144;
 
@@ -89,4 +89,44 @@ describe('joinPaths with a part that opens without an M', () => {
     expect(Array.from(joined.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_L]);
     expect(Array.from(worldCoords(joined)).slice(0, 4)).toEqual([1, 0, 2, 0]);
   });
+});
+
+it('renumbers corner specs after a rebased closing curve folds onto its start', () => {
+  const loop = new PathBuilder().setOrigin(100000, 0)
+    .moveTo(100000, 0).curveTo(100005, 0, 100005, 10, 100000.001, 0).close().build();
+  const corner = { shape: 'round', radius: 2 } as const;
+  const line = { ...new PathBuilder().moveTo(0, 0).lineTo(2, 0).build(), corners: [corner] };
+  expect(joinPathsFrom([loop, line], undefined).corners).toEqual([null, corner]);
+});
+
+it('takes the open fill rule from an open contour that draws a segment', () => {
+  const dot = { ...new PathBuilder().moveTo(0, 0).build(), openFill: 'none' } as const;
+  const triangle = { ...new PathBuilder().moveTo(0, 0).lineTo(5, 0).lineTo(5, 5).build(), openFill: 'close' } as const;
+  expect(joinPaths([dot, triangle]).openFill).toBe('close');
+});
+
+it('keeps an explicit open fill rule whichever order an inheriting part is joined in', async () => {
+  const { setDefaultOpenFill } = await import('../openFill');
+  const tri = () => new PathBuilder().moveTo(0, 0).lineTo(5, 0).lineTo(5, 5).build();
+  const explicit = { ...tri(), openFill: 'close' } as const;
+  try {
+    expect(joinPaths([tri(), explicit]).openFill).toBe('close');
+    expect(joinPaths([explicit, tri()]).openFill).toBe('close');
+    expect(joinPaths([tri(), tri()]).openFill).toBeUndefined();
+    setDefaultOpenFill('none');
+    expect(joinPaths([explicit, { ...tri(), openFill: 'none' }]).openFill).toBe('close');
+  } finally {
+    setDefaultOpenFill('close');
+  }
+});
+
+it('picks the joined origin to hold the start of a part that opens with a drawing command', () => {
+  const near = new PathBuilder().moveTo(0, 0).lineTo(1, 0).build();
+  const implicit: PolygonPath = {
+    kind: 'polygon', commands: new Uint8Array([PATH_L]), coords: new Float32Array([-1_000_000, 0]),
+    fillRule: 'nonzero', origin: { x: 1_000_000.03125, y: 0 },
+  };
+  const w = worldCoords(joinPaths([near, implicit]));
+  expect(w[4]).toBeCloseTo(1_000_000.03125, 6);
+  expect(w[6]).toBeCloseTo(0.03125, 6);
 });

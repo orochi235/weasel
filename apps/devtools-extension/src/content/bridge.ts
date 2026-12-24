@@ -20,7 +20,7 @@ export function createContentBridge(win: Window, port: PortLike, onClose?: () =>
     if (!isPanelMessage(message)) return;
     if (message.type === 'yo') yo = { protocol: message.protocol, ...(message.session !== undefined ? { session: message.session } : {}) };
     else if (message.type === 'bye') yo = null;
-    win.postMessage(wrap('panel', message), '*');
+    win.postMessage(wrap(message), '*');
   };
   const stop = (): void => {
     win.removeEventListener('message', fromPage);
@@ -31,7 +31,7 @@ export function createContentBridge(win: Window, port: PortLike, onClose?: () =>
   // The panel, the background, or the whole extension went: the page should not keep its overlays.
   const lost = (): void => {
     stop();
-    if (yo !== null) win.postMessage(wrap('panel', { type: 'bye', ...yo }), '*');
+    if (yo !== null) win.postMessage(wrap({ type: 'bye', ...yo }), '*');
   };
 
   win.addEventListener('message', fromPage);

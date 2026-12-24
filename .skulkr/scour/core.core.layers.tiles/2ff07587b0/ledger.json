@@ -4,6 +4,7 @@
  "files": [
   "packages/core/src/core/layers/retain.ts",
   "packages/core/src/core/layers/tileHost.ts",
+  "packages/core/src/core/layers/tileQuads.ts",
   "packages/core/src/core/layers/tileSplit.ts",
   "packages/core/src/core/layers/tiles.ts",
   "packages/core/src/core/layers/unknownOrderIds.ts"
@@ -97,6 +98,50 @@
    "at": "2026-12-05T16:16:26.155Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3831538,
+   "minutes": 1.43585,
+   "at": "2026-12-22T15:02:57.403Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3341827,
+   "minutes": 1.4130666666666667,
+   "at": "2026-12-22T15:04:26.063Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.337041,
+   "minutes": 1.2061333333333333,
+   "at": "2026-12-22T15:05:39.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3043641,
+   "minutes": 1.2368666666666666,
+   "at": "2026-12-22T15:06:54.814Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -145,7 +190,11 @@
     3,
     4,
     5,
-    8
+    8,
+    9,
+    10,
+    11,
+    12
    ],
    "sources": {
     "claude": [
@@ -156,7 +205,11 @@
      5
     ],
     "codex": [
-     8
+     8,
+     9,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -641,6 +694,205 @@
      5
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Tile bakes omit the plane flag that live drawing receives",
+   "where": "packages/core/src/core/layers/tileSplit.ts:113 (drawn)",
+   "severity": "medium",
+   "scenario": "A tiled layer with a non-null plane uses the documented dims.inPlane flag to choose plane-space drawing. render.ts supplies the flag to layerFrame, and live draws see it, but both full and partial bakes construct fresh dimensions without it. The same layer can bake canvas-space content and switch to plane-space content when drawing live.",
+   "fix": [
+    "packages/core/src/core/layers/tileHost.ts"
+   ],
+   "size": "function",
+   "cause": "bake dimensions drop plane context",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An explicit undefined budget field overrides its documented default",
+   "where": "packages/core/src/core/layers/tileHost.ts:67 (shareOf)",
+   "severity": "medium",
+   "scenario": "A canvas forwards an optional tile count directly as tileBudget={{ tiles: configuredTileCount }}. With no configured count, the default should permit four bakes, but spreading the budget replaces four with undefined. The positivity check pauses all bakes, so a cold tiled layer stays blank.",
+   "size": "function",
+   "cause": "budget spread overwrites defaults with undefined",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Tile planning time can let another bake start after the shared deadline",
+   "where": "packages/core/src/core/layers/tileHost.ts:173 (layerFrame)",
+   "severity": "medium",
+   "scenario": "One layer has already baked, and a second layer enters layerFrame with 1 ms remaining. Its on-screen and floor planning takes over 1 ms, for example with a large layer and a bounds callback that walks its content. The host passes the budget snapshot from before planning. TilePyramid.run starts its timer after planning and admits its first request regardless of elapsed time. The split baker can then start a part or an expensive fixed-cost whole bake even though the canvas budget is exhausted and another bake already ran.",
+   "size": "function",
+   "cause": "bake admission uses remaining time captured before planning",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The first busy layer can indefinitely starve later layers of bakes",
+   "where": "packages/core/src/core/layers/tileHost.ts:165 (layerFrame)",
+   "severity": "medium",
+   "scenario": "With a one-tile shared budget, pan a large tiled backdrop continuously so it has a missing tile every frame while a later tiled layer has a cold cache. The backdrop takes the only slot each frame and the later layer remains blank, even though the host repeatedly schedules frames for its pending tiles.",
+   "size": "design",
+   "cause": "shared slots always granted in fixed draw order",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A later layer gets the first-bake time allowance again",
+   "where": "packages/core/src/core/layers/tileSplit.ts:157 (bake)",
+   "severity": "medium",
+   "scenario": "With a 10 ms shared budget and a spare tile slot, the first layer can spend 9.5 ms before the next layer is visited. The next layer is admitted with 0.5 ms left but its first part gets a 2 ms allowance, so it can knowingly run an estimated 1.8 ms part past the shared deadline. The whole-tile fit check also grants a fresh 2 ms floor to new bakes.",
+   "fix": [
+    "packages/core/src/core/layers/tileHost.ts"
+   ],
+   "size": "function",
+   "cause": "first-bake guarantee is local to a bake call",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Finer stand-in quads are omitted from the stand-in count",
+   "where": "packages/core/src/core/layers/tileQuads.ts:64 (tileCommandsFor)",
+   "severity": "low",
+   "scenario": "Zoom out from a settled finer level while the new coarser tile is missing. The painter issues each finer tile over its own bounds inside the coarser spot, so the payload ID equals the quad ID and the count stays zero for those quads. Host stats promise to count finer as well as coarser stand-ins.",
+   "size": "line",
+   "cause": "compares payload against quad extent instead of screen spot",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A pending split bake requests frames even when baking is paused",
+   "where": "packages/core/src/core/layers/tileHost.ts:178 (layerFrame)",
+   "severity": "low",
+   "scenario": "Pause tile baking with a zero budget after a costly tile has started and before it finishes. Even with no fades, inFlight asks for another frame although the paused host will never advance that bake. The host draws an unnecessary frame before the part ages out and is canceled.",
+   "size": "line",
+   "cause": "pause guard applies only to pending pyramid work",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An unstarted tile bake can be recorded as edited mid-bake",
+   "where": "packages/core/src/core/layers/tileSplit.ts:144 (bake)",
+   "severity": "low",
+   "scenario": "While a costly tile is being baked in parts, pan to expose another tile that cannot fit as a whole bake. The pyramid records the new key as asked before this branch declines it. Edit the new tile while the original bake is still running. The damage marks the unstarted bake in the ledger, but only the original tile can be canceled by damaged(). When the new tile finally bakes from current content, the pyramid marks its fresh payload stale and queues an unnecessary second bake.",
+   "fix": [
+    "packages/core/src/core/layers/tileHost.ts",
+    "packages/tiles/src/pyramid.ts"
+   ],
+   "size": "design",
+   "cause": "deferred requests and started bakes have the same status",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Non-bake work uses up the shared bake time allowance",
+   "where": "packages/core/src/core/layers/tileHost.ts:163 (layerFrame)",
+   "severity": "medium",
+   "scenario": "The first tiled layer has a cheap pending bake and then spends 12 ms drawing a live overlay. With a 10 ms bake budget and fewer than four bake requests so far, a later layer gets no bake allowance even though almost all of its bake time is available. If the first layer has pending work every frame, the later layer can remain blurry or blank.",
+   "size": "function",
+   "cause": "subtracting frame wall time instead of elapsed bake time",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -703,7 +955,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 5
    }
-  ]
+  ],
+  "lines": 1186
  },
  "lines": 522,
  "spotFixes": [
@@ -724,8 +977,35 @@
    "from": "3e5e93ddd17014b886a5354803ecc0443f6745a9",
    "to": "a52e508275a498c15d3080e0d66d276a4daee4a6",
    "changed": true
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+   "to": "94bd2dc292196c1deb24de10bff039b54b37923e",
+   "changed": false
   }
  ],
- "reviewAt": "a52e508275a498c15d3080e0d66d276a4daee4a6",
- "firstArea": "core.core.layers_2"
+ "reviewAt": "94bd2dc292196c1deb24de10bff039b54b37923e",
+ "firstArea": "core.core.layers_2",
+ "fixMoves": [
+  {
+   "run": 488,
+   "after": 8,
+   "from": "a52e508275a498c15d3080e0d66d276a4daee4a6",
+   "to": "791b84386010a5931f510e727d7f54746e5385ca",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "791b84386010a5931f510e727d7f54746e5385ca",
+   "to": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+   "kept": 0.714,
+   "gained": 1
+  }
+ ]
 }

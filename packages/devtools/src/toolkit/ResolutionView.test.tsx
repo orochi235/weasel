@@ -1,5 +1,5 @@
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
-import { hitPredicate, type Action, type ResolvedBindingOverrides, type Tool } from '@weasel-js/core';
+import { createDispatcher, hitPredicate, type Action, type ResolvedBindingOverrides, type Tool } from '@weasel-js/core';
 import { ResolutionView } from './ResolutionView';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -87,6 +87,23 @@ function verdictCells(text: string): HTMLElement[] {
 }
 
 describe('ResolutionView', () => {
+  it('shows the canvas resolver’s candidate even when the catalog has a different tool', () => {
+    const liveTool = TOOLS.find((tool) => tool.id === 'viewport')!;
+    render(
+      <ResolutionView tools={[TOOLS[0]!]} actions={ACTIONS} activeToolId="select" resolve={(input) =>
+        createDispatcher().resolveAll(input, {
+          actions: { list: () => ACTIONS },
+          depRegistry: { register: () => () => {}, get: () => undefined },
+          entriesById: new Map([['viewport', liveTool]]),
+          activeToolId: 'select',
+          hotkeyStack: [],
+          apple: false,
+        })} />,
+    );
+    expect(screen.getByRole('row', { name: /viewport\.dragPan/ }).textContent).toContain('fires');
+    expect(screen.queryByRole('row', { name: /move/ })).toBeNull();
+  });
+
   it('marks exactly one candidate as firing and the rest as shadowed', () => {
     renderView();
     // Default input is drag on a selected body: select's `selected-body` drag

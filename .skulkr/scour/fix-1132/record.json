@@ -1,0 +1,308 @@
+{
+ "run": 1132,
+ "areas": [
+  {
+   "area": "geom.paths.contours",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e92a397463776a81ba49c3230be4bffb664607e",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/bendAlongPath.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/bendAlongPath.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/bendWarp.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/bendWarp.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/bounds.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/contourSides.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/corners.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A drawn dot disappears when its path is bent (scour): fixed 70adff3be2. The choice is recorded in `docs/unruled.md`.",
+       "sha": "70adff3be2"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A shape edge ending at a spine corner skips the corner join (scour): fixed c7744ed812",
+       "sha": "c7744ed812"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Two crossings of a spine break inside one sample interval go undetected (scour): fixed c7744ed812",
+       "sha": "c7744ed812"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] An edge that touches a spine corner and turns back switches sides (scour): fixed c7744ed812",
+       "sha": "c7744ed812"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Expanding corners moves a far-away path's bounds near zero (scour): fixed 5e60fc389c",
+       "sha": "5e60fc389c"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Two distant probes reverse the outside of a narrow contour (scour): fixed 8d73b843e2",
+       "sha": "8d73b843e2"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] A corner owned by a repeated closing anchor takes the opening anchor's attributes (scour): fixed d820fd4b0f",
+       "sha": "d820fd4b0f"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1132-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 769,
+       "total": 769
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.4221758555555555,
+     "minutes": 17.395187962962964
+    }
+   ]
+  },
+  {
+   "area": "geom.paths.anchors",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e92a397463776a81ba49c3230be4bffb664607e",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/anchorOrigins.ts",
+        "packages/geom/src/paths/anchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorOrigins.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorOrigins.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorOrigins.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorOrigins.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorOrigins.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorWrite.ts",
+        "packages/geom/src/paths/anchorOrigins.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/anchorSymmetry.ts",
+        "packages/geom/src/paths/anchorFields.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorSymmetry.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/anchorSymmetry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Scissors replaces the closing endpoint's data with the start point's (scour): fixed 8578918484",
+       "sha": "8578918484"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A new seam handle inherits an encoding-only control point (scour): fixed 37f7cc4026. A new in handle on the first anchor takes the closing endpoint's own value (8578918484).",
+       "sha": "37f7cc4026"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Splitting a closing cubic blends toward the opening anchor's data (scour): fixed 8578918484",
+       "sha": "8578918484"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Reversal is lost when the surviving anchors were not neighbors (scour): fixed 62e178fac1",
+       "sha": "62e178fac1"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Reversal loses handle provenance when an anchor's two handles coincide (scour): fixed ebabc4b5ec",
+       "sha": "ebabc4b5ec"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Recreated coincident anchors copy provenance from the wrong subpath (scour): fixed ebabc4b5ec",
+       "sha": "ebabc4b5ec"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Reversing a closed cubic leaves the seam's values on the wrong sides (scour): fixed 8578918484",
+       "sha": "8578918484"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] An explicit straight closing cubic loses its endpoint values on an unrelated edit (scour): fixed 6224ad3dde",
+       "sha": "6224ad3dde"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A selected handle already at the typed value is overwritten by a symmetry image (scour): fixed 18fafed687",
+       "sha": "18fafed687"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Reordering symmetric handle moves changes an unselected handle's target (scour): fixed 18fafed687. The mean rule is recorded in `docs/unruled.md`.",
+       "sha": "18fafed687"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Symmetric handle edits report a change when nothing moved (scour): fixed 18fafed687. The anchor drag in path-tools no longer reads that answer, so a handle dragged back to its start still shows there.",
+       "sha": "18fafed687"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1132-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 769,
+       "total": 769
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.8062763444444445,
+     "minutes": 27.33529537037037
+    }
+   ]
+  }
+ ],
+ "commit": "1e92a397463776a81ba49c3230be4bffb664607e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T06:02:57.803Z"
+}

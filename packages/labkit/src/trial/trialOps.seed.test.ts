@@ -13,8 +13,8 @@ const mapped: Instrument<{ count: number }, Map<string, number>> = {
 };
 
 describe('addTrial with a config that is not a record', () => {
-  it('keeps the default whole when no seed is given', () => {
-    const [record] = addTrial([], [mapped as Instrument], 'Mapped');
+  it('keeps the default whole with an empty seed', () => {
+    const [record] = addTrial([], [mapped as Instrument], 'Mapped', { config: {} });
     expect(record?.config).toBeInstanceOf(Map);
     expect(record?.state).toEqual({ count: 3 });
   });

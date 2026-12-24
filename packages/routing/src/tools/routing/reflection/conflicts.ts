@@ -1,17 +1,19 @@
 import type { Contribution } from '../../../contributions/types';
 import type { Action } from '../../../interactions/actions/action';
-import { actionBindings, type GestureBinding } from '../../../interactions/actions/binding';
-import { withBindingRoleMods } from '../../../interactions/actions/modifierRoles';
+import { actionBindings } from '../../../interactions/actions/binding';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../../../interactions/actions/bindingOverrides';
 import { formatRoute } from '../routeGrammar';
-import { activeModeOf, DEFAULT_MODES, type ActiveMode } from '@weasel-js/modes';
+import { activeModeOf, DEFAULT_MODES, type ActiveMode, type CapabilityTag } from '@weasel-js/modes';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
-import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
+import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type HeldForm, type Keyed } from './conflictTies';
 import type { RegistryEntry } from './registry';
+import type { GestureSpec } from '@weasel-js/gestures';
 import { shadowsOf } from './shadows';
+import type { Press } from './presses';
 import { routeArgShown } from './registry';
-import { heldModifierFor } from '../../../contributions/heldModifier';
+import { heldModifierFor, withHeldModifier } from '../../../contributions/heldModifier';
+import { TOOL_OFFHAND_ID } from '../../../interactions/actions/toolOffhand';
 import type { HotkeyTrigger } from '../../../contributions/types';
 import { ownsAffordance } from '../../../contributions/eligibility';
 
@@ -54,7 +56,39 @@ export type { Conflict } from './conflictTies';
  *  `findScopedConflicts`.
  */
 export function findConflicts(entries: readonly Contribution<unknown>[]): Conflict[] {
-  return findConflictsKeyed(entries, { modes: KIT_MODES }).map((k) => k.conflict);
+  const reported = new Reported();
+  reported.add(findConflictsKeyed(entries, { modes: KIT_MODES }));
+  return reported.conflicts();
+}
+
+/** Conflicts found so far, by their bindings' ids. One found again, or naming bindings another names with more
+ *  beside them (a pair tying in one view, among three in another), is reported once with the rest. */
+class Reported {
+  private list: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
+  /** Every tie found, folded or not, with the presses it is on. */
+  private ties: { ids: ReadonlySet<string>; presses: ReadonlySet<string> }[] = [];
+
+  add(keyed: readonly Keyed[]): void {
+    const within = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [...a].every((id) => b.has(id));
+    for (const { ids: found, conflict, presses } of keyed) {
+      const ids = new Set(found);
+      this.ties.push({ ids, presses });
+      if (this.list.some((r) => within(ids, r.ids))) continue;
+      const at = this.list.findIndex((r) => within(r.ids, ids));
+      if (at === -1) { this.list.push({ ids, conflict }); continue; }
+      this.list = this.list.flatMap((r, i) => (i === at ? [{ ids, conflict }] : within(r.ids, ids) ? [] : [r]));
+    }
+  }
+
+  /** Whether bindings `a` and `b` were found tying on every one of `presses` (`pressOn`). */
+  tiedOnAll(a: string, b: string, presses: readonly string[]): boolean {
+    const on = this.ties.filter(({ ids }) => ids.has(a) && ids.has(b));
+    return on.length > 0 && presses.every((p) => on.some((t) => t.presses.has(p)));
+  }
+
+  conflicts(): Conflict[] {
+    return this.list.map((r) => r.conflict);
+  }
 }
 
 /** The tool scopes as the dispatcher sees them. */
@@ -75,6 +109,10 @@ export interface ToolScopes {
   /** Binding overrides in force, applied to the entries' bindings. Actions are
    *  read as given: an `ActionsRegistry`'s `list()` has applied them already. */
   overrides?: ResolvedBindingOverrides;
+  /** Whether the dispatcher has a rule context (`getRuleCtx`). Without one it evaluates no `eligible` rule, bars no
+   *  capability, and ranks a gated binding level with an ungated one, so registration order decides between them.
+   *  Default: true, as `<SceneCanvas>` mounts one. */
+  ruleContext?: boolean;
 }
 
 const KIT_MODES: readonly ActiveMode[] = DEFAULT_MODES.map(activeModeOf);
@@ -89,6 +127,39 @@ function claimsMeet(a: Contribution<unknown>, b: Contribution<unknown>): boolean
   return [a.id, ...(ca === true ? [] : ca)].some((owner) => ownsAffordance(b.id, cb, owner));
 }
 
+/** Gesture kinds whose input never carries an affordance hit (`affordanceOwnerOf`), so never reaches an entry live
+ *  only through `claimed`. */
+const HITS_NO_AFFORDANCE: ReadonlySet<GestureSpec['kind']> = new Set(['key', 'keyHeld', 'multiTouch', 'multiTouchTap', 'drop', 'paste']);
+
+/** The trigger an entry is held on: `eligibility.offhand`, or for a tool handed to `useTools` without going through
+ *  `defineTool`, its authored `def.hotkey`. */
+function offhandOf(e: Contribution<unknown>): HotkeyTrigger | undefined {
+  return e.eligibility?.offhand ?? (e as { def?: { hotkey?: HotkeyTrigger } }).def?.hotkey;
+}
+
+/** Whether some input reaches `row` of `owner`, read in a pass as a tool (`asTool`: live too as the active or a held
+ *  tool) or as an ambient entry. Live only through `claimed`, it takes only input that hit its own affordances. */
+function reachable(owner: Contribution<unknown>, row: RegistryEntry, asTool: boolean): boolean {
+  const el = owner.eligibility;
+  if (!el?.claimed || el.always) return true;
+  if (asTool && (el.focus === true || offhandOf(owner) !== undefined)) return true;
+  return !HITS_NO_AFFORDANCE.has(row.spec.kind);
+}
+
+/** Whether `press` reaches a keymap's binding: the router takes a plain Escape keystroke before the keymap's own pass,
+ *  to cancel a gesture in flight or close the keymap (`routeThroughKeymap`). */
+function keymapReaches(row: RegistryEntry, press: Press): boolean {
+  return row.spec.kind !== 'key' || press.arg !== 'Escape' || press.mods.length > 0;
+}
+
+/** The rule a `tool.offhand` binding is live under: dispatch skips it while the mode allows not all the capabilities
+ *  its params name (`offhandAllowed`), the tags of the tool it holds. */
+function offhandRule(row: RegistryEntry): Rule | undefined {
+  if (row.actionId !== TOOL_OFFHAND_ID || typeof row.params !== 'object' || row.params === null) return undefined;
+  const tags = (row.params as { capabilities?: unknown }).capabilities;
+  return Array.isArray(tags) && tags.length > 0 ? { all: tags.map((capability: CapabilityTag) => ({ capability })) } : undefined;
+}
+
 function eligibleRule(action: Action): Rule | undefined {
   const eligible = action.eligible;
   if (eligible === undefined) return undefined;
@@ -99,24 +170,26 @@ function eligibleRule(action: Action): Rule | undefined {
 function scopeGroups(scopes: ToolScopes) {
   const actions = scopes.actions ?? [];
   const overrides = scopes.overrides;
+  const ruled = scopes.ruleContext !== false;
   // A binding of an action with modifier roles lets a moved role's keys be held from the press, as routing reads it.
-  const roled = new Map(actions.filter((a) => a.modifierRoles).map((a) => [a.id, a.modifierRoles!]));
-  const withRoles = <B extends GestureBinding>(bindings: readonly B[]): B[] =>
-    bindings.map((b) => { const roles = roled.get(b.actionId); return roles ? withBindingRoleMods(b, roles) : b; });
+  // `findConflictsKeyed` reads them per platform (`conflictRowsOf`), as `mod` resolves to a different key on each.
+  const roles = new Map(actions.filter((a) => a.modifierRoles).map((a) => [a.id, a.modifierRoles!]));
   // An entry in both registry and ambient stays one object, so the passes below can tell it is one entry.
   const bound = new Map<Contribution<unknown>, Contribution<unknown>>();
   const asBound = (e: Contribution<unknown>): Contribution<unknown> => {
-    if (!e.bindings || (!overrides?.size && roled.size === 0)) return e;
+    if (!e.bindings || !overrides?.size) return e;
     const known = bound.get(e);
     if (known) return known;
-    const out = { ...e, bindings: withRoles(overrides?.size ? overriddenBindings(e.bindings, e.id, overrides) : e.bindings) };
+    const out = { ...e, bindings: overriddenBindings(e.bindings, e.id, overrides) };
     bound.set(e, out);
     return out;
   };
-  const registry = (Array.isArray(scopes.registry)
+  const declaredRegistry = Array.isArray(scopes.registry)
     ? (scopes.registry as readonly Contribution<unknown>[])
-    : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>)).map(asBound);
+    : Object.values(scopes.registry as Readonly<Record<string, Contribution<unknown>>>);
+  const registry = declaredRegistry.map(asBound);
   const declaredAmbient = (scopes.ambient ?? []).map(asBound);
+  const held = heldForms([...declaredRegistry, ...(scopes.ambient ?? [])], asBound, overrides ?? NO_OVERRIDES);
   const rules = new Map<Contribution<unknown>, Rule>();
   const actionRules = new Map<string, Rule>();
   const gatedActions: Contribution<unknown>[] = [];
@@ -125,16 +198,16 @@ function scopeGroups(scopes: ToolScopes) {
   const hotkeyActions: Contribution<unknown>[] = [];
   for (const a of actions) {
     // Its `defaultBinding`s in the shape the route registry reads, so a tool-vs-action collision buckets with the rest.
-    const entry: Contribution<unknown> = { id: a.id, eligibility: {}, bindings: withRoles(actionBindings(a)) };
-    const rule = eligibleRule(a);
+    const entry: Contribution<unknown> = { id: a.id, eligibility: {}, bindings: actionBindings(a) };
+    const rule = ruled ? eligibleRule(a) : undefined;
     if (rule) rules.set(entry, rule);
     const hotkey = a.scope === 'hotkey';
-    const gated = a.eligible !== undefined;
+    const gated = ruled && a.eligible !== undefined;
     if (gated) actionRules.set(a.id, rule ?? ALWAYS);
     (hotkey ? (gated ? gatedHotkey : hotkeyActions) : (gated ? gatedActions : ungated)).push(entry);
   }
-  // With no modes given there is no mode system, and the dispatcher lets every entry in.
-  if (scopes.modes) {
+  // With no modes given there is no mode system, and with no rule context nothing reads one: every entry is let in.
+  if (scopes.modes && ruled) {
     for (const e of [...registry, ...declaredAmbient]) {
       const tags = e.eligibility?.capabilities;
       if (tags?.length) rules.set(e, { all: tags.map((capability) => ({ capability })) });
@@ -144,7 +217,33 @@ function scopeGroups(scopes: ToolScopes) {
   const isKeymap = (e: Contribution<unknown>): boolean => e.eligibility?.keymap !== undefined;
   const keymaps = declaredAmbient.filter(isKeymap);
   const ambient = [...declaredAmbient.filter((e) => !isKeymap(e)), ...ungated];
-  return { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes: scopes.modes ?? KIT_MODES };
+  return {
+    registry, ambient, keymaps, held, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, roles,
+    modes: ruled ? scopes.modes ?? KIT_MODES : KIT_MODES, capabilities: ruled && scopes.modes !== undefined,
+  };
+}
+
+/**
+ * Every entry a hotkey can hold, registry and ambient alike (`liveScope` reads `engagedIds` for both), but one whose
+ * offhand binding an override unbinds. Each is keyed by its form in the other passes, so its bindings keep their ids,
+ * and read as dispatch reads it while held: overrides, then the held modifier (`scopeBindings`). Moved modifier roles
+ * (`withRoles` in walk.ts) come after, in `conflictRowsOf`, and see that modifier already admitted.
+ */
+function heldForms(
+  entries: readonly Contribution<unknown>[],
+  asBound: (e: Contribution<unknown>) => Contribution<unknown>,
+  overrides: ResolvedBindingOverrides,
+): Map<Contribution<unknown>, HeldForm> {
+  const out = new Map<Contribution<unknown>, HeldForm>();
+  for (const e of new Set(entries)) {
+    const trigger = offhandOf(e);
+    const offhandId = `${TOOL_OFFHAND_ID}.${e.id}`;
+    if (trigger === undefined || (overrides.has(offhandId) && !overrides.get(offhandId))) continue;
+    const modifier = heldModifierFor(e.id, trigger, overrides);
+    const bindings = overriddenBindings(e.bindings ?? [], e.id, overrides);
+    out.set(asBound(e), { modifier, as: { ...e, bindings: modifier ? bindings.map((b) => withHeldModifier(b, modifier)) : bindings } });
+  }
+  return out;
 }
 
 /**
@@ -171,46 +270,37 @@ function scopeGroups(scopes: ToolScopes) {
  * rules can never hold together, in any of `scopes.modes`, don't collide.
  */
 export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
-  const { registry, ambient, keymaps, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes } = scopeGroups(scopes);
-  const overrides = scopes.overrides ?? NO_OVERRIDES;
+  const { registry, ambient, keymaps, held, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, roles, modes, capabilities } = scopeGroups(scopes);
 
   // A pass that finds bindings another pass reported, with more beside them, reports them once with the rest.
-  let reported: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
-  const within = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [...a].every((id) => b.has(id));
-  const add = (keyed: readonly Keyed[]): void => {
-    for (const { ids: list, conflict } of keyed) {
-      const ids = new Set(list);
-      if (reported.some((r) => within(ids, r.ids))) continue;
-      const at = reported.findIndex((r) => within(r.ids, ids));
-      if (at === -1) { reported.push({ ids, conflict }); continue; }
-      reported = reported.flatMap((r, i) => (i === at ? [{ ids, conflict }] : within(r.ids, ids) ? [] : [r]));
-    }
-  };
+  const reported = new Reported();
+  const add = (keyed: readonly Keyed[]): void => reported.add(keyed);
 
   // Self-collisions: every entry, actions included. The group passes below
   // need more than one member, so a lone action is checked by nothing else.
+  // With no mode system or no rule context, the dispatcher lets every offhand binding in.
+  const bindingRule = capabilities ? offhandRule : undefined;
+  const tools = new Set(registry);
+  const keymapSet = new Set(keymaps);
   for (const tool of [...registry, ...ambient, ...keymaps, ...gatedActions, ...hotkeyActions, ...gatedHotkey]) {
-    add(findConflictsKeyed([tool], { rules, actionRules, modes }));
+    add(findConflictsKeyed([tool], {
+      rules, actionRules, roles, bindingRule, modes, reaches: (o, row) => reachable(o, row, tools.has(o)),
+      ...(keymapSet.has(tool) ? { pressReaches: keymapReaches } : {}),
+    }));
   }
   // Ambient tools and ambient actions are all live together. A binding firing a gated action, an action's own or an
   // entry's, ties only with another such binding (`actionRules`).
   const ambientTier = [...ambient, ...gatedActions];
-  if (ambientTier.length > 1) add(findConflictsKeyed(ambientTier, { rules, actionRules, modes, together: claimsMeet }));
-  // Hotkey-capable tools can stack on each other. An entry declares the
-  // trigger as `eligibility.offhand`; a tool handed to `useTools` without
-  // going through `defineTool` carries it only on its authored `def`.
-  const held = registry.filter((t) => t.eligibility?.offhand !== undefined
-    || (t as { def?: { hotkey?: unknown } }).def?.hotkey !== undefined);
-  const hotkey = [...held, ...hotkeyActions, ...gatedHotkey];
-  // Held tools are walked newest hold first, so neither of two comes first for certain; hotkey actions follow them.
-  const heldOn = new Map(held.flatMap((t) => {
-    const key = heldModifierFor(t.id, t.eligibility?.offhand ?? (t as { def?: { hotkey?: HotkeyTrigger } }).def?.hotkey, overrides);
-    return key ? [[t, key] as const] : [];
-  }));
-  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, modes, reorderable: new Set(held), heldOn }));
+  if (ambientTier.length > 1) {
+    add(findConflictsKeyed(ambientTier, { rules, actionRules, roles, bindingRule, modes, together: claimsMeet, reaches: (o, row) => reachable(o, row, false) }));
+  }
+  // Held entries can stack on each other, walked newest hold first, so neither of two comes first for certain; hotkey
+  // actions follow them.
+  const hotkey = [...held.keys(), ...hotkeyActions, ...gatedHotkey];
+  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, roles, bindingRule, modes, reorderable: new Set(held.keys()), held }));
   // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A pair of bindings
-  // already reported as a tie, a held tool's, is not reported again.
-  const tied = (a: string, b: string): boolean => reported.some(({ ids }) => ids.has(a) && ids.has(b));
+  // already reported as a tie on every press they share, a held tool's, is not reported again.
+  const tied = (a: string, b: string, shared: readonly string[]): boolean => reported.tiedOnAll(a, b, shared);
   const ruleOf = (e: Contribution<unknown>): Rule => rules.get(e) ?? ALWAYS;
   const shadows: Conflict[] = [];
   for (const action of [...hotkeyActions, ...gatedHotkey]) {
@@ -218,12 +308,15 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
     for (const lower of new Set([...registry, ...ambient, ...gatedActions])) {
       if (!rulesCanHoldTogether(ruleOf(action), ruleOf(lower), modes)) continue;
       const apart = (a: RegistryEntry, b: RegistryEntry): boolean => !rulesCanHoldTogether(
-        bindingRuleFor(ruleOf(action), actionRules.get(a.actionId)), bindingRuleFor(ruleOf(lower), actionRules.get(b.actionId)), modes);
-      shadows.push(...shadowsOf(action, lower, (i, j, a, b) => tied(bindingKeyOf(action, i), bindingKeyOf(lower, j)) || apart(a, b)));
+        bindingRuleFor(ruleOf(action), actionRules.get(a.actionId), bindingRule?.(a)),
+        bindingRuleFor(ruleOf(lower), actionRules.get(b.actionId), bindingRule?.(b)), modes);
+      const unreached = (b: RegistryEntry): boolean => !reachable(lower, b, tools.has(lower));
+      shadows.push(...shadowsOf(action, lower, (i, j, a, b, shared) =>
+        unreached(b) || tied(bindingKeyOf(action, i), bindingKeyOf(lower, j), shared) || apart(a, b), roles));
     }
   }
 
-  return [...reported.map((r) => r.conflict), ...shadows];
+  return [...reported.conflicts(), ...shadows];
 }
 
 /**

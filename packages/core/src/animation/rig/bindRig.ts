@@ -1,15 +1,17 @@
-import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
-import type { NodeId } from '../../core/scene/types';
+import { framedBounds, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
+import type { NodeId, PoseOverride } from '../../core/scene/types';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import { mat3, type GlMat3 } from '@weasel-js/geom';
+import { mat3, type GlMat3, type PoseLinear } from '@weasel-js/geom';
 import type { Target } from '@weasel-js/animator';
 import { resolveSkeleton } from '@weasel-js/animator';
 import type { SkeletonPose, Skeleton } from '@weasel-js/animator';
 import type { Skin } from '@weasel-js/animator';
-import { createRigSeat, type RigBinding, type RigSeat } from './rigSeat';
+import { createRigSeat, seatedRig, type RigBinding, type RigSeat } from './rigSeat';
 import { carryBoxPath } from '../../core/scene/depFrame';
-import { depthOf, rigFrames } from './rigFrames';
-import { dataRestPath, skinMembers, type RestPath, type SkinScene } from './skinBinding';
+import { containersFirst, rigFrames } from './rigFrames';
+import {
+  dataRestPath, skinMembers, storePathOf, type RestPath, type RigMember, type SkinScene, type StorePath,
+} from './skinBinding';
 
 /** The part of a scene a rig writes to. */
 export interface RigScene<TPose> extends SkinScene<TPose> {
@@ -46,8 +48,12 @@ export interface BindRigOptions<TPose> {
    *  through the node's pose override, posed at the path's bounds. */
   skins?: Readonly<Record<NodeId, Skin>>;
   /** Where a skinned node's path is drawn when the rig is bound. Default
-   *  {@link dataRestPath}: the node's `data.path`, through its pose. */
+   *  {@link dataRestPath}: the node's `data.path`, through its pose. One that reads elsewhere
+   *  needs a `storePath` for the rig to bake. */
   restPath?: RestPath<TPose>;
+  /** A skinned node's data with its bent path in it, for a bake to write: what puts the path
+   *  where `restPath` reads it. Default: `data.path`, which goes with the default `restPath`. */
+  storePath?: StorePath<TPose>;
   /** Default: {@link rigidRigApply} over `descriptor`. */
   apply?: RigApply<TPose>;
   /** The descriptor the default `apply` reads and writes poses through.
@@ -80,9 +86,10 @@ export interface Rig {
   place(root?: GlMat3): void;
   /** The joint world transforms as the rig was last posed, root applied. */
   world(): ReadonlyMap<string, GlMat3>;
-  /** Write the current frame into the bound nodes' document poses as one
+  /** Write the current frame into the document poses of the nodes showing it, as one
    *  undo entry, and drop the overrides. A skinned node's bent path goes into
-   *  its `data.path`. Later frames stay relative to the bind-time rest, so
+   *  its `data.path`, or where `storePath` puts it; without one, a rig given its own
+   *  `restPath` throws and writes nothing. Later frames stay relative to the bind-time rest, so
    *  baking does not compound. */
   bake(label?: string): void;
   /** Drop the overrides; the nodes show their document poses again until the
@@ -90,12 +97,16 @@ export interface Rig {
   release(): void;
 }
 
+/** `m`, `[a, b, c, d]`, after a flip of y: what is left of a reflection once a turn has matched the x-axis. */
+const flipped = ([a, b, c, d]: PoseLinear): PoseLinear => [a, -b, c, -d];
+
 /**
  * Carries a node rigidly with its joint: the rest pose's center moves by
- * `fromRest`, and its rotation turns with the rest pose's x-axis. Scale in the
- * joint chain moves positions but not sizes — the pose model holds no shear,
- * and a sized pose under anisotropic scale would need one. Write an `apply`
- * that reads `world` to size nodes from joint scale.
+ * `fromRest`, and its rotation turns with the rest pose's x-axis. Where the
+ * joint is mirrored, so is the node, through `descriptor.withTransform`; a pose
+ * that cannot carry a reflection only turns. Scale in the joint chain moves
+ * positions but not sizes. Write an `apply` that reads `world` to size nodes
+ * from joint scale.
  */
 export function rigidRigApply<TPose>(descriptor: PoseDescriptor<TPose>): RigApply<TPose> {
   return (_world, { rest, fromRest }) => {
@@ -110,10 +121,13 @@ export function rigidRigApply<TPose>(descriptor: PoseDescriptor<TPose>): RigAppl
     const r0 = descriptor.getRotation?.(rest) ?? 0;
     const ux = Math.cos(r0);
     const uy = Math.sin(r0);
-    return descriptor.withRotation(
+    const turned = descriptor.withRotation(
       moved,
       Math.atan2(fromRest[1] * ux + fromRest[4] * uy, fromRest[0] * ux + fromRest[3] * uy),
     );
+    const mirrors = fromRest[0] * fromRest[4] - fromRest[1] * fromRest[3] < 0;
+    if (!mirrors || !descriptor.withTransform) return turned;
+    return descriptor.withTransform(turned, flipped(framedBounds(rest, descriptor).transform ?? [1, 0, 0, 1]));
   };
 }
 
@@ -176,9 +190,7 @@ export function bindRigOn<TPose>(
   }
   const joints = new Set(members.flatMap((m) => m.joints));
   joints.forEach(requireRestInverse);
-  // A container the rig moves goes before the nodes in it, which are stored in its frame.
-  const depths = new Map(members.map((m) => [m.node, depthOf(scene, m.node)]));
-  members.sort((a, b) => depths.get(a.node)! - depths.get(b.node)!);
+  const order = containersFirst(scene, members);
 
   const placed = (pose: SkeletonPose): Map<string, GlMat3> => {
     const local = resolveSkeleton(skeleton, pose);
@@ -186,73 +198,67 @@ export function bindRigOn<TPose>(
     if (root) for (const [name, m] of local) local.set(name, mat3.multiply(root, m));
     return local;
   };
-  // Until this binding shows a pose, the seat's own: a rig bound again may come to a posed, placed seat.
+  /** As last shown; null while nothing is, when the seat's pose is what there is to answer. */
   let world: ReadonlyMap<string, GlMat3> | null = null;
-  let installed = false;
 
-  const drop = () => {
-    if (!installed) return;
-    installed = false;
-    for (const m of members) scene.overrides.clear(m.node, m.entry);
+  const hide = (m: RigMember<TPose>) => {
+    scene.overrides.clear(m.node, m.entry);
+    delete m.entry.pose;
+    delete m.entry.path;
   };
-  // A rig bound again on its seat acts through the binding the seat has now, never one dropped.
-  const release = () => {
-    seat.shown = false;
-    drop();
-    if (seat.binding !== binding) seat.binding?.drop();
+  const drop = () => {
+    world = null;
+    members.forEach(hide);
   };
 
   const show = (pose: SkeletonPose): void => {
     const local = placed(pose);
-    world = local;
     const motions = new Map<string, GlMat3>();
     for (const joint of joints) motions.set(joint, mat3.multiply(local.get(joint)!, requireRestInverse(joint)));
-    for (const m of members) {
-      // A node deleted since binding has no override to show; one an undo brings back shows again.
-      if (!scene.get(m.node)) continue;
+    order();
+    frames.begin();
+    // Every member is worked out before any is shown, so an `apply` that throws leaves the last frame whole.
+    const next = members.map((m): PoseOverride<TPose> | null => {
+      if (!scene.get(m.node)) return null;
       const { pose: at, path } = m.at(local, motions);
-      const pose = frames.stored(m.node, at);
-      if (pose === null) continue;
-      m.entry.pose = pose;
+      const stored = frames.stored(m.node, at);
+      if (stored === null) return null;
       // A shown path is read in the box of the pose beside it.
-      if (path) m.entry.path = carryBoxPath(path, at, pose);
+      return path ? { pose: stored, path: carryBoxPath(path, at, stored) } : { pose: stored };
+    });
+    world = local;
+    members.forEach((m, i) => {
+      const entry = next[i];
+      if (!entry) {
+        hide(m);
+        return;
+      }
+      Object.assign(m.entry, entry);
       // Checked every frame: the table drops a node's overrides when the node goes.
       if (!scene.overrides.has(m.node, m.entry)) scene.overrides.set(m.node, m.entry);
-    }
-    installed = true;
-    seat.shown = true;
+    });
     scene.overrides.commit();
   };
 
-  const binding: RigBinding = { show, drop };
-  const { target } = seat;
-  const rig: Rig = {
-    skeleton,
-    target,
-    pose(pose, at) {
-      if (at) seat.root = at;
-      target.commit(pose);
-      // A commit at rest shows itself; under a run, the new pose shows beneath it now, not next frame.
-      if (target.active) seat.binding?.show(target.read());
-    },
-    place(at) {
-      seat.root = at;
-      seat.binding?.show(target.read());
-    },
-    world: () => (world ??= placed(target.read())),
-    bake(label = 'Bake rig pose') {
-      if (!installed) return;
+  const binding: RigBinding = {
+    show,
+    drop,
+    world: () => world ?? placed(seat.target.read()),
+    bake(label) {
+      const shown = members.filter((m) => scene.overrides.has(m.node, m.entry));
+      if (shown.length === 0) return false;
+      const writes = shown.map(({ node, entry }) => {
+        const pose = entry.pose!;
+        return { node, pose, data: entry.path && storePathOf(options)({ ...scene.get(node)!, pose }, entry.path) };
+      });
       scene.batch(label, () => {
-        for (const { node, entry: { path, pose } } of members) {
-          const held = scene.get(node);
-          if (pose === undefined || !held) continue;
-          if (path !== undefined) scene.update(node, { data: { ...(held.data as object), path } as never });
+        for (const { node, pose, data } of writes) {
+          if (data !== undefined) scene.update(node, { data: data as never });
           scene.setPose(node, pose);
         }
       });
-      release();
+      return true;
     },
-    release,
   };
-  return { rig, binding };
+  return { rig: seatedRig(seat, skeleton, binding), binding };
 }

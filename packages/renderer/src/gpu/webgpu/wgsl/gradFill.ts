@@ -15,9 +15,9 @@ const PI = 3.14159265358979323846;
 fn shadePaint(world: vec2f) -> vec4f {
   var t: f32;
   if (u.u_gradKind == 0) {
-    t = dot(world, u.u_gradDir) / max(u.u_gradLen, 0.0001);
+    t = dot(world, u.u_gradDir) / u.u_gradLen;
   } else if (u.u_gradKind == 1) {
-    t = length(world) / max(u.u_gradRadius, 0.0001);
+    t = length(world) / select(0.0001, u.u_gradRadius, u.u_gradRadius > 0.0);
   } else {
     let a = atan2(world.y, world.x) - u.u_gradAngle;
     t = fract(a / (2.0 * PI));

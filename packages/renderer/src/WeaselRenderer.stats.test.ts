@@ -101,6 +101,23 @@ describe('WeaselRenderer frame stats', () => {
 describe('WeaselRenderer retained surfaces', () => {
   const group = (): DrawCommand => ({ kind: 'group', retain: 'g', children: [rect(0)] });
 
+  it('invalidates a retained surface when the pixel tolerance value changes', () => {
+    const rec = createGLRecorder();
+    const tolerance = { px: 4 };
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1, flattenTolerance: tolerance });
+    const cmds = [group()];
+    r.render(cmds);
+    r.setFlattenTolerance({ px: 4 });
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.composited).toBe(1);
+    r.setFlattenTolerance(tolerance);
+    r.render(cmds);
+    tolerance.px = 0.25;
+    r.setFlattenTolerance(tolerance);
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.redrawn).toBe(1);
+  });
+
   it('draws a retained group again after the image minification changes', () => {
     const rec = createGLRecorder();
     const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1, imageMinification: 'auto' });

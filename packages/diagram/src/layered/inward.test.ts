@@ -29,3 +29,18 @@ describe('turnOutward', () => {
     expect(turn(300)).toBeUndefined();
   });
 });
+
+it('keeps the rank order when a wide label extends past the drawing but its wire stays inside', () => {
+  const body = node('body', 0, 200);
+  const neighbor = node('neighbor', 0, 80);
+  const label = node(`${PLACEHOLDER}e:1`, 170, 110);
+  expect(turnOutward({
+    graph: {},
+    rows: [[body], [neighbor, label]],
+    crossAt: new Map([[body.id, 0], [neighbor.id, 0], [label.id, 170]]),
+    axes: axesFor('down'),
+    pinned: new Set(),
+    hops: [],
+    wires: new Map([[label.id, 10]]),
+  })).toBeUndefined();
+});

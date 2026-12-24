@@ -30,14 +30,31 @@ function fakePage() {
       position: { index: ring.length, total: ring.length, canUndo: ring.length > 0, canRedo: false },
     }),
   } as unknown as DevtoolsClient;
+  const announce = () => { for (const l of listeners) l('r', ['history']); };
   const push = (record: DevtoolsHistoryRecord) => {
     ring.push(record);
-    for (const l of listeners) l('r', ['history']);
+    announce();
   };
-  return { client, push };
+  return { client, push, announce };
 }
 
 describe('<HistoryView>', () => {
+  it('drops the steps of a scene the canvas swapped away, even for one with no steps yet', async () => {
+    const page = fakePage();
+    let scene = 1;
+    const request = page.client.request.bind(page.client);
+    vi.spyOn(page.client, 'request').mockImplementation(async (...args: Parameters<DevtoolsClient['request']>) =>
+      ({ ...(await request(...args)) as DevtoolsHistorySlice, scene }) as never);
+    renderWithIcons(<HistoryView client={page.client} rootId="r" />);
+    act(() => page.push(step('kit:first')));
+    expect(await screen.findByRole('cell', { name: 'push' })).toBeTruthy();
+    scene = 2;
+    act(() => page.announce());
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'push' })).toBeNull());
+    act(() => page.push(step('kit:second')));
+    await waitFor(() => expect(screen.getAllByRole('cell', { name: 'push' })).toHaveLength(1));
+  });
+
   it('opens no step of a new client because a step of the old one with its seq was open', async () => {
     const first = fakePage();
     const view = renderWithIcons(<HistoryView client={first.client} rootId="r" />);
@@ -171,6 +188,16 @@ describe('<HistoryView>', () => {
     fireEvent.click(screen.getByRole('cell', { name: 'undo' }));
     expect(screen.getByText('kit:open')).toBeTruthy();
   });
+
+  it('leaves the open steps open when another is opened by its row', async () => {
+    const page = fakePage();
+    renderWithIcons(<HistoryView client={page.client} rootId="r" />);
+    act(() => { for (const op of ['kit:a', 'kit:b', 'kit:c']) page.push(step(op)); });
+    await waitFor(() => expect(screen.getAllByRole('cell', { name: 'push' })).toHaveLength(3));
+    for (const cell of screen.getAllByRole('cell', { name: 'push' })) fireEvent.click(cell);
+    for (const op of ['kit:a', 'kit:b', 'kit:c']) expect(screen.getByText(op)).toBeTruthy();
+  });
+
   it('starts over, the entries switch off, when its client changes', async () => {
     const first = fakePage();
     first.push(step('only-op'));
@@ -188,7 +215,7 @@ describe('<HistoryView>', () => {
     const page = fakePage();
     page.push({
       ts: 1000, step: 'goto', entryCount: 3, opCount: 9,
-      entries: [{ id: '1', label: 'a', opCount: 7, ops: [{ kind: 'kit:set', targets: [], summary: null }] }],
+      entries: [{ id: '1', label: 'a', opCount: 7, ops: [{ kind: 'kit:set', targets: ['n1', 'n2'], targetCount: 5, summary: null }] }],
       position: { index: 0, total: 3 },
     });
     renderWithIcons(<HistoryView client={page.client} rootId="r" />);
@@ -197,5 +224,6 @@ describe('<HistoryView>', () => {
     fireEvent.click(screen.getByRole('cell', { name: 'goto' }));
     expect(await screen.findByText('… 6 more ops')).toBeTruthy();
     expect(screen.getByText('… 2 more entries')).toBeTruthy();
+    expect(screen.getByText('n1, n2, … 3 more')).toBeTruthy();
   });
 });

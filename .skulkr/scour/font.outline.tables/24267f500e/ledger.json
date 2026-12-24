@@ -7,6 +7,7 @@
   "packages/font/src/outline/closeContours.ts",
   "packages/font/src/outline/cmapCheck.ts",
   "packages/font/src/outline/dataFork.ts",
+  "packages/font/src/outline/faceEmbedding.ts",
   "packages/font/src/outline/fontEmbedding.ts",
   "packages/font/src/outline/fontFiles.fixture.ts",
   "packages/font/src/outline/gposKerning.ts"
@@ -23,6 +24,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.41171820000000003,
+   "minutes": 1.1893,
+   "at": "2026-12-20T03:30:55.728Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3909786,
+   "minutes": 1.3041166666666666,
+   "at": "2026-12-20T03:32:14.871Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -136,6 +159,255 @@
      6
     ]
    }
+  },
+  {
+   "id": "D6",
+   "claim": "Closing a contour can consume an implicit lineto coordinate",
+   "where": "packages/font/src/outline/closeContours.ts:29 (closeContours)",
+   "severity": "medium",
+   "scenario": "A custom OutlineParser returns compact SVG data `M0 0L1 0m1 0.0.5 1`. The second contour starts at (2,0) and has an implicit relative line by (0.5,1). Closing the first contour rewrites the relative move as `m2 0` and appends `.5 1` directly, producing `m2 0.5 1Z` with a displaced move and an incomplete line.",
+   "fix": [
+    "packages/font/src/outline/closeContours.test.ts"
+   ],
+   "size": "line",
+   "cause": "missing separator after rewritten coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A negative CFF charset or encoding selector passes the structural check",
+   "where": "packages/font/src/outline/cffCheck.ts:50 (checkCff)",
+   "severity": "low",
+   "scenario": "Opening a damaged CFF font whose Top DICT declares charset -1 passes the predefined-selector check, even though only 0 through 2 identify predefined charsets and -1 would fail the subsequent offset check. The guard should reject the invalid operand before handing the font to opentype.js.",
+   "size": "line",
+   "cause": "missing lower bound on predefined selectors",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "CFF Private DICT validation can repeat work across overlapping ranges",
+   "where": "packages/font/src/outline/cffCheck.ts:105 (checkPrivate)",
+   "severity": "medium",
+   "scenario": "A damaged CID-keyed font has many FDArray entries with different private dictionary lengths over the same long stretch of DICT bytes. Each range gets a new cache key, and readDict scans the shared bytes again. The INDEX budget charges the number of Font DICT entries but never the size of the private DICT walks, so opening the font can stall instead of rejecting the damaged table promptly.",
+   "size": "function",
+   "cause": "byte scans omitted from work budget",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The cmap guard accepts groups that map outside Unicode",
+   "where": "packages/font/src/outline/cmapCheck.ts:38 (checkCmap)",
+   "severity": "low",
+   "scenario": "A damaged format 12 font maps a singleton at U+110000. Its group adds just one to the aggregate, so the guard passes it even though no Unicode scalar can reach that mapping. The group endpoints should be checked as well as the total.",
+   "size": "line",
+   "cause": "group cardinality checked without endpoint bounds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Datafork overlap detection excludes the resource length words",
+   "where": "packages/font/src/outline/dataFork.ts:90 (sfntResources)",
+   "severity": "low",
+   "scenario": "In a damaged dfont, an sfnt reference points its length word into the last four bytes of another sfnt payload, and the second payload starts exactly where the first ends. The payload ranges are disjoint, so both resources pass even though their data records overlap. The overlap check should cover each entire record.",
+   "size": "function",
+   "cause": "overlap ranges start after resource headers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Reusing font bytes in the datafork fixture creates overlapping references",
+   "where": "packages/font/src/outline/fontFiles.fixture.ts:104 (dataFork)",
+   "severity": "low",
+   "scenario": "A collection test uses one Inter byte array for two sfnt resources to exercise duplicate faces. The fixture writes two records, then points both references at the second record because dataAt is keyed by byte-array identity. The reader rejects the fixture as overlapping before the test reaches face selection.",
+   "size": "function",
+   "cause": "resource offsets keyed by payload identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "GPOS offsets can read outside the GPOS table into neighboring tables",
+   "where": "packages/font/src/outline/gposKerning.ts:272 (tableOffset)",
+   "severity": "medium",
+   "scenario": "A font loads with an invalid extension target outside its declared GPOS table but still inside the sfnt. The kerning reader can interpret neighboring table bytes as PairPos data and return a spurious adjustment instead of ignoring the invalid subtable.",
+   "size": "function",
+   "cause": "GPOS directory length discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "GPOS kerning ignores lookup glyph filtering",
+   "where": "packages/font/src/outline/gposKerning.ts:231 (pairSubtables)",
+   "severity": "medium",
+   "scenario": "In a font with IgnoreMarks on a class kerning lookup, a base glyph in coverage followed by a combining mark can be read as a pair against class zero and receive its adjustment. A shaper skips that mark for the lookup, so the base-mark pair should receive no adjustment from it.",
+   "size": "design",
+   "cause": "lookup flags and GDEF glyph classes omitted",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Variable kerning never selects a FeatureVariations substitution",
+   "where": "packages/font/src/outline/gposKerning.ts:54 (readPairKerning)",
+   "severity": "low",
+   "scenario": "A variable font supplies alternate kern lookups for a weight range via GPOS 1.1 FeatureVariations. The outline face at a weight in that range still takes the base feature's lookups. Applying VariationIndex value deltas cannot substitute the alternate pairs.",
+   "fix": [
+    "packages/font/src/outline/opentypeParser.ts"
+   ],
+   "size": "design",
+   "cause": "feature resolution lacks instance coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The GPOS parse budget does not cover the lookup walks repeated on each kerning cache miss",
+   "where": "packages/font/src/outline/gposKerning.ts:84 (readPairKerning)",
+   "severity": "medium",
+   "scenario": "When a damaged font aliases many lookup indices to one table with a long list of nonmatching pair subtables, construction walks the shared list once and stores it once per index in the set. The first measurement of an ordinary pair then rescans the list for every alias, and each different pair repeats that work despite the parser budget.",
+   "size": "function",
+   "cause": "shared subtable lists charged only during construction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A truncated GPOS list bypasses the parse work budget",
+   "where": "packages/font/src/outline/gposKerning.ts:67 (readPairKerning)",
+   "severity": "medium",
+   "scenario": "A damaged font has many kern records pointing to one feature whose lookup count runs just past the available bytes. Each record reads and allocates the long available prefix before the last read throws. The catch skips both spending and caching, so loading repeats that work for every alias instead of skipping the invalid list once. The same ordering leaves the LangSys feature reads and Script language-record reads uncharged on truncation.",
+   "size": "function",
+   "cause": "work charged only after an entire list is read",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A data fork with padding before its resource map is not recognized as a datafork font",
+   "where": "packages/font/src/outline/dataFork.ts:39 (isDataForkFont)",
+   "severity": "low",
+   "scenario": "An imported dfont has an independently addressed resource map after a padding gap following its data segment. Both ranges lie inside the file and sfntResources can follow them, but detection requires the data segment to end exactly where the map starts, preventing collection extraction.",
+   "size": "line",
+   "cause": "header check requires contiguous segments",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -204,8 +476,28 @@
     "at": "2026-11-26T15:03:54.607Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2223
  },
  "lines": 927,
- "firstArea": "font.outline_1"
+ "firstArea": "font.outline_1",
+ "reviewAt": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "fixMoves": [
+  {
+   "run": 750,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 0.897,
+   "gained": 1
+  }
+ ]
 }

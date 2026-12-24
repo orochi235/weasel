@@ -1,8 +1,7 @@
 /** The sizes a sequence is laid out with, and how its text is measured. */
-import { maxOf } from '@weasel-js/geom';
 import type { MeasureRowText, RowTextStyle } from '../body';
 import { DEFAULT_FONT } from '../edgeLabel';
-import { estimatedWidth } from '../rowMeasure';
+import { estimatedWidth, measureRowText } from '../rowMeasure';
 import { boxForContent, type Outline } from '../outline';
 import type { SeqParticipant } from './types';
 
@@ -50,7 +49,7 @@ export const SEQ = {
 /** Measures text as the layout and the specs both read it. */
 export interface SeqMeasure {
   font: { fontFamily: string; fontSize: number };
-  /** The size of `text` at `size` (default the font's), each `\n` a line. */
+  /** The size of `text` at `size` (default the font's), with mandatory line breaks. */
   text(text: string, style?: RowTextStyle): { width: number; height: number };
 }
 
@@ -64,8 +63,8 @@ export function seqMeasure(measure: MeasureRowText | undefined, font = DEFAULT_F
     font,
     text: (text, style = {}) => {
       const s = { ...style, fontFamily: style.fontFamily ?? font.fontFamily, fontSize: style.fontSize ?? font.fontSize };
-      const sizes = text.split('\n').map((l) => line(l, s));
-      return { width: Math.max(0, maxOf(sizes, (z) => z.width)), height: sizes.reduce((h, z) => h + z.height, 0) };
+      const { width, height } = measureRowText(text, s, line);
+      return { width: Math.max(0, width), height };
     },
   };
 }

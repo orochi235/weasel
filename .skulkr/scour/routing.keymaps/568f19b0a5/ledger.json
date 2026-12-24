@@ -90,6 +90,73 @@
    "at": "2026-11-29T00:12:45.627Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1443002,
+   "minutes": 0.07888333333333333,
+   "at": "2026-12-22T21:04:22.114Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2802456,
+   "minutes": 1.1980166666666665,
+   "at": "2026-12-22T21:05:35.616Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3299975,
+   "minutes": 1.5375333333333334,
+   "at": "2026-12-22T21:07:09.397Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.375828,
+   "minutes": 1.7052166666666668,
+   "at": "2026-12-22T21:08:54.816Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.322824,
+   "minutes": 1.2238333333333333,
+   "at": "2026-12-22T21:10:12.929Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.331318,
+   "minutes": 1.4714,
+   "at": "2026-12-22T21:11:45.341Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -497,6 +564,487 @@
      7
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Capture leaves other listeners on the same target able to act on the captured event",
+   "where": "packages/routing/src/keymaps/captureSpec.ts:24 (take)",
+   "severity": "medium",
+   "scenario": "Capture a shortcut on window while the host also listens for shortcuts on window. stopPropagation leaves listeners on that same target eligible to run, so the captured key can still invoke a host shortcut.",
+   "size": "line",
+   "cause": "propagation stopped only between targets",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Escape can pass through capture and run the host's cancel action",
+   "where": "packages/routing/src/keymaps/captureGesture.ts:94 (captureGesture)",
+   "severity": "medium",
+   "scenario": "In default capture, click once and press plain Escape before the double-click timeout. The pending click resolves the recording and the key listener returns without taking Escape, so Escape can also close the host dialog. The capture API says Escape resolves null and the pointer-window documentation explicitly includes Escape.",
+   "size": "line",
+   "cause": "pending click checked before Escape",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Losing pointer capture can leave trailing events blocked indefinitely",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:25 (guardRelease)",
+   "severity": "medium",
+   "scenario": "Start recording on an element, press the mouse, let another element take pointer capture, and then settle the recording with a key while the button is held. The release goes to the other element and the guard stays installed on the original element. Keyboard-activated clicks and context menus on that element remain blocked until a pointerdown reaches it.",
+   "size": "function",
+   "cause": "no lost-capture recovery in capture or release guard",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A second pointer crossing the drag threshold erases the first drag",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:126 (capturePointer)",
+   "severity": "medium",
+   "scenario": "Record a drag on a pen-and-touch display. Move a pressed pen past the threshold, then move a finger past it while the pen stays down. The recognizer can buffer those presses independently. Lift the pen first and the recording ignores its completed drag because the only stored drag press belongs to the finger.",
+   "size": "function",
+   "cause": "single drag press shared across pointer IDs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Capture cancels browser navigation buttons it does not recognize",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:166 (capturePointer)",
+   "severity": "medium",
+   "scenario": "While recording a drag, press a mouse Back or Forward button. The pointerdown is canceled before the dispatcher button policy identifies it as browser-owned, and any trailing auxclick on the target is unconditionally canceled too. The browser-owned press should be passed through.",
+   "size": "function",
+   "cause": "events taken before button ownership is checked",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Mixed Escape and ordinary key aliases can prevent a keymap from installing",
+   "where": "packages/routing/src/keymaps/createKeymapContribution.ts:49 (isPlainEscape)",
+   "severity": "low",
+   "scenario": "Bind a keymap action to either optional Shift+Escape or Shift+Backspace by using the key array and optional modifiers. The factory rejects the complete binding because it includes Escape, even though the dispatcher reserves only plain Escape and can route the shifted inputs. A configuration with optional modifiers cannot keep its valid alternatives.",
+   "size": "design",
+   "cause": "declaration rejected if any alias can match reserved Escape",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Keymap hints omit distinct keys that the shortcut list displays",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:111 (describeKeymap)",
+   "severity": "medium",
+   "scenario": "Bind Delete and Backspace to the same action using a single key array. keymapShortcuts shows both keycaps, but the open keymap hint shows only Delete, even though Backspace runs the same action.",
+   "size": "function",
+   "cause": "first shortcut projection used for a multi-key binding",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Keymap chips can name a leader removed by action registration",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:122 (leaderChipOf)",
+   "severity": "low",
+   "scenario": "Override a keymap leader with a key route that uses the owner channel &, then request its action's keymap shortcuts. Action registration filters out that override because a hotkey action has no owner, while leaderChipOf still displays it as the key that opens the keymap.",
+   "size": "function",
+   "cause": "shortcut projection skips action-side override validation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A queued close can pop a level opened later in the same input",
+   "where": "packages/routing/src/keymaps/keymapStack.ts:158 (closeInnermost)",
+   "severity": "medium",
+   "scenario": "With A open, batch a closeInnermost followed by a push of B. At batch end the pending close pops B and leaves A open. The deferred close should apply to the level that was innermost when it was requested.",
+   "size": "function",
+   "cause": "deferred close resolves its target at execution time",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Autorepeat keydowns of the captured key reach the page after capture settles",
+   "where": "packages/routing/src/keymaps/captureGesture.ts:75 (done)",
+   "severity": "medium",
+   "scenario": "Record a shortcut and keep its key down long enough to repeat. The first keydown settles capture and removes the listener, so repeats can type into the focused control or run the existing shortcut while the user is still holding the key they recorded.",
+   "size": "function",
+   "cause": "cleanup tracks held pointers only",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A fresh press can complete a drag whose release was lost",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:175 (capturePointer)",
+   "severity": "medium",
+   "scenario": "Cross the drag threshold with a mouse, lose the release while the browser lacks focus, and return for a stationary click with the same pointer ID. The recognizer cancels its old press when the new one starts, but capture retains the old drag and can return it on the new release.",
+   "size": "function",
+   "cause": "recognizer cancellation leaves capture drag state behind",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Escape validation accepts bindings the dispatcher reserves for closing a keymap",
+   "where": "packages/routing/src/keymaps/createKeymapContribution.ts:49 (isPlainEscape)",
+   "severity": "medium",
+   "scenario": "Declare a keymap binding with a key spec named Esc or escape, or give a key spec code Escape. The matcher recognizes plain Escape for those specs, but contribution creation accepts them because it checks only the exact spelling Escape in key. The keymap closes before the action can run.",
+   "size": "function",
+   "cause": "validation uses literal names instead of matching semantics",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Disabling a keymap's leader leaves its inner keys advertised as direct shortcuts",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:129 (throughLeader)",
+   "severity": "medium",
+   "scenario": "Rebind the only Loupe leader to null through a binding override. The menu shortcut for a Loupe-only action becomes a bare 2, even though pressing 2 with the keymap closed cannot reach that action. The user has removed the shortcut path.",
+   "size": "function",
+   "cause": "missing reachable leader is represented by a direct chip",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Pointer-only capture swallows keyboard activation without recording it",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:203 (capturePointer)",
+   "severity": "medium",
+   "scenario": "Start drag-only capture and press Enter on a focused button. Keydown is left alone, but the browser-generated click is canceled and stopped by the trailing-event listener even though there was no captured pointer press. The button fails to activate and capture keeps waiting.",
+   "size": "function",
+   "cause": "trailing events are taken without checking for a captured press",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The keymap hint advertises Escape overrides that cannot run",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:109 (describeKeymap)",
+   "severity": "medium",
+   "scenario": "Use a binding override to rebind a keymap's inner action to plain Escape. The contribution validates the original binding, the hint shows both Close and the rebound action for Escape, and dispatch always closes the map first.",
+   "fix": [
+    "packages/routing/src/interactions/actions/bindingOverrides.ts",
+    "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
+    "packages/routing/src/keymaps/createKeymapContribution.ts"
+   ],
+   "size": "design",
+   "cause": "the reserved key is checked before overrides are applied",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The keymap hint omits touchscreen gestures that can be bound",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:31 (GESTURE_WORDS)",
+   "severity": "medium",
+   "scenario": "Give a keymap a two-finger tap binding. Routing supports that gesture but the open hint omits its action entirely because the gesture has no word. The same omission applies to multi-touch bindings.",
+   "size": "function",
+   "cause": "gesture word table lacks multi-touch entries",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A programmatically opened keymap level can be attributed to the previous input",
+   "where": "packages/routing/src/keymaps/keymapStack.ts:129 (push)",
+   "severity": "low",
+   "scenario": "Complete a batch with no opened level, then open a map from a toolbar callback outside a raw input. Calling holdOpened for the last input reports true and attaches that input's held key to the toolbar-opened map. Only levels opened by the last raw input should be eligible.",
+   "size": "function",
+   "cause": "pushes outside batches inherit the last input serial",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A right-button press that loses its release can hide later context menus",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:171 (capturePointer)",
+   "severity": "low",
+   "scenario": "During context-menu-only capture, release the right button outside a window target so its pointerup is lost. Bring the same mouse back and click with the left button. This new press replaces the recognizer's previous press but leaves its pointer ID marked secondary until the left release. Even without a new mouse press, a keyboard context-menu request while the stale secondary ID is present is swallowed with no captured spec.",
+   "size": "function",
+   "cause": "native context-menu filter uses stale secondary press bookkeeping",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A Ctrl or Meta leader disappears from the shortcut path",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:122 (leaderChipOf)",
+   "severity": "medium",
+   "scenario": "On macOS, bind the only leader to explicit Control+G and an inner action to A. The leader is a working key binding, yet the action's menu shortcut is shown as bare A. The chip conversion drops required Ctrl and Meta, and the path code interprets that as having no keyboard leader.",
+   "fix": [
+    "packages/routing/src/interactions/actions/actionShortcuts.ts"
+   ],
+   "size": "design",
+   "cause": "leader path requires a chip that cannot represent explicit Ctrl and Meta",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Editing one keymap description can change the Escape row in every keymap",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:106 (describeKeymap)",
+   "severity": "low",
+   "scenario": "A consumer localizes the Close label by setting the first returned row's label, which the public mutable KeymapRow type permits. The next describeKeymap call for a different map returns that same modified label through the shared Escape row.",
+   "size": "line",
+   "cause": "shared mutable row in each result",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A secondary drag can be captured as a context menu",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:206 (capturePointer)",
+   "severity": "medium",
+   "scenario": "With kinds set to ['contextMenu'], right-drag past the threshold on a browser that emits contextmenu on release. The recognizer spends the press as a drag, but pointerup deletes the secondary marker. The native contextmenu then lands with an empty secondary set and resolves the capture as a right-click. The excluded drag should leave the capture waiting.",
+   "size": "function",
+   "cause": "native contextmenu suppression ends before the trailing event",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "closeAll fails to drop queued closes during notification",
+   "where": "packages/routing/src/keymaps/keymapStack.ts:178 (closeAll)",
+   "severity": "low",
+   "scenario": "Queue two closeInnermost calls in a batch. When the first close notifies a subscriber, have that subscriber call closeAll and open a replacement map. The second queued close still runs and closes the replacement even though closeAll promises to drop queued closes.",
+   "size": "function",
+   "cause": "drain retains queued closures outside the queue cleared by closeAll",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
   }
  ],
  "lines": 791,
@@ -508,7 +1056,42 @@
    "after": 7,
    "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
    "to": "0baa011bb0e2f706195b20fff89ed9048b44868a"
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": true
+  },
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "17680a465421069f957a5bd749a6cff835ca4507",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": false
   }
  ],
- "reviewAt": "0baa011bb0e2f706195b20fff89ed9048b44868a"
+ "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
+ "fixMoves": [
+  {
+   "run": 135,
+   "after": 7,
+   "from": "0baa011bb0e2f706195b20fff89ed9048b44868a",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
+   "kept": 0.997
+  }
+ ]
 }

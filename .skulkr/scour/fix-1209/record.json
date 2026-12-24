@@ -1,0 +1,374 @@
+{
+ "run": 1209,
+ "areas": [
+  {
+   "area": "text-dom.typing",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8b50e729434c228d8d33378e7ed443fb6fc67805",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlaySeed.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayTyping.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlaySeed.ts",
+        "packages/text-dom/src/overlayTyping.ts",
+        "packages/text-dom/src/overlayEdits.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/domRuns.ts",
+        "packages/text-dom/src/overlayTyping.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlaySeed.ts",
+        "packages/text-dom/src/overlayEdits.ts",
+        "packages/text-dom/src/domRuns.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayTyping.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayTyping.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayEdits.ts",
+        "packages/text-dom/src/overlaySeed.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/text-dom/src/overlayTyping.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/text-dom/src/overlayScroll.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/text-dom/src/overlayScroll.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayScroll.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayScroll.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayScroll.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlaySelection.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlaySelection.ts",
+        "packages/text-dom/src/overlayListeners.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` reseeding with plain text appends (scour): fixed c254edb73d. The hook makes a new element for each edit, so no consumer sees this; no permanent test or changeset, and I did not reproduce it separately.",
+       "sha": "c254edb73d"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- `[D41]` deleting only the holder consumes a real break (scour): fixed 831c2334fc. When Chromium's own target range covers the real break, as its Backspace on the empty last line does, that break is still deleted.",
+       "sha": "831c2334fc"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- `[D46]` typing one newline recreates two authored ones (scour): fixed 831c2334fc",
+       "sha": "831c2334fc"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- `[D48]` a rewritten trailing CRLF shows as two breaks (scour): fixed 831c2334fc",
+       "sha": "831c2334fc"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- `[D51]` a CRLF pasted from markup shows as two breaks (scour): fixed 831c2334fc",
+       "sha": "831c2334fc"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- `[D49]` noncancelable input is applied twice (scour): fixed e7d87417be, covering typing, line breaks, paste, and undo/redo",
+       "sha": "e7d87417be"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- `[D52]` Enter over a selection styles differently from typing (scour): fixed e7d87417be",
+       "sha": "e7d87417be"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` a CRLF completed through an armed style shows as two breaks (scour): fixed 831c2334fc",
+       "sha": "831c2334fc"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` an IME replacement skips the first-replaced-character style (scour): fixed e7d87417be",
+       "sha": "e7d87417be"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- `[D29]` the scroll offset is forgotten when the box clamps (scour): fixed 3c2bc5163b",
+       "sha": "3c2bc5163b"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `[D30]` revealing a stationary caret overwrites the offset (scour): fixed 3c2bc5163b",
+       "sha": "3c2bc5163b"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- `[D47]` a sheared caret is measured too tall (scour): fixed 363169295f",
+       "sha": "363169295f"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- `[D40]` caret reveal uses the wrong end at a right-to-left boundary (scour): fixed 363169295f",
+       "sha": "363169295f"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- `[D42]` a rotated run's height is used as the caret's (scour): fixed 363169295f",
+       "sha": "363169295f"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- `[D39]` styling from a control in a shadow root loses dialog focus (scour): fixed b04792b616",
+       "sha": "b04792b616"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- `[D38]` selection reads lose the caret in a shadow root (scour): fixed b04792b616",
+       "sha": "b04792b616"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1209-text-dom.typing-b1",
+     "verify": {
+      "ok": true,
+      "files": 59,
+      "testFiles": {
+       "failed": 0,
+       "passed": 398,
+       "total": 398
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.5455023999999997,
+     "minutes": 19.107833333333332
+    },
+    {
+     "n": 2,
+     "on": "b9d029801b42e94b7ec3ff7be3b1cdcc714ea12b",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteElements.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteElements.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteElements.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteElements.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteElements.ts",
+        "packages/text-dom/src/pasteRuns.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayLines.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlaySmallCaps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] pasted menus join surrounding text (scour): fixed 7602b23ae4",
+       "sha": "7602b23ae4"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] a displayed element with a `hidden` attribute loses its text on paste (scour): fixed 7602b23ae4",
+       "sha": "7602b23ae4"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] `visibility: initial` stays hidden on paste (scour): fixed fb5283f119",
+       "sha": "fb5283f119"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] inline ruby on a block tag becomes a line break (scour): fixed 7602b23ae4",
+       "sha": "7602b23ae4"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] a `display: block` cell is still treated as a table cell (scour): fixed 7602b23ae4. A block cell beside a normal one keeps its tab, and adjacent block cells stack on lines; both rows are tested.",
+       "sha": "7602b23ae4"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] small-caps normalization turns a block's last `<br>` into an extra newline (scour): fixed 0d882b90e4",
+       "sha": "0d882b90e4"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] nested small caps use the enclosing run's scale (scour): fixed aa6c2864e6",
+       "sha": "aa6c2864e6"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1209-text-dom.typing-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 59,
+      "testFiles": {
+       "failed": 0,
+       "passed": 398,
+       "total": 398
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.274917,
+     "minutes": 9.708983333333334
+    }
+   ]
+  }
+ ],
+ "commit": "8b50e729434c228d8d33378e7ed443fb6fc67805",
+ "on": "main",
+ "started": "2026-12-23T21:30:37.267Z",
+ "ready": "scour1209-text-dom.typing-b2-v",
+ "finished": "2026-12-23T22:18:22.555Z",
+ "landing": "main merged d23eecf790 by hand",
+ "landedAt": "2026-12-23T22:18:22.000Z"
+}

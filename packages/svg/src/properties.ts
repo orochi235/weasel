@@ -24,7 +24,7 @@ import {
   readFontWeight, readTabSize, readTextTransform, readWhiteSpace,
 } from './propertyText';
 import { transformListOf } from './cssTransformList';
-import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type UnreadInherited, type UnreadOwn } from './unreadProperties';
+import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type InheritedRule, type UnreadInherited, type UnreadOwn } from './unreadProperties';
 
 export type { Warn } from './propertyLengths';
 export type { PaintValue } from './propertyPaint';
@@ -139,7 +139,7 @@ export type PropertyValue<K extends ReadPropertyName> =
 
 /** The inherited properties something is done with where they land, read or reported. */
 export const CARRIED_PROPERTIES: ReadonlySet<string> = new Set(Object.keys(PROPERTIES)
-  .filter((p) => PROPERTIES[p as PropertyName].inherits && !('inert' in (getOwn(UNREAD_INHERITED as Readonly<Record<string, object>>, p) ?? {}))));
+  .filter((p) => PROPERTIES[p as PropertyName].inherits && getOwn(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>, p)?.inert === undefined));
 
 /** The properties an attribute of the same name sets, `transform-origin` and `transform-box` among them (SVG 2). */
 export const ATTRIBUTE_PROPERTIES: ReadonlySet<string> = new Set(
@@ -190,7 +190,8 @@ const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
 /**
  * Whether a declaration of `prop: value` would change what this parser
  * produces, exactly as asked. `initial` and `unset` are honored for every
- * property, as the inheritance fold and each reader's initial value take them;
+ * property, as the inheritance fold and each reader's initial value take them,
+ * and `revert` and `revert-layer` too, which the cascade rolls back;
  * `inherit` for inherited properties and those {@link FOLLOWS_INHERIT} names.
  */
 export function isDeclarationHonored(prop: string, value: string): boolean {
@@ -200,7 +201,7 @@ export function isDeclarationHonored(prop: string, value: string): boolean {
   if (!hasOwnKey(READ_PROPERTIES, name)) return false;
   const word = v.toLowerCase();
   if (word === 'inherit') return READ_PROPERTIES[name].inherits || FOLLOWS_INHERIT.has(name);
-  if (word === 'initial' || word === 'unset') return true;
+  if (word === 'initial' || word === 'unset' || word === 'revert' || word === 'revert-layer') return true;
   if (isCurrentColor(word) && RESOLVES_CURRENT_COLOR.has(name)) return true;
   let warned = false;
   return readProperty(name, v, () => { warned = true; }) !== undefined && !warned;

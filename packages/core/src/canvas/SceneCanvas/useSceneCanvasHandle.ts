@@ -60,6 +60,7 @@ export function useSceneCanvasHandle(args: {
   /** Told the element whenever it attaches or detaches. */
   onElement: (element: HTMLElement | null) => void;
   ingest: SceneCanvasApi['ingest'];
+  resolveAll: SceneCanvasApi['resolveAll'];
   viewAnimation: Pick<ViewAnimationApi, 'animate' | 'animateToBounds' | 'stop' | 'isAnimating' | 'target'>;
   camera: SceneCanvasApi['camera'];
   addView: SceneCanvasApi['addView'];
@@ -73,7 +74,7 @@ export function useSceneCanvasHandle(args: {
    *  keys off this instead of assuming when React attaches it. */
   ready: boolean;
 } {
-  const { ref, elementRef, apiRef, onElement, ingest, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit } = args;
+  const { ref, elementRef, apiRef, onElement, ingest, resolveAll, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit } = args;
   const [ready, setReady] = useState(false);
   const adopt = useCallback(
     (node: CanvasExtensionApi | null): SceneCanvasApi | null => {
@@ -83,6 +84,7 @@ export function useSceneCanvasHandle(args: {
         ? {
             ...node,
             ingest,
+            resolveAll,
             animateView: viewAnimation.animate,
             animateViewToBounds: (bounds, opts) => {
               const { width, height } = node.getSurfaceRect();
@@ -103,7 +105,7 @@ export function useSceneCanvasHandle(args: {
       setReady(extended !== null);
       return extended;
     },
-    [elementRef, apiRef, ingest, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit, onElement],
+    [elementRef, apiRef, ingest, resolveAll, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit, onElement],
   );
   const handleRef = useCallback(
     (node: CanvasExtensionApi | null) => relayRef(ref, adopt(node), () => { adopt(null); }),

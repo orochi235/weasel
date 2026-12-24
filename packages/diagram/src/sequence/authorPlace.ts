@@ -4,7 +4,7 @@
  * the row slot nearest it. What the authoring actions read a press with.
  */
 import type { Vec2, AnyScene } from '@weasel-js/core';
-import { placedSequences, type PlacedSequence } from './layer';
+import { collectSequences, placedSequences, type PlacedSequence } from './layer';
 import { sequenceRootOf } from './trait';
 import type { SequenceData, StepPlace } from './types';
 
@@ -17,11 +17,15 @@ export interface SequenceHit {
 
 /** The topmost unlocked, shown sequence root whose box holds `world`, or `null`. */
 export function sequenceAt(scene: AnyScene, world: Vec2): SequenceHit | null {
-  const all = placedSequences(scene);
+  return sequenceUnderPointer(scene, world, false);
+}
+
+export function sequenceUnderPointer(scene: AnyScene, world: Vec2, includeLocked: boolean): SequenceHit | null {
+  const all = collectSequences(scene, includeLocked);
   for (let i = all.length - 1; i >= 0; i--) {
     const root = all[i]!;
-    const local = { x: world.x - root.origin.x, y: world.y - root.origin.y };
-    if (local.x < 0 || local.y < 0 || local.x > root.width || local.y > root.height) continue;
+    const local = root.toLocal(world);
+    if (local === null || local.x < 0 || local.y < 0 || local.x > root.pose.width || local.y > root.pose.height) continue;
     const held = sequenceRootOf(scene.get(root.id as never)!);
     if (held !== null) return { root, data: held.sequence, local };
   }
@@ -34,7 +38,8 @@ export function sequenceHitOf(scene: AnyScene, id: string, world: Vec2): Sequenc
   const node = root === undefined ? undefined : scene.get(id as never);
   const held = node === undefined ? null : sequenceRootOf(node);
   if (root === undefined || held === null) return null;
-  return { root, data: held.sequence, local: { x: world.x - root.origin.x, y: world.y - root.origin.y } };
+  const local = root.toLocal(world);
+  return local === null ? null : { root, data: held.sequence, local };
 }
 
 /** The index of the item of `xs` nearest `x`, or `-1` for none. */
@@ -55,6 +60,19 @@ export const columnIndexAt = (root: PlacedSequence, x: number): number => root.g
 export function slotNear(root: PlacedSequence, y: number, keep: (place: StepPlace) => boolean = () => true): { y: number; place: StepPlace } | null {
   const slots = root.geometry.slots.filter((s) => keep(s.place));
   const i = nearestIndex(slots.map((s) => s.y), y);
-  return i < 0 ? null : slots[i]!;
+  if (i < 0) return null;
+  const row = slots[i]!.y;
+  const tied = slots.filter((slot) => slot.y === row);
+  if (tied.length === 1) return tied[0]!;
+  const above = Math.max(...slots.filter((slot) => slot.y < row).map((slot) => slot.y));
+  const below = Math.min(...slots.filter((slot) => slot.y > row).map((slot) => slot.y));
+  const first = Number.isFinite(above) ? (above + row) / 2 : row - (below - row) / 2;
+  const last = Number.isFinite(below) ? (row + below) / 2 : row + (row - above) / 2;
+  if (y <= first) return tied[0]!;
+  if (y >= last) return tied.at(-1)!;
+  const index = Number.isFinite(last - first)
+    ? Math.ceil((y - first) / (last - first) * tied.length) - 1
+    : y < row ? 0 : y > row ? tied.length - 1 : Math.floor((tied.length - 1) / 2);
+  return tied[index]!;
 }
 

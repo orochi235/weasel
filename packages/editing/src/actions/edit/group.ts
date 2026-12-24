@@ -7,6 +7,8 @@ import type { AnyScene } from '@weasel-js/core/engine';
 import { STRUCTURE_GROUP } from '../../actionGroups';
 import * as coreOps from '@weasel-js/core/ops';
 import { anyLocked, writesLocked } from '../lockedWrites';
+import { containerPaint, keepInheritedPaintOps } from './keepInheritedPaint';
+import { authoredPaintAbove } from './paintInheritance';
 
 /** Where grouping the selection puts its container and members, or null when it cannot: no content, members on
  *  more than one layer, a container too large for the double range, a container that lands in a singular frame
@@ -77,6 +79,10 @@ function groupDataFor(deps: ActionDeps, members: readonly Node<unknown, string, 
  * container's `data` is what the canvas's `group` insert factory makes
  * (`<SceneCanvas insertNodeFactories>`), given the members and their box; a
  * factory's `pose`, `batch`, and `inserted` are not used. With none it is `{}`.
+ *
+ * Nor does grouping repaint a member that inherits its fill or stroke: the
+ * container passes on what the one it lands in supplies, unless its `data`
+ * states its own, and a member that would still change takes the paint itself.
  */
 export const groupAction: Action & { requires: string[] } = {
   id: 'group',
@@ -97,6 +103,7 @@ export const groupAction: Action & { requires: string[] } = {
       // insert op is emitted first.
       const containerId = scene.mintId();
       const index = slotAbove(scene, parent, nodes.at(-1)!.id);
+      const { data, inheritedAfter } = containerPaint(scene, parent, nodes.map((n) => n.id), groupDataFor(deps, nodes, bounds));
       const ops: Op[] = [
         coreOps.insert<Node<unknown, string, unknown>>({
           node: {
@@ -104,7 +111,7 @@ export const groupAction: Action & { requires: string[] } = {
             kind: 'group',
             layer: nodes[0]!.layer,
             pose: pose as unknown,
-            data: groupDataFor(deps, nodes, bounds),
+            data,
             parent: parent ?? null,
           } as Node<unknown, string, unknown>,
           ...(index !== undefined ? { index } : {}),
@@ -120,6 +127,7 @@ export const groupAction: Action & { requires: string[] } = {
           label: 'Group',
         }));
         ops.push(coreOps.setPose<unknown>({ id: node.id as string, from: node.pose, to: locals.get(node.id), label: 'Group' }));
+        ops.push(...keepInheritedPaintOps(scene, node.id, inheritedAfter, 'Group'));
       });
       ops.push(...followers);
 
@@ -216,6 +224,8 @@ function ungroupOps(scene: AnyScene, plan: UngroupPlan): Op[] | null {
         to,
         label: 'Ungroup',
       }));
+      if (dissolving.has(childId)) continue;
+      moves.push(...keepInheritedPaintOps(scene, childId, (key) => authoredPaintAbove(scene, parent, key), 'Ungroup'));
     }
     removals.push(coreOps.delete({ node: { ...container, parent }, index, label: 'Ungroup' }));
   }
@@ -229,7 +239,8 @@ function ungroupOps(scene: AnyScene, plan: UngroupPlan): Op[] | null {
  * container's own parent (preserving z-order) and removing the now-empty
  * container, as a single undoable batch. Selected marks, children or not, are
  * ignored. The freed children become the new selection, and nothing moves on
- * screen. Every node deriving from a dissolved container, a freed child or not, drops that container from its
+ * screen or changes paint: a child that inherited its fill or stroke from a
+ * dissolved container takes that paint itself. Every node deriving from a dissolved container, a freed child or not, drops that container from its
  * `dependsOn`, so the batch removes the containers and nothing else. Disabled while any node it would move,
  * rewrite, or remove is locked, and while a child would land in a singular frame, where it could not stay
  * where it is shown. A child of a singular container keeps the flat place it is shown at.

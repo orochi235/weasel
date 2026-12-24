@@ -1,0 +1,256 @@
+{
+ "run": 1127,
+ "areas": [
+  {
+   "area": "geom.along",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c8fa9eab3ce6df7dc9447fc667c0d75d5cfb7037",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/curvePosition.ts",
+        "packages/geom/src/along/positions.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/positions.ts",
+        "packages/geom/src/along/lengthTable.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/lengthTable.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/along/lengthTable.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/positions.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/bezier.ts",
+        "packages/geom/src/along/positions.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/curvePosition.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/3d/ray3.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/affineFit.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/along/pathTable.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/polyline.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/bvh/bvhQuery.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` curve spans can end short of a segment boundary (scour): fixed 06c9b64c1c",
+       "sha": "06c9b64c1c"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- `[D26]` editing an exposed run leaves its lengths stale (scour): fixed a08642adc6. Every `LengthRun` field is now `readonly`, a breaking type change with a `major` changeset, as the ruling directed.",
+       "sha": "a08642adc6"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` automatic anchor numbering collapses a run after explicit anchors (scour): fixed 29fb647a07",
+       "sha": "29fb647a07"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` a dropped closing endpoint gives a NaN anchor length (scour): fixed 98e4dac558",
+       "sha": "98e4dac558"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- `[D25]` a move-only subpath replaces the point at zero length (scour): fixed eae6844d91. My call, recorded in `docs/unruled.md`: a path of no length always answers its first subpath's point, even when a later zero-length subpath has a segment.",
+       "sha": "eae6844d91"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `[D24]` a cusp's tangent comes from the far endpoint (scour): fixed e2ee3f666d. It also covers cusps at non-round parameters, where the solved station landed just past the cusp and gave the leaving direction.",
+       "sha": "e2ee3f666d"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- `[D27]` a curve misses its exact endpoint at the table's end station (scour): fixed 06c9b64c1c. One `segmentParam` now serves both callers.",
+       "sha": "06c9b64c1c"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` identity widens a partially unbounded AABB (scour): fixed 1e70977595, with a type correction in 86daea5411. Rotated and projected unbounded boxes are handled too.",
+       "sha": "1e70977595"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- `[D28]` far, dense affine-fit samples count as coincident (scour): fixed 2b90eef6fc",
+       "sha": "2b90eef6fc"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` a small returning curve disappears from the length table (scour): fixed 216ae2f15e",
+       "sha": "216ae2f15e"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `[D30]` a closed Bézier loop after a return to the start is lost (scour): fixed 216ae2f15e",
+       "sha": "216ae2f15e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- `[D29]` a half-space query discards a box on its plane (scour): fixed afa7facbd1",
+       "sha": "afa7facbd1"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1127-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5578,
+       "total": 5578
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.7853655999999996,
+     "minutes": 21.842057142857144
+    }
+   ]
+  },
+  {
+   "area": "geom.booleans.curves",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c8fa9eab3ce6df7dc9447fc667c0d75d5cfb7037",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/adapter.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/contourSegments.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- `[D10]` overlapping polygons erase their overlap (scour): fixed aee069162a",
+       "sha": "aee069162a"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- `[D11]` a crossing at a stationary point is taken for a touch (scour): fixed 8efd1d913a",
+       "sha": "8efd1d913a"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1127-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5578,
+       "total": 5578
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.46422759999999996,
+     "minutes": 3.640342857142857
+    }
+   ]
+  }
+ ],
+ "commit": "c8fa9eab3ce6df7dc9447fc667c0d75d5cfb7037",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T05:21:17.265Z"
+}

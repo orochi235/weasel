@@ -4,7 +4,7 @@ import { ownMatches } from '@weasel-js/gestures';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
 import { describedBy, useHoldReason } from '../Disabled/HoldReason';
-import { DROPPED_PRESSES } from '../Tooltip/buttonTooltip';
+import { droppedHeldHandlers } from '../Disabled/heldHandlers';
 import { composeHandler, type DataAttributes } from '../../nativeProps';
 import type { SwatchGridOption } from './SwatchGrid';
 import { repeatKeys } from '../../repeatKeys';
@@ -153,7 +153,7 @@ export function SwatchButton(
   } as CSSProperties;
   return reason.wrap(
     <button
-      title={reason.describedBy ? undefined : name}
+      title={reason.tells ? undefined : name}
       {...native}
       type="button"
       className={className ? `${s.swatch} ${className}` : s.swatch}
@@ -161,7 +161,7 @@ export function SwatchButton(
       tabIndex={tabStop ? 0 : -1}
       aria-current={!toggle && current ? 'true' : undefined}
       aria-pressed={toggle ? current : undefined}
-      {...(off ? { ...DROPPED_PRESSES, onContextMenuCapture: undefined, draggable: undefined, 'aria-disabled': true, 'data-disabled': '' } : {})}
+      {...(off ? { ...droppedHeldHandlers(native), draggable: undefined, 'aria-disabled': true, 'data-disabled': '' } : {})}
       aria-describedby={describedBy(native['aria-describedby'], reason.describedBy)}
       data-swatch=""
       {...(o.value === null ? { 'data-none': '' } : {})}

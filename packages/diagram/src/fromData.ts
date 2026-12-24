@@ -9,6 +9,7 @@
 import { RIGID_POSE_COMPOSITION, localizeWorldPoses, type RectPose } from '@weasel-js/core';
 import { DEFAULT_CLUSTER_INSET, expandClusterEdges } from './cluster';
 import { placeContainers, containerSpecs } from './dataContainerPlace';
+import { titleIdOf } from './containers/trait';
 import { containerLayoutNodes, resolveContainers, type ContainerLayout } from './dataContainers';
 import { clusterSpecs, resolveClusters, type ResolvedCluster } from './dataClusters';
 import { bodyLayoutOf } from './bodyRelayout';
@@ -30,12 +31,12 @@ import { DEFAULT_FONT, labelSize, labelStyleOf } from './edgeLabel';
 import { grownBy } from './footprint';
 import { graphOf, labelFollowsLayout, type EdgeLabelRoom, type GraphEdge, type GraphCluster, type GraphNode } from './graph';
 import { LABEL_PLACEMENT } from './labelTrait';
-import { asideFace, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
+import { MIN_FONT_SIZE, asideFace, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
 import { layoutOf } from './layoutAction';
 import { planOf, type LayoutFn, type LayoutOptions, type LayoutPlan } from './layout';
 import { markSpecs } from './marks';
 import { authoredOver } from './route';
-import { diagramThemeFrom, themeFont, themeLabelFont } from './theme/resolve';
+import { diagramThemeFrom, themeFont, themeLabelFont, themeLabelStyle } from './theme/resolve';
 import { offPageTagLook } from './offPage/tag';
 import type { Vec2 } from '@weasel-js/core/math';
 import type { Rect } from '@weasel-js/geom';
@@ -176,7 +177,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
     }
   }
   const boxes = containerLayoutNodes(regions, { padding: pad, seed: (k) => ({ x: data.nodes.length + k, y: data.nodes.length + k }) });
-  const titleStyle = { ...font, fontSize: font.fontSize - 1 };
+  const titleStyle = { ...font, fontSize: Math.max(MIN_FONT_SIZE, font.fontSize - 1) };
   const clusters = resolveClusters(data.clusters ?? [], ids, new Set([...nodeIds].filter((id) => !boxes.hidden.has(id))), {
     padding: pad,
     gap: opts.gap ?? DEFAULT_BODY_GAP,
@@ -239,7 +240,22 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
     if (made.has(id)) throw new Error(`diagramScene: two things would share the scene id "${id}"`);
     made.add(id);
   }
-  return specs;
+  return withThemeSizes(specs, theme, opts.font);
+}
+
+/** `specs`, each text recording the theme size it is set against: `theme`'s, or with none the default font's.
+ *  A region's title, which no theme sizes, records none.
+ *  A `font` given without a theme is no theme's, and records nothing. */
+function withThemeSizes(specs: DiagramSpec[], theme: DiagramSceneOptions['theme'], font: DiagramSceneOptions['font']): DiagramSpec[] {
+  if (theme === undefined && font !== undefined) return specs;
+  const size = theme?.font.size ?? DEFAULT_FONT.fontSize;
+  const labelBase = theme ? themeLabelStyle(theme).fontSize : labelStyleOf(DEFAULT_FONT).fontSize;
+  const titles = new Set(specs.filter((s) => s.data.diagram !== undefined && 'container' in s.data.diagram).map((s) => titleIdOf(String(s.id))));
+  return specs.map((s) => {
+    if (s.data.text === undefined || titles.has(String(s.id)) || s.data.themeFontSize !== undefined) return s;
+    const trait = s.data.diagram;
+    return { ...s, data: { ...s.data, themeFontSize: trait !== undefined && 'label' in trait ? labelBase : size } };
+  });
 }
 
 /**

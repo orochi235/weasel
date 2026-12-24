@@ -6,9 +6,9 @@ import {
 /** How a mode tints the workspace — the area around the page — so the user
  *  can see at a glance which mode is active. */
 export interface WorkspaceVisual {
-  tint?: string;
-  gradient?: 'top-down' | 'bottom-up';
-  intensity?: number;
+  readonly tint?: string;
+  readonly gradient?: 'top-down' | 'bottom-up';
+  readonly intensity?: number;
 }
 
 /** A mode's key chord (`'Escape'`, `'Mod+Alt+T'`), or one per platform: `apple` on macOS and iOS, `other`
@@ -22,17 +22,16 @@ export function shortcutOn(shortcut: ModeShortcut | undefined, apple: boolean): 
 }
 
 /** How a mode is entered. */
-export interface ModeEntry {
-  shortcut?: ModeShortcut;
+export type ModeEntry = { readonly shortcut?: ModeShortcut } & ({
   /** `'double-click-target'`: double-clicking a node enters the mode on that node. Which nodes is
    *  `targets`; `createModeTriggersContribution` in `@weasel-js/core` turns the pair into a canvas binding. */
-  trigger?: 'double-click-target';
+  readonly trigger: 'double-click-target';
   /** The routing kinds a double-click enters this mode on — the `Hit.kind` vocabulary a
    *  binding's `kind:<k>` target reads, so `'path'` or an app's own `'group'`. A trigger with no
    *  targets binds nothing, for a mode whose entry follows something else (text-edit, which the
    *  edit opening enters). */
-  targets?: readonly string[];
-}
+  readonly targets?: readonly string[];
+} | { readonly trigger?: never; readonly targets?: never });
 
 /**
  * A mode: an app-level editing context that narrows which tools are usable and
@@ -50,36 +49,39 @@ export interface ModeEntry {
  * `createModeShortcutsContribution` in `@weasel-js/routing` turns into dispatcher bindings,
  * each live only while the mode it acts on is (or, for `entry`, while another soft mode is).
  */
-export interface ModeDefinition {
-  id: string;
+export interface ModeDefinitionFields {
+  readonly id: string;
   /** Human-readable name for chrome — a breadcrumb, a status bar. Falls back
    *  to `id`; read it through {@link modeLabel}. */
-  label?: string;
+  readonly label?: string;
   /** One sentence on what the mode is for, for a tooltip or a hint line. */
-  description?: string;
-  kind: 'soft' | 'strict';
+  readonly description?: string;
   /** What this mode allows beyond `IMPLICIT_CAPABILITIES`, as tags or patterns (`path.*`, `*.create`): a
    *  list, which refuses every tag it matches none of, or `{ except }`, which allows every tag but those it
    *  matches, an app's own included. */
-  allows: CapabilityPattern[] | { except: CapabilityPattern[] };
+  readonly allows: readonly CapabilityPattern[] | { readonly except: readonly CapabilityPattern[] };
   /** When true, out-of-target objects dim at the renderer layer. */
-  scoping: boolean;
-  workspace?: WorkspaceVisual;
-  entry?: ModeEntry;
-  exit?: { shortcut?: ModeShortcut };
-  commit?: { shortcut?: ModeShortcut };
-  cancel?: { shortcut?: ModeShortcut };
-  /** Leave a soft mode and throw its session away, where `exit` keeps it to
-   *  resume. */
-  discard?: { shortcut?: ModeShortcut };
+  readonly scoping: boolean;
+  readonly workspace?: WorkspaceVisual;
+  readonly entry?: ModeEntry;
   /**
    * The tool the mode starts on. Entering the mode activates it and leaving
-   * restores the tool active at entry; the key that leaves the mode, pressed
-   * with another tool on, returns to it instead. Ignored where the canvas
-   * mounts no tool by that id.
+   * restores the tool active at entry. The mode's `exit` or `cancel` key,
+   * pressed with another tool on, returns to it instead; `discard` and
+   * `commit` leave the mode from any tool. Ignored where the canvas mounts no
+   * tool by that id.
    */
-  defaultTool?: string;
+  readonly defaultTool?: string;
 }
+
+/** A way out of a mode, and the shortcut that takes it. */
+export type LeavingShortcut = { readonly shortcut?: ModeShortcut };
+
+/** Soft modes leave through exit or discard. Strict modes leave through commit or cancel. */
+export type ModeDefinition = ModeDefinitionFields & (
+  | { readonly kind: 'soft'; readonly exit?: LeavingShortcut; readonly discard?: LeavingShortcut; readonly commit?: never; readonly cancel?: never }
+  | { readonly kind: 'strict'; readonly commit?: LeavingShortcut; readonly cancel?: LeavingShortcut; readonly exit?: never; readonly discard?: never }
+);
 
 /** A mode's display name: its `label`, else its `id`. */
 export function modeLabel(mode: ModeDefinition): string {
@@ -100,5 +102,5 @@ export function eligibleForMode(mode: ModeDefinition, toolTags: readonly Capabil
 /** What `mode` permits: what its `allows` matches, plus `IMPLICIT_CAPABILITIES`, which `{ except }` never bars. */
 export function allowedCapabilitiesOf(mode: ModeDefinition): AllowedCapabilities {
   const { allows } = mode;
-  return Array.isArray(allows) ? capabilitiesAllowing(allows) : capabilitiesBarring(allows.except);
+  return 'except' in allows ? capabilitiesBarring(allows.except) : capabilitiesAllowing(allows);
 }

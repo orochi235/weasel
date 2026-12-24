@@ -8,6 +8,7 @@
  * `gateLayer` (or their own gate) to hide affordances when blurred.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { rootsOf, watchRoots } from './elementRoots';
 
 /** Options for `useCanvasFocus`. */
 export interface UseCanvasFocusOptions {
@@ -26,7 +27,9 @@ export interface UseCanvasFocusReturn {
   focused: boolean;
   /** Spread onto the focusable element (e.g. the canvas). Includes
    *  `tabIndex`, `onFocus`, `onBlur`. A focus or blur bubbled from a
-   *  child of the element is ignored: focus on a child is not focus on it. */
+   *  child of the element is ignored: focus on a child is not focus on it.
+   *  Nor is focus inside its open shadow root. A closed one cannot be looked
+   *  into, so focus inside it counts as focus on the element. */
   focusProps: {
     tabIndex: number;
     onFocus: (event?: { target: EventTarget | null; currentTarget: EventTarget | null }) => void;
@@ -50,31 +53,60 @@ export function useCanvasFocus(options: UseCanvasFocusOptions = {}): UseCanvasFo
   const focusedRef = useRef<boolean>(initial);
 
   const unwatch = useRef<(() => void) | null>(null);
-
-  const change = useCallback((next: boolean) => {
+  const elementRef = useRef<Element | null>(null);
+  const stopWatching = useCallback(() => {
     unwatch.current?.();
     unwatch.current = null;
+  }, []);
+
+  const show = useCallback((next: boolean) => {
     if (focusedRef.current === next) return;
     focusedRef.current = next;
     setFocusedState(next);
   }, []);
+  const change = useCallback((next: boolean) => {
+    if (!next) {
+      elementRef.current = null;
+      stopWatching();
+    }
+    show(next);
+  }, [show, stopWatching]);
+  /** Follows `elementRef`'s element until focus leaves it and its shadow tree. */
+  const watch = useCallback(() => {
+    stopWatching();
+    const element = elementRef.current;
+    if (!element) return;
+    const check = () => {
+      if (elementRef.current !== element) return;
+      if (isActive(element)) show(!shadowHoldsFocus(element));
+      else change(false);
+    };
+    check();
+    if (elementRef.current !== element) return;
+    const unwatchRoots = watchRoots(rootsOf(element), check);
+    const unwatchShadow = watchShadowFocus(element, show);
+    unwatch.current = () => { unwatchRoots(); unwatchShadow(); };
+  }, [change, show, stopWatching]);
+
   const onFocus = useCallback((event?: FocusTargets) => {
     if (event && !isOwn(event)) return;
-    change(true);
     const element = event ? elementOf(event.currentTarget) : null;
-    // Removing the focused element fires no blur, so watch for it leaving.
-    if (element) unwatch.current = watchFocusLoss(element, () => change(false));
-  }, [change]);
+    show(!element || !shadowHoldsFocus(element));
+    if (element && element !== elementRef.current) {
+      elementRef.current = element;
+      watch();
+    }
+  }, [show, watch]);
   const onBlur = useCallback((event?: FocusTargets) => {
     if (event && !isOwn(event)) return;
     change(false);
   }, [change]);
   const getFocused = useCallback(() => focusedRef.current, []);
   const setFocused = useCallback((next: boolean) => change(next), [change]);
-  useEffect(() => () => {
-    unwatch.current?.();
-    unwatch.current = null;
-  }, []);
+  useEffect(() => {
+    watch();
+    return stopWatching;
+  }, [stopWatching, watch]);
 
   // Stable until tabIndex changes, so it can be spread onto memoized elements
   // without retriggering downstream effects.
@@ -95,15 +127,24 @@ const isOwn = (event: FocusTargets): boolean => event.target === event.currentTa
 const elementOf = (target: EventTarget | null): Element | null =>
   target !== null && typeof (target as Node).getRootNode === 'function' ? (target as Element) : null;
 
-/** Calls `onLost` once a DOM change leaves `element` disconnected or no longer focused. */
-function watchFocusLoss(element: Element, onLost: () => void): () => void {
-  const doc = element.ownerDocument;
-  const Observer = doc.defaultView?.MutationObserver;
-  if (!Observer) return () => {};
-  const observer = new Observer(() => {
-    const root = element.getRootNode() as Document | ShadowRoot;
-    if (!element.isConnected || root.activeElement !== element) onLost();
-  });
-  observer.observe(doc, { childList: true, subtree: true });
-  return () => observer.disconnect();
+/** Whether focus is on `element` or in its shadow tree, which its root cannot tell apart. */
+const isActive = (element: Element): boolean =>
+  element.isConnected && (element.getRootNode() as Document | ShadowRoot).activeElement === element;
+
+/** Whether focus is on something inside `element`'s open shadow root rather than on `element`. */
+const shadowHoldsFocus = (element: Element): boolean => Boolean(element.shadowRoot?.activeElement);
+
+/** Reports focus moving between `element` and its open shadow tree, a move `element` itself gets no event for. */
+function watchShadowFocus(element: Element, onOwnFocus: (own: boolean) => void): () => void {
+  const root = element.shadowRoot;
+  if (!root) return () => {};
+  const onIn = () => onOwnFocus(false);
+  // Focus has left the tree and not yet arrived, so only the event knows where it goes.
+  const onOut = (event: Event) => onOwnFocus((event as FocusEvent).relatedTarget === element);
+  root.addEventListener('focusin', onIn);
+  root.addEventListener('focusout', onOut);
+  return () => {
+    root.removeEventListener('focusin', onIn);
+    root.removeEventListener('focusout', onOut);
+  };
 }

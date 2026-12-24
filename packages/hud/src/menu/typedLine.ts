@@ -12,6 +12,8 @@ export interface CaretPlace { at: number; onNext?: true }
  */
 export interface TypedLine {
   /** Where the line's ink starts. */
+  inkLeft: number;
+  /** Where the line starts, including hung whitespace. */
   left: number;
   /** Whether the paragraph reads right to left. */
   rtl: boolean;
@@ -52,6 +54,7 @@ export function typedLine(text: string, right: number, line: TextLine): TypedLin
   const same = (a: CaretPlace, b: CaretPlace) => a.at === b.at && a.onNext === b.onNext;
   return {
     left: origin,
+    inkLeft: origin + (line.rtl ? hung : 0),
     rtl: line.rtl,
     xAt,
     spans(from, to) {

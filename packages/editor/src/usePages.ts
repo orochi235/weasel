@@ -3,10 +3,10 @@ import {
   pageNodeOf, pagesOf, placedPagesOf, reachesLocked, removePage, renamePage, resizePage, useLatest, usePlacedPages, type NodeId, type PlacedPage,
   type Scene, type View,
 } from '@weasel-js/core';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_PAPER, paperSize } from './paper';
 import type { PageSize } from './paperLayer';
-import { sendView, usePageSettle, type Paging, type ViewSink } from './usePageSettle';
+import { sendView, useSettledPage, type Paging, type ViewSink } from './usePageSettle';
 
 /** What {@link usePages} takes beyond the view. */
 export interface UsePagesOptions {
@@ -39,7 +39,7 @@ export interface DocPages {
   placed: readonly PlacedPage[];
   /** The page the view shows most of, or `null` between pages. */
   current: string | null;
-  /** The current page, else the last one that was, or was gone to with no area to show, else the first. */
+  /** The page explicitly visited while its view holds, else the current or last visible page, else the first. */
   shown: PlacedPage | null;
   goTo(id: string): void;
   /** Go to the page after the one the view is on or was last on (`1`), or the one before it (`-1`). A view never
@@ -76,16 +76,51 @@ function removalAllowed(scene: AnyScene, removal: ReturnType<typeof pageRemoval>
   return reachesLocked(scene, [removal.page, ...removal.taken]) ? ActionDisabledReason.Locked : true;
 }
 
-/** The page the view is on or was last on, held while it sits between pages: `null` until the view has been on
- *  one. `shown` falls back from it to the first page. `visit` holds a page gone to that no view can show. */
-function useShown(
-  placed: readonly PlacedPage[], current: string | null,
-): { held: PlacedPage | null; shown: PlacedPage | null; visit: (id: string) => void } {
+type Dimensions = { width: number; height: number };
+
+type Visit = { id: string; from: View; to: View | null; deferred?: boolean };
+
+function sameView(a: View, b: View): boolean {
+  return a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
+}
+
+function measured(dims: Dimensions): boolean {
+  return dims.width > 0 && dims.height > 0;
+}
+
+function usePageVisit(
+  placed: readonly PlacedPage[], view: View, dims: Dimensions, setView: ViewSink,
+  fit: { padding: number; minScale?: number | undefined }, current: string | null,
+) {
+  const [visit, setVisit] = useState<Visit | null>(null);
   const [last, setLast] = useState<string | null>(null);
-  if (current !== null && current !== last) setLast(current);
-  const id = current ?? last;
-  const held = placed.find((p) => p.id === id) ?? null;
-  return { held, shown: held ?? placed[0] ?? null, visit: setLast };
+  const latest = useLatest({ view, dims, setView, fit });
+  const show = useCallback((page: PlacedPage | null | undefined) => {
+    if (!page) return;
+    const { view: from, dims, setView, fit } = latest.current;
+    const to = measured(dims) ? fitViewToPage(page, dims, from, fit) ?? HOME_VIEW : null;
+    setVisit({ id: page.id, from, to });
+    setLast(page.id);
+    if (to) sendView(setView, to);
+  }, [latest]);
+
+  const chosen = visit ? placed.find((page) => page.id === visit.id) : undefined;
+  if (visit && chosen && visit.to === null && measured(dims)) {
+    const to = fitViewToPage(chosen, dims, view, fit) ?? HOME_VIEW;
+    setVisit({ id: chosen.id, from: view, to, deferred: true });
+  }
+  const atTarget = visit?.to != null && sameView(view, visit.to);
+  const active = chosen && visit && (visit.to === null || atTarget || sameView(view, visit.from));
+  if (visit && !active) setVisit(null);
+  if (!active && current !== null && current !== last) setLast(current);
+
+  const deferred = active && visit.deferred ? visit.to : null;
+  useEffect(() => {
+    if (deferred) sendView(latest.current.setView, deferred);
+  }, [deferred, latest]);
+
+  const held = active ? chosen : placed.find((page) => page.id === (current ?? last));
+  return { held, shown: held ?? placed[0] ?? null, show, preferred: atTarget ? chosen : undefined };
 }
 
 /**
@@ -105,18 +140,10 @@ export function usePages<TData, TLayer extends string, TPose>(
   const { width: firstWidth, height: firstHeight } = options.firstPage ?? paperSize(DEFAULT_PAPER);
   const scene = sceneIn as unknown as AnyScene;
   const placed = usePlacedPages(scene);
-  const current = dims.width > 0 && dims.height > 0 ? pageInView(placed, view, dims)?.id ?? null : null;
-  const { held, shown, visit } = useShown(placed, current);
-  const latest = useLatest({ view, dims, setView, held });
+  const current = measured(dims) ? pageInView(placed, view, dims)?.id ?? null : null;
+  const { held, shown, show, preferred } = usePageVisit(placed, view, dims, setView, { padding, minScale }, current);
+  const latest = useLatest({ held });
   const result = useMemo<DocPages>(() => {
-    const show = (page: PlacedPage | null | undefined) => {
-      const { view: v, dims: d, setView: set } = latest.current;
-      if (!page || d.width <= 0 || d.height <= 0) return;
-      const to = fitViewToPage(page, d, v, { padding, minScale }) ?? HOME_VIEW;
-      // A page with no area never shows, so going to it is what makes it the last one the view was on.
-      if (pageInView([page], to, d) === null) visit(page.id);
-      sendView(set, to);
-    };
     const goTo = (id: string) => show(placedPagesOf(scene).find((p) => p.id === id));
     return {
       placed,
@@ -155,7 +182,7 @@ export function usePages<TData, TLayer extends string, TPose>(
       rename: (id, name) => renamePage(scene, id, name),
       resize: (id, size) => resizePage(scene, id, size),
     };
-  }, [scene, placed, current, shown, visit, latest, padding, minScale, firstWidth, firstHeight]);
-  usePageSettle(result, view, dims, setView, { paging: options.paging ?? 'continuous', padding, minScale });
+  }, [scene, placed, current, shown, show, latest, firstWidth, firstHeight]);
+  useSettledPage(result, view, dims, setView, { paging: options.paging ?? 'continuous', padding, minScale }, preferred);
   return result;
 }

@@ -24,6 +24,30 @@
    "minutes": 0.16901666666666668,
    "at": "2026-11-25T21:13:40.488Z",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.137814,
+   "minutes": 0.31256666666666666,
+   "at": "2026-12-05T00:20:57.227Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.127854,
+   "minutes": 0.21771666666666667,
+   "at": "2026-12-05T00:36:53.980Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
   }
  ],
  "defects": [
@@ -34,13 +58,19 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2
     ]
-   }
+   },
+   "scenario": "A damaged fixture field with a valid hex prefix and trailing junk tests a different code point or direction mask, and no parse error is raised",
+   "cause": "prefix-tolerant parseInt with no full-token check",
+   "size": "line",
+   "confidence": "likely"
   },
   {
    "id": "D2",
@@ -56,6 +86,26 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "The direction-mask hex field is parsed by a prefix-tolerant conversion, so a mask with trailing junk is accepted as a different mask instead of rejected",
+   "where": "packages/bidi/src/__fixtures__/parseConformance.ts:181",
+   "severity": "low",
+   "scenario": "A damaged fixture field with a valid hex prefix and trailing junk tests a different code point or direction mask, and no parse error is raised",
+   "size": "line",
+   "cause": "prefix-tolerant parseInt with no full-token check",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
   }
- ]
+ ],
+ "lines": 1380
 }

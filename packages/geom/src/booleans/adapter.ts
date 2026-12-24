@@ -72,9 +72,10 @@ export function pathToMultiPolygonAbout(
   const tolerance = opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE;
   const rings: Ring[] = [];
   let current: Ring | null = null;
-  let cx = 0, cy = 0;
+  const origin = originOf(path);
+  let cx = origin.x - (about?.x ?? 0), cy = origin.y - (about?.y ?? 0);
   // Where `Z` returns the pen, and so where a command after it starts.
-  let startX = 0, startY = 0;
+  let startX = cx, startY = cy;
   let ci = 0;
   const { commands } = path;
   const coords = coordsAbout(path, about);
@@ -146,9 +147,13 @@ export function pathToMultiPolygonAbout(
   }
   finalizeCurrent();
 
+  return ringsToMultiPolygon(rings, path.fillRule);
+}
+
+export function ringsToMultiPolygon(rings: readonly Ring[], fillRule: PolygonPath['fillRule']): MultiPolygon {
   if (rings.length === 0) return [];
-  const resolved = resolveRingFill(rings, path.fillRule);
-  return resolved ? groupRings(resolved, 'nonzero') : groupRings(rings, path.fillRule);
+  const resolved = resolveRingFill(rings, fillRule);
+  return resolved ? groupRings(resolved, 'nonzero') : groupRings(rings, fillRule);
 }
 
 /** `path`'s coords measured from `about`: its origin's offset from `about` added to each, in doubles. */
@@ -268,46 +273,54 @@ function groupRings(rings: readonly Ring[], fillRule: 'nonzero' | 'evenodd'): Mu
   return out;
 }
 
-/** Convert a `MultiPolygon` to a polygon path with `fillRule: 'nonzero'`. */
+/** Convert a `MultiPolygon` to a polygon path with `fillRule: 'nonzero'` that fills the union of its polygons. Every
+ *  shell turns the way the first one does, and every hole the other way. */
 export function multiPolygonToPath(mp: MultiPolygon): PolygonPath {
   return multiPolygonToPathAbout(mp, undefined);
 }
 
 /** {@link multiPolygonToPath} for a `mp` measured from `about`: the path's origin is moved there. */
 export function multiPolygonToPathAbout(mp: MultiPolygon, about: About): PolygonPath {
-  // First pass: count total commands and coord floats.
-  let nCmds = 0;
-  let nCoords = 0;
-  for (const poly of mp) {
-    for (const ring of poly) {
-      if (ring.length < 4) continue; // 3 unique + 1 closing minimum
-      // Drop the repeated closing vertex; emit M + (n-2) L + Z.
-      const unique = ring.length - 1;
-      nCmds += 1 + (unique - 1) + 1; // M + L*(unique-1) + Z
-      nCoords += unique * 2;
-    }
-  }
-  const commands = new Uint8Array(nCmds);
-  const world = new Float64Array(nCoords);
-  let ci = 0;
-  let pi = 0;
-  for (const poly of mp) {
-    for (const ring of poly) {
-      if (ring.length < 4) continue;
-      const unique = ring.length - 1;
-      commands[ci++] = PATH_M;
-      world[pi++] = ring[0][0];
-      world[pi++] = ring[0][1];
-      for (let k = 1; k < unique; k++) {
-        commands[ci++] = PATH_L;
-        world[pi++] = ring[k][0];
-        world[pi++] = ring[k][1];
-      }
-      commands[ci++] = PATH_Z;
-    }
-  }
-  const path = polygonPathFrom(commands, world, 'nonzero');
-  if (!about || nCoords === 0) return path;
+  const path = ringsAsDrawn(alignedRings(mp));
+  if (!about || path.coords.length === 0) return path;
   const o = originOf(path);
   return { ...path, origin: { x: about.x + o.x, y: about.y + o.y } };
+}
+
+/** The rings of `mp`, turned so that a point's winding counts the polygons covering it: overlapping shells of
+ *  opposite winding would cancel instead. A polygon with a degenerate shell contributes none. */
+function alignedRings(mp: MultiPolygon): Ring[] {
+  const out: Ring[] = [];
+  let shellSign = 0;
+  for (const [shell, ...holes] of mp) {
+    if (!shell || shell.length < 4) continue;
+    const sign = Math.sign(ringArea(shell));
+    shellSign ||= sign;
+    out.push(sign === -shellSign ? shell.slice().reverse() : shell);
+    for (const hole of holes) {
+      out.push(hole.length >= 4 && Math.sign(ringArea(hole)) === shellSign ? hole.slice().reverse() : hole);
+    }
+  }
+  return out;
+}
+
+/** @internal Closed `rings` as one nonzero path, each keeping the direction it is given in; one of fewer than three
+ *  points is dropped. */
+export function ringsAsDrawn(rings: readonly Ring[]): PolygonPath {
+  const kept = rings.filter((ring) => ring.length >= 4); // 3 unique + 1 closing minimum
+  const points = kept.reduce((n, ring) => n + ring.length - 1, 0);
+  const commands = new Uint8Array(points + kept.length);
+  const world = new Float64Array(points * 2);
+  let ci = 0;
+  let pi = 0;
+  for (const ring of kept) {
+    // The repeated closing vertex is dropped: M, an L to each other point, then Z.
+    for (let k = 0; k < ring.length - 1; k++) {
+      commands[ci++] = k === 0 ? PATH_M : PATH_L;
+      world[pi++] = ring[k][0];
+      world[pi++] = ring[k][1];
+    }
+    commands[ci++] = PATH_Z;
+  }
+  return polygonPathFrom(commands, world, 'nonzero');
 }

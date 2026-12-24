@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useId, useRef } from 'react';
+import { createContext, type ReactNode, useContext, useId, useState } from 'react';
 import s from './DetailList.module.css';
 import { type Grade, useAppearance } from '../appearance';
 import { useTwoUp } from './useTwoUp';
@@ -35,7 +35,7 @@ export interface DetailListProps {
   /** `text` by default. See {@link DetailListValues}. */
   values?: DetailListValues;
   /** `1` by default. `auto` sets the rows two to a line, across then down, where the list is at least 20rem wide
-   *  and wide enough for two labels, two values' minimum widths, and the gaps between them, as a property panel
+   *  and wide enough for two labels, two values' intrinsic floors, and the gaps between them, as a property panel
    *  pairs its rows. Inline layout only. */
   columns?: DetailListColumns;
   /** Class on the outermost element: the `<dl>`, or the `<section>` holding the heading and the list when there
@@ -75,11 +75,11 @@ export interface DetailRowProps {
  */
 export function DetailList({ children, title, layout = 'inline', values = 'text', columns = 1, className }: DetailListProps) {
   const titleId = useId();
-  const ref = useRef<HTMLDListElement>(null);
-  const twoUp = useTwoUp(ref, columns === 'auto');
+  const [element, setElement] = useState<HTMLDListElement | null>(null);
+  const twoUp = useTwoUp(element, columns === 'auto' && layout === 'inline');
   const list = (
     <dl
-      ref={ref}
+      ref={setElement}
       className={className && title == null ? `${s.list} ${className}` : s.list}
       data-layout={layout}
       data-values={values}

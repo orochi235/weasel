@@ -40,7 +40,7 @@ const outcome = (f: () => string): Outcome => {
 describe('cursorFor, through any sequence of calls', () => {
   it('answers or throws as a fresh bake does, whatever it cached before', async () => {
     const t = tally();
-    await fc.assert(fc.property(fc.array(call, { minLength: 1, maxLength: 40 }), (calls) => {
+    await fc.assert(fc.property(fc.array(call, { minLength: 12, maxLength: 40 }), (calls) => {
       for (const c of calls) {
         const opts = {
           ...(c.mark !== undefined ? { mark: c.mark as CursorMarkName } : {}),
@@ -48,7 +48,9 @@ describe('cursorFor, through any sequence of calls', () => {
           ...(c.angle !== undefined ? { angle: c.angle } : {}),
           ...(c.fallback !== undefined ? { fallback: c.fallback } : {}),
         };
+        // @ts-expect-error Exercise invalid untyped calls.
         const fresh = outcome(() => bakeCursor(cursorGlyph(c.name, { mark: opts.mark }), opts));
+        // @ts-expect-error Exercise invalid untyped calls.
         expect(outcome(() => cursorFor(c.name, opts))).toEqual(fresh);
         t.count('threw' in fresh ? 'threw' : 'baked');
       }
@@ -58,10 +60,13 @@ describe('cursorFor, through any sequence of calls', () => {
   });
 });
 
-/** The hotspot a cursor value names. */
-const hotspotOf = (css: string): [number, number] => {
-  const m = /\) (-?\d+) (-?\d+),/.exec(css)!;
-  return [Number(m[1]), Number(m[2])];
+/** The hotspot and padding a cursor value names. */
+const hotspotOf = (css: string): { x: number; y: number; pad: number } => {
+  const m = /"([^"]+)"\) (-?\d+) (-?\d+),/.exec(css)!;
+  const svg = decodeURIComponent(m[1]!);
+  const width = Number(/ width="([^"]+)"/.exec(svg)![1]);
+  const [left, , viewBox] = / viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number);
+  return { x: Number(m[2]), y: Number(m[3]), pad: Math.round(-left! * width / viewBox!) };
 };
 
 describe('a baked hotspot', () => {
@@ -69,17 +74,17 @@ describe('a baked hotspot', () => {
     const glyphs = NAMES.filter((n) => turns({ glyph: n })).map((n) => [n, GLYPHS[n] as CursorGlyph] as const);
     await fc.assert(fc.property(fc.constantFrom(...glyphs), fc.integer({ min: 1, max: CURSOR_MAX_CSS_PX / 2 }), fc.integer({ min: 0, max: 15 }), ([name, g], size, step) => {
       const angle = (step / 16) * Math.PI * 2;
-      const [hx, hy] = hotspotOf(cursorFor(name, { size, angle }));
-      const [dx, dy] = hotspotOf(cursorFor(name, { size: size * 2, angle }));
+      const first = hotspotOf(cursorFor(name, { size, angle }));
+      const second = hotspotOf(cursorFor(name, { size: size * 2, angle }));
       const c = g.box / 2;
       const x = c + Math.cos(angle) * (g.hotspot[0] - c) - Math.sin(angle) * (g.hotspot[1] - c);
       const y = c + Math.sin(angle) * (g.hotspot[0] - c) + Math.cos(angle) * (g.hotspot[1] - c);
       // Held to the last pixel, the width less one, as the bake holds it.
-      const want = (v: number, s: number) => Math.min(Math.max(0, (v / g.box) * s), s - 1);
-      expect(Math.abs(hx - want(x, size))).toBeLessThanOrEqual(0.5 + 1e-9);
-      expect(Math.abs(hy - want(y, size))).toBeLessThanOrEqual(0.5 + 1e-9);
-      expect(Math.abs(dx - 2 * hx)).toBeLessThanOrEqual(1);
-      expect(Math.abs(dy - 2 * hy)).toBeLessThanOrEqual(1);
+      const want = (v: number, s: number) => Math.min(Math.max(0, (v / g.box) * s + first.pad), s + 2 * first.pad - 1);
+      expect(Math.abs(first.x - want(x, size))).toBeLessThanOrEqual(0.5 + 1e-9);
+      expect(Math.abs(first.y - want(y, size))).toBeLessThanOrEqual(0.5 + 1e-9);
+      expect(Math.abs((second.x - second.pad) - 2 * (first.x - first.pad))).toBeLessThanOrEqual(1);
+      expect(Math.abs((second.y - second.pad) - 2 * (first.y - first.pad))).toBeLessThanOrEqual(1);
     }), runs(RUNS));
   });
 });

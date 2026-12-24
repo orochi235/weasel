@@ -1,0 +1,376 @@
+{
+ "area": "apps.guide-stoat.src.steps.10-deps",
+ "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "files": [
+  "apps/guide-stoat/src/steps/10-deps/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/10-deps/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/10-deps/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/10-deps/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/10-deps/Stoat.css",
+  "apps/guide-stoat/src/steps/10-deps/Stoat.tsx",
+  "apps/guide-stoat/src/steps/10-deps/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/10-deps/commands.ts",
+  "apps/guide-stoat/src/steps/10-deps/drawBox.ts",
+  "apps/guide-stoat/src/steps/10-deps/edits.ts",
+  "apps/guide-stoat/src/steps/10-deps/menus.ts",
+  "apps/guide-stoat/src/steps/10-deps/paint.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2270905,
+   "minutes": 1.6187,
+   "at": "2026-12-20T06:36:05.000Z",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.43780399999999997,
+   "minutes": 1.4492500000000001,
+   "at": "2026-12-20T06:37:32.504Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.42798820000000004,
+   "minutes": 1.4060833333333334,
+   "at": "2026-12-20T06:38:57.650Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Adding a box after deleting an earlier one overlaps the surviving box",
+   "where": "apps/guide-stoat/src/steps/10-deps/edits.ts:30 (addBox)",
+   "severity": "medium",
+   "scenario": "Add Box 1 and Box 2, delete Box 1, then add another. The new box is also labeled Box 2 and goes at x=180 directly over the survivor. The free slot is at x=40.",
+   "size": "function",
+   "cause": "live count used as slot index",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Duplicates consume the Add box row's capacity",
+   "where": "apps/guide-stoat/src/steps/10-deps/edits.ts:24 (addedBoxesOf)",
+   "severity": "medium",
+   "scenario": "Duplicate Start four times without using Add box. Edit and the toolbar report that the row is full even though Add box has never occupied a slot. Every duplicate retains the box role and gets a non-opening id.",
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "box provenance inferred from exclusion of opening ids",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The Start color slider reports blue for a gradient or a custom paint",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:168 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Choose Edit → Recolor on the opening scene. Start receives Done's gradient and colorIndexOf returns -1, but the slider displays and announces the blue swatch. Paint with a custom color outside the palette gives the same false reading.",
+   "size": "design",
+   "cause": "unknown fill coerced to the first palette item",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/edits.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The Start color slider stays enabled after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:165 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select Start and delete it, then use the slider. The control still offers a color edit, but setBoxColor returns immediately because its fixed target is gone. The control should be unavailable until undo restores Start.",
+   "size": "line",
+   "cause": "slider availability ignores target existence",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Add box throws when the boxes layer is locked",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:114 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer in Paint order with room left in the row. Add box remains enabled. Activating it calls scene.add, whose addPayload refuses additions to a locked layer by throwing.",
+   "size": "line",
+   "cause": "capacity check omits layer lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Move group and Turn group throw on a locked group",
+   "where": "apps/guide-stoat/src/steps/10-deps/commands.ts:32 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Lock the opening group or its boxes layer in Paint order, then choose Move group or Turn group. Both remain enabled, but scene.setPose throws on the locked target.",
+   "size": "function",
+   "cause": "availability checks existence alone",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Recolor tries to write locked boxes",
+   "where": "apps/guide-stoat/src/steps/10-deps/edits.ts:47 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order and choose Edit → Recolor. The fill cycle still emits a setData op for Work. The default commit adapter calls scene.update, which refuses the locked write by throwing. The command should respect the lock before submitting the batch.",
+   "size": "function",
+   "cause": "fill cycle includes locked targets",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/commands.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The Start color slider throws on a locked target",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:169 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order and move its color slider. The control still sends onInput to setBoxColor, whose scene.update throws on a locked node. The editor should disable the color control while the lock is effective.",
+   "size": "function",
+   "cause": "slider availability ignores effective lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/edits.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Paint accepts locked boxes supplied by the documented operands override",
+   "where": "apps/guide-stoat/src/steps/10-deps/paint.ts:27 (boxesIn)",
+   "severity": "medium",
+   "scenario": "Follow Chapter 10's createOperandList example with Start as the explicit operand, then lock Start in Paint order. The independent list still supplies Start. Paint reports enabled, but the setData op reaches scene.update and is refused. Check effective editability in both availability and execution.",
+   "size": "function",
+   "cause": "role-only operand filtering",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "One Alt-click in Paint order creates multiple undo steps",
+   "where": "apps/guide-stoat/src/steps/10-deps/TreePanel.tsx:42 (TreePanel)",
+   "severity": "medium",
+   "scenario": "Alt-click Start's visibility checkbox in the opening scene. LayerList supplies several flag changes for that single solo operation. Each setter records its own entry, so one Undo restores only one flag and leaves the scene partly soloed.",
+   "size": "function",
+   "cause": "multi-row toggle applied outside a scene batch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Widening the sidebar pushes its controls out of the guide frame",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.css:57 (.stoat-side)",
+   "severity": "low",
+   "scenario": "In the documented 832px-wide chapter embed, widen the sidebar to 480px. The nonshrinking 560px canvas and 480px sidebar already require 1040px before the seam and padding. The right side of Paint order moves outside the visible frame and requires horizontal scrolling to reach it.",
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "resize limit independent of available frame width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The fifth level of nested boxes loses its indentation in the selection list",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.css:77 (selection-list depth rules)",
+   "severity": "low",
+   "scenario": "Repeatedly group the current group with another box. Once a box has four ancestors, its row returns to the root inset instead of being indented one step further.",
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/SelectionList.tsx"
+   ],
+   "size": "function",
+   "cause": "CSS only handles depths one through three",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Pressing Escape during a Start color slider drag leaves the dragged color applied instead of reverting it",
+   "where": "apps/guide-stoat/src/steps/10-deps/Stoat.tsx:169 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Drag the Start color slider through several colors and press Escape. The slider's cancel path has no app handler, so scene writes already made by onInput remain applied and the history entry is left unsealed. Escape should restore the pre-drag fill and close the edit.",
+   "fix": [
+    "apps/guide-stoat/src/steps/10-deps/edits.ts"
+   ],
+   "size": "function",
+   "cause": "live writes with a commit callback but no rollback callback",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The history baseline is presented as the beginning even after old edits expire",
+   "where": "apps/guide-stoat/src/steps/10-deps/HistoryPanel.tsx:18 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Make 21 separate edits and click Start of history. The 20-entry limit has already dropped the first edit, so the jump still leaves that edit applied. The row should describe the earliest retained state.",
+   "size": "line",
+   "cause": "bounded history cursor zero is labeled as the start",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "lines": 789
+}

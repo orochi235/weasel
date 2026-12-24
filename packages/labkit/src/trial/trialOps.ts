@@ -1,8 +1,9 @@
+import type { PrefGroup } from '@weasel-js/prefs';
 import { withoutMarkHistory } from '../annotations/history';
 import { askedBy } from '../config/asker';
 import { isAuto } from '../config/auto';
 import { resolveAutoConfig, startAutoPathsOf } from '../config/autoConfig';
-import { copyTree, fillConfigDefaults, isRecord, setOwn } from '../config/path';
+import { copyTree, fillConfigDefaults, isRecord, schemaNodeAt, setOwn } from '../config/path';
 import { defaultConfigOf } from '../instrument/defineInstrument';
 import { unruledConfigSchema } from '../instrument/serializers';
 import type { Instrument, InstrumentList } from '../instrument/types';
@@ -27,66 +28,48 @@ export interface AddTrialOptions<TC = Record<string, unknown>> {
   config?: Partial<TC>;
 }
 
-/** The default config with `seed` written over it, down the tree: a seed naming
- *  one leaf of a group leaves that group's other leaves at their defaults. */
-function seedConfig<TC>(instrument: Instrument, defaults: TC, seed: Partial<TC> | undefined): TC {
-  return seed
-    ? fillConfigDefaults(seed, defaults, unruledConfigSchema(instrument)?.group)
-    : defaults;
-}
-
-/** Splits a seed config into its ordinary values and the dotted paths it wrote
- *  as `auto`, so the sentinel never reaches the record. */
-function splitAutoSeed(
+function walkSeed(
   seed: Record<string, unknown> | undefined,
+  schema: PrefGroup | undefined,
   at = '',
-): { config: Record<string, unknown>; autoPaths: string[] } {
+): { config: Record<string, unknown>; pinned: string[]; auto: string[] } {
   const config: Record<string, unknown> = {};
-  const autoPaths: string[] = [];
+  const pinned: string[] = [];
+  const auto: string[] = [];
   for (const [key, value] of Object.entries(seed ?? {})) {
+    if (value === undefined) continue;
     const path = at === '' ? key : `${at}.${key}`;
+    const node = schema && schemaNodeAt(schema, path);
     if (isAuto(value)) {
-      autoPaths.push(path);
-    } else if (isRecord(value)) {
-      const inner = splitAutoSeed(value as Record<string, unknown>, path);
-      setOwn(config, key, inner.config);
-      autoPaths.push(...inner.autoPaths);
+      auto.push(path);
+    } else if (isRecord(value) && (!node || 'children' in node)) {
+      const inner = walkSeed(value, schema, path);
+      if (inner.pinned.length > 0) setOwn(config, key, inner.config);
+      pinned.push(...inner.pinned);
+      auto.push(...inner.auto);
     } else {
       setOwn(config, key, value);
+      pinned.push(path);
     }
   }
-  return { config, autoPaths };
+  return { config, pinned, auto };
 }
 
-/** The paths an instrument's own schema declares as starting auto. */
-function schemaAutoPaths(instrument: Instrument): string[] {
-  const schema = unruledConfigSchema(instrument);
-  return schema ? startAutoPathsOf(schema) : [];
-}
-
-/** The dotted paths a seed config writes a value at, so a schema's start-auto path the seed
- *  names opens pinned at the seed's value. */
-function seededPaths(seed: Record<string, unknown> | undefined, at = ''): string[] {
-  const out: string[] = [];
-  for (const [key, value] of Object.entries(seed ?? {})) {
-    const path = at === '' ? key : `${at}.${key}`;
-    if (isRecord(value)) out.push(...seededPaths(value as Record<string, unknown>, path));
-    else if (value !== undefined) out.push(path);
-  }
-  return out;
-}
-
-/** The paths a trial opens unpinned: its schema's start-auto paths less those its seed writes a
- *  value at or under, and every path the seed wrote as `auto`. */
-function openingAutoPaths(
+function openingConfig(
   instrument: Instrument,
-  configSeed: Record<string, unknown> | undefined,
-  autoSeed: readonly string[] | undefined,
-): string[] {
-  const set = seededPaths(configSeed);
-  const pinned = (path: string) => set.some((s) => s === path || s.startsWith(`${path}.`));
-  const fromSchema = schemaAutoPaths(instrument).filter((path) => !pinned(path));
-  return [...new Set([...fromSchema, ...(autoSeed ?? [])])];
+  seed: Record<string, unknown> | undefined,
+  autoSeed: readonly string[] = [],
+) {
+  const schema = unruledConfigSchema(instrument);
+  const seeded = walkSeed(seed, schema?.group);
+  const defaults = defaultConfigOf(instrument);
+  const config = seeded.pinned.length
+    ? fillConfigDefaults(seeded.config, defaults, schema?.group)
+    : defaults;
+  const pinned = (path: string) =>
+    seeded.pinned.some((s) => s === path || s.startsWith(`${path}.`));
+  const defaultAuto = schema ? startAutoPathsOf(schema).filter((path) => !pinned(path)) : [];
+  return { config, autoPaths: [...new Set([...defaultAuto, ...seeded.auto, ...autoSeed])], seeded };
 }
 
 /** The state a trial opens on: `initialState` handed its config as the instrument reads it, auto paths resolved,
@@ -115,14 +98,7 @@ export function addTrial(
   options: AddTrialOptions = {},
 ): TrialRecord[] {
   const instrument = findInstrument(instruments, instrumentName);
-  const seeded = splitAutoSeed(options.config as Record<string, unknown> | undefined);
-  const autoPaths = openingAutoPaths(instrument, seeded.config, seeded.autoPaths);
-  // No seed leaves the defaults whole, whatever shape they are: an empty seed would replace a non-record default.
-  const config = seedConfig(
-    instrument,
-    defaultConfigOf(instrument),
-    options.config ? seeded.config : undefined,
-  );
+  const { config, autoPaths, seeded } = openingConfig(instrument, options.config);
   const id = newId();
   const state = openingState(id, instrument, config, autoPaths);
   const record: TrialRecord = {
@@ -133,7 +109,7 @@ export function addTrial(
     view: homeView(instrument, null),
   };
   if (options.config) record.configSeed = seeded.config;
-  if (seeded.autoPaths.length > 0) record.autoSeed = seeded.autoPaths;
+  if (seeded.auto.length > 0) record.autoSeed = seeded.auto;
   if (autoPaths.length > 0) record.auto = autoPaths;
   return [...trials, record];
 }
@@ -163,6 +139,7 @@ export function cloneTrial(
     ...copyTree(withoutUndo(source)),
     id: newId(),
     config: structuredClone(source.config),
+    ...(source.configSeed === undefined ? {} : { configSeed: structuredClone(source.configSeed) }),
     state: cloneTrialState(instrument, source.state, source.config),
     view: structuredClone(source.view),
   };
@@ -189,8 +166,7 @@ export function resetTrial(
   const current = trials[idx];
   if (!current) return trials;
   const instrument = findInstrument(instruments, current.instrumentName);
-  const config = seedConfig(instrument, defaultConfigOf(instrument), current.configSeed);
-  const autoPaths = openingAutoPaths(
+  const { config, autoPaths } = openingConfig(
     instrument,
     current.configSeed as Record<string, unknown> | undefined,
     current.autoSeed,

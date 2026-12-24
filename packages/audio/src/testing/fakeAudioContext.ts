@@ -102,13 +102,14 @@ function createFakeBuffer(channels: number, length: number, sampleRate: number):
   };
 }
 
+const routed = new WeakSet<FakeMediaElement>();
+
 export function createFakeAudioContext(): FakeAudioContext {
   const sources: FakeSource[] = [];
   const oscillators: FakeOscillator[] = [];
   const filters: FakeBiquad[] = [];
   const buffers: FakeBuffer[] = [];
   const listeners = new Set<() => void>();
-  const routed = new WeakSet<FakeMediaElement>();
   const now = (): number => ctx.currentTime;
   const refuseClosed = (call: string): void => {
     if (ctx.state === 'closed') throw new Error(`InvalidStateError: ${call} on a closed context`);

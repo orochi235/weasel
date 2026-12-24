@@ -4,7 +4,7 @@
  */
 
 import { isBoldWeight, type StyledRun } from '@weasel-js/text';
-import { isFirstCell, type SpaceMode } from './pasteElements';
+import type { SpaceMode } from './pasteElements';
 import { toRun, type StyleState } from './runStyle';
 
 /** The run fields a paste keeps. Bold is read off the weight that renders: a run's own weight wins over its flag. */
@@ -23,11 +23,11 @@ export interface PasteWriter {
   /** A `<br>`. */
   lineBreak(style: StyleState): void;
   /** The opening or close of a block. */
-  boundary(node: HTMLElement): void;
+  boundary(): void;
   /** The opening of a table row; the function returned closes it. */
   openRow(): () => void;
-  /** The opening of a table cell. */
-  openCell(cell: HTMLElement): void;
+  /** The opening of a table cell after its row's first; the function returned closes it. */
+  openCell(): () => void;
   /** The runs written, once the walk is done. */
   finish(): StyledRun[];
 }
@@ -39,9 +39,9 @@ export function createPasteWriter(): PasteWriter {
   /** Whether the current line has text on it, and whether that text ends in a collapsed space. */
   let onLine = false;
   let spaced = false;
-  /** Whether the innermost open table row has written text, and the cell opened since text was last written. */
+  /** Whether the innermost open table row has written text, and whether a cell is open that has none yet. */
   let rowWritten = false;
-  let freshCell: HTMLElement | null = null;
+  let freshCell = false;
   /** A break that ended a line of text, held until what follows says whether it ends its block. A `<br>` that
    *  does draws nothing; a line feed the markup kept is the text's own and stays, standing for the block's end. */
   let held: { style: StyleState, feed: boolean } | null = null;
@@ -59,7 +59,7 @@ export function createPasteWriter(): PasteWriter {
     onLine = true;
     spaced = false;
     rowWritten = true;
-    freshCell = null;
+    freshCell = false;
   };
   /** A collapsed space that turned out to end its line draws nothing. */
   const trimSpace = (): void => {
@@ -107,11 +107,11 @@ export function createPasteWriter(): PasteWriter {
       } else collapsed(data, style);
     },
     lineBreak: (style) => lineBreak(style, false),
-    boundary(node) {
+    boundary() {
       trimSpace();
       endHeld();
       // A block opening a cell starts no line: the cell's tab already set it apart.
-      if (freshCell?.contains(node)) return;
+      if (freshCell) return;
       gap = { line: gap.line || onLine, tabs: 0 };
       onLine = false;
     },
@@ -121,15 +121,14 @@ export function createPasteWriter(): PasteWriter {
       rowWritten = false;
       return () => { rowWritten ||= outer; };
     },
-    /** A row's first cell starts its line; a later one follows the cells before it, after a tab, even where a
-     *  block of theirs closed. */
-    openCell(cell) {
-      if (isFirstCell(cell)) return;
+    /** A cell follows the ones before it after a tab, even where a block of theirs closed. */
+    openCell() {
       trimSpace();
       endHeld();
       if (rowWritten) { gap.line = false; onLine = true; }
       gap.tabs += 1;
-      freshCell = cell;
+      freshCell = true;
+      return () => { freshCell = false; };
     },
     finish() {
       trimSpace();

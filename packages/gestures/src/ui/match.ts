@@ -13,7 +13,8 @@ import { modifierOfKey } from '../grammar/modifierNames';
 export { matchTarget, parseTargetSpec } from './matchTarget';
 export type { TargetSpecForm } from './matchTarget';
 
-type KeyRequirement = 'required' | 'forbidden' | 'optional';
+/** What a spec asks of one physical modifier: held, not held, or either. */
+export type KeyRequirement = 'required' | 'forbidden' | 'optional';
 
 function resolveSpecValue(value: boolean | 'optional' | undefined): KeyRequirement {
   if (value === true) return 'required';
@@ -21,42 +22,33 @@ function resolveSpecValue(value: boolean | 'optional' | undefined): KeyRequireme
   return 'forbidden';
 }
 
+/** What a spec asks of each physical modifier. */
+export type KeyRequirements = Readonly<Record<'alt' | 'ctrl' | 'meta' | 'shift', KeyRequirement>>;
+
 /**
- * Strict modifier match.
- *
- * - Omitted or `false`: MUST NOT be held.
- * - `true`: MUST be held.
- * - `'optional'`: accepts either held or unheld.
- * - `mod` is platform-aware: it stands for `meta` on mac and `ctrl` elsewhere,
- *   and the other key reads its own field, so `{ mod, meta }` is Ctrl+Win off
- *   Apple. Where `mod` and that key's own field disagree, the stronger wins.
+ * What `mods` ask of each physical modifier on this platform. An omitted or `false` one is forbidden. `mod` is folded
+ * into the platform key's own field, `meta` on mac and `ctrl` elsewhere, the stronger of the two winning; the other key
+ * reads its own field, so `{ mod, meta }` is Ctrl+Win off Apple.
  */
+export function modRequirements(mods: ModSpec | undefined, apple: boolean): KeyRequirements {
+  const meta = resolveSpecValue(mods?.meta);
+  const ctrl = resolveSpecValue(mods?.ctrl);
+  const mod = resolveSpecValue(mods?.mod);
+  return {
+    alt: resolveSpecValue(mods?.alt),
+    shift: resolveSpecValue(mods?.shift),
+    meta: apple ? strongest(meta, mod) : meta,
+    ctrl: apple ? ctrl : strongest(ctrl, mod),
+  };
+}
+
+/** Strict modifier match: each physical modifier held or not as {@link modRequirements} asks of it. */
 export function matchModifiers(
   e: EventModifiers,
   mods: ModSpec | undefined,
   apple: boolean = isApplePlatform(),
 ): boolean {
-  // Start strict: every modifier is forbidden unless the spec opts in.
-  let alt: KeyRequirement = 'forbidden';
-  let ctrl: KeyRequirement = 'forbidden';
-  let meta: KeyRequirement = 'forbidden';
-  let shift: KeyRequirement = 'forbidden';
-
-  if (mods) {
-    alt = resolveSpecValue(mods.alt);
-    shift = resolveSpecValue(mods.shift);
-
-    meta = resolveSpecValue(mods.meta);
-    ctrl = resolveSpecValue(mods.ctrl);
-    // mod: the platform key, meta on mac and ctrl elsewhere, folded into that
-    // key's own field. The other key reads its own field.
-    if (mods.mod !== undefined) {
-      const modReq = resolveSpecValue(mods.mod);
-      if (apple) meta = strongest(meta, modReq);
-      else ctrl = strongest(ctrl, modReq);
-    }
-  }
-
+  const { alt, ctrl, meta, shift } = modRequirements(mods, apple);
   return (
     checkKey(alt,   e.altKey) &&
     checkKey(ctrl,  e.ctrlKey) &&
@@ -293,7 +285,8 @@ export function matchSpec(
       return matchPress(e, spec, apple);
 
     case 'multiTouch': {
-      if (e.kind !== 'multitouch') return false;
+      // The event ending a running gesture starts nothing.
+      if (e.kind !== 'multitouch' || e.end !== undefined) return false;
       if (e.fingers !== spec.fingers) return false;
       return matchModifiers(e, spec.mods, apple);
     }

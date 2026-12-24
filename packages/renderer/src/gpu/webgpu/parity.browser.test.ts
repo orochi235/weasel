@@ -5,14 +5,17 @@
  * evidence the WebGPU backend matches. Every case logs its line of the parity
  * table (`report`) whether or not it passes.
  */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { registerFont } from '@weasel-js/font';
-import { registerTexture, unregisterTexture, type TextureHandle } from '@weasel-js/renderer';
+import { registerPaintDrawKind, registerTexture, unregisterTexture, type TextureHandle } from '@weasel-js/renderer';
+import { meshDrawKind, seedMeshPatch } from '@weasel-js/renderer/mesh';
+import type { CommandPaint } from '@weasel-js/paint';
 import type { DrawCommand } from '../../DrawCommand';
 import {
   closeBackends, diff, openBackends, parityDevice, releaseDevice, renderBoth, renderEach, report, requireGpu,
 } from '@weasel-js/renderer/testing/parityHarness';
+import { ownDrawRect, registerOwnDrawPaint } from '../../testing/ownDrawPaint';
 import { straightAtlasUrl } from './straightAtlas.fixture';
 import metricsUrl from '../../../../../assets/fonts/inter/inter.json?url';
 import atlasUrl from '../../../../../assets/fonts/inter/inter.png?url';
@@ -187,6 +190,26 @@ describe('WebGL and WebGPU draw the same pixels', () => {
     } as DrawCommand], 2);
   });
 
+  it('text from a text layer, magnified far down from its first line', async () => {
+    const line = (y: number, text: string, fontSize: number, extra: object = {}) => ({
+      kind: 'text', x: 0.01, y, style: {},
+      runs: [{
+        text, fontFamily: FAMILY, fontSize, fontWeight: 400, fontStyle: 'normal',
+        fill: { paint: { kind: 'solid', color: '#222222' } }, letterSpacing: 0,
+        underline: false, strikethrough: false, overline: false, baselineShift: 0, ...extra,
+      }],
+    });
+    const far = 60000.013;
+    const texts = [
+      line(0, 'first', 0.1), line(far, 'far', 0.08), line(far + 0.08, 'slant', 0.06, { fontStyle: 'italic' }),
+      line(far + 0.05, 'turn', 0.05, { rotate: 25 }), line(far + 0.15, 'tiny tiny', 0.02),
+    ];
+    await expectParity('far text layer', [{
+      kind: 'group', transform: new Float64Array([256, 0, 0, 0, 256, 0, 0, -far * 256, 1]),
+      children: [{ kind: 'text-layer', texts }],
+    } as unknown as DrawCommand]);
+  });
+
   it('per-vertex colors', async () => {
     await expectParity('vertex colors', [{
       kind: 'path', path: { kind: 'rect', x: 4, y: 4, width: 56, height: 40 },
@@ -220,4 +243,66 @@ describe('WebGL and WebGPU draw the same pixels', () => {
       children: [rect(4, 4, 30, 30, '#c86432'), rect(20, 16, 40, 28, 'rgba(40, 160, 220, 0.7)')],
     }]);
   });
+});
+
+it('keeps the run-breaking paint transparent under an alpha bias', async () => {
+  const remove = registerOwnDrawPaint();
+  try {
+    const b = await openBackends({ width: W, height: H, dpr: 1 });
+    const { gl, gpu } = await renderEach(b, [{
+      kind: 'group',
+      colorMatrix: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.5],
+      children: [ownDrawRect(0)],
+    }]);
+    expect(gl.every((byte) => byte === 0)).toBe(true);
+    expect(gpu.every((byte) => byte === 0)).toBe(true);
+  } finally {
+    remove();
+  }
+});
+
+it('applies alpha bias inside transparent mesh patches and leaves gaps empty', async () => {
+  const remove = registerPaintDrawKind(meshDrawKind);
+  try {
+    const left = seedMeshPatch('#ff0000');
+    const right = seedMeshPatch('#00000000');
+    const paint = {
+      ...left, units: 'local',
+      patches: [left, right].flatMap((mesh, i) => mesh.patches.map((patch) => ({
+        ...patch,
+        points: patch.points.map((point) => ({ x: 4 + i * 32 + point.x * 16, y: 4 + point.y * 16 })),
+      }))),
+    } as unknown as CommandPaint;
+    const b = await openBackends({ width: W, height: H, dpr: 1 });
+    const { gl, gpu } = await renderEach(b, [{
+      kind: 'group',
+      colorMatrix: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.5],
+      children: [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: W, height: H }, fill: { paint } }],
+    }]);
+    for (const pixels of [gl, gpu]) {
+      const alpha = (x: number) => pixels[(12 * W + x) * 4 + 3];
+      expect(alpha(12)).toBe(255);
+      expect(alpha(28)).toBe(0);
+      expect(alpha(44)).toBeGreaterThanOrEqual(127);
+      expect(alpha(44)).toBeLessThanOrEqual(128);
+    }
+  } finally {
+    remove();
+  }
+});
+
+it('does not acquire a presentation texture for ID reads before a color frame', async () => {
+  const { gpu, canvas } = await openBackends({ width: W, height: H, dpr: 1 });
+  const context = canvas.getContext('webgpu')!;
+  const presentation = vi.spyOn(context, 'getCurrentTexture');
+  try {
+    for (const width of [W, W + 1]) {
+      if (width !== W) gpu.resize({ width, height: H, dpr: 1 });
+      const result = await gpu.renderIdsAsync([rect(0, 0, 10, 10, '#fff')]);
+      expect(result.width).toBe(width);
+      expect(presentation).not.toHaveBeenCalled();
+    }
+  } finally {
+    presentation.mockRestore();
+  }
 });

@@ -10,7 +10,7 @@ export { useViewDepSource } from './view';
 export { useNodeAtPointDepSource } from './nodeAtPoint';
 export { useEditAnchorsDepSource } from './editAnchors';
 export { useSelectionSnapshotDepSource } from './selectionSnapshot';
-export type { InsertNodeFactory, InsertNodeFactories, InsertedNode, KitInsertKind } from './insertFactories';
+export type { InsertExtrasByKind, InsertNodeFactory, InsertNodeFactories, InsertedNode, KitInsertExtrasByKind, KitInsertKind } from './insertFactories';
 export { useSnapDepSource } from './snap';
 export { useTransformFollower } from './transformFollowers';
 export { useDebugDepSource } from './debug';

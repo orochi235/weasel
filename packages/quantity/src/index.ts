@@ -65,6 +65,7 @@ export {
   integerKind,
   type CompactDisplay,
   type DecimalDisplay,
+  type DecimalOptions,
   type IntegerDisplay,
 } from './kinds/plain';
 export { scientific, scientificKind, type ScientificDisplay } from './kinds/scientific';
@@ -85,6 +86,7 @@ export {
   type FractionOptions,
   type NamedConstant,
   type MultiplierDisplay,
+  type MultiplierOptions,
   type PercentDisplay,
   type RatioDisplay,
   type ZoomDisplay,

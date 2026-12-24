@@ -1,0 +1,9 @@
+crossingsAmong before (2a308073d0) and after, median ms over the case's rounds, two passes in one process, with how many it found.
+Apple M2 Max, node v24.24.0, load  10.32 13.89 13.16. The cases are tests/perf/scene/crossings.bench.ts's, and one curve beside its own copy.
+200 over one another     old 146.795ms (15505)  new 162.731ms (15505)  old 164.436ms (15505)  new 182.570ms (15505)
+20 over one another      old 1.598ms (116)  new 1.587ms (116)  old 1.625ms (116)  new 1.587ms (116)
+2 cubics                 old 0.035ms (2)  new 0.035ms (2)  old 0.035ms (2)  new 0.035ms (2)
+4000 short               old 92.107ms (2058)  new 86.320ms (2059)  old 91.816ms (2058)  new 90.019ms (2059)
+60 arches                old 255.000ms (3540)  new 261.571ms (3540)  old 250.493ms (3540)  new 272.849ms (3540)
+400 loops                old 10.211ms (400)  new 10.658ms (400)  old 10.376ms (400)  new 8.482ms (400)
+a duplicated curve       old 3.222ms (686)  new 4.095ms (0)  old 3.119ms (686)  new 3.913ms (0)

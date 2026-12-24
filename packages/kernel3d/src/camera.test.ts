@@ -4,6 +4,7 @@ import {
   cameraEye,
   cameraFrame,
   cameraLogDepth,
+  cameraView,
   cameraViewProjection,
   orbitBy,
   dollyBy,
@@ -14,6 +15,7 @@ import {
   type Camera3d,
 } from './camera';
 import { normalize, sub, transformPoint4, type Vec3 } from '@weasel-js/geom/3d';
+import { viewProjectionOf } from './project';
 import { rayThroughScreenPoint } from './screen';
 
 const RECT = { x: 0, y: 0, width: 800, height: 600 };
@@ -214,6 +216,17 @@ describe('cameraFrame', () => {
     expectVecClose(normalize(ray!.direction), { x: -Math.sin(Math.PI / 6), y: 0, z: -Math.cos(Math.PI / 6) }, 9);
   });
 
+  it('turns every matrix the same way, at any distance from the world’s origin and at the poles', () => {
+    const turnOf = (m: readonly number[]) => [0, 1, 2, 4, 5, 6, 8, 9, 10].map((i) => m[i]);
+    for (const pitch of [0, Math.PI / 2]) {
+      const near = createCamera({ distance: 0.5, yaw: Math.PI / 6, pitch });
+      const far = { ...near, target: { x: 1e15, y: 0, z: 1e15 } };
+      expect(turnOf(cameraView(far))).toEqual(turnOf(cameraView(near)));
+      const relative = turnOf(cameraFrame(far, aspect).viewProjection);
+      expect(turnOf(cameraViewProjection(far, aspect))).toEqual(relative);
+    }
+  });
+
   it('is cameraViewProjection relative to the world’s origin', () => {
     expect(cameraFrame(cam, aspect, undefined, { x: 0, y: 0, z: 0 }).viewProjection)
       .toEqual(cameraViewProjection(cam, aspect));
@@ -225,5 +238,10 @@ describe('cameraFrame', () => {
     const log = { ...cam, depth: 'log' as const, near: 0.1, far: 1e7 };
     expect(cameraLogDepth(log)).toEqual({ knee: 1000, far: 1e7 });
     expect(cameraFrame(log, aspect).logDepth).toEqual(cameraLogDepth(log));
+  });
+
+  it('is what a pane under a pixel tall projects through', () => {
+    const pane = { camera: cam, width: 100, height: 0.5 };
+    expect(viewProjectionOf(pane)).toEqual(cameraViewProjection(cam, pane.width / pane.height));
   });
 });

@@ -1,4 +1,5 @@
 import { entryScale, withSpellings, type UnitEntry, type UnitTable } from './units';
+import { roundToPlaces } from './places';
 import { remembered } from './memo';
 
 /**
@@ -83,7 +84,7 @@ const SCIENTIFIC_EN = new Intl.NumberFormat('en-US', { notation: 'scientific', .
 /** Whether `value` shows below a thousand at `places` places, where a compact
  *  readout writes it plain. Asked of the value as shown: 999.6 reads `1000`. */
 export function belowCompact(value: number, places: number): boolean {
-  return Number(Math.abs(value).toFixed(places)) < 1000;
+  return Math.abs(roundToPlaces(value, places)) < 1000;
 }
 
 /** {@link parseNumber} in a given locale. */
@@ -189,29 +190,6 @@ const BIDI_MARKS = /[\u061c\u200e\u200f]/g;
 
 /** `text` without the bidi marks `Intl` puts around a sign (`؜-` in `ar-EG`). */
 export const withoutBidiMarks = (text: string): string => text.replace(BIDI_MARKS, '');
-
-/**
- * The number inside text that wraps one in symbols, such as a currency sign
- * or code on either side: its sign, its digits in `locale`'s form or
- * `en-US`'s, and a magnitude suffix typed against them, ready for
- * {@link parseNumber}. Empty when the text holds no number.
- */
-export function numberWithin(text: string, locale: string): string {
-  const t = latinDigits(text, locale);
-  const candidates = [locale, 'en-US']
-    .map((tag) => new RegExp(shapeOf(tag).run.source).exec(t))
-    .filter((m): m is RegExpExecArray => m !== null)
-    .sort((a, b) => a.index - b.index || b[0].length - a[0].length);
-  const m = candidates[0];
-  if (!m) return '';
-  const tail = t.slice(m.index + m[0].length);
-  const exponent = /^[eE][-−+]?\d+/.exec(tail)?.[0] ?? '';
-  // An exponent begun and left unfinished (`1e-`) is unreadable, as parseNumber finds it, not a sign.
-  if (exponent === '' && /^[eE][-−+]?(?!\p{L})/u.test(tail)) return '';
-  const suffix = /^\s*([kmbt])(?!\p{L})/iu.exec(tail.slice(exponent.length))?.[1] ?? '';
-  // Intl writes a negative amount's sign before its digits in every locale.
-  return `${/[-\u2212]/.test(t.slice(0, m.index)) ? '-' : ''}${m[0]}${exponent}${suffix}`;
-}
 
 /** The mark `locale` writes before a fraction: `.` in `en-US`, `,` in `de-DE`. */
 export const decimalOf = (locale: string): string => shapeOf(locale).decimal;

@@ -3,10 +3,11 @@
  * each keystroke or restyle reports as a draft — and handing it to the host:
  * a draft when it changed, a commit through the host's options.
  */
+import { deepEqual } from '@weasel-js/registry';
 import { hasStyledRun, runsToPlainText, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { domToRuns, type OverlayRunBase } from './domRuns';
 import { seedOverlay, type CaretHolder } from './overlaySeed';
-import type { TextEditCommit, TextEditDraft, UseTextEditOptions } from './textEditTypes';
+import type { TextEditCommit, TextEditDraft, TextEditWriters, UseTextEditOptions } from './textEditTypes';
 
 /**
  * `read` — the overlay's runs as `domToRuns` gives them — less its caret
@@ -28,34 +29,50 @@ export function overlayDraft(
   return { text, ...(inPlay ? { runs } : {}), ...(style ? { style } : {}) };
 }
 
+/** The writers other than `setText`, which decide what of an edit beside its text a commit saves. */
+export type EditSavers = Pick<UseTextEditOptions, 'setRuns' | 'setStyle' | 'onChange'>;
+
+/** Which parts of an edit beside its text `opts` can save. */
+export function savedBy(opts: EditSavers): { runs: boolean; style: boolean } {
+  const whole = opts.onChange !== undefined;
+  return { runs: whole || opts.setRuns !== undefined, style: whole || opts.setStyle !== undefined };
+}
+
+/** `edit` less what `opts` cannot save: what a commit through them writes. */
+function savedEdit(opts: EditSavers, { text, runs, style }: TextEditCommit): TextEditCommit {
+  const saved = savedBy(opts);
+  return { text, ...(runs && saved.runs ? { runs } : {}), ...(style && saved.style ? { style } : {}) };
+}
+
 /** Whether `draft` differs from the one `sent` holds as JSON, taking it as the one sent when it does. */
-export function draftChanged(sent: { current: string }, draft: TextEditDraft): boolean {
+export function draftChanged(sent: { current: string | null }, draft: TextEditDraft): boolean {
   const json = JSON.stringify(draft);
   if (json === sent.current) return false;
   sent.current = json;
   return true;
 }
 
-/** Write a finished edit through `opts`: its `onChange` where there is one, else each setter it has. */
+/** Write a finished edit, as `EditDraft.finished` answers it, through `opts`: its `onChange` where there is one, else each setter it has. */
 export function writeEdit(
-  opts: Pick<UseTextEditOptions, 'onChange' | 'setRuns' | 'setStyle' | 'setText'>,
+  opts: TextEditWriters & EditSavers,
   id: string,
   edit: TextEditCommit,
 ): void {
-  if (opts.onChange) return opts.onChange(id, edit);
+  if (opts.onChange !== undefined) return opts.onChange(id, edit);
   if (edit.style) opts.setStyle?.(id, edit.style);
-  opts.setText?.(id, edit.text);
-  if (opts.setRuns && edit.runs) opts.setRuns(id, edit.runs);
+  opts.setText(id, edit.text);
+  if (edit.runs) opts.setRuns?.(id, edit.runs);
 }
 
 /** One edit's draft, from the overlay as it was seeded: what it reads back as, and what it has sent. */
 export interface EditDraft {
   /** The overlay's caret holder. */
   readonly holder: CaretHolder;
-  /** The overlay's draft, with `style` riding along, when it differs from the last one sent; `null` when not. */
-  changed(overlay: HTMLElement, style: TextStyle | null): TextEditDraft | null;
-  /** What committing the overlay writes, or `null` when the edit changed nothing. */
-  finished(overlay: HTMLElement, style: TextStyle | null): TextEditCommit | null;
+  /** What committing the overlay through `opts` would write, with `style` riding along, when it differs from the last
+   *  draft sent; `null` when not. */
+  changed(overlay: HTMLElement, style: TextStyle | null, opts: EditSavers): TextEditDraft | null;
+  /** What committing the overlay through `opts` writes, or `null` when the edit changed nothing they save. */
+  finished(overlay: HTMLElement, style: TextStyle | null, opts: EditSavers): TextEditCommit | null;
 }
 
 /** Seed `overlay` with a node's `text` and `runs`, and open its draft. */
@@ -67,23 +84,18 @@ export function seedDraft(
 ): EditDraft {
   const holder = seedOverlay(overlay, text, runs, base);
   // What the overlay read back as when the edit opened, before any input.
-  const opened = JSON.stringify(domToRuns(overlay));
-  // Before the first draft is sent, the overlay as it opened.
-  const sent = { current: JSON.stringify(overlayDraft(domToRuns(overlay), holder, runs)) };
+  const opened = overlayDraft(domToRuns(overlay), holder, runs);
+  const sent: { current: string | null } = { current: null };
   return {
     holder,
-    changed(el, style) {
-      const draft = overlayDraft(domToRuns(el), holder, runs, style);
+    changed(el, style, opts) {
+      const draft = savedEdit(opts, overlayDraft(domToRuns(el), holder, runs, style));
+      sent.current ??= JSON.stringify(savedEdit(opts, opened));
       return draftChanged(sent, draft) ? draft : null;
     },
-    finished(el, style) {
-      // Runs are written when the node already had them — or stale styling
-      // survives a Cmd-B that turned it off — or when the edit produced
-      // styling. A plain-text edit of a plain-text node commits text alone.
-      const read = domToRuns(el);
-      // Compared less the holder an undo can add after a seeded trailing break; the overlay as it opened has none.
-      if (!style && JSON.stringify(holder.trim(read)) === opened) return null;
-      return overlayDraft(read, holder, runs, style);
+    finished(el, style, opts) {
+      const edit = savedEdit(opts, overlayDraft(domToRuns(el), holder, runs, style));
+      return deepEqual(edit, savedEdit(opts, opened)) ? null : edit;
     },
   };
 }

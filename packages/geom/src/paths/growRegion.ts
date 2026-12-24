@@ -7,13 +7,11 @@ import { cubicEvalAt } from '../curve';
 import { nearestOnPath } from '../nearest';
 import type { Path, PolygonPath } from '../path';
 import { PathBuilder } from './builder';
-import { contourBordersNoFill, outsideSide } from './contourSides';
-import { crossingsAmong } from './crossingsAmong';
-import { lineSegment, pathToCubicContours, splitSegment, type CubicSegment } from './cubicContours';
-import { arc, endTangent, normal, offsetSeg, splitAtTurns, startTangent, type Ctx } from './growOffset';
-import { mergeRegion } from './mergeRegion';
+import { windingOf } from './contourSides';
+import { lineSegment, splitSegment, type CubicSegment } from './cubicContours';
+import { arc, endTangent, normal, offsetSeg, startTangent, type Ctx } from './growOffset';
+import { emitContour, outlineOf } from './growOutline';
 import { worldCoords } from './pathOrigin';
-import { overlapCuts, type Cut } from './straightOverlaps';
 import { closedSignedArea } from './winding';
 
 /** Options for {@link growRegion}. */
@@ -35,12 +33,12 @@ type Seg = CubicSegment;
 /**
  * The region `path` fills under `'nonzero'`, grown by `distance` (> 0), as a
  * path that fills it under `'nonzero'`. Every subpath counts as closed. A
- * path whose contours cross or run along each other is first merged
- * (`mergeRegion`), so each edge has fill on one side; one with none pays only
- * the search for them. Each contour is then replaced by its offset, so where
- * grown parts meet the contours
- * overlap rather than merge, and a hole grown shut fills: its offset is
- * dropped once no point of it lies the distance from the hole. At an inside corner the two offset edges are cut back to where they
+ * path whose contours cross, run along each other, or lie inside its own fill
+ * is first merged (`mergeRegion`), so each edge has fill on one side; any other
+ * pays only the search for them. Each contour is then replaced by its offset,
+ * so where grown parts meet the contours overlap rather than merge, and a hole
+ * grown shut fills: its offset is dropped once no point of it lies inside the
+ * hole the distance from its edge. At an inside corner the two offset edges are cut back to where they
  * cross; where they do not, the gap is passed through the corner's original
  * point, which closes it with a loop inside the fill. `mergeRegion`
  * redraws the result as its outline alone, for a stroke.
@@ -54,56 +52,18 @@ export function growRegion(path: Path, distance: number, opts: GrowRegionOptions
   const b = new PathBuilder();
   if (!(distance > 0)) return b.build();
   const tol = opts.tolerance ?? 0.1;
-  let contours = closedContours(path);
-  if (crossOrOverlap(contours, tol * 1e-3)) {
-    const merged = mergeRegion(path, { tolerance: tol });
-    // A region of no area merges to nothing; its edges still grow.
-    if (merged.commands.length > 0) {
-      path = merged;
-      contours = closedContours(merged);
-    }
-  }
-  const sigma = closedSignedArea(path) < 0 ? -1 : 1;
+  const { contours, sigma } = outlineOf(path, tol);
   const ctx: Ctx = { d: distance, sigma, tol, join: opts.join ?? 'miter', miterLimit: opts.miterLimit ?? 4 };
   // Each contour grows toward the side the whole region leaves unfilled: a
   // hole into itself, a separate shape outward whichever way it is wound.
-  // One inside the fill, or with no area, follows the path's winding. Every
-  // contour is then wound by that side, so grown shapes that meet add up.
-  contours.forEach((segs, i) => {
-    const side = contours.length > 1 ? outsideSide(contours, i) : null;
-    if (side === null && contours.length > 1 && contourBordersNoFill(contours, i)) {
-      const contour = new PathBuilder();
-      emitContour(contour, segs);
-      if (closedSignedArea(contour.build()) !== 0) return;
-    }
+  // One with no area follows the path's winding. Every contour is then wound
+  // by that side, so grown shapes that meet add up.
+  for (const { segs, side } of contours) {
     const grown = growContour(segs, side === null ? ctx : { ...ctx, sigma: side });
-    if (collapsed(segs, grown, ctx)) return;
+    if (side !== null && collapsed(segs, side, grown, ctx)) continue;
     emitContour(b, side !== null && side !== sigma ? reversedPieces(grown) : grown.flatMap((g) => [...g.pieces, ...g.join]));
-  });
-  return b.build();
-}
-
-/** `path`'s contours as segments, each closed by a straight edge where it does not end where it starts. */
-function closedContours(path: Path): Seg[][] {
-  const contours: Seg[][] = [];
-  for (const contour of pathToCubicContours(path)) {
-    const segs = contour.segs.filter((s) => !degenerate(s)).flatMap(splitAtTurns);
-    if (segs.length === 0) continue;
-    const last = segs.at(-1)!.c,
-      first = segs[0]!.c;
-    if (last[6] !== first[0] || last[7] !== first[1]) segs.push(lineSegment(last[6], last[7], first[0], first[1]));
-    contours.push(segs);
   }
-  return contours;
-}
-
-/** Whether two of `contours`' segments cross, or two straight ones run along each other past an end of one. */
-function crossOrOverlap(contours: readonly Seg[][], snap: number): boolean {
-  const segs = contours.flat();
-  if (crossingsAmong(segs).length > 0) return true;
-  const cuts: Cut[][] = segs.map(() => []);
-  overlapCuts(segs, cuts, snap);
-  return cuts.some((on) => on.some((c) => c.t > 1e-9 && c.t < 1 - 1e-9));
+  return b.build();
 }
 
 /** One source segment's offset pieces, and the pieces joining it to the next. */
@@ -114,7 +74,7 @@ interface Grown {
 
 function growContour(segs: readonly Seg[], ctx: Ctx): Grown[] {
   const out: Grown[] = segs.map((s) => ({
-    pieces: offsetSeg(s, ctx, 0),
+    pieces: offsetSeg(s, ctx),
     join: [],
   }));
   for (let i = 0; i < segs.length; i++) {
@@ -271,28 +231,23 @@ function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): [number, number] | null {
   return u >= 0 && u <= 1 && w >= 0 && w <= 1 ? [u, w] : null;
 }
 
-function degenerate(s: Seg): boolean {
-  const c = s.c;
-  return c[0] === c[6] && c[1] === c[7] && c[0] === c[2] && c[1] === c[3] && c[0] === c[4] && c[1] === c[5];
-}
-
 const startOf = (s: Seg): Pt => [s.c[0], s.c[1]];
 const endOf = (s: Seg): Pt => [s.c[6], s.c[7]];
 
-/** Whether no point of `grown` lies as far from its source contour as the
- *  distance, short of the tolerance: a hole grown past its own center, whose
- *  offset folds back inside it and would reopen it. */
-function collapsed(source: readonly Seg[], grown: readonly Grown[], ctx: Ctx): boolean {
-  const reach = ctx.d - ctx.tol;
-  if (!(reach > 0)) return false;
+/** Whether `source`, whose outside lies on `side`, is a hole grown shut: no point of `grown` lies both inside it and
+ *  the distance from its edge, short of the tolerance. Such an offset has passed through the hole and would reopen it. */
+function collapsed(source: readonly Seg[], side: 1 | -1, grown: readonly Grown[], ctx: Ctx): boolean {
   const src = new PathBuilder();
   emitContour(src, source);
   const built = src.build();
+  if (closedSignedArea(built) * side >= 0) return false;
+  const reach = ctx.d - Math.min(ctx.tol, ctx.d / 2);
   const { commands } = built, coords = worldCoords(built);
   for (const g of grown) for (const s of [...g.pieces, ...g.join]) {
     for (const t of [0, 0.5]) {
       const [x, y] = cubicEvalAt(...s.c, t);
-      if ((nearestOnPath(commands, coords, x, y)?.distance ?? Infinity) > reach) return false;
+      if (windingOf([source], x, y) === 0) continue;
+      if ((nearestOnPath(commands, coords, x, y, { x: 0, y: 0 })?.distance ?? Infinity) > reach) return false;
     }
   }
   return true;
@@ -306,14 +261,4 @@ function reversedPieces(grown: readonly Grown[]): Seg[] {
     out.push({ c: [c[6], c[7], c[4], c[5], c[2], c[3], c[0], c[1]], line: s.line });
   }
   return out.reverse();
-}
-
-function emitContour(b: PathBuilder, segs: readonly Seg[]): void {
-  const first = segs[0]!;
-  b.moveTo(first.c[0], first.c[1]);
-  for (const s of segs) {
-    if (s.line) b.lineTo(s.c[6], s.c[7]);
-    else b.curveTo(s.c[2], s.c[3], s.c[4], s.c[5], s.c[6], s.c[7]);
-  }
-  b.close();
 }

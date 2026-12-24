@@ -1,0 +1,225 @@
+{
+ "run": 814,
+ "areas": [
+  {
+   "area": "prefs-editor.KindEditor",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6ed6475ca698832f4dcb2806c27c4d25f3030b34",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/edit/kindBench.ts",
+        "packages/prefs-editor/src/KindEditor/KindEditor.tsx",
+        "packages/prefs-editor/src/KindEditor/Surfaces.tsx",
+        "packages/prefs-editor/src/KindEditor/KindEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/Surfaces.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/GhostSurface.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/GhostSurface.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/GhostSurface.tsx",
+        "packages/prefs-editor/src/PrefSchemaEditor/NodeGhost.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/PanelSurface.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/PanelSurface.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/KindEditor.module.css"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/AttributesPane.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/KindEditor/useKindsAnnex.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Rating exposes multiple selected stars (scour) — fixed e7cd715cb7",
+       "sha": "e7cd715cb7"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Attributes offers kinds absent from the bench (scour) — fixed 74bc83e753",
+       "sha": "74bc83e753"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Attribute kind changes retain the old value (scour) — fixed eb41ffb48e",
+       "sha": "eb41ffb48e"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Popover focus blocks history shortcuts (scour) — fixed 4f643e15b7",
+       "sha": "4f643e15b7"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Mixed collections appear uniform (scour) — fixed bcbf612d84",
+       "sha": "bcbf612d84"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Host and built-in card keys collide (scour) — fixed ef0ffa6581",
+       "sha": "ef0ffa6581"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Disabled drag ghost can still be carried (scour) — fixed b0b8a8ba36",
+       "sha": "b0b8a8ba36"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Resting ghost exposes editable controls (scour) — fixed 3b0c821324",
+       "sha": "3b0c821324"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Drag ghost shows the default value (scour) — fixed b0b8a8ba36",
+       "sha": "b0b8a8ba36"
+      },
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "[D12] Scratch synchronization clears redo (scour) — not a defect (no longer applies). The frozen implementation preserved redo in the reported scenario. Commit 81e3a7f574 makes synchronization and subscription ordering explicit and supports the D11 fix.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] A second-node edit clears Mixed (scour) — fixed 7b8355577d",
+       "sha": "7b8355577d"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Narrow hosts clip the surfaces pane (scour) — fixed bb4ef8a0a0",
+       "sha": "bb4ef8a0a0"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Sample key accepts a discarded rename (scour) — fixed 9737c23cfc, ecdf825f2b",
+       "sha": "9737c23cfc"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Switching between Kinds and the schema drops focus (scour) — fixed 14033ce62f",
+       "sha": "14033ce62f"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour814-prefs-editor.KindEditor-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 126,
+       "total": 126
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.43858820000000004,
+     "minutes": 8.103283333333334
+    }
+   ]
+  }
+ ],
+ "commit": "6ed6475ca698832f4dcb2806c27c4d25f3030b34",
+ "on": "main",
+ "started": "2026-12-22T09:01:19.605Z"
+}

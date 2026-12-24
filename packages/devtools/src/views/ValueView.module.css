@@ -3,6 +3,8 @@
   font-size: var(--wzl-font-size-sm);
   line-height: 1.5;
   min-width: 0;
+  /* Keys, names, and descriptions are the page's text: two that differ only in spaces must look different. */
+  white-space: pre-wrap;
 }
 
 .row {
@@ -10,7 +12,7 @@
   align-items: center;
   gap: var(--wzl-space-2);
   min-height: 1.5em;
-  white-space: nowrap;
+  white-space: pre;
 }
 
 .children {
@@ -41,8 +43,9 @@
 
 .string {
   color: var(--wzl-success);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .fn {

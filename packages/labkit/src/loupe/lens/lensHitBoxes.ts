@@ -63,6 +63,39 @@ export function boxContains(box: LensHitBox, x: number, y: number): boolean {
   return !box.round || inEllipse(rect, x, y);
 }
 
+/** What of the lenses is up to be pressed: the lens riding the pointer, which takes no press, and whether each split
+ *  lens draws its divider, without which its seam is only more of its body. */
+export interface LensPressing {
+  rider: string | null;
+  seams: boolean;
+}
+
+/** The boxes that take a press now, of all the lenses have. */
+export function pressableLensBoxes<C>(
+  scene: LensScene<C>,
+  boxes: readonly LensHitBox[],
+  { rider, seams }: LensPressing,
+): readonly LensHitBox[] {
+  return boxes.filter(
+    (box) =>
+      (seams || box.role !== 'lens-seam') &&
+      (rider === null || scene.get(box.nodeId as never)?.data.lensId !== rider),
+  );
+}
+
+/** The one order the layer stacks its hit boxes and interiors in, from every box the lenses have: each box at its place
+ *  in `boxes`, and a lens's interior just above its body and seam and below whatever is painted after them. */
+export function lensStack(boxes: readonly LensHitBox[]) {
+  const box = (b: LensHitBox) => 2 * boxes.indexOf(b) + 1;
+  return {
+    box,
+    interior(body: LensHitBox) {
+      const next = boxes[boxes.indexOf(body) + 1];
+      return box(next?.role === 'lens-seam' ? next : body) + 1;
+    },
+  };
+}
+
 const IDENTITY: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 /** Every body and reticle's box, through `view`, in paint order, with a split

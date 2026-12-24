@@ -1,23 +1,20 @@
 /**
- * Conditional `<PointerContextProvider>` wrapper. Mounts a provider only
- * when no parent provider is in scope — otherwise renders children unwrapped
- * so SceneCanvas defers to the host's existing scope.
+ * The pointer scope a canvas mounts, which defers to the host's where there
+ * is one.
  *
  * Pairs with `usePointerPublisher`, which publishes the canvas's pointer
  * into the surrounding context.
  */
 import type { MutableRefObject, ReactNode, RefObject } from 'react';
-import { PointerContextProvider, usePointerContext } from '@weasel-js/routing/react';
+import { PointerScope } from '@weasel-js/routing/react';
 import type { CanvasExtensionApi } from '../canvasExtension';
 import { useOptionalViewRegistry } from '../viewRegistry';
 import { worldPointAt } from './worldPointAt';
 import { usePublishPointer } from '../../input/usePublishPointer';
 
-/** Mount a `<PointerContextProvider>` only when none is already in scope. */
+/** Hand down the pointer store in scope, or one of its own where none is. */
 export function PointerProviderIfRoot({ children }: { children: ReactNode }) {
-  const parent = usePointerContext();
-  if (parent) return <>{children}</>;
-  return <PointerContextProvider>{children}</PointerContextProvider>;
+  return <PointerScope>{children}</PointerScope>;
 }
 
 /**
@@ -35,7 +32,7 @@ export function usePointerPublisher(
     const api = canvasApiRef.current;
     if (!api) return null;
     const target = registry?.resolver.at(pointerId, clientX, clientY);
-    const [x, y] = worldPointAt(api, target, clientX, clientY);
-    return { world: { x, y }, viewId: target?.id ?? null };
+    const at = worldPointAt(api, target, clientX, clientY);
+    return at && { world: { x: at[0], y: at[1] }, viewId: target?.id ?? null };
   });
 }

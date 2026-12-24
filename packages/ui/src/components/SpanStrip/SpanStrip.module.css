@@ -10,7 +10,7 @@
   height: var(--span-strip-height, 22px);
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--wzl-border);
+  border: var(--span-strip-border-width, 1px) solid var(--wzl-border);
   border-radius: var(--wzl-radius-sm);
   background: var(--wzl-surface-sunken);
   user-select: none;
@@ -49,7 +49,7 @@
   white-space: nowrap;
 }
 
-/* The label is cut short with an ellipsis at the segment's end, or, where nothing follows it on its stripe, at the
+/* The label is cut short with an ellipsis at the segment's end, or, for a visible span with empty track past its end, at the
    strip's: its width there is the rest of the strip past its start, whatever the segment's own width. It holds the
    padding, not the segment, whose painted width is its time's. */
 .label {
@@ -122,6 +122,7 @@
 /* A stack: rows flush on one clock, neighbors sharing one border line, only the outer corners rounded, one playhead
    down every row, and the ruler under them. `--rows` is set from its ref. */
 .stack {
+  --span-strip-border-width: 1px;
   display: grid;
   /* The leads' column is as wide as the widest, up to 40% of the stack, so a long one cannot take the strips' room. */
   grid-template-columns: fit-content(40%) minmax(0, 1fr);
@@ -150,7 +151,7 @@
   grid-row: var(--row, auto);
   align-self: start;
   box-sizing: border-box;
-  height: calc(var(--span-strip-height, 22px) + 1px);
+  height: calc(var(--span-strip-height, 22px) + var(--span-strip-border-width));
   border-radius: 0;
 }
 .row:first-child > .strip { border-start-start-radius: var(--wzl-radius-sm); border-start-end-radius: var(--wzl-radius-sm); }
@@ -163,6 +164,7 @@
   align-self: stretch;
   position: relative;
   margin-block: -3px;
+  margin-inline: var(--span-strip-border-width);
   pointer-events: none;
 }
 
@@ -183,8 +185,13 @@
   grid-row: calc(var(--rows, 1) + 1);
   min-width: 0;
   height: calc(var(--span-strip-height, 22px) - 4px);
-  /* A label at the last tick runs past the ruler's end; it is cut there, not let out to widen the page. */
+  margin-inline: var(--span-strip-border-width);
+  /* Keep tick labels from widening the page. */
   overflow: hidden;
   margin-top: var(--wzl-space-1);
   font-size: var(--span-strip-text, var(--wzl-font-size-2xs));
+}
+
+.ruler .endTick > [data-ruler-label] {
+  color: var(--wzl-fg-muted);
 }

@@ -36,6 +36,17 @@ describe('a prefs store pins a clearable leaf empty', () => {
     expect(again.get('mode' as never)).toBeUndefined();
   });
 
+  it('keeps an empty Auto value when the pinned default is a number', () => {
+    const schema = { name: 'Test', children: {
+      gap: { kind: 'number', name: 'Gap', description: '', default: 8, clearable: true, auto: { on: true } },
+    } } as const satisfies PrefGroup;
+    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' }));
+    expect(store.get('gap')).toBeUndefined();
+    store.setAuto('gap', false);
+    expect(store.get('gap')).toBeUndefined();
+    expect(store.isAuto('gap')).toBe(false);
+  });
+
   it('pins a clearable leaf that starts auto empty when it is set to nothing, and reset returns it to Auto', () => {
     const store = open();
     expect(store.get('size' as never)).toBe(12);
@@ -81,4 +92,61 @@ describe('a prefs store pins a clearable leaf empty', () => {
     expect(cache.get('gap')).toEqual(emptyRecord(1));
     expect(cache.get('kept')).toEqual(emptyRecord(1));
   });
+});
+
+describe('a scoped leaf written while it holds nothing, or cleared to nothing', () => {
+  const at = (mode: string) => ({ at: { mode } }) as never;
+  const split = { $by: 'mode', $in: { light: 4, dark: 8 } };
+  const schemaOf = (gap: object) => ({
+    name: 'Test',
+    children: {
+      mode: { kind: 'enum', name: 'Mode', description: '', default: 'light', options: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] },
+      gap: { kind: 'number', name: 'Gap', description: '', scopes: [{ selector: 'mode' }], ...gap },
+    },
+  }) as unknown as PrefGroup;
+  const openOver = (gap: object, backing = new Map<string, unknown>()) =>
+    createPrefsStore(schemaOf(gap), createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.', initial: [...backing].map(([key, value]) => [key.slice(2), value]) }));
+  const GAP = 'gap' as never;
+
+  it('leaves the other options empty when one is set while Auto gives no value', () => {
+    const store = openOver({ default: undefined, clearable: true, auto: { on: true }, defaultScope: split });
+    store.set(GAP, 9 as never, at('dark'));
+    expect(store.get(GAP, at('dark'))).toBe(9);
+    expect(store.get(GAP, at('light'))).toBeUndefined();
+  });
+
+  it('keeps the split default of the other options where the leaf no longer may be empty', () => {
+    const store = openOver({ default: 1, defaultScope: split }, new Map([['p.gap', emptyRecord(0)]]));
+    expect(store.get(GAP, at('dark'))).toBe(8);
+    store.set(GAP, 5 as never, at('light'));
+    expect(store.get(GAP, at('light'))).toBe(5);
+    expect(store.get(GAP, at('dark'))).toBe(8);
+  });
+
+  it('stays empty, across a reopen, once its last value is cleared', async () => {
+    const leaf = { default: undefined, clearable: true, defaultScope: { $by: 'mode', $in: { dark: 8 } } };
+    const backing = new Map<string, unknown>();
+    const store = openOver(leaf, backing);
+    store.set(GAP, undefined as never, at('dark'));
+    expect(store.get(GAP, at('dark'))).toBeUndefined();
+    await store.flush();
+    const again = openOver(leaf, backing);
+    expect(again.get(GAP, at('dark'))).toBeUndefined();
+    again.reset('gap');
+    expect(again.get(GAP, at('dark'))).toBe(8);
+  });
+});
+
+it('pins an enum with no default empty when its Auto turns off, across a reopen', async () => {
+  const schema = { name: 'Test', children: {
+    mode: { kind: 'enum', name: 'Mode', description: '', default: undefined, options: [{ value: 'a', label: 'A' }], auto: { on: true } },
+  } } as const satisfies PrefGroup;
+  const backing = new Map<string, unknown>();
+  const openMode = () => createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.', initial: [...backing].map(([key, value]) => [key.slice(2), value]) }));
+  const store = openMode();
+  store.setAuto('mode', false);
+  expect(store.isAuto('mode')).toBe(false);
+  expect(store.get('mode')).toBeUndefined();
+  await store.flush();
+  expect(openMode().isAuto('mode')).toBe(false);
 });

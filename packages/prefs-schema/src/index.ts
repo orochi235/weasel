@@ -46,6 +46,7 @@ export {
   ROOT_PREF_STATUS,
   prefJudge,
   prefReader,
+  prefOwnerAt,
   prefStatusAt,
   prefStatusIn,
   prefSectionPath,
@@ -78,8 +79,9 @@ export {
   type PrefWeights,
 } from './scope';
 export { prefOverridesOf, prefScopedDefault, prefScopesOf, type PrefScopeSpec } from './scopeSpec';
-export { pref, type PrefLeafRest } from './build';
+export { pref, type PrefBuiltLeaf, type PrefLeafRest } from './build';
 export { prefSchemaHolding } from './holding';
+export { prefChildrenOf, prefLeafLacks, prefVariantsOf } from './lacks';
 export { prefAliasedLeaf, prefAliasName, prefAliasTarget, type PrefAlias } from './alias';
 export type { PrefLabel, PrefSeparator } from './label';
 export { prefObjectBase, prefObjectField, prefObjectOf, prefObjectWithField } from './object';
@@ -135,7 +137,7 @@ export {
 export { resolveOrder } from './order';
 export type { PresetDescription } from './presets';
 export type {
-  PrefAtPath, PrefDottedHead, PrefFieldsOf, PrefFlatFieldsOf, PrefGroupAt, PrefGroupPath, PrefHeldValueOf, PrefKeyNamed,
+  PrefAtPath, PrefDottedHead, PrefFieldsOf, PrefFlatFieldsOf, PrefGroupAt, PrefGroupPath, PrefHeldValueOf, PrefKeyNamed, PrefTagValue,
   PrefNestedFields, PrefPath, PrefPathJoined, PrefPathKey, PrefUnsetValueOf, PrefValueAt, PrefValueOf, PrefValuesOf,
 } from './paths';
 export {

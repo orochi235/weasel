@@ -148,6 +148,17 @@ describe('WebGL and WebGPU sample and read back the same', () => {
     expect(d.max, report('text under each glyph paint', d)).toBeLessThanOrEqual(3);
   });
 
+  it('a self-crossing stroke with vertex colors, trimmed past the first run through the crossing', async () => {
+    const tail = Array.from({ length: 1200 }, (_, k) => `L 61 ${k % 2 ? 40 : 46}`).join(' ');
+    // Off the integers, so no edge of the stroke runs along pixel centers, where the backends' fill rules part.
+    const path = pathFromD(`M 30 4 L 30 40 L 6 40 L 6 20.3 L 56 20.3 ${tail}`);
+    const vertexColors = Array.from({ length: 1205 }, (_, k) => (k < 3 ? [1, 0, 0, 1] : [0, 0, 1, 1])).flat();
+    await expectParity('trimmed vertex colors', [{
+      kind: 'path', path,
+      stroke: { width: 5, paint: { color: '#ffffff', opacity: 0.8 }, vertexColors, trim: { start: { length: 84.3 }, end: { length: 124.6 } } },
+    } as DrawCommand]);
+  });
+
   it('one batch run holding many alphas and color matrices', async () => {
     const children: DrawCommand[] = [];
     for (let i = 0; i < 12; i++) {
@@ -186,7 +197,7 @@ describe('WebGL and WebGPU sample and read back the same', () => {
     expect({ ...gpu, data: undefined }).toEqual({ ...gl, data: undefined });
     let over = 0;
     for (let i = 0; i < gl.data.length; i++) if (gl.data[i] !== gpu.data[i]) over++;
-    const line = report('ids of an off-center rect', { max: over > 0 ? 1 : 0, over, first: [] });
+    const line = report('ids of an off-center rect', { max: over > 0 ? 1 : 0, over, compared: gl.data.length, first: [] });
     expect(new Set(gl.data).size, line).toBe(3);
     expect(over, line).toBe(0);
   });

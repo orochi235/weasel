@@ -8,7 +8,7 @@
  */
 
 import type { NodeId } from '@weasel-js/routing';
-import { rectsOverlap } from '@weasel-js/geom';
+import { rectsCross } from '@weasel-js/geom';
 import { intersectRayAabb, type Aabb, type Ray } from '@weasel-js/geom/3d';
 import type { HalfSpace } from '@weasel-js/geom/nd';
 import {
@@ -17,7 +17,7 @@ import {
 } from '@weasel-js/core';
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
-import { boxIndexable, inWorld, worldBoxes, type Node3d, type World3d } from './world';
+import { boxIndexable, foldedIn, inWorld, worldBoxes, type Node3d, type World3d } from './world';
 
 /** Whether the asking view draws `layer`. */
 type LayerGate = (layer: string) => boolean;
@@ -160,8 +160,30 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
   }
 
   reachOf(id: string): Aabb | null {
-    const b = this.tree.reachOf(id);
-    return b === null || b === 'all' ? null : { min: { x: b[0]!, y: b[1]!, z: b[2]! }, max: { x: b[3]!, y: b[4]!, z: b[5]! } };
+    const reach = this.tree.reachOf(id);
+    if (reach === null || reach === 'all') return null;
+    const pending = [id as NodeId];
+    let box: Aabb | null = null;
+    while (pending.length > 0) {
+      const node = pending.pop()!;
+      const own = this.exact.get(node);
+      if (own) {
+        box = box ? {
+          min: {
+            x: Math.min(box.min.x, own.min.x),
+            y: Math.min(box.min.y, own.min.y),
+            z: Math.min(box.min.z, own.min.z),
+          },
+          max: {
+            x: Math.max(box.max.x, own.max.x),
+            y: Math.max(box.max.y, own.max.y),
+            z: Math.max(box.max.z, own.max.z),
+          },
+        } : own;
+      }
+      for (const child of this.world.scene.get(node)?.children ?? []) pending.push(child);
+    }
+    return box;
   }
 
   /** How a view that drew `lod` shows the world, or null for one that draws everything as itself. */
@@ -169,11 +191,13 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     if (!lod || lod.size() === 0) return null;
     const drawnAs = drawnAsIn(this.world.scene as never, lod);
     const folded: [NodeId, Aabb][] = [];
-    for (const [id, rung] of lod.skipping?.() ?? []) {
+    const notItself = new Set<string>();
+    for (const [id, rung] of foldedIn(this.world.scene, lod)) {
+      notItself.add(id);
       const box = rung === 'none' ? null : this.reachOf(id);
-      if (box !== null) folded.push([id as NodeId, box]);
+      if (box !== null) folded.push([id, box]);
     }
-    return { itself: (id) => !lod.skips(id) && drawnAs(id) !== null, folded };
+    return { itself: (id) => !notItself.has(id) && drawnAs(id) !== null, folded };
   }
 
   /** The containers drawn as one item a pick may answer with. */
@@ -246,7 +270,8 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     return hits.map((h) => h.id);
   }
 
-  inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[] {
+  inScreenRect(viewport: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[] {
+    const vp = inWorld(this.world, viewport);
     const drawn = this.asDrawn(lod);
     const found: string[] = [];
     this.tree.collect({ wanted: EVERY, regions: [{ planes: sidePlanes(vp, rect) }] }, (id) => {
@@ -258,7 +283,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     const hits: { id: NodeId; rank: number }[] = [];
     const meet = (id: NodeId, box: Aabb): void => {
       const screen = projectAabbToScreen(box, m, pane);
-      if (screen && rectsOverlap(screen, rect)) hits.push({ id, rank: this.rankOf(id) });
+      if (screen && rectsCross(screen, rect)) hits.push({ id, rank: this.rankOf(id) });
     };
     for (const id of found) {
       const node = this.world.scene.get(id as NodeId);

@@ -86,3 +86,11 @@ describe('arrow keys in mixed-direction text', () => {
     expect(typed.onNext).toBeUndefined();
   });
 });
+
+it('collapses a selection to the visual edge where it started', () => {
+  const anchor: HudTextEdit = { ...at('abשם', 2), onNext: true, anchorOnNext: true };
+  const selected = press(anchor, 'ArrowLeft', { shift: true });
+  expect(xOf(selected)).toBeLessThan(xOf(anchor));
+  expect(xOf(press(selected, 'ArrowRight'))).toBe(xOf(anchor));
+  expect(xOf(press(selected, 'ArrowLeft'))).toBe(xOf(selected));
+});

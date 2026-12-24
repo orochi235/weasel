@@ -1,0 +1,276 @@
+{
+ "run": 808,
+ "areas": [
+  {
+   "area": "renderer.api",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLImageCache.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLImageCache.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/batchBuffers.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/cornersResolved.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/rendererTypes.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/openWebGL.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/retainStamp.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/textLayer.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/dynamic/bakeQueue.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/idRender.ts",
+        "packages/renderer/src/draw/customShader.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Vertex colors with an unpainted fill (scour) | fixed 15b7b49723, 5c1fa22308",
+       "sha": "15b7b49723"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Vertex-stage uniform documentation (scour) | fixed c478e28f23",
+       "sha": "c478e28f23"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Bounds documentation for custom vertex shaders (scour) | fixed 59a25f45a9",
+       "sha": "59a25f45a9"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Context loss before the canvas event (scour) | fixed a40f68d1ea, 47809d84d3, d4d0c3180a",
+       "sha": "a40f68d1ea"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] View transform documentation for world-unit patterns (scour) | fixed e32530c11b",
+       "sha": "e32530c11b"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Resize after renderer disposal (scour) | fixed b2b144ba12",
+       "sha": "b2b144ba12"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Tile bakes mark images as visible (scour) | fixed 7cc8327952",
+       "sha": "7cc8327952"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] ID frames mark images as visible (scour) | fixed 7cc8327952",
+       "sha": "7cc8327952"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Batch allocation leaks partially created buffers (scour) | fixed 6b0ecc908a",
+       "sha": "6b0ecc908a"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Vertex colors with no fill (scour) | fixed 15b7b49723, 5c1fa22308",
+       "sha": "15b7b49723"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Full-image source rectangle mipmap documentation (scour) | fixed 8c71776665",
+       "sha": "8c71776665"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Failed construction retains the GPU device (scour) | fixed c79c9b2f84",
+       "sha": "c79c9b2f84"
+      },
+      {
+       "id": "D6",
+       "verdict": "not a defect",
+       "line": "[D6] Retained shader stays blank after source registration (scour) | not a defect (no longer applies). The retain stamp already includes the program source registry version.",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Failed color frames retain text buffers (scour) | fixed 5ba88c50c5",
+       "sha": "5ba88c50c5"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] ID frames inherit the glyph bake budget (scour) | fixed 8277dc5028",
+       "sha": "8277dc5028"
+      },
+      {
+       "id": "D9",
+       "verdict": "question",
+       "line": "[D9] Raw fragment coordinates differ in tiled ID frames (scour) | question (should ID frames reproduce canvas-global fragment coordinates?). The documented `gl_FragCoord` is framebuffer-relative, and passing a different `u_fragOrigin` cannot change its raw value.",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour808-renderer.api-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3575,
+       "total": 3575
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6558385,
+     "minutes": 5.950716666666667
+    },
+    {
+     "n": 2,
+     "on": "518d582450b40d2d839d6bfc8a4b2190b99f4beb",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "not a defect",
+       "line": "[D17] Stale WebGPU readback after resize (scour) | not a defect (no longer applies). Commit `18960a8de8` made readback return transparent pixels after resizing and added regression tests for both shrinking and growing the canvas.",
+       "sha": null
+      }
+     ],
+     "commits": 0,
+     "branch": null,
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 0.0475265,
+     "minutes": 0.3413333333333333
+    }
+   ]
+  }
+ ],
+ "commit": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
+ "on": "main",
+ "started": "2026-12-22T07:52:10.779Z"
+}

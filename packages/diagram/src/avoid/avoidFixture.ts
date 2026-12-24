@@ -93,21 +93,14 @@ export function nearEdges(rand: () => number, shapes: readonly AvoidObstacle[], 
 
 /** The context `routeEdge` reads for `obstacles`, with the defaults. */
 export function routeContext(obstacles: readonly AvoidObstacle[]) {
-  const index = new ObstacleIndex(obstacles, AVOID_DEFAULTS.clearance);
+  const index = new ObstacleIndex(obstacles, AVOID_DEFAULTS.clearance, AVOID_DEFAULTS.labelClearance);
   const limit = growRect({ x: -1000, y: -1000, width: 6000, height: 6000 }, 0);
   return { index, options: AVOID_DEFAULTS, limit };
 }
 
 const EPS = 1e-6;
 
-/** Whether segment `a`–`b` passes through the inside of `box`. */
-export function entersBox(a: Vec2, b: Vec2, box: Box): boolean {
-  const lx = Math.min(a.x, b.x);
-  const hx = Math.max(a.x, b.x);
-  const ly = Math.min(a.y, b.y);
-  const hy = Math.max(a.y, b.y);
-  return hx > box.x + EPS && lx < box.x + box.width - EPS && hy > box.y + EPS && ly < box.y + box.height - EPS;
-}
+export { entersBox } from './segmentBox';
 
 /** Whether every segment of `points` runs along an axis. */
 export const isOrthogonal = (points: readonly Vec2[]): boolean =>

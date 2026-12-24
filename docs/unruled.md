@@ -9,6 +9,43 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Renderer (2026-12-22)
+
+- 2026-12-22 (the fixer's call): a cropped render target requires every device-pixel fragment position read to
+  directly subtract the matching origin. When the renderer cannot recognize the subtraction, it treats the read
+  as raw and uses the full buffer.
+
+- 2026-12-22 (the fixer's call): only `setTexture` writes samplers. Numeric uniform setters ignore sampler names.
+  A sampler array index within its declared size ignores a write when WebGL optimizes that slot out.
+- 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
+  without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
+
+## Quantity (2026-12-22)
+
+- 2026-12-22 (the fixer's call): unit scope conversion ignores the outermost scope's scale. A nested scope
+  can be reused as a root, where its own base units define the frame and no enclosing boundary exists.
+
+- 2026-12-22 (the fixer's call): currency input accepts a complete number with an optional marker for the
+  configured currency. The marker may appear on either side and can be its ISO code or its symbol in the
+  current locale or en-US. Pasted expressions and unrelated text are invalid.
+
+## Geometry (2026-12-22)
+
+- 2026-12-23 (the fixer's call, scour fix 1132): under symmetries, an anchor or handle that is the image of several
+  moved ones goes to the mean of their images, where the first in the selection's order had decided.
+
+- 2026-12-22 (the fixer's call): segment fractions count an explicit return to a closed subpath's start once.
+  A following close command adds no synthetic segment when the authored endpoint already ends the closing edge.
+
+- 2026-12-22 (the fixer's call): a BVH raycast throws a `RangeError` when the direction lacks a component for
+  any tree axis. Lifting a 2D ray to a 3D tree requires supplying an explicit z component.
+
+## Canvas
+
+- 2026-12-22 (the fixer's call): registering an insert factory requires declaring the kind's extras in
+  `InsertExtrasByKind`. Canvas props and node-kind presets enforce the same contract, following the
+  correctness-first rule for public types.
+
 ## Input, tools, and gestures
 
 - 2026-12-13: crop mode (`CROP`) allows `page.edit` and `path.edit` (slice and shape builder), so delete, group,
@@ -36,9 +73,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-07 (my call, scour fix 346): a pointer pinned to a view that unmounts mid-gesture is routed to the root for
   the rest of that gesture (`createViewResolver`'s `at`), as the dispatcher's `views` option says, rather than hit-tested
   afresh, which sent its release to whatever view lay under it.
-- 2026-12-07 (my call, scour fix 339): `withRoleMods` reads a binding that sets `mod` as naming both Meta and Ctrl, so
-  moving a role to any of them never makes either optional there, and counts a declared `mod` role as admitted when the
-  binding admits `mod`, Meta, or Ctrl, whichever platform that is.
+- 2026-12-23 (the fixer's call): `withRoleMods` reads a binding's `mod`, and a role's, as the one key it is on this
+  platform, Meta on Apple and Ctrl elsewhere. A role moved to the other of the two can be held from the press, and one
+  moved to a key the binding names, through `mod` or by itself, leaves that key as the binding has it.
 - 2026-12-07 (my call, scour fix 339): a last-operation adjustment whose tuning `keep` throws logs the error and returns
   true, as the edit has landed, rather than letting it escape to the control.
 - 2026-12-07 (my call, scour fix 339): the ruling on a last operation's superseded branch asked for an internal way to
@@ -53,10 +90,6 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   measured; it used to hold the whole drag and never start.
 - 2026-12-06 (my call, scour fix 313): `createTraceRing` and `createDispatchTrace` throw a `RangeError` for a limit
   that is not a finite number of zero or more (`NaN`, `Infinity`, a negative), rather than keeping every entry.
-- 2026-12-06 (my call, scour fix 260): the route-conflict check reads an `affordance:` target as meeting no body or
-  kind target, for ties and hotkey shadows alike. Whether a body lies under a layer's handle, and whether the layer's
-  claim bars body bindings for that gesture, are known only at dispatch; reading them as meeting reported the diagram
-  waypoint and edge-label double-clicks against the path edit mode's `kind:path` trigger in the kit sweep.
 - 2026-11-27 (my call, scour fix 17): a press, a wheel or a right-click activates the scope of the innermost surface
   whose dispatcher runs that channel, the one that handles it, and only with none the innermost surface it landed in.
   A press in a nested surface with its pointer channel off now activates the canvas around it, which runs the press.
@@ -64,6 +97,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   dialog's: the canvas sits in an `inert` or `aria-hidden` element beside one holding the dialog, or, with no canvas,
   everything outside the dialog is hidden (scripts, styles, and `aria-live` regions aside). Any hidden ancestor of the
   canvas counting, as before, blocked keys from non-modal popovers.
+  Since 2026-12-23 (scour fix 1144), `aria-hidden="true"` on the canvas itself counts only when everything else outside
+  the dialog is hidden too, since an author may hide a canvas for good and describe it elsewhere. `inert` on the canvas
+  still counts alone.
 - 2026-11-27 (my call, scour fix 17): every window listener of a dispatcher (keydown with `keyboard: true` or `'first'`,
   keyup, blur, paste, and the hover cursor's modifier keys) is on the canvas's own window, so a canvas in an iframe or
   a popout no longer hears the window of the script that mounted it.
@@ -251,8 +287,16 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   the drag rebases onto it, even one it saw before (a `home` returning one camera object, pressed mid-drag). A host
   that lands its writes on its next render is still read by what it answers: a camera it showed at the previous move,
   or one the drag wrote that it has not shown yet, is taken for its lag.
+- 2026-12-23 (the fixer's call): `createCameraDep` compares cameras by value and keeps every write its viewport has yet
+  to show, so a host answering with copies, or showing an earlier write while a later one is pending, keeps
+  accumulating. A camera equal to neither the one shown when they began nor one of them is another writer's.
 - Open (kernel3d second property pass, 2026-11-11): such a lagging host cannot be told apart from another writer
-  setting that same camera object again; the drag then moves on from where it was and undoes the write.
+  setting that same camera again; the drag then moves on from where it was and undoes the write.
+- 2026-12-23 (the fixer's call, scour fix 1143): kernel3d compares cameras by value, not by object, so a dep may hand
+  out copies. On a lagging host, another writer's camera equal to one the drag wrote and has not seen land, or to the
+  one shown at the previous move, now reads as lag even where it is a different object.
+- 2026-12-23 (the fixer's call, scour fix 1143): a 3D snap lets go of a target that would carry its probe past the
+  camera's far plane, where nothing is drawn. A required target still holds, whatever the camera clips.
 - 2026-11-11 (my call, kernel3d second property pass): `orbitBy`, `dollyBy`, `panBy`, and `dollyToward` return the
   camera as it was for an input that is `NaN` or would carry its target, angles, or distance past the double range.
   An infinite or zero dolly factor still reaches the distance limits, as before.
@@ -330,6 +374,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   is always one the box has.
 - Ruled 2026-11-10: no equal-spacing placement is offered across a gap another box blocks, a sibling
   the box overlaps included.
+- 2026-12-23 (the fixer's call): an equal-spacing placement never runs a box into a sibling it stood clear of, and in
+  the row of its new gap never goes deeper into one it already overlapped. Elsewhere an overlap may deepen, as where a
+  box spaced from one sibling lies over another in lower rows (D19).
 - 2026-11-11 (my call, kernel3d second property pass): kernel3d's `groundGridSource` offers no line along an axis
   whose line index (the probe's coordinate over the step) is past a safe integer, as guides' `linesIn` lists none
   there: lines a step apart are one number, or none is finite.
@@ -340,6 +387,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   under one column, or of columns that are not finite, has no slots, so `slots` refuses every child; rows under one, or
   not finite, are the default 1. A negative column count placed slots outside the container, and zero or `NaN`
   placed them at `NaN`.
+- 2026-12-23 (the fixer's call): under a perspective camera, a set of snap targets that leaves the move some freedom
+  lands where the squares of its probes' screen moves add up to least, since no one probe's view of the plane is the
+  others'. Points the view draws as one are told apart by world distance.
+- 2026-12-23 (the fixer's call): a Shift-held move is kept at the point of its line nearest the pointer on screen, in
+  3D and in a 2D view scaled apart, with Ctrl held or not. A session gathered around the point nearest in world units.
 - 2026-11-21 (the fixer's call): `SnapCollect.include` is removed. No session set it and only `pathSnapSource`
   read it; making it real would have every source (guides, rotation, measure, kernel3d's) honor an allow-list.
 - Open, 2026-11-11 (guides second property pass): snapping a point already snapped can move it again, because reach
@@ -354,8 +406,20 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   anywhere and scaled by 1/4 to 8 (property tested), but drawn at a millionth of its size its lines merge and its
   gaps vanish. Whether they should scale with the boxes, or the view, is undecided.
 
+- 2026-12-23 (the fixer's call): a 3D snap's landing stays on the gesture's plane or line by moving the axes no
+  target pins. Where a target pins every axis, or the plane or line runs so nearly across the free ones that they
+  would move more than ten times the gap, the target's own coordinates win, and the landing may stand off the
+  plane by the resolver's tolerance (1e-6).
+
 ## Scene, move, and history
 
+- 2026-12-23 (the fixer's call, scour fix 1179): `Journal.cancel` is all or nothing. When an op, or writing the
+  selection, throws partway, the edits already taken back are made again, the journal stays active, suspended journals
+  inside it stay suspended, and the throw propagates. A second throw while making the edits again is logged, and the
+  rest are still made. It had left a suspended journal inside it resumed.
+- 2026-12-23 (the fixer's call, scour fix 1179): an observer of a journal hears its cancel as one `'goto'` step, once every
+  journal has closed, whose `applied` is what undoing that journal's entries would apply. The ops that ran may be other
+  ones with the same net effect, since a cancel takes back undone and interleaved edits too.
 - 2026-11-25 (my call, audit round 89, history lane): `History.restore` refuses a snapshot naming a negative id, floor,
   fork point or `nextEntryId` as malformed, since a history counting up from one could reach the floor's id 0. Lifting
   the counter above 0 on restore and keeping the negative ids was the alternative.
@@ -541,9 +605,13 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   enabled outright by a click's point, as Reach is, so the tool keeps the click and the run decides; with
   no click, `enabled` asks whether the press in their params reaches a piece to cut or a set width point to clear, and
   answers `NotApplicable` otherwise. Before, both were always enabled.
-- Ruled 2026-11-10 (my call, overnight sweep): `reachToMeet` takes an end within float32 rounding of a stroke (1e-6 of
-  its coordinates' magnitude) as already meeting it, so a second Reach is disabled rather than recording
+- Ruled 2026-11-10 (my call, overnight sweep): `reachToMeet` takes an end on a stroke within the float32 rounding of
+  both paths' stored coordinates as already meeting it, so a second Reach is disabled rather than recording
   an invisible step, after the Align ruling above.
+- 2026-12-23 (my call, scour fix 1153): an end lying along a straight stroke meets it once, where it leaves: reaching on
+  along that stroke, and along a collinear stroke sharing its vertex, meets nothing until the extension leaves it, so its
+  far edge is where that contact ends, not a meeting. Another stroke crossing that stretch still counts, and so does an
+  overlap starting ahead of the end, at its near edge.
 - Ruled 2026-11-10 (my call, overnight sweep): `toolStacksOf` reports no stack for a stacked set that names no tool, as
   `withoutTools` leaves one cut to nothing: a palette has no button to draw for it.
 - 2026-11-14 (my call, singular frames): `PoseComposition.decompose` answers `null` under a frame with no inverse:
@@ -597,9 +665,26 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   tolerance, to a few facets whose miters stand off its even outset by up to a pixel, and its drawn box follows
   the true curve instead. Whether the drawn box should follow the mesh at that size is unsettled; the property
   holds the drawn box to the mesh only for ellipses at least 8 px across.
+- 2026-12-22 (the fixer's call): kernel3d places the arrowhead base and shaft cutoff at the first crossings of
+  their straight screen distances from the tip. The shaft stops at the base if the cutoff lies outside the
+  triangle, or if the shaft between the two would show past the triangle at its full width (2026-12-23, scour fix
+  1143). Heads across bends shift to meet the path, and a tightly coiled run or a share above 1 can shrink
+  the head to the visible tip piece's reach.
+- 2026-12-23 (the fixer's call): kernel3d drops an axis handle by foreshortening, under 12/80 of its side-on length at
+  its base, rather than under 12 px drawn, so `lengthPx` sets the gizmo's size and never which axes it has. An arrow
+  running away from the camera draws as long as its world segment projects, which can be only a few pixels.
+- 2026-12-23 (the fixer's call): a press on kernel3d's axis handles goes to the topmost one painted under it, and to the
+  nearest within `hitPx` only where none is. An axis another's arrow fully covers takes no press until the camera turns.
+- 2026-12-23 (the fixer's call): kernel3d's axis handles have a chrome id in core, `selection.axis-handles`, shown where
+  `selection.transform` is allowed and, unlike the resize handles, through a drag. `AxisMove.handleAt` reads no chrome
+  rules, so a host with a dispatcher of its own gates it itself; giving it a predicate was the alternative.
 - 2026-12-07 (my call, scour fix 322): kernel3d's line pass and `layoutLine` draw no head shorter than half a pixel
   (`HEAD_MIN_PX`), and its shaft runs to the end. A last segment foreshortened to nearly nothing leaves the cap such a
-  head, and the shaft cut for it was half the line.
+  head, and the shaft cut for it was half the line. Since 2026-12-23 (the fixer's call) a head whose base is under half a
+  pixel is not drawn either.
+- 2026-12-23 (the fixer's call): the stencil's bit 0 is reserved for kernel3d's whole line pass, opaque lines included. A
+  host drawing under its own stencil test has that bit withheld from its writes while the pass draws; its test, ops,
+  and other bits apply to opaque lines as before.
 - Ruled 2026-11-10 (my call, overnight sweep): kernel3d's `headFor` gives a head whose `maxShare` is 0 no length
   on a line of unknown (infinite) length, reading `0 · ∞` at its limit: a head allowed no share of the line has none.
 - Ruled 2026-11-10 (my call, overnight sweep): kernel3d's `aimSpace3d` unprojects onto the ground at height 0 when
@@ -829,6 +914,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   `hitTestArea`) is the same rect named from its other corner, as the marquee drag's `rectBetween` already makes it,
   rather than an empty area (5f06b1f0d).
 
+- 2026-12-23 (the fixer's call): kernel3d's `remapBounds` and `fromBounds` answer the pose whose drawn box is the
+  rectangle, perspective included, found by iteration, with the pose's position held at its camera depth. A remap
+  matches the rectangle's middle and the geometric mean of its sides. Where none is found (the box would reach the
+  near plane, or the rectangle is too thin for the view), they read the rectangle flat on the view plane, as before.
+
 ## Text
 
 - 2026-10-11: `BidiResolver.baseLevel` is required; an omitted `direction` is `'auto'`.
@@ -881,6 +971,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   text carries no language; a language's LangSys (`NLD `, `TRK `) no longer kerns a pair the default leaves unkerned.
   A script with no default LangSys takes one tagged `dflt`, as HarfBuzz does, and a GPOS whose languages alone name a
   `kern` feature kerns nothing from GPOS, so the legacy `kern` table is read.
+- 2026-12-22 (font, the fixer's call, scour fix 863): the outline parser refuses a CFF or CFF2 table if the
+  total size of the distinct Private DICT ranges it reads exceeds the table's byte length. GPOS kerning counts
+  every subtable that a glyph pair can visit against its existing work budget, including shared subtables reached
+  through distinct lookup indices. Exceeding that budget leaves kerning to the legacy table.
 - 2026-11-23 (font, audit round 80, the fixer's call): `gposPairKerning` stops reading a GPOS table once its
   `kern` features and LangSys tables have named more lookup and feature indexes than four per byte of the font, and
   answers `null`, so the face kerns from its legacy `kern` table, rather than refusing the face; a damaged GPOS
@@ -889,17 +983,23 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-23 (font, audit round 78, the fixer's call): `enableLocalFontOutlines` keeps an outline face the app
   registered for the same variant rather than replacing it with the installed copy, and reports how many it kept;
   `replace: true` restores replacing. A face an earlier call registered is always replaced.
+- 2026-12-23 (font, scour fix 1157): a local outline face that replaces one an earlier local-font request registered
+  inherits that face's holds, so it stays until every request that wanted it lets go, and `enableLocalFontOutlines`
+  never does. So `disableMachineFontOutlines` leaves a face that call registered too. A face the app registers over
+  one, or unregisters, ends its holds.
 - 2026-11-20 (font, audit round 47): `parseBmFont` refuses an atlas with a glyph on any page but 0, naming it, since
   `registerFont` takes one atlas image per face and the renderer samples that one for every glyph. Whether the
   registry should take a URL per page instead is open.
 - 2026-11-11 (font, second property pass): `parseBmFont` refuses an atlas whose glyph or kerning entry is not an object
   or holds a non-finite field, naming it; a `kernings` that is not an array is still read as none.
+- 2026-12-22 (font, scour fix 955): an atlas registration superseded while loading settles with the
+  replacement's outcome, even if the superseded fetch fails or never finishes. Warmup follows the same load.
 - Open (2026-11-11, font property tests): a face whose `cmap` maps any code point to a glyph id past its last glyph
   fails to load whole, since opentype.js throws a `TypeError` while naming its glyphs; text in it falls back to the
   SDF tier. Browsers' font sanitizer refuses such a face too. Whether the outline tier should instead drop the stray
   mappings and load the rest is a call about how forgiving the tier is.
-- Open (2026-11-11, font property tests): a family name holding U+0000 cannot be written as a CSS string, which reads
-  any NUL, escaped or not, as U+FFFD; `cssFamilyName` writes it raw, and CSS names another family.
+- 2026-12-23 (the fixer's call): `cssString`, and so `cssFamilyName`, writes U+0000 as U+FFFD, which is what CSS reads
+  any NUL as, escaped or not. Throwing was the alternative, which would fail a draw over a name CSS cannot match.
 - Open (2026-11-10, property tests): text set in italic, or in a weight, that has no outline face of its own
   while the upright face does lays out no glyphs at all on the outline tier, so neither the renderer nor the PDF
   writer draws it; the atlas tier fakes the style instead. Whether the outline tier should fall back to the
@@ -959,6 +1059,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## SVG and paths
 
+- 2026-12-23 (the fixer's call, scour fix 1132): `bendAlongPath` keeps a subpath that draws only at its start point, a
+  dot under a round cap, as a dot at its bent point, and counts it in the box it stretches, where it had left both out.
+  A shape of dots alone bends to dots rather than `null`; a lone move is still left out.
 - 2026-12-09 (the fixer's call, scour fix 427): `bendAlongPath` with `fit: 'natural'` wraps a shape longer than a
   closed spine round it again from the start, as it always has, and its option's documentation now says so, where it
   promised every spine's overflow ran on straight past the end; only an open spine has an end to run past.
@@ -999,10 +1102,19 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-05 (my call, scour fix 220): `fitCubicWithTangents` throws a `RangeError` for no samples, which left its
   control points undefined, and for a `passes` that is not a whole number of at least 0, where `Infinity` refined
   forever.
+- 2026-12-23 (my call, scour fix 1153): `simplifyPath` and `resamplePath` keep the cut each corner draws, its stored
+  setback as the segments beside it clamp it: the anchor at the far end of a clamping segment is kept, and no new anchor
+  lands within a corner's cut, so they can keep more anchors than asked. Keeping the anchor was chosen over lowering
+  the stored radius to the drawn cut, which would lose the radius a later edit of the neighbors gives room for.
+- 2026-12-23 (my call, scour fix 1153): `resamplePath` never emits a piece that misses its `tolerance`. A piece that
+  misses is split at the original anchor inside it where the path turns, nearest its middle, else in half, until it
+  holds or is no longer than the tolerance, where its chord holds it; there is no cap on how many splits that takes.
 - 2026-12-05 (my call, scour fix 220): `segmentLength(coords, dim, a, b)` is signed, as an integral is: `b` before `a`
   gives minus the length from `b` to `a`, on a curve as a line already did, where a curve read 0.
 - Ruled 2026-11-20 (my call, audit round 49): `joinPaths` gives the joined path the `openFill` its parts holding
-  an open subpath share; where they disagree it takes the first such part's and warns, since one path holds one rule.
+  an open subpath with drawing commands share; where they disagree it takes the first such part's and warns, since one path holds one rule.
+  Where they agree and one names its rule, the joined path keeps that explicit rule (scour fix 1153), so a part that
+  inherited the default stops following it once joined to one that named it, since one path holds one rule.
 - 2026-11-22 (my call, audit round 67): `parseSvg` reads one viewport for an outermost `<svg>` with no
   `viewBox`, for its percentages and its media and container queries: each side it sizes (an `em` side included), a
   missing one from the `viewBox` aspect. A percentage on a side it leaves unsized still warns and reads its number,
@@ -1057,10 +1169,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-10-18: A pin warp's map is smooth across its mesh (Clough–Tocher) where it was affine
   per triangle, so every pin-warped shape, saved ones included, redraws slightly differently:
   its bends lose their small corners.
-- 2026-11-20 (the fixer's call): Pin-warp pins that snap to one outline vertex (two pins off the shape on
-  one side, or two outline pins within a quarter of the mesh spacing) move it by the mean of their drags.
-  Giving each its own vertex is impossible where both snap to one point, and keeping the first pin's drag
-  left the second's handle moving with no effect on the shape.
+- 2026-11-20 (the fixer's call): Pin-warp pins that land on one outline point (two pins off the shape on
+  one side) move it by the mean of their drags. One point cannot hold two vertices, and keeping the first
+  pin's drag left the second's handle moving with no effect on the shape. Pins on distinct outline points
+  each hold their own (narrowed 2026-12-23, geom.warp D14).
 - 2026-10-19: Constraint links on whole-node transforms. The transformed nodes are held as
   transformed and every node a link reaches gives way, its own constraints kept; their own
   constraints are carried unsolved, as before, and so is a link whose nodes all moved. A link that
@@ -1088,7 +1200,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-10-24: With `svgNodesFromKit`'s `mark` decorator, a mark with children is written as a
   `<g>` of its own element and one `<g>` of its children, even when it neither clips nor copies,
   so a reader never mistakes a clipped child group for the mark's clip. Copies follow as baked
-  groups and read back as further children of the mark. Draw tags that outer `<g>`
+  groups and read back as further children of the mark. 2026-12-23 (the fixer's call): a mark read
+  back with copies opens unclipped, its clipped children in a clipping group under it, because a
+  clip on the mark would also hide each copy drawn past its outline. Draw tags that outer `<g>`
   `wd:role="mark"`. A mark whose own element is itself a group (text with a background or a
   clip) is not tagged and still reopens as a group.
 
@@ -1486,6 +1600,14 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-30 (my call, audit round 97): `flattenTokens` (so `fromDtcg`) throws on a nested group, naming it, and on any
   other non-token entry under a type group. Recursing was the alternative; the flat naming rule would name `color.gray.100`
   just `100`, a custom property nobody means.
+- 2026-12-23 (the fixer's call, scour fix 1195): `fromDtcg` throws on an alias `{group.name}` whose target the document
+  defines only under other groups, naming the token, the alias, and the real group. A group the target has in any mode or
+  override layer, or as its type in the base theme, is accepted, and a target only the base defines is not checked.
+  Ignoring the group, as a flat token name does, was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1195): `applyTheme` reads the style root when it is called, so an element
+  applied while detached and then mounted into a shadow root is unstyled until it is applied again, as its doc comment
+  now says. The platform gives no signal of the move. Warning on a detached element was the alternative, but applying
+  before mounting into the document works and is common.
 - 2026-11-21 (my call, audit round 64): `generateTokens` refuses a set of themes in which one theme or selection
   lacks a token another holds, naming each gap, because `themes.ts` types every selection as a record of every
   `TokenName`. Typing a selection as a partial record was the alternative; it would make every reader of `THEMES`
@@ -1535,6 +1657,20 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- Ruled 2026-12-22 (fixer's call): after routing and nudging, an avoid commit rechecks peer labels
+  against the final routes and tries up to three repair passes. It keeps the earliest arrangement with
+  the fewest crossings and keeps a found route if a retry fails. If spreading a repaired channel
+  reintroduces more crossings, the commit may keep the repaired routes without the new spread. The fallback connector could cross
+  shapes, so a remaining label crossing takes precedence over losing the route.
+
+- Ruled 2026-12-22 (fixer's call): an avoid obstacle for a container header carries the container's id
+  and `part: 'header'`. Authored ids may have any suffix or prefix, so a derived string id cannot reserve
+  a namespace. `headerIdOf` is removed.
+
+- Ruled 2026-12-22 (fixer's call): an effect runner acknowledges the oldest pending reset on
+  `drawn(undefined)`. Callers acknowledge displayed states in order, once each. A skipped clear can keep
+  previews alive until a later draw or disposal. A reset token would identify skipped clears but change the API.
+
 - 2026-12-16 (my call, format coverage stage 2): a container, pool or lane whose size somebody set warns on every DOT and
   Mermaid export, since the size is gone. One built at a size its data did not give records it as `laidOut` and stays
   quiet while it keeps that size. Where the box stands is never reported: an empty one dragged elsewhere says nothing.
@@ -1575,6 +1711,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   each cherry-pick on the commit it named, renaming it to the id the replay now gives that commit. A pick naming a
   commit the edit takes out is renamed to an id no commit holds (`#2 (removed)`), so the replay stops at it; dropping
   the pick with its commit was the alternative (2026-12-15).
+- 2026-12-23 (the fixer's call): a git graph command that changes kind between commit, merge, and cherry-pick still
+  makes the commit at its place, so the cherry-picks naming it follow it to its new id. Only a change to a branch or a
+  checkout marks them `(removed)`. `setGitCommand` treats the command it replaces the same way.
 - 2026-12-07 (my call, scour fix 349): a git graph commit with no id skips every `#n` a commit or merge command gives
   as its id, later ones too, so clearing or adding an id never makes a later explicit id collide. A graph whose later
   explicit `#n` used to stop the replay now runs, and its anonymous commits before that point can take other ids.
@@ -1603,6 +1742,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   `packages/labkit/src/trial/useTrialWrites.ts`); ui exposes the same idea as the kit setting `history.coalesceMs`,
   default 800 (`packages/ui/src/kitSettings.ts`), read by `PrefSchemaEditor`. Left as they are: folding them means picking one default
   and whether labkit reads the kit setting.
+- Ruled 2026-12-22 (fixer's call): an avoid connector prefers ports whose stubs clear other obstacles.
+  If every available port has a blocked stub, the router keeps those ports as candidates so it can
+  still search around obstacles after the stub. Why: dropping all ports would use the orthogonal
+  fallback, which can cross obstacles along the rest of the connector.
 - Ruled 2026-11-10 (my call, overnight sweep): the avoid router reroutes a connector its last commit
   found no path for only when something it depends on changes (its ends or stops, an attached shape, an
   obstacle meeting the line it falls back to), so an unchanged scene answers nothing. A commit retries
@@ -1674,6 +1817,22 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   past the plot is cut to it. A radar value short of the center's sits at the center, as `valueAt` holds it. A journey
   step scored `NaN` keeps its name and actors and draws no face. A packet field's fractional bit is the bit it falls
   in. A sankey in a box narrower than a node starts every column at the box's left edge.
+- 2026-12-22 (the fixer’s call): when a timeline’s event stack exceeds the available height below its title, all
+  rows, gaps, and their labels shrink together so the full stack remains in its section.
+- 2026-12-23 (the fixer's call): a journey, pie, or radar legend takes at most a third of the width inside the
+  chart's padding, the gap beside it included, as a git graph's branch names do. One that does not fit that and the
+  height at any number of columns shrinks its text, swatches, and gaps together until it does. One with no room at all
+  is not drawn.
+- 2026-12-23 (the fixer's call): journey section headings too wide for their steps stagger onto rows, as step names do,
+  each with its colored span, the first nearest the plot. Heading rows past the first and the step name rows together
+  take at most half the plot's room; past that, headings overlap rather than being cut.
+- 2026-12-23 (the fixer's call, scour fix 1155): a chart title wider than its box inside the padding is set smaller
+  until it fits, down to 1px, and is written whole on one line. It is not wrapped, cut, or ellipsized: in-place
+  editing starts from the drawn text, so a shortened one would be edited back into the spec.
+- 2026-12-23 (the fixer's call, scour fix 1155): an axis whose labels would overlap writes every second, third, …
+  label from the first, the least stride that parts them, and keeps every tick; no label is abbreviated. An xychart
+  insets its plot along x so the first and last written labels stay inside the chart's padding, as a gantt's timeline
+  already was; a gantt is now inset only as far as its end labels need, not as if they stood at the timeline's ends.
 - 2026-11-10 (property tests): A log axis over more decades than twice its tick count keeps every `n`th decade, about
   twice the count, rather than one tick a decade. A tick label past the places `toFixed` writes (below 1e-100) takes
   an exponent (`1e-300`), in linear and log scales. A linear span among the subnormals is ticked at multiples of
@@ -1814,6 +1973,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   browser drop the whole declaration. Since cursor audit 88 (2026-11-25) every fallback is checked: one that is not
   a cursor keyword, optionally after `url(…)` or `image-set(…)` entries with a hotspot, throws too (`image-set` since audit 89); CSS-wide keywords such as `inherit`
   are refused, since a cursor list cannot end in one.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): that check reads the math in a fallback as CSS types it. A
+  hotspot may be any number-valued expression, and an `image-set` resolution any resolution-valued one; a sum of
+  unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. A
+  product of two units is refused even where a later division would cancel one.
 - 2026-11-25 (my call, cursor audit 86): `resolveCursor` throws that `RangeError` on every tier, a painted spec
   included, so whether a spec is valid does not turn on its size. A painted cursor carries its fallback, which a
   cursor sink with no painted layer shows in place of `none` (cursor audit 88).
@@ -1831,6 +1994,21 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-25 (my call, cursor audit 89): `brushRing(r, 'world')` and `resolveCursor` throw a `RangeError` for a finite
   world radius whose drawn size at a zoom of 1 overflows to infinity, as the px unit refuses that overflow, where the
   layer drew no cursor at all. A zoom that carries a valid radius past the double range still draws nothing.
+- 2026-12-22 (cursor audit 1018): A cursor sink restores the inline cursor's value and priority. A change to
+  either transfers ownership to the other writer.
+- 2026-12-22 (cursor audit 1018): Cursor overlays are ordered layers. Each layer paints its own halo and ink
+  before the next layer, and a composed mark occupies the last layer.
+- 2026-12-22 (cursor audit 1018): Baked glyphs with fixed chrome line weight get whole-pixel padding when
+  their paint extends beyond the box. The image and viewBox grow together to preserve the glyph scale.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): that padding also holds a hotspot outside the box, as a turn can
+  carry one, so the baked glyph sits under the pointer where the painted one does. A padded image past the 128 px cap
+  throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn.
+- 2026-12-23 (the fixer's call, cursor scour fix 1285): a painted cursor shown again under a resting pointer draws at
+  once, at the pointer, where it had waited for the next move. While nothing is painted the hover pump leaves the
+  store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.
+- 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
+  size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
+  a valid world radius precedence over a fixed size.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
@@ -2077,9 +2255,9 @@ Calls the round made:
   dragged. A `PlotView` whose `theme` prop is removed draws in `PLOT_THEME`.
 - A quadrant chart keeps an optional `classOrder` beside `classes`, rather than `classes` becoming an array; code
   walking classes reads them through `quadrantClassEntries`.
-- A local face styled `W0` reads as weight 100, the same as `W1`. A glyph contour followed by a relative `m` stays
-  open, rather than being closed and its `m` rewritten. A shaped run starting with a closing bracket takes its
-  script's direction.
+- A local face styled `W0` reads as weight 100, the same as `W1`, and `W1` takes the slot where a family has both. A
+  glyph contour followed by a relative `m` stays open, rather than being closed and its `m` rewritten. A shaped run
+  starting with a closing bracket takes its script's direction.
 - symmetry's radial, kaleidoscope and repeat counts are held to `MAX_WALLPAPER_COPIES`, and a NaN kaleidoscope count
   draws one wedge. A tiled parallax layer draws its sources one layer at a time, each with its effects.
 - `sceneContentBounds` is new in core: content bounds that include the copies a group draws, used by zoom to fit and
@@ -2259,8 +2437,29 @@ Calls the lanes made without a ruling:
 - A Mermaid flowchart keyword line's `;` inside double quotes doesn't end the line. Sequence participant ids hold no
   whitespace in messages, notes, and activations, as in declarations. Numbers past the double range are refused at
   read; `niceDomain` keeps an end that would overflow, and a span too fine to cut.
+- 2026-12-23 (the fixer's call): tool options that bound each other in a ring (`a`'s `maxAt` reads `b`, and `b`'s
+  reads `a`) are each read against what the other holds inside its own `min` and `max`, so neither depends on the
+  order the options are declared in. Throwing on a ring was the alternative.
+- 2026-12-23 (the fixer's call): a tool option held as `undefined` in its slot is cleared where its leaf is `clearable`
+  and reads `undefined` whatever its default, as a cleared pref does; a leaf that is not clearable still reads its
+  default. A clear from the last-operation panel is written even where the slot holds nothing.
+- 2026-12-23 (the fixer's call): a wheel event counted in lines or pages steps a tool's size, or the opacity scrub,
+  once however far it goes, so two notches a browser merged into one event count as one.
+- 2026-12-23 (the fixer's call): in `toolOptionsPrefs`' schema a shared option drops a `minAt`, `maxAt`, `showIf`, or
+  `enableIf` that reads an option its tools keep apart, since one tool's would restrict what the others write; each
+  tool still holds the value to its own bounds as it reads it. A condition over several options goes whole.
+- 2026-12-23 (the fixer's call): canvases sharing an active tool and a mode registry follow a mode's `defaultTool` as
+  one, so it is activated if any of them holds it, and the last of them to unmount restores the tool active before the
+  mode was entered; before, a canvas unmounting in the mode left its default tool active.
+- 2026-12-23 (the fixer's call): a tool's `keybinding` listing several keys is one binding of `tool.activate`,
+  `tool.activate.<tool>`, rather than one per key, so an override of that id replaces every key at once.
 - A clearable pref set to `undefined` is pinned empty, stored as its own record, and reads `undefined` whatever its
   default or Auto; only `reset` returns it to where its schema starts it (2026-12-06).
+- 2026-12-23 (the fixer's call, scour fix 1292): a pref whose default is `undefined` may be pinned empty as a clearable
+  one may, so setting it to `undefined`, or turning off an Auto that gives no value, stores an empty pin and `isSet` is
+  true. Clearing the last value of a scoped pref pins the whole pref empty where holding nothing would read a default,
+  a `defaultScope`, or Auto, so an option that read the plain default then reads `undefined` too. While another option
+  still holds a value, a cleared one reads the plain default, since a scope member cannot be stored empty.
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.
 - A `Slider` key that cannot move its thumb sends neither `onInput` nor `onChange`, as `docs/conventions.md` ("Edit
   callbacks") has `onChange` skip an edit that changed nothing; it still keeps the key from the page (2026-11-20).
@@ -2294,10 +2493,6 @@ Calls the lanes made without a ruling:
 - Open: whether Mod+Z in a text field inside an editor with its own history (`PrefSchemaEditor`'s fields,
   `CssVarsPanel`'s apart from its filter) steps the editor or is left to the field. Page-level handlers leave it to
   the field (`undoKeyStep`); these two take it.
-- Open: draw's soft modes without a journal cannot discard an edit that coalesced into the entry before the mode,
-  and a text box's typing coalesces into its insert on purpose (`useTextEditSession`'s "one undo entry with its
-  insert"). Sealing the history on entry fixes discard and splits that entry. No soft mode has a coalescing edit
-  today.
 - Ruled 2026-11-20: a lens source owns the bitmap in each `LensCapture` it hands out. A capture is good until that
   source's next capture for the same lens side, or until the shot is dropped, and a caller keeping it longer copies
   it. The Pixels source closes every shot it lets go of; Difference copies its two captures as they land.
@@ -2331,9 +2526,11 @@ Calls the lanes made without a ruling:
 
 ## Audit round seventeen (2026-11-12): persistence
 
-- Pasting again from a canvas's in-memory clipboard re-snapshots what the last paste made, falling back to the
-  made nodes only when the adapter's snapshot comes back empty (a React-state adapter not yet flushed), so the
-  next paste reads them in world as a copy does (2026-11-12).
+- Pasting again, from a canvas's in-memory clipboard or with Cmd+V, places the copy as it was taken, in world, one
+  `getPasteOffset` step further on than the last paste of it that made something; a paste with no point after one
+  with a point lands that point plus the steps since (2026-12-23, scour fix 1175, replacing the 2026-11-12 call to
+  re-snapshot what the last paste made). An edit to the pasted nodes, or a node a paste left out, no longer
+  changes what the next paste makes.
 - draw's SVG Save writes a node's Layers-panel name as `wd:label` and its lock as `wd:locked="true"`, and Open and
   Import restore both, locking after the nodes are added (2026-11-12).
 - `nodeSpecsFromSnapshot`'s new `systemLayers` builds the specs into a scene of those layers to prove they load,
@@ -3420,7 +3617,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): `setDiagramStyle`, `setDiagramColor` and `setDiagramFontSize` leave a locked shape or
   connector, and locked text of an unlocked one, as `applyDiagramTheme` does, and edit the rest. They had thrown from
-  `scene.update` partway through. Throwing up front on any locked id was the alternative.
+  `scene.update` partway through. Throwing up front on any locked id was the alternative. Narrowed 2026-12-23 for text
+  size: `setDiagramFontSize` leaves a shape whole when a locked row keeps it from being laid out again.
 - 2026-11-20 (the fixer's call): `setThemeValue` throws a `RangeError` on a path through a role, a lane body or a series
   color the theme lacks, past appending one color at the end of `series`; `addThemeRole` is how a role is made. It had
   made a role holding one field, or a sparse array, which painted `undefined` and failed `diagramThemeErrors`. Filling
@@ -3622,6 +3820,12 @@ Calls the lanes made without a ruling:
   (`'sr‑Latn'`), naming the tag, before it reads its cache. HarfBuzz threw its own "Expected ASCII text" for one
   and leaked the copy. No BCP 47 tag holds such a character, so there is no override; shaping as though no language
   were given was the alternative, which draws the default forms with no sign the tag went unread.
+- 2026-12-22 (the fixer's call): text-shaping refuses embedded NUL in feature settings and language tags.
+  HarfBuzz reads both as NUL-terminated strings, so accepting them silently applies only the prefix. There is no
+  override. Treating the suffix as padding was the alternative.
+- 2026-12-22 (the fixer's call): a text-shaping face buffer keeps its bytes unchanged after first use. A caller
+  with new font bytes passes a fresh buffer. Comparing font contents on each shaping, outline, or feature lookup
+  was the alternative.
 ## Audit round fifty (2026-11-20): labkit annotations
 
 - 2026-11-20 (the fixer's call): a mark store reads a target's marks against the last content box with an area it
@@ -3714,6 +3918,10 @@ Calls the lanes made without a ruling:
   `data-wzl-*` attribute and that attribute's selector both carry unescaped; `defineTheme` and `fromDtcg` throw on
   another, and `derive` reports it. `fromDtcg` refuses `theme`, `variant`, and `__proto__` as `defineTheme` does.
   Escaping the name in the selector was the alternative, but `setAttribute` refuses a space whatever the selector does.
+- 2026-12-23 (the fixer's call, scour fix 1195): two axes whose names differ only by case are refused, a parent's and a
+  child's included, as is `Theme` or `Variant`, because HTML lowercases an attribute's name and each pair would share
+  one: `defineTheme`, `fromDtcg`, and `emitCss` (across every theme it writes) throw, and `derive` reports it. A single
+  axis may hold capitals. Lowercasing the names silently was the alternative.
 - 2026-11-20 (the fixer's call): a token's alpha is a number from 0 to 1. `fromDtcg` and `defineTheme` throw on
   another, `derive` reports one on a `ref` rule, and a hand-built theme's is held to that range wherever it is
   written, so `rgba()` and `color-mix()` agree. Clamping on read instead was the alternative.
@@ -4085,18 +4293,14 @@ Calls the lanes made without a ruling:
   simulating a reload calls `unmountChartApp` first. Unmounting the earlier app silently was the alternative.
 ## Audit round sixty-nine (2026-11-22): geom paths, part two
 
-- 2026-11-22 (the fixer's call): `resamplePath` places at most 10,000 anchors before tolerance halving. A larger
-  `count` is read as 10,000, and a `spacing` that would place more spreads 10,000 by length; a spacing near 0 had
-  hung the call. Throwing on either was the alternative; a slider dragged toward 0 should not throw. The number is mine.
+- 2026-11-22 (the fixer's call): `resamplePath` caps the requested anchor count at 10,000. A tighter
+  `spacing` uses the same target, spread by length. Fixed anchors always stay, and they or tolerance halving can
+  take the result past the target. A spacing near 0 had hung the call. Throwing on either was the alternative; a slider dragged toward 0 should not throw. The number is mine.
 ## Audit round sixty-nine (2026-11-22): labkit.config
 
 - 2026-11-22 (the fixer's call): `configFromPrefs` (`f.prefs`) merges a group's `object` leaf with the dotted keys
   under it in either member order, and throws where a plain leaf and a branch, or two leaves, claim one path, rather
   than letting the later member replace the earlier.
-- 2026-11-22 (the fixer's call): a bare `AUTO` written at a group path (`setConfig('grid', AUTO)`) leaves the auto
-  set as it was when any leaf under the group is auto, rather than pinning those leaves; `applyConfigWrite` has no
-  schema to tell which of the group's leaves may be auto, so unpinning all of them was not an option, and throwing
-  was the alternative. A reset writes a record holding `AUTO` at each leaf.
 ## Audit round sixty-nine (2026-11-22): labkit.loupe
 
 - 2026-11-22 (my call, audit round 69): two loupes in one camera (`<CanvasStack>`, `<Stage>`) stay unsupported, since
@@ -4391,11 +4595,13 @@ Calls the lanes made without a ruling:
 - 2026-11-23 (the fixer's call): a `Timeline` drops its selected key or segment once the track it is on changes by an
   edit the timeline did not send (a key inserted, removed, or moved there, or another track now at its path), reporting
   `null` to `onSelectionChange`; a controlled `selection` so stranded selects nothing until another is given. A track
-  is told apart by its kind, label, and key times. Following the key to its new index, which an edit from outside
+  is told apart by its object, its key's object, or its callbacks where the new list still has them, and as a copy by
+  its kind, label, target, and key times, with the values of keys sharing a time. Following the key to its new index, which an edit from outside
   does not say, was the alternative.
 - 2026-11-23 (the fixer's call): a `Timeline` remembers which nested rows are open by each timeline's label down to
   the row (its kind for one with none, counted among same-named siblings of the same kind), so a track the consumer inserts or removes
-  beside it leaves it as it was, and renaming a nested timeline shuts it. Keying by index path, which shifted every
+  beside it leaves it as it was, and renaming a nested timeline shuts it. Deleting one shuts it too: one of its name added
+  later starts closed. Keying by index path, which shifted every
   later row's fold, was the alternative.
 
 ## Audit round seventy-eight (2026-11-23): audio
@@ -4557,6 +4763,10 @@ Calls the lanes made without a ruling:
   the id to is held through the parent, with no copy of its own: it follows the parent's replacement (and stops
   holding the id, as a displaced registration does), and the child takes the id over only if the parent drops it.
   Taking an own copy at once, which then shadows the parent's later replacement, was the alternative.
+- 2026-12-23 (the fixer's call): a child that took over an id its parent dropped answers with the parent's value as soon
+  as the parent registers the id again in that tick, and gives its copy up then, before any later listener reads it.
+  Handing it back at the end of the tick, as before, was the alternative. A parent that is not `createExtensionRegistry`'s
+  own cannot say a value was replaced and then put back between two looks, so a hold through one survives that.
 ## Audit round eighty-five (2026-11-24): routing's interactions
 
 - 2026-11-24 (the fixer's call): a release the document never saw (a move reporting no button held) cancels a carry,
@@ -4640,6 +4850,10 @@ Calls the lanes made without a ruling:
   `viewTarget` goes on. Letting the move finish on the shared animator, writing a channel its starter no longer owns,
   was the alternative.
 ## Audit scour (2026-11-26): ui's Timeline
+
+- 2026-12-23 (the fixer's call): a `Timeline` key drag whose owner replaces the key with a copy carries on only while the
+  copy agrees with it in what the drag edits or in everything else, and ends with `onCancel` otherwise, and where the
+  track there now animates another target. Carrying on by index alone was the alternative, and edited another key.
 
 
 ## Scour round seven (2026-11-27): core's viewport
@@ -5338,9 +5552,6 @@ Calls the lanes made without a ruling:
 - `apps.draw.src.document` D2 (`packages/font/src/machineFonts.ts`): no width probe tells a real Helvetica from
   Chromium's metric-compatible Arial alias. An alias table, keep one of two families that draw identically, or check
   `queryLocalFonts` once permitted?
-- `apps.draw.src.document` D8 (`packages/modes/src/historySession.ts`): a history session cannot see an entry the
-  history limit evicts. It needs a new `History` signal, and a call on discard after partial eviction: refuse, report
-  partial, or hold eviction while a session is open.
 ## Audit scour fix 452 (2026-12-09): the theme editor
 
 - 2026-12-09 (the fixer's call): the palette lab's preset Save reads Replace, with a note saying it overwrites, once
@@ -5428,7 +5639,7 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): discarding a soft mode with `journalSoftModes` off, after a `historyLimit` history
   evicted some of the mode's edits, takes those back with one new undo entry labeled `Discard`, so the document returns
   to where it stood at entry though the history cannot. Keeping them applied and reporting a partial discard was the
-  alternative.
+  alternative. Since 2026-12-23 edits a `clear()` dropped from the history are taken back the same way.
 ## Audit scour fix 594 (2026-12-09): Menu, Tree, and open questions
 
 - 2026-12-09 (the fixer's call): a `Tree`'s `onRowKeyDown` is not called for a key on a disabled row, or on any row of
@@ -5455,9 +5666,9 @@ Calls the lanes made without a ruling:
 - 2026-12-09 (the fixer's call): `addBox` taking members out of the middle of another box gathers them just past
   that box's last member, so the box they left keeps its remaining members side by side; splitting the old box, or
   refusing the new one, were the alternatives (diagram.sequence.authoring D1).
-- 2026-12-09 (the fixer's call): applying a theme moves a connector's end markers and trim to the new theme's only
-  where they still match the theme it was in, so ends a diagram type or an author set stay; no `ownLine`-style
-  field records them (diagram.theme D2).
+- 2026-12-23 (the fixer's call): a connector's `ownLine` lists the end markers and trim its data's `colors` set, `null`
+  included, and applying a theme leaves those. Ends with no recorded owner, a diagram type's or an older document's,
+  move to the new theme's only where they still match the theme it was in (`diagram.theme~b2` D6).
 ## Audit scour fix 624 (2026-12-09): DOT, draw-style XML, and Mermaid formats
 
 - 2026-12-09 (the fixer's call): DOT export writes a page's name as the root `label`, which Graphviz draws as a title,
@@ -5527,13 +5738,11 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 691 (2026-12-10): labkit, open questions
 
-- 2026-12-10 (the fixer's call): a bare `AUTO` written at a path whose held value is a record unpins nothing, read as a
-  group, so a leaf whose value is an object (a point `{ x, y }`) can no longer be made auto by a bare `AUTO`; passing
-  the resolved schema to `applyConfigWrite`, a published signature, was the alternative (labkit.config.auto D3,
-  050ec81cb4).
-- 2026-12-10 (question, not fixed): should routing's published `GestureDispatcherOptions` take the document
-  `keyboard: 'page'` listens on? The lab's dispatcher has no element, so it listens on the script's own window, and
-  giving it the lab root as its element would attach pointer listeners there too (labkit.lab.page D6).
+- 2026-12-23 (the fixer's call, scour fix 1194): a canceled edit in a `ControlPanel` given its `auto` set writes the
+  stored value back through `draftConfig`, then `AUTO` there where the path was auto, so a trial's setting goes back as
+  the edit found it. Leaving an auto row pinned at the value it showed was the alternative.
+- 2026-12-21 (the fixer's call): routing's `keysOf` option supplies the keyboard window for dispatchers without a
+  canvas. The lab passes its root so page shortcuts work in its own document (labkit.lab.page D6).
 - 2026-12-10 (question, not fixed): should the menu's Zoom in and Zoom out read as disabled at the camera's limit, as
   the header's do? They share `lab.zoom`'s `enabled` with Mod+= and Mod+-, so those keys would pass to the browser's
   page zoom there, which Mod+0, the lab's actual-size reset, could not undo (labkit.lab.page D14).
@@ -5566,7 +5775,7 @@ Calls the lanes made without a ruling:
   intersection of every action's params, since an inlined one stopped checking union ids and a private alias failed
   `check:unnameable` (routing.interactions.actions.bindings D10, 8074684812).
 - 2026-12-10 (the fixer's call, minor changeset): `Dispatcher.beginUiOngoing` takes an optional `admit` callback
-  (routing.interactions.actions.bindings D21, 3ee26059b7).
+  (routing.interactions.actions.bindings D21, 3ee26059b7). What it answers changed on 2026-12-23, below.
 - 2026-12-10 (the fixer's call): a held shortcut's run params, and a direct shortcut's through `immediateRunParams`,
   carry `viewId: null` when no view is routed (routing.interactions.actions.bindings D9, fea6083448).
 
@@ -5709,6 +5918,9 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): prefs-schema's entry exports its recursive helper types, as `PrefPathKey`,
   `PrefPathJoined`, `PrefKeyNamed`, `PrefFlatFieldsOf`, `PrefNestedFields`, `PrefDottedHead`, `PrefHeldValueOf`, and
   `PrefUnsetValueOf`, so its public declarations name nothing unexported; a `minor` changeset (80fcc869df).
+- 2026-12-22 (the fixer's call): d3 transition delays run on the animator's clock, so suspension and
+  time scaling apply while an item waits. Canceling or disposing of the animator settles waiting items,
+  including those with infinite delays.
 
 ## Audit scour fix 748 (2026-12-10): react hooks
 
@@ -5906,6 +6118,16 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a level-of-detail rung on a container above a ghost's root is left out, as a clip and
   a boolean group above it are.
 
+## Format coverage, the sweep (2026-12-23)
+
+- 2026-12-23 (the fixer's call): the coverage sweep faults a `lost` field that changes the output, and one whose sentence the
+  item gives without it. A writer that uses a loss to draw another way (PDF's filled outlines, P-touch's rasterizing) says so with
+  `fallback` on what it gives the sweep, not in its table. A new kind of rule for such a field was the alternative.
+- 2026-12-23 (the fixer's call): the sweep asks that one value of a `'warned'` field warn, not each that changes the output, since
+  it cannot tell a value written whole from one written near.
+- 2026-12-23 (the fixer's call): a text format says nothing of a slot row 0 high, which holds no space, and the DOT and flowchart
+  tables call a container's role `'warned'`, since a pool is written in a pool's colors.
+
 ## Format coverage, stages 6 and 7 (2026-12-16)
 
 - 2026-12-16 (the builder's call): `writeLottie` writes a stroke's dashes, where the spec kept them among its losses, since
@@ -5976,7 +6198,8 @@ Calls the lanes made without a ruling:
   entry on draw's measurements leaves what a file says of layers to the maintainer.
 - 2026-12-16 (the builder's call): a file shrunk to fit on drop loses its containers' layouts, and says so to the `ingest` debug channel, since a
   registered layout's gaps cannot be shrunk with it. `units` are left as they are: they hold ratios, and no length.
-- 2026-12-16 (the builder's call): a page node's own lock, hiding, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written. A
+- 2026-12-16 (the builder's call): a page node's own lock, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written, and its hiding is
+  handed to what is on it (`NODE_LOSSES.hiddenPage`). A
   `Page` holds none of them, and a reopened page node is made by `createPageRun` from the page list, not from a draft, so carrying them
   needs a reader of page fields beside `svgDocumentPages` and a caller applying it: new API, left for a ruling.
 
@@ -6283,3 +6506,845 @@ Calls the lanes made without a ruling:
 - 2026-12-19 (the fixer's call): palettes sharing one ring too short for them all each take a swatch's room first, and
   the rest goes by how much longer each is; the space between them narrows, to nothing if it must, before either has less
   than a swatch. Each taking a share in proportion to its length alone, with the space held fixed, was the alternative.
+
+## Audit scour fix 819: text run grammars
+
+- 2026-12-22 (the fixer's call): The Markdown reader and writer reject duplicate marker spellings in a run grammar. Each delimiter and repeat count identifies one marker.
+
+## Audit scour fix 851: forge global pins
+
+- 2026-12-22 (the fixer's call): `defineShellConfig` rejects a global name containing a dot. The lab uses dots to
+  separate path segments, so such a name cannot identify a single global pin.
+- 2026-12-22 (the fixer's call): `defineShellConfig` rejects duplicate option values within a global. A pin stores
+  the value alone, so every option in the same global needs its own value.
+
+## Audit scour fix 862
+
+- 2026-12-22 (the fixer's call): a drag handle yields at the threshold to a session inside it that already
+  holds the pointer. An inner handle that returns no payload ends its session so the enclosing handle can drag.
+- 2026-12-22 (the fixer's call): A layer group buffers members whose composites read the backdrop, so those
+  composites apply inside the group before the group's result joins the stack.
+
+- 2026-12-22 (the fixer's call): An empty visible layer participates in its group when the composite changes
+  uncovered pixels. A hidden layer or a layer whose draw failed contributes no pass.
+
+- 2026-12-22 (the fixer's call): A tiled layer whose commands blend against the layer's backdrop draws live
+  until its content changes. A blend inside its own isolated buffer can still be tiled.
+
+- 2026-12-22 (the fixer's call): A pose-write listener receives departures as shown by the session it
+  subscribed through. Each departure retains its last shown position when a removal changes its report frame.
+
+## Audit scour fix 893 (2026-12-22): devtools requests
+
+- 2026-12-22 (maintainer ruling): Requests sent by the client carry the greeting's session tag. The page ignores
+  requests naming another session and accepts untagged requests from released panels using protocol 1.
+## Custom shader uniform arrays (2026-12-22)
+
+- 2026-12-22 (the fixer's call): WebGL custom shader arrays report the linked active length, which can be shorter than the declaration when the shader leaves its tail unused. WebGPU reports the declared length.
+- 2026-12-22 (the fixer's call): Whole-array uploads drop extra elements with a development warning. A declared-length upload can include elements WebGL optimized away. Partial elements still throw in development, and short values zero-fill the remainder.
+
+## Marker draw commands (2026-12-22)
+
+- 2026-12-22 (the fixer's call): `markerDrawCommands` returns groups for a head’s own paint so its paint turns with the head, as in the renderer. Keeping the path-only return type would leave a bounds-relative gradient aligned with the axes of the placed bounds.
+
+## Text edit commit callbacks
+
+- 2026-12-22 (scour fix 931): `UseTextEditOptions` requires `setText` or `onChange` to persist committed text.
+  Both callbacks are allowed, and `onChange` takes precedence when supplied.
+## Audit scour fix 936 (2026-12-22): routing interactions
+
+- 2026-12-22 (the fixer's call): a control sweep whose release the page missed commits its last held point.
+  The next move proves that the button was released, but does not tell the sweep where that happened.
+## Audit scour fix 939 (2026-12-22) geometry corner interpolation
+
+- 2026-12-22 (the fixer's call): `lerpCorners` takes the two polygon paths so it can interpolate a
+  corner shared by the same pair of anchors at both ends as one corner. Editing either alias clears
+  the other's spec. A sharp endpoint keeps its stored shape while the interpolated radius is zero.
+- 2026-12-22 (the fixer's call): `resolveCorners` preserves the path variant in its return type.
+  Polygon refinements can be lost when corner expansion replaces their fields.
+- 2026-12-22 (the fixer's call): Drape measures and draws along the expanded outline, with the position
+  of a cut anchor at the arc-length midpoint of its corner. Each half-cut and trimmed run maps to its
+  corresponding part on the live outline.
+
+## HUD menus on narrow canvases
+
+- 2026-12-22 (the fixer's call): HUD panels fit within the canvas width. Labels and trailing content share
+  the available width, and number steppers share their column when it is too narrow for full-size buttons.
+## Audit scour fix 943: Forge story tests
+
+- 2026-12-22 (the fixer's call): When another `runStory` starts in the same document, the earlier run rejects and
+  releases its host. Resolving the earlier run would let a test pass even if its play or check never finished.
+## Curve editor keyboard context menus
+
+- 2026-12-22 (the fixer's call): A keyboard context menu belongs to the layer and anchor containing the focused mark.
+  A pointer context menu goes to the topmost layer that hits the pointer.
+
+- 2026-12-22 (the fixer's call): A drag on a built-in curve layer uses the current interaction options on each
+  move. A function layer that becomes noninteractive stops applying movement while the pointer is held.
+## Audit scour fix 946 (2026-12-22)
+
+- 2026-12-22 (the fixer's call): the DOM ItemList adapter accepts an explicit empty message size inside its padding,
+  as it does for group heads. A size override covers line breaks, icons, and custom components without having
+  measurement infer their layout from a React node. Null and undefined still select the default dash.
+- 2026-12-22 (the fixer's call): an ItemList overlay is container content and remains mounted when the last row
+  disappears. A caller can use it to offer a drop into an empty list.
+- 2026-12-22 (the fixer's call): the first pointer to press a movable cut owns the list's drag until it releases or
+  cancels. A simultaneous press on another cut cannot replace its preview.
+- 2026-12-22 (the fixer's call): a horizontal ItemList draws the drop seam just inside the marked row at its
+  logical edge. The seam follows the list's CSS direction and stays visible at either end of the scrollport.
+
+## Shared tile bake budget
+
+- 2026-12-22 (the fixer's call): Layers waiting for the shared bake budget take turns with the first bake allowance, in the order they started waiting.
+
+## Scrolled pose adapters
+
+- 2026-12-22 (the fixer's call): `viewPoseAdapter` returns the `PoseAdapter` interface. Consumers can keep the original adapter to call subtype-specific methods.
+
+## Gradient stop insertion from the keyboard (2026-12-22)
+
+- 2026-12-22 (the fixer's call): Add stop inserts halfway to the next stop along the gradient. At the last stop,
+  it uses the previous stop, so the button inserts within the gradient's existing span. A gradient needs two stops
+  to offer this insertion.
+## Audit scour fix 951: d3 animation geometry
+
+- 2026-12-22 (the fixer's call): an animated `d3Bind` for non-rect poses requires an explicit
+  `poseDescriptor`. Bindings without an animator can omit it, and animated rect bindings keep
+  the rectangle default (d3 D40).
+
+## Audit scour fix 963: EffectList edits
+
+- 2026-12-22 (the fixer's call): `EffectList` widens edited names and enabled flags in `onChange` while preserving each item variant's other fields. Callers with literal names or enabled flags validate edited items before storing them in a narrower type.
+
+
+## Audit scour fix 963: FitLabel form changes
+
+- 2026-12-22 (the fixer's call): `FitLabel` refits when form content changes, including rendered element types, keys, and comparable props. A caller can change the label's key to refit changes hidden in state, callbacks, or class instances.
+
+
+## Audio test fixtures (2026-12-22)
+
+- 2026-12-22 (the fixer's call): the fake buffer source starts no earlier than the context clock and
+  keeps the buffer position already reached when playback rate or detune changes. Recomputing position
+  from the latest rate would rewrite elapsed playback. A zero rate pauses the playhead, and a negative
+  rate moves it toward the beginning.
+
+- 2026-12-22 (the fixer's call): the spectrum helper requires at least one full window and throws
+  on a shorter clip. A zero-padded partial frame would use a different amount of signal from the
+  full frames that the measurement averages.
+- 2026-12-22 (the fixer's call): graph test fixtures reject repeated input port names before
+  creating nodes. A named port identifies one input gain.
+
+## React element refs (2026-12-22)
+
+- 2026-12-22 (the fixer's call): Element ref hooks reconcile on owner commits and on child-list mutations in
+  known roots. Suspended frame loops also reconcile on requests. A ref assignment with no DOM mutation, or an
+  initial target mounted in a document that nothing yet names, needs an owner commit or an explicit frame request.
+## Audit scour fix 1203 (2026-12-23): storage
+
+- 2026-12-23 (the fixer's call): an edit to URL fragment storage made over an anchor, while `hashchange` events are
+  still to be delivered, is replayed over the records of the last fragment those events name, and the fragment is
+  written again. Keeping the edit on the older records it was made over was the alternative.
+- 2026-12-23 (the fixer's call): `cloneEqual` and `cloneEqualNow` count the order of an object's keys, and of an
+  array's named ones, as a structured clone keeps it and as JSON stores already do. Ignoring order was the alternative.
+- 2026-12-23 (the fixer's call): `pickFile` called while a pick from the same user gesture is open resolves null at
+  once with a warning, as it does with no gesture. The next trusted `pointerdown` or `keydown` lets another pick open,
+  without settling the one that never reported. Queuing the second pick until the first settles was the alternative.
+
+## Audit scour fix 998 (2026-12-22): storage
+
+- 2026-12-22 (the fixer's call): URL fragment storage rejects writes when there is no window. Resolving without
+  persisting was the alternative.
+- 2026-12-22 (the fixer's call): reads and subscriptions retain the last records while the fragment holds an anchor
+  or other foreign text. Reporting the records as deleted until the next write was the alternative.
+- 2026-12-22 (the fixer's call): IndexedDB subscriptions retry failed reads of announced changes. Delivering the
+  announcement payload when the database cannot confirm it was the alternative.
+- 2026-12-22 (the fixer's call): JSON storage warns when a record contains shared object references. JSON
+  writes a separate copy at each reference, so reading it back loses the shared identity.
+
+## Mesh gradient rendering (2026-12-22)
+
+- 2026-12-22 (the fixer's call): The mesh gradient predicate exposes the mesh fields on a `Paint`. Its
+  predicate omits the extension's discriminant so the built-in `Paint.kind` union stays closed.
+
+- 2026-12-22 (the fixer's call): A mesh color matrix applies only where patches cover the shape.
+  Its alpha bias can reveal a transparent patch, and gaps between patches stay empty.
+## Audit scour fix 1035 (2026-12-22): renderer.testing.parity~b1
+
+- 2026-12-22 (the fixer's call): The fake WebGPU device advances canvas frames through explicit presentation.
+  Submitting GPU commands leaves current canvas textures available for later submissions in the same frame.
+## React kit settings snapshots (2026-12-22)
+
+- 2026-12-22 (the fixer's call): declarative settings readers use the provider's render snapshot.
+  A changed effective leaf updates all readers so render and layout use the same values in one commit.
+  Equal effective settings reuse the previous snapshot.
+
+## React element movement (2026-12-22)
+
+- 2026-12-22 (the fixer's call): A movement frame that cannot detect motion by intersection ratio
+  shares a once-a-second geometry recheck while the document is visible. A move can be reported
+  about a second late in that case.
+## Registered image reloads (2026-12-22)
+
+- 2026-12-22 (the fixer's call): A successful load on a registered image element refreshes its texture and invalidates retained surfaces even when the URL and natural size are unchanged.
+## Preference control and unit inputs
+
+- 2026-12-22 (the fixer’s call): `unitScopedPrefUnit` requires a scope chain starting with the root and throws for an empty chain.
+- 2026-12-22 (the fixer’s call): Preference choice bindings use `null` for no selection so a control remains controlled. A deselect clears only a clearable leaf.
+
+## Aligned glyph strokes
+
+- 2026-12-22 (maintainer ruling): Each aligned glyph stroke clips against its own glyph outline, including when vertex colors paint the ribbon.
+
+## Registered paint fragment coordinates
+
+- 2026-12-22 (maintainer ruling): Registered paints can subtract the renderer's fragment origin to keep their screen position across offscreen passes. Paints that read raw fragment coordinates bypass retained tiles and use the destination's pixel coordinates when painted through atlas text.
+## Effect reach in culling
+
+- 2026-12-22 (the fixer's call): `cullDrawCommands` accepts per-axis device scales so effect reach follows independently rounded buffer dimensions. A numeric scale still applies to both axes.
+
+## Aligned glyph strokes
+
+- 2026-12-22 (the fixer's call): inner and outer outline strokes clip against each glyph's fill, including when their paint uses per-anchor colors.
+
+## Omitted custom uniforms
+
+- 2026-12-22 (the fixer's call): shader commands, effect passes, and paint bindings read omitted custom uniforms as zero and omitted samplers as unset. Kit uniforms keep the values the renderer supplies.
+
+## Effect program handles
+
+- 2026-12-22 (the fixer's call): effects require a handle from `registerEffect`, which retains its effect discriminant through structured cloning and still works with shader precompilation.
+## Focus reveal on curved rows
+
+- 2026-12-22 (the fixer's call, scour fix 1092): An item wider than its curved scroll run keeps its position while it
+  covers the run. If it leaves either edge uncovered, reveal aligns that edge. Aligning alternate edges on successive
+  focus events within the same item made the row move back and forth.
+## Diagram reorder release
+
+- 2026-12-22 (the fixer's call): Reorder previews check drop permission on each move. Release checks permission again against current state and uses the release point to decide whether it is inside the reorder region.
+
+## Diagram curved waypoint reversals
+
+- 2026-12-22 (the fixer's call): When successive axis-aligned waypoint legs reverse direction, each leg follows its own tangent at the reversal.
+
+## Diagram router commands
+
+- 2026-12-22 (the fixer's call): Router commands reflect the effective router. An unavailable router key uses Straight and makes its command active when every selected connector uses that fallback.
+
+## Diagram layout route writes
+
+- 2026-12-22 (the fixer's call): Layout applies a planned label position only to the label whose room it measured. If that label is missing or locked, layout leaves the remaining labels where they are.
+- 2026-12-22 (the fixer's call): An edge ranked against a containing region gives up prior layout-owned ports, waypoints, and label placements. It draws from its actual endpoints, as in the data builder.
+
+## Diagram orthogonal port facing
+
+- 2026-12-22 (the fixer's call): Orthogonal routes honor the sign of each port's dominant axis, including on aligned legs. A leg that cannot honor its port directions directly jogs outward, using endpoint bounds for clearance when supplied.
+
+## Diagram route snapping
+
+- 2026-12-22 (the fixer's call): A route bend snaps along the resolved facing of a port, including the diagonal of an unrotated corner port. Ports without a facing and neighboring stops offer both canvas axes.
+## Audit round 1102 (2026-12-22): WebGL render targets
+
+- 2026-12-22 (the fixer's call): A WebGL target keeps its logical dimensions when either dimension is zero and
+  allocates at least one texel on that axis, matching WebGPU. When its attachment formats share no multisample
+  count, WebGL uses single-sample storage.
+
+## Audit scour fix 1127 (2026-12-23): geom's length tables
+
+- 2026-12-23 (the fixer's call): `pointAtLength` on a path that covers no distance answers the first subpath's point,
+  even when that subpath is a lone `M` and a later one of no length has a segment. The later one used to answer.
+
+## Audit scour fix 1123 (2026-12-22): forge's loupe captures
+
+- 2026-12-22 (the fixer's call): a Pixels lens gives up on a capture after 208 s, `no answer within 208 s`. That is the
+  longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
+  (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
+  1 s to close. A shorter limit would fail captures that are only waiting their turn.
+## Audit scour fix 1128 (2026-12-23): geom's warps and constraints
+
+- 2026-12-23 (the fixer's call): A perspective plane warp of a path whose outline reaches the map's horizon, where it
+  would divide by zero, warps bilinearly, as one with non-convex corners does. The alternative was a `RangeError`.
+  Shapes sharing one warp decide this each for themselves (geom.warp D16).
+- 2026-12-23 (the fixer's call): `applyPathWarp` warps a path's drawn outline, so a warped rounded corner is plain curves
+  and carries no corner spec; `warpPath` still keeps specs unless `expandCorners` is set. A held warp keeps its source's
+  specs, and one saved with them on its result still resolves; its next edit stores the new result (geom.warp D15).
+- 2026-12-23 (the fixer's call): A constraint link made in a reference frame measures everything but `fixed` in that frame:
+  horizontal, vertical, lengths, and angles as well as coincidence. A link whose anchors were level only in the world now
+  reads as broken where its projections differ (geom.constraints D49).
+- 2026-12-23 (the fixer's call): A dragged anchor that several `onPath` constraints bind settles where their segments
+  cross, near where it was dragged, and the segments stay put. Where they share no point it can reach, it stays where it
+  was dragged and their free ends move (geom.constraints D50).
+
+## Audit scour fix 1141 (2026-12-23): input still in progress when its view closes
+
+- 2026-12-23 (the fixer's call): a pending long-press, a multitouch, a WebKit pinch, or a carry's leave whose view has
+  closed runs on no view, unless the closed view's dispatcher still holds its handle, which then hears it. The first
+  three used to go on in the root view, or in a new view with the closed one's id.
+- 2026-12-23 (the fixer's call): `yieldKeys` stands aside for a canvas on its own registry only when that canvas is in
+  the same window, as it does for an open keymap.
+## Audit round scour 1129 (2026-12-23): keymaps
+
+- 2026-12-23 (the fixer's call): a `closeInnermost` queued in a raw input closes the level that was innermost when it
+  was called. A level opened later in that input stays open, even above the closed one.
+- 2026-12-23 (the fixer's call): `describeGesture` words a multitouch `Two-finger touch` and `Two-finger tap`, and a
+  drop, carry, and paste `Drop`, `Drag in`, and `Paste`. Hover alone has no word.
+- 2026-12-23 (the fixer's call): a keymap key's chip always names its keymap, whose leader's `shortcut` is absent when
+  the leader is unbound, needs Ctrl or Meta as such, or is a pointer gesture. `ShortcutInput.leader[].shortcut` is
+  optional for it, a breaking type change.
+- 2026-12-23 (the fixer's call): while `captureGesture` waits, a keyboard's context menu goes to the page unless
+  `contextMenu` is among its kinds. It takes only what a press it holds or just saw released raises, for up to 500 ms.
+
+## Audit scour fix 1145 (2026-12-23): actions, their scopes, and the last operation
+
+- 2026-12-23 (the fixer's call): a root or a yoke resolves through the mounted canvas activated last, so when the active
+  one unmounts the one used before it takes over, as it does for the keys, rather than the newest mounted. Using an
+  outer canvas after one nested in it makes the outer one active.
+- 2026-12-23 (the fixer's call): a gesture held as the last operation can be adjusted only while the descriptor it
+  started from is still the one registered. An action registered under its id since, a rebuilt copy included, refuses the
+  adjustment and dismisses the panel; a retune does not. A command's rerun still runs whatever is live for the id.
+
+## The loupe's color readouts
+
+- 2026-12-22 (the fixer's call, scour fix 1110): Token and Contrast read past an element whose `opacity`, or whose
+  ancestor's, is 0, to what is drawn beneath it, though a hit test finds the faded one first. Contrast takes
+  `-webkit-text-fill-color` for the text where it is set, since that is what paints it.
+
+## Audit scour fix 1144 (2026-12-23): Safari's trackpad pinch
+
+- 2026-12-23 (the ruling's direction): a claimed WebKit pinch holds back ctrl-wheel for 250 ms after its last sample, and
+  only over the surface it runs on, where it had held every ctrl-wheel in the page until `gestureend`. The end may never
+  come. The cost: after a pause longer than that, a wheel copy arriving ahead of the next `gesturechange` zooms once.
+- 2026-12-23 (the ruling's direction): a surface whose only pinch binding names a `direction` keeps Safari's page zoom off
+  for the whole gesture, in both directions, since a start is prevented before its direction is known. It claims the pinch
+  only at a change its binding takes, so a surface around it may still run the other direction.
+## Audit scour fix 1136 (2026-12-23): fill tessellation
+
+- 2026-12-23 (the fixer's call): `tessellate` and `tessellateStroke` number a mesh's `anchorA` and `anchorB` by the
+  path as authored. A point a cut corner adds is on that corner's anchor. `extractPolylines` keeps numbering the path
+  with its corners cut, since curve positions count that outline's segments; its doc says so.
+- 2026-12-23 (the fixer's call): a `Polyline` carries the `origin` its points are measured from, as `Mesh` and
+  `LengthTable` do, and `points` stay offsets from it. Adding the origin into the points was the alternative; the
+  readers that pair them with the path's origin would then count it twice.
+- 2026-12-23 (the fixer's call): where a rebuilt fill boundary passes from one outline's edge to another's, each edge
+  keeps its own anchors' colors to the corner, which takes two mesh vertices at one position. A triangle on both
+  edges is split at a point inside it that carries a neighboring corner's color. One vertex a corner, colored by
+  the edge leaving it, was the alternative; the arriving edge then blended toward the other outline's color.
+
+## Audit scour fix 1151 (2026-12-23): text run grammars
+
+- 2026-12-23 (the fixer's call): a run grammar marker that lists a flag twice turns it on, as if listed once, in
+  `markdownToRuns` and `runsToMarkdown` alike. Reading each listing as a toggle, so a doubled flag cancels, was the
+  alternative; `RunMarker.flags` names the flags a marker turns on, and that list has one reading, so it does not throw.
+- 2026-12-23 (the fixer's call): a run grammar whose delimiter is a line break (LF, CR, VT, FF, NEL, U+2028, or U+2029)
+  throws in `markdownToRuns` and `runsToMarkdown`, since the format keeps line breaks as text inside a run. Letting a
+  custom grammar consume them as markers, and saying so in the contract, was the alternative.
+- 2026-12-23 (the fixer's call): where `runsToMarkdown` respells a change its grammar cannot say directly, it measures
+  the styling it drops in grapheme clusters of the text shown, and may open or close a flag between two clusters of a
+  run. On equal loss it makes fewer changes inside runs, then writes the shorter string. Keeping runs whole and
+  counting escaped output was the alternative, which let an escape or where a run happened to be cut decide how much
+  styling survived.
+
+## Audit scour fix 1159 (2026-12-23): a stagger's `onTick` form
+
+- 2026-12-23 (the fixer's call): `animator.stagger(items, delay)`'s `.tween` and `.spring` refuse, in the types, their
+  `onTick` form for items whose type a target fits: `unknown`, `object`, `{}`, or an interface a target satisfies. A
+  target among them would be moved, by values typed apart from its own. Such a caller names a `target` or uses `.each`.
+
+## Audit scour fix 1161 (2026-12-23): reading Lottie
+
+- 2026-12-23 (the fixer's call): where parameters of a built shape, or shapes joined into one path, move in a way no one
+  easing of the outline says, `readLottie` keys the outline at every whole frame of the file, straight between frames, and
+  warns. The other choice was to keep the file's sparse keys, wrong between them, with the same warning.
+- 2026-12-23 (the fixer's call): a Lottie path whose first key has no vertices is laid down as the first key that draws and
+  hidden until then, where lottie-web throws on one. An importer reports or draws what it reads, never drops it unsaid.
+
+## Audit scour fix 1163 (2026-12-23): Stoat's Save during a color drag
+
+- 2026-12-23 (the fixer's call): Chapter 11's Save refuses while a journal is open, saying `Finish the color edit first`,
+  as `loadState` and `jumpToHistoryIndex` do. Committing the journal first was the alternative; it would end the user's
+  edit from another control. Core's `encodeSceneDocument` still writes a scene whose journal is open.
+## Audit scour fix 1138 (2026-12-23): dispatch prediction and press ownership
+
+- 2026-12-23 (the fixer's call): `resolveAll` gives an action whose invoker does not run on the input a verdict of its
+  own, `cannot-run` with `reason` `'wrong-stage'` or `'misbound'`, and a dispatch record's walk names a carry stage an
+  action does not run at `wrong-stage`. Both used to read as outranked or as an empty handle.
+- 2026-12-23 (the fixer's call): `resolveAll` and `explain` mark every binding a hover would run `would-fire`, so a hover
+  may have several, since a dispatch runs them all. `resolveOnly` and the record's `fired` name the first.
+- 2026-12-23 (the fixer's call): an ongoing action started by a drop or a paste reads its items from a new
+  `InvocationCtx.arrival`, `{ items, via }`. How long such a handle stays in flight is unchanged.
+- 2026-12-23 (the fixer's call): when an action is begun again from inside a `beginUiOngoing` of it (from its `start`, a
+  subscription, or the prior handle's end), the later begin keeps the action and the earlier returns `null`. A nested
+  begin inside `start` used to be committed in favor of the outer one.
+
+## Audit scour fix 1147 (2026-12-23): the gesture dispatcher
+
+- 2026-12-23 (the fixer's call): a release that first crosses a drag's threshold is a move to that point and then a
+  release. An action that declines or passes there hands the drag to the next candidate, which starts at the press,
+  hears the move, and commits. It used to end the drag, and a pass was ignored.
+- 2026-12-23 (the fixer's call): every pointer drag's trail ends at the point it lifted, with no stylus state unless a
+  move had reached that point. A drag already started hears no extra move for it.
+- 2026-12-23 (the fixer's call): a drag that a new press on its pointer replaces commits with its own last point, delta,
+  and trail. It used to commit at the new press with no travel.
+- 2026-12-23 (the fixer's call): a wheel activates the surface whose dispatcher handled it, wherever inside it landed: an
+  outer canvas that takes a nested wheel first, or once the nested one left it, gets the keys. They go to that
+  surface's first attached dispatcher with its keyboard on. With none, handling moves no keys, though a nested canvas
+  that left the wheel to it keeps those it took when the wheel reached it. A wheel nobody handles still activates the
+  innermost surface running the channel.
+
+## Audit scour fix 1149 (2026-12-23): route conflict reflection
+
+- 2026-12-23 (the fixer's call): `ToolScopes.ruleContext`, also an option on `useContributions` and `useTools`, says
+  whether the dispatcher has a `getRuleCtx`. It defaults to true, as `<SceneCanvas>` mounts one. False, the route
+  conflict check reads no `eligible` rule and no capability, and ties a gated binding with an ungated one.
+- 2026-12-23 (the fixer's call): a hotkey action and a held tool that tie on some presses, and meet on another where the
+  tool is the active one, report both the tie and the shadow, since they are different presses with different outcomes.
+  A shadow is left out only when every press the pair shares is one the tie was found on.
+
+## Audit scour fix 1146 (2026-12-23): routing's actions and bindings
+
+- 2026-12-23 (the fixer's call, major changeset): `Dispatcher.beginUiOngoing`'s `admit` answers the action and deps to
+  start, or `null`, where it answered a boolean. When the prior handle's commit makes another scope active, the edit
+  begins there, on that scope's dispatcher (routing.interactions.actions.bindings D36, D37).
+- 2026-12-23 (the fixer's call, minor changeset): outside dispatch, an `eligible` rule is asked in the view the run's
+  params name, as `enabled` already was; with none named, the rule context is read as published
+  (routing.interactions.actions.bindings D46).
+- 2026-12-23 (the fixer's call): an action item's key escapes `:` as `~1` and `~` as `~0` in its variant's part, as a
+  JSON pointer does `/`, so the last colon parts id from variant. A saved key naming a variant whose own key holds
+  either character no longer resolves (routing.interactions.actions.bindings D47).
+- 2026-12-23 (the fixer's call, minor changeset): a shortcut list adds a chip for a keycap only a spec's `code` names,
+  and gestures exports `usKeyNameOf` and `isLayoutKey` for it. Beside a listed non-ASCII character, a letter or
+  punctuation `code` adds none: it is read as where that character sits (routing.interactions.actions.bindings D43).
+- 2026-12-23 (the fixer's call, major changeset): `Action` and `CommandOptions` are unions admitting `variants` or
+  `settings`, not both, and an `actions` prop entry giving one drops the other from the action it overrides
+  (routing.interactions.actions.bindings D40).
+
+## Audit scour fix 1139 (2026-12-23): geom's corners and crossings
+
+- 2026-12-23 (the fixer's call): `cornerAt` answers for a corner the first anchor and the end of a closing line both
+  name under either index, with the spec it is drawn by: null under both where the first anchor holds a zero radius
+  over a cut stored on the closing line's end. It used to read the one slot it was asked for, as `cornerSpecAt` still does.
+- 2026-12-23 (the fixer's call): `crossingsAmong`, behind `mergeRegion` and grown outlines, reports two curves as crossing
+  only where they meet to within their coordinates' rounding and pass to each other's other side, or one ends on the
+  other at an angle. Curves within four millionths of their size of each other used to count, and so did a touch, two
+  curves running along each other, and a curve that ends running along another.
+
+## Audit scour fix 1171 (2026-12-23): diagram off-page tags and outlines
+
+- 2026-12-23 (the fixer's call): the off-page pass owns a tag by what it is, not where it sits: a node whose
+  `diagram.offPageTag` names an end and whose first dependency is the connector. A node that only holds a tag's
+  generated id is never retexted or deleted, and the pass inserts the tag under the next free id (`…-2`). A copied tag
+  that depends on a copied connector is adopted, its trait's `edge` rewritten. Trusting the id was the alternative.
+- 2026-12-23 (the fixer's call): an off-page tag takes its connector's layer and its `hidden` flag, the connector's own
+  or an ancestor's; a hidden layer is not copied, since the tag shares the layer. A locked tag is left as it is, as a
+  locked connector is.
+- 2026-12-23 (the fixer's call): a port cast onto a custom outline closes an open run of three points or more exactly
+  when the path's own `openFill` says a fill closes it (`fillsOpenSubpaths`), and otherwise meets only the drawn line.
+  It never reads the node's paint, since layout and port labels resolve ports with no node data. An open outline that
+  draws no fill sets `openFill: 'none'`.
+## Audit scour fix 1166 (2026-12-23): ui's inline markdown
+
+- 2026-12-23 (the fixer's call): An `InlineMarkdown` star directly after `/` never closes a mark when anything but
+  punctuation follows it on the line, so `*Copy src/* to backup*` keeps the wildcard inside the emphasis; at the line's
+  end, or before only punctuation to it, it may still close, as in `*see src/*`. Closing on it whenever whitespace
+  followed, as other punctuation does, was the alternative.
+- 2026-12-23 (the fixer's call): `InlineMarkdown` pairs `*` and `~~` runs on a delimiter stack, CommonMark's way, with
+  its rule of 3 for star runs that could both open and close, so `**a*x*b**` holds emphasis inside strong text. An
+  opener that a pair uses only part of keeps the rest as text before the mark, so `~~~a~~` reads as `~` and struck
+  `a`; it used to read as struck `~a`. The glob rules above still decide which runs open and close.
+
+## Audit scour fix 1166 (2026-12-23): forge's trial theme
+
+- 2026-12-23 (the fixer's call): forge's frame publishes the Theme, Density, and Mode globals' theme to every story
+  but labkit's through `ThemeContext`, with no wrapper element, so `ModeScope` galleries show the selected theme in both
+  modes. Any story component that reads `useThemeOptional`, such as `useHud`, now follows the selected theme too
+  rather than its built-in fallback.
+
+## Audit scour fix 1173 (2026-12-23): weasel copies on a canvas that cannot paste
+
+- 2026-12-23 (the fixer's call): on a canvas that cannot paste a weasel copy (`ingestion.clipboard.enabled` false, or an
+  adapter without `commitPaste`), a `text/plain` SVG carrying the copy in its `<metadata>` lands through `kit:svg` as a
+  picture, while the raw weasel JSON flavors (the custom MIME, and `text/plain` JSON) are still claimed and declined
+  inert, so they never land as a text node. A content handler's predicate `match` is handed the arrival's ctx to decide
+  this, and none when `couldClaim` asks.
+- 2026-12-23 (the fixer's call): `SelectionApi.get()` and `adapterMethods.getSelection()` answer the store's own array
+  typed `readonly NodeId[]`, and every selection getter and setter in core's adapter contracts reads and takes
+  `readonly` arrays, rather than `get()` handing out a copy per read: stores keep their array's identity on purpose for
+  readers that compare by it, as `applyClick`'s range anchor now does. A caller that sorts or pushes copies first.
+
+## Audit scour fix 1180 (2026-12-23): labkit's lenses
+
+- 2026-12-23 (the fixer's call): a clone source's root selector that matches a shape inside an inline SVG copies the
+  whole SVG, since a shape copied out of it draws nothing. Skipping the match for the next one out was the alternative.
+- 2026-12-23 (the fixer's call): labkit's own Pixels cells are drawn at the screen's density whatever DPR the lens asks
+  for, so the pixel grid over them lines up. The pixels enlarged are the canvas's own either way.
+- 2026-12-23 (the fixer's call): with Grid on in Difference, which draws no grid, the toggle reads "Grid does not show in
+  Difference". Drawing a grid there was the alternative.
+- 2026-12-23 (the fixer's call): a lens's own reticle takes a press where it lies over that lens's toolbar or zoom, as a
+  later lens and its reticle do, since a reticle is painted after its body. Keeping a lens's chrome above its own
+  reticle was the alternative.
+- 2026-12-23 (the fixer's call): a lab loupe given more than `MAX_LENSES` parked lenses (`createFullLoupe({ lenses })`,
+  `<LabLoupe lenses>`) throws a `RangeError` as it mounts. Parking the first eight and warning was the alternative.
+## Audit scour fix 1177 (2026-12-23): what an in-place text edit saves, and which edit wins
+
+- 2026-12-23 (the fixer's call): `useTextEdit`'s `onInput` drafts and its commits carry only what the configured writers
+  save: everything with `onChange`, else `runs` only with `setRuns` and `style` only with `setStyle`. With `setText`
+  alone, bolding a word still shows in the overlay but sends no draft and writes nothing. Declining the styling was the
+  alternative.
+- 2026-12-23 (the fixer's call): when `startEdit` on another node commits the open edit and that commit's callbacks open
+  an edit of their own, theirs stays open and the outer call opens nothing, as a standalone commit already behaves.
+  The outer call winning was the alternative, and closed the callback's edit before it ever had an overlay.
+## Audit scour fix 1178 (2026-12-23): TokenPanel's scale and value fields
+
+- 2026-12-23 (the fixer's call): a `TokenPanel` font weight outside the nine stays among the options, after them, for as
+  long as its row is drawn, once the token has had it. A free-text weight field was the alternative.
+- 2026-12-23 (the fixer's call): retyping the text a `TokenPanel` number field shows commits the amount shown, so 1.23456,
+  shown as 1.2346, becomes 1.2346. A field focused and left untouched still commits nothing.
+- 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, or its swatch family, each of the group's
+  tokens stays in the section and the arrangement it was drawn in, whatever its value or type now says, until focus leaves
+  them. A window that loses focus does not end this.
+- 2026-12-23 (the fixer's call): `TokenPanel`'s `onChange` and `onInput` take a list of `{ name, value }` changes, one call
+  per edit, rather than a call per token. A second, optional callback for group resets was the alternative, and would have
+  left the per-token path losing resets in a host that writes from its rendered state.
+- 2026-12-23 (the fixer's call): the ends of a `TokenPanel` scale's track round outward to amounts its slider writes, so
+  5px, 8px, and 12px run from 3px to 18px; a step finer than it writes is still the low end. Where fewer than two amounts
+  it writes fit on the track, the scale draws its fields alone. Raising the four-place cap was the alternative, and the
+  fields would not have shown it.
+- 2026-12-23 (the fixer's call): `Slider` thumbs at one place on the track, to the pixel, share the topmost one's hit area
+  evenly in list order along the track, for a press and a right-click alike; one press used to reach only the last. Partly
+  overlapping thumbs keep the parts they show. The focused thumb now draws over the rest.
+- 2026-12-23 (the fixer's call): a `TokenPanel` scale switched to another rule is fitted in one unit: that of its first
+  step standing where the rule puts it, else of its first step with an amount. A step in another unit counts as what the
+  rule gives it, and forge counts one as the theme's own value. Converting rem or em would have meant guessing a font size.
+
+## Audit scour fix 1185 (2026-12-23): `ListEditor` entries
+
+- 2026-12-23 (the fixer's call): when its owner changes a `ListEditor`'s list so that there are more or fewer entries
+  alike than before, nothing says which came or went, so a draft open on one of them is dropped. Keeping it on the entry
+  at the same place was the alternative, and could write it over a different one.
+- 2026-12-23 (the fixer's call): Enter in a `ListEditor` text entry opens the add menu when there are several kinds, and
+  the kind chosen goes in after that entry; it used to add the first kind. A declared default kind was the alternative.
+## Audit scour fix 1186 (2026-12-23): core's pose animations
+
+- 2026-12-23 (the fixer's call): `AnimationHandle.cancel` and `Animator.cancel` take `{ commit?: boolean }`, as
+  `Target.stop` and `HoldHandle.release` do, and a stagger, loop, or timeline hands it to what it runs. `cancelKey` and
+  `cancelAll` take nothing and commit, as before.
+- 2026-12-23 (the fixer's call): a node an undo brings back after its removal is a new node to what was animating it, as
+  one `loadState` builds is: the old flight stops, and the node shows at its stored pose. Resuming the flight was the
+  alternative. Its pose target is made afresh, so it takes the descriptor the next lookup names.
+- 2026-12-23 (the fixer's call): a `rewind` tween given a `from` away from the document's pose runs back to that `from` when
+  undone, then rests on the undone pose, the exact reverse of how it opened. Bending the way back to end on the undone
+  pose was the alternative.
+- 2026-12-23 (the fixer's call): a `rewind` move that turns keeps the size of its time scale and not its sign: one played
+  backward and then undone travels toward the undone pose at the same pace.
+- 2026-12-23 (the fixer's call): a pose animation that records its op travels to the pose the scene stored for it, which a
+  `quantize` rule may have rounded. Its own unrecorded commit used to write the unrounded pose over that. With
+  `recordOp: false` the pose is written as given, since edit passes run on recorded edits only.
+- 2026-12-23 (the fixer's call): each `rewind` move records an entry of its own that no coalesce window merges, since it
+  follows its own undo. A move without `rewind` still merges with the last one on the node, as nudges do.
+## Audit scour fix 1182 (2026-12-23): index pages whose stories fail or stand apart
+
+- 2026-12-23 (the fixer's call): a custom index page is handed only the stories that loaded, and forge lists those that
+  failed, each with its error, ahead of the page. Handing the failures to the page on `IndexContext` was the
+  alternative, and left them silent on every page that did not read them.
+- 2026-12-23 (the fixer's call): a custom page's `Variants` for an isolated story shows the reason and link once,
+  rather than once per value.
+
+## Audit scour fix 1187 (2026-12-23): rigs
+
+- 2026-12-23 (the fixer's call): `Rig.bake` throws, before it writes anything, when a skinned node is shown and the rig
+  has a `restPath` of its own with no `storePath` to put the bent path back where that reads it. Writing `data.path`
+  regardless was the alternative, and left the node showing its old outline. Posing and baking whole-node bindings still
+  need no `storePath`.
+- 2026-12-23 (the fixer's call): a `useRigNode` rig's `bake` stops every animation and hold on its target, and any still
+  running on a target it took over from, committing none of them. Letting them run on, relative to the baked rest, was the
+  alternative, and moved the nodes off the frame just baked. A `bindRig` or `useRig` rig's bake still leaves them running.
+- 2026-12-23 (the fixer's call): a `Skeleton` has an optional `frame`, a matrix ahead of every root joint, and
+  `placeSkeleton` sets it to the node's drawn box frame and leaves the binds as stored. Folding the frame into each root's
+  bind was the alternative, and a turn and two scales cannot hold the skew. A delta on a root joint now acts along the
+  node's axes, and a root the bone tool draws on a turned node is turned with it. `frame` is never written to node data.
+
+## Audit scour fix 1187 (2026-12-23): animating adapter wrappers
+
+- 2026-12-23 (the fixer's call): on an adapter without `poseTarget`, a `setPose` through an `animateLifecycle` wrapper
+  ends the node's entrance, and the pose written stands. Letting the entrance run on was the alternative, and wrote over
+  the pose on the next frame.
+## Audit scour fix 1189 (2026-12-23): devtools' transport, session, and serializer
+
+- 2026-12-23 (the fixer's call): object keys count toward `serialize`'s `chars` limit, and keys that read the same once
+  cut are numbered (`long…`, `long… (2)`), so no entry is lost. Leaving keys whole, past the stated cap, was the
+  alternative.
+- 2026-12-23 (the fixer's call): `createWindowPageTransport` and `createWindowPanelTransport` take no `target` window.
+  Each hears only what its own window posted to itself, so that a cross-origin frame cannot steer a canvas, and a
+  handshake with another window could never complete. Accepting same-origin frames was the alternative.
+- 2026-12-23 (the fixer's call): `PageTransport` and `PanelTransport` hand their listeners `unknown`, and
+  `isDevtoolsEnvelope` narrows to an envelope whose message is unchecked. Dropping malformed messages in the window
+  transport was the alternative, and would leave the sender of a malformed request waiting on a page that never answers.
+- 2026-12-23 (the fixer's call): `serialize` writes an object's enumerable symbol keys under `$symbols`, as
+  `[symbol tag, value]` pairs, counted after the string keys against `items`. A string key per symbol was the
+  alternative, and would confuse two symbols that share a description.
+## Audit scour fix 1191 (2026-12-23): soft modes and the mode machine
+
+- 2026-12-23 (the fixer's call): a mode machine is the only writer of its mode. `ModeMachine.registry` is a
+  `ReadonlyModeRegistry` with no `setMode`, in the type and at runtime, and everything that only reads a mode takes
+  that type. Making `setMode` on a machine's registry enter and leave modes was the alternative (`modes~b1` D18).
+- 2026-12-23 (the fixer's call): discarding a soft mode with `journalSoftModes` off restores the redo stack it opened
+  with, applying entries a push evicted again and undoing them, so those come back under new ids. It does not when the
+  discard had to record a `Discard` entry, or for entries the host dropped with `dropRedo`. Leaving them lost was the
+  alternative (`modes~b1` D11).
+- 2026-12-23 (the fixer's call): `History.dropBranch(id)` cuts a kept branch at entry `id` wherever along it that
+  entry is, where it had done nothing unless the branch started there (`modes~b1` D25).
+## Audit scour fix 1198 (2026-12-23): `UnitField`
+
+- 2026-12-23 (the fixer's call): a `UnitField` step is available when it lands on another value than it starts from, and
+  a field showing nothing starts from no value, so any landing is a step: with `minValue={0}`, ArrowDown, the wheel, and
+  Decrease all commit 0 there. A step with nowhere to go is refused by all three, and text typed stays for blur or
+  Escape. Refusing 0 from an empty field, as the wheel and the button did, was the alternative.
+- 2026-12-23 (the fixer's call): a required `UnitField` with no committed value is invalid even while it shows typed
+  text, with the browser's own message for an empty field, so a `requestSubmit` from a shortcut is refused rather than
+  submitting nothing. Submitting the typed text was the alternative; it may not read, or the caller may refuse it.
+
+## Audit scour fix 1196 (2026-12-23): paint, grouping, Duplicate, and Select All
+
+- 2026-12-23 (the fixer's call): Group and Ungroup keep the paint a node shows. A new group holds `'inherit'` for a fill
+  or stroke that a member inherits and the group's `data` does not state, when it lands in a container; a member that
+  would still show another paint, and a child freed from the group it inherited from, has the inherited value written
+  to it. Leaving `'inherit'` in place was the alternative, and repainted the node.
+- 2026-12-23 (the fixer's call): a paint gesture previews and writes nothing while any of its remaining targets is
+  locked, though it started unlocked, after the 2026-11-22 call for a locked target at the start.
+- 2026-12-23 (the fixer's call): Select All clears the selection when the asking view has nothing to select. Leaving it
+  as it was, which the guide described, was the alternative, and left Delete acting on artwork the view does not show.
+- 2026-12-23 (the fixer's call): Select All leaves out a group with children that shows nothing in the asking view: no
+  box of its own, and nothing drawn under it at any depth. A group with some visible content is selected whole, so
+  Delete after it removes its hidden members too, as it does for a pressed group. A group with no children is selected.
+- 2026-12-23 (the fixer's call): an Alt-drag clone makes no copies when a locked parent or layer would refuse them, as
+  Duplicate, now disabled with `Locked`, does not.
+## Audit scour fix 1199 (2026-12-23): the prefs schema
+
+- 2026-12-23 (the fixer's call): where two leaves declare a `pair` with the same later leaf, that leaf joins the row of
+  the later of the two, which can neighbor it (`prefPairRows`). Rejecting the schema as conflicting was the alternative
+  (`prefs-schema.scope~b1` D25).
+- 2026-12-23 (the fixer's call): `PrefLeaf` still admits a built-in `kind` missing a field that kind needs (a `union` with
+  no `variants`), since the type cannot tell it from an app-defined kind. `prefLeafLacks` names the field at run time: a
+  store warns of it at creation and keeps the value as stored, a form draws a placeholder, and a menu a disabled row.
+  Closing `PrefCustom` was the alternative (`prefs-schema.scope~b1` D24).
+## Audit scour fix 1200 (2026-12-23): affordance regions
+
+- 2026-12-23 (the fixer's call): `AffordanceRegion` is a union pairing each shape with the paints that can be drawn over
+  it, so a square over anything but a point, or a ring over anything but an annulus, does not typecheck. A layer still
+  skips such a paint handed to it untyped. Drawing nothing and accepting the pair was the alternative
+  (`core.affordances` D3).
+
+## Audit scour fix 1201 (2026-12-23): the views of a prefs form
+
+- 2026-12-23 (the fixer's call): `SelectionPanel` asks its renderers for an alias by the alias's own key before its
+  target's path, as `PrefsForm` and `PrefsBar` do, where it had asked by the target's path alone.
+- 2026-12-23 (the fixer's call): in a map's editor, a stored row whose key is retyped to one that cannot be stored
+  stands for its old entry while the owner refuses the write, so that entry gets no second row. A write the owner takes
+  late, after drawing once with the old record, brings back the rows as they were typed.
+- 2026-12-23 (the fixer's call): in a `TokenField` with a `maxLength`, a paste holding commas is split first, and a token
+  past the limit stays in the field to be shortened, as text `create` refuses does. Any other paste is cut by the field.
+- 2026-12-23 (the fixer's call): a settings rail's resize handle runs from 120px to the widest rail its layout draws, at
+  most 360px. A narrow form draws the owner's `railWidth` cut to that and reports nothing; a drag or a key there reports
+  the narrower width, and one given up leaves `railWidth` as it was.
+
+## Audit scour fix 1202 (2026-12-23): diagram themes
+
+- 2026-12-23 (the fixer's call): applying a theme gives a lane no fill, and drops one an earlier theme change gave it
+  unless its `ownStyle` lists `'fill'`, so a rethemed pool matches one built in the theme. Painting lanes with their
+  bodies' fills in the builder too was the alternative (`diagram.theme~b1` D7).
+- 2026-12-23 (the fixer's call): the shipped themes are frozen all the way down, so a write to one throws. A font object
+  for each was the alternative, and left a shipped theme open to change under every document naming it by id (D21).
+- 2026-12-23 (the fixer's call): `diagramThemeFromTokens` takes a new option, `rootFontSize`, for a `--wzl-font-size` in
+  `rem`, and `paper`'s size where a `rem` comes without it. Assuming a 16px root was the alternative (D17).
+- 2026-12-23 (the fixer's call): each diagram text but a container's, pool's, or lane's title records the theme size its own was last set against, as
+  `data.themeFontSize`, and a theme change moves it from there. Text built in a `font` or `style` of a host's own, with
+  no theme named, records none and moves from the scene's theme until a theme is applied (D9, D11).
+- 2026-12-23 (the fixer's call): while a lock on a body or any of its rows keeps it from being laid out again, a theme
+  colors its unlocked rows and changes no row's font; they catch up at the next theme after the lock is gone. Letting
+  the unlocked rows grow in place was the alternative, and overlapped them (D15).
+
+## Audit scour fix 1205 (2026-12-23): path-tools' constraint links and marks
+
+- 2026-12-23 (the fixer's call): an edit that would renumber or drop a locked constraint link is refused, as a lock
+  refuses any other write to the node. Writing the renumbering past the lock was the alternative
+  (`path-tools.constraintLinks~b1` D25).
+
+## Audit scour fix 1206 (2026-12-23): the lite loupe
+
+- 2026-12-23 (the fixer's call): a lite lens seats in a themed host that has `overflow: hidden` and no containing block
+  for fixed boxes, since that overflow does not clip it. It used to seat past any such host. Only paint containment, or
+  overflow at or outside the containing block, sends it further out (`labkit.loupe.lite~b1` D24).
+- 2026-12-23 (the fixer's call): a lite lens stays on a still pointer while its host scrolls or moves under it, and goes
+  away once a hit test finds the host no longer there. It used to ride along with the host (`labkit.loupe.lite~b1` D34).
+- 2026-12-23 (the fixer's call): a lens's factor is client px per client px, whatever scales its host and the element it
+  is drawn in. `LensSourceRequest` and `LensSlotProps` gain a required `slotScale` for it, a breaking change; a
+  `LensCapture` that leaves out the new `drawn` is taken as drawn at `factor`, as forge's captures are
+  (`labkit.loupe.lite~b1` D26).
+
+## Audit scour fix 1230 (2026-12-23): the selection outline and its mask
+
+- 2026-12-23 (the fixer's call): a shape-following outline goes round the ink a node paints, so a stroke with no fill is
+  outlined inside as well as outside, and a hollow shape in front masks only where its stroke, as dashed and trimmed,
+  paints. A shape with neither is outlined by its silhouette and masks nothing. Outlining the silhouette's outside alone
+  was the alternative (`editing.chrome~b1` D18).
+- 2026-12-23 (the fixer's call): with `outline.mask`, selected nodes still share one outline, so a selected node's ink
+  also removes the faint copy `mask.hidden` draws of another's outline beneath it, as an unmasked selection does.
+  Showing the faint copy through a selected node in front was the alternative (`editing.chrome~b1` D14).
+## Audit scour fix 1204 (2026-12-23): text on a canvas
+
+- 2026-12-23 (the fixer's call): `startEdit` on the node already being edited moves the caret where `caret` says and
+  focuses the overlay, keeping the draft and its undo history. With no `caret` it leaves the selection alone, rather
+  than selecting the whole text as an opening edit does (`text-tools~b1` D19).
+- 2026-12-23 (the fixer's call): a text edit ends when its node, a parent, or its layer locks or hides: a lock cancels
+  it, since a locked node takes no write, and a hide commits what was typed. Undoing a change so that the node hides
+  commits too, which drops the redo stack. Canceling on both was the alternative, and would lose typed text
+  (`text-tools~b1` D12, D21).
+- 2026-12-23 (the fixer's call): a double-click opens the text a pick finds under it: on a text's lines, past its box
+  included, inside its containers' clips. Blank space in a pickable text's box opens nothing, where the whole box did.
+  A `pickable: false` text still opens from anywhere in its box, as Stoat's labels do, but only where no text's lines
+  are under the point (`text-tools~b1` D20, D24).
+- 2026-12-23 (the fixer's call): the text editing overlay is cut by its containers' clips while typing, as the canvas
+  cuts the glyphs, so a caret can sit in text that does not show. Uncut while editing was the alternative, and showed
+  text the canvas hides. Text edited for a path effect that hides it is not cut (`text-tools~b1` D25).
+## Text editing (2026-12-23)
+
+- 2026-12-23 (the fixer's call): a line break typed at a caret between two styled runs takes the run before it, as a
+  typed character does. Leaving the browser to put it in the run after was the alternative (`text-dom.typing~b1` D52).
+- 2026-12-23 (the fixer's call): a browser undo or redo that cannot be canceled runs, and then the edit's own step
+  replaces what it left. With no step to take, what the browser did stands as a step of its own (D49).
+- 2026-12-23 (the fixer's call): `isEditorChrome` is asked about a pressed or focused element and then about the host of
+  each shadow root around it, so a toolbar built as a component counts by its own element (D39).
+## Audit scour fix 1217 (2026-12-23): guides
+
+- 2026-12-23 (the fixer's call): a `Guide` and the lists `useGuides` takes and hands out are read-only types, so a change
+  goes through the store and reaches its subscribers. Copying the list on each read was the alternative, and would have
+  cost `getGuides` its identity between changes (`guides.guides~b1` D26).
+- 2026-12-23 (the fixer's call): `createReplaceGuideOp` between two ids removes `from`'s guide and puts `to` where it
+  stood, or over a guide already holding `to`'s id. Refusing two ids was the alternative (D17).
+## Audit scour fix 1218 (2026-12-23): isometric tile charts
+
+- 2026-12-23 (the fixer's call): tile charts share a trace through an object from `useTileTrace`, passed to each as
+  `trace`, which holds a claim per hovered or focused tile. `traced` overrides what one chart shows and `onTrace` hears
+  every change of the trace, one made in another chart included; the pair is no longer documented as the way to share.
+- 2026-12-23 (the fixer's call): `IsoTile`'s props refuse `onClick` without a `name` or a `title`, a breaking type change
+  (D23). A generic fallback name was the alternative, and would have hidden the omission.
+## Audit scour fix 1247 (2026-12-23): sliders
+
+- 2026-12-23 (the fixer's call): a slider painter's `ctx.fractionToPosition` is an offset from the painted box's left
+  edge in both directions, matching `ctx.shape`. An offset from the reading start was the alternative, and would have
+  left a painter's `left:` wrong right to left (`ui.components.Slider.hooks~b1` D47).
+- 2026-12-23 (the fixer's call): under `snap: 'strict'` an ordered slider thumb reaches any stop strictly between its
+  neighbors, with no gap kept, and Home, End, and its aria limits name the outermost of those inside its bounds. A
+  `keyStep` result takes the one nearest along the track. A drag of several ordered thumbs that would bring two onto
+  one stop is cut back (D38, D41).
+- 2026-12-23 (the fixer's call): `useDetents` items may repeat a value. The thumb stays on the item it last reported while
+  `value` equals that item's, so an owner that turns down a move between two equal values cannot be told from one that
+  took it. Requiring unique values was the alternative (D33).
+- 2026-12-23 (the fixer's call): a `useDetents` drag released on the detent it last previewed commits that detent's value
+  though the list changed under it, at its index now, and cancels where the value has left the list. A move to another
+  detent reads the list as it is (D32).
+## Audit scour fix 1227 (2026-12-23): canvas picking and raster sessions
+
+- 2026-12-23 (the fixer's call): a raster session owns the canvas its `createCanvas` returns and loses that canvas's
+  context on dispose; a caller keeping a context passes `gl`. Leaving a factory's context to garbage collection was the
+  alternative, and could evict a canvas on screen (`core.canvas.viewHooks~b1` D63).
+- 2026-12-23 (the fixer's call): where two pixels within the tolerance of a pixel pick show two nodes in opposite orders,
+  the pixel nearer the point decides, and one read of the point's own pixel comes first. Nodes no pixel shows over each
+  other rank by the view's layer order, then the document's (`core.canvas.viewHooks~b1` D64, D66).
+- 2026-12-23 (the fixer's call): a caller's `geometry.pickEvery` is handed the view's layer order as `layerRanks`, and its
+  answer is not re-sorted by it, since the order it returns is its own (`core.canvas.viewHooks~b1` D70).
+- 2026-12-23 (the fixer's call): `regionOnCanvas` answers `null` for a region that covers none of the canvas's buffer,
+  where it used to answer one pixel at the nearest edge, or past it (`core.canvas.viewHooks~b2` D68).
+- 2026-12-23 (the fixer's call): a raster session's own canvas shrinks to the render at hand when its longest sides so far
+  do not fit the context together, and only then. Failing the render, as a fresh session would not, was the
+  alternative (`core.canvas.viewHooks~b2` D87).
+- 2026-12-23 (the fixer's call): a tiled layer is baked again whole when its `drawOne` changes, so an inline `drawOne`
+  bakes it on every render, and an edit under a custom `drawOne` with no `paintBounds` stales every tile. Keeping the
+  tiles showed the old painter's ink, and default bounds missed what a custom painter drew outside them
+  (`core.canvas.viewHooks~b2` D69, D77).
+- 2026-12-23 (the fixer's call): a registered layer that `layerOrder` puts under a view no longer takes the view's
+  presses. A view nested in one the canvas hides is still painted, and so still takes input
+  (`core.canvas.viewHooks~b2` D52).
+## Audit scour fix 1238 (2026-12-23): React hooks and their test helpers
+
+- 2026-12-23 (the ruling's direction, built by the fixer): `actSettled` lets animation frames run while its function
+  does, and holds only those still due once the function settles. Documenting that a function must not await a frame was
+  the alternative (`react.hooks~b1` D57). When a held frame throws after `act` itself failed, the frame's error is logged
+  and `act`'s is the one thrown (D64).
+- 2026-12-23 (the ruling's direction, built by the fixer): a value handed to a `stubMatchMedia` setter from inside a
+  `change` listener takes effect once every list has heard the running change, as a browser reports it in a later update
+  (D58, D65).
+## Audit scour fix 1251 (2026-12-23): renderer text
+
+- 2026-12-23 (the fixer's call): a text command built while its face loads takes the face's own small capitals and script
+  metrics when it is next laid out, its runs rewritten in place. Asking callers to rebuild it was the alternative
+  (`renderer.text` D26).
+- 2026-12-23 (the fixer's call): a text's bounds are read from each glyph's outline and each decoration rule's own
+  metrics, with the fixed margins kept as a floor for a face still loading. Wider margins were the alternative. A
+  glyph's box is cached by its outline data, so nothing has to be dropped when a face loads (`renderer.text` D20, D23).
+- 2026-12-23 (the fixer's call): `resolveStrokeLengths` returns a command typed with the numbers it wrote, not as the type
+  it was given. That breaks a caller who declared the result as their own narrower type, whose `.px` read was already
+  `undefined` (`renderer.text` D19).
+## Audit scour fix 1262 (2026-12-23): labkit's trials
+
+- 2026-12-23 (the fixer's call): a wheel over an annotation goes to the camera inside its target under the pointer, else
+  to the innermost one whose element is or contains the target. A target related to no camera no longer drives one,
+  where it drove whichever camera of the trial was used last (`labkit.trial.chrome` D5).
+- 2026-12-23 (the fixer's call): `TrialChrome` takes its config writers as one `writes` object, `{ setConfig,
+  draftConfig? }`, a breaking type change. Honoring a lone `draftConfig` was the alternative, and would have sent drafts
+  to one writer and the settled value to another, splitting the undo step (`labkit.trial.chrome` D4).
+- 2026-12-23 (the fixer's call): a sidebar section torn out into the workspace and then hidden, suppressed, or gone from
+  its instrument keeps its stored undock record and its tile's extent, so showing it again brings its panel back where
+  it was. Docking it as it hides was the alternative, and would have lost that place (`labkit.trial.chrome` D3).
+
+## Audit scour fix 1273 (2026-12-23): forge's CSS Vars panel
+
+- 2026-12-23 (the ruling's direction, built by the fixer): saving refuses to change a scale's rule between factors,
+  ratio, and step when its base differs by an axis, as the font scale's does by density. A definition holds one rule
+  for every density, so the switch would regenerate the others from bases set for the old rule
+  (`forge.shell.cssVars~b1` D32).
+- 2026-12-23 (the ruling's direction, built by the fixer): saving an edited scale removes a pin on any step the scale
+  generated, for the density or other axis values the trial shows, so the theme gives what the trial showed. Writing
+  the generated value as another pin was the alternative, and would detach the step from its scale for good (D21).
+- 2026-12-23 (the ruling's direction, built by the fixer): the CSS Vars panel saves only into the theme its trial shows,
+  which the new `ShellConfig.trialTheme` names from the trial's globals. Only weasel has a definition file, so a trial
+  on another theme offers no save and says why. Its overrides and scale edits still work (D22).
+## Audit round 1081 (2026-12-22): bars
+
+- 2026-12-22 (the fixer's call): curved bars honor flexible spacers, including the spacer from `Bar.Group end`.
+  Drawn spacers share unused run length equally, leaving one gap at the seam of a closed run. Treating the spacers
+  as zero length for placement was the alternative and contradicted their push-to-end contract.
+
+## Audit scour fix 1184 (2026-12-23): Bar
+
+- 2026-12-23 (the fixer's call): a read-only `Bar` refuses a reorder, as a disabled one does, by its own props or a
+  scope around it: it marks no units and names no shortcuts, and a drag under way ends unreported. Leaving the order
+  editable while read-only holds the cells' values was the alternative (ui.components.Bar D19).
+- 2026-12-23 (the fixer's call): `wrap` wins over `overflow="menu"` on a straight `Bar`: its cells take another line and
+  none folds. Filling the lines its host has height for and folding the rest was the alternative, and `wrap` is
+  documented as running on rather than overflowing (ui.components.Bar D20).
+- 2026-12-23 (the fixer's call): `Bar`'s `rootAttrs` and `Bar.Item`'s `attrs` are typed `BarAttrs`, which leaves out
+  `style`, `className`, `role`, and the bar's own `aria-label` and `aria-orientation`. Exposing a typed `style` and
+  composing it with the bar's was the alternative, and `className` covers it (ui.components.Bar D48).
+- 2026-12-23 (the fixer's call): a `Bar` draws its keyed children and its `Bar.Item`s with an `in` in `order`, with or
+  without `onReorder`, by the rule a schema's settings follow: a key the order does not list keeps its place. Children
+  with no key, dividers, and spacers stay put, and a group moves with its dividers. Leaving the order to the caller
+  and saying so in the docs was the alternative (ui.components.Bar D27).
+## Audit scour fix 1175 (2026-12-23): editing's Boolean operations
+
+- 2026-12-23 (the fixer's call, scour fix 1175): under `strokes: 'unfilled'`, an unfilled operand whose stroke inks
+  nothing (no paint, or a ribbon that covers nothing) keeps its path, so an unpainted cutter shape still cuts in the
+  Pathfinder actions. Under `'include'` the same operand gives nothing.
+- 2026-12-23 (the fixer's call, scour fix 1175): `commitBooleanPieces` refuses saved operands whose sources changed
+  since they were resolved, answering `noop` with `operands-changed`: each source is resolved again with the options
+  it was read with, and its path and paint compared by value. Recomputing the pieces was not open, since the caller
+  cut them; committing them anyway would overwrite the edit.
+
+## Audit scour fix 1175 (2026-12-23): editing's active paints
+
+- 2026-12-23 (the fixer's call, scour fix 1175): `ActivePaintsProvider` reads `initialFill`, `initialStroke`, and
+  `initialFocus` once, on mount, and reads `defaults` each time a reset or the none toggle uses it; its paints are
+  new only when `paints` or `values` is. It writes the starting paints into `values` in a layout effect, so a render
+  that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
+  `seed: false`.
+

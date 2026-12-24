@@ -163,7 +163,7 @@ function TrialRuntime({
         instrument={instrument}
         isLastTrial={isLast}
         undoBindings={edits.undoBindings}
-        {...writes}
+        writes={writes}
         reported={reports}
         trialChrome={extraChrome}
         {...options}
@@ -171,6 +171,7 @@ function TrialRuntime({
         actions={actions}
       >
         <TrialBodyScope
+          store={store}
           record={record}
           pointer={pointer}
           actions={actions}

@@ -1,11 +1,11 @@
 # core.core.layers.tiles: saturation
 
-Repeated blind reviews of the area `core.core.layers.tiles` (5 files, 522 lines) at the frozen commit
+Repeated blind reviews of the area `core.core.layers.tiles` (6 files, 522 lines) at the frozen commit
 `2ff07587b0`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.63. `skulkr scour report core.core.layers.tiles` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.16. `skulkr scour report core.core.layers.tiles` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        1 |   1 |        8 |   3 |   1 |        9.3 |    1.3 |    13.9% | $0.22 |    $0.45 |     0.2 |
 |   7 | codex  |        3 |   1 |        9 |   3 |   2 |       10.9 |    1.9 |    11.2% | $0.25 |    $0.43 |     0.2 |
 |   8 | codex  |       11 |   7 |       16 |   9 |   3 |       27.8 |   11.8 |    24.9% | $0.51 |    $0.27 |     2.2 |
+|   9 | codex  |        4 |   3 |       19 |  12 |   3 |       40.3 |   21.3 |    30.5% | $0.38 |    $0.25 |     1.4 |
+|  10 | codex  |        7 |   4 |       23 |  14 |   5 |       40.6 |   17.6 |    29.5% | $0.33 |    $0.22 |     1.4 |
+|  11 | codex  |        5 |   1 |       24 |  14 |   4 |       46.3 |   22.3 |    27.0% | $0.34 |    $0.22 |     1.2 |
+|  12 | codex  |        5 |   1 |       25 |  14 |   5 |       43.0 |   18.0 |    24.3% | $0.30 |    $0.23 |     1.2 |
 
 ## Estimates
 
@@ -31,8 +35,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        13 |       23 |        8.0 |    7.7 |    17.8% |       – |
-| claude × codex | Chapman   |         – |       16 |       25.0 |    9.0 |        – |       3 |
+| codex          | Chao2     |         4 |       10 |       14.7 |    4.7 |    18.8% |       – |
+| all sources    | Chao2     |        17 |       32 |       12.0 |   13.2 |    19.5% |       – |
+| claude × codex | Chapman   |         – |       25 |       43.0 |   18.0 |        – |       3 |
 
 ## Defects
 
@@ -41,7 +46,7 @@ Each source's column counts the occasions that found the defect.
 | id  | defect                                                                                                                                                               | where                                                                                                                             | first | claude | codex | severity |
 |-----|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|------:|-------:|------:|----------|
 | D1  | The draw-through cap counts stale tiles, not the screen they cover, so a stale stand-in tile draws the layer live over most of the screen                            | packages/core/src/core/layers/tileHost.ts:142 (layerFrame)                                                                        |     1 |      3 |     0 | medium   |
-| D2  | A deps change is missed when one frame passes `deps` undefined between two defined lists                                                                             | packages/core/src/core/layers/tileHost.ts:110 (layerFrame)                                                                        |     1 |      5 |     1 | medium   |
+| D2  | A deps change is missed when one frame passes `deps` undefined between two defined lists                                                                             | packages/core/src/core/layers/tileHost.ts:110 (layerFrame)                                                                        |     1 |      5 |     5 | medium   |
 | D3  | `TileHostStats.baked` counts bake attempts, not tiles baked                                                                                                          | packages/core/src/core/layers/tileHost.ts:127 (layerFrame)                                                                        |     1 |      3 |     1 | low      |
 | D4  | A part-baked tile that is no longer requested stays in flight forever, so the canvas never stops drawing frames                                                      | packages/core/src/core/layers/tileHost.ts:119 (layerFrame); packages/core/src/core/layers/tileSplit.ts:113 (createTileBakes.bake) |     2 |      3 |     2 | medium   |
 | D5  | A part bake is discarded whenever another tile ranks first in a later frame, so a costly tile may never finish during a steady pan                                   | packages/core/src/core/layers/tileSplit.ts:98 (createTileBakes.bake)                                                              |     2 |      2 |     0 | medium   |
@@ -63,3 +68,12 @@ Each source's column counts the occasions that found the defect.
 | D21 | Damage that touches only a tile's gutter does not cancel that tile's part bake, so the bake can finish with stale content                                            | packages/core/src/core/layers/tileSplit.ts:135 (damaged)                                                                          |     – |      0 |     0 | low      |
 | D22 | Live draw-through during an edit paints over the stale tile instead of replacing it, so moved or deleted content ghosts                                              | packages/core/src/core/layers/tileHost.ts:148 (createTileHost → layerFrame)                                                       |     – |      0 |     0 | medium   |
 | D23 | Per-frame tile time budget is exceeded by one tile plus FLOOR_MS for each extra tiled layer                                                                          | packages/core/src/core/layers/tileHost.ts:131 (createTileHost → layerFrame)                                                       |     – |      0 |     0 | low      |
+| D24 | Tile bakes omit the plane flag that live drawing receives                                                                                                            | packages/core/src/core/layers/tileSplit.ts:113 (drawn)                                                                            |     9 |      0 |     4 | medium   |
+| D25 | An explicit undefined budget field overrides its documented default                                                                                                  | packages/core/src/core/layers/tileHost.ts:67 (shareOf)                                                                            |     9 |      0 |     4 | medium   |
+| D26 | Tile planning time can let another bake start after the shared deadline                                                                                              | packages/core/src/core/layers/tileHost.ts:173 (layerFrame)                                                                        |     9 |      0 |     1 | medium   |
+| D27 | The first busy layer can indefinitely starve later layers of bakes                                                                                                   | packages/core/src/core/layers/tileHost.ts:165 (layerFrame)                                                                        |    10 |      0 |     2 | medium   |
+| D28 | A later layer gets the first-bake time allowance again                                                                                                               | packages/core/src/core/layers/tileSplit.ts:157 (bake)                                                                             |    10 |      0 |     1 | medium   |
+| D29 | Finer stand-in quads are omitted from the stand-in count                                                                                                             | packages/core/src/core/layers/tileQuads.ts:64 (tileCommandsFor)                                                                   |    10 |      0 |     1 | low      |
+| D30 | A pending split bake requests frames even when baking is paused                                                                                                      | packages/core/src/core/layers/tileHost.ts:178 (layerFrame)                                                                        |    10 |      0 |     2 | low      |
+| D31 | An unstarted tile bake can be recorded as edited mid-bake                                                                                                            | packages/core/src/core/layers/tileSplit.ts:144 (bake)                                                                             |    11 |      0 |     1 | low      |
+| D32 | Non-bake work uses up the shared bake time allowance                                                                                                                 | packages/core/src/core/layers/tileHost.ts:163 (layerFrame)                                                                        |    12 |      0 |     1 | medium   |

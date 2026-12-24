@@ -2,6 +2,7 @@
  * `diagramScene`'s clusters: which nodes each one holds, and the box and label
  * it draws around them.
  */
+import { measureRowText } from './rowMeasure';
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
 import type { RowTextStyle } from './body';
@@ -60,7 +61,7 @@ function headingOf(
   ];
   let y = 0;
   return texts.map((t) => {
-    const size = measure(t.text, t.style);
+    const size = measureRowText(t.text, t.style ?? {}, measure);
     const line = { ...t, ...size, y };
     y += size.height + gap;
     return line;

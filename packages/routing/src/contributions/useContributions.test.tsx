@@ -53,12 +53,41 @@ describe('useContributions', () => {
     expect(overlayIds(result.current)).toEqual(['rect', 'weasel-hud']);
   });
 
+  it('includes a scalar zero overlay handle', () => {
+    const { result } = renderHook(
+      () => useContributions({ entries: [{ id: 'zero', eligibility: { always: true }, overlay: 0 }], focused: null }),
+      { wrapper },
+    );
+    expect(result.current.overlays()).toEqual([0]);
+  });
+
   it('omits an unfocused focus-only entry entirely', () => {
     const { result } = renderHook(
       () => useContributions({ entries: [withOverlay(rect), withOverlay(hud)], focused: 'other' }),
       { wrapper },
     );
     expect(overlayIds(result.current)).toEqual(['weasel-hud']);
+  });
+});
+
+describe('a malformed capability tag', () => {
+  const wild: Contribution = { id: 'app.stamp', eligibility: { always: true, capabilities: ['*.create'] } };
+  const message = /contribution "app\.stamp" names capability "\*\.create"/;
+
+  it('throws where the entry joins a canvas\'s registry', () => {
+    expect(() => renderHook(() => useContributions({ entries: [wild], focused: null }), { wrapper })).toThrow(message);
+  });
+
+  it('throws where the entry is handed straight to a dispatcher', () => {
+    const entriesById = new Map([[wild.id, wild]]);
+    const mount = () => renderHook(() => useGestureDispatcher({
+      canvasRef: { current: null }, actions: useActionsRegistry()!, entriesById,
+    }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ActiveToolContextProvider><DepRegistryProvider><ActionsProvider>{children}</ActionsProvider></DepRegistryProvider></ActiveToolContextProvider>
+      ),
+    });
+    expect(mount).toThrow(message);
   });
 });
 

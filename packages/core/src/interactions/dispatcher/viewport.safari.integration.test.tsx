@@ -211,13 +211,22 @@ describe('Safari gesture pinch', () => {
     const { getByTestId } = renderHarness(viewApi);
     const canvas = getByTestId('canvas');
 
-    act(() => {
-      fireGesture(canvas, 'gesturestart');
-      window.dispatchEvent(new Event('blur'));
-      fireCtrlWheel(canvas, -100);
-    });
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    try {
+      act(() => {
+        fireGesture(canvas, 'gesturestart');
+        window.dispatchEvent(new Event('blur'));
+        // Still the pinch's own copy: its stream may be running on past the blur.
+        fireCtrlWheel(canvas, -100);
+      });
+      expect(viewApi.current.scale.x).toBe(1);
 
-    expect(viewApi.current.scale.x).toBeCloseTo(1.1, 10);
+      now.mockReturnValue(1250);
+      act(() => { fireCtrlWheel(canvas, -100); });
+      expect(viewApi.current.scale.x).toBeCloseTo(1.1, 10);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('leaves the gesture to the browser, and ctrl+wheel to its binding, when nothing binds pinch', () => {

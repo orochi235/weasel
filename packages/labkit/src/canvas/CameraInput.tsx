@@ -22,10 +22,11 @@ import { type RefObject, useContext, useId, useInsertionEffect, useMemo, useRef 
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { LabContextMenusContext } from '../lab/labContextMenus';
 import { as2DView, normalize2DView } from '../state/view';
-import { useCameraWheelSlot } from './CameraWheelContext';
+import { useCameraWheel } from './CameraWheelContext';
 import { useCameraActions } from './cameraActions';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures } from './cameraGestures';
+import { useCameraPointerDemand } from './cameraPointerDemand';
 import { usePublishCamera } from './cameraRegistry';
 import { useTouchClaims } from './cameraTouchClaims';
 import { clampZoomAbout, frameLocalToWorld, fromCameraView, toCameraView } from './cameraView';
@@ -211,6 +212,7 @@ function CameraDispatch({
   const clientToWorld = useMemo(
     () => (cx: number, cy: number) => {
       const local = clientToLocal(cx, cy);
+      if (!local) return null;
       const [x, y] = screenToWorld(local.x, local.y, viewToTransform(camera.get()));
       return { x, y };
     },
@@ -224,7 +226,7 @@ function CameraDispatch({
   });
 
   useCameraActions(registry, {
-    gestures: { drag, wheel, padPinch, touchPinch, taps, homes },
+    gestures: { drag, wheel, padPinch, touchPinch, taps: taps && onTap !== undefined, homes },
     labMenu: Boolean(labMenu),
     onTap: (world) => onTapRef.current?.(frameLocalToWorld(world, frameRef.current)),
     onHome: () => onHomeRef.current?.(),
@@ -233,7 +235,7 @@ function CameraDispatch({
   const routed = useCameraContributions(contributions, registry, camera, hostRef);
   // A press opens a gesture and captures the pointer, which takes the click from the content under it: only a camera
   // with something to do with a press listens for one.
-  const presses = drag || touchPinch || taps || homes || routed.entriesById.size > 0;
+  const presses = useCameraPointerDemand(registry, routed.entriesById);
   const channels = useMemo(
     () => ({ pointer: presses, hover: true, contextMenu: Boolean(labMenu), ingest: false }),
     [presses, labMenu],
@@ -251,15 +253,20 @@ function CameraDispatch({
   useTouchClaims(hostRef, {
     scrolls: !drag,
     pinch: touchPinch,
-    claimAt: affordanceAt && ((cx, cy) => affordanceAt(clientToWorld(cx, cy)) !== null),
+    claimAt:
+      affordanceAt &&
+      ((cx, cy) => {
+        const at = clientToWorld(cx, cy);
+        return at !== null && affordanceAt(at) !== null;
+      }),
   });
   usePublishPointer(hostRef, clientToWorld, frame, viewId);
   usePublishCamera(camera);
 
   // Input that lands outside the camera's element — an annotation target's
-  // box, portalled into the surface — reaches the active camera's dispatcher
+  // box, portalled into the surface — reaches this camera's dispatcher
   // through here.
-  useCameraWheelSlot(hostRef, registry);
+  useCameraWheel(hostRef);
 
   return null;
 }
@@ -270,14 +277,14 @@ function CameraDispatch({
  */
 export function usePublishPointer(
   hostRef: RefObject<HTMLElement | null>,
-  clientToLocal: (cx: number, cy: number) => Point,
+  clientToLocal: (cx: number, cy: number) => Point | null,
   frame: WorldFrame,
   viewId: string,
 ): void {
-  usePublishPointerOf(hostRef, (_pointer, cx, cy) => ({
-    world: frameLocalToWorld(clientToLocal(cx, cy), frame),
-    viewId,
-  }));
+  usePublishPointerOf(hostRef, (_pointer, cx, cy) => {
+    const local = clientToLocal(cx, cy);
+    return local && { world: frameLocalToWorld(local, frame), viewId };
+  });
 }
 
 /** The pointer as a frame-local point, or `null` when there is none or it is

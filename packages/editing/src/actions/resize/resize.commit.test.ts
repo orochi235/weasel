@@ -66,6 +66,30 @@ describe('createResizeAction({ commit })', () => {
     expect(lastTransform(s.scene)).toBeUndefined();
   });
 
+  it('tells every constraint the resize ended, answered, and commits whatever one returns', () => {
+    const onCancel = vi.fn();
+    const ends = [vi.fn(() => null), vi.fn(() => [])];
+    const s = setup(ends.map((onEnd) => ({ onEnd, onCancel })));
+    const commit = vi.fn();
+    drag(createResizeAction({ commit }), s, 'commit');
+    for (const onEnd of ends) {
+      expect(onEnd).toHaveBeenCalledTimes(1);
+      expect(onEnd).toHaveBeenCalledWith(expect.anything(), { answered: true });
+    }
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not called when a constraint throws from onEnd, and the rest still end', () => {
+    const last = vi.fn();
+    const s = setup([{ onEnd: () => { throw new Error('no end'); } }, { onEnd: last }]);
+    const commit = vi.fn();
+    expect(() => drag(createResizeAction({ commit }), s, 'commit')).toThrow('no end');
+    expect(last).toHaveBeenCalledTimes(1);
+    expect(commit).not.toHaveBeenCalled();
+    expect(s.onRunEnd).toHaveBeenCalledWith(false);
+  });
+
   it('is not called on cancel', () => {
     const s = setup();
     const commit = vi.fn();

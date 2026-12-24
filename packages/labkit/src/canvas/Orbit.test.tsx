@@ -56,6 +56,11 @@ function mount(gestures?: CameraGestures, extra: Partial<OrbitProps> = {}) {
   return { host, seen, last: () => seen.at(-1), published };
 }
 
+/** The element around the scene, which carries the camera's touch policy. */
+function sceneOf(host: Element): HTMLElement {
+  return host.querySelector('.lk-orbit__scene') as HTMLElement;
+}
+
 function pointer(el: Element, type: string, x: number, y: number, init: PointerEventInit = {}) {
   el.dispatchEvent(
     new PointerEvent(type, {
@@ -146,7 +151,7 @@ describe('<Orbit>', () => {
     expect(wheel(host)).toBe(false);
     drag(host);
     expect(seen).toEqual([]);
-    expect(host.dataset.lkTouch).toBe('auto');
+    expect(sceneOf(host).dataset.lkTouch).toBe('auto');
   });
 
   it('keeps the trackpad pinch when told to leave every press alone', () => {
@@ -155,7 +160,7 @@ describe('<Orbit>', () => {
     expect(seen).toHaveLength(1);
     drag(host);
     expect(seen).toHaveLength(1);
-    expect(host.dataset.lkTouch).toBe('auto');
+    expect(sceneOf(host).dataset.lkTouch).toBe('auto');
   });
 
   it('takes its gestures on the viewport it is given, and leaves the rest of its element', () => {
@@ -210,6 +215,38 @@ describe('<Orbit>', () => {
       });
       expect(seen).toEqual([]);
     }
+  });
+
+  it('keeps the touch policy on the scene and outside the overlay', () => {
+    const { getByText } = render(
+      <Orbit view={OPEN} onViewChange={() => {}} overlay={<button type="button">Overlay</button>}>
+        <div>Scene</div>
+      </Orbit>,
+    );
+    expect(getByText('Scene').closest('[data-lk-touch]')).not.toBeNull();
+    expect(getByText('Overlay').closest('[data-lk-touch]')).toBeNull();
+  });
+
+  it('keeps the opening zoom reference when the viewport changes', () => {
+    const cameras: CameraView[] = [];
+    const publish = (camera: CameraView) => {
+      cameras.push(camera);
+      return () => {};
+    };
+    const orbit = (view: Camera3d, viewport: HTMLElement) => (
+      <CameraPublishContext.Provider value={publish}>
+        <Orbit view={view} onViewChange={() => {}} viewport={viewport} />
+      </CameraPublishContext.Provider>
+    );
+    const first = document.createElement('div');
+    const second = document.createElement('div');
+    const { rerender } = render(orbit(OPEN, first));
+    expect(cameras.at(-1)?.get().scale.x).toBe(1);
+    const closer = { ...OPEN, distance: 5 };
+    rerender(orbit(closer, first));
+    expect(cameras.at(-1)?.get().scale.x).toBe(2);
+    rerender(orbit(closer, second));
+    expect(cameras.at(-1)?.get().scale.x).toBe(2);
   });
 
   it("puts back the touch policy a caller's viewport had when it leaves", () => {

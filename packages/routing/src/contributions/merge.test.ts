@@ -39,6 +39,12 @@ describe('mergeContributions', () => {
       .toThrow(/"camera" is provided by both "a" and "b"/);
   });
 
+  it('allows a source to fill an omitted optional dep', () => {
+    const a = { ...entry('a', 'a.click'), deps: { camera: undefined } as unknown as Contribution['deps'] };
+    const b = { ...entry('b', 'b.click'), deps: { camera: () => 1 } as unknown as Contribution['deps'] };
+    expect(mergeContributions([a], [b])).toEqual([a, b]);
+  });
+
   it('merges no bundles into no entries', () => {
     expect(mergeContributions()).toEqual([]);
   });

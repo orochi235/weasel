@@ -29,6 +29,21 @@ describe('MenuButton', () => {
     expect(trigger(/Add trial…/)).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('disables a row in place when the caller updates the open menu', () => {
+    const onAction = vi.fn();
+    const { rerender } = render(<MenuButton label="Add trial…" items={ITEMS} onAction={onAction} />);
+    press(trigger(/Add trial…/));
+    const menu = screen.getByRole('menu');
+    rerender(<MenuButton label="Add trial…" items={ITEMS.map((item) => (
+      item.value === 'garden' ? { ...item, disabled: true } : item
+    ))} onAction={onAction} />);
+    const garden = screen.getByRole('menuitem', { name: 'Garden' });
+    expect(screen.getByRole('menu')).toBe(menu);
+    expect(garden).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(garden);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
   it('acts on the row chosen and closes', () => {
     const onAction = vi.fn();
     render(<MenuButton label="Add trial…" items={ITEMS} onAction={onAction} />);
@@ -227,5 +242,14 @@ describe('MenuButton tooltip', () => {
     expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Later', 'Off']);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Later' }));
     expect(run).toHaveBeenCalledOnce();
+  });
+
+  it('tells onOpenChange once the menu opens, and once it closes after a row was chosen', () => {
+    const calls: unknown[] = [];
+    render(<MenuButton label="Add" items={ITEMS} onAction={(v) => calls.push(v)} onOpenChange={(open) => calls.push(open)} />);
+    expect(calls).toEqual([]);
+    press(trigger('Add'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Garden' }));
+    expect(calls).toEqual([true, 'garden', false]);
   });
 });

@@ -54,7 +54,7 @@ function Panel({
       config={state.config}
       auto={new Set(state.autoPaths)}
       setConfig={(path, value) =>
-        setState((prev) => applyConfigWrite(prev.config, prev.autoPaths, path, value))
+        setState((prev) => applyConfigWrite(resolved, prev.config, prev.autoPaths, path, value))
       }
     />
   );

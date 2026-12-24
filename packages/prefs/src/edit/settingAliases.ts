@@ -1,5 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, prefHoldsValue, type PrefGroup } from '../index';
+import { validKey } from './schemaKeys';
 import { aliasesIn, aliasTargetIn } from './aliases';
 import { aliasOf, canAlias, childrenOf, joinPath, keyOf, nodeAt, uniqueKey, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaEdit';
 
@@ -18,7 +19,7 @@ function settingsUnder(over: SchemaRoot, path: string): string[] {
 }
 
 /** The key a layout's alias of the setting at `path` starts from: a dialog's key may be a dotted value path, a layout's may not. */
-const layoutKey = (path: string): string => keyOf(path).replaceAll('.', '_');
+const layoutKey = (path: string): string => validKey(keyOf(path).replaceAll('.', '_'));
 
 /**
  * What a layout takes for the node at tree path `path` of its dialog `over`, and the key it starts under: an alias
@@ -33,7 +34,7 @@ export function aliasesTo(over: SchemaRoot, path: string): { key: string; node: 
   if (settings.length === 0) return undefined;
   const children: ChildMap = {};
   for (const at of settings) setOwn(children, uniqueKey(children, layoutKey(at)), aliasOf(over, at));
-  return { key: keyOf(path), node: { name: node.name, as: 'section', children } as PrefGroup };
+  return { key: layoutKey(path), node: { name: node.name, as: 'section', children } as PrefGroup };
 }
 
 /** The value path of every setting of `over` that an alias in `layout` names. */

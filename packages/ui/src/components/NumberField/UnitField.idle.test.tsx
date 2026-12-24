@@ -147,4 +147,77 @@ describe('UnitField settling when idle', () => {
     expect(onInput.mock.calls.at(-1)).toEqual([15]);
     expect(field).toHaveValue('15');
   });
+
+  it('commits nothing while an input method is composing, and waits again once it is done', () => {
+    const { onChange, field } = setup();
+    fireEvent.compositionStart(field);
+    type(field, '1', '15');
+    wait(IDLE_SETTLE_MS * 2);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(field);
+    wait(IDLE_SETTLE_MS);
+    expect(onChange.mock.calls).toEqual([[15]]);
+  });
+
+  it('settles again after a blur the end of a composition never came before', () => {
+    const { onChange, field } = setup();
+    fireEvent.compositionStart(field);
+    fireEvent.blur(field);
+    field.focus();
+    type(field, '15');
+    wait(IDLE_SETTLE_MS);
+    expect(onChange.mock.calls).toEqual([[15]]);
+  });
+});
+
+describe('UnitField, the value its caller keeps after a pause commits', () => {
+  /** A field whose caller keeps `keep(n)` of a committed `n`, 10 to begin with. */
+  function keeping(keep: (n: number, was: number) => number, preview = false) {
+    const onChange = vi.fn();
+    const onInput = vi.fn();
+    function Keeper() {
+      const [value, setValue] = useState(10);
+      const [kept, setKept] = useState(10);
+      const take = (n: number) => { onChange(n); setValue(keep(n, kept)); setKept(keep(n, kept)); };
+      return <UnitField value={value} settleWhenIdle onChange={take} onInput={preview ? (n) => { onInput(n); setValue(n); } : undefined} aria-label="Width" />;
+    }
+    render(<Keeper />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    return { onChange, onInput, field };
+  }
+  const even = (n: number) => 2 * Math.round(n / 2);
+
+  it.each([false, true])('shows the value of a caller that refuses the change, and steps from it (previewing: %o)', (preview) => {
+    const { onChange, field } = keeping((_, was) => was, preview);
+    type(field, '20');
+    wait(IDLE_SETTLE_MS);
+    expect(field).toHaveValue('10');
+    fireEvent.keyDown(field, { key: 'ArrowUp' });
+    expect(onChange.mock.calls).toEqual([[20], [11]]);
+  });
+
+  it.each([false, true])('offsets from the value a rounding caller kept (previewing: %o)', (preview) => {
+    const { onChange, field } = keeping(even, preview);
+    type(field, '13');
+    wait(IDLE_SETTLE_MS);
+    expect(field).toHaveValue('14');
+    type(field, '+=2');
+    fireEvent.blur(field);
+    expect(onChange.mock.calls).toEqual([[13], [16]]);
+  });
+
+  it('keeps text typed before the caller answers, and begins it from what the caller kept', () => {
+    const { onChange, onInput, field } = keeping(even, true);
+    type(field, '13');
+    act(() => {
+      vi.advanceTimersByTime(IDLE_SETTLE_MS);
+      fireEvent.change(field, { target: { value: '130' } });
+    });
+    expect(field).toHaveValue('130');
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(onChange.mock.calls).toEqual([[13]]);
+    expect(onInput).toHaveBeenLastCalledWith(14);
+    expect(field).toHaveValue('14');
+  });
 });

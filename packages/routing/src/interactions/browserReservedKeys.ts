@@ -8,7 +8,7 @@
  * the union across Chrome, Safari, Firefox and Edge on macOS, Windows and
  * Linux, and errs toward listing a chord.
  */
-import { isApplePlatform, type KeySpec } from '@weasel-js/gestures';
+import { isApplePlatform, matchKey, type KeySpec } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import { usKeysTyping } from './layoutKeys';
 
@@ -31,6 +31,11 @@ export interface ReservedChord {
 const chord = (keys: string | readonly string[], mods: Omit<ReservedChord, 'key' | 'use'>, use: string): ReservedChord[] =>
   [...keys].map((key) => ({ key, ...mods, use }));
 
+const cycle = (
+  keys: readonly string[], mods: Omit<ReservedChord, 'key' | 'use' | 'shift'>, use: string,
+  reverseKeys = keys,
+): ReservedChord[] => [...chord(keys, mods, use), ...chord(reverseKeys, { ...mods, shift: true }, use)];
+
 /** Every chord the module's header describes, one entry per key. */
 export const BROWSER_RESERVED_CHORDS: readonly ReservedChord[] = [
   ...chord('nqtwlrpmh', { mod: true }, 'new window, quit, new or close tab, address bar, reload, print, minimize, hide'),
@@ -40,10 +45,10 @@ export const BROWSER_RESERVED_CHORDS: readonly ReservedChord[] = [
   ...chord('fevsbthd', { alt: true, platform: 'other' }, 'menu accelerators and address bar on Windows and Linux'),
   ...chord('ita', { alt: true, shift: true }, 'feedback, toolbar focus and accessibility commands'),
   { key: 'escape', mod: true, platform: 'other', use: 'the Start menu on Windows' },
-  ...chord(['tab', 'pagedown', 'pageup'], { ctrl: true }, 'next and previous tab'),
-  ...chord(['tab'], { ctrl: true, shift: true }, 'previous tab'),
-  ...chord(['tab'], { mod: true, platform: 'apple' }, 'the app switcher on macOS'),
-  ...chord(['tab'], { alt: true, platform: 'other' }, 'the window switcher on Windows and Linux'),
+  ...cycle(['tab'], { ctrl: true }, 'next and previous tab'),
+  ...chord(['pagedown', 'pageup'], { ctrl: true }, 'next and previous tab'),
+  ...cycle(['tab'], { mod: true, platform: 'apple' }, 'the app switcher on macOS'),
+  ...cycle(['tab'], { alt: true, platform: 'other' }, 'the window switcher on Windows and Linux'),
   ...chord(['arrowleft', 'arrowright'], { mod: true, alt: true, platform: 'apple' }, 'next and previous tab on macOS'),
   ...chord('fq', { mod: true, ctrl: true, platform: 'apple' }, 'full screen and lock screen on macOS'),
   ...chord('123456789', { mod: true }, 'select a tab by its number'),
@@ -63,7 +68,7 @@ export const BROWSER_RESERVED_CHORDS: readonly ReservedChord[] = [
   ...chord(['backspace'], { mod: true, shift: true, platform: 'apple' }, 'clear browsing data on macOS'),
   ...chord('345#$%', { mod: true, shift: true, platform: 'apple' }, 'screenshots on macOS'),
   ...chord([' '], { mod: true, platform: 'apple' }, 'Spotlight on macOS'),
-  ...chord('`', { mod: true, platform: 'apple' }, 'cycling the windows of an app on macOS'),
+  ...cycle(['`'], { mod: true, platform: 'apple' }, 'cycling the windows of an app on macOS', ['`', '~']),
   ...chord(['escape'], { mod: true, alt: true, platform: 'apple' }, 'Force Quit on macOS'),
   ...chord([' '], { alt: true, platform: 'other' }, 'the window menu on Windows and Linux'),
   ...chord([' '], { ctrl: true, platform: 'apple' }, 'switching input sources on macOS'),
@@ -94,10 +99,10 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
 const codeKey = (code: string): string | undefined =>
   getOwn(CODE_KEYS, code) ?? /^(?:Key|Digit|Numpad)(.)$/.exec(code)?.[1]?.toLowerCase() ?? (/^[A-Z]/.test(code) ? code.toLowerCase() : undefined);
 
-/** The keys a spec fires on: its `key`s, a non-Latin letter also as the US-layout keys it is typed on, and each
+/** Additional keys a spec fires on: a non-Latin letter as the US-layout keys it is typed on, and each
  *  `code` as the US-layout key it names. */
-const keysOf = (spec: KeySpec): string[] => [
-  ...lower(spec.key).flatMap((k) => [k, ...usKeysTyping(k)]),
+const alternateKeysOf = (spec: KeySpec): string[] => [
+  ...lower(spec.key).flatMap(usKeysTyping),
   ...(spec.code === undefined ? [] : (typeof spec.code === 'string' ? [spec.code] : [...spec.code]).flatMap((c) => codeKey(c) ?? [])),
 ];
 
@@ -111,11 +116,11 @@ const stronger = (a: Policy, b: Policy): Policy =>
  *  `null` when none. `mod` and the key it stands for there (Meta on Apple, Ctrl elsewhere) are one
  *  key, as in `matchModifiers`. Off Apple, Meta is the Windows or Super key the desktop keeps. */
 export function browserReservedChord(spec: KeySpec, apple = isApplePlatform()): ReservedChord | null {
-  const keys = keysOf(spec);
+  const keys = alternateKeysOf(spec);
   const m = spec.mods ?? {};
   const mod = stronger(m.mod, apple ? m.meta : m.ctrl);
   for (const c of BROWSER_RESERVED_CHORDS) {
-    if (!keys.includes(c.key) || c.platform === (apple ? 'other' : 'apple')) continue;
+    if (!(matchKey(c.key, spec.key) || keys.includes(c.key)) || c.platform === (apple ? 'other' : 'apple')) continue;
     const mods = apple
       ? allows(mod, c.mod === true) && allows(m.ctrl, c.ctrl === true)
       : allows(mod, c.mod === true || c.ctrl === true) && allows(m.meta, c.meta === true);

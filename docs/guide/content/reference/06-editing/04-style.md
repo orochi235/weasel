@@ -80,16 +80,20 @@ to no action group. The param types are core's (`PaintParams`, `OpacityParams`) 
 - **Params are read in layers.** The binding's params give the starting state; the invocation's are read over
   it as a move tick's would be; each `onMove` reads its tick's params over the state so far. A tick carrying
   nothing the action reads leaves the preview as it stands.
-- **The preview touches no scene data.** `previewIds` and `previewData` answer each target's merged value. A
+- **The preview touches no scene data.** `previewIds` and `previewData` answer each target's merged value over the
+  data it holds when asked, so an edit made to another field meanwhile shows. A
   node that would end up equal to what it holds is left out of both. Descendants that inherit the fill or stroke
   being changed (`paintInheritors`) are listed in `previewIds` too, so they redraw with it.
 - **Commit re-reads the scene.** At `onEnd('commit')` each target's data is read again and the gesture's state
   merged into it, so an edit made during the gesture survives, both to other fields and to the parts of this
   paint the gesture leaves alone. One `ops.setData` per changed node goes into one batch through `commitOps`,
   labeled with the action's label: one undo entry. Cancel discards the preview and writes nothing.
-- **An `'inherit'` fill or stroke is edited as the paint it inherits.** The merge starts from the resolved paint,
-  so a color pick replaces it with a concrete paint. A node whose result would equal what it inherits (as the
-  run leaves its source, when that source is a target too) is left alone and goes on inheriting.
+- **A target can change under the gesture.** One that is removed, or replaced by another node under its id, drops out
+  of the preview and the commit. While one that remains is locked, the run previews and writes nothing.
+- **An `'inherit'` fill or stroke is edited as the paint it inherits.** The merge starts from the
+  record its source stores, so a color pick replaces it with a concrete paint, and a source's stroke with no paint
+  still gives its width and dash. A node whose result would equal what it inherits, or whose source is a target too,
+  is left alone and goes on inheriting.
 
 ### `setFill` and `setStroke`
 
@@ -170,15 +174,19 @@ spelling by `toolOptionPaint`: a solid becomes six hex digits with any alpha mov
 | `setFocusedAlpha(alpha01)` | Sets the focused paint's alpha. None stays None. |
 | `swap()` | Exchanges fill and stroke; returns the new pair. |
 | `swapFocus()` | Focuses the other slot. |
-| `toggleNone(slot, restore?)` | A painted slot becomes None and its paint is remembered. A None slot becomes `restore`, else the remembered paint, else its default. Returns the paint set. |
+| `toggleNone(slot, restore?)` | A painted slot becomes None and its paint is remembered, until anything else writes the slot. A None slot becomes `restore`, else the remembered paint, else its default. Returns the paint set. |
 | `toggleFocusedNone(restore?)` | `toggleNone` on the focused slot; returns `{ slot, paint }`. |
 | `reset(to?)` | Sets each slot `to` names, and each it omits to its default. Returns the pair. |
+| `seed()` | Writes the starting paints into each slot `values` holds none of. `createActivePaints` does it when made unless `seed: false`. |
 
 ### In React { .react }
 
 `<ActivePaintsProvider>` shares one `ActivePaints` with everything below it. Its props are `paints` (use this
 one; default, one built from the rest), `values`, `initialFill`, `initialStroke`, `initialFocus`, `defaults`, and
-`children`; the rest map to `createActivePaints`' options. A new value for any of them builds a new store.
+`children`; the rest map to `createActivePaints`' options. Only a new `paints` or `values` builds a new store.
+The three `initial…` props are read once, on mount; `defaults` is read each time a reset or the none toggle uses
+it. The provider writes its starting paints into `values` once it commits (`seed: false`, then `seed()` in a layout
+effect), so a render React throws away writes nothing.
 
 `useActivePaints()` answers `ActivePaintsValue`, the store's methods spread with its current state, and
 re-renders on every change. It throws outside a provider.
@@ -289,14 +297,14 @@ out on purpose: on a canvas it is dragged on the artwork.
 | Component | Package | Edits | Props that bind it |
 |---|---|---|---|
 | `PaintInput` | ui | A whole `Paint` or None: a kind bar over the body that kind's registry entry supplies. Kinds sharing a family are one segment. | `value` (`Paint`, `'inherit'`, `null`, or `undefined`), `onChange`, `onInput?`, `onCancel?`, `inherit?` (a `PaintInherit`: `paint`, `onInherit`), `mixed?`, `unset?`, `kinds?` (default every registered kind), `allowNone?` (default `true`), `subject?` |
-| `PaintField` | ui | The same paint in a narrow slot: a swatch naming the kind it holds, opening `PaintInput` in a popover. | `PaintInput`'s, less `subject`; plus `portalContainer` and the hold props |
-| `PaintEditorPopover` | ui | `PaintInput` in a popover; what `PaintField` and each `FillStrokeSwatch` chip open. | `PaintInput`'s, less `className` and `subject`; plus `triggerRef?`, `open?`, `onOpenChange?` |
+| `PaintField` | ui | The same paint in a narrow slot: a swatch naming the kind it holds, opening `PaintInput` in a popover. | `PaintInput`'s; plus `portalContainer` and the hold props |
+| `PaintEditorPopover` | ui | `PaintInput` in a popover; what `PaintField` and each `FillStrokeSwatch` chip open. | `PaintInput`'s, less `className`; plus `triggerRef?`, `open?`, `onOpenChange?` |
 | `GradientEditor` | ui | A gradient's kind and colors: stops on a track, one selected and edited in a row beneath, or a kind's own `Editor` such as the mesh's. | `value`, `onChange`, `onInput?`, `onCancel?`, `kindSwitch?` (`true`), `spaceSwitch?` (`true`, writes `interpolate`), `svg?` (`false`), `selectedStop?`, `onSelectionChange?` |
 | `GradientHandles` | ui | A linear, radial, or conic gradient's geometry as an SVG overlay: endpoints, center and radius, or center and an angle arm. | `value` (a `GradientPaint` in a resolved, isotropic frame), `toScreen`, `toLocal`, `width`, `height`, `onChange`, `onInput?`, `onCancel?` |
 | `MeshEditor` | ui | A mesh gradient's corner colors and blend space. | `value` (`MeshGradientPaint`), `onChange`, `onInput?`, `onCancel?`, `spaceSwitch?` (`true`) |
 | `MeshHandles` | ui | A mesh's geometry as an SVG overlay: corners, edge controls, and a tensor patch's interior points. | `value`, `toScreen`, `toLocal`, `width`, `height`, `onChange`, `onInput?`, `onCancel?` |
 | `PatternPicker` | ui | A pattern: a grid of tile swatches, a size switch, a rotation field, and an image upload. | `value` (`PatternPaint`), `color` (what new tiles are seeded with), `onChange`, `readImage?`, `kinds?` |
-| `FillStrokeSwatch` | ui | The active fill and stroke as one overlapping pair, each chip opening the whole paint editor. | `fill`, `stroke`, `target`, `onTargetChange`, `onChange(slot, paint)`, `onInput?(slot, paint)`, `onToggleNone?`, `onSwap?`, `onReset?`, `shortcuts?` |
+| `FillStrokeSwatch` | ui | The active fill and stroke as one overlapping pair, each chip opening the whole paint editor. | `fill`, `stroke`, `target`, `subject?`, `onTargetChange`, `onChange(slot, paint)`, `onInput?(slot, paint)`, `onToggleNone?`, `onSwap?`, `onReset?`, `shortcuts?` |
 | `SceneGradientHandles` | ui-canvas | One node's fill or stroke gradient or mesh, on the canvas. | `scene`, `containerRef`, `nodeId`, `slot`, `view?` |
 
 Rules that bite:

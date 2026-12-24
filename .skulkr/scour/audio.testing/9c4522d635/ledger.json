@@ -7,6 +7,7 @@
   "packages/audio/src/testing/fakeAudioContext.ts",
   "packages/audio/src/testing/fakeMediaElement.ts",
   "packages/audio/src/testing/fakeNode.ts",
+  "packages/audio/src/testing/fakeProcessor.ts",
   "packages/audio/src/testing/fakeSources.ts",
   "packages/audio/src/testing/fakeTimers.ts",
   "packages/audio/src/testing/fakeWorker.ts",
@@ -15,7 +16,8 @@
   "packages/audio/src/testing/graphWalk.ts",
   "packages/audio/src/testing/renderEngine.ts",
   "packages/audio/src/testing/spectrum.ts",
-  "packages/audio/src/testing/worklet.ts"
+  "packages/audio/src/testing/worklet.ts",
+  "packages/audio/src/testing/workletHarness.ts"
  ],
  "occasions": [
   {
@@ -51,6 +53,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.28785669999999997,
+   "minutes": 1.19145,
+   "at": "2026-12-22T15:44:01.650Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2605612,
+   "minutes": 0.9823666666666667,
+   "at": "2026-12-22T15:45:03.178Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.331182,
+   "minutes": 1.5014333333333334,
+   "at": "2026-12-22T15:46:34.413Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2838438,
+   "minutes": 1.0702833333333333,
+   "at": "2026-12-22T15:47:42.063Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3281366,
+   "minutes": 1.2287166666666667,
+   "at": "2026-12-22T15:48:56.857Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
   }
  ],
  "defects": [
@@ -105,7 +162,529 @@
      3
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Media elements can be routed a second time through a different fake context",
+   "where": "packages/audio/src/testing/fakeAudioContext.ts:156 (createFakeAudioContext)",
+   "severity": "medium",
+   "scenario": "Route a media element, close the context, and reuse the element with a fresh context. The second context has an empty routing set and creates another source, despite the fake's documented one-routing-per-element rule.",
+   "size": "line",
+   "cause": "element routing tracked per context",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/fakeAudioContext.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Sources started in the past can end immediately",
+   "where": "packages/audio/src/testing/fakeSources.ts:50 (createFakeBufferSource)",
+   "severity": "medium",
+   "scenario": "At context time 5 seconds, start a one-second buffer with explicit when=0. The next advance ends it because bufferEnd adds its duration to 0, whereas the buffer should play for one second starting now.",
+   "size": "function",
+   "cause": "requested start time used as effective start time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Mid-playback rate changes retroactively change the buffer's elapsed playback",
+   "where": "packages/audio/src/testing/fakeSources.ts:97 (bufferEnd)",
+   "severity": "medium",
+   "scenario": "Play a ten-second buffer at rate 1, advance four seconds, then call the voice's setRate(2). The fake ends at context time 5 because it applies rate 2 from the start. Four seconds of audio have already played, so the remaining six should take three seconds and end at time 7.",
+   "size": "design",
+   "cause": "source position recomputed from current rate and original start",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/fakeAudioContext.ts",
+    "packages/audio/src/testing/fakeNode.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Disposing the mixer leaves voices counted as sounding",
+   "where": "packages/audio/src/testing/fakeProcessor.ts:40 (createFakeProcessor)",
+   "severity": "medium",
+   "scenario": "Start a held worklet note, render until it is sounding, dispose the engine and advance again. The processor consumes the dispose message and the mixer clears its voices without emitting ended IDs. sounding() still lists the disposed note.",
+   "size": "function",
+   "cause": "voice tracking ignores mixer disposal",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/fakeProcessor.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A processor created on an advanced clock renders from time zero",
+   "where": "packages/audio/src/testing/fakeProcessor.ts:29 (createFakeProcessor)",
+   "severity": "medium",
+   "scenario": "Advance a fake context to one second, attach a processor with a note already posted for immediate playback, then advance another quantum. The new processor consumes the note at frame zero and may already report it ended. Its documented starting position is the current context clock.",
+   "fix": [
+    "packages/audio/src/testing/workletHarness.ts",
+    "packages/audio/src/testing/fakeWorklet.ts"
+   ],
+   "size": "function",
+   "cause": "render cursor initialized independently of context time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A second worklet harness timer can replace or cancel the scheduler pass",
+   "where": "packages/audio/src/testing/workletHarness.ts:18 (workletHarness)",
+   "severity": "medium",
+   "scenario": "With the scheduler's timer armed, trigger an insert crossfade that also uses the engine timer pair. The fade replaces the pending scheduler callback, and clearing either timer clears the same slot. Waking can therefore omit the scheduler pass altogether.",
+   "size": "function",
+   "cause": "shared callback slot and handle for independent timers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/workletHarness.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A partial run advances the clock by a full pass",
+   "where": "packages/audio/src/testing/workletHarness.ts:47 (workletHarness)",
+   "severity": "medium",
+   "scenario": "Call run(30) to observe a note booked at 40 ms before it starts. Two stall(25) calls advance the clock to 50 ms, so the note can already be sounding.",
+   "size": "line",
+   "cause": "final pass ignores remaining duration",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/workletHarness.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Engine options can bypass the infrastructure owned by the worklet harness",
+   "where": "packages/audio/src/testing/workletHarness.ts:21 (workletHarness)",
+   "severity": "medium",
+   "scenario": "Pass synthVoices: 'nodes' through the accepted AudioEngineOptions type. The harness silently starts a node engine, so after playing a note and advancing, processor() returns null despite its non-null return type. Supplying context or timer options can similarly separate the engine from the harness clock or wake callback.",
+   "size": "design",
+   "cause": "overrides include harness-owned options",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/workletHarness.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Worklet restore leaves the fake module loader installed on the context",
+   "where": "packages/audio/src/testing/fakeWorklet.ts:65 (installFakeWorklet)",
+   "severity": "medium",
+   "scenario": "Install the fake on a fresh context, load its module, restore, then reuse the context for a worklet fallback test. The context still has the fake audioWorklet loader, which reports a successful load even though the fake node constructor has been restored away.",
+   "size": "function",
+   "cause": "cleanup restores globals but omits the context property",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/fakeWorklet.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Worker restore leaves URL methods present in environments where they started absent",
+   "where": "packages/audio/src/testing/fakeWorker.ts:82 (stubWorkerGlobals)",
+   "severity": "low",
+   "scenario": "Install the stub in a test environment where URL.createObjectURL and URL.revokeObjectURL are absent, then restore it. The missing methods become own properties set to undefined, so subsequent tests checking presence with the in operator see a different environment.",
+   "size": "function",
+   "cause": "method values saved without property descriptors",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The spectral centroid excludes DC power",
+   "where": "packages/audio/src/testing/spectrum.ts:86 (centroid)",
+   "severity": "low",
+   "scenario": "Measure a signal with DC bias and an audible component, such as a biased sine. The bias's zero-frequency bin should contribute power to the denominator of the documented power-weighted mean, but the loop drops it and reports a higher frequency.",
+   "size": "line",
+   "cause": "weighted mean starts at bin one",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/spectrum.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "The graph test node loses an input named __proto__",
+   "where": "packages/audio/src/testing/graphHarness.ts:24 (testNode)",
+   "severity": "low",
+   "scenario": "Use testNode(ctx, ['__proto__']) to exercise the port name already covered by graph/sources.shrunk.test.ts. Assigning the gain sets the input table's prototype, so graph validation sees no own port and disposal skips disconnecting its gain.",
+   "size": "line",
+   "cause": "input table inherits the __proto__ setter",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Peak detection drops tones in the highest represented bin",
+   "where": "packages/audio/src/testing/spectrum.ts:96 (peaks)",
+   "severity": "low",
+   "scenario": "A 48 kHz spectrum of a bin-centered 23,976.5625 Hz tone with a 2048-point window has its strongest bin at index 1023. peaks never examines that bin and misses the strongest tone.",
+   "size": "function",
+   "cause": "peak scan requires a right neighbor even at the spectrum boundary",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/spectrum.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Failed worklet harness setup leaves the worklet globals installed",
+   "where": "packages/audio/src/testing/workletHarness.ts:14 (workletHarness)",
+   "severity": "medium",
+   "scenario": "Try constructing a fixture with an invalid voice limit such as zero. If engine construction throws, setup rejects before returning restore and subsequent tests inherit the fake AudioWorkletNode and object URL functions.",
+   "size": "function",
+   "cause": "global installation precedes fallible setup without rollback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/audio/src/testing/workletHarness.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Worklet restore creates global properties that were absent before the fake was installed",
+   "where": "packages/audio/src/testing/fakeWorklet.ts:65 (restore)",
+   "severity": "low",
+   "scenario": "Install and restore on a plain fake context in an environment without AudioWorkletNode. The context still exposes the fake addModule, and AudioWorkletNode now exists as an own global property whose value is undefined. Reusing the context or detecting support by property presence observes changed state.",
+   "size": "function",
+   "cause": "context property omitted and globals restored by value",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The offline render ignores asynchronous booking callbacks",
+   "where": "packages/audio/src/testing/renderEngine.ts:71 (render)",
+   "severity": "medium",
+   "scenario": "Pass an async play callback that awaits engine asset preparation before booking a sample, or an async later.run that waits before changing a voice. Both typecheck as void callbacks. The render can start or resume before the booking or change, and a rejected callback promise escapes the helper's error handling instead of rejecting the render request.",
+   "size": "function",
+   "cause": "callback return values are discarded at all three invocation sites",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Pause validation can accept a time at or beyond the rendered buffer's end",
+   "where": "packages/audio/src/testing/renderEngine.ts:42 (renderEngineStereo)",
+   "severity": "low",
+   "scenario": "Request 0.100009 seconds at 48 kHz with a pause at 0.100005 seconds. Validation accepts the pause, but the context has only 4800 frames, ending at 0.1 seconds. The pause is outside the actual render and the context rejects it after the helper has already invoked play. The helper should validate against the render length it actually constructs.",
+   "size": "line",
+   "cause": "pause validated against unrounded duration",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A partial clock advance can report a future worklet note as sounding",
+   "where": "packages/audio/src/testing/fakeProcessor.ts:36 (createFakeProcessor.render)",
+   "severity": "medium",
+   "scenario": "Book a sustained note for 2 ms at 48 kHz and stall for 1 ms from time zero. The render executes frames 0 through 127, including the start at frame 96, and says the note is sounding at context time 1 ms. Another partial advance within that same block cannot consume newly posted events because the cursor is already at frame 128.",
+   "size": "function",
+   "cause": "render rounds the target clock up to a full block",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A short nonzero audio clip is reported as an all-zero spectrum",
+   "where": "packages/audio/src/testing/spectrum.ts:52 (powerSpectrum)",
+   "severity": "medium",
+   "scenario": "Measure a 25 ms clip at 48 kHz with the default window. No 2048-sample frame fits, so every band looks silent regardless of the samples. The helper should reject insufficient data or measure a partial frame.",
+   "fix": [
+    "packages/audio/src/testing/spectrum.ts"
+   ],
+   "size": "function",
+   "cause": "zero-frame result returned as a valid measurement",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Duplicate graph fixture port names leave a connected input behind",
+   "where": "packages/audio/src/testing/graphHarness.ts:25 (testNode)",
+   "severity": "low",
+   "scenario": "Build a fixture with ['in', 'in'], for example by concatenating default and custom port names. The second gain overwrites the first in inputs, but output.connectedFrom still holds both. Disposing only disconnects the second gain, leaving an incoming edge behind.",
+   "fix": [
+    "packages/audio/src/testing/graphHarness.ts"
+   ],
+   "size": "line",
+   "cause": "duplicate key overwrites an already connected gain",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 1025
+ "lines": 1025,
+ "reviewAt": "4c77e2d13b19d4f5133707103781508870ca6973",
+ "fixMoves": [
+  {
+   "run": 752,
+   "after": 3,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "f5852f323bace2174e4a908c43131b1fb495f80f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "f5852f323bace2174e4a908c43131b1fb495f80f",
+   "to": "4c77e2d13b19d4f5133707103781508870ca6973",
+   "kept": 0.898,
+   "gained": 2
+  }
+ ]
 }

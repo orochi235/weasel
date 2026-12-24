@@ -48,7 +48,7 @@ export { editEffectTextAction } from './actions/editEffectText';
 // ─── Tools ─────────────────────────────────────────────────────────────────
 export { createTextTool, TEXT_TOOL_OPTIONS, useTextTool } from './tools/text/useTextTool';
 export { createStickyTool, STICKY_TOOL_OPTIONS, useStickyTool, type UseStickyToolOptions } from './tools/sticky/useStickyTool';
-export { STICKY_DEFAULTS, stickyData, stickyNodeFactory, type StickyLook, type StickyStyle } from './tools/sticky/stickyNode';
+export { STICKY_DEFAULTS, stickyData, stickyNodeFactory, type StickyInsertExtras, type StickyLook, type StickyStyle } from './tools/sticky/stickyNode';
 
 // ─── Paste ─────────────────────────────────────────────────────────────────
 export { createTextHandler, textContentHandler, type TextHandlerOptions } from './ingest/textHandler';

@@ -1,5 +1,5 @@
 import { anchorAt, locateAnchor, type AnchorSet } from './anchorEdits';
-import type { PenAnchor } from './anchors';
+import { isStraightSegment, segmentEnds, type PenAnchor } from './anchors';
 import type { Point } from './cubicMath';
 
 /**
@@ -7,13 +7,16 @@ import type { Point } from './cubicMath';
  * leaving sharp corners. A segment whose ends both lose their handles turns
  * straight.
  *
- * Returns false when every handle was already on its anchor. A segment that
- * stays curved because its far end keeps a handle still encodes a control at
- * this end, so it decodes as a handle sitting on the anchor: retracted.
+ * Returns false when every handle was already on its anchor and no curve turned
+ * straight. A segment that stays curved because its far end keeps a handle still
+ * encodes a control at this end, so it decodes as a handle sitting on the anchor:
+ * retracted.
  */
 export function retractHandles(set: AnchorSet, flatIndexes: Iterable<number>): boolean {
+  const chosen = [...new Set(flatIndexes)];
+  const curved = curvesAt(set, chosen);
   let changed = false;
-  for (const flat of new Set(flatIndexes)) {
+  for (const flat of chosen) {
     const a = anchorAt(set, flat);
     if (!a) continue;
     if (a.inHandle) {
@@ -25,7 +28,21 @@ export function retractHandles(set: AnchorSet, flatIndexes: Iterable<number>): b
       delete a.outHandle;
     }
   }
-  return changed;
+  return changed || curved.some(({ a, b }) => isStraightSegment(a, b));
+}
+
+/** The curved segments that start or end at an anchor in `flatIndexes`. */
+function curvesAt(set: AnchorSet, flatIndexes: readonly number[]): { a: PenAnchor; b: PenAnchor }[] {
+  return flatIndexes.flatMap((flat) => {
+    const loc = locateAnchor(set, flat);
+    if (!loc) return [];
+    const { sub, idx } = loc;
+    const before = idx === 0 ? set.anchors[sub].length - 1 : idx - 1;
+    return [before, idx]
+      .map((segIdx) => segmentEnds(set.anchors, set.closed, sub, segIdx))
+      .filter((ends) => ends !== null)
+      .filter(({ a, b }) => !isStraightSegment(a, b));
+  });
 }
 
 /**

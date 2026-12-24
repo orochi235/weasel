@@ -29,6 +29,40 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2594212,
+   "minutes": 0.16863333333333333,
+   "at": "2026-12-20T04:12:28.583Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4765747,
+   "minutes": 1.7328166666666667,
+   "at": "2026-12-20T04:14:13.951Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.44017609999999996,
+   "minutes": 1.4080333333333335,
+   "at": "2026-12-20T04:15:41.943Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -66,6 +100,184 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "After the canvas switches from path A to path B during an anchor marquee, the old drag's moves or cancel overwrite B's anchor selection using A's geometry or original indices",
+   "where": "packages/core/src/canvas/deps/editAnchors.ts:115",
+   "severity": "medium",
+   "scenario": "Path edit switches from path A to path B mid anchor marquee; the old drag then moves or is canceled, selecting anchors on B from A's geometry or restoring A's original anchor indices on B",
+   "cause": "selection and marquee setters write to whatever path is currently being edited, not the one the drag started on",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "leaveAll() returns without clearing the retained chain when every entered group is absent from the scene, so undoing the delete re-enters the group",
+   "where": "packages/core/src/canvas/deps/enteredGroup.ts:80 (leaveAll)",
+   "severity": "medium",
+   "scenario": "Delete the last surviving group in the entered chain, call leaveAll(), then undo: the restored group is entered again and changes which nodes can be picked",
+   "cause": "leaveAll() returns early on the filtered chain before clearing the retained one",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/deps/enteredGroup.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Marquee selects an object whose portion inside the marquee is entirely hidden by an ancestor clip, because the clip is tested against the object bounds and the marquee bounds independently",
+   "where": "packages/core/src/canvas/deps/hitTestArea.ts:150 (clipAdmits)",
+   "severity": "medium",
+   "scenario": "Triangular clip x>=0, y>=0, x+y<=10 with an object spanning x=6-9, y=1-8 and a marquee spanning x=1-8, y=6-9: each intersects the clip, but their shared region lies outside it, and the object is still selected",
+   "cause": "clip tested separately against object and marquee rather than against their overlap",
+   "recurs": "D2",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/deps/hitTestArea.ts",
+    "packages/core/src/canvas/pickWalk.ts",
+    "packages/core/src/canvas/pickReach.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The committed editable-path accessor reads transient pose overrides instead of the committed pose",
+   "where": "packages/core/src/canvas/deps/editAnchors.ts:162 (editablePathIn)",
+   "severity": "medium",
+   "scenario": "While a path has a scene pose override, an anchor gesture reads getEditablePath to capture its origin. The accessor builds the path from shownNodeOf's default shown reading, so the gesture can start from the override and commit that transient geometry to the document. The declared accessor promises committed geometry, which the same dep already requests explicitly when preparing edit ops.",
+   "size": "function",
+   "cause": "shown pose used for a committed read",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A marquee misses visible text overflow in a clipping group",
+   "where": "packages/core/src/canvas/deps/hitTestArea.ts:159 (regionPickQuery.clipAdmits)",
+   "severity": "medium",
+   "scenario": "Use the multiline overflowing text from packages/text-tools/src/node/textOverflow.pick.test.ts inside a group whose clip shows a line below the text layout box. Drag a marquee across that visible line and far enough up to overlap the layout box. The text silhouette hits. The gate tests the clip against the layout-box overlap and rejects it. Shortening the same marquee so it misses the layout box activates the overflow fallback and selects the text.",
+   "size": "function",
+   "cause": "overflow checked only when the pose box misses the marquee",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A canceled anchor marquee can reappear after reselecting the path",
+   "where": "packages/core/src/canvas/deps/editAnchors.ts:132 (setMarquee)",
+   "severity": "medium",
+   "scenario": "Start a marquee through areaSelectAnchorsAction, clear the node selection while it is active, then cancel the drag. The action calls setMarquee(null), but the dep drops the cleanup because the editing id is masked. Reselect the same node and the mask lifts, exposing the old rectangle after the gesture has ended.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "function",
+   "cause": "clearing is gated on an effective edit target",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A marquee can select a text node by its blank space while missing all of the node's lines",
+   "where": "packages/core/src/canvas/deps/hitTestArea.ts:169 (regionPickQuery)",
+   "severity": "medium",
+   "scenario": "Give a text node a short line and a small layout box with padding and visible overflow so the line sits entirely to the right of the box. Marquee the layout box and stop before the line. The contained pose box short-circuits the test even though the text painter supplies line boxes as the silhouette.",
+   "fix": [
+    "packages/core/src/canvas/deps/hitTestArea.ts",
+    "packages/core/src/core/geometry/regionHit.ts"
+   ],
+   "size": "function",
+   "cause": "containment shortcut assumes the pose bounds enclose the silhouette",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The insert factory map accepts a factory for the wrong custom kind",
+   "where": "packages/core/src/canvas/deps/insertFactories.ts:49 (InsertNodeFactories)",
+   "severity": "low",
+   "scenario": "Define a factory typed for a custom kind whose extras require a members array, then register it under a different custom kind in SceneCanvas.insertNodeFactories. The bivariant string index accepts it. Inserting the registered kind through a custom binding with no members invokes the factory anyway, so reading extras.members.length throws despite the typed factory registration.",
+   "fix": [
+    "packages/core/src/canvas/deps/insertFactories.ts",
+    "packages/core/src/canvas/SceneCanvas/props.ts"
+   ],
+   "size": "design",
+   "cause": "open index erases the correspondence between key and factory input",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -84,7 +296,40 @@
     "at": "2026-11-25T21:13:54.991Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1775
  },
- "lines": 889
+ "lines": 889,
+ "reviewAt": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+ "fixMoves": [
+  {
+   "run": 475,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "changed": true
+  },
+  {
+   "run": 861,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "94bd2dc292196c1deb24de10bff039b54b37923e",
+   "changed": true
+  },
+  {
+   "run": 877,
+   "after": 4,
+   "from": "94bd2dc292196c1deb24de10bff039b54b37923e",
+   "to": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.966
+  }
+ ]
 }

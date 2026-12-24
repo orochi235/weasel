@@ -204,19 +204,22 @@ export function useHandleDrag<T extends HTMLElement | SVGElement>(
     (e: React.PointerEvent<T>) => {
       // A right press is the context menu's, and a second button or finger mid-drag is not a new drag.
       if (!isPrimaryPress(e) || live.current?.active) return;
-      e.preventDefault();
 
       const target = e.currentTarget;
       const { getRect, onStart } = optsRef.current;
       const rectEl = getRect ? getRect(target) : defaultRectEl(target);
       // Measured once: by default the box is the handle's own, which the drag moves.
       const box = contentBoxOf(rectEl);
+      // A box a transform flattens has no point for the drag to report.
+      if (!clientToCanvasRect(box, e.clientX, e.clientY)) return;
+      e.preventDefault();
       const scrollers = scrollersOf(rectEl);
       const scrolled = scrollOf(scrollers);
       const localOf = (clientX: number, clientY: number): HandleDragPoint => {
         const now = scrollOf(scrollers);
         const at = { ...box, left: box.left - (now.x - scrolled.x), top: box.top - (now.y - scrolled.y) };
-        const [x, y] = clientToCanvasRect(at, clientX, clientY);
+        // The press's box, whose scale maps.
+        const [x, y] = clientToCanvasRect(at, clientX, clientY)!;
         return { x, y };
       };
 
@@ -224,7 +227,7 @@ export function useHandleDrag<T extends HTMLElement | SVGElement>(
       const start = localOf(e.clientX, e.clientY);
       // Judged in the rect's space, where a scroll under a still pointer moves the point too.
       const away = (p: HandleDragPoint) => p.x !== start.x || p.y !== start.y;
-      live.current = openPointerSession(target, e, {
+      const session = openPointerSession(target, e, {
         onMove: (ev) => {
           const point = localOf(ev.clientX, ev.clientY);
           if (away(point)) moved = true;
@@ -241,7 +244,13 @@ export function useHandleDrag<T extends HTMLElement | SVGElement>(
         },
       }, { escape: optsRef.current.escape !== false });
 
-      onStart?.(start, e);
+      live.current = session;
+      try {
+        onStart?.(start, e);
+      } catch (error) {
+        session.cancel();
+        throw error;
+      }
     },
     [optsRef],
   );

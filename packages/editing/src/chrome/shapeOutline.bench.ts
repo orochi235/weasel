@@ -9,13 +9,16 @@
  * - `warm`: a redraw with nothing changed.
  * - `zoom`: a redraw at a new view scale.
  * - `drag`: a redraw with every selected path previewed one step further along a move.
+ * - `resize`: a redraw with every selected path previewed one step wider.
  * - `commit`: a redraw after the move lands in the scene.
+ *
+ * `open` and `closed` paths are their nodes' poses, their outline grown on the GPU. `boxed` ones are closed, drawn in a
+ * box pose, with a dashed outline, which traces every edge.
  */
 import { appendFileSync } from 'node:fs';
 import { cpus, hostname, loadavg } from 'node:os';
 import { expect, it } from 'vitest';
-import { translatePath, type Path } from '@weasel-js/geom';
-import { pathFromD } from '@weasel-js/geom';
+import { boundsOfPath, pathFromD, transformPath, type Path } from '@weasel-js/geom';
 import { createScene, asNodeId, type RectPose } from '@weasel-js/core/engine';
 import { createSelectionOverlayLayer } from './overlay';
 
@@ -39,19 +42,32 @@ function wave(ox: number, oy: number, closed: boolean): Path {
   return pathFromD(d);
 }
 
-function sceneOf(n: number, closed: boolean) {
+type Case = 'open' | 'closed' | 'boxed';
+const CASES: readonly Case[] = ['open', 'closed', 'boxed'];
+
+function sceneOf(n: number, kind: Case) {
   const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const ids: string[] = [];
   for (let i = 0; i < n; i++) {
     const id = `p${i}`;
     ids.push(id);
+    const path = wave((i % 5) * 700, Math.floor(i / 5) * 100, kind !== 'open');
+    const { x, y, width, height } = boundsOfPath(path);
     scene.add({
       id: asNodeId(id), kind: 'mark', layer: 'main',
-      data: { stroke: { paint: RED, width: 6, join: 'round', cap: 'round' } },
-      pose: wave((i % 5) * 700, Math.floor(i / 5) * 100, closed),
+      data: { stroke: { paint: RED, width: 6, join: 'round', cap: 'round' }, ...(kind === 'boxed' ? { path } : {}) },
+      pose: kind === 'boxed' ? { x, y, width, height } : path,
     } as never);
   }
   return { scene, ids };
+}
+
+/** `pose` moved `dx` right and grown `dw` wider. */
+function carried(pose: RectPose | Path, dx: number, dw: number): RectPose | Path {
+  if (!('kind' in pose)) return { ...pose, x: pose.x + dx, width: pose.width + dw };
+  const { x, width } = boundsOfPath(pose);
+  const sx = (width + dw) / width;
+  return transformPath(pose, [sx, 0, 0, 1, x + dx - sx * x, 0]);
 }
 
 const time = (f: () => void): number => {
@@ -63,22 +79,22 @@ const time = (f: () => void): number => {
 it('times the shape-following selection outline by selection size', () => {
   const out = process.env.SHAPE_OUTLINE_BENCH_OUT;
   const machine = { host: hostname(), cpus: cpus().length, cpu: cpus()[0]?.model, load: loadavg() };
-  const total = COUNTS.length * 2 * ROUNDS;
+  const total = COUNTS.length * CASES.length * ROUNDS;
   let k = 0;
-  for (const closed of [false, true]) {
+  for (const kind of CASES) {
     for (const n of COUNTS) {
       for (let r = 0; r < ROUNDS; r++) {
-        const { scene, ids } = sceneOf(n, closed);
-        const pose = (id: string) => scene.get(asNodeId(id))!.pose as unknown as Path;
+        const { scene, ids } = sceneOf(n, kind);
+        const pose = (id: string) => scene.get(asNodeId(id))!.pose as unknown as RectPose | Path;
         let dx = 0;
+        let dw = 0;
         let moving = false;
-        const preview = (id: string) => (moving ? translatePath(pose(id), dx, 0) : null);
-        const memo = new Map<string, Path>();
+        const memo = new Map<string, RectPose | Path>();
         const previewed = (id: string) => {
           if (!moving) return null;
-          const key = `${id}@${dx}`;
+          const key = `${id}@${dx},${dw}`;
           let p = memo.get(key);
-          if (!p) { p = preview(id)!; memo.set(key, p); }
+          if (!p) { p = carried(pose(id), dx, dw); memo.set(key, p); }
           return p;
         };
         const shown = (id: string) => previewed(id) ?? pose(id);
@@ -86,12 +102,12 @@ it('times the shape-following selection outline by selection size', () => {
           getEffectivePose: shown,
           getPreviewSources: () => [{ previewPose: (id: string) => previewed(id) }],
         };
-        const layer = createSelectionOverlayLayer<Path>({
+        const layer = createSelectionOverlayLayer<RectPose | Path>({
           getSelection: () => ids.map(asNodeId),
           // Where the chrome reads each node's box, as a canvas's chrome state does: the pose shown this frame.
           getPose: shown,
           scene: scene as never,
-          outline: { paint: RED, width: 2, follow: 'shape' },
+          outline: { paint: RED, width: 2, follow: 'shape', ...(kind === 'boxed' ? { dash: [4, 2] } : {}) },
         });
         const cold = time(() => layer.draw(envelope, VIEW, DIMS));
         let warm = 0;
@@ -107,15 +123,20 @@ it('times the shape-following selection outline by selection size', () => {
           dx = f + 1;
           drag += time(() => layer.draw(envelope, VIEW, DIMS));
         }
+        let resize = 0;
+        for (let f = 0; f < FRAMES; f++) {
+          dw = f + 1;
+          resize += time(() => layer.draw(envelope, VIEW, DIMS));
+        }
         moving = false;
-        for (const id of ids) scene.setPose(asNodeId(id), translatePath(pose(id), dx, 0) as never);
+        for (const id of ids) scene.setPose(asNodeId(id), carried(pose(id), dx, 0) as never);
         const commit = time(() => layer.draw(envelope, VIEW, DIMS));
         const cmds = layer.draw(envelope, VIEW, DIMS);
         expect(cmds.length).toBeGreaterThan(0);
-        const ms = { cold, warm: warm / FRAMES, zoom: zoom / FRAMES, drag: drag / FRAMES, commit };
+        const ms = { cold, warm: warm / FRAMES, zoom: zoom / FRAMES, drag: drag / FRAMES, resize: resize / FRAMES, commit };
         const line = JSON.stringify({
           ...(process.env.SHAPE_OUTLINE_BENCH_LABEL ? { label: process.env.SHAPE_OUTLINE_BENCH_LABEL } : {}),
-          date: new Date().toISOString(), machine, closed, selected: n, segments: SEGMENTS, round: r, ms,
+          date: new Date().toISOString(), machine, kind, selected: n, segments: SEGMENTS, round: r, ms,
         });
         process.stdout.write(`${++k}/${total} ${line}\n`);
         if (out) appendFileSync(out, `${line}\n`);

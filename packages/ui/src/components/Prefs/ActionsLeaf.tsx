@@ -1,10 +1,10 @@
 import type { PrefActions } from '@weasel-js/prefs';
 import { actionsLeafActions, useRegisteredActions, type ActionsLeafOptions } from './registeredActions';
-import { drawsBarForm, useControlForm, type ControlForm } from '../ActionButton/controlForm';
+import { useControlForm, type ControlForm } from '../ActionButton/controlForm';
 import { ActionLeaf } from './ActionLeaf';
+import { ActionsRun } from './ActionsRun';
 import { BAR_IN, BAR_UNIT, useBarMarks } from '../Bar/barOrder';
 import s from '../Bar/Bar.module.css';
-import prefs from './Prefs.module.css';
 
 /** Props for {@link ActionsLeaf}. */
 export interface ActionsLeafProps extends ActionsLeafOptions {
@@ -25,7 +25,7 @@ export function ActionsLeaf({ leaf, path, disabled, form: own, ...options }: Act
   const marked = useBarMarks();
   if (leaves.length === 0) return null;
   return (
-    <span className={drawsBarForm(form) ? s.actions : prefs.actionRows}>
+    <ActionsRun form={form}>
       {leaves.map((one, i) => {
         const button = <ActionLeaf key={one.action} leaf={one} path={`${path}.${i}`} disabled={disabled} form={form} />;
         if (!marked) return button;
@@ -35,6 +35,6 @@ export function ActionsLeaf({ leaf, path, disabled, form: own, ...options }: Act
           </span>
         );
       })}
-    </span>
+    </ActionsRun>
   );
 }

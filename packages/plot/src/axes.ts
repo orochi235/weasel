@@ -1,5 +1,7 @@
-/** Axes as marks: a rule along a scale's range, a tick and a label at each of its ticks, grid lines, a title. */
+/** Axes as marks: a rule along a scale's range, a tick at each of its ticks and a label at as many as stand apart, grid
+ *  lines, a title. */
 import { maxOf } from '@weasel-js/geom';
+import { fitLabels, type AlongLabel } from './axisLabels';
 import { ruleMark } from './marks/paths';
 import { textMark } from './marks/text';
 import type { PlotMark } from './marks/types';
@@ -48,17 +50,36 @@ export function axisTicks<T>({ scale, ticks }: Pick<AxisOptions<T>, 'scale' | 't
   return scale.ticks(ticks).map((value) => ({ value, position: scale.position(value), label: write(value) }));
 }
 
-/** How far an axis reaches out from its line: ticks, labels and title. */
-export function axisRoom<T>(opts: AxisOptions<T>): number {
-  const { side, theme, measure } = opts;
-  const sizes = axisTicks(opts).map((t) => measure(t.label, theme.font));
-  const labels = sizes.length === 0 ? 0 : maxOf(sizes, (s) => (isHorizontal(side) ? s.height : s.width));
-  const title = opts.title ? measure(opts.title, theme.font).height + GAP : 0;
-  return TICK + GAP + labels + title;
+/** Each of an axis's tick labels where its tick stands on the scale's range, and how far it reaches along the axis. */
+export function alongLabels<T>(opts: Pick<AxisOptions<T>, 'scale' | 'ticks' | 'side' | 'theme' | 'measure'>): AlongLabel[] {
+  const h = isHorizontal(opts.side);
+  return axisTicks(opts).map((t) => {
+    const size = opts.measure(t.label, opts.theme.font);
+    return { at: t.position, extent: h ? size.width : size.height };
+  });
 }
 
-/** Every mark one axis is drawn with, in 2D, from {@link axisTicks}. Keys: `<key>:rule`, `<key>:tick:<i>`,
- *  `<key>:label:<i>`, `<key>:grid:<i>`, `<key>:title`. */
+/** An axis's ticks, which of them it writes a label at (every first, second, third, … that stands apart from the
+ *  next along the axis), and how far its ticks and labels reach out from its line: nothing with no ticks. */
+function axisLabels<T>(opts: AxisOptions<T>): { ticks: AxisTick<T>[]; kept: number[]; reach: number } {
+  const { side, theme, measure } = opts;
+  const ticks = axisTicks(opts);
+  const sizes = ticks.map((t) => measure(t.label, theme.font));
+  const h = isHorizontal(side);
+  const { kept } = fitLabels(ticks.map((t, i) => ({ at: t.position, extent: h ? sizes[i]!.width : sizes[i]!.height })));
+  const across = kept.length === 0 ? 0 : maxOf(kept, (i) => (h ? sizes[i]!.height : sizes[i]!.width));
+  return { ticks, kept, reach: ticks.length === 0 ? 0 : TICK + GAP + across };
+}
+
+/** How far an axis reaches out from its line: the ticks and labels it draws, and its title. */
+export function axisRoom<T>(opts: AxisOptions<T>): number {
+  const title = opts.title ? GAP + opts.measure(opts.title, opts.theme.font).height : 0;
+  return axisLabels(opts).reach + title;
+}
+
+/** Every mark one axis is drawn with, in 2D, from {@link axisTicks}: a tick at each, and a label at each of those whose
+ *  labels stand apart along the axis. Keys: `<key>:rule`, `<key>:tick:<i>`, `<key>:label:<i>`, `<key>:grid:<i>`,
+ *  `<key>:title`, where a label's `i` is its tick's. */
 export function axisMarks<T>(opts: AxisOptions<T>): PlotMark[] {
   const { scale, side, at, theme, measure } = opts;
   const key = opts.key ?? `axis:${side}`;
@@ -67,7 +88,7 @@ export function axisMarks<T>(opts: AxisOptions<T>): PlotMark[] {
   const pt = (along: number, across: number) => (h ? { x: along, y: across } : { x: across, y: along });
   const [r0, r1] = scale.range;
   const marks: PlotMark[] = [];
-  const ticks = axisTicks(opts);
+  const { ticks, kept, reach } = axisLabels(opts);
   if (opts.gridTo !== undefined) {
     const gridTo = opts.gridTo;
     ticks.forEach(({ position: p }, i) => {
@@ -75,20 +96,19 @@ export function axisMarks<T>(opts: AxisOptions<T>): PlotMark[] {
     });
   }
   marks.push(ruleMark({ key: `${key}:rule`, from: pt(r0, at), to: pt(r1, at), color: theme.axis }));
-  let reach = 0;
-  ticks.forEach(({ position: p, label: text }, i) => {
+  ticks.forEach(({ position: p }, i) => {
     marks.push(ruleMark({ key: `${key}:tick:${i}`, from: pt(p, at), to: pt(p, at + out * TICK), color: theme.axis }));
-    const anchorAt = pt(p, at + out * (TICK + GAP));
-    const label = textMark({
-      key: `${key}:label:${i}`, text, ...anchorAt, font: theme.font, color: theme.text, measure,
+  });
+  for (const i of kept) {
+    const { position: p, label: text } = ticks[i]!;
+    marks.push(textMark({
+      key: `${key}:label:${i}`, text, ...pt(p, at + out * (TICK + GAP)), font: theme.font, color: theme.text, measure,
       anchor: h ? 'middle' : out > 0 ? 'start' : 'end',
       baseline: h ? (out > 0 ? 'top' : 'bottom') : 'middle',
-    });
-    reach = Math.max(reach, h ? label.pose.height : label.pose.width);
-    marks.push(label);
-  });
+    }));
+  }
   if (opts.title) {
-    const across = at + out * (TICK + GAP + reach + GAP);
+    const across = at + out * (reach + GAP);
     marks.push(textMark({
       key: `${key}:title`, text: opts.title, ...pt((r0 + r1) / 2, across), font: theme.font, color: theme.text, measure,
       anchor: 'middle', baseline: out > 0 ? 'top' : 'bottom', vertical: !h,

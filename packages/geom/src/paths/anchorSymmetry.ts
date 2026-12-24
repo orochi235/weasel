@@ -44,23 +44,19 @@ function linear(m: Affine, d: Point): Point {
 }
 
 /**
- * `d` averaged over every transform in `syms` that fixes what `fixes` names,
- * and the identity: the part of the move that keeps it where those transforms
- * hold it. Exact when `syms` is a group less its identity — an anchor on a
- * mirror axis slides along it, an anchor at a center of rotation stays put.
+ * The move `d` averaged over the transforms `fixing` what it moves, and the
+ * identity: the part of it that keeps that where they hold it. Exact when they
+ * are a group less its identity — an anchor on a mirror axis slides along it,
+ * an anchor at a center of rotation stays put.
  */
-function averaged(d: Point, syms: readonly AnchorSymmetry[], fixes: (s: AnchorSymmetry) => boolean, apply: (m: Affine, p: Point) => Point): Point {
-  let x = d.x;
-  let y = d.y;
-  let k = 1;
-  for (const s of syms) {
-    if (!fixes(s)) continue;
-    const p = apply(s.m, d);
+function averaged(d: Point, fixing: readonly AnchorSymmetry[]): Point {
+  let { x, y } = d;
+  for (const s of fixing) {
+    const p = linear(s.m, d);
     x += p.x;
     y += p.y;
-    k++;
   }
-  return { x: x / k, y: y / k };
+  return { x: x / (fixing.length + 1), y: y / (fixing.length + 1) };
 }
 
 /**
@@ -84,8 +80,9 @@ export function translateAnchorsSymmetric(
 /**
  * `translateAnchorsSymmetric` with a delta of its own for each anchor:
  * `deltas` maps a flat index to how far that anchor moves. An anchor that is
- * itself in `deltas` moves as asked, not as another's image. Returns whether
- * any anchor moved: a delta the symmetries project to nothing moves none.
+ * itself in `deltas` moves as asked, not as another's image, and one that is
+ * the image of several moves by the mean of theirs, so the order of `deltas`
+ * does not matter. Returns whether any anchor moved: a delta the symmetries project to nothing moves none.
  */
 export function translateEachSymmetric(
   set: AnchorSet,
@@ -93,20 +90,36 @@ export function translateEachSymmetric(
   syms: readonly AnchorSymmetry[],
 ): boolean {
   const moves = new Map<number, Point>();
+  const images = new Map<number, Point[]>();
   for (const [flat, delta] of deltas) {
-    const d = averaged(delta, syms, (s) => s.partners[flat] === flat, linear);
+    const d = averaged(delta, syms.filter((s) => s.partners[flat] === flat));
     moves.set(flat, d);
     for (const s of syms) {
       const j = s.partners[flat];
-      if (j === undefined || deltas.has(j) || moves.has(j)) continue;
-      moves.set(j, linear(s.m, d));
+      if (j === undefined || deltas.has(j)) continue;
+      pushTo(images, j, linear(s.m, d));
     }
   }
+  for (const [flat, ds] of images) moves.set(flat, mean(ds));
   let changed = false;
   for (const [flat, d] of moves) {
     if (d.x !== 0 || d.y !== 0) changed = translateAnchorBy(set, flat, d.x, d.y) || changed;
   }
   return changed;
+}
+
+/** The mean of `points`, exactly their point where they agree. */
+function mean(points: readonly Point[]): Point {
+  const [first] = points;
+  let x = 0, y = 0;
+  for (const p of points) { x += p.x - first.x; y += p.y - first.y; }
+  return { x: first.x + x / points.length, y: first.y + y / points.length };
+}
+
+function pushTo<K>(lists: Map<K, Point[]>, key: K, p: Point): void {
+  const list = lists.get(key);
+  if (list) list.push(p);
+  else lists.set(key, [p]);
 }
 
 const other = (side: Side): Side => (side === 'in' ? 'out' : 'in');
@@ -145,10 +158,13 @@ export function moveHandleSymmetric(
  *
  * Otherwise a smooth anchor keeps the opposite handle opposite, as
  * `moveHandleTo` does, unless `breakSmoothness`, and that handle's images
- * follow it. Every handle is written once, from its target: a handle in
- * `moves` goes where it is sent, and images fill only the handles not in
- * `moves`, so the result does not depend on their order. A move naming a
- * handle its anchor lacks is skipped. Returns whether any move was made.
+ * follow it. Every handle is written once: one in `moves` goes where it is
+ * sent, one sent where it already is staying put and leaving its opposite
+ * alone; any other takes the mean of the images that land on it, or failing
+ * those its place opposite a moved handle, or the mean of such places' images.
+ * So the result does not depend on the order of `moves`. A move naming a
+ * handle its anchor lacks is skipped. Returns whether any handle moved: a
+ * move the symmetries project back to where the handle is moves none.
  */
 export function moveHandlesSymmetric(
   set: AnchorSet,
@@ -156,39 +172,97 @@ export function moveHandlesSymmetric(
   breakSmoothness: boolean,
   syms: readonly AnchorSymmetry[],
 ): boolean {
-  const sideUnder = (s: AnchorSymmetry, flat: number, sd: Side): Side => (s.flips[flat] ? other(sd) : sd);
-  const targets = new Map<string, { flat: number; side: Side; to: Point }>();
-  const put = (f: number, sd: Side, p: Point): void => {
-    const key = `${f}:${sd}`;
-    if (!targets.has(key)) targets.set(key, { flat: f, side: sd, to: p });
-  };
-  const own = moves.flatMap(({ flat, side, x, y }) => {
-    const a = anchorAt(set, flat);
-    if (!a || !(side === 'in' ? a.inHandle : a.outHandle)) return [];
-    const fixesHandle = (s: AnchorSymmetry) => s.partners[flat] === flat && sideUnder(s, flat, side) === side;
-    const to = averaged({ x, y }, syms, fixesHandle, image);
-    put(flat, side, to);
-    return [{ a, flat, side, to }];
-  });
-  if (own.length === 0) return false;
-  for (const { flat, side, to } of own) {
-    for (const s of syms) put(s.partners[flat], sideUnder(s, flat, side), image(s.m, to));
+  const own = ownMoves(set, moves, syms);
+  const direct = new Map(own.map((m) => [keyOf(m.flat, m.side), m.to]));
+  const images = new Map<HandleKey, Point[]>();
+  const opposites = new Map<HandleKey, Point>();
+  const oppositeImages = new Map<HandleKey, Point[]>();
+  for (const { flat, side, to, moved } of own) {
+    for (const s of syms) {
+      const key = keyOf(s.partners[flat], sideUnder(s, flat, side));
+      // A pairing holds only within its tolerance, so the image of a handle that stays is its partner staying.
+      const p = moved ? image(s.m, to) : handleAt(set, key);
+      if (p) pushTo(images, key, p);
+    }
   }
-  for (const { a, flat, side, to } of own) {
-    const opposite = side === 'in' ? a.outHandle : a.inHandle;
-    if (targets.has(`${flat}:${other(side)}`) || breakSmoothness || !opposite || !isAnchorSmooth(a)) continue;
-    const opp = { x: 2 * a.x - to.x, y: 2 * a.y - to.y };
-    put(flat, other(side), opp);
-    for (const s of syms) put(s.partners[flat], sideUnder(s, flat, other(side)), image(s.m, opp));
+  for (const { a, flat, side, to, moved } of own) {
+    const opp = other(side), key = keyOf(flat, opp);
+    if (!moved || breakSmoothness || direct.has(key) || images.has(key) || !handleAt(set, key) || !isAnchorSmooth(a)) continue;
+    const at = { x: 2 * a.x - to.x, y: 2 * a.y - to.y };
+    opposites.set(key, at);
+    for (const s of syms) pushTo(oppositeImages, keyOf(s.partners[flat], sideUnder(s, flat, opp)), image(s.m, at));
   }
 
-  for (const t of targets.values()) {
-    const b = anchorAt(set, t.flat);
-    if (!b) continue;
-    if (t.side === 'in') b.inHandle = t.to;
-    else b.outHandle = t.to;
+  // Later entries win.
+  const targets = new Map([...means(oppositeImages), ...opposites, ...means(images), ...direct]);
+  let changed = false;
+  for (const [key, to] of targets) changed = putHandle(set, key, to) || changed;
+  return changed;
+}
+
+/**
+ * Remove each handle `handles` names and every image of it under `syms`, so a
+ * path that was its own image under each of them still is. Returns whether any
+ * handle was removed.
+ */
+export function removeHandlesSymmetric(
+  set: AnchorSet,
+  handles: readonly { flat: number; side: Side }[],
+  syms: readonly AnchorSymmetry[],
+): boolean {
+  const keys = new Set<HandleKey>();
+  for (const { flat, side } of handles) {
+    keys.add(keyOf(flat, side));
+    for (const s of syms) keys.add(keyOf(s.partners[flat], sideUnder(s, flat, side)));
   }
+  let changed = false;
+  for (const key of keys) {
+    const { anchor, name } = partOf(set, key);
+    if (!anchor?.[name]) continue;
+    delete anchor[name];
+    changed = true;
+  }
+  return changed;
+}
+
+type HandleKey = `${number}:${Side}`;
+
+const keyOf = (flat: number, side: Side): HandleKey => `${flat}:${side}`;
+const sideUnder = (s: AnchorSymmetry, flat: number, side: Side): Side => (s.flips[flat] ? other(side) : side);
+const means = (lists: ReadonlyMap<HandleKey, Point[]>) => [...lists].map(([key, points]) => [key, mean(points)] as const);
+
+/** The anchor and handle name `key` stands for. */
+function partOf(set: AnchorSet, key: HandleKey) {
+  const [flat, side] = key.split(':');
+  return { anchor: anchorAt(set, Number(flat)), name: side === 'in' ? 'inHandle' : 'outHandle' } as const;
+}
+
+function handleAt(set: AnchorSet, key: HandleKey): Point | undefined {
+  const { anchor, name } = partOf(set, key);
+  return anchor?.[name];
+}
+
+/** Put the handle `key` names at `to`; whether that moved it. */
+function putHandle(set: AnchorSet, key: HandleKey, to: Point): boolean {
+  const { anchor, name } = partOf(set, key);
+  if (!anchor) return false;
+  const was = anchor[name];
+  if (was && was.x === to.x && was.y === to.y) return false;
+  anchor[name] = to;
   return true;
+}
+
+/** Each of `moves` whose anchor has the handle, sent where the transforms that map the handle onto itself allow. */
+function ownMoves(set: AnchorSet, moves: readonly HandleMove[], syms: readonly AnchorSymmetry[]) {
+  return moves.flatMap(({ flat, side, x, y }) => {
+    const a = anchorAt(set, flat);
+    const h = a && (side === 'in' ? a.inHandle : a.outHandle);
+    if (!h) return [];
+    const fixing = syms.filter((s) => s.partners[flat] === flat && sideUnder(s, flat, side) === side);
+    const d = averaged({ x: x - h.x, y: y - h.y }, fixing);
+    const to = fixing.length === 0 ? { x, y } : { x: h.x + d.x, y: h.y + d.y };
+    return [{ a, flat, side, to, moved: to.x !== h.x || to.y !== h.y }];
+  });
 }
 
 /**

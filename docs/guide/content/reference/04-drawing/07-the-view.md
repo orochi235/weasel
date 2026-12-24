@@ -55,7 +55,7 @@ the canvas's top-left.
 
 | Function | Answers |
 |---|---|
-| `clientToWorld(clientX, clientY)` on a canvas's handle (`SceneCanvasApi`) | The world point under a browser client coordinate. The free function of that name in core's viewport module is not exported. |
+| `clientToWorld(clientX, clientY)` on a canvas's handle (`SceneCanvasApi`) | The world point under a browser client coordinate, or `null` while a transform flattens the canvas. The free function of that name in core's viewport module is not exported. |
 | `viewportWorldRect(…)` | The world rectangle a camera shows in a host of a given CSS size. Its size is positive whichever way the axes run. |
 | `worldPerPxOf(view)` | The world distance one CSS pixel spans on each screen axis, negative on a flipped axis. |
 

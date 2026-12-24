@@ -81,6 +81,72 @@
    "at": "2026-12-06T02:03:52.723Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-20T16:14:37.537Z",
+   "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4578209,
+   "minutes": 2.2565833333333334,
+   "at": "2026-12-20T16:16:54.674Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.44616339999999993,
+   "minutes": 2.07585,
+   "at": "2026-12-20T16:19:00.277Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4104164,
+   "minutes": 1.5038,
+   "at": "2026-12-20T16:20:32.007Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4001565,
+   "minutes": 1.8966666666666665,
+   "at": "2026-12-20T16:22:32.620Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4304616,
+   "minutes": 1.9279333333333333,
+   "at": "2026-12-20T16:24:29.095Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -642,6 +708,507 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "A lone CR left by an edit stays raw text in the overlay, so the overlay stops breaking where the canvas breaks",
+   "where": "packages/text-dom/src/domRuns.ts:357 (normalizeSmallCaps / normalizeText)",
+   "severity": "low",
+   "scenario": "a node seeded with `\"a\\r\\nb\"`. `appendOverlayText` leaves the CR as raw text because an LF follows it (`domRuns.ts:57`), and the module's own comment says the CR then draws nothing. If the user puts the caret at the start of `b` and presses Backspace (deleting the LF), or types a character between the CR and the LF, the DOM holds `\"a\\rb\"` or `\"a\\rX\\nb\"`. Each keystroke then runs `resplitSmallCaps` → `normalizeSmallCaps`, which rewrites a stretch only when `piecesMatch` fails. Raw CR text matches its pieces, so the CR never becomes a `<span data-break>`. The canvas treats the lone CR as a hard break (`isHardLineBreak(13)`) and shows two lines; the overlay draws nothing there and shows one, and the caret walks a different layout than the text it stands for. It stays that way until some restyle or paste happens to rewrite the runs. It should be turned into a break stand-in once it is no longer followed by an LF.",
+   "fix": [
+    "packages/text-dom/src/domRuns.ts"
+   ],
+   "size": "function",
+   "cause": "stand-ins only written on full rewrites, never re-derived after browser edits",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A run's script (super/subscript) is drawn full size in the overlay while the canvas shrinks it",
+   "where": "packages/text-dom/src/domRuns.ts:228 (runsToDom)",
+   "severity": "medium",
+   "scenario": "runs `[{ text: 'E=mc' }, { text: '2', script: 'super' }, { text: ' and more text' }]`. The canvas (`resolveRuns`, packages/text/src/runs/resolveRuns.ts:216-222) sets the `2` at `scriptMetricsFor(...)[script].size` (about 0.58 of the inherited size) and raises it by `script.shift`. `runsToDom` writes only `vertical-align: super`, which raises the glyph by the browser's own amount and keeps it at full size. Everything after the run sits further right in the overlay than on the canvas, a wrapped line can break in a different place, and the caret is out of step with what the canvas showed. The node-level case is handled (`typeset` in overlayPlace.ts:94-101 sizes the font from `scriptMetricsFor`), so the two places answer \"how big is script text\" differently.",
+   "fix": [
+    "packages/text-dom/src/domRuns.ts",
+    "packages/text-dom/src/runStyle.ts"
+   ],
+   "size": "function",
+   "cause": "run-level script not given the preset's size/shift",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D10",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A CR kept before an LF draws as a space in the overlay, though the comment says it draws nothing",
+   "where": "packages/text-dom/src/domRuns.ts:57 (appendOverlayText)",
+   "severity": "low",
+   "scenario": "text `\"ab\\r\\ncd\"` with `align: 'right'` and `wrap: false`. The CR is left in the text node; CSS Text 3 treats U+000D as a space, and under the overlay's `white-space: pre` a trailing preserved space does not hang, so line one is a space wider than on the canvas (which draws the CR as nothing): the right-aligned first line sits one space left of the canvas glyphs, and `max-content` width grows by it. Should keep the CR as a stand-in that takes no advance (or a `data-break`-style span with zero width), so source offsets stay equal while nothing is drawn.",
+   "size": "function",
+   "cause": "CR assumed invisible in CSS preserved white space",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D16",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Node-level small-caps text that the browser types outside a run span is never split into small-caps pieces",
+   "where": "packages/text-dom/src/domRuns.ts:355 (normalizeSmallCaps, `visit` non-run branch)",
+   "severity": "low",
+   "scenario": "a node with `fontVariantCaps: 'small-caps'` in a face with no small caps of its own. The user selects all and types. The browser replaces the selection itself (`overlayTyping` leaves a non-collapsed selection to the browser), which can leave a bare text node in the overlay root with no `data-run` span. `normalizeSmallCaps` only rewrites children of run spans. For text directly in the root it only adds the text to `before`, so those letters are drawn by the browser's own `font-variant: small-caps` synthesis on the root (`applyOverlayStyle`). The browser uses its fixed factor, not `smallCapsScaleFor`. That is the mismatch with the canvas that the module header says the pieces exist to prevent, and it lasts until the next full `runsToDom`.",
+   "size": "function",
+   "cause": "normalization skips text outside run spans",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D21",
+    "sightings": [
+     9,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A line break typed at the start of a break stand-in trades places with the stand-in's own break",
+   "where": "packages/text-dom/src/domRuns.ts:44 (restoreBreak)",
+   "severity": "low",
+   "scenario": "a node's text is `a",
+   "fix": [
+    "packages/text-dom/src/domRuns.ts",
+    "packages/text-dom/src/overlayTyping.ts"
+   ],
+   "size": "function",
+   "cause": "the stand-in's own break is identified by position (first `\\n`), not by node",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D25",
+    "sightings": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A <br> nested inside a break stand-in is dropped by textContent serialization, so the offsets and the serialized runs disagree by one",
+   "where": "packages/text-dom/src/domRuns.ts:77 (domToRuns)",
+   "severity": "medium",
+   "scenario": "Overlay for a\\u2028b, and a native edit leaves <span data-break=\"2028\">\\n<br></span>: the offsets count 4 units but serialization gives 3; the extra break is lost and a selection after it is off by one",
+   "fix": [
+    "packages/text-dom/src/domRuns.ts"
+   ],
+   "size": "line",
+   "cause": "stand-in read as an opaque subtree via textContent",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D27",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A moved edit loses the overlay's caret-holder marker",
+   "where": "packages/text-dom/src/editOverlay.ts:63 (openEditOverlay)",
+   "severity": "medium",
+   "scenario": "Type a trailing line break so the editing code adds a caret-holder LF, then move the active edit to another container. The new overlay adopts the children and the draft but has no entry in overlayHolder's WeakSet. A subsequent run rewrite treats that final LF as source. In particular, with a lone CR followed by the holder, the rewrite makes the CR invisible as if the two were a real CRLF, so the editable blank line disappears.",
+   "fix": [
+    "packages/text-dom/src/overlayCarry.ts",
+    "packages/text-dom/src/overlayHolder.ts"
+   ],
+   "size": "function",
+   "cause": "caret-holder state keyed to the old overlay",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A second document can reuse the first document's font baseline",
+   "where": "packages/text-dom/src/overlayBaseline.ts:51 (cssBaseline)",
+   "severity": "medium",
+   "scenario": "Open text editing in the main page and then in an iframe whose already-loaded CSS face uses the same family name, weight and style but different ascent metrics. With equal inline size and line height the iframe gets the main page's cached CSS baseline and the overlay is moved by the wrong amount. Registering the iframe font listeners does not clear entries on first use.",
+   "size": "function",
+   "cause": "baseline cache shared across document font sets",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A blur during a write can close the edit before the write succeeds",
+   "where": "packages/text-dom/src/editEnd.ts:48 (useEditEnd)",
+   "severity": "medium",
+   "scenario": "A host's onChange focuses a canvas control while handling a commit, then throws because the write was refused. The synchronous blur invokes commit again while the first commit has cleared the draft. The nested call treats that as an empty edit, closes it and calls onEnd before the write has finished. The outer catch restores the draft but leaves the id closed, so the user's edit cannot be retried.",
+   "size": "function",
+   "cause": "reentrant commit interprets an in-flight write as no open draft",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An inherited script uses the node face's metrics even for a run in a different face",
+   "where": "packages/text-dom/src/domRuns.ts:137 (runsToDom)",
+   "severity": "medium",
+   "scenario": "Edit a superscript node with an inline run in another font whose OS/2 superscript size or shift differs. Canvas resolveRuns resolves the inherited script against the run's face. The overlay gives the span the new face but inherits the root's script size and baseline shift because writeRise sees only run.script, so the text changes size or height when editing starts.",
+   "fix": [
+    "packages/text-dom/src/overlaySmallCaps.ts",
+    "packages/text-dom/src/runSizeCss.ts"
+   ],
+   "size": "function",
+   "cause": "inherited script metrics resolved at the overlay root only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Registered outline faces used by the overlay are missing in an iframe",
+   "where": "packages/text-dom/src/domRuns.ts:158 (writeFace)",
+   "severity": "medium",
+   "scenario": "Mount the editor in a same-origin iframe and edit a rich-text run naming a font registered through registerFontOutlines in the host. cssFontFamily supplies a private family backed by a FontFace installed only in the host document's font set. The run in the iframe draws the fallback and can have different wrapping and caret geometry from the canvas. Waiting for the host's font promise cannot install the family in the iframe.",
+   "fix": [
+    "packages/font/src/domFace.ts",
+    "packages/text-dom/src/overlayStyle.ts",
+    "packages/text-dom/src/overlayOpen.ts"
+   ],
+   "size": "design",
+   "cause": "outline-to-CSS font registration uses the script document",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A saved text-node offset can read beyond the overlay's text after a deletion",
+   "where": "packages/text-dom/src/domOffsets.ts:98 (domPositionToCharOffset)",
+   "severity": "low",
+   "scenario": "A caller saves a point four characters into a text node and then shortens that same node to two characters before converting the saved point. The result still adds four characters. The position should read as the end of the shortened node, as oversized child indices and oversized offsets in empty text nodes already do.",
+   "size": "line",
+   "cause": "text-piece fast path bypasses offset clamping",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A run's empty language override inherits the node's language in the editor",
+   "where": "packages/text-dom/src/domRuns.ts:128 (runsToDom)",
+   "severity": "medium",
+   "scenario": "With a Turkish node using uppercase and a run { text: 'i', lang: '' }, resolveRuns uses locale-neutral casing and draws I. The overlay omits the run's lang attribute and the browser inherits Turkish, drawing İ. After a text edit commits, the run also loses the override because the DOM reader drops empty lang values.",
+   "fix": [
+    "packages/text-dom/src/runStyle.ts",
+    "packages/text-dom/src/overlaySmallCaps.ts"
+   ],
+   "size": "function",
+   "cause": "empty language treated as absence",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A migrated edit takes focus from an active editor control",
+   "where": "packages/text-dom/src/editOverlay.ts:94 (openEditOverlay)",
+   "severity": "medium",
+   "scenario": "Focus a font-size input recognized by isEditorChrome while editing, then replace the container while the same session stays open. The carry preserves the text selection for later styling, but the remount focuses the new contenteditable unconditionally. The next digit goes into the scene text instead of continuing the size entry.",
+   "fix": [
+    "packages/text-dom/src/overlayCarry.ts",
+    "packages/text-dom/src/useTextEdit.ts"
+   ],
+   "size": "design",
+   "cause": "initial focus behavior applied to a carried session",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Two spellings of an unfilled run show different colors while editing",
+   "where": "packages/text-dom/src/domRuns.ts:125 (runsToDom)",
+   "severity": "low",
+   "scenario": "Edit a red node with an unfilled run represented as fill: {}, which the Fill type documents as painting nothing. The overlay shows it in the node's red. The equally unfilled fill: null run shows in black, the overlay's legibility fallback for unfilled text.",
+   "size": "line",
+   "cause": "unfilled fallback checks only null",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An offset inside a multi-unit small-caps stand-in comes back as the end",
+   "where": "packages/text-dom/src/domOffsets.ts:35 (textPosition)",
+   "severity": "low",
+   "scenario": "Serialize a synthetic small-caps run under lowercase containing capital sharp S followed by a combining acute accent. Its one stand-in holds both source code units. Mapping source offset 1 and reading the resulting DOM position returns 2 because any positive offset selects after the stand-in. The public offset mapping promises a round trip and gives no rule for snapping positions inside stand-ins.",
+   "size": "design",
+   "cause": "atomic stand-ins collapse interior source offsets",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/text-dom/src/overlaySmallCaps.ts",
+    "packages/text-dom/src/overlaySelection.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "A failed commit can restore a draft after its callback cancelled the edit",
+   "where": "packages/text-dom/src/editEnd.ts:55 (commit)",
+   "severity": "low",
+   "scenario": "A typed onChange callback calls cancelEdit and then throws. Cancellation clears the id, draft and carry, but leaves the session number unchanged. The catch restores the draft or carry and held style into the closed editor. The rollback should run only while the original edit is still live.",
+   "size": "line",
+   "cause": "rollback checks session without checking the live id",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Opening the editor can display a split emoji as two replacement glyphs",
+   "where": "packages/text-dom/src/domRuns.ts:84 (runsToDom)",
+   "severity": "low",
+   "scenario": "Open a node with the French flag split between styles at a surrogate boundary, in the authored-run shape covered by packages/text/src/runs/codePointCuts.test.ts. The canvas rejoins each split pair and takes its style from the high surrogate. The overlay writes each half to a different styled span, so the same text can display unpaired surrogates when the canvas is hidden for editing.",
+   "fix": [
+    "packages/text/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "overlay serializes authored run boundaries without repairing split surrogate pairs",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An opening placement error leaves mounted editor elements behind",
+   "where": "packages/text-dom/src/editOverlay.ts:68 (openEditOverlay)",
+   "severity": "medium",
+   "scenario": "A host's getScreenPose or getClipRect throws while opening an edit, for example when its node was removed before the opening effect runs and the callback requires a live node. The selection stylesheet and overlay boxes have already been mounted. Opening throws before it returns the disposer that the hook would register, so the DOM and scroller resources remain attached.",
+   "size": "function",
+   "cause": "mounts occur before fallible initialization with no rollback",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Unregistering a loaded font can leave its baseline cached",
+   "where": "packages/text-dom/src/overlayBaseline.ts:35 (baselinesSettled)",
+   "severity": "low",
+   "scenario": "Edit text using a loaded CSS font, then remove that loaded FontFace from the document's font set and edit the same style again. Removing an already-loaded face need not start or finish a load. With the same CSS family and sizes, the cache returns the old face's baseline even though the browser now draws the fallback.",
+   "size": "design",
+   "cause": "baseline invalidation only observes font loading events",
+   "confidence": "likely",
+   "recurs": "D8",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A zero-width space typed beside a standalone CR can be mistaken for the CR placeholder",
+   "where": "packages/text-dom/src/overlayBreaks.ts:38 (appendOverlayText)",
+   "severity": "low",
+   "scenario": "Open text containing a lone CR and insert a zero-width space beside the CR within its stand-in, for example using the keyboard on a system with a zero-width-space input method. The reader treats any zero-width space inside a CR stand-in as proof it was written for a CRLF, even though this writer used a newline placeholder for the lone CR. With the insertion before the placeholder, the intended zero-width space then CR reads as CR then LF.",
+   "fix": [
+    "packages/text-dom/src/overlayLines.ts"
+   ],
+   "size": "function",
+   "cause": "placeholder kind inferred from editable content",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "An onEnd callback can cause an onStart notification for a session that is already closed",
+   "where": "packages/text-dom/src/editSession.ts:25 (useEditingId)",
+   "severity": "low",
+   "scenario": "While A is being edited, call startEdit for B. Let the host's onEnd for A synchronously open C, and let its onEnd for C synchronously cancel the edit. The outer startEdit transitions from C to B, publishes B to the live ref, and calls onEnd for C. That callback cancels B, so onEnd for B fires before onStart for B. The outer setter then emits onStart for an edit that has already closed.",
+   "fix": [
+    "packages/text-dom/src/useTextEdit.ts"
+   ],
+   "size": "function",
+   "cause": "start notification proceeds after a reentrant end callback changes the session",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -801,8 +1368,74 @@
     "matcher": "claude-opus-5-5",
     "findings": 6
    }
-  ]
+  ],
+  "lines": 3872
  },
  "lines": 842,
- "firstArea": "text-dom_1"
+ "firstArea": "text-dom_1",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 315,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "658b4e66edb90611c6d0af17d38cf05f25586c0a",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "658b4e66edb90611c6d0af17d38cf05f25586c0a",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.971
+  }
+ ]
 }

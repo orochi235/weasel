@@ -20,3 +20,17 @@ describe('brokenConstraintLink in a group', () => {
     expect(brokenConstraintLink(scene as unknown as AnyScene, link as NodeId)).toBeNull();
   });
 });
+
+describe('constraintLinkNode', () => {
+  it('leaves the pose out only where an empty box is one of the scene\'s poses', () => {
+    const opts = { layer: 'main', nodes: ['a', 'b'], constraint: { kind: 'coincident', anchors: [0, 2] } } as const;
+    expect(constraintLinkNode(opts).pose).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+    expect(constraintLinkNode<unknown>(opts).pose).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+    const pose = line(0, 0, 1, 0);
+    expect(constraintLinkNode<PolygonPath>({ ...opts, pose }).pose).toBe(pose);
+    // @ts-expect-error An empty box is not a polygon.
+    constraintLinkNode<PolygonPath>(opts);
+    // @ts-expect-error Nor is it a pose with a position in space.
+    constraintLinkNode<{ position: readonly [number, number, number] }>(opts);
+  });
+});

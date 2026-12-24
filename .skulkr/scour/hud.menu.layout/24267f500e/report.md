@@ -1,11 +1,11 @@
 # hud.menu.layout: saturation
 
-Repeated blind reviews of the area `hud.menu.layout` (5 files, 651 lines) at the frozen commit
+Repeated blind reviews of the area `hud.menu.layout` (6 files, 651 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.31. `skulkr scour report hud.menu.layout` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+Stopped: the next defect would cost about $0.28, over the limit of $0.26 (4× the $0.07 going rate). The next defect should cost about $0.28. `skulkr scour report hud.menu.layout` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       11 |   3 |       12 |   4 |   7 |       12.8 |    0.8 |     6.9% | $0.24 |    $0.04 |     1.9 |
 |   4 | codex  |       10 |   2 |       14 |   4 |   4 |       15.5 |    1.5 |     7.7% | $0.30 |    $0.06 |     2.1 |
 |   5 | codex  |       11 |   1 |       16 |   3 |   6 |       16.6 |    0.6 |     3.6% | $0.33 |    $0.07 |     2.3 |
+|   6 | codex  |        8 |   8 |       24 |  11 |   6 |       32.4 |    8.4 |    18.1% | $0.36 |    $0.06 |     1.4 |
+|   7 | codex  |        9 |   3 |       27 |   8 |  12 |       29.3 |    2.3 |     9.0% | $0.36 |    $0.07 |     1.4 |
+|   8 | codex  |        7 |   0 |       27 |   6 |   9 |       28.8 |    1.8 |     6.4% | $0.34 |    $0.08 |     1.4 |
+|   9 | codex  |        8 |   0 |       27 |   6 |   6 |       29.7 |    2.7 |     6.5% | $0.37 |    $0.09 |     1.7 |
 
 ## Estimates
 
@@ -28,7 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        13 |       22 |        5.0 |    1.3 |     5.9% |       – |
+| codex       | Chao2     |         4 |       11 |       13.3 |    2.3 |     7.0% |       – |
+| all sources | Chao2     |        17 |       33 |        9.0 |    3.3 |     7.2% |       – |
 
 ## Defects
 
@@ -58,3 +63,14 @@ Each source's column counts the occasions that found the defect.
 | D20 | Kerning can cause ellipsis truncation to skip the longest prefix that fits.                                                    | packages/hud/src/menu/textWidth.ts:36 (ellipsize)                                                              |     4 |     2 | low      |
 | D21 | Bidi caret geometry loses kerning across an unbroken soft hyphen.                                                              | packages/hud/src/menu/typedLine.ts:23 (runsOf)                                                                 |     5 |     1 | low      |
 | D22 | A text row's resting value is drawn unclipped and overruns its label once a longer value is committed                          | packages/hud/src/menu/valueRows.ts:76 (textCommands)                                                           |     – |     0 | medium   |
+| D23 | Panel widths stay stale when the text engine changes                                                                           | packages/hud/src/menu/placePanels.ts:59 (createPlacer)                                                         |     6 |     4 | medium   |
+| D24 | Remeasuring an open panel resets its scroll to the top                                                                         | packages/hud/src/menu/placePanels.ts:67 (createPlacer)                                                         |     6 |     3 | medium   |
+| D25 | Extending a selection loses the anchor's bidi edge                                                                             | packages/hud/src/menu/textEdit.ts:174 (moveFor)                                                                |     6 |     4 | medium   |
+| D26 | A disabled replacement row still accepts draft edits                                                                           | packages/hud/src/menu/textEdit.ts:300 (createTextEditor.follow)                                                |     6 |     4 | medium   |
+| D27 | A wide menu places its trailing controls off the canvas                                                                        | packages/hud/src/menu/placePanels.ts:85 (createPlacer)                                                         |     6 |     3 | medium   |
+| D28 | Pasting multiple lines breaks the one-line caret geometry                                                                      | packages/hud/src/menu/textEdit.ts:112 (insertText)                                                             |     6 |     1 | medium   |
+| D29 | Trailing spaces can carry the edit caret off the right edge                                                                    | packages/hud/src/menu/valueRows.ts:147 (fieldLine)                                                             |     6 |     4 | medium   |
+| D30 | Number cells are sized in a different locale from their displayed values                                                       | packages/hud/src/menu/valueRows.ts:30 (numberCell)                                                             |     6 |     4 | medium   |
+| D31 | Moving the caret during an IME composition moves the composed text                                                             | packages/hud/src/menu/textEdit.ts:291 (createTextEditor.place)                                                 |     7 |     1 | medium   |
+| D32 | A right-to-left value with trailing spaces shifts when its row enters edit mode                                                | packages/hud/src/menu/valueRows.ts:143 (fieldLine)                                                             |     7 |     1 | low      |
+| D33 | Ellipsizing a number value switches away from the HUD's custom text measurement                                                | packages/hud/src/menu/valueRows.ts:96 (numberCommands)                                                         |     7 |     3 | medium   |

@@ -32,6 +32,16 @@
      surrounding line's bottom edge, not its baseline. */
   vertical-align: bottom;
   flex-wrap: wrap;
+  /* Shortcut notation runs left to right in any prose: its ▸ points from the leader to the key. */
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* A separator and the key after it, or a leader and its arrow: the row wraps between these, never inside one. */
+.unbroken {
+  display: inline-flex;
+  gap: inherit;
+  align-items: inherit;
 }
 
 /* In a line of prose: shorter keys, and the row on the text's baseline rather
@@ -71,12 +81,16 @@
 /* A keymap's label before its keys, `Loupe ▸ 2`: plain text, centered on the keys like `.sep`. */
 .leader,
 .leaderSep {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
   height: var(--key-h);
   font-size: var(--key-font-size);
-  line-height: 1;
+  line-height: var(--key-h);
   white-space: nowrap;
+}
+
+/* A label in a right-to-left script reads in its own direction. A flex box would not pass this on to its text. */
+.leader {
+  unicode-bidi: plaintext;
 }
 
 .leaderSep {
@@ -105,10 +119,9 @@
      `font` prop on KeyCap. */
   font-family: ui-sans-serif, system-ui, sans-serif;
   /* --key-legend-scale is set by a KeyBank, or by a key printing two lines. */
-  --key-legend-size: calc(var(--key-font-size) * var(--key-legend-scale, 1));
   --key-wrap-line-height: 0.85;
   --key-legend-icon-scale: 1.25;
-  font-size: var(--key-legend-size);
+  font-size: calc(var(--key-font-size) * var(--key-legend-scale, 1));
   font-weight: var(--wzl-font-weight-bold);
   line-height: 1;
   /* A single-line legend stays on one line, as the bank's fit measured it; a two-line one opts back in below. */
@@ -119,7 +132,7 @@
    lines to fit a short key. Bottom-aligned so its first line's baseline cannot
    make a line box taller than the key. */
 .key[data-wrapped] {
-  white-space: pre-line;
+  white-space: pre;
   text-align: center;
   line-height: var(--key-wrap-line-height);
   vertical-align: bottom;
@@ -129,8 +142,8 @@
    so its strokes stay whole at legend sizes. */
 .legendIcon {
   flex: none;
-  width: calc(var(--key-legend-size) * var(--key-legend-icon-scale));
-  height: calc(var(--key-legend-size) * var(--key-legend-icon-scale));
+  width: calc(1em * var(--key-legend-icon-scale));
+  height: calc(1em * var(--key-legend-icon-scale));
 }
 
 /* The symbol's own character, for copied text, and for a screen reader where the symbol has no name. */
@@ -141,6 +154,24 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The key's legend at its unshrunk size, unseen, for a KeyBank to watch: its box changes with the type the key
+   inherits and not with the bank's scale. Generated content stays out of copied text, and scaling the box to nothing
+   leaves no overflow to scroll to while its own size stays observable. */
+.typeProbe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  font-size: calc(100% / var(--key-legend-scale, 1));
+  line-height: 1;
+  white-space: pre;
+  transform: scale(0);
+}
+
+.typeProbe::before {
+  content: attr(data-legend);
 }
 
 /* Default chip is square — letters, digits, and single glyphs (⎋ ⌫ ↑ etc.)
@@ -164,9 +195,10 @@
   padding: 0 var(--wzl-space-4);
 }
 
-/* A width given in the key's style is the width it gets, under the wider kinds' minimums too. */
+/* A width given in the key's style is the width it gets, under the wider kinds' minimums and side padding too. */
 .key[data-sized] {
   min-width: 0;
+  padding-inline: 0;
 }
 
 /* Inverse variant: light face, slightly-darker-than-face border, dark

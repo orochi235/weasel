@@ -60,3 +60,23 @@ test('a vertical tab list along a curve draws no straight border beside its rule
   expect(list.paddingInlineEnd).toBe('0px');
   expect(document.querySelector('[data-tab-rule]')).not.toBeNull();
 });
+
+test('a vertical tab bevel opens toward the panel when CSS sets RTL', () => {
+  render(
+    <div dir="ltr" style={{ direction: 'rtl' }}>
+      <Tabs orientation="vertical">
+        <TabList aria-label="Directions">
+          <Tab id="a">A</Tab>
+        </TabList>
+        <TabPanel id="a">Panel</TabPanel>
+      </Tabs>
+    </div>,
+  );
+  const tab = screen.getByRole('tab', { name: 'A' });
+  const face = getComputedStyle(tab, '::before');
+  expect(face.left).toBe('-8px');
+  expect(face.right).toBe('0px');
+  expect(face.clipPath).toBe('content-box');
+  expect(face.paddingLeft).toBe('8px');
+  expect(face.paddingRight).toBe('0px');
+});

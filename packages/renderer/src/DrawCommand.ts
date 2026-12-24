@@ -21,27 +21,27 @@ export type DrawCommand =
 
 /** Draw a path, filled and/or stroked. The workhorse command: every shape the
  *  kit draws that is not text, an image, or a custom shader is one of these. */
-export interface PathDrawCommand {
+export type PathDrawCommand = {
   kind: 'path';
   path: Path;
-  /** Solid, pattern, or gradient (linear/radial/conic), resolved for the
-   *  renderer: `commandPaint` makes one from a node's `Paint`. */
-  fill?: CommandFill;
   /** Stroke spec. Its `paint` takes what `fill` does. */
   stroke?: CommandStroke;
+} & ({
+  /** Solid, pattern, or gradient, resolved for the renderer. */
+  fill?: CommandFill;
+  vertexColors?: undefined;
+} | {
+  fill: CommandFill & { paint: NonNullable<CommandFill['paint']> };
   /**
    * Optional flat RGBA-per-path-anchor color array (length =
    * `4 × countPathAnchors(path)`, floats in 0..1), arc-length-interpolated
    * across the mesh between consecutive anchors.
    *
-   * **`fill` must also be set when using `vertexColors`.** The renderer
-   * only enters the per-vertex shader path when the command has a fill
-   * (the fill provides the opacity uniform). A solid fill's color multiplies
-   * the per-vertex colors, so `{ paint: { color: '#fff' } }` leaves them as
-   * given; a gradient or pattern fill gives only its opacity.
+   * The fill supplies opacity. A solid paint multiplies the vertex colors,
+   * so white preserves them. Gradient and pattern paints use the fill's opacity.
    */
-  vertexColors?: number[];
-}
+  vertexColors: number[];
+});
 
 /** Draw a list of commands under a shared transform, opacity, color matrix
  *  and clip. Groups nest, and transform, opacity, color matrix, and clip
@@ -60,7 +60,12 @@ export interface GroupDrawCommand {
    *  the stencil buffer before drawing `children`; the children paint only
    *  where the clip covers. Nested groups with clips intersect — a child
    *  cannot escape an ancestor's clip. Max 7 nesting levels; the renderer
-   *  throws if exceeded. */
+   *  throws if exceeded.
+   *
+   *  On a group with `effects`, `isolate`, or a `composite` of its own, the
+   *  clip cuts the finished surface as it is composited, as CSS runs a filter
+   *  before `clip-path`: an effect reads what the children painted outside it.
+   *  To hide that from the effect, put the clip on a child group. */
   clip?: Path;
   /**
    * Full-screen passes run over this group's own pixels, in order, before it
@@ -69,8 +74,8 @@ export interface GroupDrawCommand {
    * Unlike every other field here, this does not accumulate down the group
    * stack — it is a render-target boundary. The children draw into a buffer of
    * their own, each effect reads the previous one's output, and the result is
-   * composited back under this group's `transform`, `alpha`, `colorMatrix` and
-   * whatever clip encloses it. So a blur here blurs this group and nothing
+   * composited back under this group's `transform`, `alpha`, `colorMatrix`, its
+   * own `clip`, and whatever clip encloses it. So a blur here blurs this group and nothing
    * around it, which is what a CSS `filter` on the canvas cannot do.
    *
    * An empty or absent list costs nothing: no buffer is allocated until a
@@ -89,9 +94,9 @@ export interface GroupDrawCommand {
    * How the group's finished surface joins what is already drawn. Default
    * `source-over`. Any other operator isolates the group, and its composite
    * covers the whole target inside the enclosing clip, so an operator that
-   * scales the destination by the source's alpha (`source-in`,
-   * `destination-in`, `destination-atop`, `copy`) also clears everything the
-   * group left empty. Operators reading the destination's alpha need a target
+   * scales the destination by zero or by the source's alpha (`source-in`,
+   * `source-out`, `destination-in`, `destination-atop`, and `copy`) also clears
+   * everything the group left empty. See `leavesUncovered` for any operator or blend factors. Operators reading the destination's alpha need a target
    * that has one: a context created with `alpha: false` reads as opaque.
    */
   composite?: CompositeOp | BlendFactors;
@@ -138,20 +143,26 @@ export interface GroupDrawCommand {
    * Ignored, and the group drawn as usual, inside another retained group,
    * where it or anything in it composites with something other than
    * `source-over`, which reads pixels a retained surface does not have, or
-   * where anything in it is a custom shader reading `gl_FragCoord` without
-   * `u_fragOrigin`, which a surface drawn in tiles would restart at each tile.
+   * where anything in it is a custom shader reading device-pixel components of `gl_FragCoord` without directly
+   * subtracting `u_fragOrigin` from each read, which a surface drawn in tiles would restart at each tile.
    */
   retain?: string;
   /**
    * The id this group's pixels carry into an id frame
    * (`WeaselRenderer.renderIds`): an integer from 1 to `MAX_PICK_ID`, or 0 to
    * claim its pixels for nothing, hiding the ids beneath. Absent inherits the enclosing group's; paint
-   * with none above it carries none, and leaves the ids beneath it as they
-   * were, so chrome drawn over a node does not hide it. A pixel holds the id
-   * of the last thing carrying one to paint it with at least the frame's
-   * `minAlpha`, so custom shaders and
-   * effects claim what they paint: a blur claims the pixels it spreads into,
-   * with the id its children left there, else this group's. An ordinary frame
+   * with none above it carries none, and drawn `source-over` leaves the ids
+   * beneath it as they were, so chrome drawn over a node does not hide it. A
+   * `composite` that erases the drawing beneath erases its ids too, whether or
+   * not the group carries one, and under an operator that clears what the group
+   * left empty, outside the group's own paint as well.
+   *
+   * A pixel holds the id of the last thing carrying one to paint it with at
+   * least the frame's `minAlpha`. Effects claim what they paint: a blur claims
+   * the pixels it spreads into, with the id its children left there, else this
+   * group's. So does a custom shader written as a WGSL `fragment()` or as GLSL
+   * with one `main` and a single `vec4` output; any other, a whole WGSL module
+   * included, writes no id and leaves the ids beneath it. An ordinary frame
    * ignores it.
    */
   pickId?: number;
@@ -238,8 +249,8 @@ export interface ImageDrawCommand {
    *  samples outside [0..1], which CLAMP_TO_EDGE smears. With
    *  `sampling: 'linear'` the filter reaches half a texel beyond `source`, so
    *  atlas frames need a gutter (see `SpriteSheet.spacing`) or `'nearest'`.
-   *  A draw with `source` never samples mipmaps, so a frame drawn small aliases
-   *  rather than blending in its neighbors. */
+   *  A draw that samples a subset of the bitmap skips mipmaps to avoid
+   *  blending neighboring pixels. A full-image source can sample mipmaps. */
   source?: Rect;
   /** Mirror the sampled region within the destination rect. The quad does not
    *  move — a flipped draw covers exactly the pixels an unflipped one does. */
@@ -271,7 +282,8 @@ export const SPRITE_STRIDE = 9;
  * Draw many quads sampling one bitmap — an atlas, a sprite sheet, a wall of
  * thumbnails. The same picture as a run of `ImageDrawCommand`s the renderer
  * would coalesce anyway, handed over already packed so it never walks a
- * command object per quad. Reach for it past a few thousand sprites: at
+ * command object per quad. Sprites never sample mipmaps, so a whole bitmap
+ * drawn at half size or smaller can alias. Reach for it past a few thousand sprites: at
  * 20,000 the object walk is about half the frame.
  *
  * The sprites are one run: they share a texture, a filter, and whatever group
@@ -288,8 +300,9 @@ export interface SpritesDrawCommand {
    * `dx, dy, dw, dh, sx, sy, sw, sh, opacity`.
    *
    * Destination is in the group's coordinates; source is in bitmap pixels,
-   * like `ImageDrawCommand.source`. A negative `sw` or `sh` mirrors that axis
-   * within the source rect, which is what `flipX` / `flipY` do. A trailing
+   * like `ImageDrawCommand.source`. The source point `sx, sy` lands at `dx, dy`.
+   * A negative `sw` or `sh` starts at the far edge of the cell. For example,
+   * mirror the cell at x = 16 with width 8 using `sx = 24, sw = -8`. A trailing
    * partial sprite is ignored.
    */
   sprites: Float32Array;
@@ -297,9 +310,10 @@ export interface SpritesDrawCommand {
 
 /**
  * Custom shader draw command. The renderer generates a quad over `bounds`
- * and dispatches the consumer's fragment shader with the kit's vertex prelude.
+ * and runs the consumer's fragment shader. A program can supply its own vertex shader.
  *
- * `uniforms` keys must match names declared in the consumer's fragment shader.
+ * `uniforms` keys must match active uniforms in either shader stage. Omitted
+ * custom uniforms read as zero, and omitted samplers are unset.
  * The kit automatically sets `u_bounds`, `u_view`, `u_proj`,
  * `u_screenToLocal`, `u_worldOrigin` and, where the shader declares it,
  * `u_fragOrigin` (see `registerProgram`) — do not declare those in `uniforms`.
@@ -308,14 +322,15 @@ export interface SpritesDrawCommand {
  * renderer compiles it the first time it draws one, so a layer emits this
  * command with nothing set up on the canvas or the renderer beforehand.
  *
- * What the shader paints takes the enclosing groups' `alpha` and `colorMatrix`
- * as any other paint does: the kit maps the color the shader's `main` writes.
+ * The kit applies enclosing group alpha and color matrices to WGSL `fragment()`
+ * and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders
+ * the kit cannot wrap must apply those operations themselves.
  */
 export interface ShaderDrawCommand {
   kind: 'shader';
   program: ShaderProgramHandle;
   uniforms: Record<string, ShaderUniform>;
-  /** Screen-space bounding rect in CSS pixels, which the kit's vertex shader
-   *  covers and nothing outside it. */
+  /** Screen-space bounds in CSS pixels. The built-in vertex shader limits
+   *  coverage to this rect. A custom vertex shader controls its own coverage. */
   bounds: Rect;
 }

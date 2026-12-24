@@ -1,6 +1,6 @@
 import { createEmitter } from '@weasel-js/registry';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
-import { createFirstRead } from './firstRead';
+import { createFirstRead, type FirstRead } from './firstRead';
 import { createLocalWrites } from './localWrites';
 import { onLeave } from './onLeave';
 import { createRemote } from './remote';
@@ -43,13 +43,14 @@ export interface RecordCache {
   set(name: string, value: unknown): void;
   delete(name: string): void;
   /** Whether `a` and `b` are the same as storage keeps them: the adapter's own `sameStored`, else `cloneEqualNow`'s
-   *  structured-clone equality. Compare a stored value with this, not with JSON. */
+   *  structured-clone equality. The order of an object's keys counts. Compare a stored value with this, not with JSON. */
   sameStored(a: unknown, b: unknown): boolean;
   subscribe(listener: (changes: RecordChange[]) => void): () => void;
-  /** Send queued writes now. Resolves true when every queued write landed or
-   *  none was queued; false when a write threw (it stays queued), writing
-   *  is off and writes were queued, or a write was made once the cache had
-   *  closed or stopped writing for good, which is never sent. */
+  /** Send queued writes now. Resolves true once every write queued or on its
+   *  way when it was called has landed, or a newer one to the same record has;
+   *  false when a write threw (it stays queued), writing is off and writes were
+   *  queued, or a write was made once the cache had closed or stopped writing
+   *  for good, which is never sent. */
   flush(): Promise<boolean>;
   /** Whether a write to `name` is queued or on its way to storage. After a
    *  flush, one the flush sent that is still pending did not land. */
@@ -68,6 +69,9 @@ export interface RecordCache {
 
 /** The parts of a cache only its opener uses. */
 export interface OwnedRecordCache extends RecordCache {
+  /** Changes whenever a record held here does, by any writer or `seed`, and before any listener hears of it. No two
+   *  caches holding records share one, so what was read from a cache is current while this is the same. */
+  readonly revision: number;
   /** Hold these records without writing them back. */
   seed(entries: Iterable<[string, unknown]>): void;
   /** Hear another writer's changes this cache did not take, because its own
@@ -75,6 +79,10 @@ export interface OwnedRecordCache extends RecordCache {
    *  the other writer set, `undefined` for a delete. */
   onOverruled(listener: (changes: [string, unknown][]) => void): () => void;
   stopWriting(): void;
+  /** A closed cache of its own, holding what this one holds now: a write to either never reaches the other, nor, from
+   *  the copy, storage. Its `read` and `whenRead` answer as this one's would had it closed now: a copy of records never
+   *  read stays unread. */
+  detached(): OwnedRecordCache;
 }
 
 /** Options for `openRecords`, and the part of `createRecordCache`'s the two share. */
@@ -106,38 +114,49 @@ export function createRecordCache(options: CreateRecordCacheOptions): OwnedRecor
   return buildCache(options, false).cache;
 }
 
-
-/** `startUnread` leaves the cache waiting on a first read: `cache.read()`
- *  makes it, and `failed` reports one made elsewhere that threw. */
+/** `startUnread` leaves the cache waiting on a first read, which
+ *  `cache.read()` makes, or `readNow` where storage lists without waiting. */
 function buildCache(
   options: CreateRecordCacheOptions,
   startUnread: boolean,
-): { cache: OwnedRecordCache; failed: (error: unknown) => void } {
+  onWritesDrained?: () => void,
+): { cache: OwnedRecordCache; readNow: FirstRead['readNow'] } {
   const { storage, prefix } = options;
   const retryMs = options.retryMs ?? 1000;
   const retryMaxMs = options.retryMaxMs ?? 30_000;
-  const values = new Map<string, unknown>(options.initial ?? []);
+  const values = new HeldRecords();
+  const held = heldValues(values);
+  if (options.initial) held.seed(options.initial);
   const changed = createEmitter<[RecordChange[]]>();
   const overruledEmitter = createEmitter<[[string, unknown][]]>();
   // Two reasons writing is off. A read landing clears `unread`; nothing
   // clears `stopped`, which is the opener's choice.
   let stopped = !(options.writable ?? true);
   let closed = false;
-  // From `close` being called: nothing written since is sent, and the cache reads as not writable.
-  let closing: Promise<boolean> | null = null;
+  const closing = createClosing(async () => {
+    firstRead.stopRetrying();
+    try {
+      return await queue.close();
+    } finally {
+      closed = true;
+      detach();
+    }
+  });
   const firstRead = createFirstRead({
     storage,
     prefix,
     startUnread,
     retryMs,
     retryMaxMs,
-    live: () => !closed && !stopped,
+    live: () => !closing.began() && !stopped,
     listen: () => subscription.start(),
-    take: (changes) => {
+    unlisten: () => subscription.stop(),
+    take: (records) => {
       // Skips every name with a write queued while unread, so those win.
-      remote.apply(changes);
+      remote.apply(records);
       if (queue.size > 0) queue.schedule();
     },
+    readBack: (keys) => remote.readBack(keys),
   });
   const writable = (): boolean => !firstRead.unread() && !stopped;
 
@@ -149,9 +168,10 @@ function buildCache(
     retryMs,
     retryMaxMs,
     writable,
-    closed: () => closing !== null,
+    closed: closing.began,
     stopped: () => stopped,
     settled: (name) => remote.settled(name),
+    drained: onWritesDrained,
   });
 
   const sameNow = storage.sameStored?.bind(storage) ?? cloneEqualNow;
@@ -170,17 +190,19 @@ function buildCache(
     overruled: overruledEmitter.emit,
   });
 
-  const subscription = createSubscription(storage, prefix, (changes) => remote.apply(changes));
+  const subscription = createSubscription(storage, prefix, (changes) => {
+    if (!firstRead.hear(changes)) remote.apply(changes);
+  });
   if (writable()) subscription.start();
 
-  const stopFlushingOnLeave = flushOnLeave(!stopped, () => void queue.flush(true));
+  const stopFlushingOnLeave = flushOnLeave(!stopped, queue.leave);
 
   const local = createLocalWrites({
     values,
     queue,
     remote,
     unread: firstRead.unread,
-    done: () => stopped || closing !== null,
+    done: () => stopped || closing.began(),
     emit: changed.emit,
   });
 
@@ -193,10 +215,13 @@ function buildCache(
 
   const cache: OwnedRecordCache = {
     prefix,
-    get writable() {
-      return closing === null && writable();
+    get revision() {
+      return values.revision;
     },
-    ...heldValues(values),
+    get writable() {
+      return !closing.began() && writable();
+    },
+    ...held,
     set: local.set,
     delete: local.remove,
     sameStored: sameNow,
@@ -205,26 +230,60 @@ function buildCache(
     pending: (name) => queue.owns(name),
     read: firstRead.read,
     whenRead: firstRead.whenRead,
-    close: async () => {
-      if (closing) {
-        await closing;
-        return queue.size === 0 && !local.lost();
-      }
-      firstRead.stopRetrying();
-      closing = queue.close();
-      const sent = await closing;
-      closed = true;
-      detach();
-      return sent && !local.lost();
-    },
+    close: async () => (await closing.close()) && !local.lost(),
     onOverruled: overruledEmitter.subscribe,
     stopWriting: () => {
       stopped = true;
       queue.discard();
       detach();
     },
+    detached: () => detachedCopy(options, held.entries(), firstRead.unread()),
   };
-  return { cache, failed: firstRead.failed };
+  return { cache, readNow: firstRead.readNow };
+}
+
+function detachedCopy(options: CreateRecordCacheOptions, initial: [string, unknown][], unread: boolean): OwnedRecordCache {
+  const { cache } = buildCache({ ...options, initial, writable: false }, unread);
+  void cache.close();
+  return cache;
+}
+
+/** Runs `shut` once, however often `close` is called. `began` turns true before `shut` calls any adapter code, which may
+ *  write to the cache or close it again: nothing written since is sent, no first read lands, and the cache reads as
+ *  not writable. */
+function createClosing(shut: () => Promise<boolean>): { began(): boolean; close(): Promise<boolean> } {
+  let began = false;
+  let finish = (_sent: Promise<boolean>): void => {};
+  const closed = new Promise<boolean>((resolve) => {
+    finish = resolve;
+  });
+  return {
+    began: () => began,
+    close: () => {
+      if (!began) {
+        began = true;
+        finish(shut());
+      }
+      return closed;
+    },
+  };
+}
+
+let revisions = 0;
+
+/** A cache's records, whose `revision` moves with every write to them, whoever makes it. */
+class HeldRecords extends Map<string, unknown> {
+  revision = 0;
+
+  override set(name: string, value: unknown): this {
+    this.revision = ++revisions;
+    return super.set(name, value);
+  }
+
+  override delete(name: string): boolean {
+    this.revision = ++revisions;
+    return super.delete(name);
+  }
 }
 
 /** The members of a cache that read and seed the values it holds in memory. */
@@ -236,7 +295,10 @@ function heldValues(
     get: (name) => values.get(name),
     entries: (namePrefix = '') => [...values].filter(([name]) => name.startsWith(namePrefix)),
     seed: (entries) => {
-      for (const [name, value] of entries) values.set(name, value);
+      for (const [name, value] of entries) {
+        if (value === undefined) values.delete(name);
+        else values.set(name, value);
+      }
     },
   };
 }
@@ -247,7 +309,7 @@ function flushOnLeave(sends: boolean, flush: () => void): () => void {
   return sends ? onLeave(flush) : () => {};
 }
 
-/** A cache's lasting subscription to other writers' changes, started once its records are read. */
+/** A cache's one subscription to other writers' changes. */
 function createSubscription(
   storage: StorageAdapter,
   prefix: string,
@@ -278,21 +340,14 @@ export async function openRecords(options: RecordCacheOptions): Promise<OwnedRec
 
 /** `openRecords` for an adapter that reads synchronously: the cache is ready
  *  on return. A failed read opens it empty with writing off, and it recovers
- *  the way `openRecords` does. */
+ *  the way `openRecords` does. Calls `onWritesDrained` after a flush leaves
+ *  no queued or in-flight writes, including after a retry. */
 export function openRecordsSync(
   options: RecordCacheOptions & { storage: SyncStorageAdapter },
+  onWritesDrained?: () => void,
 ): OwnedRecordCache {
-  let listed: [string, unknown][];
-  try {
-    listed = options.storage.listSync(options.prefix);
-  } catch (error) {
-    const { cache, failed } = buildCache(options, true);
-    failed(error);
-    return cache;
-  }
-  const initial = listed.map(([key, value]): [string, unknown] => [
-    key.slice(options.prefix.length),
-    value,
-  ]);
-  return createRecordCache({ ...options, initial });
+  const { storage } = options;
+  const { cache, readNow } = buildCache(options, true, onWritesDrained);
+  readNow((prefix) => storage.listSync(prefix));
+  return cache;
 }

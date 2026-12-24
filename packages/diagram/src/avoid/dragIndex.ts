@@ -6,11 +6,12 @@
  * already reads everything.
  */
 import type { Vec2 } from '@weasel-js/core/math';
-import { growRect, rectsEqual, unionRects } from '@weasel-js/geom';
+import { growRect, unionRects } from '@weasel-js/geom';
+import { sameObstacle } from './dirty';
 import { finiteBox } from './grid';
 import { inflatedBox, ObstacleIndex } from './obstacles';
 import { SegmentIndex } from './segments';
-import { type AvoidInput, type AvoidObstacle, type Box } from './types';
+import { obstacleKey, type AvoidInput, type AvoidObstacle, type Box } from './types';
 
 /** One drag frame as the router routes it. */
 export interface DragFrame {
@@ -23,7 +24,7 @@ export interface DragFrame {
 export class DragIndex {
   private readonly committed = new Map<string, AvoidObstacle>();
   /** The obstacles this frame has moved off their committed place, as they now are. */
-  private readonly displaced = new Map<string, AvoidObstacle>();
+  private readonly displaced = new Map<string, AvoidObstacle | undefined>();
   private readonly index: ObstacleIndex;
   private readonly segments = new SegmentIndex();
   private readonly attached = new Map<string, string[]>();
@@ -36,11 +37,13 @@ export class DragIndex {
     private readonly labelClearance = clearance,
     /** The room past a moved shape its frame's limit keeps, as the commit's limit keeps past every box. */
     private readonly margin = 0,
+    private readonly inputIds = new Set(input.obstacles.map(obstacleKey)),
   ) {
-    for (const o of input.obstacles) this.committed.set(o.id, o);
+    for (const o of input.obstacles) this.committed.set(obstacleKey(o), o);
     this.index = new ObstacleIndex(input.obstacles, clearance, labelClearance);
     for (const e of input.edges) {
-      for (const node of new Set([e.from.node, e.to.node])) {
+      for (const id of new Set([e.from.node, e.to.node])) {
+        const node = obstacleKey({ id });
         const list = this.attached.get(node);
         if (list === undefined) this.attached.set(node, [e.id]);
         else list.push(e.id);
@@ -54,35 +57,28 @@ export class DragIndex {
    *  what it reroutes. Diffs the frame's obstacles against the last frame's;
    *  touches the hash and the connectors only for the ones that moved. */
   frame(obstacles: readonly AvoidObstacle[]): DragFrame {
-    const seen = new Set<string>();
-    for (const o of obstacles) {
-      const base = this.committed.get(o.id);
-      if (base === undefined) continue;
-      const now = this.displaced.get(o.id) ?? base;
-      if (rectsEqual(now.box, o.box)) {
-        if (this.displaced.has(o.id)) seen.add(o.id);
-        continue;
+    const supplied = new Map(obstacles.map((o) => [obstacleKey(o), o]));
+    const ids = new Set([...this.inputIds, ...supplied.keys(), ...this.displaced.keys()]);
+    for (const id of ids) {
+      const base = this.committed.get(id);
+      const now = this.index.get(id)?.obstacle;
+      const next = supplied.get(id) ?? (this.inputIds.has(id) ? undefined : base);
+      if (next !== now && (next === undefined || now === undefined || !sameObstacle(next, now))) {
+        if (next === undefined) this.index.delete(id);
+        else this.index.replace(next);
       }
-      this.index.replace(o);
-      if (rectsEqual(base.box, o.box)) this.displaced.delete(o.id);
-      else {
-        this.displaced.set(o.id, o);
-        seen.add(o.id);
-      }
-    }
-    for (const [id] of this.displaced) {
-      if (seen.has(id)) continue;
-      this.index.replace(this.committed.get(id)!);
-      this.displaced.delete(id);
+      if (next === base || (next !== undefined && base !== undefined && sameObstacle(next, base))) this.displaced.delete(id);
+      else this.displaced.set(id, next);
     }
     const first = new Set<string>();
     const meeting = new Set<string>();
     let limit = this.limit;
     for (const [id, o] of this.displaced) {
       for (const e of this.attached.get(id) ?? []) first.add(e);
-      this.segments.edgesMeeting(inflatedBox(this.committed.get(id)!, this.clearance, this.labelClearance), meeting);
-      this.segments.edgesMeeting(inflatedBox(o, this.clearance, this.labelClearance), meeting);
-      if (finiteBox(o.box)) limit = unionRects([limit, growRect(o.box, 2 * this.margin)])!;
+      const base = this.committed.get(id);
+      if (base !== undefined) this.segments.edgesMeeting(inflatedBox(base, this.clearance, this.labelClearance), meeting);
+      if (o !== undefined) this.segments.edgesMeeting(inflatedBox(o, this.clearance, this.labelClearance), meeting);
+      if (o !== undefined && finiteBox(o.box)) limit = unionRects([limit, growRect(o.box, 2 * this.margin)])!;
     }
     return { index: this.index, dirty: [...first, ...[...meeting].filter((e) => !first.has(e))], limit };
   }

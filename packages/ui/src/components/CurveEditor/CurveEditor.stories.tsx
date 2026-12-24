@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CurveEditor, type ControlPoint } from '@weasel-js/ui/components/CurveEditor';
 
 /**
@@ -24,21 +24,34 @@ interface InteractiveProps {
   width: number;
 }
 
-/** The points in x order, as a `'1d'` domain or a `'function'` constraint holds them. */
-const byX = (points: readonly ControlPoint[]): ControlPoint[] => [...points].sort((a, b) => a.x - b.x);
+function orderedValue(points: ControlPoint[], strict: boolean): ControlPoint[] {
+  const gap = strict ? Math.min(0.001, 1 / Math.max(1, points.length - 1)) : 0;
+  if (points.every((point, i) => i === 0 || point.x >= points[i - 1].x + gap)) return points;
+
+  const sorted = [...points].sort((a, b) => a.x - b.x);
+  if (!strict) return sorted;
+  const xs: number[] = [];
+  for (const point of sorted) xs.push(Math.max(point.x, (xs.at(-1) ?? -gap) + gap));
+  let limit = 1;
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const point = sorted[i];
+    const x = Math.min(xs[i], limit);
+    if (x !== point.x) sorted[i] = { ...point, x };
+    limit = x - gap;
+  }
+  return sorted;
+}
 
 function Interactive(props: InteractiveProps) {
   const [value, setValue] = useState(props.initial);
-  // A control turning on x order mid-story hands the editor the points it holds, put in that order.
-  const ordered = props.constrain === 'function' || props.domain === '1d';
-  const [wasOrdered, setWasOrdered] = useState(ordered);
-  if (ordered !== wasOrdered) {
-    setWasOrdered(ordered);
-    if (ordered) setValue(byX);
-  }
+  const { domain, constrain } = props;
+  const displayed = useMemo(() => {
+    if (constrain === 'function') return orderedValue(value, true);
+    return domain === '1d' ? orderedValue(value, false) : value;
+  }, [value, domain, constrain]);
   return (
     <CurveEditor
-      value={value}
+      value={displayed}
       onInput={setValue}
       domain={props.domain}
       interpolation={props.interpolation}
@@ -65,6 +78,7 @@ const meta: Meta<typeof Interactive> = {
       options: ['1d', '2d'],
     },
     interpolation: {
+      if: { arg: 'constrain', neq: 'function' },
       control: 'select',
       options: ['linear', 'catmull-rom', 'catmull-rom-uniform', 'catmull-rom-chordal', 'monotone'],
     },

@@ -13,6 +13,8 @@ import {
   flattenQuadraticWithArcLen,
   DEFAULT_FLATTEN_TOLERANCE,
 } from './flatten';
+import { quadraticEvalAt } from './curve';
+import { pointSegmentDistance } from './points2';
 
 const TIGHT = 0.01;
 const LOOSE = 5.0;
@@ -93,7 +95,7 @@ describe('flattenCubic', () => {
     const plain: number[] = [];
     const edged: number[] = [];
     flattenCubicWithArcLen(0, 0, 1, 0.3, 2, 0.3, 3, 0, 0.5, plain, []);
-    flattenCubicWithArcLen(0, 0, 1, 0.3, 2, 0.3, 3, 0, 0.5, edged, [], 2);
+    flattenCubicWithArcLen(0, 0, 1, 0.3, 2, 0.3, 3, 0, 0.5, edged, [], 1);
     expect(edged).toEqual(plain);
   });
 });
@@ -215,5 +217,51 @@ describe('the arc-length flatteners appending after another segment', () => {
     arc.length = 0;
     const quad = flattenQuadraticWithArcLen(0, 50, 2, 50, 4, 50, DEFAULT_FLATTEN_TOLERANCE, out, arc);
     expect(quad).toBeCloseTo(4, 9);
+  });
+});
+
+it('subdivides a stroke offset whose endpoint tangent is far from its chord', () => {
+  const out: number[] = [];
+  flattenQuadraticWithArcLen(0, 0, 1, 1, 100, 0, 20, out, [], 100);
+  expect(out.length).toBeGreaterThan(2);
+});
+
+describe('edges offset from a flattened curve', () => {
+  /** The farthest a point `side` out from the quadratic lies from the emitted edge that far out. */
+  const stray = (q: readonly number[], tolerance: number, side: number): number => {
+    const out = [q[0], q[1]];
+    flattenQuadraticWithArcLen(q[0], q[1], q[2], q[3], q[4], q[5], tolerance, out, [], side);
+    const edge: number[] = [];
+    for (let i = 0; i + 3 < out.length; i += 2) {
+      const dx = out[i + 2] - out[i], dy = out[i + 3] - out[i + 1], l = Math.hypot(dx, dy);
+      const nx = (-dy / l) * side, ny = (dx / l) * side;
+      edge.push(out[i] + nx, out[i + 1] + ny, out[i + 2] + nx, out[i + 3] + ny);
+    }
+    let worst = 0;
+    for (let s = 0; s <= 1000; s++) {
+      const t = s / 1000;
+      const [x, y] = quadraticEvalAt(q[0], q[1], q[2], q[3], q[4], q[5], t);
+      const dx = (1 - t) * (q[2] - q[0]) + t * (q[4] - q[2]), dy = (1 - t) * (q[3] - q[1]) + t * (q[5] - q[3]);
+      const l = Math.hypot(dx, dy);
+      const px = x - (dy / l) * side, py = y + (dx / l) * side;
+      let best = Infinity;
+      for (let i = 0; i + 3 < edge.length; i += 2) {
+        best = Math.min(best, pointSegmentDistance(px, py, edge[i], edge[i + 1], edge[i + 2], edge[i + 3]));
+      }
+      worst = Math.max(worst, best);
+    }
+    return worst;
+  };
+
+  it('stay within the tolerance at the open ends, on either side', () => {
+    for (const q of [[0, 0, 50, 0.5, 100, 0], [0, 0, 80, 60, 100, 0], [0, 0, 5, -40, 100, 0]]) {
+      for (const side of [100, -100, 6]) expect(stray(q, 0.6, side)).toBeLessThanOrEqual(0.6);
+    }
+  });
+
+  it('split no finer between the ends than the error across the chords asks', () => {
+    const out: number[] = [];
+    flattenQuadraticWithArcLen(0, 0, 50, 40, 100, 0, 0.5, out, [], 100);
+    expect(out.length / 2).toBeLessThan(40);
   });
 });

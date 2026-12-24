@@ -47,3 +47,14 @@ describe('splitForDash', () => {
     expect(splitForDash(SQUARE, [0, 8])).toHaveLength(5);
   });
 });
+
+describe('a dashed line measured from an origin', () => {
+  it('keeps the origin on every dash, a joined and a zero-length one included', () => {
+    const origin = { x: 20_000, y: 0 };
+    const square = { points: [0, 0, 10, 0, 10, 10, 0, 10], closed: true, origin };
+    const line = { points: [0, 0, 10, 0], closed: false, origin };
+    const dashes = [...splitForDash(square, [6, 4], 3), ...splitForDash(line, [0, 5])];
+    expect(dashes.length).toBeGreaterThan(4);
+    for (const d of dashes) expect(d.origin).toEqual(origin);
+  });
+});

@@ -1,0 +1,313 @@
+{
+ "run": 1262,
+ "areas": [
+  {
+   "area": "labkit.primitives",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/primitives/JobProgress.tsx",
+        "packages/labkit/src/primitives/JobProgress.less"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/primitives/JobProgress.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/primitives/JobProgress.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/primitives/JobProgress.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/primitives/JobProgress.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/primitives/splitFloors.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/primitives/splitFloors.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/primitives/splitFloors.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/primitives/Split.less"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/primitives/Split.less"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/primitives/PersistedFloatingPanel.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/primitives/Split.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] long job errors clipped instead of ellipsized (scour): fixed 7057571b3e",
+       "sha": "7057571b3e"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] a total of zero reads as indeterminate (scour): fixed 7804830cc0",
+       "sha": "7804830cc0"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] a failed job with a known total announces only a percentage (scour): fixed 7804830cc0. A finished job with a total now also reads \"Done, 118 of 120\".",
+       "sha": "7804830cc0"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] per-item failure reasons only in a hover title (scour): fixed 7057571b3e. The failure count and the job's error are now buttons that open the full text.",
+       "sha": "7057571b3e"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] a blank exception message hides the failure (scour): fixed 7057571b3e",
+       "sha": "7057571b3e"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] first split measurement subtracts the border twice (scour): fixed 8d9553607d",
+       "sha": "8d9553607d"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] a measured zero width restores both pane floors (scour): fixed 8d9553607d",
+       "sha": "8d9553607d"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] changing the strip's padding leaves a stale width cap (scour): fixed 8d9553607d",
+       "sha": "8d9553607d"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] split focus disappears in forced colors (scour): fixed 9054d17a2e",
+       "sha": "9054d17a2e"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Split removes the focus outline from seams that are not its own (scour): fixed 9054d17a2e",
+       "sha": "9054d17a2e"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] a new persistence key inherits the old key's drag (scour): fixed 99e4a58d78",
+       "sha": "99e4a58d78"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] empty sidebar lists leave a pane and separator (scour): fixed fadafc8b8d. One function now decides for scalars, empty strings, nested lists, and fragments.",
+       "sha": "fadafc8b8d"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1262-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 3.917447866666667,
+     "minutes": 20.754666666666665
+    }
+   ]
+  },
+  {
+   "area": "labkit.trial.chrome",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/instrument/types.ts",
+        "packages/labkit/src/instrument/defineInstrument.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/index.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/chrome/regions/SidebarRegion.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/TrialWorkspace.tsx",
+        "packages/labkit/src/trial/useTrialPanels.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/CameraWheelContext.ts",
+        "packages/labkit/src/annotations/wheelScroll.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/TrialChrome.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] invalid camera combinations typecheck and crash (scour): fixed ac13229d6e. This is a breaking type change: `Instrument` is now a type alias. Adding a `canvas` to a value typed only as `Instrument` needs `orbit: false` beside it, which the changeset says.",
+       "sha": "ac13229d6e"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] a lone `draftConfig` is silently ignored (scour): fixed dea85efbfd. Breaking: both writers now go in one `writes` prop. Recorded in `docs/unruled.md`.",
+       "sha": "dea85efbfd"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] undocking every section leaves an empty pane and seam (scour): fixed c63959116a",
+       "sha": "c63959116a"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] hiding a torn-out section leaves an empty tile (scour): fixed 19d16e5102. The stored undock record and the tile's extent are kept, so showing the section again restores its place. Recorded in `docs/unruled.md`.",
+       "sha": "19d16e5102"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] a wheel over an annotation can zoom another camera (scour): fixed 6e65e2e632. Breaking: `CameraWheelContext` now holds a `CameraWheels`. When a target both sits on a camera and wraps one, the wrapped camera under the pointer takes the wheel; the ruling did not cover that case. Recorded in `docs/unruled.md`.",
+       "sha": "6e65e2e632"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] `renderTitle` returning null shows the bare title (scour): fixed 47fb20f11c",
+       "sha": "47fb20f11c"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1262-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.9587239333333335,
+     "minutes": 10.377333333333333
+    }
+   ]
+  }
+ ],
+ "commit": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T23:35:33.319Z",
+ "ready": "scour1262-group-b1",
+ "finished": "2026-12-24T00:59:21.755Z",
+ "landing": "main merged 04b0f3386b by hand",
+ "landedAt": "2026-12-24T00:59:20.000Z"
+}

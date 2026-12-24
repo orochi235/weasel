@@ -27,23 +27,23 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
     });
     expect(rule('.surface', surfaceCss)).not.toHaveProperty('font-family');
     expect(rule('.panel')).toMatchObject({
-      'box-sizing': 'border-box', padding: 'var(--wzl-space-2)', 'min-width': `${MENU_MIN_WIDTH}px`,
+      'box-sizing': 'border-box', padding: 'var(--wzl-space-2)', 'min-width': `min(${MENU_MIN_WIDTH}px, var(--menu-max-width, 100dvw))`,
       'line-height': 'var(--wzl-leading-snug)',
     });
   });
 
   it('caps a panel at the visible viewport\'s height, as placement bounds it, and scrolls what is past it', () => {
-    expect(rule('.panel')).toMatchObject({ 'max-height': '100dvh', 'overflow-y': 'auto' });
+    expect(rule('.panel')).toMatchObject({ 'max-height': 'var(--menu-max-height, 100dvh)', 'overflow-y': 'auto' });
   });
 
   it('caps a panel at the viewport\'s width, a long row label ending in an ellipsis so the row\'s value stays on screen', () => {
-    expect(rule('.panel')).toMatchObject({ 'max-width': '100dvw' });
+    expect(rule('.panel')).toMatchObject({ 'max-width': 'var(--menu-max-width, 100dvw)' });
     expect(rule('.row .label')).toMatchObject({ overflow: 'hidden', 'text-overflow': 'ellipsis' });
   });
 
   it('sets a row a small control tall, its columns the icon, the label, and the trailing part, a --wzl-space-2 apart', () => {
     expect(rule('.row')).toMatchObject({
-      'grid-template-columns': `${MENU_ICON_SIZE}px minmax(0, 1fr) auto`,
+      'grid-template-columns': `${MENU_ICON_SIZE}px minmax(0, auto) minmax(0, max-content)`,
       gap: 'var(--wzl-space-2)',
       'box-sizing': 'border-box',
       height: 'var(--wzl-control-h-sm)',

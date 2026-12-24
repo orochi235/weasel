@@ -6,11 +6,11 @@ import { addOnPages, insertLayerOf, worldPoses, type InvocationCtx, type RectPos
 import type { MeasureRowText } from '../body';
 import { diagramThemeOf } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
-import { setSequenceText } from './edit';
+import { mapSteps, setSequenceText, stepListOf } from './edit';
 import { sequenceLocked } from './layer';
 import { sequenceSpecs } from './specs';
-import { sequencePartOf, sequenceRootOf } from './trait';
-import type { SequenceData } from './types';
+import { sequencePartOf, sequenceRootOf, type SeqPartTrait } from './trait';
+import type { SeqStep, SequenceData } from './types';
 
 /** How a scene's sequences are drawn when an edit builds their parts again. */
 export interface SequenceDrawOptions {
@@ -24,22 +24,70 @@ export interface SequenceDrawOptions {
 const worldPose = (scene: AnyScene, id: string): RectPose =>
   worldPoses(scene, 'document')(id as never) as RectPose;
 
-/** The parts of root `id` built from `data`, in the batch the caller has open. A selected part still drawn stays selected. */
+type ActivationOpener = SeqStep | string;
+
+function activationOpeners(data: SequenceData) {
+  const seen = new Set<SeqStep>();
+  const repeated = new Set<SeqStep>();
+  mapSteps(data.steps, (step) => {
+    if (seen.has(step)) repeated.add(step);
+    seen.add(step);
+    return step;
+  });
+  return (part: SeqPartTrait): ActivationOpener | undefined => {
+    const opener = part.marks?.[0];
+    if (opener === undefined) return undefined;
+    if ('message' in opener) return JSON.stringify([opener.message, opener.flag]);
+    const step = stepListOf(data.steps, opener.place.parent)?.[opener.place.index];
+    return step !== undefined && !repeated.has(step) ? step : undefined;
+  };
+}
+
+/** Rebuilds the parts in the caller's batch. Selection follows the activation's opener or
+ * drops the bar when its opener cannot be identified uniquely. */
 function rebuild(scene: AnyScene, id: string, data: SequenceData, opts: SequenceDrawOptions): void {
   const root = scene.get(id as never)!;
   const at = worldPose(scene, id);
+  const held = sequenceRootOf(root)!;
+  const font = held.font;
   const [own, ...parts] = sequenceSpecs(data, {
     id, at, theme: opts.theme ?? diagramThemeOf(scene), layer: root.layer, composition: scene.composition as never,
     ...(opts.measure ? { measure: opts.measure } : {}),
+    ...(font ? { font } : {}),
   });
   const selected = scene.getSelection();
+  const selectedBars = new Map<string, SeqPartTrait>();
+  const after = new Map<ActivationOpener, string | undefined>();
+  for (const selectedId of selected) {
+    const node = scene.get(selectedId);
+    const part = node === undefined ? null : sequencePartOf(node);
+    if (part?.root === id && part.part === 'activation') selectedBars.set(selectedId, part);
+  }
+  const before = new Map<string, ActivationOpener | undefined>();
+  if (selectedBars.size > 0) {
+    const readOldOpener = activationOpeners(held.sequence);
+    for (const [selectedId, part] of selectedBars) before.set(selectedId, readOldOpener(part));
+    const readOpener = activationOpeners(data);
+    for (const node of parts) {
+      const part = sequencePartOf(node);
+      if (part?.part !== 'activation') continue;
+      const opener = readOpener(part);
+      if (opener !== undefined) after.set(opener, after.has(opener) ? undefined : node.id);
+    }
+  }
   scene.removeMany([...scene.childrenOf(id as never)]);
   const pose = root.pose as RectPose;
   scene.update(id as never, { data: own!.data });
   scene.setPose(id as never, { ...pose, width: own!.pose.width, height: own!.pose.height } as never);
   for (const part of parts) scene.add(part as never);
-  const kept = selected.filter((s) => scene.get(s) !== undefined);
-  if (kept.length !== scene.getSelection().length) scene.setSelection(kept);
+  const kept = selected.flatMap((selectedId) => {
+    if (!before.has(selectedId)) return scene.get(selectedId) === undefined ? [] : [selectedId];
+    const opener = before.get(selectedId);
+    const nextId = opener === undefined ? undefined : after.get(opener);
+    return nextId === undefined ? [] : [nextId as typeof selectedId];
+  });
+  const current = scene.getSelection();
+  if (kept.length !== current.length || kept.some((keptId, i) => keptId !== current[i])) scene.setSelection(kept);
 }
 
 /**

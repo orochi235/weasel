@@ -9,6 +9,13 @@ class Color {
   }
 }
 
+it('restores the surviving dated list entry after a port clone', () => {
+  const removed = { date: new Date(0), onClick: () => 'removed' };
+  const kept = { date: new Date(1), onClick: () => 'kept' };
+  const sent = structuredClone(portSafePart([kept])?.value);
+  expect(withUnsent(sent, [removed, kept])).toEqual([kept]);
+});
+
 describe('isPortSafe', () => {
   it('takes an array or a plain object made in another realm', async () => {
     const { runInNewContext } = await import('node:vm');
@@ -21,6 +28,10 @@ describe('isPortSafe', () => {
 
   it('refuses a value cloned whole that carries a field of its own, which a clone drops', () => {
     expect(isPortSafe(new Date(0))).toBe(true);
+    for (const collection of [new Map([['alice', 1]]), new Set([1])]) {
+      expect(isPortSafe(collection)).toBe(true);
+      expect(isPortSafe(Object.assign(collection, { label: 'Scores' }))).toBe(false);
+    }
     expect(isPortSafe(new Float32Array([1, 2]))).toBe(true);
     expect(isPortSafe(/a/g)).toBe(true);
     expect(isPortSafe(Object.assign(new Date(0), { label: 'epoch' }))).toBe(false);
@@ -191,4 +202,45 @@ describe('withUnsent', () => {
     const part = portSafePart(original);
     expect(withUnsent(structuredClone(part?.value), original)).toEqual(original);
   });
+});
+
+it('restores ancestor links to the edited records and keeps named array properties', () => {
+  const original = { label: 'old', children: Object.assign([{}], { label: 'rows' }) };
+  const child = { parent: original, cancel: () => {} };
+  original.children[0] = child;
+  const part = structuredClone(portSafePart(original)?.value) as typeof original;
+  expect(part.children.label).toBe('rows');
+  part.label = 'new';
+  const restored = withUnsent(part, original) as typeof original;
+  expect(restored.children[0]).toMatchObject({ cancel: child.cancel });
+  expect((restored.children[0] as typeof child).parent).toBe(restored);
+  expect(restored.children.label).toBe('rows');
+});
+
+it('keeps ambiguous callbacks out of an edited list after a deletion', () => {
+  const original = [{ label: 'A', run: () => 'A' }, { label: 'B', run: () => 'B' }];
+  expect(withUnsent([{ label: 'B edited' }], original)).toEqual([{ label: 'B edited' }]);
+  expect(withUnsent([{ label: 'new' }, { label: 'B edited' }], [original[1]])).toEqual([
+    { label: 'new' }, { label: 'B edited' },
+  ]);
+  expect(withUnsent([{ label: 'A' }, { label: 'B edited' }, { label: 'new' }], original)).toEqual([
+    original[0], { ...original[1], label: 'B edited' }, { label: 'new' },
+  ]);
+});
+
+it('accepts foreign-realm built-ins and rejects their subclasses', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const expressions = [
+    ['Date', '1'],
+    ['Map', '[["one", 1]]'],
+    ['Set', '[1]'],
+    ['RegExp', '"a", "g"'],
+    ['ArrayBuffer', '8'],
+    ['DataView', 'new ArrayBuffer(8)'],
+    ['Uint8Array', '[1, 2]'],
+  ];
+  for (const [name, args] of expressions) {
+    expect(isPortSafe(runInNewContext(`new ${name}(${args})`))).toBe(true);
+    expect(isPortSafe(runInNewContext(`new (class extends ${name} {})(${args})`))).toBe(false);
+  }
 });

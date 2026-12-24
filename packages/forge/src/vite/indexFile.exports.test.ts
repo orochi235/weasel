@@ -5,6 +5,25 @@ const FILE = '/repo/packages/ui/src/Slider.stories.tsx';
 const index = (code: string) => indexFile(code, FILE, 'ui/Auto');
 
 describe('indexFile, reading what a story file exports', () => {
+  it.each(['export default Meta;', 'export { Meta as default };'])('ignores an erased default export (%s)', (syntax) => {
+    expect(index(`interface Meta {} ${syntax} export function Named() {}`)).toEqual([]);
+    expect(index(`interface Meta {} const Meta = { title: "ui/Merged" }; ${syntax} export function Named() {}`)[0]?.title).toBe('ui/Merged');
+  });
+
+  it('reports a default namespace re-export as unread meta', () => {
+    const unread: string[] = [];
+    const entries = indexFile("export * as default from './meta'; export const Primary = {};", FILE, 'ui/Auto', undefined, undefined, (what) => unread.push(what));
+    expect(entries.map((entry) => entry.exportName)).toEqual(['Primary']);
+    expect(unread).toEqual(['meta']);
+  });
+
+  it('reads static bracket access in Forge wrappers and component names', () => {
+    const code = `import * as forge from '@weasel-js/forge';
+export default forge['meta']({ component: Tabs['Panel'] });
+export const Primary = forge['story']({ render: () => null });`;
+    expect(index(code)[0]?.componentName).toBe('Tabs.Panel');
+  });
+
   it('reads a CSF2 annotation assigned under a string key', () => {
     const code = `export default { title: 'ui/A' };
 export const Primary = () => null;

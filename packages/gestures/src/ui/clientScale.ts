@@ -21,7 +21,7 @@ const Y: Axis = { size: 'height', sides: ['top', 'bottom'] };
 /** `offset`, the whole px layout rounded `el`'s border box to on `axis`, refined to the fraction its computed style
  *  keeps; `offset` alone, not exact, where that style gives no length near it. */
 function exactAxis(style: CSSStyleDeclaration | undefined, axis: Axis, offset: number): AxisSize {
-  if (!style || offset <= 0) return { px: offset, exact: false };
+  if (!style) return { px: offset, exact: false };
   let px = parseFloat(style.getPropertyValue(axis.size));
   if (style.getPropertyValue('box-sizing') !== 'border-box') {
     for (const side of axis.sides) {
@@ -37,6 +37,32 @@ function styleOf(el: ShownElement): CSSStyleDeclaration | undefined {
   return node.nodeType === 1 ? node.ownerDocument?.defaultView?.getComputedStyle?.(node as Element) : undefined;
 }
 
+/** An element's border box as layout sized it, in its own CSS px, and how much ancestor transforms enlarge it on screen. */
+export interface ShownLayout {
+  /** 0 on an axis whose layout size is unknown. */
+  width: number;
+  height: number;
+  /** As {@link clientScaleOf} answers it. */
+  scale: { x: number; y: number };
+}
+
+/** `el`'s layout size, to the fraction its computed style keeps where that was read, with {@link clientScaleOf}'s scale. */
+export function shownLayoutOf(
+  el: ShownElement,
+  rect: { width?: number; height?: number } = el.getBoundingClientRect(),
+): ShownLayout {
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const client = { x: rect.width, y: rect.height };
+  // Offset sizes are whole px, so only the computed style says what layout size a client size is a scale of: a
+  // client size equal to its offset can still be scaled, and a zero offset can hide a sub-px box.
+  const measured = (w !== undefined && client.x !== undefined) || (h !== undefined && client.y !== undefined);
+  const style = measured ? styleOf(el) : undefined;
+  const x = exactAxis(style, X, w ?? 0);
+  const y = exactAxis(style, Y, h ?? 0);
+  return { width: x.px, height: y.px, scale: { x: axisScale(client.x, x), y: axisScale(client.y, y) } };
+}
+
 /**
  * How much ancestor transforms (a `scale()`, a zoomed stage) enlarge `el` on
  * screen, per axis: its client rect over its own layout box. 1 on an axis
@@ -48,12 +74,5 @@ export function clientScaleOf(
   el: ShownElement,
   rect: { width?: number; height?: number } = el.getBoundingClientRect(),
 ): { x: number; y: number } {
-  const w = el.offsetWidth ?? 0;
-  const h = el.offsetHeight ?? 0;
-  const client = { x: rect.width, y: rect.height };
-  // A box shown at its whole offset size is unscaled. Any other needs its exact layout size: on a small box, a scale
-  // can move the client size by less than the offset size's rounding hides.
-  const scaled = (client.x !== undefined && client.x !== w) || (client.y !== undefined && client.y !== h);
-  const style = scaled && (w > 0 || h > 0) ? styleOf(el) : undefined;
-  return { x: axisScale(client.x, exactAxis(style, X, w)), y: axisScale(client.y, exactAxis(style, Y, h)) };
+  return shownLayoutOf(el, rect).scale;
 }

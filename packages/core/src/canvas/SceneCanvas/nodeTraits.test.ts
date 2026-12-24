@@ -68,3 +68,9 @@ describe('insertsNothing', () => {
     expect(insertsNothing({ id: 'hand', bindings: [] } as unknown as Tool, builds)).toBe(false);
   });
 });
+
+declare module '@weasel-js/core' {
+  interface InsertExtrasByKind {
+    gem: { kind: 'gem' };
+  }
+}

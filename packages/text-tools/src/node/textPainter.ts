@@ -149,8 +149,9 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   // boxes, not glyph ink, so reporting outline-only text as unfilled would leave it
   // grabbable within a stroke width of a box edge and nowhere near the letters.
   ink: (node, _pose, ctx) => {
-    const { stroke: own, runs } = node.data as TextNodeData;
-    if (own == null && runs === undefined) return UNSTROKED;
+    const { stroke: own, runs, overflow } = node.data as TextNodeData;
+    // A clipped node's stroke is cut at its box, which a reach outward from its lines would pass.
+    if (overflow === 'clip' || (own == null && runs === undefined)) return UNSTROKED;
     const reach = { outset: 0, inset: 0, outsetPx: 0, insetPx: 0 };
     for (const stroke of strokesOf(node.data as TextNodeData, ctx?.inherited)) {
       const r = inkReach(stroke, ctx?.scale);
@@ -164,7 +165,8 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   },
   drawnBounds: (node, pose, ctx) => {
     const d = node.data as TextNodeData;
-    const strokes = strokesOf(d, ctx?.inherited);
+    // Clipped text puts nothing past the pose box, stroke included.
+    const strokes = d.overflow === 'clip' ? [] : strokesOf(d, ctx?.inherited);
     const reach = { x: 0, y: 0 };
     for (const stroke of strokes) {
       const r = strokeOutsetPerAxis(stroke, ctx);

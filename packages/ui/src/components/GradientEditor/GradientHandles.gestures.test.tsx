@@ -121,3 +121,70 @@ describe('GradientHandles switched to another kind mid-drag', () => {
     expect(onInput).toHaveBeenCalledTimes(1);
   });
 });
+
+describe.each([1, 0.1])('gradient +x rotated and scaled by %s', (scale) => {
+  const project = ({ x, y }: { x: number; y: number }) => ({ x: -10 * y, y: scale * x });
+  const invert = ({ x, y }: { x: number; y: number }) => ({ x: y / scale, y: -x / 10 });
+
+  it('separates coincident linear endpoints by one projected pixel', () => {
+    const onChange = vi.fn();
+    const value = { ...LINEAR, to: LINEAR.from };
+    render(<GradientHandles value={value} toScreen={project} toLocal={invert} onChange={onChange} width={400} height={300} />);
+    const end = press('Gradient end', 1);
+    fireEvent.pointerMove(end, { clientX: 0, clientY: 2, pointerId: 1 });
+    fireEvent.pointerUp(end, { clientX: 0, clientY: 0, pointerId: 1 });
+    expect(project(onChange.mock.calls[0][0].to)).toEqual({ x: -0, y: 1 });
+  });
+
+  it('grows a zero radius along the projected arm', () => {
+    const onChange = vi.fn();
+    const value: GradientPaint = { kind: 'radial-gradient', center: { x: 0, y: 0 }, radius: 0, stops: STOPS };
+    render(<GradientHandles value={value} toScreen={project} toLocal={invert} onChange={onChange} width={400} height={300} />);
+    fireEvent.keyDown(screen.getByLabelText('Gradient radius'), { key: 'ArrowRight', shiftKey: true });
+    expect(onChange.mock.calls[0][0].radius).toBeGreaterThan(1 / scale);
+  });
+});
+
+it('projects a radial drag onto its arm, including when crossing the center', () => {
+  const onInput = vi.fn();
+  const value: GradientPaint = { kind: 'radial-gradient', center: { x: 50, y: 50 }, radius: 10, stops: STOPS };
+  render(<GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={() => {}} width={400} height={300} />);
+  const radius = press('Gradient radius', 1);
+  fireEvent.pointerMove(radius, { clientX: 130, clientY: 160, pointerId: 1 });
+  fireEvent.pointerMove(radius, { clientX: 112, clientY: 160, pointerId: 1 });
+  fireEvent.pointerMove(radius, { clientX: 110, clientY: 160, pointerId: 1 });
+  expect(onInput.mock.calls.map(([next]) => next.radius)).toEqual([10, 1, 0.5]);
+});
+
+it('keeps the original conic angle on return and takes keyboard steps on the same turn', () => {
+  const onInput = vi.fn();
+  const onChange = vi.fn();
+  const value: GradientPaint = { kind: 'conic-gradient', center: { x: 50, y: 50 }, angle: 1.5 * Math.PI, stops: STOPS };
+  render(<GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} width={400} height={300} />);
+  const handle = press('Gradient angle', 1);
+  const x = Number(handle.getAttribute('cx'));
+  const y = Number(handle.getAttribute('cy'));
+  fireEvent.pointerMove(handle, { clientX: x + 20, clientY: y, pointerId: 1 });
+  fireEvent.pointerUp(handle, { clientX: x, clientY: y, pointerId: 1 });
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(onChange.mock.calls[0][0].angle).toBeGreaterThan(value.angle);
+  expect(onChange.mock.calls[0][0].angle).toBeLessThan(value.angle + 0.1);
+});
+
+it.each([
+  { offset: 0, focusStart: false, chosen: 'end' },
+  { offset: 0, focusStart: true, chosen: 'start' },
+  { offset: 1, focusStart: false, chosen: 'start' },
+])('routes a press on overlapping endpoints to the $chosen handle', ({ offset, focusStart, chosen }) => {
+  const value = { ...LINEAR, to: { x: offset, y: 0 } };
+  const onChange = vi.fn();
+  render(<GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
+  if (focusStart) screen.getByLabelText('Gradient start').focus();
+  const end = screen.getByLabelText('Gradient end');
+  fireEvent.pointerDown(end, { clientX: 10, clientY: 20, pointerId: 1 });
+  expect(screen.getByLabelText(`Gradient ${chosen}`)).toHaveFocus();
+  fireEvent.pointerMove(end, { clientX: 24, clientY: 20, pointerId: 1 });
+  fireEvent.pointerUp(end, { clientX: 24, clientY: 20, pointerId: 1 });
+  expect(onChange.mock.calls[0][0][chosen === 'start' ? 'from' : 'to'].x).toBe(7 + (chosen === 'end' ? offset : 0));
+});

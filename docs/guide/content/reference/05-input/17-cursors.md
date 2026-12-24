@@ -84,7 +84,11 @@ interface CursorSink {
 }
 function createCursorSink(target: CursorSinkTarget): CursorSink;
 interface CursorSinkTarget {
-  element: () => { style: { cursor: string } } | null | undefined;
+  element: () => { style: {
+    cursor: string;
+    getPropertyPriority?(name: string): string;
+    setProperty?(name: string, value: string, priority: string): void;
+  } } | null | undefined;
   painted: () => PaintedCursorState | undefined;
 }
 ```
@@ -109,17 +113,14 @@ shows its fallback.
 
 ```ts
 type CursorSpec = string | CursorGlyphSpec;
-interface CursorGlyphSpec {
-  glyph: CursorGlyphName;
-  mark?: CursorMarkName;
-  size?: number;
-  worldRadius?: number;
-  angle?: number;
-  fallback?: string;
-}
+type CursorGlyphSpec = CursorGlyphSelection & (
+  | { size?: number; worldRadius?: undefined }
+  | { worldRadius: number; size?: undefined }
+) & { angle?: number; fallback?: string };
 ```
 
-A bare string is a CSS cursor value and passes through untouched.
+A bare string is a CSS cursor value and passes through untouched. A mark requires a glyph with a mark slot.
+Choose either a fixed size or a world radius. For untyped callers, a valid world radius takes precedence.
 
 | Field | Default | Rule |
 |---|---|---|
@@ -132,7 +133,7 @@ A bare string is a CSS cursor value and passes through untouched.
 
 `resolveCursor(spec)` picks the tier a spec reaches the screen through: `{ kind: 'css', css }`, or
 `{ kind: 'painted', glyph, mark, angle, size, worldRadius, fallback }`. Tools never choose the tier. It is
-painted when the glyph is sized in world units, or when its size is past `CURSOR_MAX_CSS_PX` (128), above which
+painted when the glyph is sized in world units, or when its image is past `CURSOR_MAX_CSS_PX` (128), above which
 Chrome drops a cursor image and silently falls back to the keyword. On every tier it throws for an infinite
 size or world radius, a world radius whose drawn size overflows, a glyph or mark the set lacks, a mark on a
 glyph with no slot, a fallback that ends no cursor value, and an angle that would turn part of the glyph out of
@@ -157,7 +158,7 @@ tagged with a paint role. The baker and the painter draw from the same record.
 Ink and halo are constants of the register (`CURSOR_INK` `#141418`, `CURSOR_HALO` `#ffffff`,
 `CURSOR_HALO_WIDTH` 2.6 glyph units), not theme values: a filled silhouette with a white halo reads on white
 paper, dark chrome, and mid-tone artwork alike. Path data uses only absolute `M`, `L`, `A` with circular arcs,
-and `Z`; anything else throws when measured. A glyph's optional `radius` is the circle a `worldRadius` means
+and `Z`; anything else throws, as does data SVG would stop reading partway. A glyph's optional `radius` is the circle a `worldRadius` means
 (default: the box's inscribed circle). An `over` list is drawn after `paths`, halo and all.
 
 The shipped glyphs are `GLYPHS` (pencil, pen, eyedropper, brush, crosshair, resize, rotate, swap) and the marks
@@ -169,7 +170,7 @@ The shipped glyphs are `GLYPHS` (pencil, pen, eyedropper, brush, crosshair, resi
 A cursor that says what a tool does is two glyphs: the one you aim with, and a mark in its corner naming the
 operation. A glyph that can carry one declares a `CursorMarkSlot`: the center `x`, `y` and `size` the mark's box
 is scaled to, and a `shift` that moves the glyph, hotspot included, to make room. `markedGlyph(glyph, mark)`
-returns the glyph shifted with the mark scaled into the slot as an `over` layer, so its halo separates it from
+returns the glyph shifted with the mark scaled into the slot as the last layer in the ordered `over` array, so its halo separates it from
 the glyph; a glyph with no slot throws. `placeCursorPath(d, k, dx, dy)` is the path transform it uses.
 
 ### Baking
@@ -185,14 +186,16 @@ the glyph; a glyph with no slot throws. `placeCursorPath(d, k, dx, dy)` is the p
 | `rotationFitsInBox(glyph)` | Whether it does at every rotation, that is, inside the box's inscribed circle. |
 
 - **Size limit.** `bakeCursor` throws a `RangeError` past `CURSOR_MAX_CSS_PX` (128), rather than emit a cursor
-  the browser would drop silently. Sizes are in CSS px; the hotspot is scaled to integer CSS px.
+  the browser would drop silently. Sizes are in CSS px; the hotspot is scaled to integer CSS px. The image grows by
+  whole pixels to hold a chrome-weight halo or a hotspot outside the box, and the limit is on the grown image.
 - **Rotation steps.** A baked angle is quantized to `CURSOR_ANGLE_STEPS` (16, so 22.5°) and turned about the
   box center in a viewBox that does not grow. Fewer steps snap visibly against a rotating selection; more grow
   the cache for nothing. A turn that would carry paint out of the box throws.
 - **SVG only.** Chrome rasterizes an SVG data-URI cursor at device scale, so there is no bitmap fallback and no
   `image-set()`.
 - **Fallback.** Always pass one: with none the element lands on `default`, the plain arrow. A fallback must
-  end in a cursor keyword, optionally after `url(…)` or `image-set(…)` entries of its own, or it throws.
+  end in a cursor keyword, optionally after `url(…)` or `image-set(…)` entries of its own, or it throws. Hotspots and resolutions may be
+  CSS math of the right type.
 
 ### Painted cursors
 
@@ -204,8 +207,10 @@ whose size overflows, throws.
 `createPaintedCursorState()` holds a surface's painted cursor in a base and an override slot, like the sink.
 An override of `'none'` means a CSS cursor is showing, so nothing is painted. `setPointer(x, y)` takes
 canvas-local CSS px, `current()` is what to draw this frame (`{ cursor, at }`) or null, and `active()` lets the
-pointer path skip measuring the canvas on every move when nothing is painted. The pump places the painted
-cursor only after choosing it.
+pointer path skip measuring the canvas on every move when nothing is painted. The pump then leaves
+`setPointerFrom(read)` instead, which `current()` calls only when it has a cursor to draw, so one shown again under
+a resting pointer, as when an override clears or a key switches tools, draws there at once. The position holds until
+`clearPointer()`. The pump places the painted cursor only after choosing it.
 
 `createPaintedCursorLayer(state)` (core, id `PAINTED_CURSOR_LAYER_ID`, `'painted-cursor'`) is the screen-space
 render layer that draws it; `<Canvas>` mounts one. The glyph does not pan or zoom with the view, but a

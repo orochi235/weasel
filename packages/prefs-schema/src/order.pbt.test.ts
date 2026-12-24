@@ -18,6 +18,12 @@ describe('resolveOrder, properties', () => {
         const rest = items.filter((it) => !kept.includes(it));
         expect(out).toHaveLength(items.length);
         expect(out.filter((it) => kept.includes(it))).toEqual(kept);
+        expect(out.filter((it) => rest.includes(it))).toEqual(rest);
+        for (const key of new Set(kept.map((it) => it.key))) {
+          const start = out.findIndex((it) => it.key === key);
+          const count = kept.filter((it) => it.key === key).length;
+          expect(out.slice(start, start + count).every((it) => it.key === key)).toBe(true);
+        }
         if (missing === 'end') expect(out).toEqual([...kept, ...rest]);
         expect(new Set(out)).toEqual(new Set(items));
         if (!stored?.length) expect(out).toEqual(items);

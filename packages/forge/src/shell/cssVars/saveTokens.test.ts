@@ -1,7 +1,8 @@
 import type { ThemeDefinition } from '@weasel-js/theme';
 import { describe, expect, it } from 'vitest';
 import { derive } from '@weasel-js/theme/engine';
-import { applyTokenEdits, canSave } from './saveTokens';
+import { applyScaleEdits } from './saveScales';
+import { applyTokenEdits, canSave, unpinTokens } from './saveTokens';
 
 const theme: ThemeDefinition = {
   name: 't',
@@ -102,7 +103,8 @@ describe('applyTokenEdits', () => {
   });
 
   it('pins a scale step over the scale edit it was changed after', () => {
-    const scaled = { ...theme, scales: { space: { ...theme.scales!.space!, step: 4 } } };
+    const { steps, base } = theme.scales!.space!;
+    const scaled = { ...theme, scales: { space: { steps, base, step: 4 } } };
     const next = saved(applyTokenEdits(scaled, { 'space-2': '11px' }, dark));
     expect(next.scales?.space?.step).toBe(4);
     expect(derive(next, dark).tokens['space-2']?.value).toBe('11px');
@@ -143,6 +145,41 @@ describe('applyTokenEdits on a written-out entry with no branch for the selectio
     const next = saved(applyTokenEdits({ name: 't', axes, components: { constructor: { by: 'mode' } }, pins: {} }, { constructor: '#111111' }, { mode: 'a-b' }));
     expect(next.pins?.constructor).toEqual({ by: 'mode', 'a-b': '#111111' });
     expect(new Map(Object.entries(derive(next, { mode: 'a-b' }).tokens)).get('constructor')?.value).toBe('#111111');
+  });
+});
+
+describe('unpinTokens', () => {
+  const unpin = (pins: ThemeDefinition['pins'], tokens = ['space-1', 'space-2']) => saved(unpinTokens({ ...theme, pins }, tokens, dark)).pins;
+
+  it('takes a pin off at the selection alone, so the scale gives the step there and the pin everywhere else', () => {
+    expect(unpin({ 'space-1': { by: 'density', compact: '7px', comfortable: '9px' } })).toEqual({ 'space-1': { by: 'density', compact: '7px' } });
+    expect(unpin({ 'space-1': { by: 'density', comfortable: '9px' } })).toEqual({});
+    expect(unpin({ 'space-1': '9px' })).toEqual({ 'space-1': { by: 'density', compact: '9px' } });
+    expect(unpin({ 'space-1': { by: 'density', compact: '7px' } })).toEqual({ 'space-1': { by: 'density', compact: '7px' } });
+  });
+
+  it('splits a pin branched on one axis only where the token varies on another too', () => {
+    expect(unpin({ 'space-1': { by: 'mode', dark: '9px', light: '8px' } })).toEqual({
+      'space-1': { by: 'mode', dark: { by: 'density', compact: '9px' }, light: '8px' },
+    });
+  });
+
+  it('leaves every step at what its saved scale generates, and other densities as they were', () => {
+    const at = (def: ThemeDefinition, density: string) => derive(def, { mode: 'dark', density }).tokens;
+    const pinned = saved(applyTokenEdits(theme, { 'space-1': '9px' }, dark));
+    const scaled = saved(applyScaleEdits(pinned, { space: { base: 5, rule: { kind: 'step', step: 2 } } }, dark));
+    const next = saved(unpinTokens(scaled, ['space-1', 'space-2'], dark));
+    expect(['space-1', 'space-2'].map((name) => at(next, 'comfortable')[name]?.value)).toEqual(['5px', '7px']);
+    for (const name of ['space-1', 'space-2']) expect(at(next, 'compact')[name]).toEqual(at(pinned, 'compact')[name]);
+  });
+
+  it('deletes a pin on a token no axis changes', () => {
+    expect(unpin({ 'gray-900': '#000000', 'gray-50': '#f5f5f6' }, ['gray-900'])).toEqual({ 'gray-50': '#f5f5f6' });
+  });
+
+  it('refuses a pin when the selection does not say which branch', () => {
+    const pins = { 'space-1': { by: 'density', compact: '7px', comfortable: '9px' } };
+    expect(refusal(unpinTokens({ ...theme, pins }, ['space-1'], { mode: 'dark' }))).toMatch(/pins\.space-1 differs by density/);
   });
 });
 

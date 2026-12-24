@@ -150,7 +150,8 @@ export { booleanGroupOps, makeBooleanGroup, makeBooleanGroupAction } from './act
 export { PATHFINDER_KEYMAP, PATHFINDER_KEYMAP_ID, PATHFINDER_LEADER } from './actions/pathfinder/keymap';
 export {
   useBooleans, useBooleansAdapter, applyBooleanOp, previewBooleanOp, resolveBooleanOperands, commitBooleanPieces,
-  type BooleanOp, type BooleansAdapter, type BooleanOpPreview, type BooleanOpResult, type BooleanPreviewPiece,
+  type BooleanOp, type BooleansAdapter, type BooleansReads, type NodeReplaceCommit,
+  type BooleanOpPreview, type BooleanOpResult, type BooleanPreviewPiece,
   type BooleanOpOptions, type BooleanStrokes, type BooleanSource, type BooleanOperands, type BooleanCommitPiece,
   type UseBooleansOptions, type UseBooleansReturn,
 } from './booleans';

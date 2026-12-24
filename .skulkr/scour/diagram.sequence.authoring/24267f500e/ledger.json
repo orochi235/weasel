@@ -22,6 +22,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3971262,
+   "minutes": 1.2195333333333334,
+   "at": "2026-12-20T03:41:38.463Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.390334,
+   "minutes": 1.2819,
+   "at": "2026-12-20T03:43:10.320Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -85,6 +107,277 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "An endpoint preview reverses which end carries the arrowhead after the pointer crosses the fixed end",
+   "where": "packages/diagram/src/sequence/actions.ts:104 (previewOf)",
+   "severity": "medium",
+   "scenario": "Reconnect the destination of a rightward call by dragging it left past the sender. The preview shrinks and expands the bounding box, but the rightward path from specs.ts still points at the fixed sender. The released message points left toward the dragged destination.",
+   "size": "design",
+   "cause": "preview retains the original path orientation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/specs.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Self-message endpoint drags leave the preview stationary",
+   "where": "packages/diagram/src/sequence/actions.ts:100 (previewOf)",
+   "severity": "medium",
+   "scenario": "Drag the destination handle of a self-message onto the next participant. The layer exposes that handle and release reconnects it, but throughout the drag the loop keeps its original pose. The preview should show the dragged endpoint moving.",
+   "size": "function",
+   "cause": "loop geometry bypasses endpoint preview",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A lost message's cross stays at the old destination while it is dragged",
+   "where": "packages/diagram/src/sequence/actions.ts:100 (previewOf)",
+   "severity": "medium",
+   "scenario": "Drag the destination of a lost message. The segment follows the pointer, but the separate message cross drawn by specs.ts stays behind until release. The cross should follow the moving endpoint with the line.",
+   "size": "function",
+   "cause": "endpoint preview only updates the main path node",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Releasing an edit drag can overwrite changes made after the press",
+   "where": "packages/diagram/src/sequence/actions.ts:139 (createSequenceDragAction)",
+   "severity": "medium",
+   "scenario": "Start dragging a message in a host that applies scene edits from another control or a collaborator. Change a participant's label before releasing. The drag commits a replacement based on the press snapshot and restores the old label. The label edit should survive or the stale drag should be discarded.",
+   "size": "function",
+   "cause": "commits the press snapshot without checking the current root",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Sequence authoring reads rotated roots as unrotated rectangles",
+   "where": "packages/diagram/src/sequence/authorPlace.ts:22 (sequenceAt)",
+   "severity": "medium",
+   "scenario": "Rotate a sequence through its containing group, then click a visible lifeline to place a note or participant. The hit test subtracts the origin and tests against unrotated dimensions, and the drag lookup uses the same translation-only conversion. A click can miss the sequence or resolve to the wrong row and column. Placement should use the inverse of the rendered transform.",
+   "fix": [
+    "packages/diagram/src/sequence/layer.ts",
+    "packages/diagram/src/sequence/authorDrags.ts"
+   ],
+   "size": "design",
+   "cause": "local coordinates ignore rotation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Drawing a new row can overwrite changes made during the drag",
+   "where": "packages/diagram/src/sequence/authorDrags.ts:47 (authorDrag)",
+   "severity": "medium",
+   "scenario": "Start drawing a message, change a participant label via a host update, then release. The destination is found in the current sequence, but insertion and replacement use the old data and restore the old label. The update should survive or the drag should be discarded.",
+   "size": "function",
+   "cause": "current geometry is combined with stale edit data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A same-lifeline note drag previews an over-note even when it will place a side note",
+   "where": "packages/diagram/src/sequence/authorDrags.ts:123 (createDrawNoteAction)",
+   "severity": "medium",
+   "scenario": "Start dragging on a lifeline and release more than 20 units to its right while it is still the nearest lifeline. The preview is centered on the lifeline, but noteAt commits a note entirely to its right. The preview should show the chosen side before release.",
+   "size": "function",
+   "cause": "overlay ignores the side selected by noteAt",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Duplicate mark references can delete an unselected message",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:167 (removeMarks)",
+   "severity": "medium",
+   "scenario": "Given steps [activate A, message A to B], call removeMarks with the activation's place twice, for example by combining two lists of mark references. Both references pass validation against the original activation. The first removal shifts the message to index 0 and the second removes it. The marked activation should be the only deletion.",
+   "size": "function",
+   "cause": "repeated original indices are applied to the shortened list",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Lifeline marks sharing a row make later insertion slots unreachable",
+   "where": "packages/diagram/src/sequence/authorPlace.ts:58 (slotNear)",
+   "severity": "medium",
+   "scenario": "Add an activation just after a message at the end of a sequence, then use the Message tool to draw the next message there. The activation does not advance the layout cursor, so the slots before and after it share a y coordinate. Nearest-slot lookup always picks the first, even below the row, so the new message cannot be inserted after the activation at that end of the sequence. The two ordered insertion positions need to be reachable.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts",
+    "packages/diagram/src/sequence/actions.ts"
+   ],
+   "size": "design",
+   "cause": "distinct step boundaries share a single pointer coordinate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Grabbing a participant head off-center changes the reorder threshold",
+   "where": "packages/diagram/src/sequence/actions.ts:80 (proposed)",
+   "severity": "medium",
+   "scenario": "Grab the first head 20 units right of center and drag until the pointer is 5 units right of the second column center. The preview still shows the first head centered 15 units left of the second column, but the release inserts it after that column. The position used for reordering should agree with the dragged head's position.",
+   "size": "line",
+   "cause": "drop position ignores grab offset",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A side note silently discards a supplied span endpoint",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:118 (insertNote)",
+   "severity": "low",
+   "scenario": "Pass over: ['client', 'server'] and side: 'right' for two existing participants. The declared input permits both fields, but the note is placed beside Client and Server is discarded. Require a single participant for a side note or define a placement that honors both endpoints.",
+   "size": "design",
+   "cause": "side and span share an unconstrained input shape",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Copying an existing message's arrow can prevent insertion",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:96 (insertMessage)",
+   "severity": "medium",
+   "scenario": "To match the style of an existing message, pass that SeqMessage directly as arrow when inserting a new message between different participants. SeqMessage structurally satisfies SeqArrow. Spreading it after the new id and endpoints overwrites them with the existing message's, and the duplicate id causes insertStep to return the original data. Only the arrow fields should be read.",
+   "size": "line",
+   "cause": "unrestricted spread of structurally typed arrow",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The Participant tool starts a new sequence on top of a locked sequence",
+   "where": "packages/diagram/src/sequence/authorActions.ts:82 (createAddParticipantAction)",
+   "severity": "medium",
+   "scenario": "Lock a visible sequence and click within its bounds with the Participant tool. sequenceAt excludes locked roots and the empty-canvas fallback starts a separate sequence over the locked one. A click on an occupied, locked sequence should leave authoring unchanged.",
+   "fix": [
+    "packages/diagram/src/sequence/authorPlace.ts"
+   ],
+   "size": "function",
+   "cause": "locked hit conflated with empty canvas",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -103,8 +396,27 @@
     "at": "2026-11-25T21:16:48.591Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2818
  },
  "lines": 954,
- "firstArea": "diagram.sequence_1"
+ "firstArea": "diagram.sequence_1",
+ "reviewAt": "218410e53d205485b0d124498eba6f82718b2fca",
+ "fixMoves": [
+  {
+   "run": 619,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "to": "218410e53d205485b0d124498eba6f82718b2fca",
+   "kept": 1
+  }
+ ]
 }

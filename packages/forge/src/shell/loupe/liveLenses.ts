@@ -44,13 +44,13 @@ export function createLiveLenses(): LiveLenses {
       changed.emit();
     },
     forTrial(trialId) {
-      let found = byTrial.get(trialId);
-      if (!found) {
-        const mine = [...requests.values()].filter((r) => r.hit.trialId === trialId);
-        found = mine.length === 0 ? NONE : mine;
-        byTrial.set(trialId, found);
-      }
-      return found;
+      const found = byTrial.get(trialId);
+      if (found) return found;
+      const mine = [...requests.values()].filter((r) => r.hit.trialId === trialId);
+      // Not kept: every trial asks, and nothing clears the ids of closed ones until some lens's request changes.
+      if (mine.length === 0) return NONE;
+      byTrial.set(trialId, mine);
+      return mine;
     },
     subscribe: changed.subscribe,
   };

@@ -26,7 +26,8 @@ export interface PrefsRailProps {
   /**
    * Each entry with nested ones folds them away behind a fold mark, shut
    * until the open page is it or one under it. Right and Left on the entry unfold
-   * and fold it. Everything is unfolded while filtering, so every match shows.
+   * and fold it. Everything is unfolded while filtering, so every match shows,
+   * and the fold marks are disabled.
    */
   foldable?: boolean;
   /** Path of the entry to mark as the one a drag would drop into. An entry whose path is a drop placeholder's is
@@ -52,8 +53,9 @@ export function PrefsRail(props: PrefsRailProps) {
   };
   // Folds the reader set by hand, by entry; any other entry is unfolded only while the open group is it or under it.
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
+  // Filtering, every entry is unfolded and no fold is set or dropped, so clearing the filter brings them all back.
   const [lastSection, setLastSection] = useState(section);
-  if (section !== lastSection) {
+  if (section !== lastSection && showCounts !== true) {
     setLastSection(section);
     const kept = new Map([...folds].filter(([path]) => !holds(path)));
     if (kept.size !== folds.size) setFolds(kept);
@@ -78,7 +80,7 @@ export function PrefsRail(props: PrefsRailProps) {
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     const path = (e.target as HTMLElement).dataset.railFold;
     const opens = arrowDir(e.key, { orientation: 'horizontal', dir: inlineDirection(e.currentTarget) });
-    if (foldable && path !== undefined && opens !== 0) {
+    if (foldable && showCounts !== true && path !== undefined && opens !== 0) {
       e.preventDefault();
       fold(path, opens === 1);
       return;
@@ -118,6 +120,7 @@ export function PrefsRail(props: PrefsRailProps) {
                   open={unfolded(item.path)}
                   onOpenChange={(next) => fold(item.path, next)}
                   label={item.name}
+                  disabled={showCounts}
                   tabIndex={-1}
                   className={s.railFold}
                 />

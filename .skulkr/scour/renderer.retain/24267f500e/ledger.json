@@ -7,6 +7,8 @@
   "packages/renderer/src/retain/bakeTile.ts",
   "packages/renderer/src/retain/contentBounds.ts",
   "packages/renderer/src/retain/movesWithView.ts",
+  "packages/renderer/src/retain/retainScratches.ts",
+  "packages/renderer/src/retain/retainStamp.ts",
   "packages/renderer/src/retain/retainedKey.ts"
  ],
  "occasions": [
@@ -76,6 +78,61 @@
    "at": "2026-12-06T01:15:25.874Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4755014000000001,
+   "minutes": 2.0045166666666665,
+   "at": "2026-12-20T15:55:38.456Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.495583,
+   "minutes": 2.1017833333333336,
+   "at": "2026-12-20T15:57:46.177Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4393403,
+   "minutes": 1.9521833333333334,
+   "at": "2026-12-20T15:59:46.773Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.45428009999999996,
+   "minutes": 2.148616666666667,
+   "at": "2026-12-20T16:01:56.925Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.44548679999999996,
+   "minutes": 2.0161166666666666,
+   "at": "2026-12-20T16:03:59.417Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -641,6 +698,323 @@
      6
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Failed scratch resize leaves the already-deleted target cached in the scratch field, so a later bake reuses it and cleanup double-deletes it",
+   "where": "packages/renderer/src/retain/TileTextures.ts:58 (scratchFor)",
+   "severity": "medium",
+   "scenario": "createTarget throws during scratch resize; next bake at original size gets a deleted target; dispose deletes it again",
+   "fix": [
+    "packages/renderer/src/retain/TileTextures.ts"
+   ],
+   "size": "line",
+   "cause": "delete before successful replacement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "TileTextures.release never evicts from the tile's own size bucket, even when that size was the one freed into longest ago",
+   "where": "packages/renderer/src/retain/TileTextures.ts:96 (release)",
+   "severity": "low",
+   "scenario": "the pool is full (16 textures) and the size being released is the least recently freed-into size. `this.pool.delete(tile.size)` runs before `this.pool.entries().next()`, so the eviction skips that size and frees a texture of the next-oldest size. The released size then moves to newest. The doc says it frees \"one of the size freed into longest ago\", but a size that is freed into repeatedly keeps its textures while other sizes are drained.",
+   "size": "line",
+   "cause": "deleting the map key before picking the oldest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D4",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "commandsBounds adds cull slack measured in CSS pixels in whatever units its transform maps into",
+   "where": "packages/renderer/src/retain/contentBounds.ts:99 (commandsBounds)",
+   "severity": "low",
+   "scenario": "`snapOut(listBox(...), 1)` grows the box by `CULL_SLACK_PX` units of the target space. That slack is meant as CSS pixels, and `commandsBounds` documents a `scale` (device pixels per unit) that it passes only to `listBox`. With a page in units 10× larger than device pixels (scale 0.1), the slack is ten times what it should be; with scale 10, a tenth.",
+   "size": "line",
+   "cause": "snapOut given a scale of 1 rather than the slack converted to units",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A panning surface retries margins that exceed the device texture limit",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:207 (lookup)",
+   "severity": "medium",
+   "scenario": "Pan an opaque retained background wider than the viewport by one device pixel per frame on a device whose maximum texture width equals the viewport width. Give retention enough memory for the enlarged window. After the first margin request falls back to the viewport, each subsequent step exposes a fresh column. The refusal check considers only memory, so the renderer redraws and resolves the whole viewport every step, even though reserve will always reject the margin. It should draw through during the pan and retain again when movement stops, as it does for a margin that cannot fit the memory limit.",
+   "fix": [
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "line",
+   "cause": "lookup and reserve disagree on whether a margin fits",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Retained pixels omit a shader that becomes available after the first draw",
+   "where": "packages/renderer/src/retain/retainStamp.ts:9 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "A registered shader initially fails compilation. Render a retained group containing its shader command, then replace the failed shader source with valid source and render the same group again. The first frame retains pixels without the shader. CustomPrograms has no compiled entry to refresh and its epoch stays unchanged, so the retained hit suppresses the lazy compile that would let the corrected shader draw. The source registration change should invalidate the surface.",
+   "fix": [
+    "packages/renderer/src/retain/retainStamp.ts"
+   ],
+   "size": "line",
+   "cause": "stamp tracks compiled replacements but omits shader source registry versions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A retained effect freezes array uniform slots supplied by an earlier pass",
+   "where": "packages/renderer/src/retain/retainedKey.ts:118 (sameUniforms)",
+   "severity": "medium",
+   "scenario": "Two groups run the same WebGL effect with a two-slot float array uniform. The first group supplies both slots. The retained second group supplies only slot 0, using the documented behavior that short uploads leave remaining slots as they were. When the first group changes slot 1 on the next frame, the retained second group still shows the old slot 1 result because its own uniforms compare equal. Drawing it straight through would read the new slot 1.",
+   "fix": [
+    "packages/renderer/src/retain/retainedKey.ts",
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/draw/customShader.ts",
+    "packages/renderer/src/draw/effects.ts"
+   ],
+   "size": "design",
+   "cause": "retained key assumes uniform uploads fully describe program state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A zero retain budget still retains offscreen groups",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:318 (room)",
+   "severity": "low",
+   "scenario": "Set retainBudget to zero as documented to disable retention and render a retained shape just outside the viewport. Its empty rect passes the byte budget check and reserve commits a surface record. The next identical frame reports a retained composite hit, and a stream of distinct offscreen retained groups keeps a record and key for each during the frame. Zero should bypass retention even when the surface needs no texture.",
+   "fix": [
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "function",
+   "cause": "zero budget treated solely as a byte cap",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Retained runtime image patterns survive release of their bitmap name",
+   "where": "packages/renderer/src/retain/retainStamp.ts:10 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "Make an image pattern from a runtime bitmap named by bitmapSrc, draw it in a retained group, then call releaseImage on the name while keeping the group's commands. The weak pattern entry bypasses the texture registry, and the pattern upload does not add the bitmap to the retained surface's tracked images. The next frame composites the old pattern even though a fresh draw finds no source for the retired name.",
+   "fix": [
+    "packages/renderer/src/patterns/resolveImage.ts",
+    "packages/renderer/src/images/bitmapNames.ts",
+    "packages/renderer/src/cache/GLTextureCache.ts",
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "design",
+   "cause": "runtime bitmap name retirement has no retained dependency",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Tile size validation ignores the scratch renderbuffer limit",
+   "where": "packages/renderer/src/retain/TileTextures.ts:78 (requireSide)",
+   "severity": "low",
+   "scenario": "Request an ordinary 4096-texel export tile on a WebGL device that supports 4096-side textures but only 2048-side renderbuffers. Both tile entry points accept the size because it fits the texture limit. The scratch's mandatory stencil renderbuffer cannot be allocated at that size, leaving the bake drawing into an incomplete framebuffer instead of rejecting the bake before issuing GL work.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+    "packages/renderer/src/retain/bakeTile.ts",
+    "packages/renderer/src/retain/TileTextures.ts"
+   ],
+   "size": "design",
+   "cause": "scratch allocation checked against texture capability alone",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A failed incremental tile draw leaves partial color in the bake",
+   "where": "packages/renderer/src/retain/bakeTile.ts:128 (BakedTiles.begin)",
+   "severity": "medium",
+   "scenario": "Draw a valid first chunk, then draw a chunk that paints a translucent shape before a later custom shader fails to compile. The stencil cleanup preserves the color already written by the failed chunk. The handle stays open, so retrying with a corrected shader blends the translucent shape twice, and finishing without a retry publishes the incomplete chunk. A draw that fails after touching the scratch buffer should invalidate the bake or restore the previous pixels.",
+   "size": "function",
+   "cause": "failed draw leaves an open bake with partially written pixels",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Retained effects can skip a changed uniform upload type",
+   "where": "packages/renderer/src/retain/retainedKey.ts:125 (sameUniform)",
+   "severity": "low",
+   "scenario": "An effect accepts a GLSL ivec2 and gets new Int32Array([1, 2]) in one frame. A caller then supplies [1, 2] from ordinary application state while keeping the children. Both values typecheck as ShaderUniform, but the second calls the vec2 uploader, which cannot set an ivec2. The retained key treats the values as equal and silently takes the old pixels, whereas the ordinary effect path attempts the changed upload. Compare the upload type as well as the elements so retention does not suppress the renderer's normal handling of the new value.",
+   "size": "function",
+   "cause": "uniform equality erases the representation used for non-array uniform dispatch",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Box-relative marker paints disable whole-pixel pan reuse",
+   "where": "packages/renderer/src/retain/movesWithView.ts:66 (markersMove)",
+   "severity": "low",
+   "scenario": "Register an arrowhead with a built-in linear-gradient fill in bounds units, draw it on a solid line in a retained group, and pan that group by whole pixels while its content still fits the kept window. Marker drawing resolves the gradient against the head to local units, so its pixels move with the head. The retain verdict tests the original bounds units and sends the group through the ordinary draw path on each moving frame.",
+   "size": "function",
+   "cause": "marker eligibility uses source paint units before bounds-to-local conversion",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Incremental baking can change its world paint frame between chunks",
+   "where": "packages/renderer/src/retain/bakeTile.ts:110 (BakedTiles.begin)",
+   "severity": "medium",
+   "scenario": "Pass a reusable world-to-tile matrix to begin, draw the left half of a tile containing a world-unit gradient, update that same matrix for the next viewport, and draw the right half. The next draw uses the modified matrix while the left half stays baked under the original one. Both chunks of the opened tile should use the world-to-tile frame supplied when that bake began.",
+   "size": "line",
+   "cause": "the open bake closes over the caller's mutable view matrix",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.ts"
+   ]
   }
  ],
  "target": 1000,
@@ -819,8 +1193,66 @@
     "at": "2026-11-26T14:48:02.517Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3785
  },
  "lines": 982,
- "firstArea": "renderer.part2_3"
+ "firstArea": "renderer.part2_3",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 323,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "8714c6152811dddabffaeaaa0b07937758f523aa",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "8714c6152811dddabffaeaaa0b07937758f523aa",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.979,
+   "gained": 2
+  }
+ ]
 }

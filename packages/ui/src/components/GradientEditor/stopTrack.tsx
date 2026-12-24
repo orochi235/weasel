@@ -5,33 +5,20 @@ import type { TrackCtx } from '../Slider';
 import { paintGradientTrack } from '../Slider/paintGradientTrack';
 import s from './stopTrack.module.css';
 
-/** Edge of one checker repeat where the theme's `--wzl-checker-size` cannot be read as pixels. */
-const CHECKER_PX = 8;
-
-/** Sizes a checker tile to the theme's `--wzl-checker-size`, which a pattern's attributes cannot take as a `var()`. */
-function sizeToTheme(pattern: SVGPatternElement | null): void {
-  if (!pattern) return;
-  const px = Number.parseFloat(getComputedStyle(pattern).getPropertyValue('--wzl-checker-size'));
-  const size = String(Number.isFinite(px) && px > 0 ? px : CHECKER_PX);
-  pattern.setAttribute('width', size);
-  pattern.setAttribute('height', size);
-}
-
 /** The checker stroked along a curved track's band, so it shows only under the ramp, not across the box around it. */
 function CheckerBand({ d }: { d: string }): ReactElement {
   const id = useId();
   return (
-    <svg className={s.curve} aria-hidden="true">
-      <defs>
-        {/* Two squares by two, as the straight track's checker lays them. */}
-        <pattern id={id} ref={sizeToTheme} patternUnits="userSpaceOnUse" viewBox="0 0 2 2">
-          <rect className={s.squareB} width={2} height={2} />
-          <rect className={s.squareA} x={1} width={1} height={1} />
-          <rect className={s.squareA} y={1} width={1} height={1} />
-        </pattern>
-      </defs>
-      <path className={s.band} d={d} stroke={`url(#${id})`} data-checker="" />
-    </svg>
+    <>
+      <svg className={s.curve} aria-hidden="true">
+        <defs>
+          <mask id={id} x="0%" y="0%" width="100%" height="100%" maskUnits="objectBoundingBox">
+            <path className={s.band} d={d} data-checker="" />
+          </mask>
+        </defs>
+      </svg>
+      <div className={s.checker} style={{ maskImage: `url("#${id}")` }} aria-hidden="true" />
+    </>
   );
 }
 

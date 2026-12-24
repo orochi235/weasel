@@ -1,12 +1,12 @@
 /** Reach: carry an open end on until it meets a stroke. */
 import { type ActionDeps, ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import {
-  anchorAt, anchorsToPath, DEG_TO_RAD, distance, editAnchorSetTracked, reachToMeet, tugPathEnd, openEndAt, openEndRay,
-  openPathEnds, pathDistanceToPoint, pathEndAnchorIndex, pathToAnchors,
+  anchorAt, DEG_TO_RAD, distance, editAnchorSetTracked, reachPathEnd, openEndAt, openEndRay,
+  openPathEnds, pathDistanceToPoint, pathEndAnchorIndex, pathToAnchors, splitSubpaths, scale, transformPath,
   type AnchorSet, type ReachToMeetOptions, type OpenPathEnd, type PenAnchor, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
 import { pref } from '@weasel-js/prefs-schema';
-import { anchorDataPatch, commitOps, type Op, type PathNode, reshapeOps, operandPathNodes, pathOperationTags } from '@weasel-js/core';
+import { anchorDataPatch, commitOps, type Op, type PathNode, reshapeOps, operandPathNodes, pathNodesOf, type AnyScene, pathOperationTags } from '@weasel-js/core';
 import {
   outlinesBesides, pressOf, scenePathNodes, strokeOutlines, strokeReachPref, type StrokePress, type StrokePressParams,
 } from '../shared/scenePaths';
@@ -22,7 +22,8 @@ export type ReachToMeetParams = {
   /** The curve an end travels along: easing out of its bend into a straight
    *  run, or straight on along its tangent. Default `'eased'`. */
   shape?: 'eased' | 'straight';
-  /** How far, in radians, an eased end turns before it runs straight. Default π/6. */
+  /** How far, in radians, an eased end turns before it runs straight. Default π/6, at most π/2: a larger value is
+   *  held to π/2. */
   easeTurn?: number;
 } & StrokePressParams;
 
@@ -60,13 +61,26 @@ function endsAt(path: PolygonPath, anchors: ReadonlySet<number>): OpenPathEnd[] 
 /** The topmost stroke within reach of `press` with an open end, and that end
  *  of it nearest the press. */
 function endNearPress(all: readonly PathNode[], press: StrokePress) {
+  const { x: sx, y: sy } = press.scale;
+  const toScreen = scale(sx, sy);
+  const at = { x: press.at.x * sx, y: press.at.y * sy };
+  const gapToPress = (point: { x: number; y: number }) => distance(at, { x: point.x * sx, y: point.y * sy });
   for (let i = all.length - 1; i >= 0; i--) {
     const node = all[i];
-    if (pathDistanceToPoint(node.path, press.at.x, press.at.y) > press.radius) continue;
+    let sub = -1;
+    let closest = press.radiusPx;
+    splitSubpaths(node.path).forEach((path, index) => {
+      const gap = pathDistanceToPoint(transformPath(path, toScreen), at.x, at.y);
+      if (gap <= closest) {
+        closest = gap;
+        sub = index;
+      }
+    });
     const near = openPathEnds(node.path)
+      .filter((end) => end.sub === sub)
       .map((end) => ({ end, ray: openEndRay(node.path, end) }))
       .filter((e) => e.ray)
-      .sort((a, b) => distance(a.ray!.at, press.at) - distance(b.ray!.at, press.at))[0];
+      .sort((a, b) => gapToPress(a.ray!.at) - gapToPress(b.ray!.at))[0];
     if (near) return [{ node, ends: [near.end] }];
   }
   return [];
@@ -83,7 +97,7 @@ interface Extended {
 
 /** Carry each of `ends` on to meet `boundaries`, as one edit of `path`; null when none meets anything. */
 function extendEnds(
-  path: PolygonPath, boundaries: Parameters<typeof reachToMeet>[1], ends: readonly OpenPathEnd[],
+  path: PolygonPath, boundaries: Parameters<typeof reachPathEnd>[2], ends: readonly OpenPathEnd[],
   opts: ReachToMeetOptions, selected: ReadonlySet<number>,
 ): Omit<Extended, 'node'> | null {
   let after: number[] = [];
@@ -95,8 +109,7 @@ function extendEnds(
     }
     let changed = false;
     for (const end of ends) {
-      const met = reachToMeet(anchorsToPath(set.anchors, set.closed, path), boundaries, end, opts);
-      if (met && tugPathEnd(set, end, met.distance, opts.mode ?? 'eased', opts)) changed = true;
+      if (reachPathEnd(set, path, boundaries, end, opts)) changed = true;
     }
     const flatOf = new Map(set.anchors.flat().map((a, k) => [a, k]));
     after = [...kept].flatMap(([anchor, end]) => {
@@ -111,12 +124,15 @@ function extendEnds(
 /** What Reach would make of each node it reaches. */
 function planExtend(deps: ActionDeps | undefined, params?: Readonly<ReachToMeetParams>): Map<string, Extended> {
   const out = new Map<string, Extended>();
-  const all = scenePathNodes(deps);
   const editing = deps?.editAnchors?.editingId;
   const press = deps ? pressOf(deps, params) : null;
   const opts = extendOptions(params);
-  const subjects = press ? endNearPress(all, press) : editing
-    ? all.filter((n) => n.id === editing).map((node) => ({ node, ends: endsAt(node.path, deps!.editAnchors!.selectedAnchors) }))
+  const scene = deps?.scene as AnyScene | undefined;
+  const edited = editing ? deps?.editAnchors?.getEditablePath(editing) as PolygonPath | undefined : undefined;
+  const subjects = press ? endNearPress(scenePathNodes(deps), press) : editing
+    ? (scene && edited && edited.kind === 'polygon' ? pathNodesOf(scene, [editing]).map((node) => ({
+      node: { ...node, path: edited }, ends: endsAt(edited, deps!.editAnchors!.selectedAnchors),
+    })) : [])
     : operandPathNodes(deps).map((node) => ({ node, ends: openPathEnds(node.path) }));
   const outlines = subjects.length > 0 ? strokeOutlines(deps) : new Map<string, never>();
   for (const { node, ends } of subjects) {

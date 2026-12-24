@@ -6,10 +6,10 @@ import { expectStencilsBuild } from './stencils.fixture';
 const group = (stencil: StencilGroup['stencils'][number]): StencilGroup => ({ id: 'probe', label: 'Probe', stencils: [stencil] });
 
 describe('expectStencilsBuild', () => {
-  it('counts a header row, and its aside, as text nodes', () => {
+  it.each([false, true])('checks a diamond header and aside with a body row present: %s', (body) => {
     expectStencilsBuild(group({
-      id: 'table', label: 'Table', outline: 'rect', size: { width: 160, height: 80 }, verticalAlign: 'top', icon: icon('shape:diamond'),
-      rows: [{ kind: 'header', text: 'Table', aside: 'T' }, { kind: 'field', label: 'id', value: 'int' }],
+      id: 'table', label: 'Table', outline: 'diamond', size: { width: 160, height: 100 }, verticalAlign: 'top', icon: icon('shape:diamond'),
+      rows: [{ kind: 'header', text: 'Table', aside: 'T' }, ...(body ? [{ kind: 'label' as const, text: 'ID' }] : [])],
     }));
   });
 

@@ -6,9 +6,10 @@ const SUFFIX = ':index';
 /** The name an index page goes by in the sidebar and in its trial's title. */
 export const INDEX_NAME = 'Index';
 
-/** The id of `title`'s index page. A colon never survives `sanitize`, so no story id can collide with it. */
-export function indexId(title: string): string {
-  return `${sanitize(title)}${SUFFIX}`;
+/** The id of the index page for the stories whose ids are made from `namespace`: their meta's `id`, else their title.
+ *  A colon never survives `sanitize`, so no story id can collide with it. `pageIds` says which a title's is. */
+export function indexId(namespace: string): string {
+  return `${sanitize(namespace)}${SUFFIX}`;
 }
 
 export function isIndexId(id: string): boolean {
@@ -48,15 +49,29 @@ export function byComponent<E extends Pick<IndexEntry, 'title' | 'file'>>(storie
 }
 
 /**
- * One index-page entry per title in `stories`, in the order titles first appear; titles their ids cannot tell
- * apart (`labkit/Lab`, `Labkit/Lab`) share the first one's. It routes and runs like a story:
+ * The id of each title's index page, in the order titles first appear. It is made as its primary file's story ids are,
+ * so two titles share a page only where their stories share an id prefix. Index pages among `entries` are passed over.
+ */
+export function pageIds(entries: readonly Pick<IndexEntry, 'id' | 'title' | 'metaId' | 'file'>[]): ReadonlyMap<string, string> {
+  const ids = new Map<string, string>();
+  for (const { title, metaId } of byComponent(entries.filter((e) => !isIndexId(e.id)))) {
+    if (!ids.has(title)) ids.set(title, indexId(metaId ?? title));
+  }
+  return ids;
+}
+
+/**
+ * One index-page entry per title in `stories`, in the order titles first appear; titles whose stories' ids share a
+ * prefix (`labkit/Lab`, `Labkit/Lab`) share the first one's. It routes and runs like a story:
  * its `file` is the title's primary file, its descriptions are that file's, and its tags are those every story
  * of the title carries.
  */
 export function indexEntries(stories: readonly IndexEntry[]): IndexEntry[] {
-  const byTitle = new Map<string, IndexEntry>();
+  const ids = pageIds(stories);
+  const pages = new Map<string, IndexEntry>();
   for (const entry of byComponent(stories)) {
-    const page = byTitle.get(indexId(entry.title));
+    const id = ids.get(entry.title) ?? indexId(entry.title);
+    const page = pages.get(id);
     if (page) {
       if (page.tags) {
         const common = page.tags.filter((tag) => entry.tags?.includes(tag));
@@ -65,8 +80,8 @@ export function indexEntries(stories: readonly IndexEntry[]): IndexEntry[] {
       }
       continue;
     }
-    byTitle.set(indexId(entry.title), {
-      id: indexId(entry.title),
+    pages.set(id, {
+      id,
       title: entry.title,
       name: INDEX_NAME,
       exportName: '',
@@ -76,5 +91,5 @@ export function indexEntries(stories: readonly IndexEntry[]): IndexEntry[] {
       ...(entry.tags === undefined ? {} : { tags: entry.tags }),
     });
   }
-  return [...byTitle.values()];
+  return [...pages.values()];
 }

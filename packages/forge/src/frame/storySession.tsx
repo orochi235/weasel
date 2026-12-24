@@ -1,7 +1,9 @@
+import { withStoryGlobals } from '../shell/globals';
 import { flushSync } from 'react-dom';
 import type { createKitRoot } from '../kitIcons';
 import { type FromFrame, type StoryGlobals, configKey, type ToFrame } from '../protocol/messages';
 import { answerSchema, schemaActionAt } from '../protocol/schema';
+import { openingState } from '../story/openingState';
 import type { Decorator, LoadedStory, StoryContext } from '../story/types';
 import { afterPaint } from './afterPaint';
 import { fault } from './fault';
@@ -39,6 +41,7 @@ export function createStorySession({
   applyGlobals,
   onCommit,
 }: StorySessionOptions): StorySession {
+  let receivedInit = false;
   let initialized = false;
   let cancelAnnounce: (() => void) | undefined;
   let config: unknown;
@@ -80,11 +83,26 @@ export function createStorySession({
 
   // Input from the trial commits synchronously, so `rendered` and the vars report describe the story it produced. A
   // throw while applying it faults like a render would; otherwise the trial would wait on a frame that never answers.
+  const applyStoryGlobals = () => {
+    applyGlobals(globals);
+    story.answers?.setGlobals?.(null, globals);
+  };
+
+  const initialize = () => {
+    const needsState = state === null && story.initialState !== null;
+    const initialState = needsState ? openingState(story, config) : state;
+    applyStoryGlobals();
+    state = initialState;
+    initialized = true;
+    if (needsState) send({ type: 'setState', state });
+  };
+
   const input = (apply: () => void) => {
     seq += 1;
     try {
       apply();
-      if (!initialized) return;
+      if (!receivedInit) return;
+      if (!initialized) initialize();
       resetKey += 1;
       flushSync(render);
     } catch (error) {
@@ -104,18 +122,16 @@ export function createStorySession({
     dispose: () => {
       cancelAnnounce?.();
       offStale?.();
+      story.answers?.setGlobals?.(null, undefined);
     },
     init: (msg) =>
       input(() => {
-        initialized = true;
+        receivedInit = true;
+        initialized = false;
         config = msg.config;
-        globals = { ...msg.globals, ...story.globals };
+        globals = withStoryGlobals(msg.globals, story.globals);
         state = msg.state;
-        if (state === null && story.initialState) {
-          state = story.initialState(config);
-          send({ type: 'setState', state });
-        }
-        applyGlobals(globals);
+
       }),
     setConfig: (next) =>
       input(() => {
@@ -127,19 +143,19 @@ export function createStorySession({
       }),
     setGlobals: (next) =>
       input(() => {
-        globals = { ...next, ...story.globals };
-        applyGlobals(globals);
+        globals = withStoryGlobals(next, story.globals);
+        if (initialized) applyStoryGlobals();
       }),
     runAction: (path) => {
+      if (!initialized) return;
       const run = schemaActionAt(story.config, path);
       if (!run) return;
-      const at = seq;
       try {
         void Promise.resolve(run({ path, config: config as Record<string, unknown>, setConfig })).catch((error: unknown) =>
-          send(fault('render', error, at)),
+          send(fault('render', error)),
         );
       } catch (error) {
-        send(fault('render', error, at));
+        send(fault('render', error));
       }
     },
   };

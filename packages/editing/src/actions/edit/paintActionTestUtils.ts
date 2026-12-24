@@ -16,6 +16,8 @@ interface FakeNode<TData> { id: NodeId; kind: 'mark'; pose: unknown; data: TData
 export interface FakeScene<TData> {
   get(id: NodeId): FakeNode<TData> | undefined;
   childrenOf(id: NodeId): NodeId[];
+  incarnation(id: NodeId): number | undefined;
+  getVersion(): number;
   update: Mock<(id: NodeId, patch: { data: unknown }) => void>;
   setPose: Mock;
   batch: Mock<(label: string, fn: () => void) => void>;
@@ -52,6 +54,8 @@ export function makeScene<TData extends object>(
   return {
     get: (id: NodeId) => current.get(id as unknown as string),
     childrenOf: (id: NodeId) => Object.keys(parents).filter((c) => parents[c] === (id as unknown as string)).map(asNodeId),
+    incarnation: (id: NodeId) => (current.has(id) ? 1 : undefined),
+    getVersion: () => updates.length,
     update: vi.fn((id: NodeId, patch: { data: unknown }) => {
       updates.push({ id: id as unknown as string, data: patch.data });
       current.get(id as unknown as string)!.data = patch.data as never;

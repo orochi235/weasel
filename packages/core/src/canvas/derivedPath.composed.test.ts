@@ -9,7 +9,7 @@ import { worldPoseOf } from '../interactions/actions/poseFrame';
 import { nodeShapesOf } from './nodeShapeRegistry';
 import { createScene } from 'core/scene/scene';
 import type { DerivedDep, Node, RectPose } from 'core/scene/types';
-import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
 import { type Path, linePath } from '@weasel-js/geom';
 import type { View } from 'core/viewport/view';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -100,8 +100,8 @@ describe('a dependency read under a composing pose strategy', () => {
 });
 
 describe('a pose override path on a node nested in a translated container', () => {
-  const sceneWithOverride = () => {
-    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION });
+  const sceneWithOverride = (composition = RECT_POSE_COMPOSITION) => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition });
     const box = scene.add({ kind: 'group', layer: 'main', pose: rect(100, 100), data: {} });
     const leaf = scene.add({ kind: 'mark', layer: 'main', pose: rect(0, 0), data: {}, parent: box });
     scene.overrides.set(leaf, { path: linePath({ x: 0, y: 0 }, { x: 10, y: 10 }) });
@@ -129,5 +129,12 @@ describe('a pose override path on a node nested in a translated container', () =
     const { scene, leaf } = sceneWithOverride();
     const world = worldPoseOf(scene, leaf)!;
     expect(drawnBoundsOf(drawnBoundsScene(scene), leaf, world, { includeStroke: false })).toEqual({ x: 100, y: 100, width: 10, height: 10 });
+  });
+
+  it('is boxed with every turn it is painted with, its container\'s included', () => {
+    const { scene, leaf } = sceneWithOverride(RIGID_POSE_COMPOSITION);
+    scene.setPose(scene.get(leaf)!.parent!, { ...rect(100, 100), rotation: Math.PI / 2 });
+    const box = drawnBoundsOf(drawnBoundsScene(scene), leaf, worldPoseOf(scene, leaf)!, { includeStroke: false });
+    expect(box.rotation).toBeCloseTo(Math.PI / 2);
   });
 });

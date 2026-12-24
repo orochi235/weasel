@@ -8,7 +8,7 @@ import { retagThumb, thumbDisplay, untagThumb, type PlainThumb } from './tagged'
 import type { SliderProps, Thumb } from './types';
 import { useSpan } from './useSpan';
 
-export type { BoundsCtx, SliderProps, SliderRegionCtx, SliderStop, Thumb, ThumbRenderCtx, ThumbShape, TrackCtx } from './types';
+export type { BoundsCtx, SliderProps, SliderRegionCtx, SliderStop, Thumb, ThumbBox, ThumbRenderCtx, ThumbShape, TrackCtx } from './types';
 
 /** A thumb given ±Infinity, sat on the end stop that stands for it. */
 const onTrack = (t: PlainThumb, lo: number, hi: number): PlainThumb =>
@@ -76,7 +76,7 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
   return (
     <SliderBody<PlainThumb>
       {...plain}
-      {...(endless === undefined ? {} : { min: track.min, max: track.max, stops, range: [span.min, span.max] as const })}
+      {...(endless === undefined ? {} : { min: track.min, max: track.max, stops, spacing: span.even ? 'even' as const : 'linear' as const, range: [span.min, span.max] as const })}
       thumbs={thumbs}
       onInput={onInput && (next => onInput(outward(next)))}
       onChange={onChange && (next => onChange(outward(next)))}

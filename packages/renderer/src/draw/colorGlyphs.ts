@@ -6,7 +6,7 @@ import {
 } from '@weasel-js/font';
 import type { LaidOutGroup, LaidOutQuad } from '@weasel-js/text';
 import type { BatchCut } from '../batchClip';
-import { devicePerCss, type DrawContext } from './drawContext';
+import { deviceScaleOf, type DrawContext } from './drawContext';
 import { enterUncut, leaveUncut } from './clip';
 import { flushBatch } from './flushBatch';
 import { solidColor, stageColorGlyphs } from './batch';
@@ -29,8 +29,8 @@ export function drawColorGlyphs(ctx: DrawContext, group: LaidOutGroup, dx: numbe
   const batch = ctx.drawBatch;
   const m = ctx.state.transform;
   // Device px per world unit; the bake is measured against device pixels.
-  const perCss = devicePerCss(ctx);
-  const toDevice = modelScale(m) * perCss;
+  const { x: sx, y: sy } = deviceScaleOf(ctx);
+  const toDevice = modelScale(m, sx, sy);
   let atlasId = baseId;
   let { slot, tint } = stageColorGlyphs(ctx, atlasId);
   const restage = (): void => {

@@ -34,6 +34,7 @@ export function editHarness(path: PolygonPath) {
   const extensions = [createConstraintsExtension()];
   const state: EditAnchorsStateRef = {
     getEditingId: () => id,
+    getStoredId: () => id,
     setEditingId: () => {},
     getSelectedAnchors: () => selected,
     setSelectedAnchors: (next) => { selected = next; },

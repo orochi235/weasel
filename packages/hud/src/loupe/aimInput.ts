@@ -16,13 +16,15 @@ export function lensAimInput(
   let free: Point | null = null;
   let pressed = false;
   let holding = false;
-  const local = (clientX: number, clientY: number): Point => {
-    const [x, y] = clientToCanvas(input, clientX, clientY);
-    return { x, y };
+  const local = (clientX: number, clientY: number): Point | null => {
+    const at = clientToCanvas(input, clientX, clientY);
+    return at && { x: at[0], y: at[1] };
   };
   return {
     aimAt(clientX, clientY, held) {
       const p = local(clientX, clientY);
+      // Nowhere on `input`, as while a transform flattens it: the aim stays where it was.
+      if (!p) return;
       lens.pointerAt?.(p);
       if (!held) {
         pressed = holding = false;

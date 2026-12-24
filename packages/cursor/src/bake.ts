@@ -1,33 +1,40 @@
+import { fallbackKeyword } from './fallback';
+import { readCursorPath } from './path';
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
-import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, rotationFitsInBox } from './types';
+import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, cursorOverflow, glyphPaths, rotationFitsInBox } from './types';
 import type { CursorGlyph } from './types';
 import { wrapPositive } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 
 /** How {@link bakeCursor} renders a glyph. */
 export interface BakeOptions {
-  /** Rendered size in CSS px. Default 24, also for one that is not a finite positive number; past
-   *  {@link CURSOR_MAX_CSS_PX} it throws. */
+  /** Glyph box size in CSS px. The image may include extra pixels around the box to fit the halo and the hotspot.
+   *  Default 24, also for one that is not a finite positive number. An image past {@link CURSOR_MAX_CSS_PX}, those
+   *  pixels included, throws. */
   readonly size?: number;
   /** Clockwise rotation in radians about the box centre, quantized to
    *  {@link CURSOR_ANGLE_STEPS} steps. Default 0. One that turns a glyph not fitting its box at every rotation
    *  throws. */
   readonly angle?: number;
-  /** Keyword drawn if the browser rejects the image, optionally after `url(…)` or `image-set(…)` images of its own. Default 'default',
+  /** Keyword drawn if the browser rejects the image, optionally after `url(…)` or URL-based `image-set(…)` images of its own. CSS comments may separate tokens. Default 'default',
    *  also for a blank one; one that does not end a `cursor` value that way throws. */
   readonly fallback?: string;
 }
 
-/** The CSS px a glyph bakes at: `size` when it is a finite positive number, 24 otherwise, as a spec's size reads.
- *  Throws a `RangeError` past {@link CURSOR_MAX_CSS_PX}, `Infinity` included. */
-export function bakeSize(size: number | undefined): number {
-  if (size !== undefined && size > CURSOR_MAX_CSS_PX) {
+function refuseOverCap(size: number): void {
+  if (size > CURSOR_MAX_CSS_PX) {
     throw new RangeError(
       `cursor size ${size} exceeds the ${CURSOR_MAX_CSS_PX}px cap: the browser ` +
         `would drop the image and silently fall back. Use the painted tier.`,
     );
   }
+}
+
+/** The CSS px a glyph bakes at: `size` when it is a finite positive number, 24 otherwise, as a spec's size reads.
+ *  Throws a `RangeError` past {@link CURSOR_MAX_CSS_PX}, `Infinity` included. */
+export function bakeSize(size: number | undefined): number {
+  if (size !== undefined) refuseOverCap(size);
   return size !== undefined && Number.isFinite(size) && size > 0 ? size : 24;
 }
 
@@ -40,24 +47,14 @@ const CURSOR_KEYWORDS = new Set([
   '-webkit-grab', '-webkit-grabbing', '-webkit-zoom-in', '-webkit-zoom-out',
 ]);
 
-const STRING = String.raw`"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'`;
-const NUMBER = String.raw`[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?`;
-/** `url(…)` or `image-set(…)` with an optional hotspot, then a comma: one image entry of a cursor list. */
-const IMAGE_ENTRY = new RegExp(
-  String.raw`^\s*(?:url\(\s*(?:${STRING}|(?:[^\s"'()\\]|\\[^\n])*)\s*\)|(?:-webkit-)?image-set\((?:${STRING}|[^()"']|\((?:${STRING}|[^()"'])*\))*\))` +
-    // No space is needed where tokens already part: after the `)`, or before a signed number.
-    String.raw`(?:\s*${NUMBER}(?:\s+|(?=[+-]))${NUMBER})?\s*,`,
-  'i',
-);
-
-/** The cursor a baked image falls back to: `fallback`, or 'default' when it is missing or blank. Throws a
- *  `RangeError` for one that is not a cursor keyword, optionally after `url(…)` or `image-set(…)` entries, because the browser drops a
- *  `cursor` declaration that does not end in a keyword and keeps the cursor before it. */
+/** The baked image's fallback cursor. Accepts a cursor keyword, optionally following URL images or
+ *  URL-based image sets with hotspots. CSS comments may separate tokens. Blank values use 'default',
+ *  and invalid lists throw a RangeError. */
 export function bakeFallback(fallback: string | undefined): string {
   if (fallback === undefined || fallback.trim() === '') return 'default';
-  let rest = fallback;
-  for (let m = IMAGE_ENTRY.exec(rest); m; m = IMAGE_ENTRY.exec(rest)) rest = rest.slice(m[0].length);
-  if (!CURSOR_KEYWORDS.has(rest.trim().toLowerCase())) {
+  const keyword = fallbackKeyword(fallback);
+  if (keyword === '') return 'default';
+  if (keyword === undefined || !CURSOR_KEYWORDS.has(keyword)) {
     throw new RangeError(`cursor fallback ${JSON.stringify(fallback)} is not a cursor value`);
   }
   return fallback;
@@ -108,42 +105,86 @@ function renderOp(op: CursorPaintOp): string {
   return `<path d="${attr(op.d)}" fill="${attr(fill)}"${stroke}/>`;
 }
 
+/** What a baked image holds, in CSS px but for `angle`. */
+export interface BakeFrame {
+  /** The quantized turn, in radians. */
+  readonly angle: number;
+  /** Whole pixels added on every side of the glyph's box. */
+  readonly pad: number;
+  /** The image's side, padding included. */
+  readonly imageSize: number;
+  /** The turned hotspot within the image, unrounded. */
+  readonly hotspot: readonly [number, number];
+  /** The stroke scale that holds a measuring glyph at chrome weight; undefined for any other glyph. */
+  readonly lineWidthScale: number | undefined;
+}
+
+/** An overflow this small, in px, is rounding and earns no pixel of padding. */
+const PAD_EPSILON = 1e-6;
+
+/** The image a glyph bakes into at `size` CSS px and a rotation step: its box, padded by whole pixels to hold the
+ *  turned hotspot and paint held at chrome weight. */
+export function bakeFrame(glyph: CursorGlyph, size: number, step: number): BakeFrame {
+  const angle = (step / CURSOR_ANGLE_STEPS) * Math.PI * 2;
+  const zoom = size / glyph.box;
+  const lineWidthScale = glyph.radius === undefined ? undefined : chromeLineWidthScale(glyph, size);
+  // The hotspot travels with the glyph. Left behind, a rotated arrow would
+  // point from its tail.
+  const c = glyph.box / 2;
+  const dx = glyph.hotspot[0] - c;
+  const dy = glyph.hotspot[1] - c;
+  const hx = Math.cos(angle) * dx - Math.sin(angle) * dy;
+  const hy = Math.sin(angle) * dx + Math.cos(angle) * dy;
+  const overflow = Math.max(
+    Math.abs(hx) - c,
+    Math.abs(hy) - c,
+    lineWidthScale !== undefined && lineWidthScale > 1 ? cursorOverflow(glyph, lineWidthScale, angle) : 0,
+  );
+  const px = Math.max(0, Math.ceil(overflow * zoom - PAD_EPSILON));
+  // At a size near the smallest double, a pixel is past the double range in glyph units.
+  const pad = Number.isFinite(px / zoom) ? px : 0;
+  return {
+    angle,
+    pad,
+    imageSize: size + 2 * pad,
+    hotspot: [pad + (c + hx) * zoom, pad + (c + hy) * zoom],
+    lineWidthScale,
+  };
+}
+
 /**
  * Render a glyph to a CSS cursor value.
  *
  * Ships SVG rather than a bitmap because Chrome rasterizes an SVG data-URI
  * cursor at device scale — it is already crisp on a retina display, so there
- * is no PNG pipeline and no `image-set()` here. See the spec.
+ * is no PNG pipeline and no `image-set()` here. See the spec. Throws for a path outside the authored dialect, absolute
+ * `M`, `L`, `A` and `Z`.
  */
 export function bakeCursor(glyph: CursorGlyph, opts: BakeOptions = {}): string {
   const size = bakeSize(opts.size);
+  // An upright bake measures nothing, and SVG would cut a malformed path short without a word.
+  for (const p of glyphPaths(glyph)) readCursorPath(p.d);
   const step = rotationStep(glyph, opts.angle);
+  const { pad, imageSize, hotspot, lineWidthScale } = bakeFrame(glyph, size, step);
+  refuseOverCap(imageSize);
   // Halos first, then ink; within each pass, source order is z-order. The
   // pass structure is `paint.ts`'s, so the painted tier draws the same glyph
   // rather than a second drawing that resembles it.
-  const weight = glyph.radius === undefined ? {} : { lineWidthScale: chromeLineWidthScale(glyph, size) };
-  const paths = cursorPaintOps(glyph, weight).map(renderOp).join('');
+  const paths = cursorPaintOps(glyph, lineWidthScale === undefined ? {} : { lineWidthScale }).map(renderOp).join('');
 
   const c = glyph.box / 2;
-  const theta = (step / CURSOR_ANGLE_STEPS) * Math.PI * 2;
   // A whole-glyph transform rather than rotated path data: the same record
   // has to reach `paint.ts` unrotated, and a `d` string is not re-authorable.
   const body = step === 0
     ? paths
     : `<g transform="rotate(${(step * 360) / CURSOR_ANGLE_STEPS} ${c} ${c})">${paths}</g>`;
+  const inset = pad === 0 ? 0 : pad / (size / glyph.box);
+  const viewSize = glyph.box + 2 * inset;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"` +
-    ` viewBox="0 0 ${glyph.box} ${glyph.box}">${body}</svg>`;
-  // The hotspot travels with the glyph. Left behind, a rotated arrow would
-  // point from its tail.
-  const dx = glyph.hotspot[0] - c;
-  const dy = glyph.hotspot[1] - c;
-  const cos = Math.cos(theta);
-  const sin = Math.sin(theta);
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${imageSize}" height="${imageSize}"` +
+    ` viewBox="${-inset} ${-inset} ${viewSize} ${viewSize}">${body}</svg>`;
   // Held to the image's pixels, 0 to its width less one: rounding can carry a hotspot past the last.
-  const pixel = (v: number): number => Math.min(Math.max(0, Math.round(v)), Math.max(0, Math.ceil(size) - 1));
-  const hx = pixel(((c + cos * dx - sin * dy) / glyph.box) * size);
-  const hy = pixel(((c + sin * dx + cos * dy) / glyph.box) * size);
+  const pixel = (v: number): number => Math.min(Math.max(0, Math.round(v)), Math.max(0, Math.ceil(imageSize) - 1));
   const uri = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  return `url("${uri}") ${hx} ${hy}, ${bakeFallback(opts.fallback)}`;
+  return `url("${uri}") ${pixel(hotspot[0])} ${pixel(hotspot[1])}, ${bakeFallback(opts.fallback)}`;
 }

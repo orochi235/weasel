@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useScene, linear } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
@@ -16,10 +16,6 @@ interface Pose {
   width: number;
   height: number;
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 function setup() {
   let next = 1;
@@ -63,7 +59,6 @@ const settled = async (p: Promise<void>): Promise<boolean> => {
 
 describe('d3Bind transition — interrupting one node', () => {
   it('selection.interrupt stops an item still waiting out its delay', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const s = setup();
     act(() => void s.bind([{ id: 'a', x: 0 }]));
     act(() => {
@@ -71,7 +66,7 @@ describe('d3Bind transition — interrupting one node', () => {
       sel.transition('move').duration(100).ease(linear).delay(500).end();
       sel.interrupt('move');
     });
-    act(() => vi.advanceTimersByTime(500));
+    act(() => s.clock.advance(500));
     act(() => s.clock.advance(100));
     act(() => s.clock.advance(100));
     expect(s.x('a')).toBeCloseTo(0, 6);

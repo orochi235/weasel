@@ -15,7 +15,7 @@ import type { ScreenLength, Stroke, Fill } from '@weasel-js/paint';
 import type { TextTransform } from './runs/textTransform';
 import type { FontVariantCaps } from './runs/smallCaps';
 import {
-  difference, fittedMarkdown, flagsKey, markersByDelimiter, readDelimiters,
+  checkedMarkers, difference, fittedMarkdown, flagsKey, markersByDelimiter, readDelimiters,
 } from './runs/delimiterRuns';
 import { markdownPieces, piecesToRuns, unclosedMarkers } from './runs/markdownReader';
 import { rejoinSplitPairs } from './runs/codePointCuts';
@@ -130,10 +130,12 @@ export type RunFlag = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'overl
 /** One inline marker: a delimiter repeated `repeat` times, and the flags it
  *  turns on between its opening and closing occurrence. */
 export interface RunMarker {
-  /** One character of one UTF-16 unit; a longer one throws. */
+  /** One character of one UTF-16 unit, neither the backslash that escapes nor a line break, which is text;
+   *  anything else throws. */
   delimiter: string;
   /** A positive integer; anything else throws. */
   repeat: number;
+  /** A flag listed twice is on, as if listed once. */
   flags: readonly RunFlag[];
 }
 
@@ -142,7 +144,8 @@ export interface RunMarker {
  *
  * Markers sharing a delimiter are matched longest-first, which is what lets
  * `***` mean something other than `**` followed by `*`. A backslash escapes
- * any delimiter character and itself, in both directions.
+ * any delimiter character and itself, in both directions. A delimiter and
+ * repeat count must identify exactly one marker.
  */
 export interface RunGrammar {
   markers: readonly RunMarker[];
@@ -180,10 +183,13 @@ function escapeFor(text: string, chars: ReadonlySet<string>): string {
 
 /** The flags a run turns on, in the grammar's own marker order so two runs
  *  with the same flags always serialize identically. */
-function flagsOf(run: StyledRun, grammar: RunGrammar): Set<RunFlag> {
+function flagsOf(run: StyledRun, markers: readonly RunMarker[]): Set<RunFlag> {
   const on = new Set<RunFlag>();
-  for (const m of grammar.markers) {
-    for (const f of m.flags) if (run[f]) on.add(f);
+  for (const m of markers) {
+    for (const f of m.flags) {
+      const enabled = f === 'bold' && run.fontWeight !== undefined ? run.fontWeight === 700 : run[f];
+      if (enabled) on.add(f);
+    }
   }
   return on;
 }
@@ -214,18 +220,20 @@ export function runsToMarkdown(
   grammar: RunGrammar = MARKDOWN_RUN_GRAMMAR,
 ): string {
   const chars = escapees(grammar);
+  const markers = checkedMarkers(grammar);
   /** Active flags, in the order they were opened. */
   let open: RunFlag[] = [];
   let out = '';
   const cover = (flags: readonly RunFlag[]): RunMarker[] | null => {
     if (flags.length === 0) return [];
-    const exact = grammar.markers.find((m) => sameFlags(new Set(flags), m.flags));
+    const exact = markers.find((m) => sameFlags(new Set(flags), m.flags));
     if (exact) return [exact];
-    const singles = flags.map((f) => grammar.markers.find((m) => m.flags.length === 1 && m.flags[0] === f));
+    const singles = flags.map((f) => markers.find((m) => m.flags.length === 1 && m.flags[0] === f));
     return singles.every((m) => m !== undefined) ? singles as RunMarker[] : null;
   };
   const spell = (markers: readonly RunMarker[]): string => markers.map((m) => m.delimiter.repeat(m.repeat)).join('');
-  const byDelimiter = markersByDelimiter(grammar);
+  const byDelimiter = markersByDelimiter({ markers });
+  const escape = (text: string): string => escapeFor(text, chars);
   /** Writes the markers for the change to `want`, unless they would read back as another change. */
   const moveTo = (want: ReadonlySet<RunFlag>): boolean => {
     const kept = open.filter((f) => want.has(f));
@@ -245,14 +253,14 @@ export function runsToMarkdown(
   // An empty run would write its markers back to back, which read as a toggle; markers between a surrogate pair's
   // halves would leave each a lone surrogate.
   const shown = rejoinSplitPairs(runs).filter((r) => r.text.length > 0);
-  const wants = shown.map((r) => flagsOf(r, grammar));
+  const wants = shown.map((r) => flagsOf(r, markers));
   for (let i = 0; i < shown.length; i++) {
     // Markers on one delimiter written in a row fuse, and the run they make can read as another marker.
-    if (!moveTo(wants[i]!)) return fittedMarkdown(shown.map((r) => escapeFor(r.text, chars)), wants, byDelimiter);
-    out += escapeFor(shown[i]!.text, chars);
+    if (!moveTo(wants[i]!)) return fittedMarkdown(shown.map((r) => r.text), wants, byDelimiter, escape);
+    out += escape(shown[i]!.text);
   }
   // The reader takes a marker nothing closes as text, so closing markers that would misread are fitted too.
-  if (!moveTo(new Set())) return fittedMarkdown(shown.map((r) => escapeFor(r.text, chars)), wants, byDelimiter);
+  if (!moveTo(new Set())) return fittedMarkdown(shown.map((r) => r.text), wants, byDelimiter, escape);
   return out;
 }
 

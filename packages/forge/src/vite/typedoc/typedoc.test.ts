@@ -2,6 +2,7 @@
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { type InlineToken, parseInline } from '@weasel-js/ui/components/InlineMarkdown';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ReadApi } from '../apiTable';
 import { readTypedoc, type TypedocDocs, type TypedocHref, typedocSource, withTypedoc } from './index';
@@ -661,9 +662,9 @@ describe('typeText', () => {
     const str: TdType = { type: 'intrinsic', name: 'string' };
     const member = (name: string, extra = {}) => ({ id: 2, kind: 1024, name, type: str, ...extra });
     const method = { id: 3, kind: 2048, name: 'on-change', signatures: [{ id: 4, kind: 4096, name: 'on-change', type: str }] };
-    const children = [member('data-id'), member('id'), member('0'), member('[iterator]'), member("it's", { flags: { isOptional: true } }), method];
+    const children = [member('data-id'), member('id'), member('0'), member('[iterator]'), member('[a-b]'), member('[0]'), member("it's", { flags: { isOptional: true } }), method];
     expect(typeText({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children } })).toBe(
-      "{ 'data-id': string; id: string; 0: string; [iterator]: string; 'it\\'s'?: string; 'on-change'(): string }",
+      "{ 'data-id': string; id: string; 0: string; [iterator]: string; '[a-b]': string; '[0]': string; 'it\\'s'?: string; 'on-change'(): string }",
     );
   });
 
@@ -680,6 +681,8 @@ describe('typeText', () => {
     const of = (setType: TdType): TdType => ({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children: [accessor(setType)] } });
     expect(typeText(of(wide))).toBe('{ get value(): number; set value(input: string | number) }');
     expect(typeText(of(num))).toBe('{ value: number }');
+    const { getSignature: _, ...setOnly } = accessor(num);
+    expect(typeText({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children: [setOnly] } })).toBe('{ set value(input: number) }');
   });
 
   it('prints a construct signature with its new', () => {
@@ -724,5 +727,25 @@ describe('markdownOf', () => {
     const linker = { index: { exportOf: new Map() }, href: undefined } as unknown as Parameters<typeof markdownOf>[1];
     expect(markdownOf(link('https://example.com/guide)'), linker)).toBe('[the guide](https://example.com/guide%29)');
     expect(markdownOf(link('https://example.com/a (b)'), linker)).toBe('[the guide](https://example.com/a%20%28b%29)');
+  });
+
+  it("keeps a link whole and its label's words intact, whatever brackets or backticks it holds", () => {
+    const linker = { index: { exportOf: new Map() }, href: undefined } as unknown as Parameters<typeof markdownOf>[1];
+    const read = (tag: string, text: string) =>
+      parseInline(markdownOf([{ kind: 'inline-tag', tag, text, target: 'https://example.com' }, { kind: 'text', text: ' or `null`' }], linker));
+    const linked = (...children: InlineToken[]) => [
+      { type: 'link', href: 'https://example.com', children },
+      { type: 'text', text: ' or ' },
+      { type: 'code', text: 'null' },
+    ];
+    expect(read('@linkplain', 'array[T')).toEqual(linked({ type: 'text', text: 'array[T' }));
+    expect(read('@linkplain', 'a`b')).toEqual(linked({ type: 'text', text: 'a`b' }));
+    expect(read('@link', 'a`b')).toEqual(linked({ type: 'text', text: 'a`b' }));
+    expect(read('@link', 'array[T')).toEqual(linked({ type: 'code', text: 'array[T' }));
+    for (const tag of ['@link', '@linkplain']) {
+      expect(read(tag, 'the `items[0]` entry')).toEqual(
+        linked({ type: 'text', text: 'the ' }, { type: 'code', text: 'items[0]' }, { type: 'text', text: ' entry' }),
+      );
+    }
   });
 });

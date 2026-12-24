@@ -35,7 +35,7 @@ are d3-force's, with nothing from this package. The direct mutators a join write
 d3Bind<TData, TLayer extends string, TPose, TPayload = Record<string, unknown>>(
   scene: Scene<TPayload, TLayer, TPose>,
   data: readonly TData[],
-  options: D3BindOptions<TData, TPose>,
+  options: D3BindOptions<TData, NoInfer<TPose>>,
 ): D3Binding<TData, TPose, TPayload>
 ```
 
@@ -48,7 +48,7 @@ Returns a builder and writes nothing. `TPayload` is the scene's node data type, 
 | `key` | required | `(d, i) => string`: the node id for each datum. The join diffs by it. |
 | `layer` | the first of `scene.layers`, user or system | The layer the binding enters, updates, and exits marks on. |
 | `animator` | none | The `Animator` that transitions run on. Only `.transition()` needs it. |
-| `poseDescriptor` | `RECT_POSE_DESCRIPTOR` | A `PoseDescriptor` whose `lerp` tweens poses. Pass `pathPoseDescriptor`, or one of your own, for poses that are not rects. |
+| `poseDescriptor` | `RECT_POSE_DESCRIPTOR` for rect poses | A `PoseDescriptor` whose `lerp` tweens poses. Required when passing an animator for non-rect poses. |
 
 ### `D3Binding`
 
@@ -93,15 +93,27 @@ Rules that bite:
 - **Prior poses** are read before the batch: an updating node's pose before the join, an entering node's
   `.enterFrom()` pose, or its `.pose()` without one. The first transition on each node tweens from there; see
   "The first transition after a join".
-- **A key that comes back stops its pending removal.** After the batch, every bound and exiting key cancels any
-  `.remove()` a transition holds for it. A node still fading out of an earlier exit rebinds as an update, and its
+- **A key that comes back stops its pending removal.** After the batch, every bound and exiting key cancels the
+  removals that were pending when the join wrote its changes. A node still fading out of an earlier exit rebinds as an update, and its
   exit chain stops for that node without an interrupt.
+
+Running transitions continue writing poses across a join. To snap to the joined poses, interrupt the running
+transition on the returned selection. For an unnamed transition:
+
+```ts
+d3Bind(scene, data, { key: (d) => d.id, animator })
+  .pose((d) => d.pose)
+  .join()
+  .interrupt();
+```
+
+Pass the transition's name to `interrupt(name)` for a named transition.
 
 ### Exit
 
-With `.exit(fn)` the exiting marks stay in the scene, and `fn` is called inside `join()`, after the batch, with a
-selection over them. Its `data` is each node's scene data (`TPayload`), and its prior poses are where the nodes
-stand, so a transition on it moves a node only where it has `.pose()`. The usual body is
+With `.exit(fn)`, `join()` leaves exiting marks in the scene and calls `fn` after the batch with a selection
+over those that are still present. Its `data` is each node's scene data (`TPayload`). A transition on this
+selection moves a node only where it has `.pose()`. The usual body is
 `exit.transition()…remove().end()`.
 
 ## `D3Selection`
@@ -137,8 +149,9 @@ Every method but `transition`, `end`, and `interrupt` returns the transition.
 
 ### Items and tweens
 
-Each bound node is an **item**. When its delay is over, the item reads where its node stands and starts up to
-three kinds of `animator.tween`:
+Each bound node is an **item**. When its delay is over, the item claims its transition name on the node and fires
+`start` if it is the first item to start. It then reads the pose and tween values and starts up to three kinds of
+`animator.tween`:
 
 - **Its pose,** when it has somewhere to go: from where the node stands to `.pose()`'s target. Each frame writes
   the pose with a bare `scene.setPose`, so each frame is recorded as any bare `setPose` is, one entry unless the
@@ -157,7 +170,8 @@ The first transition to start on a node after its join tweens it from its prior 
 without `.pose()`, to the pose the join wrote. To do that, `.end()` first writes every such node back to its
 prior pose in one `scene.batch('d3Bind.transition', …)`, one undo entry, before any delay starts, so no node
 shows the joined pose for a frame or holds it through its delay. That node's prior pose is then used up: any
-later transition tweens from where the node stands, and moves it only with `.pose()`.
+later transition tweens from where the node stands, and moves it only with `.pose()`. A later join that binds
+or exits the same mark also retires the earlier join's prior pose.
 
 - **Without a `lerp`** where this first transition would move a node, `.end()` throws and starts nothing.
 - **A scene that refuses the batch** (a locked layer) makes `.end()` throw and leaves the transition unstarted;
@@ -168,9 +182,10 @@ later transition tweens from where the node stands, and moves it only with `.pos
 ### Delays
 
 - **A delay function** is called once per item, when the item's turn comes. Negative values count as 0.
-- **`Infinity`** never starts the item, so the transition never ends.
+- **`Infinity`** holds the item until it is interrupted.
 - **A function answering `NaN`** for an item warns and starts it at once.
-- **Delays wait on a timer** (`after`, from `@weasel-js/registry`), not on the animator's frames.
+- **Delays use the animator's clock.** Pausing or slowing the animator pauses or slows the wait. Canceling or
+  disposing of the animator interrupts waiting items.
 - **On a chained transition** an item's delay counts from the moment its previous transition finished it.
 
 ### Custom tweens
@@ -194,7 +209,7 @@ it, and the item is dropped as an interrupt. `apply` is the consumer's write, an
 
 | Event | Fires |
 |---|---|
-| `'start'` | Once, when the first item starts its tweens. |
+| `'start'` | Once, after the first item claims its transition name on its node and before it reads tween values. |
 | `'end'` | Once every item is done, when none of them was interrupted. |
 | `'interrupt'` | In place of `'end'`, when any item was interrupted or the whole transition was. |
 

@@ -1,0 +1,423 @@
+{
+ "area": "apps.ui-lab.src.along",
+ "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+ "files": [
+  "apps/ui-lab/src/along/ClockSweep.stories.module.css",
+  "apps/ui-lab/src/along/ClockSweep.stories.tsx",
+  "apps/ui-lab/src/along/ClockSweepView.tsx",
+  "apps/ui-lab/src/along/CurvedLabel.stories.module.css",
+  "apps/ui-lab/src/along/CurvedLabel.stories.tsx",
+  "apps/ui-lab/src/along/CurvedLabelView.tsx",
+  "apps/ui-lab/src/along/InputTrace.stories.module.css",
+  "apps/ui-lab/src/along/InputTrace.stories.tsx",
+  "apps/ui-lab/src/along/InputTraceView.tsx",
+  "apps/ui-lab/src/along/LensRim.stories.module.css",
+  "apps/ui-lab/src/along/LensRim.stories.tsx",
+  "apps/ui-lab/src/along/LensRimView.tsx",
+  "apps/ui-lab/src/along/TrackGeometry.stories.tsx",
+  "apps/ui-lab/src/along/TrackGeometryView.tsx",
+  "apps/ui-lab/src/along/lensImage.ts",
+  "apps/ui-lab/src/along/trackDraw.ts",
+  "apps/ui-lab/src/along/trackGeometry.ts",
+  "apps/ui-lab/src/along/useEventLog.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3873816,
+   "minutes": 1.0678833333333333,
+   "at": "2026-12-20T06:21:33.202Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.408384,
+   "minutes": 1.2309166666666667,
+   "at": "2026-12-20T06:22:47.852Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3750344,
+   "minutes": 0.9486,
+   "at": "2026-12-20T06:23:45.315Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Pointer moves from different targets or pointers are merged in the trace.",
+   "where": "packages/ui/src/components/Along/lab/useEventLog.ts:73 (useEventLog)",
+   "severity": "low",
+   "scenario": "Move directly from one slider-band element to another, or move two touches over the same element with move logging enabled. Equal display names merge the moves into one line with the first event's pointer detail, so the trace loses the target or pointer transition.",
+   "size": "function",
+   "cause": "move coalescing compares display labels alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Along.textRuns",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The event log leaves pending claim checks after teardown.",
+   "where": "packages/ui/src/components/Along/lab/useEventLog.ts:82 (useEventLog)",
+   "severity": "low",
+   "scenario": "Unmount the trace or change its enabled event groups after an event was captured but before the next timer task. The timer still retains the event and can call the log state setter after its listener was torn down.",
+   "size": "function",
+   "cause": "untracked timeout handles",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Along.textRuns",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The lab lists controls that Tab skips.",
+   "where": "packages/ui/src/components/Along/lab/useEventLog.ts:102 (tabOrder)",
+   "severity": "low",
+   "scenario": "Put a button in a disabled fieldset or an inert subtree, or put several named radio inputs in the root. The diagnostic can list the disabled or inert button and every radio even though Tab skips the button and enters the radio group at one stop.",
+   "size": "function",
+   "cause": "local candidate filter omits native focus rules",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Along.textRuns",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Fractional station counts leave the final station short of the endpoint.",
+   "where": "packages/ui/src/components/Along/lab/trackGeometry.ts:103 (measureTrack)",
+   "severity": "low",
+   "scenario": "Render the lab with a station count of 3.5. Array.from creates three stations but the calculation divides by 2.5, so the last station is at 0.8 instead of the run end.",
+   "size": "line",
+   "cause": "count rounded by allocation only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Along.textRuns",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The event log stays attached to the old element when its root is replaced.",
+   "where": "packages/ui/src/components/Along/lab/useEventLog.ts:90 (useEventLog)",
+   "severity": "low",
+   "scenario": "A host replaces the logged element under the same ref object while keeping the same log groups. Capture listeners stay on the old element and the replacement produces no log entries. The same dependency issue prevents attachment when the ref is initially null and the element appears later.",
+   "size": "function",
+   "cause": "effect tracks ref identity instead of the attached node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Along.textRuns",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The whole-circle preset stacks two editing handles at the same point.",
+   "where": "packages/ui/src/components/Along/lab/trackGeometry.ts:57 (handlesFor)",
+   "severity": "low",
+   "scenario": "Load Whole circle, whose start and end are both 0°. The start and end nodes receive identical 14px hit boxes, so a normal pointer press cannot select them independently and the top handle hides the other. Both could lie on the same bearing at different radii, since specFromHandles ignores their distance from the center.",
+   "size": "function",
+   "cause": "coincident angle-handle positions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Along.textRuns",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D27",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The displayed tab order stays stale when the Zoom slider is toggled",
+   "where": "apps/ui-lab/src/along/InputTraceView.tsx:34 (useTabOrder)",
+   "severity": "medium",
+   "scenario": "Turn off Zoom slider while focus is on the story's configuration panel. The slider unmounts without a stage event, so the Tab order still lists Zoom until another logged event occurs.",
+   "size": "function",
+   "cause": "tab order refresh depends on event log identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/ui-lab/src/along/InputTraceView.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Disabling focus logging can freeze the focused Tab stop",
+   "where": "apps/ui-lab/src/along/InputTraceView.tsx:47 (InputTraceView)",
+   "severity": "low",
+   "scenario": "Disable Focus logging and Tab from Before to a toolbar control. The keydown on Before may refresh the display, but Tab from After out of the stage can leave After highlighted once focus has moved if Keys is disabled too. The focused row should track actual focus independently of log filters.",
+   "size": "function",
+   "cause": "focus tracking is coupled to enabled log events",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Undoing a preset can leave the previous handles on the wrong arc",
+   "where": "apps/ui-lab/src/along/TrackGeometryView.tsx:92 (load)",
+   "severity": "medium",
+   "scenario": "Start on Top half, load Bottom, ccw, and undo the scene batch. Undo restores the top preset's 270° and 90° handles, but direction was changed outside the batch and stays ccw. The restored arc runs along the bottom instead of the original top.",
+   "fix": [
+    "apps/ui-lab/src/along/TrackGeometry.stories.tsx",
+    "apps/ui-lab/src/along/TrackGeometryView.tsx"
+   ],
+   "size": "design",
+   "cause": "preset geometry is split between scene history and story configuration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Distinct nearby handles can turn a short arc into a whole circle",
+   "where": "apps/ui-lab/src/along/trackGeometry.ts:47 (specFromHandles)",
+   "severity": "medium",
+   "scenario": "At radius 150 px put the start directly above center and drag the end to 1 px right of that position. Its clockwise bearing is about 0.38°, but both bearings round to zero and the rendered sweep jumps to 360° instead of showing the short arc.",
+   "size": "function",
+   "cause": "rounding geometry before the equal-end full-circle check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/ui-lab/src/along/trackGeometry.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Focus departures describe the destination as the source",
+   "where": "apps/ui-lab/src/along/useEventLog.ts:50 (detailOf)",
+   "severity": "low",
+   "scenario": "Tab from Before to Undo. The focusout row targets Before but says “from button Undo”. Undo is where focus is going, so that row should say “to button Undo”.",
+   "size": "line",
+   "cause": "shared relatedTarget wording for focusin and focusout",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/ui-lab/src/along/useEventLog.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "The Keys filter omits key releases",
+   "where": "apps/ui-lab/src/along/useEventLog.ts:23 (LOGGED)",
+   "severity": "low",
+   "scenario": "Press and release an arrow key on the Zoom slider with Keys enabled. The trace claims to show every key event but displays only keydown, so it cannot show the release that reached the thumb.",
+   "size": "line",
+   "cause": "keyup is absent from the event group",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The curved label guide draws a circle outside the actual baseline",
+   "where": "apps/ui-lab/src/along/CurvedLabel.stories.module.css:7 (.box)",
+   "severity": "low",
+   "scenario": "Open CurvedLabel with its default size. The dashed guide is the outer border, while both text arcs are inset 20 px. The faint guide that is supposed to show the text baseline marks the wrong radius.",
+   "fix": [
+    "apps/ui-lab/src/along/CurvedLabelView.tsx",
+    "apps/ui-lab/src/along/CurvedLabel.stories.module.css"
+   ],
+   "size": "function",
+   "cause": "guide ignores the arc inset",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The Whole circle preset draws two stations on top of each other, the first and last landing on the same point",
+   "where": "apps/ui-lab/src/along/trackGeometry.ts:113 (measureTrack)",
+   "severity": "medium",
+   "scenario": "Pick Whole circle with the default seven stations. The samples at 0 and 1 have the same position and orientation, so only six distinct stations appear and the gap between neighbors is 60° instead of 360° divided by seven.",
+   "size": "function",
+   "cause": "inclusive endpoint sampling on a closed track",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/ui-lab/src/along/trackGeometry.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Ordinary right clicks add persistent picture marks",
+   "where": "apps/ui-lab/src/along/LensRimView.tsx:77 (mark)",
+   "severity": "low",
+   "scenario": "Right-click the lens picture to open the browser context menu. The pointerdown adds and saves a mark and updates the last-press readout even though the user did not perform the primary marking action.",
+   "fix": [
+    "apps/ui-lab/src/along/LensRimView.tsx"
+   ],
+   "size": "line",
+   "cause": "unfiltered pointer button",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "carried": {
+  "area": "ui.components.Along.lab",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "occasions": [],
+  "after": 0
+ },
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  }
+ ],
+ "lines": 1095
+}

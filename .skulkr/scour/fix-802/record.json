@@ -1,0 +1,286 @@
+{
+ "run": 802,
+ "areas": [
+  {
+   "area": "ui.components.part9_1",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "23dbe3113f898b86b18825537be3fa93bd34e832",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/Tabs.tsx",
+        "packages/ui/src/components/Tabs/TabListAlong.tsx"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/Tabs.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/Tabs.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/TabListAlong.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/Tabs.tsx"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/Tabs.tsx"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/Toast.module.css"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/Toast.tsx",
+        "packages/ui/src/components/Toast/Toast.module.css"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/Toast.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/Toast.tsx"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/Toast.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Switch/Switch.module.css"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Switch/Switch.module.css"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/Toast.stories.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Toast/Toast.stories.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Tabs/TabRule.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Curved tab arrow navigation (scour) | fixed 67d4f55fb7, 00db40515b",
+       "sha": "67d4f55fb7"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Retained disabled-tab warning keys (scour) | fixed e40c8f7a71",
+       "sha": "e40c8f7a71"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Vertical orientation on curved tabs (scour) | fixed 67d4f55fb7, 00db40515b",
+       "sha": "67d4f55fb7"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Numeric and string IDs share a curved tab slot (scour) | fixed 4b0015412d",
+       "sha": "4b0015412d"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Disabled link tabs can navigate (scour) | fixed 9094c76eab",
+       "sha": "9094c76eab"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Nested tabs inherit the outer curved track (scour) | fixed 2dd510b2a0",
+       "sha": "2dd510b2a0"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Transparent toast gaps intercept clicks (scour) | fixed a9e7fbb865",
+       "sha": "a9e7fbb865"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Long toast actions crowd out the message and dismiss button (scour) | fixed e2d22711df",
+       "sha": "e2d22711df"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Toast actions can run twice during dismissal (scour) | fixed 4c4cec1a59",
+       "sha": "4c4cec1a59"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Settings updates reorder toast timeout priority (scour) | fixed ca6c41d98e",
+       "sha": "ca6c41d98e"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Toast popovers throw in an inactive portal document (scour) | fixed f0cf8b5cb6",
+       "sha": "f0cf8b5cb6"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] A border-box reset misaligns the switch thumb (scour) | fixed 02576c3efd",
+       "sha": "02576c3efd"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Vertical writing misaligns the switch thumb (scour) | fixed 02576c3efd",
+       "sha": "02576c3efd"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] The toast story intercepts global command refusals (scour) | fixed ccd3d0d994",
+       "sha": "ccd3d0d994"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] The toast story ignores its queue argument (scour) | fixed 0d34d8c348",
+       "sha": "0d34d8c348"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] The selected marker leaves the tab rule at an inflection (scour) | fixed 9058cc799e",
+       "sha": "9058cc799e"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour802-ui.components.part9_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1241,
+       "total": 1241
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.4034729,
+     "minutes": 4.08615
+    },
+    {
+     "n": 2,
+     "on": "b7fa4fb29be1144811b35d24ac4e1705a0c1e436",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tabs/Tabs.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Vertical tab bevel opens on the wrong edge under CSS-only RTL (scour) | fixed e3e843632f",
+       "sha": "e3e843632f"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour802-ui.components.part9_1-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1241,
+       "total": 1241
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.5466671,
+     "minutes": 1.6913666666666667
+    }
+   ]
+  }
+ ],
+ "commit": "23dbe3113f898b86b18825537be3fa93bd34e832",
+ "on": "main",
+ "started": "2026-12-22T06:11:11.784Z"
+}

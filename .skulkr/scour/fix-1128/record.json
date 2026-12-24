@@ -1,0 +1,326 @@
+{
+ "run": 1128,
+ "areas": [
+  {
+   "area": "geom.warp",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e92a397463776a81ba49c3230be4bffb664607e",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarp.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarp.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarp.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/arap.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/arap.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/quad.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/warpPath.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` the rig keeps using the old default open-fill rule (scour): fixed d3da77302e. `heldWarpResult` in path-tools now misses its cache too. There is no test that an explicit `openFill` reuses its rig, because reuse can't be observed from outside.",
+       "sha": "d3da77302e"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` inverse lookup stalls on a flattened warp (scour): fixed 2638fadfb5. It tries both the Newton and least-squares steps and keeps the closer one. Newton alone could land over 1,000 units away when only rounding kept the determinant off zero.",
+       "sha": "2638fadfb5"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` close pins on a straight outline miss their targets (scour): fixed 33f3dc9e8d. The 2026-11-20 line in `docs/unruled.md` is narrowed to coincident pins. A saved pin warp with a pin near an outline vertex now opens as a plain path; the changeset says so.",
+       "sha": "33f3dc9e8d"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `[D18]` duplicate pins move unpinned islands differently (scour): fixed 457c86ef41",
+       "sha": "457c86ef41"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` a factored solver reads a reused input buffer (scour): fixed 457c86ef41",
+       "sha": "457c86ef41"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `[D16]` a perspective pole on the source path gives nonfinite points (scour): fixed 6d84a979b8. It falls back to the bilinear map; recorded in `docs/unruled.md`.",
+       "sha": "6d84a979b8"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- `[D15]` rounded corners are redrawn after the warp instead of warped (scour): fixed 90687a0e86. `warpPath` gains `expandCorners`. Warps saved with corner specs still resolve; recorded in `docs/unruled.md`.",
+       "sha": "90687a0e86"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1128-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5507,
+       "total": 5507
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.8485636842105266,
+     "minutes": 10.093656140350879
+    }
+   ]
+  },
+  {
+   "area": "geom.constraints",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e92a397463776a81ba49c3230be4bffb664607e",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathConstraints.ts",
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathConstraints.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathConstraints.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathsEdit.ts",
+        "packages/geom/src/constraints/residuals.ts",
+        "packages/geom/src/constraints/solve.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/residuals.ts",
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/solve.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/solve.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/solve.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/unfold.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- `[D48]` remapping can reverse an on-path curve (scour, recurs from D23): fixed e6a081d148. One resolver in `remap.ts` replaces the earlier per-case checks. `remapConstraints` now takes `(constraints, before, after, origins)`, which is a breaking change with a migration in its changeset.",
+       "sha": "e6a081d148"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- `[D53]` opening a two-anchor loop moves an on-path attachment to the other arc (scour): fixed e6a081d148",
+       "sha": "e6a081d148"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- `[D42]` a two-segment constraint is remapped onto a nonexistent segment (scour): fixed e6a081d148",
+       "sha": "e6a081d148"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- `[D44]` opening a one-anchor loop drops its constraint (scour): fixed e6a081d148",
+       "sha": "e6a081d148"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- `[D43]` a link listing one path twice loses the second transform (scour): fixed 74f827ab67. `projections` is now a list per constraint, parallel to `constraintAnchors`. This is a breaking change with a migration in its changeset.",
+       "sha": "74f827ab67"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- `[D51]` an edit passes on the old origin's rounding allowance (scour): fixed b74e732b57. Anchors moved together by one translation keep their old allowance.",
+       "sha": "b74e732b57"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- `[D49]` link frames are ignored for axis and segment comparisons (scour): fixed 74f827ab67. The frame choice is recorded in `docs/unruled.md`.",
+       "sha": "74f827ab67"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- `[D46]` a stationary path moves though the dragged anchor alone suffices (scour, recurs from D20): fixed c05ae945e1. A separate solve pass, applied per group, replaces reliance on the mobility ratio.",
+       "sha": "c05ae945e1"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- `[D54]` an unrelated failure discards a successful collapse retry (scour): fixed 95b1118949",
+       "sha": "95b1118949"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- `[D50]` a held point on several on-path constraints snaps to the last curve (scour): fixed 59c13afa53. Recorded in `docs/unruled.md`.",
+       "sha": "59c13afa53"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- `[D45]` an identity transform breaks collapse detection (scour): fixed 74f827ab67",
+       "sha": "74f827ab67"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- `[D47]` parallel edges with fixed lengths stall when made perpendicular (scour): fixed 95b1118949",
+       "sha": "95b1118949"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1128-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5507,
+       "total": 5507
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.1689663157894743,
+     "minutes": 17.30341052631579
+    }
+   ]
+  }
+ ],
+ "commit": "1e92a397463776a81ba49c3230be4bffb664607e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T05:30:38.175Z",
+ "finished": "2026-12-23T09:46:36.749Z",
+ "stopped": true,
+ "relanded": "2026-12-23T09:46:54.340Z",
+ "landing": "main merged 15a66b9abb by hand"
+}

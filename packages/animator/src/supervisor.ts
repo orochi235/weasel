@@ -1,5 +1,5 @@
 import type { AnimationSeed } from './engine/context';
-import type { AnimationHandle } from './types';
+import type { AnimationHandle, CancelOptions } from './types';
 
 /**
  * Lets a composite (loop / stagger) sit in the animator's id table without
@@ -11,7 +11,7 @@ import type { AnimationHandle } from './types';
  */
 export interface Supervisor {
   id: number;
-  cancel(): void;
+  cancel(opts?: CancelOptions): void;
   pause(): void;
   resume(): void;
   setTimeScale(s: number): void;
@@ -24,14 +24,22 @@ export interface Supervisor {
   /** Whether `handle` is one this animator started, by its id: a composite watches its children
    *  by id, and another animator's ids mean nothing here. */
   owns(handle: AnimationHandle): boolean;
+  /** Whether `handle` is this composite, or a stagger waiting on it, directly or through others:
+   *  were it to wait on that, neither would ever leave. */
+  closesRing(handle: AnimationHandle): boolean;
+  /** Counts `handle` among what this composite waits on, until `doneWith` or its own end. */
+  waitOn(handle: AnimationHandle): void;
+  doneWith(handle: AnimationHandle): void;
   /** How far into its clock it was registered, in virtual ms: a composite started late, as an
    *  outer one's item that came due between frames. Its children due by then start that late. */
   readonly ahead: number;
+  /** Cancels animations registered during a start that throws. */
+  cancelStartsOnError<T>(start: () => T): T;
   /** Runs `start`, which starts the composite's children: at their ends, given `end`, else
    *  `ahead` ms into themselves. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
-  /** `cb` hears the entry canceled; at once, for one canceled before `cb` was installed. */
-  setOnCancel(cb: () => void): void;
+  /** `cb` hears the entry canceled, and whether its children commit where they were; at once, for one canceled before `cb` was installed. */
+  setOnCancel(cb: (opts: CancelOptions) => void): void;
   /** `cb` hears every pause, resume, and time scale set on the entry, by its
    *  handle or by `cancelKey`, so the composite can pass it to its children; at once, the
    *  entry's pause and time scale, for one set before `cb` was installed. */
@@ -70,6 +78,7 @@ export interface SupervisorHost {
   /** Runs `start`, starting what it starts at its end where `end` says, else `ahead` ms in. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
   register(seed: AnimationSeed): AnimationHandle;
+  cancelStartsOnError<T>(start: () => T): T;
   /** Takes an entry off the table as finished. */
   finish(id: number): void;
   /** Leaves entry `id` unticked until its clock has run `ms` more. */
@@ -80,20 +89,46 @@ export interface SupervisorHost {
   rateOf(id: number): number;
 }
 
+/** Which live staggers wait on which. Loops are left out: one moves on by `next`, not by its
+ *  pass leaving, so a ring through a loop may still end. */
+function createWaits() {
+  const waits = new Map<number, Set<number>>();
+  return {
+    open(id: number): void { waits.set(id, new Set()); },
+    close(id: number): void { waits.delete(id); },
+    add(id: number, child: number): void { if (waits.has(child)) waits.get(id)?.add(child); },
+    drop(id: number, child: number): void { waits.get(id)?.delete(child); },
+    /** Whether `from` is `to`, or waits on it. */
+    reaches(from: number, to: number): boolean {
+      if (from === to) return true;
+      if (!waits.get(from)?.size) return false;
+      // Walking a set reaches what is added to it on the way.
+      const seen = new Set([from]);
+      for (const id of seen) {
+        if (id === to) return true;
+        for (const child of waits.get(id) ?? []) seen.add(child);
+      }
+      return false;
+    },
+  };
+}
+
 /** Makes the animator's supervisor factory: each is a registered animation whose tick never
  *  finishes, so loop and stagger sit in the id table and answer `cancel`, `cancelKey` and
  *  `isActive`. */
 export function supervisors(host: SupervisorHost): SupervisorFactory {
+  const waits = createWaits();
   return ({ kind, cancelKey, label }) => {
     const id = host.nextId();
+    if (kind === 'stagger') waits.open(id);
     const atEnd = host.atEnd();
     const ahead = host.ahead();
-    let onCancelCb: (() => void) | undefined;
+    let onCancelCb: ((opts: CancelOptions) => void) | undefined;
     let onRateCb: ((paused: boolean, timeScale: number) => void) | undefined;
     let onFrameCb: ((virtualNow: number) => void) | undefined;
     // A `start` listener can cancel, pause or rescale the entry as it registers, before the
     // composite installs its callbacks: each is handed what it missed as it is installed.
-    let canceledEarly = false;
+    let canceledEarly: CancelOptions | null = null;
     let rateEarly = false;
     const base = host.register({
       id,
@@ -104,9 +139,10 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
         if (onFrameCb) host.afterTicks(() => onFrameCb?.(virtualNow));
         return false;
       },
-      onCancel: () => {
-        if (onCancelCb) onCancelCb();
-        else canceledEarly = true;
+      onCancel: (commit = true) => {
+        waits.close(id);
+        if (onCancelCb) onCancelCb({ commit });
+        else canceledEarly = { commit };
       },
       onRate: (paused, timeScale) => {
         if (onRateCb) onRateCb(paused, timeScale);
@@ -125,12 +161,17 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       atEnd,
       ahead,
       owns: (handle) => host.issued(handle.id),
+      closesRing: (handle) => waits.reaches(handle.id, id),
+      waitOn: (handle) => waits.add(id, handle.id),
+      doneWith: (handle) => waits.drop(id, handle.id),
       starting: host.starting,
+      cancelStartsOnError: host.cancelStartsOnError,
       setOnCancel: (cb) => {
         onCancelCb = cb;
         if (canceledEarly) {
-          canceledEarly = false;
-          cb();
+          const opts = canceledEarly;
+          canceledEarly = null;
+          cb(opts);
         }
       },
       setOnRate: (cb) => {
@@ -142,7 +183,10 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       },
       setOnFrame: (cb) => { onFrameCb = cb; },
       sleep: (ms) => host.sleep(id, ms),
-      finish: () => host.finish(id),
+      finish: () => {
+        waits.close(id);
+        host.finish(id);
+      },
       cancelKey,
     };
   };

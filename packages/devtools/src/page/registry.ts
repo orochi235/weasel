@@ -1,10 +1,12 @@
 /** What one canvas has registered — its tools, actions, deps and node kinds — as plain data for `get-registry`. */
 import {
-  actionBindings, actionShortcuts, createActionDeps, checkActive, checkEnabled, overriddenBindings, routesForSpec,
-  type Action, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
+  actionBindings, actionShortcuts, TOOL_OFFHAND_ID, createActionDeps, checkActive, checkEnabled, heldToolBindings, overriddenBindings,
+  routesForSpec,
+  type Action, type ActionDeps, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
 } from '@weasel-js/routing';
-import { formatShortcut } from '@weasel-js/gestures';
+import { routedEntries } from '@weasel-js/routing/internal';
+import { formatShortcut, keyLegendFromKey } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type {
   DevtoolsActionEntry, DevtoolsBinding, DevtoolsRegistry, DevtoolsToolEntry,
@@ -49,7 +51,7 @@ function bindingOf(binding: GestureBinding): DevtoolsBinding {
 }
 
 function toolOf(
-  entry: Entry, slot: DevtoolsToolEntry['slot'], overrides: ResolvedBindingOverrides | undefined, shortcuts: ToolShortcuts,
+  entry: Entry, slot: DevtoolsToolEntry['slot'], overrides: ResolvedBindingOverrides | undefined, shortcuts: ToolShortcuts, hotkey: string | null,
 ): DevtoolsToolEntry {
   const p = entry.presentation;
   return {
@@ -59,7 +61,7 @@ function toolOf(
     icon: iconText(p?.icon),
     group: p?.group ?? null,
     shortcut: formatShortcut(getOwn(shortcuts, entry.id)?.[0]) ?? null,
-    hotkey: entry.eligibility?.offhand ?? null,
+    hotkey,
     hidden: p?.hide === true,
     cursor: serialize(entry.cursor),
     eligibility: serialize(entry.eligibility),
@@ -70,20 +72,27 @@ function toolOf(
   };
 }
 
-/** Whether `action` is enabled and active now. Reading its deps can throw, and must not cost the panel the registry;
- *  `checkEnabled` and `checkActive` catch a predicate's own throw. */
-function stateOf(action: Action, deps: DepRegistry | null): Pick<DevtoolsActionEntry, 'enabled' | 'active'> {
+type ActionState = Pick<DevtoolsActionEntry, 'enabled' | 'active'>;
+
+/** Tells whether `action` is enabled and active now for given params. Reading its deps can throw, and must not cost
+ *  the panel the registry; `checkEnabled` and `checkActive` catch a predicate's own throw. */
+function stateReader(action: Action, deps: DepRegistry | null): (params?: Readonly<Record<string, unknown>>) => ActionState {
+  let bag: ActionDeps | undefined;
   try {
-    const bag = deps ? createActionDeps(action, deps) : undefined;
-    const enabled = checkEnabled(action, bag);
-    return { enabled: enabled.enabled ? true : (enabled.reason ?? 'disabled'), active: checkActive(action, bag) ?? null };
+    bag = deps ? createActionDeps(action, deps) : undefined;
   } catch (err) {
-    return { enabled: `threw: ${describeThrown(err)}`, active: null };
+    const enabled = `threw: ${describeThrown(err)}`;
+    return () => ({ enabled, active: null });
   }
+  return (params) => {
+    const enabled = checkEnabled(action, bag, undefined, params);
+    return { enabled: enabled.enabled ? true : (enabled.reason ?? 'disabled'), active: checkActive(action, bag, params) ?? null };
+  };
 }
 
 function actionOf(action: Action, deps: DepRegistry | null): DevtoolsActionEntry {
   const rule: unknown = action.eligible;
+  const stateOf = stateReader(action, deps);
   return {
     id: action.id,
     label: action.label ?? action.id,
@@ -95,9 +104,9 @@ function actionOf(action: Action, deps: DepRegistry | null): DevtoolsActionEntry
     invoker: action.invoker?.timing ?? null,
     requires: [...(action.requires ?? [])],
     variants: (action.variants ?? []).map((v) => ({
-      key: v.key, label: v.label, icon: iconText(v.icon), params: serialize(v.params),
+      key: v.key, label: v.label, icon: iconText(v.icon), params: serialize(v.params), ...stateOf(v.params),
     })),
-    ...stateOf(action, deps),
+    ...stateOf(),
     hasPreview: action.preview !== undefined,
     // A fluent condition is callable and carries its rule tree on `.rule`.
     eligible: serialize(typeof rule === 'function' ? (rule as { rule?: unknown }).rule : (rule ?? null)),
@@ -105,22 +114,31 @@ function actionOf(action: Action, deps: DepRegistry | null): DevtoolsActionEntry
   };
 }
 
+/** Every key that holds each tool engaged, by tool id: those the offhand action binds, and those `entries` bind to it. */
+function heldKeysOf(actions: readonly Action[], entries: readonly Entry[], overrides?: ResolvedBindingOverrides): ReadonlyMap<string, string> {
+  const offhand = actions.find(({ id }) => id === TOOL_OFFHAND_ID);
+  if (!offhand) return new Map();
+  const declared = entries.flatMap((e) => overriddenBindings(e.bindings ?? [], e.id, overrides))
+    .filter((b) => b.actionId === TOOL_OFFHAND_ID);
+  return new Map([...heldToolBindings(offhand, declared)].map(([toolId, bindings]) => {
+    const keys = bindings.flatMap(({ spec }) => [spec.key].flat().map((key) => keyLegendFromKey(key, { legend: 'text' }).label));
+    return [toolId, [...new Set(keys)].join(' / ')];
+  }));
+}
+
+const SLOT_ORDER = ['tool', 'ambient', 'contribution'] as const satisfies readonly DevtoolsToolEntry['slot'][];
+
 export function describeRegistry(inputs: RegistryInputs): DevtoolsRegistry {
-  const seen = new Set<string>();
-  const tools: DevtoolsToolEntry[] = [];
-  const add = (entries: readonly Entry[], slot: DevtoolsToolEntry['slot']): void => {
-    for (const e of entries) {
-      if (seen.has(e.id)) continue;
-      seen.add(e.id);
-      tools.push(toolOf(e, slot, inputs.overrides, inputs.tools.shortcuts));
-    }
-  };
-  add(Object.values(inputs.tools.registry), 'tool');
-  add(inputs.tools.ambient, 'ambient');
-  add(inputs.contributions, 'contribution');
+  const actions = inputs.actions?.list() ?? [];
+  const routed = [...routedEntries<Entry>({
+    tools: inputs.tools.registry, contributions: inputs.contributions, ambient: inputs.tools.ambient,
+  }).values()];
+  const listed = SLOT_ORDER.flatMap((slot) => routed.filter((r) => r.slot === slot));
+  const heldKeys = heldKeysOf(actions, listed.map(({ entry }) => entry), inputs.overrides);
   return {
-    tools,
-    actions: (inputs.actions?.list() ?? []).map((a) => actionOf(a, inputs.deps)),
+    tools: listed.map(({ entry, slot }) =>
+      toolOf(entry, slot, inputs.overrides, inputs.tools.shortcuts, heldKeys.get(entry.id) ?? null)),
+    actions: actions.map((a) => actionOf(a, inputs.deps)),
     deps: (inputs.deps?.list?.() ?? []).map((d) => ({ ...d })),
     routingKinds: [...inputs.routingKinds],
   };

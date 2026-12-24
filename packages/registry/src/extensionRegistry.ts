@@ -1,5 +1,7 @@
-import { createEmitter } from './emitter';
-import { createReflectable, type Reflectable, type ReflectedEntry, type Reflection, type Registrant } from './reflectable';
+import { createExtensionChanges } from './extensionChanges';
+import { createEntryReader } from './extensionEntries';
+import { createLeans, createWatch, type Holding, type Lean, type Leans, type Watch } from './extensionLeans';
+import { createReflectable, type Reflection } from './reflectable';
 
 /** Options for {@link ExtensionRegistry.register}. */
 export interface ExtensionRegisterOptions {
@@ -16,8 +18,9 @@ export interface ExtensionRegisterOptions {
  *
  * - **Idempotent.** Registering the value an id already resolves to is no change; each such call
  *   returns its own release, and the id stays until every one of them has run. In a child, a value
- *   the id resolves to through the parent is held there: it follows a replacement in the parent, and
- *   if the parent drops the id the child takes it over.
+ *   the id resolves to through the parent is held there: a different value in the parent ends the
+ *   hold, and if the parent drops the id the child takes it over, handing it back at once if the
+ *   parent registers it again in the same tick.
  * - **Explicit replacement.** Registering a different value under a taken id throws
  *   {@link ExtensionConflictError}, in development and production alike, unless the call passes
  *   `replace: true`.
@@ -61,313 +64,235 @@ export class ExtensionConflictError extends Error {
 
 /** Counts registrations across every registry, so a child can order its ids among its parent's. */
 let nextOrder = 0;
-/** When each registry made with {@link createExtensionRegistry} first held an id, here or in a parent. */
-const orderOfRegistry = new WeakMap<object, (id: string) => number | undefined>();
-
-interface Holding {
-  /** Identifies the registration a release belongs to; a replacement makes a new one. */
-  token: object;
-  count: number;
+/** What a child reads of a parent made with {@link createExtensionRegistry}, which a parent another module made lacks. */
+interface Internals {
+  /** When the registry first held an id, here or in a parent. */
+  orderOf(id: string): number | undefined;
+  /** Orders any id registered so far with the nearest parent another module made, which is seen only when looked at. */
+  refreshOrder(): void;
+  watch: Watch;
 }
+const internalsOf = new WeakMap<object, Internals>();
 
-/** Registrations of a value a child's parent already resolves the id to, which the child holds without a copy. */
-interface Lean<V> {
-  holding: Holding;
-  value: V;
-  source: string | undefined;
-  /** Where the id stood when the hold began, so taking it over keeps its place. */
-  order: number;
-}
-
-/** What a child does with a hold whose id its parent drops: `take` copies it into the child's own store,
- *  `holds` answers whether that copy is still there, and `untake` removes it again. */
-interface Takeover<V> {
-  /** Runs `fn` so the child announces the takeovers it makes once, after every hold is settled. */
-  batch(fn: () => void): void;
-  take(id: string, lean: Lean<V>): void;
-  holds(id: string, lean: Lean<V>): boolean;
-  untake(id: string, lean: Lean<V>): void;
-}
-
-/** A child's holds through its parent. It hears the parent while it holds any: one the parent replaces with a
- *  different value is dropped, and one whose id the parent drops is taken over. The child also calls `settle`
- *  before notifying its own listeners of the parent, so none of them reads a held id as gone. */
-function createLeans<V>(parent: ExtensionRegistry<V>, same: (a: V, b: V) => boolean, { batch, take, holds, untake }: Takeover<V>) {
-  const leans = new Map<string, Lean<V>>();
-  let off: (() => void) | null = null;
-  const stop = (): void => {
-    if (leans.size > 0 || !off) return;
-    off();
-    off = null;
-  };
-  const settle = (): void => {
-    batch(() => {
-      for (const [id, lean] of leans) {
-        const theirs = parent.get(id);
-        if (theirs !== undefined && same(theirs, lean.value)) continue;
-        leans.delete(id);
-        if (theirs === undefined) {
-          take(id, lean);
-          queueMicrotask(() => { relean(id, lean); });
-        }
-      }
-      stop();
-    });
-  };
-  /** A parent's release and re-register in one tick is no drop, as its own store keeps the id's place: the hold
-   *  goes on through the parent, or ends as a replacement's would when the parent took a different value. */
-  const relean = (id: string, lean: Lean<V>): void => {
-    const theirs = parent.get(id);
-    if (theirs === undefined || !holds(id, lean)) return;
-    // Restored before `untake` notifies, so a listener releasing the hold then finds it.
-    if (same(theirs, lean.value)) {
-      leans.set(id, lean);
-      off ??= parent.subscribe(settle);
-    }
-    untake(id, lean);
+/** What a registry holds itself: each id's value, who holds it, and when it came to. */
+function createOwn<V>(kind: string) {
+  const store = createReflectable<V>({ name: kind, holdPlace: true });
+  const held = new Map<string, Holding>();
+  const since = new Map<string, number>();
+  /** The latest release of each id, so an earlier one's cleanup never drops a place a later one reserved. */
+  const freeing = new Map<string, object>();
+  const drop = (id: string): void => {
+    held.delete(id);
+    const live = store.stack(id).at(-1);
+    if (live) store.release(id, live);
   };
   return {
-    get: (id: string): Lean<V> | undefined => leans.get(id),
-    /** Every hold, including one whose id the parent dropped and `settle` has not taken over yet. */
-    all: (): ReadonlyMap<string, Lean<V>> => leans,
-    settle,
-    add(id: string, lean: Lean<V>): void {
-      leans.set(id, lean);
-      off ??= parent.subscribe(settle);
+    store,
+    holding: (id: string): Holding | undefined => held.get(id),
+    /** The place of an id held here, or until the tick ends of one released, which takes it back if registered again. */
+    placeOf: (id: string): number | undefined => since.get(id),
+    put(id: string, holding: Holding, value: V, source: string | undefined, place: number): void {
+      held.set(id, holding);
+      if (!since.has(id)) since.set(id, place);
+      store.set(id, value, source !== undefined ? { source } : undefined);
     },
-    drop(id: string): void {
-      leans.delete(id);
-      stop();
-    },
-    /** Answers whether there was a hold to end. */
-    clear(): boolean {
-      const had = leans.size > 0;
-      leans.clear();
-      stop();
-      return had;
-    },
-  };
-}
-
-/** Remove the own copy a takeover made of the registration `holding`, if it is still the one `id` holds. */
-function untake<V>(
-  store: Reflectable<V>, held: Map<string, Holding>, since: Map<string, number>, id: string, holding: Holding,
-): void {
-  if (held.get(id) !== holding) return;
-  held.delete(id);
-  since.delete(id);
-  const live = store.stack(id).at(-1);
-  if (live) store.release(id, live);
-}
-
-/** Frees a released id's place in `since` on the next tick unless `holds` it again by then. Only the latest release of
- *  an id frees it, so an earlier one's cleanup never drops a place a later one reserved. */
-function createFreeing(since: Map<string, number>, holds: (id: string) => boolean) {
-  const latest = new Map<string, object>();
-  return {
-    free(id: string): void {
+    /** Remove an id, its place freed on the next tick unless it is held again by then. */
+    release(id: string): void {
       const mine = {};
-      latest.set(id, mine);
+      freeing.set(id, mine);
       queueMicrotask(() => {
-        if (latest.get(id) !== mine) return;
-        latest.delete(id);
-        if (!holds(id)) since.delete(id);
+        if (freeing.get(id) !== mine) return;
+        freeing.delete(id);
+        if (!held.has(id)) since.delete(id);
       });
+      drop(id);
     },
-    clear(): void { latest.clear(); },
+    /** Remove an id and its place at once. */
+    forget(id: string): void {
+      since.delete(id);
+      drop(id);
+    },
+    clear(): void {
+      held.clear();
+      freeing.clear();
+      since.clear();
+      store.clear();
+    },
   };
 }
 
-/** Bring `seen` up to the ids `parent` resolves: drop the gone, and order the new after everything so far. */
-function see(parent: Reflection<unknown>, seen: Map<string, number>): void {
-  const ids = new Set(parent.entries().map((e) => e.key));
-  for (const id of seen.keys()) if (!ids.has(id)) seen.delete(id);
-  for (const id of ids) if (!seen.has(id)) seen.set(id, nextOrder++);
+type Own<V> = ReturnType<typeof createOwn<V>>;
+
+/** The order of a parent another module made, which keeps none to read: when each id it resolves was first seen here. */
+function createSeenOrder(parent: Reflection<unknown>): Pick<Internals, 'orderOf' | 'refreshOrder'> {
+  const seen = new Map<string, number>();
+  return {
+    orderOf: (id) => seen.get(id),
+    refreshOrder() {
+      const ids = new Set(parent.entries().map((e) => e.key));
+      for (const id of seen.keys()) if (!ids.has(id)) seen.delete(id);
+      for (const id of ids) if (!seen.has(id)) seen.set(id, nextOrder++);
+    },
+  };
 }
 
 function earlier(a: number | undefined, b: number | undefined): number | undefined {
   return a === undefined ? b : b === undefined ? a : Math.min(a, b);
 }
 
-/** A registry's own listeners, so subscribing to it never shares a subscription a listener holds on its store or
- *  its parent; it hears the store and the parent only while it has listeners, and calls `beforeParent` before
- *  passing on a change of the parent. */
-function createChanges(
-  store: Reflection<unknown>, parent: Reflection<unknown> | null, beforeParent: () => void, getVersion: () => number,
+function createReleases(end: (id: string, holding: Holding) => void) {
+  const holdings = new WeakMap<() => void, Holding>();
+  return {
+    create(id: string, holding: Holding): () => void {
+      const release = () => {
+        if (!holdings.delete(release)) return;
+        end(id, holding);
+      };
+      holdings.set(release, holding);
+      return release;
+    },
+    hasOther(holding: Holding, owners: readonly (() => void)[]): boolean {
+      const owned = new Set(owners.filter((release) => holdings.get(release) === holding));
+      return holding.count > owned.size;
+    },
+  };
+}
+
+/** What a registry answers for an id: its hold through the parent first, then its own, then the parent's. */
+function createAnswers<V>(
+  own: Own<V>, parent: Reflection<V> | null, leans: Leans<V> | null, parentOrder: Pick<Internals, 'orderOf'> | undefined,
 ) {
-  const changes = createEmitter();
-  /** The version listeners last heard, so a change the store and the parent both announce reaches them once. */
-  let heard = -1;
-  const notify = (): void => {
-    const version = getVersion();
-    if (version === heard) return;
-    heard = version;
-    changes.emit();
+  /** What a further registration of the value `id` resolves to joins: this registry's own, or its hold through the parent. */
+  const holdingOf = (id: string): Holding | undefined => {
+    const lean = leans?.get(id);
+    if (!lean) return own.holding(id);
+    return leans!.isLive(id, lean) ? lean.holding : undefined;
   };
-  let offUpstream: (() => void) | null = null;
-  const subscribe = (listener: () => void): (() => void) => {
-    if (changes.size === 0) {
-      const offStore = store.subscribe(notify);
-      const offParent = parent?.subscribe(() => { beforeParent(); notify(); });
-      offUpstream = () => { offStore(); offParent?.(); };
-    }
-    const off = changes.subscribe(listener);
-    return () => {
-      off();
-      if (changes.size > 0 || !offUpstream) return;
-      offUpstream();
-      offUpstream = null;
-    };
+  const orderOf = (id: string): number | undefined => {
+    const lean = leans?.get(id);
+    // A released id sits where its parent puts it, though its own place waits out the tick.
+    const place = lean ? lean.order : own.placeOf(id);
+    return earlier(holdingOf(id) ? place : undefined, parentOrder?.orderOf(id));
   };
-  return { notify, subscribe };
+  const get = (id: string): V | undefined => {
+    const lean = leans?.get(id);
+    if (!lean && own.store.has(id)) return own.store.get(id);
+    const inherited = parent?.get(id);
+    return inherited === undefined && lean && !lean.displaced ? lean.value : inherited;
+  };
+  return { get, holdingOf, orderOf };
+}
+
+/** The registry {@link createExtensionRegistry} makes, which also tells its owner who else holds an id. */
+export interface OwnedExtensionRegistry<V> extends ExtensionRegistry<V> {
+  /** Whether a local registration has a live hold outside the supplied disposers. */
+  hasOtherHolders(id: string, owners: readonly (() => void)[]): boolean;
 }
 
 /** Make an {@link ExtensionRegistry}: one per host that should keep its extensions to itself, or one
  *  shared by hosts that should not. */
-export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): ExtensionRegistry<V> {
+export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): OwnedExtensionRegistry<V> {
   const { kind } = options;
   const parent = options.parent ?? null;
   const same = options.same ?? Object.is;
-  const store = createReflectable<V>({ name: kind, holdPlace: true });
-  const held = new Map<string, Holding>();
-  /** When this registry's store came to hold each id it holds. */
-  const since = new Map<string, number>();
-  const freeing = createFreeing(since, (id) => held.has(id));
-  const knownOrder = parent ? orderOfRegistry.get(parent) : undefined;
-  const foreignParent = parent !== null && knownOrder === undefined;
-  /** For a parent this module did not make, which keeps no order to read: when this registry first saw each id. */
-  const seen = new Map<string, number>();
-  const seeParent = (): void => { see(parent!, seen); };
-  const parentOrder = knownOrder ?? (foreignParent ? (id: string) => seen.get(id) : undefined);
-  const orderOf = (id: string): number | undefined => {
-    // A released id keeps its `since` until the next tick, to take its place back if registered again; until then it sits where its parent puts it.
-    const mine = held.has(id) ? since.get(id) : leans?.get(id)?.order;
-    return earlier(mine, parentOrder?.(id));
-  };
-  let cached: { version: number; entries: readonly ReflectedEntry<V>[] } | null = null;
-  const { notify, subscribe } = createChanges(store, parent, () => { leans?.settle(); }, () => getVersion());
-  const leans = parent ? createLeans(parent, same, {
+  const own = createOwn<V>(kind);
+  const { store } = own;
+  const upstream = parent ? internalsOf.get(parent) : undefined;
+  const parentOrder = upstream ?? (parent ? createSeenOrder(parent) : undefined);
+  const refreshOrder = (): void => { parentOrder?.refreshOrder(); };
+  const { watch, wrote, wroteAll } = createWatch(upstream?.watch);
+  const leans = parent ? createLeans(parent, same, upstream?.watch, {
     batch: (fn) => { store.batch(fn); },
-    take(id, lean) {
-      cached = null;
-      held.set(id, lean.holding);
-      since.set(id, lean.order);
-      store.set(id, lean.value, lean.source !== undefined ? { source: lean.source } : undefined);
-    },
-    holds: (id, lean) => held.get(id) === lean.holding,
-    untake: (id, lean) => {
-      cached = null;
-      untake(store, held, since, id, lean.holding);
-    },
+    take: (id, lean) => { own.put(id, lean.holding, lean.value, lean.source, lean.order); },
+    untake: (id, lean) => { if (own.holding(id) === lean.holding) own.forget(id); },
   }) : null;
 
-  // A hold falls back to its own value while the parent has dropped its id and `settle` has not yet run, which
-  // waits on listeners of the parent registered before it.
-  const get = (id: string): V | undefined => (store.has(id) ? store.get(id) : parent?.get(id) ?? leans?.get(id)?.value);
-  /** Steps when a hold through the parent begins or ends and moves an id, which neither store's version sees. */
+  const { get, holdingOf, orderOf } = createAnswers(own, parent, leans, parentOrder);
+
+  const { notify, subscribe } = createExtensionChanges(store, parent, () => { leans?.settle(); }, () => getVersion());
+  /** Steps when a hold through the parent begins or ends and changes what is read, which neither store's version sees. */
   let reorders = 0;
   const getVersion = (): number => store.getVersion() + (parent?.getVersion() ?? 0) + reorders;
-  const keepingOrder = (id: string, change: () => void): void => {
-    const before = orderOf(id);
-    change();
-    if (orderOf(id) === before) return;
+  /** Runs `change`, which may write to the store and to the holds of `id`, and announces once whatever it changed. */
+  const changing = (id: string, change: () => void): void => {
+    const version = store.getVersion();
+    const order = orderOf(id);
+    const value = get(id);
+    store.batch(change);
+    if (store.getVersion() !== version || (orderOf(id) === order && Object.is(get(id), value))) return;
     reorders++;
     notify();
   };
 
-  const liveOfLean = new WeakMap<Lean<V>, Registrant<V>>();
-  /** Entries for holds whose id the parent has dropped and `settle` has not yet taken over. */
-  const droppedHolds = (inherited: readonly ReflectedEntry<V>[]): ReflectedEntry<V>[] => {
-    if (!leans) return [];
-    const listed = new Set(inherited.map((e) => e.key));
-    const out: ReflectedEntry<V>[] = [];
-    for (const [key, lean] of leans.all()) {
-      if (listed.has(key) || store.has(key)) continue;
-      let live = liveOfLean.get(lean);
-      if (!live) {
-        live = Object.freeze({ value: lean.value, source: lean.source });
-        liveOfLean.set(lean, live);
-      }
-      out.push(Object.freeze({ key, live, value: live.value, source: live.source, shadowed: Object.freeze([]) }));
-    }
-    return out;
-  };
+  const entries = createEntryReader({ store, parent, leans, getVersion, refreshOrder, orderOf: parentOrder ? orderOf : undefined });
+  const releases = createReleases((id, holding) => {
+    const leaning = leans?.get(id)?.holding === holding;
+    const owning = own.holding(id) === holding;
+    if ((!leaning && !owning) || --holding.count > 0) return;
+    changing(id, () => {
+      if (leaning) leans!.drop(id);
+      if (owning) own.release(id);
+      wrote(id);
+    });
+  });
 
-  function createRelease(id: string, holding: Holding): () => void {
-    let done = false;
-    return () => {
-      if (done) return;
-      done = true;
-      const leaning = held.get(id)?.token !== holding.token;
-      if (leaning && leans?.get(id)?.holding !== holding) return;
-      if (--holding.count > 0) return;
-      if (leaning) return keepingOrder(id, () => { leans!.drop(id); });
-      cached = null;
-      held.delete(id);
-      const live = store.stack(id).at(-1);
-      if (live) store.release(id, live);
-      freeing.free(id);
-    };
-  }
-
-  const registry: ExtensionRegistry<V> = {
+  const registry: OwnedExtensionRegistry<V> = {
     name: kind,
     parent,
     own: store.reflection,
     get,
-    has: (id) => store.has(id) || (parent?.has(id) ?? false) || leans?.get(id) !== undefined,
-    entries() {
-      const version = getVersion();
-      if (cached?.version === version) return cached.entries;
-      if (foreignParent) seeParent();
-      const mine = store.entries();
-      const inherited = (parent?.entries() ?? []).filter((e) => !store.has(e.key));
-      const all = [...inherited, ...mine, ...droppedHolds(inherited)];
-      if (parentOrder) all.sort((a, b) => (orderOf(a.key) ?? 0) - (orderOf(b.key) ?? 0));
-      cached = { version, entries: Object.freeze(all) };
-      return cached.entries;
-    },
+    has: (id) => get(id) !== undefined,
+    entries,
     subscribe,
     getVersion,
+    hasOtherHolders(id, owners) {
+      const holding = holdingOf(id);
+      if (!holding) return get(id) !== undefined;
+      return releases.hasOther(holding, owners);
+    },
     register(id, value, opts = {}) {
       if (value === undefined) throw new TypeError(`${kind} "${id}" cannot be registered as undefined, which reads as no registration`);
       const have = get(id);
       if (have !== undefined && same(have, value)) {
-        const holding = held.get(id) ?? leans?.get(id)?.holding;
+        const holding = holdingOf(id);
         if (holding) {
           holding.count++;
-          return createRelease(id, holding);
+          return releases.create(id, holding);
         }
-        if (foreignParent) seeParent();
-        const lean: Lean<V> = { holding: { token: {}, count: 1 }, value, source: opts.source, order: earlier(since.get(id), orderOf(id)) ?? nextOrder++ };
-        keepingOrder(id, () => { leans!.add(id, lean); });
-        return createRelease(id, lean.holding);
+        refreshOrder();
+        const lean: Lean<V> = { holding: { count: 1 }, value: have, source: opts.source, order: earlier(leans!.get(id) ? undefined : own.placeOf(id), orderOf(id)) ?? nextOrder++ };
+        changing(id, () => {
+          leans!.settle(id);
+          leans!.add(id, lean);
+        });
+        return releases.create(id, lean.holding);
       }
-      if (have !== undefined && !same(have, value) && !opts.replace) throw new ExtensionConflictError(kind, id);
-      if (foreignParent) seeParent();
-      cached = null;
+      if (have !== undefined && !opts.replace) throw new ExtensionConflictError(kind, id);
+      refreshOrder();
       // An id already resolved keeps the place it has, so the parent dropping it later moves nothing.
-      const place = orderOf(id);
-      const next: Holding = { token: {}, count: 1 };
-      held.set(id, next);
-      leans?.drop(id);
-      if (!since.has(id)) since.set(id, place ?? nextOrder++);
-      store.set(id, value, opts.source !== undefined ? { source: opts.source } : undefined);
-      return createRelease(id, next);
+      const place = orderOf(id) ?? own.placeOf(id) ?? nextOrder++;
+      const next: Holding = { count: 1 };
+      store.batch(() => {
+        leans?.settle(id);
+        leans?.drop(id);
+        own.put(id, next, value, opts.source, place);
+        wrote(id);
+      });
+      return releases.create(id, next);
     },
     clear() {
-      cached = null;
-      held.clear();
-      freeing.clear();
-      const leaned = leans?.clear() ?? false;
-      since.clear();
       const version = store.getVersion();
-      store.clear();
+      let leaned = false;
+      store.batch(() => {
+        leaned = leans?.clear() ?? false;
+        own.clear();
+        wroteAll();
+      });
       if (!leaned || store.getVersion() !== version) return;
       reorders++;
       notify();
     },
   };
-  orderOfRegistry.set(registry, orderOf);
+  internalsOf.set(registry, { orderOf, refreshOrder, watch });
   return registry;
 }

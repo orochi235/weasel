@@ -22,23 +22,25 @@ export function longMetrics(
     : { advance: table.getUint16((full - 1) * 4), bearing: table.getInt16(full * 4 + (gid - full) * 2) }));
 }
 
-/** The `HVAR` delta of each glyph's advance, or `null` for a font whose `HVAR` is absent or cannot be read. */
-function hvarAdvanceDelta(sfnt: ArrayBuffer, coords: readonly number[]): ((gid: number) => number) | null {
-  const hvar = tableOf(sfnt, 'HVAR');
-  return hvar && inRange(() => {
-    if (hvar.getUint16(0) !== 1) return null;
-    const deltaOf = itemVariationStore(hvar, hvar.getUint32(4), coords);
+/** Metric deltas from a font's advance and optional leading side bearing maps. */
+export function variationMetrics(sfnt: ArrayBuffer, tag: 'HVAR' | 'VVAR', coords: readonly number[]) {
+  const table = tableOf(sfnt, tag);
+  return table && inRange(() => {
+    if (table.getUint16(0) !== 1) return null;
+    const deltaOf = itemVariationStore(table, table.getUint32(4), coords);
     if (!deltaOf) return null;
-    const map = hvar.getUint32(8);
-    return (gid: number) => inRange(() => {
-      const [outer, inner] = map === 0 ? [0, gid] : deltaSetIndexes(hvar, map, gid);
+    const lookup = (map: number) => (gid: number) => inRange(() => {
+      const [outer, inner]: [number, number] = map === 0 ? [0, gid] : deltaSetIndexes(table, map, gid);
       return deltaOf(outer, inner);
     }) ?? 0;
+    const advance = lookup(table.getUint32(8));
+    const bearingMap = table.byteLength >= 16 ? table.getUint32(12) : 0;
+    return { advance, bearing: bearingMap === 0 ? null : lookup(bearingMap) };
   });
 }
 
 /** The delta set the DeltaSetIndexMap at `at` gives `index`, its last entry standing for every index past it. */
-function deltaSetIndexes(table: DataView, at: number, index: number): [outer: number, inner: number] {
+export function deltaSetIndexes(table: DataView, at: number, index: number): [outer: number, inner: number] {
   const [count, data] = table.getUint8(at) === 0 ? [table.getUint16(at + 2), at + 4] : [table.getUint32(at + 2), at + 6];
   if (count === 0) return [0, index];
   const format = table.getUint8(at + 1);
@@ -58,7 +60,7 @@ export function instanceAdvances(
   sfnt: ArrayBuffer, coords: readonly number[], glyf: GlyfInstance | null,
 ): (gid: number) => number | null {
   const stored = longMetrics(sfnt, 'hmtx', 'hhea');
-  const delta = hvarAdvanceDelta(sfnt, coords) ?? glyf?.advanceDelta ?? (() => 0);
+  const delta = variationMetrics(sfnt, 'HVAR', coords)?.advance ?? glyf?.advanceDelta ?? (() => 0);
   return (gid) => {
     const metric = stored?.(gid);
     return metric ? Math.min(0xffff, Math.max(0, metric.advance + Math.round(delta(gid)))) : null;

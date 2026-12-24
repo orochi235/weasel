@@ -10,7 +10,7 @@ import { useMemo } from 'react';
 import type { PlotDatum } from '../marks/types';
 import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot } from '../plotData';
-import { plotMarkOf, plotRootOf, plotSizeOf } from '../plotScene';
+import { plotMarkKeyOf, plotMarkOf, plotRootOf, plotSizeOf } from '../plotScene';
 import type { PlotEdit } from './dragAction';
 import { plotEditorOf } from './editors';
 
@@ -20,11 +20,11 @@ export function plotTextDatumOf(node: { data: unknown } | undefined): PlotDatum 
   return mark?.kind === 'text' && typeof mark.datum?.edit === 'string' ? mark.datum : null;
 }
 
-/** The text the spec gives mark `markId`, as compiled with `measure`: what it showed before an edit. */
-function compiledText(scene: AnyScene, rootId: string, markId: string, measure: PlotMeasure): string | undefined {
+/** The text the spec gives the mark, as compiled with `measure`: what it showed before an edit. */
+function compiledText(scene: AnyScene, rootId: string, node: NonNullable<ReturnType<AnyScene['get']>>, measure: PlotMeasure): string | undefined {
   const root = scene.get(rootId as NodeId)!;
   const trait = plotRootOf(root)!;
-  const key = markId.slice(rootId.length + 1);
+  const key = plotMarkKeyOf(node);
   return compilePlot(trait.data, plotSizeOf(root), trait.theme, measure).find((m) => m.key === key)?.data.text;
 }
 
@@ -52,7 +52,7 @@ export function foldPlotText(
   const text = (node?.data as { text?: unknown } | undefined)?.text;
   if (datum === null || trait === null || editor?.text === undefined || typeof text !== 'string') return;
   // Text left as the chart showed it wrote no entry, so there is nothing to undo and no edit to fold.
-  if (text === compiledText(scene, rootId as string, textId, measure)) return;
+  if (text === compiledText(scene, rootId as string, node!, measure)) return;
   const next = editor.text(trait.data, datum, text);
   scene.undo();
   scene.history.dropRedo();

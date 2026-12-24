@@ -125,6 +125,22 @@ function headSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, t
   }
 }
 
+export function messagePaths(at: SequenceLayout['messages'][number], lost: boolean): { suffix: string; box: Rect; path: string }[] {
+  const line = at.loopY !== undefined
+    ? { box: { x: at.x1, y: at.y, width: SEQ.loopWidth, height: at.loopY - at.y }, path: 'M0 0H1V1H0' }
+    : { box: { x: Math.min(at.x1, at.x2), y: at.y, width: Math.abs(at.x2 - at.x1), height: 0 },
+      path: at.x2 >= at.x1 ? 'M0 0H1' : 'M1 0H0' };
+  const parts = [{ suffix: '', ...line }];
+  if (lost) {
+    const c = SEQ.cross * 0.8;
+    parts.push({
+      suffix: '/cross', box: { x: at.x2 - c / 2, y: (at.loopY ?? at.y) - c / 2, width: c, height: c },
+      path: 'M0 0L1 1M1 0L0 1',
+    });
+  }
+  return parts;
+}
+
 function messageSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: SequenceLayout, theme: DiagramTheme): void {
   const byId = new Map(layout.messages.map((m) => [m.id, m]));
   const edge = roleEdgeStyle(theme);
@@ -138,17 +154,9 @@ function messageSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: Sequenc
       paint: { color: edge.stroke }, width, ...(msg.line === 'dashed' ? { dash: DASH } : {}),
       ...(marker !== null ? { markerEnd: marker } : {}), ...(marker !== null && msg.both ? { markerStart: marker } : {}),
     };
-    if (at.loopY !== undefined) {
-      out.line(`msg:${s.id}`, 'message', s.id, { x: at.x1, y: at.y, width: SEQ.loopWidth, height: at.loopY - at.y }, 'M0 0H1V1H0', stroke);
-    } else {
-      const d = at.x2 >= at.x1 ? 'M0 0H1' : 'M1 0H0';
-      out.line(`msg:${s.id}`, 'message', s.id, { x: Math.min(at.x1, at.x2), y: at.y, width: Math.abs(at.x2 - at.x1), height: 0 }, d, stroke);
-    }
-    if (msg.head === 'cross') {
-      const c = SEQ.cross * 0.8;
-      const end = { x: at.x2, y: at.loopY ?? at.y };
-      out.line(`msg:${s.id}/cross`, 'message', s.id, { x: end.x - c / 2, y: end.y - c / 2, width: c, height: c }, 'M0 0L1 1M1 0L0 1',
-        { paint: { color: edge.stroke }, width });
+    for (const part of messagePaths(at, msg.head === 'cross')) {
+      out.line(`msg:${s.id}${part.suffix}`, 'message', s.id, part.box, part.path,
+        part.suffix === '' ? stroke : { paint: { color: edge.stroke }, width });
     }
     if (at.text) out.text(`msg:${s.id}/text`, at.text, msg.text ?? '', edge.label ?? edge.stroke, { step: s.id }, {}, msg.from !== msg.to);
     if (at.number) {
@@ -236,7 +244,7 @@ export function sequenceSpecs<TLayer extends string = 'main'>(data: SequenceData
   const out = new PartSpecs(opts.id, at, font);
   out.specs.push({
     id: opts.id as never, kind: 'mark', layer: 'main', pose: out.place({ x: 0, y: 0, width: layout.width, height: layout.height }),
-    data: { diagram: { sequence: data, geometry: geometryOf(layout) } } as DiagramSceneData,
+    data: { diagram: { sequence: data, geometry: geometryOf(layout), ...(opts.font ? { font: { ...opts.font } } : {}) } } as DiagramSceneData,
   });
   boxSpecs(out, data, layout, theme);
   fragmentSpecs(out, data.steps, layout, theme, true);

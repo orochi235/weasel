@@ -130,7 +130,13 @@ describe('findScopedConflicts — targets one input can hit together', () => {
     expect(shadowed('empty', 'kind:rect')).toEqual([]);
     expect(shadowed('kind:ellipse', 'kind:rect')).toEqual([]);
     expect(shadowed('affordance:handle:ne', 'affordance:handle:nw')).toEqual([]);
-    expect(shadowed('selected-body', 'affordance:handle:nw')).toEqual([]);
+  });
+
+  it('reports a click on an affordance over one on the body or kind beneath it, either way round', () => {
+    expect(shadowed('selected-body', 'affordance:handle:se')).toEqual(['h,t']);
+    expect(shadowed('kind:rect', 'affordance:handle:se')).toEqual(['h,t']);
+    expect(shadowed('empty', 'affordance:handle:se')).toEqual(['h,t']);
+    expect(shadowed('affordance:handle:se', 'unselected-body')).toEqual(['h,t']);
   });
 });
 
@@ -143,5 +149,18 @@ describe('findScopedConflicts — a modifier role moved to another key', () => {
     } as never;
     const c = findScopedConflicts({ registry: [tool('t', { kind: 'drag', mods: { alt: true } })], actions: [h] });
     expect(shadowsOf(c)).toEqual(['h,t']);
+  });
+
+  it('takes the new key only on the platform routing does, where the binding names mod', () => {
+    const h = {
+      id: 'h', label: 'h', scope: 'hotkey', modifierRoles: { snap: { label: 'Snap', keys: ['shift'] } },
+      invoker: { timing: 'ongoing', start: () => ({}) },
+      defaultBinding: [{ spec: { kind: 'drag', mods: { shift: 'optional', mod: false } }, opts: { roles: { snap: ['ctrl'] } } }],
+    } as never;
+    const under = (mods: object) =>
+      shadowsOf(findScopedConflicts({ registry: [tool('t', { kind: 'drag', mods } as never)], actions: [h] }));
+    // Ctrl alone is a press apart from mod on a Mac; Win, off one, stays forbidden.
+    expect(under({ ctrl: true })).toEqual(['h,t']);
+    expect(under({ meta: true })).toEqual([]);
   });
 });

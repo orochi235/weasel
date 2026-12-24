@@ -75,12 +75,13 @@ let built = 0;
 
 /**
  * A cached scene layer's deps: its stamp, the ids a gesture ghosts, and what its paint reads of the
- * view — the zoom and density always, its position and size too where a cull or a `postProcess`
- * reads them. A world-space layer's pan is the renderer's to move.
+ * view — the zoom and density always, its position and size too where a cull reads them or `readsPlace`
+ * says something else does: a `postProcess`, or a parallax layer, whose plane any layer may be drawn, clipped, or
+ * copied through. Any other pan is the renderer's to move.
  */
 export function sceneLayerDeps(
   stampOf: (layer: string) => readonly unknown[], layer: string, hideIds: () => Set<string> | null,
-  culls: (dims: LayerDims) => boolean, readsPlace: boolean, lodState?: LodState,
+  culls: (dims: LayerDims) => boolean, readsPlace: () => boolean, lodState?: LodState,
 ): NonNullable<RenderLayer<unknown>['deps']> {
   const own = ++built;
   return (data, view, dims) => {
@@ -91,9 +92,9 @@ export function sceneLayerDeps(
     if (state?.fading?.()) return [{}];
     const hidden = hideIds();
     // A container drawn as one item may still show what is selected in it.
-    const folded = state?.skipping !== undefined && [...take(state.skipping(), 1)].length > 0;
-    const selected = folded ? chromeStateFrom(data)?.selection.join('\n') ?? '' : '';
-    const place = readsPlace || culls(dims) ? [view.x, view.y, dims.width, dims.height] : [];
-    return [own, ...stampOf(layer), hidden ? [...hidden].sort().join('\n') : '', selected, view.scale.x, view.scale.y, dims.dpr, ...place];
+    const folded = state !== undefined && [...take(state.skipping(), 1)].length > 0;
+    const selected = folded ? JSON.stringify(chromeStateFrom(data)?.selection ?? []) : '';
+    const place = culls(dims) || readsPlace() ? [view.x, view.y, dims.width, dims.height] : [];
+    return [own, ...stampOf(layer), hidden ? JSON.stringify([...hidden].sort()) : '', selected, view.scale.x, view.scale.y, dims.dpr, ...place];
   };
 }

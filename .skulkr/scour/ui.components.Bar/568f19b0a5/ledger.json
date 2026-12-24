@@ -31,11 +31,6 @@
   "packages/ui/src/components/Bar/barSide.ts",
   "packages/ui/src/components/Bar/barTurn.module.css",
   "packages/ui/src/components/Bar/index.ts",
-  "packages/ui/src/components/Bar/lab/BarArc.stories.module.css",
-  "packages/ui/src/components/Bar/lab/BarArc.stories.tsx",
-  "packages/ui/src/components/Bar/lab/BarArcView.tsx",
-  "packages/ui/src/components/Bar/lab/barArcConfig.ts",
-  "packages/ui/src/components/Bar/lab/useBarMeasure.ts",
   "packages/ui/src/components/Bar/popFace.tsx",
   "packages/ui/src/components/Bar/renderBarLeaf.tsx",
   "packages/ui/src/components/Bar/useBarOverflow.ts",
@@ -253,6 +248,84 @@
    "at": "2026-12-02T23:47:36.665Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.14421219999999998,
+   "minutes": 0.03768333333333333,
+   "at": "2026-12-23T01:31:20.074Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.39217040000000003,
+   "minutes": 1.6359333333333332,
+   "at": "2026-12-23T01:33:02.130Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4080692,
+   "minutes": 1.8220666666666667,
+   "at": "2026-12-23T01:34:54.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5193023,
+   "minutes": 2.6286500000000004,
+   "at": "2026-12-23T01:37:35.499Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.4189739,
+   "minutes": 1.6664833333333333,
+   "at": "2026-12-23T01:39:17.616Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.43768589999999996,
+   "minutes": 1.9903333333333333,
+   "at": "2026-12-23T01:41:18.891Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.4465054,
+   "minutes": 2.1265833333333335,
+   "at": "2026-12-23T01:43:29.185Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
   }
  ],
  "defects": [
@@ -424,6 +497,10 @@
     "claude": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D1"
    }
   },
   {
@@ -642,6 +719,1002 @@
      19
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "A default-open BarMenu whose schema starts empty does not open when the schema later becomes populated",
+   "where": "packages/ui/src/components/Bar/BarMenu.tsx:73 (BarMenu)",
+   "severity": "low",
+   "scenario": "Mount a default-open menu whose only row has a showIf depending on a preference that is initially false. Change the preference through a separate control so the menu rerenders with a visible row → the menu remains shut until an unrelated action registry notification or a manual click. The pending default should be retried when the menu can first open.",
+   "size": "function",
+   "cause": "retry observes action registrations and disabled state only",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A read-only BarMenu still invokes its actions",
+   "where": "packages/ui/src/components/Bar/BarMenu.tsx:64 (BarMenu)",
+   "severity": "medium",
+   "scenario": "Put the View story's BarMenu under a read-only scope and select Zoom to fit → the row dispatches its registered action even though the menu is documented to open on rows that change nothing. Action settings can likewise dispatch via begin or trigger.",
+   "size": "function",
+   "cause": "held callbacks guard preference writes only",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     25,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Bar/BarMenu.tsx",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Keyboard reordering loses focus when the moved cell folds into the More menu",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:78 (useBarReorderKeys)",
+   "severity": "medium",
+   "scenario": "In a tight overflow bar with two visible reorderable controls, a wider first control can move after the narrower second control and fold when the host reapplies order or remeasures. Its focused DOM node disappears and the refocus lookup finds no visible unit → focus falls out of the toolbar instead of moving to the More button that now provides access to that control.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "refocus only looks for an inline unit",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A disabled Bar still reorders through its keyboard and pointer handlers",
+   "where": "packages/ui/src/components/Bar/Bar.tsx:102 (Bar)",
+   "severity": "medium",
+   "scenario": "Set disabled on a reorderable bar of focusable controls, or turn it off while a modified drag is already moving a cell → the root still installs reorder handlers and can call onReorder. The hold for the controls does not gate the root's order mutation.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarReorder.ts",
+    "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+    "packages/ui/src/components/Bar/Bar.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "reorder enablement only tests callback presence",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Menu overflow folds away cells that already fit on wrapped lines",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:41 (BarLine)",
+   "severity": "medium",
+   "scenario": "Put four 60px controls in a 150px-wide bar with wrap and overflow=\"menu\" → flex can lay them out on two lines, but the overflow hook compares their combined widths against one line and sends the tail to More. The public wrap contract says the cells take another line.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarOverflow.ts",
+    "packages/ui/src/components/Bar/Bar.tsx",
+    "packages/ui/src/components/Bar/BarLine.tsx"
+   ],
+   "size": "design",
+   "cause": "one-line fitting used for wrapped layouts",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    26
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Overflow-menu dividers disappear when the menu is a column of ordinary controls",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:140 (.menu > .divider)",
+   "severity": "low",
+   "scenario": "Open More on a divided bar with two ordinary buttons in the folded suffix → the separator remains in the DOM but has auto width, no content and no stretch in the flex-start column, so it paints at zero width.",
+   "size": "line",
+   "cause": "horizontal separator inherits a non-stretching alignment",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A narrower sidebar cap can leave a wide field upright instead of turning it to fit",
+   "where": "packages/ui/src/components/Bar/useTurnToFit.ts:29 (useTurnToFit)",
+   "severity": "medium",
+   "scenario": "Change the host class or theme so a vertical bar's --bar-side-max shrinks below the width of an already mounted text field → the max-content field can retain the same border box, so its observer never reruns and the field sticks out instead of turning.",
+   "size": "function",
+   "cause": "the observer ignores changes to the bar supplying the cap",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Reorder marks can survive on a unit removed during a drag",
+   "where": "packages/ui/src/components/Bar/useBarReorder.ts:98 (unitDrag)",
+   "severity": "medium",
+   "scenario": "Start dragging a marked control, hide it with a preference condition before release, then release → the captured units still contain the removed control, and the end handler can emit an order based on a layout and target no longer drawn. For example, hiding an intervening control lets the stale midpoint still set the landing gap.",
+   "size": "function",
+   "cause": "drag snapshots DOM units and midpoints until release",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Shortcut reorder announcements omit the moved unit's actual position in the saved order",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:125 (useBarReorderKeys)",
+   "severity": "low",
+   "scenario": "With schema order A, B, C, D and B hidden, Alt+Right on A moves it after C using the full list B, C, A, D → the live region says 2 of 3 even though it landed third of four in the container order being changed.",
+   "size": "function",
+   "cause": "announcement indexes the visible projection",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Measuring a newly added cell unmounts the controls in an open overflow popup",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:89 (useBarOverflow)",
+   "severity": "medium",
+   "scenario": "Open More on a squeezed bar, focus an overflowed text field, and add a keyed cell. The measurement pass keeps More mounted but moves every overflowed control into the line to measure the new cell. When the field returns to the popup it is a new instance, so focus and its in-progress edit can be lost.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "design",
+   "cause": "measurement relocates live controls",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The More overflow button stays operable on a disabled bar",
+   "where": "packages/ui/src/components/Bar/BarOverflow.tsx:20 (BarOverflow)",
+   "severity": "medium",
+   "scenario": "Squeeze an overflow-menu Bar and set disabled, or disable it while More is open. The More button remains tabbable and opens its dialog, and an already open dialog remains open, although the bar's disabled contract holds every cell.",
+   "size": "function",
+   "cause": "overflow trigger bypasses inherited access",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A raw Bar ignores the supplied draw order",
+   "where": "packages/ui/src/components/Bar/Bar.tsx:102 (Bar)",
+   "severity": "medium",
+   "scenario": "Render keyed buttons A and B with order={{ '': ['b', 'a'] }}, or feed an emitted order back into this prop. The line still draws A then B, despite the prop describing the order the cells are drawn in. The value only seeds reorder callbacks.",
+   "size": "design",
+   "cause": "drawing uses child sequence directly",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Keyboard reorder restores focus to the first button of a remounted group instead of the control that had it",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:78 (useBarReorderKeys)",
+   "severity": "medium",
+   "scenario": "Focus the second button of a marked group and reorder it in a host that remounts the controls while applying the move. Refocus locates the group but selects its first focusable descendant, so the first button takes focus instead of the button that moved.",
+   "size": "function",
+   "cause": "refocus records only the unit identity",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Status strips wrap when wrap is supplied",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:73 (BarLine)",
+   "severity": "low",
+   "scenario": "Give a framed=\"status\" bar wrap and narrow its host until readouts exceed one row. The wrap class grows the footer onto multiple lines, contrary to the status strip's one-line clipping rule.",
+   "size": "line",
+   "cause": "generic wrap class also applies to status",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A hidden overflow cell can stay hidden after its content becomes shorter",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:81 (useBarOverflow)",
+   "severity": "medium",
+   "scenario": "Fold a keyed button with a long localized label, then change it to a short label that would fit alongside the visible cells. The key stays the same, and only direct line children are measured, so even reopening More or resizing the host within the range where the old width still fails will leave it folded.",
+   "size": "design",
+   "cause": "folded sizes are invalidated only by key removal or axis changes",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Bar/BarAlong.tsx",
+    "packages/ui/src/components/Bar/BarLine.tsx"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "Generated divider keys collide for ordinary colon-delimited keys",
+   "where": "packages/ui/src/components/Bar/barItems.tsx:101 (tidyDividers)",
+   "severity": "low",
+   "scenario": "With divided, use consecutive keys \"a\", \"b:c\", \"a:b\", and \"c\". The first and third dividers both receive \"divider:a:b:c\", so React gets duplicate sibling keys and overflow also aliases their measurements. A uniquely keyed input should yield uniquely keyed line items.",
+   "size": "line",
+   "cause": "ambiguous concatenation of neighbor keys",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A vertical band cannot scroll to its lower controls",
+   "where": "packages/ui/src/components/Bar/barFrames.module.css:4 (.band)",
+   "severity": "medium",
+   "scenario": "Give a vertical framed=\"band\" scroll-mode bar a constrained height. The band hides vertical overflow and has no vertical frame override, so controls below the visible portion cannot be reached by scrolling the strip as documented.",
+   "size": "function",
+   "cause": "band scroll axis is always horizontal",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A curved overflow spacer can produce an empty More popup",
+   "where": "packages/ui/src/components/Bar/BarAlong.tsx:54 (BarAlong)",
+   "severity": "low",
+   "scenario": "End a menu-mode curved bar with Bar.Spacer and size the track so the visible controls fit but their trailing gap does not. Fitting includes the spacer as a cell, and the leftover spacer alone can trigger More. The popup contains only an aria-hidden blank span.",
+   "fix": [
+    "packages/ui/src/components/Bar/barItems.tsx"
+   ],
+   "size": "design",
+   "cause": "layout-only spacers treated as overflow content",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Duplicate keys inside one child array get the same fallback key, so the cells still collide",
+   "where": "packages/ui/src/components/Bar/barItems.tsx:40 (flatChildren)",
+   "severity": "medium",
+   "scenario": "Render three mapped controls with the same key in one array, as can happen when a caller keys by a display name. Both later children fall back to the same slot path because that path includes their repeated key and omits their index. React still gets duplicate keys and the overflow measurements for the two cells overwrite each other. The documented fallback should give each later child a distinct slot.",
+   "size": "function",
+   "cause": "keyed path used as positional fallback",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A bar treats iterable (non-array) children as one cell instead of flattening them",
+   "where": "packages/ui/src/components/Bar/barItems.tsx:38 (flatChildren)",
+   "severity": "low",
+   "scenario": "Pass a Set of three keyed action buttons as children, which ReactNode accepts and React renders. The bar places the entire Set in one span, so the buttons cannot overflow or reorder individually and divided mode inserts no separators between them.",
+   "size": "function",
+   "cause": "traversal only expands arrays and fragments",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Reorder shortcut annotations replace a control's newly declared aria-keyshortcuts",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:86 (useBarReorderKeys)",
+   "severity": "low",
+   "scenario": "Keep a keyed Save button mounted in a reorderable bar and change its aria-keyshortcuts from Meta+S to Control+S when the app's shortcut settings change. React writes the new value, then the layout effect writes the originally captured Meta+S plus the reorder shortcuts. Disabling reorder also restores the original shortcut.",
+   "size": "function",
+   "cause": "original attribute cached across prop changes",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    26
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Group reorder shortcuts are not announced on the group's later controls, though those controls support them",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:85 (useBarReorderKeys)",
+   "severity": "low",
+   "scenario": "Make the History group from the Groups story a keyed reorder unit. Alt+arrow moves the group with focus on either Undo or Redo, but only Undo advertises the shortcut. If the group's first control is a text field, a later button can move the group and none of its controls advertise the shortcut.",
+   "size": "function",
+   "cause": "shortcut annotation only visits the first control",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Pointer reorder on a curved bar targets invisible controls past the start",
+   "where": "packages/ui/src/components/Bar/useBarReorder.ts:87 (unitDrag)",
+   "severity": "medium",
+   "scenario": "Scroll an open curved bar until several keyed controls are wholly past the start. Cmd-drag a visible control slightly past the start. The hidden controls still participate in the midpoint lookup at the start point, so the proposed drop is before the first hidden control. The marker is painted on an invisible wrapper and the release can move the control across hidden siblings.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "projected DOM centers include held off-run controls",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Turning a vertical field compares its transformed (scaled) width to an unscaled cap, so a scaled ancestor misjudges the turn",
+   "where": "packages/ui/src/components/Bar/useTurnToFit.ts:24 (useTurnToFit)",
+   "severity": "medium",
+   "scenario": "Put a side toolbar under a host scaled to 50%. A field 60 CSS pixels wide in a side bar capped at 44 CSS pixels measures 30 screen pixels and stays upright, spilling out in the scaled view. The fit decision should be the same at either scale.",
+   "size": "function",
+   "cause": "mixed screen and layout units",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    26
+   ],
+   "sources": {
+    "codex": [
+     23,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Bar/useTurnToFit.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "A percentage vertical width cap is read as a pixel cap",
+   "where": "packages/ui/src/components/Bar/useTurnToFit.ts:19 (useTurnToFit)",
+   "severity": "low",
+   "scenario": "Set a side bar's max-inline-size to 50% in a 240px host. A 90px upright field fits the 120px bar, but the computed percentage is parsed as 50 and the field turns anyway.",
+   "size": "function",
+   "cause": "percentage parsed as absolute length",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Removing a button during its drag can put its key back in the reported order",
+   "where": "packages/ui/src/components/Bar/useBarReorder.ts:86 (unitDrag)",
+   "severity": "medium",
+   "scenario": "In a reorderable Bar using the documented keysOf fallback, start dragging a keyed button, move it past a neighbor, then let an app state update remove that button before release. The hook retains the first move's unit list and reports an order containing the deleted button. The release should cancel a move whose source has left.",
+   "size": "function",
+   "cause": "release trusts a stale unit snapshot",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A dock menu reports a transformed (scaled) minimum width to its row layout",
+   "where": "packages/ui/src/components/Bar/useMenuLeast.ts:17 (useMenuLeast)",
+   "severity": "medium",
+   "scenario": "Scale a ToolbarDock ancestor to 50% and squeeze a row containing a BarMenu. The menu reports the screen width of its lead and menu button as the CSS-pixel minimum for the dock. A 120px menu can therefore be allocated 60px of layout space and overlap the next bar. The overflow adjustment also adds unscaled client metrics to that scaled span.",
+   "size": "function",
+   "cause": "screen-space span reported as layout length",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Reordering an inner bar can move a cell in the outer bar",
+   "where": "packages/ui/src/components/Bar/useBarReorder.ts:25 (ownUnitAt)",
+   "severity": "medium",
+   "scenario": "Put an inner reorderable Bar with an unkeyed button in a keyed outer Bar.Group. Cmd-drag or Alt+Arrow on the inner button. Its nearest unit is the outer group, and ownClosest returns that same group after crossing the inner root. The outer bar can move its group from input inside the inner bar.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+    "packages/ui/src/components/Bar/useBarReorder.ts"
+   ],
+   "size": "function",
+   "cause": "nested root check relies on finding an inner unit",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Percentage gaps cause menu overflow to fold cells prematurely",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:131 (roomOf)",
+   "severity": "low",
+   "scenario": "Set the documented bar gap custom property to 10% on a horizontal menu bar in a 60px-wide content box. Layout resolves the gap to 6px, but roomOf passes the computed percentage string directly to cssPx instead of resolving it against the content box, so the line budget can disagree with the actual layout.",
+   "size": "function",
+   "cause": "gap measurement assumes a pixel-valued computed style",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A curved bar drops the spacer's push-to-end behavior",
+   "where": "packages/ui/src/components/Bar/BarAlong.tsx:66 (BarAlong)",
+   "severity": "medium",
+   "scenario": "Place a Bar.Spacer between Undo and Save on a long arc, or use a Bar.Group with end for Save. The curved bar passes the spacer's measured width as an ordinary length. The spacer has no intrinsic width and the items are positioned individually, so Save stays next to Undo instead of moving to the far end.",
+   "fix": [
+    "packages/ui/src/components/Bar/barItems.tsx"
+   ],
+   "size": "design",
+   "cause": "the curved layout has no allocation for flexible space",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A horizontal action run stacks vertically when nested in a vertical bar",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:307 (.actions)",
+   "severity": "medium",
+   "scenario": "Render a horizontal PrefsBar containing an actions leaf inside a cell of a vertical Bar. The inner bar advertises horizontal orientation, but its actions wrapper matches the outer bar's vertical descendant selector and stacks. The inner menu overflow budget also sees the stack's width instead of a row of actions.",
+   "size": "function",
+   "cause": "orientation selector crosses the nested bar boundary",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A curved bar's fit check rounds away fractional cell widths",
+   "where": "packages/ui/src/components/Bar/BarAlong.tsx:135 (drawnLength)",
+   "severity": "low",
+   "scenario": "With several text-bearing cells measured at fractional CSS pixels, their integer offsetWidth values can together fall below the run length even though the actual cell lengths used by the run exceed it. The bar starts scrolling with the long labels when a shorter form would fit.",
+   "size": "line",
+   "cause": "fit check and run placement use different width measurements",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A root style attribute is ignored on a straight bar and throws on a curved bar",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:77 (BarLine)",
+   "severity": "low",
+   "scenario": "Pass a string style through the unrestricted rootAttrs record → the straight bar overwrites it even without a measured natural size, while the curved bar passes the string to React's object-only style prop and throws. The root attributes API should exclude style or expose and compose a typed style prop.",
+   "fix": [
+    "packages/ui/src/components/Bar/Bar.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "design",
+   "cause": "unbounded root attribute names",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A narrower toolbar can reserve more space than it needs for overflow",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:97 (useBarOverflow)",
+   "severity": "medium",
+   "scenario": "Put one long labeled field in a menu-overflow dock bar beside other bars → the minimum keeps reporting the field's full width even once More is drawn and measured, so the dock cannot allocate the space that folding that field should free.",
+   "size": "line",
+   "cause": "measured More ignored for singleton bars",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Bar/useBarOverflow.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Removing the drop target during a drag can write its stale key into the reported order",
+   "where": "packages/ui/src/components/Bar/useBarReorder.ts:87 (unitDrag)",
+   "severity": "medium",
+   "scenario": "Start dragging a keyed item in a plain Bar with onReorder and no keysOf, then let a conditional sibling disappear before releasing beside where it was → the cached units still include the removed sibling, so onReorder receives an order containing a key that is no longer drawn. If the dragged item itself disappears, the stale snapshot can similarly commit a move for it.",
+   "size": "function",
+   "cause": "drag snapshot reused for commit",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Reordering on a closed curved bar compares wrapped item centers to an unwrapped pointer position",
+   "where": "packages/ui/src/components/Bar/useBarReorder.ts:93 (unitDrag)",
+   "severity": "medium",
+   "scenario": "On a closed curved scroll bar, scroll until adjacent visible buttons straddle the track's origin, then drag one across it → the pointer continues past the run length while centers on the other side restart at zero, so midpoint counting can select an end gap instead of the gap beside the button under the pointer.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "design",
+   "cause": "incompatible coordinate origins",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Keyboard moves of an icon-only control announce a position without the control's name",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:47 (nameOf)",
+   "severity": "low",
+   "scenario": "Reorder a keyed button whose accessible name comes from aria-labelledby and whose content is a decorative icon → the live region starts with an empty name because nameOf skips aria-labelledby, leaving the announcement without the identity of the moved item.",
+   "size": "function",
+   "cause": "incomplete accessible name lookup",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A horizontal bar nested inside a vertical bar turns its menu buttons sideways",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:260 (.bar[data-orientation='vertical'] .popTrigger:not([data-icon]))",
+   "severity": "low",
+   "scenario": "Place a horizontal Bar inside a vertical Bar and give the inner bar a text-only BarPopover → the outer bar's descendant selector rotates the inner trigger even though its own run is horizontal. The same selector family visually hides the label of a nested trigger with an icon.",
+   "size": "function",
+   "cause": "orientation styling crosses nested bar boundaries",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Keyboard reorder announces a successful move even when the host declines it",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:125 (useBarReorderKeys)",
+   "severity": "low",
+   "scenario": "A controlled bar lets a host reject moves that would put a pinned item second. Alt+Right on that item calls the host, leaves it first, and still announces “2 of 3.”",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+   ],
+   "size": "function",
+   "cause": "announcement computed from proposed order",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A curved bar's internal measurement keys collide with ordinary child keys",
+   "where": "packages/ui/src/components/Bar/BarAlong.tsx:33 (barKeyOf)",
+   "severity": "low",
+   "scenario": "Render a curved bar with a label lead and a button keyed “data-bar-lead”. Both elements write into the same width entry. A wide lead and narrow button then consume the button's width twice, placing the following buttons too close and potentially underestimating overflow.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "design",
+   "cause": "internal and user keys share a namespace",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "An explicit item ID can collide with the generated key of an unkeyed control",
+   "where": "packages/ui/src/components/Bar/barItems.tsx:58 (lineItems)",
+   "severity": "low",
+   "scenario": "Render a Bar.Item with id \".1\" followed by an unkeyed button. Both cells get key \".1\" with no duplicate warning, so React sees duplicate sibling keys and the overflow cache measures both cells using whichever width was written last.",
+   "fix": [
+    "packages/ui/src/components/Bar/barItems.tsx"
+   ],
+   "size": "function",
+   "cause": "slot keys share the explicit ID namespace",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A textarea popover drops the field's disabled reason",
+   "where": "packages/ui/src/components/Bar/BarField.tsx:65 (BarField)",
+   "severity": "low",
+   "scenario": "Render a disabled Notes textarea with disabledReason=\"The document is locked\". BarField passes disabled to the popover trigger without its reason. The field carrying the reason is inside the closed popover, so the user cannot focus the trigger to discover why it is disabled.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarField.tsx"
+   ],
+   "size": "line",
+   "cause": "disabledReason omitted from trigger props",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "An oversized framed horizontal bar can overflow its host instead of scrolling",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:34 (.framed)",
+   "severity": "medium",
+   "scenario": "Use the Scroll story with its resizable flex host and shrink it below the cells' total width. The horizontal bar inherits flex: none and has no width cap, so it keeps its full contents width. The host clips the far cells and the bar's scrollbar has no overflow to scroll.",
+   "fix": [
+    "packages/ui/src/components/Bar/Bar.module.css"
+   ],
+   "size": "line",
+   "cause": "horizontal scroll container has no constraint in a flex row",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Changing a story argument resets the row and bar comparison",
+   "where": "packages/ui/src/components/Bar/BarField.stories.tsx:64 (RowBesideBar)",
+   "severity": "low",
+   "scenario": "Edit Title in the comparison, then change a story argument such as disabled. The render function creates a different Matrix component type, so React unmounts the fields and starts again with Untitled instead of preserving the edited title.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarField.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "component type recreated by story render",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Moving a whole labelled BarGroup announces its first control's name instead of the group's label",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:48 (nameOf)",
+   "severity": "low",
+   "scenario": "Start with the Clipboard group from the Groups story, give it a key, and reorder it from Paste. The live region announces “Cut” because nameOf descends into the group wrapper to the first button. The item that moved is Clipboard and Cut did not move within it.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+   ],
+   "size": "function",
+   "cause": "group identity discarded when deriving announcement",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A reorder drag keeps stale sibling centers after the bar wraps or resizes mid-drag",
+   "where": "packages/ui/src/components/Bar/useBarReorder.ts:86 (unitDrag)",
+   "severity": "medium",
+   "scenario": "Begin a reorder on a wrapped bar, then narrow the host enough that a sibling moves to the next row while the pointer is held. Pointer positions are projected against the current row bands, but the sibling centers and order were captured before the reflow. The insertion mark and committed gap can therefore disagree with the gap under the pointer.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarReorder.ts"
+   ],
+   "size": "function",
+   "cause": "unit geometry captured only on first move",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
   }
  ],
  "lines": 2937,
@@ -661,7 +1734,33 @@
    "after": 17,
    "from": "6723fa1862610cee250d3cfd15f89b54f33505b3",
    "to": "6723fa1862610cee250d3cfd15f89b54f33505b3"
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 19,
+   "from": "6723fa1862610cee250d3cfd15f89b54f33505b3",
+   "to": "14063d5dd22c1f108bf44569435a4cff8d234f89"
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 26,
+   "from": "b2a622662755e3269f1778cdea9d4da9a7478292",
+   "to": "b2a622662755e3269f1778cdea9d4da9a7478292",
+   "changed": false
   }
  ],
- "reviewAt": "6723fa1862610cee250d3cfd15f89b54f33505b3"
+ "reviewAt": "b2a622662755e3269f1778cdea9d4da9a7478292",
+ "drifts": [
+  {
+   "after": 19,
+   "from": "14063d5dd22c1f108bf44569435a4cff8d234f89",
+   "to": "b2a622662755e3269f1778cdea9d4da9a7478292",
+   "kept": 0.949,
+   "lost": 5
+  }
+ ]
 }

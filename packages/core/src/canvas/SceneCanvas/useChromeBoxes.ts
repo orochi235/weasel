@@ -52,13 +52,15 @@ export function useChromeBoxes<TData, TLayer extends string, TPose>({ scene, ada
     id: string, view: Pick<PickView, 'scale' | 'x' | 'y'> | null | undefined, measure: (nodes: DrawnBoundsScene, opts: DrawnBoundsOptions) => Bounds | null,
   ): Bounds | null => {
     if (!scene.get(asNodeId(id))) return null;
-    const scale = (view ?? getViewRef.current?.() ?? null)?.scale;
+    const camera = (view ?? getViewRef.current?.() ?? null)?.scale;
+    const plane = wiredPlaneOfNode(id, view);
+    // `own` is measured in the plane, which the camera draws at a scale of its own.
+    const scale = camera && plane ? { x: camera.x / plane.scale.x, y: camera.y / plane.scale.y } : camera;
     const own = measure(drawnBoundsScene(scene), chromeBoxOptions(adapter, d, includeStroke, scale));
     // A box that is not finite is on no part of the screen, as a 3D solid behind the camera is.
     if (own === null || ![own.x, own.y, own.width, own.height].every(Number.isFinite)) return null;
     // A plane node is drawn where its plane puts it, and the chrome has to
     // follow it there.
-    const plane = wiredPlaneOfNode(id, view);
     return plane ? rectFromPlane(plane, own) : own;
   }, [scene, adapter, d, includeStroke, getViewRef, wiredPlaneOfNode]);
 

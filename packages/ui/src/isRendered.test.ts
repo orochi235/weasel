@@ -80,3 +80,21 @@ describe('isRendered without checkVisibility, across a shadow root', () => {
     expect(isRendered(host.querySelector('button')!)).toBe(false);
   });
 });
+
+it('keeps descendants that inherit their visibility from a hidden roving root', () => {
+  const root = mount('<button>Inherited</button><button style="visibility: collapse">Collapsed</button>');
+  root.style.visibility = 'hidden';
+  const [inherited, collapsed] = root.querySelectorAll('button');
+  expect(isRendered(inherited!, root)).toBe(true);
+  expect(isRendered(collapsed!, root)).toBe(false);
+});
+
+it('matches image map names by case', () => {
+  const root = mount('<map name="route"><area href="#stop"></map><img usemap="#Route"><img usemap="#route" hidden>');
+  expect(isRendered(root.querySelector('area')!)).toBe(false);
+});
+
+it('uses any rendered image associated with the map', () => {
+  const root = mount('<map name="route"><area href="#stop"></map><img usemap="#route" hidden><img usemap="#route">');
+  expect(isRendered(root.querySelector('area')!)).toBe(true);
+});

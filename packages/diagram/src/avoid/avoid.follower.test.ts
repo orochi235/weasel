@@ -19,7 +19,7 @@ describe('the avoid follower’s first frame of a drag', () => {
         dependsOn: ['a', 'b'], derivePath: EDGE_DERIVE_PATH,
       }] as never,
     });
-    const { follower } = installAvoidRouting(scene);
+    const { follower } = installAvoidRouting(scene, { frameBudgetMs: Infinity });
     const frame = new Map([['b', { x: 400, y: 200, width: 100, height: 60 }]]);
     follower.begin?.();
     expect(follower.preview(frame, new Map()).map((p) => p.id)).toEqual(['ab']);
@@ -41,10 +41,35 @@ describe('the avoid follower’s first frame of a drag', () => {
         dependsOn: ['a', 'b'], derivePath: EDGE_DERIVE_PATH,
       }] as never,
     });
-    const { follower } = installAvoidRouting(scene);
+    const { follower } = installAvoidRouting(scene, { frameBudgetMs: Infinity });
     follower.begin?.();
     const first = follower.preview(new Map([['b', { x: 400, y: 200, width: 100, height: 60 }]]), new Map());
     const grown = follower.preview(new Map([['b', { x: 400, y: 200, width: 100, height: 400 }]]), new Map());
     expect(grown).not.toBe(first);
+  });
+
+  it('refreshes changed waypoints and keeps other preview data when reusing a route', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      registry: withDiagramRegistry(),
+      initial: [box('a', 0, 0), box('b', 400, 0), {
+        id: 'ab', kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 },
+        data: { diagram: { from: {}, to: {}, router: 'avoid' } },
+        dependsOn: ['a', 'b'], derivePath: EDGE_DERIVE_PATH,
+      }] as never,
+    });
+    const { follower } = installAvoidRouting(scene, { frameBudgetMs: Infinity });
+    const frame = new Map([['b', { x: 400, y: 200, width: 100, height: 60 }]]);
+    const preview = (y: number, width: number) => {
+      const data = { stroke: { width }, diagram: { from: {}, to: {}, router: 'avoid', waypoints: [{ x: 250, y }] } };
+      return follower.preview(frame, new Map([['ab', data]]))[0]?.data;
+    };
+    follower.begin?.();
+    expect(preview(100, 1)).toMatchObject({ diagram: { route: expect.arrayContaining([{ x: 250, y: 100 }]) } });
+    expect(preview(140, 2)).toMatchObject({ diagram: { route: expect.arrayContaining([{ x: 250, y: 140 }]) } });
+    expect(preview(140, 3)).toMatchObject({
+      stroke: { width: 3 },
+      diagram: { route: expect.arrayContaining([{ x: 250, y: 140 }]) },
+    });
   });
 });

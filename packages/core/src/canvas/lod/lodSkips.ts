@@ -4,7 +4,7 @@
  */
 import type { LodSkipsDelta } from '../renderWorker/protocol';
 import type { RungId } from './ladder';
-import type { LodState } from './lodState';
+import { nextLodGeneration, type LodState } from './lodState';
 
 /** The nodes a view painted elsewhere drew at a rung that skips their children, as of its last frame. */
 export interface LodSkips {
@@ -23,7 +23,7 @@ export function createLodSkipsDiff(): { next(state: LodState): LodSkipsDelta | u
       const now = state.generation?.();
       if (now !== undefined && now === generation) return undefined;
       generation = now;
-      const held = new Map<string, RungId>(state.skipping?.() ?? []);
+      const held = new Map<string, RungId>(state.skipping());
       const enter: [string, RungId][] = [];
       for (const [id, rung] of held) if (sent.get(id) !== rung) enter.push([id, rung]);
       const leave: string[] = [];
@@ -38,13 +38,13 @@ export function createLodSkipsDiff(): { next(state: LodState): LodSkipsDelta | u
 /** The receiving side, brought to each frame's delta. */
 export function createLodSkips(): LodSkips & { apply(delta: LodSkipsDelta | undefined): void } {
   const rungs = new Map<string, RungId>();
-  let generation = 0;
+  let generation = nextLodGeneration();
   return {
     rungOf: (id) => rungs.get(id),
     generation: () => generation,
     apply(delta) {
       if (!delta) return;
-      generation++;
+      generation = nextLodGeneration();
       for (const id of delta.leave ?? []) rungs.delete(id);
       for (const [id, rung] of delta.enter ?? []) rungs.set(id, rung);
     },
@@ -64,6 +64,6 @@ export function joinLodSkips(parts: readonly (LodSkips | null)[]): LodSkips | nu
       }
       return undefined;
     },
-    generation: () => all.reduce((n, p) => n + p.generation(), 0),
+    generation: () => Math.max(...all.map((p) => p.generation())),
   };
 }

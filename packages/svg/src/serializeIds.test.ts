@@ -74,3 +74,45 @@ describe('the ids serializeSvg mints for its defs', () => {
     expect((back[2] as SvgPathNode).stroke?.markerEnd).toBe('arrow');
   });
 });
+
+describe('the ids serializeSvg mints beside metadata', () => {
+  const ns = { app: 'urn:app' };
+  const record = (id: string, attr = 'id') => ({ app: { elements: { record: [{ attrs: { [attr]: id } }] } } });
+  const gradient = (): SvgPathNode => {
+    const [shape] = parseSvg(
+      `<svg ${NS}><linearGradient id="g"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#00f"/></linearGradient>`
+      + '<rect width="10" height="10" fill="url(#g)"/></svg>',
+    ).nodes as SvgPathNode[];
+    return shape;
+  };
+  const arrow = (): SvgPathNode => ({
+    kind: 'path', path: pathFromD('M0 0L50 0') as PolygonPath, fill: { kind: 'none' },
+    stroke: { paint: { kind: 'solid', color: '#000000' }, width: 1, markerEnd: 'arrow' },
+  });
+  const unique = (xml: string): void => {
+    const { ids, refs } = idsAndRefs(xml);
+    expect(new Set(ids).size, xml).toBe(ids.length);
+    for (const r of refs) expect(ids, `#${r} in ${xml}`).toContain(r);
+  };
+
+  it('step aside from an id a node\'s metadata element carries', () => {
+    const xml = serializeSvg([{ ...gradient(), meta: record('grad0') }], { namespaces: ns });
+    expect(xml).toContain('<app:record id="grad0">');
+    unique(xml);
+  });
+
+  it('step aside from one nested in documentMeta, and from an xml:id', () => {
+    const documentMeta = { app: { elements: { list: [{ attrs: {}, children: { record: [{ attrs: { 'xml:id': 'grad0' } }] } }] } } };
+    unique(serializeSvg([gradient()], { namespaces: ns, documentMeta }).replace('xml:id=', 'id='));
+  });
+
+  it('step aside from one equal to a marker key', () => {
+    unique(serializeSvg([{ ...arrow(), meta: record('arrow') }], { namespaces: ns }));
+  });
+
+  it('step aside from one equal to a scoped id under idPrefix', () => {
+    const xml = serializeSvg([gradient()], { namespaces: ns, idPrefix: 'p-', documentMeta: record('p-grad0') });
+    expect(xml).toContain('<app:record id="p-grad0">');
+    unique(xml);
+  });
+});

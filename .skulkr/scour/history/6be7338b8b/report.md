@@ -1,11 +1,11 @@
 # history: saturation
 
-Repeated blind reviews of the area `history` (18 files, 2087 lines) at the frozen commit
+Repeated blind reviews of the area `history` (20 files, 2087 lines) at the frozen commit
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.22, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $2.18. `skulkr scour report history` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.25. `skulkr scour report history` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | claude |        2 |   1 |        9 |   7 |   0 |       27.0 |   18.0 |    51.0% | $1.09 |    $0.87 |     5.0 |
 |   8 | claude |        3 |   1 |       10 |   6 |   2 |       17.9 |    7.9 |    34.2% | $1.26 |    $0.91 |     6.3 |
 |   9 | claude |        1 |   0 |       10 |   6 |   1 |       16.7 |    6.7 |    33.9% | $1.90 |    $1.10 |     6.7 |
+|  10 | codex  |        1 |   1 |       11 |   7 |   1 |       20.4 |    9.4 |    37.7% | $0.15 |    $1.01 |     0.1 |
+|  11 | codex  |        9 |   9 |       20 |  16 |   1 |       74.5 |   54.5 |    58.5% | $0.39 |    $0.57 |     2.1 |
+|  12 | codex  |        9 |   8 |       28 |  23 |   2 |      149.2 |  121.2 |    62.9% | $0.45 |    $0.43 |     2.6 |
+|  13 | codex  |        8 |   3 |       31 |  22 |   5 |       75.7 |   44.7 |    48.2% | $0.37 |    $0.40 |     1.6 |
+|  14 | codex  |        6 |   1 |       32 |  22 |   3 |      106.9 |   74.9 |    43.1% | $0.38 |    $0.40 |     1.7 |
+|  15 | codex  |        7 |   2 |       34 |  24 |   1 |      162.8 |  128.8 |    41.9% | $0.44 |    $0.39 |     2.8 |
+|  16 | codex  |        7 |   2 |       36 |  24 |   3 |      126.0 |   90.0 |    36.9% | $0.48 |    $0.38 |     2.5 |
 
 ## Estimates
 
@@ -32,10 +39,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        1 |          – |      – |        – |       – |
-| claude         | Chao2     |         8 |       10 |       17.9 |    7.9 |    34.2% |       – |
-| all sources    | Chao2     |         9 |       10 |        9.0 |    6.7 |    33.9% |       – |
-| codex × claude | Chapman   |         – |       10 |       10.0 |    0.0 |        – |       1 |
+| all sources    | Chao2     |        16 |       36 |       16.0 |  117.0 |    76.5% |       – |
+| codex × claude | Chapman   |         – |       36 |      153.0 |  117.0 |        – |       1 |
 
 ## Defects
 
@@ -53,3 +58,29 @@ Each source's column counts the occasions that found the defect.
 | D8  | A suspended child resumed by Journal.cancel bypasses its owner's journal slot, so a throw mid-cancel leaves it active while the slot thinks no journal is open                                     | packages/history/src/journal.ts:243 (cancel)                                                                     |     6 |     0 |      1 | low      |
 | D9  | resumeJournal called on an unrelated history resumes a nested journal instead of refusing it                                                                                                       | packages/history/src/journal.ts:38 (_resumedByOwnerInternal)                                                     |     7 |     0 |      2 | low      |
 | D10 | restore can lower nextEntryId, so entry ids already handed out get reused                                                                                                                          | packages/history/src/history.ts:174 (restore → recorder.resumeIdsAt)                                             |     8 |     0 |      1 | low      |
+| D11 | Snapshot validation rescans all unresolved branches in serialized order, so a chain of nested branches listed deepest first resolves one per scan and costs quadratic time on restore              | packages/history/src/snapshotShape.ts (unreachedBranch)                                                          |    10 |     1 |      0 | low      |
+| D12 | A failed batch can undo an edit that its no-op never made                                                                                                                                          | packages/history/src/entryOps.ts:91 (applyAllOrNothing)                                                          |    11 |     5 |      0 | medium   |
+| D13 | A reused op can be dropped from the entry even when one of its occurrences changed state                                                                                                           | packages/history/src/entryOps.ts:129 (recordedOps)                                                               |    11 |     4 |      0 | medium   |
+| D14 | Pending journal edits can be serialized against the wrong undo baseline                                                                                                                            | packages/history/src/history.ts:149 (createHistory)                                                              |    11 |     1 |      0 | medium   |
+| D15 | Cancelling an outer journal can resurrect an edit it already undid                                                                                                                                 | packages/history/src/journal.ts:182 (cancelInside)                                                               |    11 |     3 |      0 | medium   |
+| D16 | Restoring a coalesced entry can lose the op correspondence needed to transfer replay memory                                                                                                        | packages/history/src/serialized.ts:218 (opToSerial)                                                              |    11 |     3 |      0 | medium   |
+| D17 | A throwing replay-memory handoff leaves an applied step on the wrong stack                                                                                                                         | packages/history/src/walk.ts:109 (stepBack)                                                                      |    11 |     5 |      0 | medium   |
+| D18 | Restore accepts snapshots missing the required dropped-entry count                                                                                                                                 | packages/history/src/snapshotShape.ts:35 (snapshotFault)                                                         |    11 |     1 |      0 | low      |
+| D19 | Eviction callbacks can publish a snapshot with orphaned branches                                                                                                                                   | packages/history/src/forks.ts:85 (evictFloor)                                                                    |    11 |     2 |      0 | medium   |
+| D20 | Swapping a boolean to false can silently skip the undo entry                                                                                                                                       | packages/history/src/createSwapOp.ts:29 (createSwapOp)                                                           |    11 |     1 |      0 | medium   |
+| D21 | Cancelling an outer journal can temporarily leave two sibling journals active and lose the active slot                                                                                             | packages/history/src/journal.ts:182 (cancelInside)                                                               |    12 |     1 |      0 | medium   |
+| D22 | Cancelling a nested journal loses the baseline when one child edits on both sides of an outer edit                                                                                                 | packages/history/src/journal.ts:146 (createChildren)                                                             |    12 |     1 |      0 | medium   |
+| D23 | A failed redo can apply the inverse of a later journal edit to a value that edit never touched                                                                                                     | packages/history/src/entryOps.ts:72 (settleApart)                                                                |    12 |     5 |      0 | high     |
+| D24 | A valid rebuild hook can lose the replay-memory pairing between an entry's ops after reload                                                                                                        | packages/history/src/restore.ts:187 (serialToEntry)                                                              |    12 |     1 |      0 | medium   |
+| D25 | A failed goto can return to the original depth with a different value and send no notification                                                                                                     | packages/history/src/walk.ts:181 (reported)                                                                      |    12 |     1 |      0 | medium   |
+| D26 | An eviction callback can observe undo as available before the push that enabled it is reported                                                                                                     | packages/history/src/recording.ts:45 (push)                                                                      |    12 |     1 |      0 | medium   |
+| D27 | clear() silently changes the persisted floor of an empty history                                                                                                                                   | packages/history/src/history.ts:114 (clear)                                                                      |    12 |     1 |      0 | low      |
+| D28 | Dropping a child journal's redo changes sibling cancellation order without any change to the adapter                                                                                               | packages/history/src/journal.ts:156 (createChildren)                                                             |    12 |     2 |      0 | medium   |
+| D29 | A failed walk can restore the original depth while leaving the selection changed                                                                                                                   | packages/history/src/walk.ts:157 (walkOrReturn)                                                                  |    13 |     1 |      0 | low      |
+| D30 | A failed replay can permanently consume a skip notification                                                                                                                                        | packages/history/src/restore.ts:105 (rebuilt)                                                                    |    13 |     1 |      0 | low      |
+| D31 | A snapshot can advertise touched ids that disappear on restore                                                                                                                                     | packages/history/src/entryOps.ts:138 (coalesceEntry)                                                             |    13 |     1 |      0 | low      |
+| D32 | The documentation of SerializedHistory states the order of the serialized redo entries in reverse                                                                                                  | packages/history/src/serialized.ts:72 (SerializedHistory)                                                        |    14 |     1 |      0 | low      |
+| D33 | Evicting a deeply nested branch can throw after removing only part of it                                                                                                                           | packages/history/src/forks.ts:77 (evict)                                                                         |    15 |     1 |      0 | low      |
+| D34 | Nested steps reach observers out of execution order                                                                                                                                                | packages/history/src/versionClock.ts:25 (bump)                                                                   |    15 |     1 |      0 | medium   |
+| D35 | Undo and redo leave a completed move behind when selection restoration throws                                                                                                                      | packages/history/src/history.ts:103 (undo, redo)                                                                 |    16 |     1 |      0 | medium   |
+| D36 | A replay can invoke onSkip in strict mode                                                                                                                                                          | packages/history/src/restore.ts:120 (rebuilt)                                                                    |    16 |     1 |      0 | low      |

@@ -11,8 +11,13 @@
 .track {
   position: relative;
   flex: 0 0 auto;
-  width: 28px;
-  height: 16px;
+  --_track-inline: 28px;
+  --_track-block: 16px;
+  --_thumb-size: 14px;
+  --_thumb-gap: calc((var(--_track-block) - var(--_thumb-size)) / 2);
+  box-sizing: content-box;
+  inline-size: var(--_track-inline);
+  block-size: var(--_track-block);
   /* A share of the text color, not a surface: a sunken fill vanishes on a surface as dark as it is,
      and leaves the thumb a dot with nothing round it. */
   background: color-mix(in srgb, var(--wzl-fg) 22%, transparent);
@@ -42,10 +47,10 @@
 
 .thumb {
   position: absolute;
-  top: 1px;
-  inset-inline-start: 1px;
-  width: 14px;
-  height: 14px;
+  inset-block-start: var(--_thumb-gap);
+  inset-inline-start: var(--_thumb-gap);
+  inline-size: var(--_thumb-size);
+  block-size: var(--_thumb-size);
   background: var(--wzl-fg);
   border-radius: 50%;
   box-shadow: var(--wzl-bevel-raised, none);
@@ -54,7 +59,7 @@
 }
 
 .switch[data-selected] .thumb {
-  inset-inline-start: 13px;
+  inset-inline-start: calc(var(--_track-inline) - var(--_thumb-size) - var(--_thumb-gap));
   background: var(--wzl-fg-on-accent);
 }
 
@@ -63,7 +68,7 @@
 }
 
 .switch[data-indeterminate] .thumb {
-  inset-inline-start: 7px;
+  inset-inline-start: calc((var(--_track-inline) - var(--_thumb-size)) / 2);
   background: var(--wzl-fg);
 }
 

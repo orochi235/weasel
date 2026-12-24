@@ -3,6 +3,7 @@
  * enlarged capture pixels, and a tint on each pixel that is a blend of its
  * neighbors, which is where an edge falls between two pixels.
  */
+import { axesOf, type PerAxis } from '../sources/lensAim';
 import type { LensSourceKind, LoupePoint } from './lensTypes';
 
 /** The smallest enlargement, in CSS px per captured pixel, at which a grid reads as one. */
@@ -12,19 +13,20 @@ export const GRID_MIN_FACTOR = 8;
  *  `GRID_MIN_FACTOR` per captured pixel, the lens's factor over the capture's DPR. */
 export const GRID_NEEDS = `Grid needs Pixels at ${GRID_MIN_FACTOR}× per captured pixel (zoom ÷ DPR)`;
 
+/** What the Grid toggle says in Difference, which draws no grid at any zoom. */
+export const GRID_NOT_IN_DIFFERENCE = 'Grid does not show in Difference';
+
 const LINE_ALPHA = 0.3;
 const TINT_ALPHA = 0.35;
 
 /** Captured pixels per host px: one number, or one per axis for a capture whose pixels are not square. */
-export type GridDensity = number | { x: number; y: number };
-
-const axesOf = (dpr: GridDensity): { x: number; y: number } =>
-  typeof dpr === 'number' ? { x: dpr, y: dpr } : dpr;
+export type GridDensity = PerAxis;
 
 /** Whether a lens showing `shown` at `factor`, with a capture at `dpr`, has a grid to draw: its smaller step fits. */
-export function gridFits(shown: LensSourceKind | null, factor: number, dpr: GridDensity): boolean {
+export function gridFits(shown: LensSourceKind | null, factor: PerAxis, dpr: GridDensity): boolean {
+  const f = axesOf(factor);
   const { x, y } = axesOf(dpr);
-  return shown === 'pixels' && factor / Math.max(x, y) >= GRID_MIN_FACTOR;
+  return shown === 'pixels' && Math.min(f.x / x, f.y / y) >= GRID_MIN_FACTOR;
 }
 
 /** `bitmap`'s pixels, drawn nearest-neighbor at `size` (its own by default), or null where there is no canvas to read them with. */
@@ -90,8 +92,8 @@ export function softEdgeMask(img: ImageData, tolerance = 8): Uint8Array {
 
 /** Where a grid is drawn, in the CSS px of a context already scaled to the screen. */
 export interface PixelGridView {
-  /** CSS px per host px: each captured pixel is `factor / dpr` wide. */
-  factor: number;
+  /** CSS px per host px, per axis where they differ: each captured pixel is `factor / dpr` wide. */
+  factor: PerAxis;
   /** Captured pixels per host px, per axis where they differ. */
   dpr: GridDensity;
   /** Where the capture's first pixel begins. */
@@ -117,8 +119,9 @@ export function drawPixelGrid(
   const { factor, dpr, origin, columns, rows, size } = view;
   ctx.clearRect(0, 0, size.width, size.height);
   const density = axesOf(dpr);
-  const stepX = factor / density.x;
-  const stepY = factor / density.y;
+  const f = axesOf(factor);
+  const stepX = f.x / density.x;
+  const stepY = f.y / density.y;
   if (!gridFits('pixels', factor, dpr)) return;
   const first = (from: number, at: number, step: number) =>
     Math.max(0, Math.ceil((from - at) / step));

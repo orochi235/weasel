@@ -5,6 +5,7 @@
   "packages/cursor/src/bake.ts",
   "packages/cursor/src/brushRing.ts",
   "packages/cursor/src/cursorSink.ts",
+  "packages/cursor/src/fallback.ts",
   "packages/cursor/src/glyphs.ts",
   "packages/cursor/src/index.ts",
   "packages/cursor/src/mark.ts",
@@ -147,6 +148,105 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
    "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3131923,
+   "minutes": 1.3577833333333333,
+   "at": "2026-12-22T15:38:10.447Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2752233,
+   "minutes": 1.1228666666666667,
+   "at": "2026-12-22T15:39:23.195Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.283548,
+   "minutes": 1.5679833333333333,
+   "at": "2026-12-22T15:41:00.794Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.2878971,
+   "minutes": 1.1664833333333333,
+   "at": "2026-12-22T15:42:16.039Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3047918,
+   "minutes": 1.2231333333333332,
+   "at": "2026-12-23T04:15:19.790Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.3370953,
+   "minutes": 1.6873666666666667,
+   "at": "2026-12-23T04:17:05.469Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.30864210000000003,
+   "minutes": 1.1640833333333334,
+   "at": "2026-12-23T04:18:24.316Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.3236008,
+   "minutes": 1.5398833333333333,
+   "at": "2026-12-23T04:20:09.818Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.3657505,
+   "minutes": 1.7349333333333332,
+   "at": "2026-12-23T04:21:55.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -384,13 +484,14 @@
    ],
    "size": "function",
    "cause": "painted override slot written without recording/restoring the prior value",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
     5,
     9,
     10,
-    12
+    12,
+    17
    ],
    "sources": {
     "claude": [
@@ -398,6 +499,9 @@
      9,
      10,
      12
+    ],
+    "codex": [
+     17
     ]
    }
   },
@@ -513,7 +617,661 @@
      13
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Small baked brush rings lose their outer halo at the image boundary",
+   "where": "packages/cursor/src/bake.ts:124 (bakeCursor)",
+   "severity": "medium",
+   "scenario": "Resolve `brushRing(4)` → the ring bakes at 10 CSS px. Its centerline radius is 4.125 px and its fixed chrome halo extends another 2.1 px, past the image's 5 px half-width. The SVG viewport clips the halo on all four sides. A world brush at the same drawn size paints the full outline.",
+   "fix": [
+    "packages/cursor/src/bake.ts",
+    "packages/cursor/src/resolve.ts",
+    "packages/cursor/src/brushRing.ts"
+   ],
+   "size": "design",
+   "cause": "bake scales the geometry and viewport together while holding the stroke weight fixed",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "World-unit brush rings throw for the documented NaN default radius",
+   "where": "packages/cursor/src/brushRing.ts:21 (brushRing)",
+   "severity": "low",
+   "scenario": "The function documents that a NaN radius draws the default ring. `brushRing(NaN)` reaches that default through the resolver, but `brushRing(NaN, 'world')` throws in the preflight since NaN is unequal to zero and its projected size is non-finite.",
+   "size": "line",
+   "cause": "world overflow preflight also rejects NaN",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A CSS comment in a valid fallback makes cursor resolution throw",
+   "where": "packages/cursor/src/bake.ts:59 (bakeFallback)",
+   "severity": "low",
+   "scenario": "Pass `url(\"/cursors/brush.png\"), /* no custom image */ crosshair` as the fallback. CSS accepts the comment between the comma and keyword. The image loop leaves the comment attached to the keyword, so resolving either tier throws instead of using the valid fallback.",
+   "size": "function",
+   "cause": "fallback validation compares trimmed source text instead of CSS tokens",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An empty image-set() fallback is accepted and invalidates the entire baked cursor declaration",
+   "where": "packages/cursor/src/bake.ts:46 (bakeFallback)",
+   "severity": "medium",
+   "scenario": "Pass `image-set(), crosshair` from a cursor theme whose image list is empty. The regex accepts zero entries inside the parentheses and the keyword check passes. The resulting declaration contains an invalid image entry, so the browser drops the whole declaration, including the valid baked glyph, where the API promises a RangeError for an invalid fallback.",
+   "size": "function",
+   "cause": "the image-set pattern recognizes balanced delimiters without checking entries",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Fit checks reject short arcs whose painted sweep fits at every rotation",
+   "where": "packages/cursor/src/types.ts:136 (walk)",
+   "severity": "medium",
+   "scenario": "Use a 24-unit custom glyph with a 1-unit stroke along `M 8 12 A 20 20 0 0 1 16 12`. The minor arc stays within about half a unit of the chord, so the entire stroke and halo sit inside the inscribed circle. The fit checks use the full radius-20 circle and say it does not fit, and `bakeCursor` throws when asked to turn the glyph 90 degrees.",
+   "size": "function",
+   "cause": "arc bounds include portions of the circle outside the drawn sweep",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Releasing a cursor loses the original inline CSS priority (!important)",
+   "where": "packages/cursor/src/cursorSink.ts:70 (giveBack)",
+   "severity": "medium",
+   "scenario": "Mount the sink on an HTMLElement with an inline `cursor: crosshair !important` and a stylesheet rule declaring `cursor: wait !important`. Set a temporary cursor and release the sink. The saved string is only `crosshair`, so the inline cursor is restored at normal priority and the stylesheet's wait cursor wins. The element should return to crosshair.",
+   "size": "design",
+   "cause": "ownership records only the declaration value and drops its priority",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A mark on a glyph without a slot passes the public types and throws during resolution",
+   "where": "packages/cursor/src/resolve.ts:19 (CursorGlyphSpec)",
+   "severity": "medium",
+   "scenario": "A tool declares `{ glyph: 'resize', mark: 'add' }` as its cursor, for example after switching a marked crosshair to the resize glyph. The declaration typechecks, but selecting the tool throws in `cursorGlyph` because resize has no mark slot. The declaration can be ruled out statically based on the built-in glyph table.",
+   "fix": [
+    "packages/cursor/src/resolve.ts",
+    "packages/cursor/src/registry.ts",
+    "packages/cursor/src/pbt.fixture.ts",
+    "packages/cursor/src/index.ts",
+    "packages/cursor/src/glyphs.ts"
+   ],
+   "size": "design",
+   "cause": "allowed mark and glyph names are typed independently",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Adding a mark to a glyph that already has an overlay merges the mark's halo with that existing overlay",
+   "where": "packages/cursor/src/mark.ts:64 (markedGlyph)",
+   "severity": "low",
+   "scenario": "A custom glyph has a filled badge in its existing `over` layer and a mark slot that overlaps the badge. Composing an add mark is documented to paint its halo after the badge, separating the two fills. The returned glyph puts both into one `over` array, and cursorPaintOps draws both halos before filling either shape. The badge's fill covers the overlapping portion of the add mark's halo.",
+   "fix": [
+    "packages/cursor/src/types.ts",
+    "packages/cursor/src/paint.ts",
+    "packages/cursor/src/mark.ts"
+   ],
+   "size": "design",
+   "cause": "existing overlay and mark share one halo pass",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Clearing a painted override from inside a subscription can leave a ghost cursor",
+   "where": "packages/cursor/src/cursorSink.ts:94 (createCursorSink)",
+   "severity": "medium",
+   "scenario": "An override-only sink writes its first painted override. A painted-state subscriber clears the override immediately, for example when applying a cursor visibility policy. The nested write finds no recorded painted ownership and leaves the painted override in the store. The outer write then records ownership after the clear and leaves the native cursor visible alongside the painted cursor.",
+   "size": "function",
+   "cause": "override ownership is recorded after the synchronous change notification",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A cursor spec that sets both a fixed size and a world radius has its fixed size silently discarded",
+   "where": "packages/cursor/src/resolve.ts:91 (resolveCursor)",
+   "severity": "low",
+   "scenario": "A tool spreads its existing `{ glyph: 'brush', size: 48 }` spec and adds `worldRadius: 10` expecting the 48 px size to remain available when the cursor is drawn. The spec typechecks, but the world branch discards the fixed size entirely. The declared sizing modes should reject simultaneous settings.",
+   "size": "design",
+   "cause": "alternative sizing modes are modeled as independent optional fields",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "bakeFallback rejects a valid fallback whose image-set() contains nested functions",
+   "where": "packages/cursor/src/bake.ts:46 (bakeFallback)",
+   "severity": "low",
+   "scenario": "A caller supplies 'image-set(linear-gradient(white, rgb(0, 0, 0)) 1x, url(cursor.png) 2x), pointer' as its fallback. The CSS image-set grammar permits image functions with nested color functions, but the validator only recognizes a single level of parentheses inside image-set and throws before baking.",
+   "size": "function",
+   "cause": "fixed-depth image-set matcher",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Fallback validation accepts an image-set() with an invalid resolution expression",
+   "where": "packages/cursor/src/fallback.ts:69 (fallbackKeyword)",
+   "severity": "medium",
+   "scenario": "Pass `image-set(url(cursor.png) calc(1x + 1)), crosshair` as the fallback for a baked glyph. The scanner accepts it because it contains a resolution token and alternates operands and operators, but the sum mixes incompatible CSS types. The resulting cursor declaration is invalid, so the baked image is lost along with its fallback.",
+   "fix": [
+    "packages/cursor/src/fallback.ts"
+   ],
+   "size": "design",
+   "cause": "syntax-only math validation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Fallback validation rejects url(…) hotspots written as valid CSS math expressions",
+   "where": "packages/cursor/src/fallback.ts:106 (fallbackKeyword)",
+   "severity": "low",
+   "scenario": "Use `url(cursor.png) calc(2 + 3) 4, crosshair` as a fallback, with the x hotspot computed by CSS. A cursor hotspot accepts a CSS number, including a number-valued math function. The parser consumes only literal number tokens, so bakeCursor throws for this cursor.",
+   "fix": [
+    "packages/cursor/src/fallback.ts"
+   ],
+   "size": "design",
+   "cause": "literal-only hotspot parsing",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A padded bake can exceed the native cursor image size cap",
+   "where": "packages/cursor/src/bake.ts:130 (bakeCursor)",
+   "severity": "low",
+   "scenario": "Bake a custom 256-unit brush glyph with a centered radius-125 circle, a stroke width of 3.4, and size 128. At its authored weight the halo fits exactly. At bake size the chrome-weight multiplier doubles the stroke, requiring two pixels of padding per side. The emitted 132px image exceeds the native cap and the browser substitutes the fallback instead of the bake rejecting it.",
+   "fix": [
+    "packages/cursor/src/bake.ts"
+   ],
+   "size": "line",
+   "cause": "cap checked before padding",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Acquiring the base after a target change clears slots on the old store",
+   "where": "packages/cursor/src/cursorSink.ts:95 (createCursorSink)",
+   "severity": "medium",
+   "scenario": "An override-only sink writes to a painted store that already has an active tool base. Swap the target store, then use setBase as the first write to the new target. The sink sets ownsBase before handling the swap and clears the old store's base even though it only ever wrote its override there. The old surface loses its tool cursor.",
+   "fix": [
+    "packages/cursor/src/cursorSink.ts"
+   ],
+   "size": "function",
+   "cause": "current ownership reused for previous target",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Rotation rejects a cursor whose glyph is drawn with an elliptical arc",
+   "where": "packages/cursor/src/types.ts:119 (walk)",
+   "severity": "medium",
+   "scenario": "Author a 24-unit custom cursor centered at (12, 12) with `M 6 12 A 6 3 0 1 0 18 12 A 6 3 0 1 0 6 12 Z`. Upright baking works, and its halo fits inside the inscribed circle at every rotation. A quarter-turn bake throws solely because the arc radii differ, although the public glyph and bake options allow this geometry.",
+   "fix": [
+    "packages/cursor/src/types.ts"
+   ],
+   "size": "function",
+   "cause": "bounds walker handles only circular arcs",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A painted cursor disappears when a native override clears under a stationary pointer",
+   "where": "packages/cursor/src/paintedCursorState.ts:86 (createPaintedCursorState)",
+   "severity": "medium",
+   "scenario": "Show a painted brush at a known pointer position, set a CSS override during an action, and clear that override when the action ends without pointer movement. The store discards the position when the CSS override arrives. Clearing it restores the painted base and the sink hides the native cursor, but current() returns null until the pointer moves again. The restored brush should appear at the pointer as soon as the override clears.",
+   "size": "design",
+   "cause": "a change of visible tier invalidates the only pointer sample",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Rotating a glyph can move its hotspot outside the baked image",
+   "where": "packages/cursor/src/bake.ts:143 (bakeCursor)",
+   "severity": "low",
+   "scenario": "Set a compact custom glyph inside a 24-unit box with hotspot [2, 2], for example a small offset symbol whose click target sits near the upper-left corner. A 45-degree turn passes the paint-only rotation check and moves the hotspot to approximately [12, -2.14]. Baking clamps it at y=0 and shifts the visible symbol relative to the pointer. cursorPaintMatrix puts the same rotated hotspot at the pointer. Include room for the rotated hotspot or reject a turn that cannot preserve it.",
+   "fix": [
+    "packages/cursor/src/types.ts"
+   ],
+   "size": "function",
+   "cause": "fit guards omit the hotspot and baking clamps its transformed position",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Uppercase hex escapes can invalidate an otherwise valid URL fallback",
+   "where": "packages/cursor/src/fallback.ts:25 (scan)",
+   "severity": "low",
+   "scenario": "Pass `url(icon\\2E png), pointer`. CSS consumes the hex escape and the following separator space to obtain `icon.png`. The unquoted URL scanner recognizes only lowercase hex digits, leaving the space inside the token and making the baker throw. The lowercase spelling `url(icon\\2e png), pointer` succeeds.",
+   "size": "line",
+   "cause": "case-sensitive URL token regex",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "CRLF after a hexadecimal escape is not consumed as one whitespace, so it can split a valid fallback keyword",
+   "where": "packages/cursor/src/fallback.ts:3 (scan)",
+   "severity": "low",
+   "scenario": "Pass a fallback whose actual text is backslash, `70`, CRLF, then `ointer`. CSS normalizes CRLF to one newline before tokenizing, so the escape consumes the newline and the keyword is pointer. The cursor scanner consumes only CR as the escape terminator and splits the rest at LF, causing bakeFallback to throw.",
+   "size": "line",
+   "cause": "missing CSS input newline normalization",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Mark placement can draw path segments the source path never drew",
+   "where": "packages/cursor/src/mark.ts:15 (placeCursorPath)",
+   "severity": "low",
+   "scenario": "An authored mark contains `M 2 2 L 4 4 ! L 8 8` after an accidental punctuation edit. SVG stops at the invalid character. The tokenizer flags the first L as stray, but placement ignores the flag, returns clean commands including the second L, and draws extra geometry where it should reject the malformed source.",
+   "size": "line",
+   "cause": "discarded tokenizer error flag",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Mirroring an arc through the origin writes invalid arc radii",
+   "where": "packages/cursor/src/mark.ts:31 (placeCursorPath)",
+   "severity": "low",
+   "scenario": "Use the public scaling helper to rotate an authored arc 180 degrees about the center of a 24-unit box with `placeCursorPath('M 6 12 A 6 6 0 0 1 18 12', -1, 24, 24)`. The endpoints land correctly but the resulting radii are both -6, which is invalid SVG path syntax. Uniform negative scaling should keep positive radius magnitudes and preserve the sweep.",
+   "size": "line",
+   "cause": "signed coordinate scale applied to radius magnitudes",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Fit checks continue reading a path after an error at which SVG drawing stops",
+   "where": "packages/cursor/src/types.ts:95 (walk)",
+   "severity": "low",
+   "scenario": "An authored stroke path is `M 8 12 L 16 12 ! L 25 12`. SVG draws the valid segment then stops at the typo. The fit walker treats the path as well formed and uses x=25 to reject a rotation, while the upright bake silently uses the truncated path. The fit checks should detect malformed arguments instead of classifying geometry from a segment SVG never draws.",
+   "size": "line",
+   "cause": "discarded tokenizer error flag",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Retargeting the painted sink during detachment can leave an old painted state active",
+   "where": "packages/cursor/src/cursorSink.ts:94 (writePainted)",
+   "severity": "medium",
+   "scenario": "Start with a painted base on state A. Switch the target to B and call setBase again. A subscriber on A's clearing notification switches the target to C and calls setBase synchronously. The nested write installs the base on C, then the outer write resumes with its captured B and assigns paintedTo to B. C keeps the base after the call and a later release clears only B.",
+   "size": "function",
+   "cause": "stale target captured across synchronous notifications",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A failed image-set() resolution parse is treated as a missing resolution, so an invalid entry can be accepted",
+   "where": "packages/cursor/src/fallback.ts:96 (imageSet)",
+   "severity": "low",
+   "scenario": "Pass image-set(url(\"cursor.png\") type(\"image/png\") calc(1dppx +)), crosshair as the fallback. The resolution parser consumes the closing parenthesis of the malformed calculation and reports failure. The type-first branch discards that result, consumes the outer parenthesis, and accepts this invalid CSS as the fallback of the baked URL.",
+   "size": "function",
+   "cause": "failed optional parse can consume tokens without invalidating the list",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A move-only subpath, which paints nothing, can fail the paint fit check",
+   "where": "packages/cursor/src/types.ts:151 (walk)",
+   "severity": "low",
+   "scenario": "Check a custom ink glyph in a 24-unit box with path M 0 0 M 10 10 L 14 10 L 12 14 Z. The first move draws nothing, so the triangle and its halo fit even when turned. Both fit guards count the bare move as painted geometry. A nonzero bake angle then throws for an otherwise turnable glyph.",
+   "size": "function",
+   "cause": "move destinations counted as paint before a segment is drawn",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Editing a reusable custom glyph leaves its cached rotation validation stale",
+   "where": "packages/cursor/src/bake.ts:71 (rotationStep)",
+   "severity": "low",
+   "scenario": "Keep a mutable path object for a custom glyph preview and pass it to bakeCursor at angle Math.PI / 4. Start with M 10 10 L 14 10 L 12 14 Z in a 24-unit box, then change that same path object's d to M 2 2 L 14 10 L 12 14 Z and rebake at the same angle. The structurally typed glyph is accepted on both calls. The second bake uses the changed path data but reuses the earlier fit result by glyph identity, emitting a rotated image with clipped paint where it should reject the turn.",
+   "size": "line",
+   "cause": "rotation cache assumes deep immutability",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
   }
  ],
- "lines": 1346
+ "lines": 1346,
+ "reviewAt": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
+ "fixMoves": [
+  {
+   "run": 762,
+   "after": 13,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "changed": true
+  },
+  {
+   "run": 1018,
+   "after": 17,
+   "from": "4c77e2d13b19d4f5133707103781508870ca6973",
+   "to": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 13,
+   "from": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "to": "4761b7d372bd2193ad6ded4f58f03d9f77ada868",
+   "kept": 0.994
+  },
+  {
+   "after": 17,
+   "from": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "to": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "4761b7d372bd2193ad6ded4f58f03d9f77ada868",
+   "to": "4c77e2d13b19d4f5133707103781508870ca6973",
+   "changed": false
+  }
+ ]
 }

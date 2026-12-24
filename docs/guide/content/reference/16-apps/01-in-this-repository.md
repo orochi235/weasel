@@ -265,7 +265,7 @@ Not an app. Modules the apps import as `@shared/<file>`, a path in `tsconfig.bas
 
 | Module | Holds |
 |---|---|
-| `chunkReload` | `reloadOnStaleChunks`, `isChunkLoadError`, `reloadOnce`, `RELOAD_WINDOW_MS`, `sessionStore` |
+| `chunkReload` | `reloadOnStaleChunks`, `isChunkLoadError`, `reloadOnce`, `sessionStore` |
 | `defaultFont` | `registerDefaultFont(app)` |
 | `hashRoute` | `hashRoute(hash, routes, fallback)` and `useHashRoute(routes, fallback)`, for `#/route` hashes |
 | `labs` | `LABS`, every lab page in the order each title menu lists them, and each `LabPage` (`FORGE_LAB`, `PALETTE_LAB`, `THEME_EDITOR_LAB`, `THEME_PREFS_LAB`, `BADGE_LAB`, `BADGE_SHAPES_LAB`, `BADGE_OCTANTS_LAB`); `devOrigin(port)` links a dev server on the machine serving the page |

@@ -47,6 +47,24 @@ function drawn(scene: AvoidScene, id = 'ab'): Vec2[] {
 }
 
 describe('avoid routing in a scene', () => {
+  it('reroutes an edge when only its dependencies change', () => {
+    const { scene } = load({ route: [] });
+    scene.add(box('c', 400, 220) as never);
+    const before = routeOf(scene);
+    scene.setDependsOn('ab' as never, ['a', 'c'] as never);
+    expect(routeOf(scene)).toBeDefined();
+    expect(routeOf(scene)).not.toEqual(before);
+  });
+
+  it.each(['n', 'e'])('routes a named %s port on a rotated shape', (port) => {
+    const { scene } = load({ from: { port }, to: { port: 'w' } });
+    scene.setPose('a' as never, { x: 0, y: 0, width: 100, height: 60, rotation: Math.PI / 4 });
+    const route = routeOf(scene);
+    expect(route?.length).toBeGreaterThan(0);
+    expect(drawn(scene)[1]?.x).toBeCloseTo(route![0]!.x, 4);
+    expect(drawn(scene)[1]?.y).toBeCloseTo(route![0]!.y, 4);
+  });
+
   it('leaves the routes a scene holds when installed', () => {
     const { scene } = load({ route: [{ x: 250, y: 30 }] });
     expect(routeOf(scene)).toEqual([{ x: 250, y: 30 }]);

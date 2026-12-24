@@ -4,6 +4,7 @@
 import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { copyTables, writeSfnt } from './outline/writeSfnt';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
 export function runs(n: number): { numRuns: number } {
@@ -96,23 +97,7 @@ export function mutate(bytes: ArrayBuffer, edits: readonly Mutation[], from = 0,
   return out;
 }
 
-/** `bytes`, a single font, with table `tag` added holding `data`, after every table it had. */
+/** `bytes`, a single font, with table `tag` set to `data`. */
 export function withTable(bytes: ArrayBuffer, tag: string, data: Uint8Array): ArrayBuffer {
-  const tables = tablesOf(bytes);
-  const pad = (n: number) => (n + 3) & ~3;
-  const dir = 12 + (tables.length + 1) * 16;
-  const out = new Uint8Array(dir + tables.reduce((n, t) => n + pad(t.length), 0) + pad(data.length));
-  const v = new DataView(out.buffer);
-  out.set(new Uint8Array(bytes, 0, 12));
-  v.setUint16(4, tables.length + 1);
-  let cursor = dir;
-  [...tables.map((t) => ({ tag: t.tag, data: new Uint8Array(bytes, t.offset, t.length) })), { tag, data }].forEach((t, i) => {
-    const rec = 12 + i * 16;
-    for (let c = 0; c < 4; c++) out[rec + c] = t.tag.charCodeAt(c);
-    v.setUint32(rec + 8, cursor);
-    v.setUint32(rec + 12, t.data.length);
-    out.set(t.data, cursor);
-    cursor += pad(t.data.length);
-  });
-  return out.buffer;
+  return writeSfnt(copyTables(bytes, []).set(tag, data), new DataView(bytes).getUint32(0));
 }

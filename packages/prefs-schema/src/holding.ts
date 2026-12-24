@@ -4,6 +4,7 @@
 
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves } from './helpers';
+import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
@@ -68,14 +69,15 @@ function amongFields(fields: [key: string, leaf: PrefLeaf][], path: string, at: 
 }
 
 function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
-  if (leaf.kind === 'object') return amongFields(prefSectionLeaves((leaf as PrefObject).children), rest, at);
+  if (prefLeafLacks(leaf) !== undefined) return undefined;
+  if (leaf.kind === 'object') return amongFields(prefSectionLeaves(prefChildrenOf(leaf as PrefObject)), rest, at);
   if (leaf.kind === 'union') {
     const { tag, variants } = leaf as PrefUnion;
     if (rest === tag) return [{ leaf: prefTagLeafOf(leaf as PrefUnion), within: at }];
     // Variants may each describe the same field differently, so each one's is kept.
     const out: PrefHeld[] = [];
     for (const [key, variant] of Object.entries(variants)) {
-      const found = amongFields(prefSectionLeaves(variant.children), rest, at);
+      const found = amongFields(prefSectionLeaves(prefChildrenOf(variant)), rest, at);
       const held = found === UNSEEN ? [{ leaf: UNSEEN_LEAF }] : (found ?? []);
       for (const each of held) out.push({ ...each, variants: [{ at, tag, key }, ...(each.variants ?? [])] });
     }
@@ -87,31 +89,53 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
     // An app-defined renderer's list or map may declare no item; then nothing describes its entries.
     const { item } = leaf as Partial<PrefList | PrefMap>;
     if (item === undefined) return UNSEEN;
-    const [step, inner] = prefEntrySplit(leaf, rest);
-    if (leaf.kind === 'map' || /^\d+$/.test(step)) {
-      const found: PrefLeavesFound = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, step));
-      if (found === UNSEEN) return found;
-      if (found !== undefined) return found.map((each) => ({ ...each, entries: [{ at, key: step }, ...(each.entries ?? [])] }));
+    const out: PrefHeld[] = [];
+    for (const [key, inner] of prefEntrySplits(leaf, rest)) {
+      if (leaf.kind === 'list' && !/^\d+$/.test(key)) continue;
+      // The key is escaped in the entry's path, so a read of what the field sits in finds this entry and no other.
+      const found = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, key.replaceAll('.', '\\.')));
+      const held = found === UNSEEN ? [{ leaf: UNSEEN_LEAF }] : (found ?? []);
+      for (const each of held) out.push({ ...each, entries: [{ at, key }, ...(each.entries ?? [])] });
     }
-    return UNSEEN;
+    return out.every((each) => each.leaf === UNSEEN_LEAF) ? UNSEEN : out;
   }
   return !isBuiltinPref(leaf) || leaf.kind === 'paint' ? UNSEEN : undefined;
 }
 
 /**
- * `rest`, a path inside the list or the map `leaf`, as the key of the entry it is in and the path inside that entry,
- * `undefined` for the entry itself. A key is the first step, but for a map whose item has fields: its keys may hold
- * dots, so the key is the longest one whose remainder names a field of the item, else the whole of `rest`.
+ * Each way `rest` splits into an entry's key and the path inside it, in the order a read tries them: the entry is the
+ * first whose key the collection holds.
+ */
+export function prefEntrySplits(leaf: PrefLeaf, rest: string): [key: string, inner: string | undefined][] {
+  const longest = prefEntrySplit(leaf, rest);
+  const first = prefFirstEntrySplit(leaf, rest);
+  return longest[1] === first[1] ? [longest] : [longest, first];
+}
+
+/** Split at the first path separator, allowing escaped dots in map keys. */
+function prefFirstEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inner: string | undefined] {
+  const key = leaf.kind === 'map' ? /^(?:\\\.|[^.])*/.exec(rest)![0] : rest.split('.', 1)[0]!;
+  const inner = key.length === rest.length ? undefined : rest.slice(key.length + 1);
+  return [leaf.kind === 'map' ? key.replaceAll('\\.', '.') : key, inner];
+}
+
+/**
+ * A map key may escape dots as `\.`. Without an escape, scalar items take the whole path as their key,
+ * and object and union items take the longest key whose remainder names a field.
  */
 export function prefEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inner: string | undefined] {
+  const first = prefFirstEntrySplit(leaf, rest);
   const { item } = leaf as Partial<PrefList | PrefMap>;
-  if (leaf.kind !== 'map' || item === undefined || (item.kind !== 'object' && item.kind !== 'union')) {
-    const dot = rest.indexOf('.');
-    return dot < 0 ? [rest, undefined] : [rest.slice(0, dot), rest.slice(dot + 1)];
-  }
-  for (let dot = rest.lastIndexOf('.'); dot > 0; dot = rest.lastIndexOf('.', dot - 1)) {
-    const found = insideLeaf(item, rest.slice(dot + 1), '');
-    if (found !== undefined && found !== UNSEEN) return [rest.slice(0, dot), rest.slice(dot + 1)];
+  if (leaf.kind !== 'map' || item === undefined || !isBuiltinPref(item)) return first;
+  const [key, inner] = first;
+  if (inner === undefined || rest.slice(0, rest.length - inner.length - 1) !== key) return first;
+  if (item.kind === 'list' || item.kind === 'map' || item.kind === 'paint') return first;
+  if (item.kind === 'object' || item.kind === 'union') {
+    for (let dot = rest.lastIndexOf('.'); dot > 0; dot = rest.lastIndexOf('.', dot - 1)) {
+      if (rest.charAt(dot - 1) === '\\') continue;
+      const found = insideLeaf(item, rest.slice(dot + 1), '');
+      if (found !== undefined && found !== UNSEEN) return [rest.slice(0, dot), rest.slice(dot + 1)];
+    }
   }
   return [rest, undefined];
 }
@@ -119,7 +143,9 @@ export function prefEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inne
 /**
  * Every leaf describing the value at `path`, looking inside `object` and
  * `union` leaves: one, or one per variant holding the field where it sits in
- * a union.
+ * a union, and one per key the path may name an entry of a map by, in the
+ * order a read tries them. The first whose variants and entries are held
+ * describes the value.
  */
 export function prefLeavesHolding(schema: PrefGroup | PrefSection, path: string): PrefLeavesFound {
   if (isPrefSection(schema)) return amongFields(prefSectionLeaves(schema.members), path, undefined);

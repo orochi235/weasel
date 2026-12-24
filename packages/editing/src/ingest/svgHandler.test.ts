@@ -160,6 +160,15 @@ describe('sniffSvgText', () => {
     expect(sniffSvgText('<!DOCTYPE html>\n<html><body>hi</body></html>')).toBe(false);
   });
 
+  it('skips a DOCTYPE with an internal subset, whose declarations hold their own angle brackets', () => {
+    expect(sniffSvgText(
+      '<?xml version="1.0"?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "svg11.dtd" [\n'
+      + '  <!ENTITY st0 "fill:#f00;">\n  <!-- a > in a comment -->\n  <!ENTITY ns "a]b>">\n]>\n<svg xmlns="x">',
+    )).toBe(true);
+    expect(sniffSvgText('<!DOCTYPE svg [ <!ENTITY a "x"> ]>\n<html>')).toBe(false);
+    expect(sniffSvgText('<!DOCTYPE svg [ <!ENTITY a "x"> \n<svg>')).toBe(false);
+  });
+
   it('rejects prose, mid-document mentions, JSON, and near-miss tags', () => {
     expect(sniffSvgText('plain prose')).toBe(false);
     expect(sniffSvgText('prose mentioning <svg> later')).toBe(false);
@@ -206,7 +215,36 @@ describe('kitSvgHandler — text/plain SVG fallback', () => {
   });
 });
 
+describe('kitSvgHandler — strings typed as SVG', () => {
+  it.each(['image/svg+xml', 'web image/svg+xml'])('ingests markup a clipboard typed %s', async (mime) => {
+    registerContentHandler(kitSvgHandler);
+    const items: IngestItem[] = [{ kind: 'string', mime, text: SVG_TEXT }];
+    const c = ctx({ point: { x: 0, y: 0 }, items });
+    await runIngest(items, c);
+    expect(c.insert.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('lands one copy when the markup rides typed and as text/plain', async () => {
+    registerContentHandler(kitSvgHandler);
+    const items: IngestItem[] = [svgTextItem(), { kind: 'string', mime: 'image/svg+xml', text: SVG_TEXT }];
+    const c = ctx({ point: { x: 0, y: 0 }, items });
+    await runIngest(items, c);
+    expect(c.insert.commit).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('one arrival across kit handlers', () => {
+  it('lands SVG text beside a file no handler takes, as its ghost shows', async () => {
+    registerContentHandler(kitSvgHandler);
+    registerContentHandler(kitImageHandler);
+    const pdf = new File(['%PDF'], 'doc.pdf', { type: 'application/pdf' });
+    const items = [item(pdf), svgTextItem()];
+    const c = ctx({ point: { x: 0, y: 0 }, items });
+    await runIngest(items, c);
+    expect(c.insert.commit).toHaveBeenCalledTimes(1);
+    expect(c.insert.commit.mock.calls[0][1].src).toMatch(/^data:image\/svg\+xml/);
+  });
+
   it('cascades an SVG and a raster dropped together, as their ghost did', async () => {
     __setImageMeasureForTests(async () => ({ width: 400, height: 300 }));
     registerContentHandler(kitSvgHandler);

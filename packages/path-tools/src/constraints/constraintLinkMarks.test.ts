@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder, polygonFromPoints, type PolygonPath } from '@weasel-js/geom';
+import { PathBuilder, polygonFromPoints, worldCoords, type PolygonPath } from '@weasel-js/geom';
 import { IDENTITY_POSE_COMPOSITION, createScene, type RectPose } from '@weasel-js/core';
 import { brokenConstraintLinks, constraintLinkNode } from './constraintLinks';
 import { constraintLinkMarks, createConstraintLinkMarks } from './constraintLinkMarks';
@@ -18,10 +18,33 @@ function setup(y: number) {
   const link = scene.add(constraintLinkNode<unknown>({
     layer: 'main', nodes: [triangle, square], constraint: { kind: 'onPath', anchor: 0, segment: [3, 4] },
   }) as never);
-  return { scene, link };
+  return { scene, link, square };
 }
 
 describe('broken constraint link marks', () => {
+  it('finds a link across two anchors no segment joins, though its anchor sits between them', () => {
+    const { scene, square } = setup(0);
+    const mid = scene.add({ kind: 'mark', layer: 'main', pose: line(50, 50, 60, 50), data: {} });
+    const across = scene.add(constraintLinkNode<unknown>({
+      layer: 'main', nodes: [mid, square], constraint: { kind: 'onPath', anchor: 0, segment: [2, 4] },
+    }) as never);
+    expect(brokenConstraintLinks(scene).map((l) => l.id)).toEqual([across]);
+  });
+
+  it('marks a curved segment a link measures on its stroke', () => {
+    const { scene } = setup(0);
+    const arch = scene.add({
+      kind: 'mark', layer: 'main', data: {}, pose: new PathBuilder().moveTo(0, 0).curveTo(0, -120, 100, -120, 100, 0).build() as PolygonPath,
+    });
+    const short = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: line(0, 50, 20, 50) });
+    scene.add(constraintLinkNode<unknown>({
+      layer: 'main', nodes: [short, arch], constraint: { kind: 'equalLength', segments: [[0, 1], [2, 3]] },
+    }) as never);
+    const [mark] = constraintLinkMarks(brokenConstraintLinks(scene), (p) => p, STYLE);
+    const ys = [...worldCoords((mark as unknown as { path: PolygonPath }).path)].filter((_, k) => k % 2 === 1);
+    expect(Math.max(...ys.slice(-4))).toBeLessThan(-80);
+  });
+
   it('finds only the links that do not hold', () => {
     expect(brokenConstraintLinks(setup(0).scene)).toEqual([]);
     const { scene, link } = setup(-20);

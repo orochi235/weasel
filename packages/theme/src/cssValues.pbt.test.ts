@@ -96,56 +96,87 @@ describe('parseBoxShadow', () => {
 });
 
 /** A value in a small `var()` grammar: words, and references with or without a fallback. */
-type Part = { word: string } | { ref: string; fallback?: Part[] };
+type Part = { word: string } | { ref: string; fn: string; fallback?: Part[] };
 const NAMES = ['--a', '--b', '--c', '--d'];
 const parts: fc.Arbitrary<Part[]> = fc.letrec((tie) => ({
   parts: fc.array(tie('part'), { minLength: 1, maxLength: 3 }),
   part: fc.oneof(
     { depthSize: 'small', withCrossShrink: true },
     fc.constantFrom('1px', '#fff', 'solid', 'inset').map((word) => ({ word })),
-    fc.record({ ref: fc.constantFrom(...NAMES), fallback: fc.option(tie('parts'), { nil: undefined }) }, { requiredKeys: ['ref'] }),
+    fc.record({ ref: fc.constantFrom(...NAMES), fn: fc.constantFrom('var', 'VAR', 'Var'), fallback: fc.option(tie('parts'), { nil: undefined }) }, { requiredKeys: ['ref', 'fn'] }),
   ),
 })).parts as fc.Arbitrary<Part[]>;
 
-const print = (ps: readonly Part[]): string => ps.map((p) => ('word' in p ? p.word : p.fallback ? `var(${p.ref}, ${print(p.fallback)})` : `var(${p.ref})`)).join(' ');
+const print = (ps: readonly Part[]): string => ps.map((p) => ('word' in p ? p.word : p.fallback ? `${p.fn}(${p.ref}, ${print(p.fallback)})` : `${p.fn}(${p.ref})`)).join(' ');
 
-/** What a browser substitutes: a defined name expands its value, an undefined one its fallback; a loop through defined names fails. */
-function expand(ps: readonly Part[], tokens: Readonly<Record<string, Part[]>>, seen: readonly string[]): string {
-  return ps.map((p) => {
+type Tokens = Readonly<Record<string, Part[]>>;
+
+/** The value's text where `invalid` names the defined properties that hold none, or null when it is invalid itself. */
+function expand(ps: readonly Part[], tokens: Tokens, invalid: ReadonlySet<string>): string | null {
+  const texts = ps.map((p) => {
     if ('word' in p) return p.word;
-    if (seen.includes(p.ref)) throw new Error('cycle');
-    if (Object.hasOwn(tokens, p.ref)) return expand(tokens[p.ref]!, tokens, [...seen, p.ref]);
-    if (p.fallback) return expand(p.fallback, tokens, seen);
-    throw new Error('missing');
-  }).join(' ');
+    if (Object.hasOwn(tokens, p.ref) && !invalid.has(p.ref)) return expand(tokens[p.ref]!, tokens, invalid);
+    return p.fallback ? expand(p.fallback, tokens, invalid) : null;
+  });
+  return texts.includes(null) ? null : texts.join(' ');
+}
+
+/** The properties a value reads: each it names, and a fallback's where it is used. */
+function reads(ps: readonly Part[], tokens: Tokens, invalid: ReadonlySet<string>): string[] {
+  return ps.flatMap((p) => {
+    if ('word' in p) return [];
+    const used = Object.hasOwn(tokens, p.ref) && !invalid.has(p.ref) ? [] : (p.fallback ?? []);
+    return [p.ref, ...reads(used, tokens, invalid)];
+  });
+}
+
+/** Whether a value needs a property known to hold nothing, taking every other defined one to hold text. */
+const lacks = (ps: readonly Part[], tokens: Tokens, invalid: ReadonlySet<string>): boolean =>
+  ps.some((p) => 'ref' in p && (!Object.hasOwn(tokens, p.ref) || invalid.has(p.ref)) && (!p.fallback || lacks(p.fallback, tokens, invalid)));
+
+/** The defined properties CSS holds invalid, grown until none is added: those on a loop, and those whose text needs one that is. */
+function invalidIn(tokens: Tokens): Set<string> {
+  const invalid = new Set<string>();
+  const loops = (name: string): boolean => {
+    const seen = new Set<string>();
+    const next = [name];
+    for (let n = next.pop(); n !== undefined; n = next.pop()) {
+      for (const r of reads(tokens[n] ?? [], tokens, invalid)) if (!seen.has(r)) { seen.add(r); next.push(r); }
+    }
+    return seen.has(name);
+  };
+  for (let size = -1; size !== invalid.size; ) {
+    size = invalid.size;
+    for (const n of Object.keys(tokens)) if (loops(n) || lacks(tokens[n]!, tokens, invalid)) invalid.add(n);
+  }
+  return invalid;
 }
 
 describe('expandVars', () => {
-  it('substitutes as a browser does, and throws for a loop or a name with no value', async () => {
+  it('substitutes as a browser does, and throws for a value that ends invalid', async () => {
     const t = tally();
     await fc.assert(fc.property(fc.dictionary(fc.constantFrom(...NAMES), parts, { maxKeys: 4 }), parts, (tokens, value) => {
       const printed = Object.fromEntries(Object.entries(tokens).map(([k, v]) => [k, print(v)]));
-      let want: string;
-      try {
-        want = expand(value, tokens, []);
-      } catch (e) {
-        const why = (e as Error).message;
-        t.count(why);
-        expect(() => expandVars(print(value), printed)).toThrow(why === 'cycle' ? /refers to itself/ : /no fallback/);
+      const invalid = invalidIn(tokens);
+      const want = expand(value, tokens, invalid);
+      if (want === null) {
+        t.count('invalid');
+        expect(() => expandVars(print(value), printed)).toThrow(/^expandVars: .*(refers to itself|no fallback)/);
         return;
       }
       t.count(value.some((p) => 'ref' in p) ? 'expands' : 'plain');
+      if (value.some((p) => 'ref' in p && invalid.has(p.ref))) t.count('recovers');
       expect(expandVars(print(value), printed)).toBe(want);
     }), runs(RUNS));
     t.atLeast('expands', 50);
-    t.atLeast('cycle', 20);
-    t.atLeast('missing', 20);
+    t.atLeast('invalid', 40);
+    t.atLeast('recovers', 5);
   });
 });
 
 describe('expandVars fuzzed', () => {
   it('expands any text or refuses it with an error', async () => {
-    const text = fc.array(fc.constantFrom('var(', ')', ',', ' ', '--a', '--b', 'constructor', '__proto__', '1px', '('), { maxLength: 10 }).map((ws) => ws.join(''));
+    const text = fc.array(fc.constantFrom('var(', 'VAR(', '"', ')', ',', ' ', '--a', '--b', 'constructor', '__proto__', '1px', '('), { maxLength: 10 }).map((ws) => ws.join(''));
     await fc.assert(fc.property(text, fc.dictionary(fc.constantFrom('--a', '--b'), text, { maxKeys: 2 }), (value, tokens) => {
       try {
         expect(typeof expandVars(value, tokens)).toBe('string');

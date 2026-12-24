@@ -19,6 +19,9 @@ export interface PanelInherit {
 export interface LeafContext<T = unknown> extends LeafReading<T> {
   /** Dotted path of the leaf from the surface's root (`pose.x`, `view.grid`). */
   path: string;
+  /** For a leaf an alias shows, the alias's own path, where `path` is its target's: a surface asks its renderers for
+   *  this path first. Absent for any other leaf, and for a field or an entry of an alias's. */
+  rowPath?: string;
   /** The schema leaf. App renderers narrow it to their own kind shape. */
   pref: PrefLeaf;
   /** Where the leaf is read from and written to: what a control reads of another setting goes through it. */

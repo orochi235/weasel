@@ -6,7 +6,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import type { EdgeHop } from './hops/types';
 import type { OffPageSplit } from './offPage/trait';
-import type { StyleField } from './theme/styleField';
+import type { LineField, StyleField } from './theme/styleField';
 
 /** Where an edge attaches at one end. */
 export interface EdgeEnd {
@@ -53,6 +53,8 @@ export interface DiagramEdge {
   style?: string;
   /** The colors the author set by hand, which a theme leaves as they are. */
   ownStyle?: readonly StyleField[];
+  /** The parts of its line and ends the author set by hand, which a theme leaves as they are. */
+  ownLine?: readonly LineField[];
 }
 
 /** Whether layout may rewrite this edge's route: it has no waypoints, or only

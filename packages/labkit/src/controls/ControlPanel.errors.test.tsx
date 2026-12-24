@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
 import { resolveConfigSchema } from '../config/resolve';
@@ -18,7 +19,8 @@ const schema = resolveConfigSchema(
 );
 const config = { name: '', count: 1, notes: ['a'], x: 0, y: 0, own: '', g: { inner: false } };
 
-function mount(errors: Record<string, string>) {
+function mount(errors: Record<string, ReactNode>) {
+  cleanup();
   renderWithIcons(
     <ControlPanel schema={schema} config={config} setConfig={vi.fn()} errors={errors} />,
   );
@@ -39,6 +41,12 @@ describe('<ControlPanel errors>', () => {
 
   it("shows a paired cell's message under the pair", () => {
     expect(mount({ y: 'off the page' })).toEqual(['off the page']);
+  });
+
+  it("draws a pair's messages, and none for a cell whose error shows nothing", () => {
+    expect(mount({ x: false, y: false })).toEqual([]);
+    expect(mount({ x: '', y: '' })).toEqual([]);
+    expect(mount({ x: false, y: 'off the page' })).toEqual(['off the page']);
   });
 
   it('hands a custom row its message to draw', () => {

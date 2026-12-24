@@ -17,7 +17,7 @@ export class ShaderCompileError extends Error {
 }
 
 /** An array uniform a program can be written as a whole: its element type as
- *  declared and its declared length. */
+ *  declared and its length (linked active length on WebGL for custom programs, declared length on WebGPU). */
 export type UniformArray = GpuUniformArray;
 
 /** Where every program links `a_position`. A mesh's geometry is built once and

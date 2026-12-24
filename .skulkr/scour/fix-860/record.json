@@ -1,0 +1,210 @@
+{
+ "run": 860,
+ "areas": [
+  {
+   "area": "forge.frame.indexPage",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4e1b99ecc6ef45718788059f2b01bfc642d11b8d",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/startIndex.tsx",
+        "packages/forge/src/frame/index/envContext.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/startIndex.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/startIndex.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/frameLink.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/frameLink.ts",
+        "packages/forge/src/protocol/messages.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/index.css"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/TypeText.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/useFullscreenFit.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/storySession.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Custom specimen config changes | scour | fixed 87f7229193",
+       "sha": "87f7229193"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Specimen initializer crashes the index | scour | fixed c6a13efa2e, cae413d7df",
+       "sha": "c6a13efa2e"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Index specimens ignore story globals | scour | fixed d22c4e05e2",
+       "sha": "d22c4e05e2"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Explicit overrides cannot clear defaults | scour | fixed e5d1eea515, 356d1436c8",
+       "sha": "e5d1eea515"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Modified clicks open the frame document | scour | fixed 267a066521, cae413d7df",
+       "sha": "267a066521"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Index faults persist after globals changes | scour | fixed 46441bf1fd",
+       "sha": "46441bf1fd"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Failed first render announces readiness | scour | fixed 357a7ba853",
+       "sha": "357a7ba853"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Later frame inputs suppress index faults | scour | fixed 7f2eb1e98e",
+       "sha": "7f2eb1e98e"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Config changes suppress async action failures | scour | fixed c15a111e01",
+       "sha": "c15a111e01"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Centered stages clip oversized specimens | scour | fixed 92b225c441",
+       "sha": "92b225c441"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Quoted values show unrelated type definitions | scour | fixed 779bb8948e",
+       "sha": "779bb8948e"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Fullscreen stages miss nested overflow | scour | fixed 4578ac9f8f",
+       "sha": "4578ac9f8f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Failed initialization allows later renders | scour | fixed fbe7917446",
+       "sha": "fbe7917446"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour860-forge.frame.indexPage-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 318,
+       "total": 318
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3442797,
+     "minutes": 7.370783333333334
+    }
+   ]
+  }
+ ],
+ "commit": "4e1b99ecc6ef45718788059f2b01bfc642d11b8d",
+ "on": "main",
+ "started": "2026-12-22T14:24:12.084Z"
+}

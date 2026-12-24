@@ -1,0 +1,484 @@
+{
+ "run": 1092,
+ "areas": [
+  {
+   "area": "ui.components.Along.textRuns",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "de8bcf707982ad1e5989be5d390b5556b8130e29",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runSlots.ts",
+        "packages/ui/src/components/Along/useRunRow.tsx",
+        "packages/ui/src/components/Along/runBend.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runBend.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runSlots.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runSlots.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunRow.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunRow.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunRow.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunRow.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runSlots.ts",
+        "packages/ui/src/components/Along/useRunRow.tsx"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRunScroll.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runRow.module.css"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/rowRun.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Inside edge on tangent overflow (scour) | fixed `06fc5dc771`",
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Tab rules bridge pen lifts (scour) | fixed `feceaa866d`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Observers stay on replaced roots (scour) | fixed `565eaf1686`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Slot ownership changes leave stale layout (scour) | fixed `a1fe7b7e4e`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Outer rows redraw nested labels (scour) | fixed `9549f0258c`",
+       "sha": null
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Labels switch branches at crossings (scour) | fixed `9549f0258c`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Tangent-extended labels bend back onto the curve (scour) | fixed `9549f0258c`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Small overflow collapses end spacing (scour) | fixed `06fc5dc771`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A new slot reveals the wrong item on focus (scour) | fixed `d88ae70088`",
+       "sha": null
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] A drag reaching the wheel target leaves the glide running (scour) | fixed `3d1099c005`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Focus within a wide item alternates scroll edges (scour) | fixed `f663239461`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] A drag reversal loses travel at the limit (scour) | fixed `e57f2cdd16`",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] A drag keeps capture after the row fits (scour) | fixed `75348d1501`",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] A drag jumps across an open arc’s gap (scour) | fixed `d66d25e4a2`",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] A scrolling row suppresses panning on nested items (scour) | fixed `dae02c0ba8`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Horizontal input reads a rotated row backward (scour) | fixed `a70b8a95f3`",
+       "sha": null
+      }
+     ],
+     "commits": 18,
+     "branch": "scour1092-ui.components.Along.textRuns-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1343,
+       "total": 1343
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9395076000000001,
+     "minutes": 10.899133333333333
+    },
+    {
+     "n": 2,
+     "on": "61709f6664a2dc5e7ec310e9110953dae1c0c48e",
+     "defects": [
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useItemLengths.ts",
+        "packages/ui/src/components/Along/useRowRun.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useItemLengths.ts",
+        "packages/ui/src/components/Along/useRowRun.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Along/useItemLengths.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/useRowRun.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.module.css"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.module.css"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Along/runText.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D65",
+       "verdict": "question",
+       "line": "[D65] Inline text fill defeats source masking (scour) | question (The defect still applies. Masking needs to win the cascade while preserving the consumer’s fill and priority for restoration.)",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "question",
+       "line": "[D49] Inherited text fill is lost (scour) | question (The defect still applies. The copy and descendant reset need the original inherited fill while preserving descendants’ explicit fills.)",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "question",
+       "line": "[D36] CSS-only layout changes leave stale curved text (scour) | question (The defect still applies. Fixed-size hover and stylesheet changes need invalidation even when the DOM and observed boxes stay unchanged.)",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Retained text can lose its detached copy (scour) | fixed 063bc71a96",
+       "sha": "063bc71a96"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Descendant transforms skew bent glyph placement (scour) | fixed ed1feb6ae9",
+       "sha": "ed1feb6ae9"
+      },
+      {
+       "id": "D58",
+       "verdict": "question",
+       "line": "[D58] Ellipsized labels are copied in full (scour) | question (The defect still applies. The copy needs the rendered truncation point and visible line box, which the current DOM Range measurement does not expose.)",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "question",
+       "line": "[D47] Selected curved glyphs keep their normal foreground (scour) | question (The defect still applies. The copy needs selection offsets mapped to its rendered lines and the source’s selection foreground.)",
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Copy coordinates omit descendant transforms (scour) | fixed ed1feb6ae9",
+       "sha": "ed1feb6ae9"
+      },
+      {
+       "id": "D34",
+       "verdict": "question",
+       "line": "[D34] CSS text transformations can disagree with curved text metrics (scour) | question (Canvas still measures the source string. Browser verification is needed to establish how SVG applies the inherited transform before changing the copy’s string.)",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "not a defect",
+       "line": "[D42] Replacement roots lose text observation (scour) | not a defect (no longer applies). `useRunText` uses `useListenOn` to reconnect to the replacement root.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "not a defect",
+       "line": "[D53] Replacement roots lose gap observation (scour) | not a defect (no longer applies). `useRunGap` reconnects its resize and style observers through `useListenOn`.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Calculated percentage gaps resolve to zero (scour) | fixed fef74775d0",
+       "sha": "fef74775d0"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Ancestor CSS direction changes leave stale run order (scour) | fixed 968bfbd883",
+       "sha": "968bfbd883"
+      },
+      {
+       "id": "D51",
+       "verdict": "question",
+       "line": "[D51] Straight text shadows can show behind the curved copy (scour) | question (The defect still applies. Source masking needs to suppress the shadow while preserving it on the copy and on descendants with their own styling.)",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Multiline curved labels discard significant spaces (scour) | fixed cc951a93e8",
+       "sha": "cc951a93e8"
+      },
+      {
+       "id": "D60",
+       "verdict": "question",
+       "line": "[D60] Curved copies ignore explicit glyph fill (scour) | question (The defect still applies. The copy needs the source’s effective fill before masking, with `currentColor` kept live where it supplies the fill.)",
+       "sha": null
+      }
+     ],
+     "commits": 6,
+     "branch": "scour1092-ui.components.Along.textRuns-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1343,
+       "total": 1343
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.1395273999999997,
+     "minutes": 5.050983333333333
+    }
+   ]
+  }
+ ],
+ "commit": "de8bcf707982ad1e5989be5d390b5556b8130e29",
+ "on": "main",
+ "started": "2026-12-23T02:19:04.526Z"
+}

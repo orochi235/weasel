@@ -1,12 +1,12 @@
 import { useState, type RefObject } from 'react';
 import { swallowNextClick, type ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
-import { modHeld, ownClosest, ownMatches } from '@weasel-js/gestures';
+import { instanceRootOf, modHeld, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { gapByMidpoint, isNoopDrop } from '@weasel-js/ui-input';
 import type { PrefOrder } from '@weasel-js/prefs';
 import { useLatest } from '@weasel-js/react';
 import { maxOf, minOf } from '@weasel-js/geom';
-import { BAR_IN, BAR_ROOT, BAR_UNIT, barUnitKey, movedOrder } from './barOrder';
+import { BAR_IN, BAR_ROOT, BAR_UNIT, barUnitKey, keyIn, movedOrder } from './barOrder';
 
 /** Set on the elements of the unit a reorder is dragging. */
 export const BAR_DRAGGING = 'data-bar-dragging';
@@ -20,11 +20,12 @@ const ROOT = `[${BAR_ROOT}]`;
 /** The units marked under `root` that are its own, not those of a bar nested in one of them that reorders its own. */
 export const ownUnits = (root: Element): HTMLElement[] => ownMatches(root, UNIT, ROOT);
 
-/** The unit `target` is in when it is the bar's at `root`; null when the nearest one is a nested bar's, which answers
- *  for itself, or lies outside. */
+/** The unit of the bar at `root` that `target` is in; null outside the bar, and for anything inside a bar nested in it
+ *  that reorders its own, whether or not a unit of that bar's holds it. */
 export function ownUnitAt(root: Element, target: Element): Element | null {
-  const unit = target.closest?.(UNIT) ?? null;
-  return unit !== null && ownClosest(root, target, UNIT, ROOT) === unit ? unit : null;
+  const nearest = instanceRootOf(target, ROOT);
+  if (nearest !== null && nearest !== root && root.contains(nearest)) return null;
+  return ownClosest(root, target, UNIT, ROOT);
 }
 
 /** A point on screen, as a pointer event carries it. */
@@ -42,8 +43,12 @@ export interface BarReorderArgs {
   onReorder?: (order: PrefOrder) => void;
   /** How far along the bar's line `at` lies, `el` being the bar's root: x or y for a straight bar, the distance
    *  along the run for a curved one. A pointer is read with `about`, where the drag's last reading put it, so a closed
-   *  run unwraps about it; a unit's middle is read without. */
-  measure: (el: HTMLElement, at: BarPoint, about?: number) => number;
+   *  run unwraps about it; a unit's middle is read without. Null where the
+   *  point maps nowhere on the line, as while a transform flattens the bar: the drag keeps its last reading. */
+  measure: (el: HTMLElement, at: BarPoint, about?: number) => number | null;
+  /** How far along the line the middle of a unit's element lies, in `measure`'s px, where the bar placed it and so
+   *  knows better than its box. Default, and where it answers undefined: `measure` of the box's middle. */
+  unitAt?: (unit: HTMLElement) => number | undefined;
   /** Every child key of the container at a path, in its drawn order, hidden and overflowed children included; undefined
    *  for a container it cannot list, whose drawn units are then the whole list. */
   keysOf?: (container: string) => readonly string[] | undefined;
@@ -75,36 +80,59 @@ function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs
       if (el === null || grabbed === null) return null;
       dragging = true;
       const { container, key } = grabbedUnit(grabbed, event.shiftKey);
-      const along = (p: BarPoint): number => now().measure(el, p);
-      // Read from the press on, so each reading of a closed run unwraps about the one before.
-      let pointer = along({ clientX: at.x, clientY: at.y });
-      // Measured once, as the press becomes a drag.
-      let units: Unit[] | null = null;
-      let from = -1;
-      let to = -1;
+      const along = (p: BarPoint): number | null => now().measure(el, p);
+      const placed = (unit: HTMLElement) => now().unitAt?.(unit);
+      // Each reading of a closed run unwraps about the one before, the press about the unit it grabbed.
+      let pointer = now().measure(el, { clientX: at.x, clientY: at.y }, placed(grabbed as HTMLElement));
+      let lastPoint: { x: number; y: number } | undefined;
+      let marked: HTMLElement[] = [];
+      const clearDragging = () => {
+        for (const mark of marked) mark.removeAttribute(BAR_DRAGGING);
+        marked = [];
+      };
+      // Read again on every move, so a run that scrolls or refolds mid-drag drops where it is drawn now. A bar that maps
+      // no point just now, as while a transform flattens it, keeps the last reading.
+      let last: { units: Unit[]; from: number; to: number } | null = null;
+      const read = () => {
+        const reading = pointer;
+        if (reading === null) return last;
+        const units = containerUnits(el, container, along, placed);
+        if (units.some((unit) => Number.isNaN(unit.at))) return last;
+        const from = units.findIndex((unit) => unit.key === key);
+        const to = gapByMidpoint(units.map((unit) => unit.at), reading);
+        last = { units, from, to };
+        return last;
+      };
+      const reread = (p: { x: number; y: number }): void => {
+        pointer = now().measure(el, { clientX: p.x, clientY: p.y }, pointer ?? undefined) ?? pointer;
+      };
+      let dropMark: HTMLElement | undefined;
       const follow = (p: { x: number; y: number }): void => {
-        if (units === null) {
-          units = containerUnits(el, container, along);
-          from = units.findIndex((unit) => unit.key === key);
-          for (const mark of units[from]?.els ?? []) mark.setAttribute(BAR_DRAGGING, '');
-        }
-        if (from < 0) return;
-        pointer = now().measure(el, { clientX: p.x, clientY: p.y }, pointer);
-        to = gapByMidpoint(units.map((unit) => unit.at), pointer);
-        markDrop(el, units, from, to);
+        lastPoint = p;
+        reread(p);
+        const got = read();
+        if (got === null) return;
+        const { units, from, to } = got;
+        clearDragging();
+        marked = units[from]?.els ?? [];
+        for (const mark of marked) mark.setAttribute(BAR_DRAGGING, '');
+        dropMark?.removeAttribute(BAR_DROP);
+        dropMark = markDrop(units, from, to);
       };
       return {
+        live: () => now().onReorder !== undefined,
         move: follow,
         end(_, release, why) {
           dragging = false;
-          // A release the page never saw says nothing of where it was let go, so the unit lands where it was marked.
-          if (release?.moved && why === 'release') follow(release.at);
-          for (const mark of ownMatches(el, `[${BAR_DRAGGING}], [${BAR_DROP}]`, ROOT)) {
-            mark.removeAttribute(BAR_DRAGGING);
-            mark.removeAttribute(BAR_DROP);
-          }
-          if (!release || units === null) return;
+          const p = why === 'release' && release?.moved ? release.at : lastPoint;
+          if (p !== undefined) reread(p);
+          clearDragging();
+          dropMark?.removeAttribute(BAR_DROP);
+          if (!release || p === undefined) return;
           swallowNextClick(el);
+          const got = read();
+          if (got === null) return;
+          const { units, from, to } = got;
           const { order: was = {}, onReorder: done, keysOf: listOf } = now();
           const target = dropTarget(units, from, to);
           if (target === undefined || !done) return;
@@ -137,19 +165,10 @@ export function grabbedUnit(grabbed: Element, group: boolean): { container: stri
   return { container: at, key: grabbed.getAttribute(BAR_UNIT)! };
 }
 
-/** The key inside `container` of a unit marked in `at` with key `own`: its own key, the key of the group or run of
- *  `container`'s it sits in, or null outside `container`. */
-function keyIn(container: string, at: string, own: string): string | null {
-  if (at === container) return own;
-  const prefix = container === '' ? '' : `${container}.`;
-  if (at === '' || !at.startsWith(prefix)) return null;
-  const rest = at.slice(prefix.length);
-  const dot = rest.indexOf('.');
-  return dot < 0 ? rest : rest.slice(0, dot);
-}
-
-/** `container`'s units as drawn under `root`, in document order: each key's outermost elements and its middle. */
-export function containerUnits(root: HTMLElement, container: string, along: (p: BarPoint) => number): Unit[] {
+/** `container`'s units as drawn under `root`, in document order: each key's outermost elements and its middle, where
+ *  `placed` says it is or else `along` reads its box's. A box `along` maps nowhere (null) is skipped, and a unit with
+ *  no element read has a NaN middle. */
+export function containerUnits(root: HTMLElement, container: string, along: (p: BarPoint) => number | null, placed?: (unit: HTMLElement) => number | undefined): Unit[] {
   const found = new Map<string, HTMLElement[]>();
   for (const el of ownUnits(root)) {
     const key = keyIn(container, el.getAttribute(BAR_IN) ?? '', el.getAttribute(BAR_UNIT)!);
@@ -160,11 +179,14 @@ export function containerUnits(root: HTMLElement, container: string, along: (p: 
     found.set(key, els);
   }
   return Array.from(found, ([key, els]) => {
-    const ats = els.map((el) => {
+    const ats = els.flatMap((el) => {
+      const at = placed?.(el);
+      if (at !== undefined) return [at];
       const box = el.getBoundingClientRect();
-      return along({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 });
+      const read = along({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 });
+      return read === null ? [] : [read];
     });
-    return { key, els, at: (minOf(ats) + maxOf(ats)) / 2 };
+    return { key, els, at: ats.length === 0 ? Number.NaN : (minOf(ats) + maxOf(ats)) / 2 };
   });
 }
 
@@ -177,12 +199,12 @@ function dropTarget(units: readonly Unit[], from: number, to: number): { unit: U
 }
 
 /** Marks the sibling the unit at `from` lands beside in gap `to`, or none where it lands where it is. */
-function markDrop(root: HTMLElement, units: readonly Unit[], from: number, to: number): void {
-  for (const mark of ownMatches(root, `[${BAR_DROP}]`, ROOT)) mark.removeAttribute(BAR_DROP);
+function markDrop(units: readonly Unit[], from: number, to: number): HTMLElement | undefined {
   const target = dropTarget(units, from, to);
   if (target === undefined) return;
   const el = target.after ? target.unit.els.at(-1) : target.unit.els[0];
   el?.setAttribute(BAR_DROP, target.after ? 'after' : 'before');
+  return el;
 }
 
 /**

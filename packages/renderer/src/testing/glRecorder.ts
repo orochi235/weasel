@@ -8,9 +8,14 @@
  * correctness check: it sees the call sequence, never a pixel.
  */
 
+import { getOwn } from '@weasel-js/registry';
+
 import { paintTextures } from '../draw/paintBind';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';
+import { recordedArg } from './recordedArg';
+import { recordVertexState } from './recordedVertices';
+import { namesOf, recordAttributes } from './recordedProgramState';
 import { NOT_METHODS } from './standInKeys';
 
 /** One recorded call on the context: its name, its arguments, and what it returned. */
@@ -28,6 +33,7 @@ export interface GLRecorderOptions {
   drawingBufferHeight?: number;
   /** Returned by `gl.getContextAttributes()`. Default `{ stencil: true }`. */
   contextAttributes?: Partial<WebGLContextAttributes>;
+  activeUniforms?: readonly WebGLActiveInfo[];
 }
 
 /** A stand-in context and the calls made on it, oldest first. */
@@ -48,6 +54,39 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   SAMPLER_2D_SHADOW: 0x8B62,
   INT_SAMPLER_2D: 0x8DCA,
   UNSIGNED_INT_SAMPLER_2D: 0x8DD2,
+  SAMPLER_3D: 0x8B5F,
+  SAMPLER_CUBE: 0x8B60,
+  SAMPLER_2D_ARRAY: 0x8DC1,
+  SAMPLER_2D_ARRAY_SHADOW: 0x8DC4,
+  SAMPLER_CUBE_SHADOW: 0x8DC5,
+  INT_SAMPLER_3D: 0x8DCB,
+  INT_SAMPLER_CUBE: 0x8DCC,
+  INT_SAMPLER_2D_ARRAY: 0x8DCF,
+  UNSIGNED_INT_SAMPLER_3D: 0x8DD3,
+  UNSIGNED_INT_SAMPLER_CUBE: 0x8DD4,
+  UNSIGNED_INT_SAMPLER_2D_ARRAY: 0x8DD7,
+  FLOAT_VEC2: 0x8B50,
+  FLOAT_VEC3: 0x8B51,
+  INT_VEC2: 0x8B53,
+  INT_VEC3: 0x8B54,
+  INT_VEC4: 0x8B55,
+  BOOL: 0x8B56,
+  BOOL_VEC2: 0x8B57,
+  BOOL_VEC3: 0x8B58,
+  BOOL_VEC4: 0x8B59,
+  UNSIGNED_INT_VEC2: 0x8DC6,
+  UNSIGNED_INT_VEC3: 0x8DC7,
+  UNSIGNED_INT_VEC4: 0x8DC8,
+  FLOAT_MAT2: 0x8B5A,
+  FLOAT_MAT3: 0x8B5B,
+  FLOAT_MAT4: 0x8B5C,
+  FLOAT_MAT2x3: 0x8B65,
+  FLOAT_MAT2x4: 0x8B66,
+  FLOAT_MAT3x2: 0x8B67,
+  FLOAT_MAT3x4: 0x8B68,
+  FLOAT_MAT4x2: 0x8B69,
+  FLOAT_MAT4x3: 0x8B6A,
+  INT: 0x1404,
   FLOAT_VEC4: 0x8B52,
   // Buffer targets
   ARRAY_BUFFER: 0x8892,
@@ -58,6 +97,11 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   FLOAT: 0x1406,
   UNSIGNED_INT: 0x1405,
   UNSIGNED_SHORT: 0x1403,
+  BYTE: 0x1400,
+  SHORT: 0x1402,
+  HALF_FLOAT: 0x140B,
+  INT_2_10_10_10_REV: 0x8D9F,
+  UNSIGNED_INT_2_10_10_10_REV: 0x8368,
   // Primitives
   TRIANGLES: 0x0004,
   // Errors / state
@@ -86,6 +130,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   PACK_SKIP_ROWS: 0x0D03,
   PACK_SKIP_PIXELS: 0x0D04,
   MAX_TEXTURE_SIZE: 0x0D33,
+  MAX_RENDERBUFFER_SIZE: 0x84E8,
   RENDERER: 0x1F01,
   SAMPLES: 0x80A9,
   // Blend factors
@@ -109,6 +154,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   EQUAL: 0x0202,
   NOTEQUAL: 0x0205,
   // Color masks
+  BACK: 0x0405,
   FRONT_AND_BACK: 0x0408,
   // Misc constants used in step 1
   COLOR_WRITEMASK: 0x0C23,
@@ -132,21 +178,20 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   MIRRORED_REPEAT: 0x8370,
   // Mipmap minification filter
   LINEAR_MIPMAP_LINEAR: 0x2703,
-  // Framebuffers and renderbuffers (offscreen effect passes). Every one of
-  // these has to be here before a test names it: an absent ALL-CAPS property
-  // reads as 0 through the proxy, so `expect(args[0]).toBe(gl.FRAMEBUFFER)`
-  // would compare 0 against 0 and pass over a renderer that bound nothing.
+  // Missing GL constants fall back to zero, which can hide mismatched arguments in assertions.
   FRAMEBUFFER: 0x8D40,
   READ_FRAMEBUFFER: 0x8CA8,
   DRAW_FRAMEBUFFER: 0x8CA9,
   RENDERBUFFER: 0x8D41,
   FRAMEBUFFER_BINDING: 0x8CA6,
   RENDERBUFFER_BINDING: 0x8CA7,
+  RENDERBUFFER_SAMPLES: 0x8CAB,
   COLOR_ATTACHMENT0: 0x8CE0,
   COLOR_ATTACHMENT1: 0x8CE1,
   NONE: 0,
   CURRENT_PROGRAM: 0x8B8D,
   DRAW_FRAMEBUFFER_BINDING: 0x8CA6,
+  READ_FRAMEBUFFER_BINDING: 0x8CAA,
   SCISSOR_TEST: 0x0C11,
   DEPTH_STENCIL_ATTACHMENT: 0x821A,
   DEPTH24_STENCIL8: 0x88F0,
@@ -158,53 +203,92 @@ function syntheticHandle(name: string, seq: number): { __id: string } {
   return { __id: `${name}_${seq}` };
 }
 
-/**
- * Copy typed-array arguments as they are recorded.
- *
- * A caller is entitled to reuse the array it uploads from — the text ring
- * packs every draw through one scratch buffer — so storing the reference
- * records a value that later frames overwrite. A test reading it back then
- * compares two frames and sees the same numbers twice, which passes.
- */
-function snapshot(value: unknown): unknown {
-  return ArrayBuffer.isView(value) && !(value instanceof DataView)
-    ? (value as unknown as { slice(): unknown }).slice()
-    : value;
+function recordFramebuffers() {
+  let read: unknown = null;
+  let draw: unknown = null;
+  return {
+    bind(target: unknown, framebuffer: unknown) {
+      if (target === GL_CONSTANTS.FRAMEBUFFER || target === GL_CONSTANTS.READ_FRAMEBUFFER) read = framebuffer;
+      if (target === GL_CONSTANTS.FRAMEBUFFER || target === GL_CONSTANTS.DRAW_FRAMEBUFFER) draw = framebuffer;
+    },
+    remove(framebuffer: unknown) {
+      if (read === framebuffer) read = null;
+      if (draw === framebuffer) draw = null;
+    },
+    lose() { read = draw = null; },
+    parameter(name: unknown) {
+      if (name === GL_CONSTANTS.READ_FRAMEBUFFER_BINDING) return read;
+      if (name === GL_CONSTANTS.DRAW_FRAMEBUFFER_BINDING) return draw;
+      return undefined;
+    },
+  };
+}
+
+/** Which handles `isTexture` answers for: one becomes a texture at its first bind, and a lost context's handles
+ *  are forgotten, so binding one after the restore does not revive it. */
+function recordTextures() {
+  let handles = new WeakMap<object, 'created' | 'bound'>();
+  return {
+    create(texture: object) { handles.set(texture, 'created'); },
+    bind(texture: unknown) { if (handles.has(texture as object)) handles.set(texture as object, 'bound'); },
+    remove(texture: unknown) { handles.delete(texture as object); },
+    isTexture: (texture: unknown) => handles.get(texture as object) === 'bound',
+    lose() { handles = new WeakMap(); },
+  };
+}
+
+/** Drop each state when `canvas` loses its context, and again on the restore: what a lost context hands out is
+ *  as dead as what it held. */
+function loseWith(canvas: EventTarget, states: readonly { lose(): void }[]): void {
+  for (const event of ['webglcontextlost', 'webglcontextrestored']) {
+    canvas.addEventListener(event, () => { for (const state of states) state.lose(); });
+  }
+}
+
+function recordedContext(data: Readonly<Record<string, unknown>>, handler: (name: string) => unknown) {
+  return new Proxy(
+    {},
+    {
+      get(target, prop: string | symbol) {
+        if (typeof prop !== 'string' || NOT_METHODS.has(prop)) return undefined;
+        if (Object.hasOwn(target, prop)) return getOwn(target, prop);
+        if (Object.hasOwn(data, prop)) return getOwn(data, prop);
+        if (Object.hasOwn(GL_CONSTANTS, prop)) return GL_CONSTANTS[prop];
+        if (/^[A-Z_0-9]+$/.test(prop)) return 0; // unknown all-caps constant → 0
+        return handler(prop);
+      },
+    },
+  ) as unknown as WebGL2RenderingContext;
+
 }
 
 /** A WebGL2 stand-in that records every call and draws nothing. */
 export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const calls: GLCall[] = [];
+  const framebuffers = recordFramebuffers();
+  const vertices = recordVertexState();
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
-  const liveTextures = new WeakSet<object>();
-  // Per program, as a real context keeps them: an attribute's index, which `bindAttribLocation` sets and
-  // a lookup otherwise picks the lowest free one for, and a uniform's location.
-  const attributes = new Map<unknown, Map<string, number>>();
+  const textures = recordTextures();
+  const attributes = recordAttributes();
   const uniforms = new Map<unknown, Map<string, number>>();
-  const namesOf = (table: Map<unknown, Map<string, number>>, program: unknown): Map<string, number> => {
-    let names = table.get(program);
-    if (!names) table.set(program, names = new Map());
-    return names;
-  };
   const {
     drawingBufferWidth = 800,
     drawingBufferHeight = 600,
     contextAttributes = { stencil: true },
   } = options;
 
-  // Read as data, not called. The Proxy below hands back a recording function
-  // for every lowercase property, so without this `drawingBufferHeight` is a
-  // function and every y-flip computed from it is NaN — silently. Every data
-  // property a real context has belongs here.
+  const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
+  loseWith(canvas, [textures, framebuffers, vertices]);
+  // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
-    drawingBufferWidth,
-    drawingBufferHeight,
+    get drawingBufferWidth() { return canvas.width; },
+    get drawingBufferHeight() { return canvas.height; },
     drawingBufferColorSpace: 'srgb',
     unpackColorSpace: 'srgb',
     drawingBufferFormat: 0x8058,
     // An event target, so a renderer watches it for context loss and a test can dispatch one.
-    canvas: Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight }),
+    canvas,
   };
 
   const handler = (name: string) => (...args: unknown[]) => {
@@ -218,28 +302,30 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'createFramebuffer':
       case 'createRenderbuffer':
         result = syntheticHandle(name, minted++);
-        if (name === 'createTexture') liveTextures.add(result as object);
+        if (name === 'createTexture') textures.create(result as object);
+        break;
+      case 'bindTexture':
+        textures.bind(args[1]);
         break;
       case 'deleteTexture':
-        if (args[0]) liveTextures.delete(args[0] as object);
+        textures.remove(args[0]);
         break;
       case 'isTexture':
-        result = args[0] !== null && typeof args[0] === 'object' && liveTextures.has(args[0]);
+        result = textures.isTexture(args[0]);
+        break;
+      case 'deleteProgram':
+        attributes.remove(args[0]);
+        uniforms.delete(args[0]);
         break;
       case 'bindAttribLocation':
-        namesOf(attributes, args[0]).set(args[2] as string, args[1] as number);
+        attributes.bind(args[0], args[2] as string, args[1] as number);
         break;
-      case 'getAttribLocation': {
-        const names = namesOf(attributes, args[0]);
-        let index = names.get(args[1] as string);
-        if (index === undefined) {
-          const taken = new Set(names.values());
-          for (index = 0; taken.has(index); index++);
-          names.set(args[1] as string, index);
-        }
-        result = index;
+      case 'linkProgram':
+        attributes.link(args[0]);
         break;
-      }
+      case 'getAttribLocation':
+        result = attributes.location(args[0], args[1] as string);
+        break;
       case 'getUniformLocation': {
         const names = namesOf(uniforms, args[0]);
         let location = names.get(args[1] as string);
@@ -247,13 +333,27 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         result = location;
         break;
       }
-      case 'getShaderParameter':
+      case 'getActiveUniform':
+        result = options.activeUniforms?.at(args[1] as number) ?? null;
+        break;
       case 'getProgramParameter':
+        result = args[1] === GL_CONSTANTS.ACTIVE_UNIFORMS ? options.activeUniforms?.length ?? 0 : true;
+        break;
+      case 'getShaderParameter':
         result = true;
         break;
       case 'getShaderInfoLog':
       case 'getProgramInfoLog':
         result = '';
+        break;
+      case 'bindFramebuffer':
+        framebuffers.bind(args[0], args[1]);
+        break;
+      case 'deleteFramebuffer':
+        framebuffers.remove(args[0]);
+        break;
+      case 'getParameter':
+        result = args[0] === GL_CONSTANTS.CURRENT_PROGRAM ? vertices.currentProgram() : framebuffers.parameter(args[0]);
         break;
       case 'getContextAttributes':
         result = { ...contextAttributes };
@@ -264,28 +364,19 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       default:
         result = undefined;
     }
-    calls.push({ name, args: args.map(snapshot), result });
+    if (calls.length === 0) vertices.clearLog();
+    const call = { name, args: args.map(recordedArg), result };
+    vertices.record(call);
+    calls.push(call);
     return result;
   };
 
-  const gl = new Proxy(
-    {},
-    {
-      get(_, prop: string | symbol) {
-        if (typeof prop !== 'string' || NOT_METHODS.has(prop)) return undefined;
-        if (Object.hasOwn(DATA_PROPERTIES, prop)) return DATA_PROPERTIES[prop];
-        if (Object.hasOwn(GL_CONSTANTS, prop)) return GL_CONSTANTS[prop];
-        if (/^[A-Z_0-9]+$/.test(prop)) return 0; // unknown all-caps constant → 0
-        return handler(prop);
-      },
-    },
-  ) as unknown as WebGL2RenderingContext;
-
   return {
-    gl,
+    gl: recordedContext(DATA_PROPERTIES, handler),
     calls,
     reset() {
       calls.length = 0;
+      vertices.clearLog();
     },
   };
 }

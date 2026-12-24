@@ -4,6 +4,7 @@ import { createLoupeModel, type LoupeAimMode, type LoupeMode, type LoupeModel, t
 import type { Hud } from '../hud';
 import type { WindowShapeKind, WindowWidget } from '../widgets/window/window';
 import type { HudContentCtx, WidgetBounds } from '../widget';
+import { watchLoupeFrames } from './loupeFrames';
 import { createContentWatch } from './contentWatch';
 import { createLoupeColors } from './loupeColors';
 import { lensAimInput } from './aimInput';
@@ -243,12 +244,10 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   /** The canvas's camera, as the lens last drew through it. */
   let drewThrough: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
   const watch = createContentWatch(opts.contentVersion ?? host?.getPaintedVersion);
-  let refreshAsked = false;
 
   const content = (ctx: HudContentCtx): DrawCommand[] => {
     watch.drew(ctx.view);
     drewThrough = ctx.view;
-    colors.drew(ctx);
     const picture = model.mode === 'vector' ? vector.draw(ctx) : pixels.draw(ctx, backdrop(ctx));
     // See-through while it moves, so what it is moved over shows, and while it has nothing under its aim to show.
     return win.moving || model.color === null ? [{ kind: 'group', alpha: SEE_THROUGH_ALPHA, children: picture }] : picture;
@@ -262,50 +261,28 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
     if (later) model.resample();
     requestRedraw();
   });
-  // `gl.readPixels` outside a landed paint returns the *previous* frame, so an
-  // aim only marks the lens dirty; the read itself happens in the frame
-  // subscriber below, on the frame that painted.
-  const scheduleRefresh = () => {
-    if (model.mode === 'pixel') pixels.want();
-  };
-
   const colors = createLoupeColors({
     pixel: pixels.pixel,
-    layers: () => (model.mode === 'vector' && vector.aimedView()?.id == null ? opts.source ?? null : null),
+    exactAt: (at) => model.mode === 'vector' ? vector.exactAt(at) : null,
   });
 
-  const win = lensWindow(opts, interactive, content, scheduleRefresh, (p) => { model.pick(p); });
+  const win = lensWindow(opts, interactive, content, () => frames.changed(), (p) => { pick(p); });
 
   const surface = createLensSurface(
-    win, colors.sample, () => { scheduleRefresh(); requestRedraw(); }, hud.subscribeFrame, opts.camera ?? (() => drewThrough),
+    win, colors.sample, () => { frames.changed(); requestRedraw(); }, hud.subscribeFrame, opts.camera ?? (() => drewThrough),
   );
 
-  // Subscribed ahead of the model, so the frame that lands first is already
-  // readable by the time the model samples on it.
-  let wasHidden = win.hidden;
-  const unsubscribeFrame = hud.subscribeFrame(() => {
-    // A window taken off the HUD takes its loupe with it, on the frame its removal asks for.
-    if (win.disposed === true) { model.dispose(); return; }
-    pixels.land();
-    // Shown or hidden, the lens reads its aim afresh: a hidden one reads nothing.
-    const shownChanged = win.hidden !== wasHidden;
-    wasHidden = win.hidden;
-    if (watch.changed() || refreshAsked || shownChanged) {
-      refreshAsked = false;
-      scheduleRefresh();
-      model.resample();
-    }
-    if (!pixels.due() || model.mode !== 'pixel') return;
-    const rect = win.contentRect;
-    pixels.read(model.aim, rect.width, rect.height, model.factor);
-  });
+  const frames = watchLoupeFrames(hud.subscribeFrame, win, pixels, watch, () => model, surface.covers, !!opts.source, requestRedraw);
 
   const model: LoupeModel = createLoupeModel({
     surface,
     ...(opts.mode ? { mode: opts.mode } : {}),
     ...(opts.aimMode ? { aimMode: opts.aimMode } : {}),
     ...(opts.factor !== undefined ? { factor: opts.factor } : {}),
-    ...(opts.onColorChange ? { onColorChange: opts.onColorChange } : {}),
+    onColorChange: (hex) => {
+      requestRedraw();
+      opts.onColorChange?.(hex);
+    },
     ...(opts.onPick ? { onPick: opts.onPick } : {}),
     onDispose: () => teardown(),
   });
@@ -327,22 +304,37 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   const teardown = () => {
     disposed = true;
     controls?.remove();
-    unsubscribeFrame();
+    frames.unsubscribe();
     unregister();
     vector.remove();
     pixels.dispose();
     colors.dispose();
   };
 
-  return handleOver(win, model, () => {
+  const pick = (p?: { x: number; y: number }) => {
+    if (!p) return model.pick();
+    if (disposed || win.disposed || win.hidden) return null;
+    const rect = win.contentRect;
+    if (!insideLens(rect, shape, p)) return null;
+    if (model.mode === 'vector') return model.pick(p);
+    const hex = pixels.pick({ x: (p.x - rect.x) / rect.width, y: (p.y - rect.y) / rect.height });
+    if (hex !== null) opts.onPick?.(hex);
+    return hex;
+  };
+
+  return handleOver(win, model, pick, () => {
     if (disposed) return;
-    refreshAsked = true;
-    requestRedraw();
+    frames.refresh();
   });
 }
 
+function insideLens(rect: Rect, shape: WindowShapeKind, p: { x: number; y: number }): boolean {
+  const x = (p.x - rect.x) / rect.width, y = (p.y - rect.y) / rect.height;
+  return shape === 'round' ? Math.hypot(x - 0.5, y - 0.5) < 0.5 : x >= 0 && x <= 1 && y >= 0 && y <= 1;
+}
+
 /** The handle a loupe hands out: its model, through its window. */
-function handleOver(win: WindowWidget, model: LoupeModel, refresh: () => void): LoupeHandle {
+function handleOver(win: WindowWidget, model: LoupeModel, pick: LoupeHandle['pick'], refresh: () => void): LoupeHandle {
   return {
     window: win,
     get mode() { return model.mode; },
@@ -355,7 +347,7 @@ function handleOver(win: WindowWidget, model: LoupeModel, refresh: () => void): 
     setAimMode: model.setAimMode,
     pinAt: model.pinAt,
     aimAt: model.aimAt,
-    pick: model.pick,
+    pick,
     refresh,
     dispose() {
       // The window first: a drag of the lens's controls puts the model back as the window goes.

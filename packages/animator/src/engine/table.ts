@@ -39,8 +39,9 @@ export interface Table {
    *  leaves the table. */
   reportEnd(id: number): void;
   /** Takes `id` off the table as canceled, or, given `by`, as interrupted by the animation
-   *  claiming its key; given `error`, the caller reports it. Its `onCancel` stops its voices. */
-  retire(id: number, by?: ActiveAnimation, error?: true): void;
+   *  claiming its key; given `error`, the caller reports it. Its `onCancel` stops its voices, and
+   *  commits where it was unless `commit` is false. */
+  retire(id: number, by?: ActiveAnimation, error?: true, commit?: boolean): void;
   cancelByKey(key: string, by?: ActiveAnimation): void;
   /** The animations holding `key`, in the order they registered. */
   under(key: string): Iterable<ActiveAnimation>;
@@ -66,6 +67,7 @@ export interface Table {
   /** How many animations no frame ticks until they are due. */
   readonly waiting: number;
   register(seed: AnimationSeed): AnimationHandle;
+  cancelStartsOnError<T>(start: () => T): T;
   /** Takes `id` off the table as finished. */
   finish(id: number): void;
   /** Takes `a` off the table with no report of its own: it ended and then threw. */
@@ -119,12 +121,12 @@ function attempt(run: () => void): [boolean, unknown] {
 
 /** The handle on animation `id`, which `live` answers while it is on the table. */
 function handleOf(
-  id: number, live: () => ActiveAnimation | undefined, retire: (id: number) => void,
+  id: number, live: () => ActiveAnimation | undefined, retire: Table['retire'],
   pace: (a: ActiveAnimation, paused: boolean, timeScale: number) => void,
 ): AnimationHandle {
   return {
     id,
-    cancel: () => retire(id),
+    cancel: (o) => retire(id, undefined, undefined, o?.commit !== false),
     pause: () => { const a = live(); if (a) pace(a, true, a.timeScale); },
     resume: () => { const a = live(); if (a) pace(a, false, a.timeScale); },
     setTimeScale: (s) => { const a = live(); if (a) pace(a, a.paused, timeScaleOf(s)); },
@@ -188,14 +190,14 @@ export function createTable(host: TableHost): Table {
 
   // Animations whose `onCancel` is running: one that starts under its own key or cancels itself is retired once.
   const retiring = new Set<number>();
-  const retire = (id: number, by?: ActiveAnimation, error?: true): void => {
+  const retire = (id: number, by?: ActiveAnimation, error?: true, commit = true): void => {
     const a = animations.get(id);
     if (!a || retiring.has(id)) return;
     retiring.add(id);
     // A throw from it, a target's setter as the animation commits, still takes it off the table;
     // the throw goes on after, but one retired for a throw of its own has had its throw reported.
     // Its `onCancel` stops its voices: the table stops none, so an interrupt's are left for blits.
-    const [threw, thrown] = attempt(() => a.onCancel?.());
+    const [threw, thrown] = attempt(() => a.onCancel?.(commit));
     remove(a);
     retiring.delete(id);
     // A target that came to rest is owed one more show, and no frame may be coming. A frame in
@@ -220,6 +222,23 @@ export function createTable(host: TableHost): Table {
 
   const { rerate, pace, turn } = createPace(schedule, codec, animations);
 
+  let starts: number[] | undefined;
+  const cancelStartsOnError = <T>(start: () => T): T => {
+    const outer = starts;
+    const current: number[] = [];
+    starts = current;
+    try {
+      return start();
+    } catch (error) {
+      starts = outer;
+      try { each(current, (id) => retire(id)); } catch { /* Preserve the factory error. */ }
+      throw error;
+    } finally {
+      starts = outer;
+      if (outer) for (const id of current) outer.push(id);
+    }
+  };
+
   const register = (seed: AnimationSeed): AnimationHandle => {
     const anim = seed as ActiveAnimation;
     if (seed.cancelKey != null && !seed.keepExisting) claim(cancelByKey, codec, seed.cancelKey, anim);
@@ -235,6 +254,7 @@ export function createTable(host: TableHost): Table {
       codec.ahead(anim.id, late);
     }
     roster.add(anim);
+    starts?.push(anim.id);
     if (host.direction() < 0) rerate(anim);
     if (anim.target) host.showNow(anim.target);
     if (hub.watched) hub.emit({ type: 'start', animation: infoOf(anim) });
@@ -262,6 +282,7 @@ export function createTable(host: TableHost): Table {
     get awake() { return schedule.awake; },
     get waiting() { return schedule.waiting; },
     register,
+    cancelStartsOnError,
     finish(id) {
       const a = animations.get(id);
       if (!a) return;

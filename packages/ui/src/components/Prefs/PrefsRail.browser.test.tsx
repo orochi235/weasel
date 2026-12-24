@@ -1,8 +1,9 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render } from '@testing-library/react';
 import type { PrefGroup } from '@weasel-js/prefs';
-import { afterEach, beforeAll, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import type { CSSProperties } from 'react';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
 
 // Where a pane is scrolled to is the browser's to say: jsdom's elements neither scroll nor have `scrollTo`.
@@ -54,6 +55,21 @@ it('keeps the rail\'s filter field and the pane\'s rows clear of the right edge 
   expect(clear(pane, pane.querySelector('[data-pref-path]')!)).toBeGreaterThanOrEqual(16);
 });
 
+it('keeps the rail and the pane clear of the left edge a scrollbar lies along in a right-to-left form', () => {
+  const { container } = render(
+    <div dir="rtl" style={{ width: 820, height: 300, display: 'flex' }}>
+      <PrefsForm layout="rail" schema={SCHEMA} values={{}} onChange={() => {}} filterable />
+    </div>,
+  );
+  const clear = (box: Element, inner: Element) => inner.getBoundingClientRect().left - box.getBoundingClientRect().left;
+  const rail = container.querySelector('nav')!;
+  expect(clear(rail, rail.querySelector('input')!)).toBeGreaterThanOrEqual(16);
+  expect(getComputedStyle(rail).borderLeftWidth).toBe('1px');
+  expect(getComputedStyle(rail).borderRightWidth).toBe('0px');
+  const pane = container.querySelector('[data-pref-into]')!;
+  expect(clear(pane, pane.querySelector('[data-pref-path]')!)).toBeGreaterThanOrEqual(16);
+});
+
 it('clears a scrollbar that takes room of its own once, by its gutter and not by the far side\'s padding too', async () => {
   const many: PrefGroup = { name: 'Preferences', children: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`s${i}`, { name: `Section ${i}`, children: flags(`Row ${i}`) }])) };
   const clear = (box: Element, inner: Element) => box.getBoundingClientRect().left + box.clientWidth - inner.getBoundingClientRect().right;
@@ -86,4 +102,38 @@ it('marks no scrollbar where it is laid over the box', () => {
   expect(pane.scrollHeight).toBeGreaterThan(pane.clientHeight);
   expect(pane.hasAttribute('data-scrollbar')).toBe(false);
   expect(container.querySelector('nav')!.hasAttribute('data-scrollbar')).toBe(false);
+});
+
+it('runs the resize handle to the widest rail a narrow form draws, and keeps the width asked for until there is room', async () => {
+  const onRailWidthChange = vi.fn();
+  const sized = (width: number, railWidth: number) => (
+    <div style={{ width, height: 300, display: 'flex' }}>
+      <PrefsForm layout="rail" schema={SCHEMA} values={{}} onChange={() => {}} resizableRail railWidth={railWidth} onRailWidthChange={onRailWidthChange} />
+    </div>
+  );
+  const { container, rerender } = render(sized(420, 300));
+  const handle = container.querySelector<HTMLElement>('[role="separator"]')!;
+  const drawn = () => parseFloat(getComputedStyle(container.querySelector('nav')!).width);
+  const now = () => Number(handle.getAttribute('aria-valuenow'));
+  await expect.poll(now).toBeLessThan(200);
+  expect(Math.abs(now() - drawn())).toBeLessThan(1);
+  expect(handle.getAttribute('aria-valuemax')).toBe(String(now()));
+  const nav = container.querySelector('nav')!.getBoundingClientRect();
+  expect(Math.abs(handle.getBoundingClientRect().left - nav.right)).toBeLessThan(1);
+  handle.focus();
+  await userEvent.keyboard('{End}');
+  expect(onRailWidthChange).not.toHaveBeenCalled();
+  rerender(sized(1000, 300));
+  await expect.poll(now).toBe(300);
+  expect(drawn()).toBeCloseTo(300, 0);
+  expect(onRailWidthChange).not.toHaveBeenCalled();
+});
+
+it('starts the resize handle at the width a stylesheet gives the rail', async () => {
+  const { container } = render(
+    <div style={{ '--wzl-prefs-rail-width': '240px', width: 820, height: 300, display: 'flex' } as CSSProperties}>
+      <PrefsForm layout="rail" schema={SCHEMA} values={{}} onChange={() => {}} resizableRail />
+    </div>,
+  );
+  await expect.poll(() => container.querySelector('[role="separator"]')!.getAttribute('aria-valuenow')).toBe('240');
 });

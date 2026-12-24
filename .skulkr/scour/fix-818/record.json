@@ -1,0 +1,284 @@
+{
+ "run": 818,
+ "areas": [
+  {
+   "area": "geom.curves",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/intersect/segmentIntersections.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/intersect/segmentIntersections.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/intersect/segmentIntersections.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/hitRegion.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/hitRegion.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/bvh/settledCache.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/curves/types.ts",
+        "packages/geom/src/curves/anchorHandles.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/curves/nurbs.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/easingSpec.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/flatten.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/intersect/pathSegments.ts",
+        "packages/geom/src/booleans/contours.ts",
+        "packages/geom/src/paths/snipPath.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathDistance.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Overlap exceeds the crossing limit (scour) | fixed a9c4d72e47",
+       "sha": "a9c4d72e47"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Line–curve tangencies disappear between samples (scour) | fixed 1b2760d04e",
+       "sha": "1b2760d04e"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Disjoint strokes report crossings after translation (scour) | fixed 1b2760d04e",
+       "sha": "1b2760d04e"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Bow-tie lasso returns no interior point (scour) | fixed 3f796e8445",
+       "sha": "3f796e8445"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Retraced lasso tip hides the interior (scour) | fixed 3f796e8445",
+       "sha": "3f796e8445"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Nested cache read publishes under the wrong key (scour) | fixed 36237c6357",
+       "sha": "36237c6357"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Cubic handles alter quadratic curves (scour) | fixed b3e46522b8",
+       "sha": "b3e46522b8"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] A local NURBS bend disappears from the rendered path (scour) | fixed ab1a65b73e",
+       "sha": "ab1a65b73e"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Editing exported easing data changes future exports (scour) | fixed 9324130e19",
+       "sha": "9324130e19"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Offset flattening exceeds the stroke-edge tolerance (scour) | fixed 491172b0dc",
+       "sha": "491172b0dc"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Rewriting a closed path drops an authored anchor (scour) | fixed e0ff6e1a13",
+       "sha": "e0ff6e1a13"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Nearest-point queries use the wrong implicit start (scour) | fixed 29dbfd9b22",
+       "sha": "29dbfd9b22"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour818-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 70,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5627,
+       "total": 5627
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7507657250000002,
+     "minutes": 16.7479625
+    }
+   ]
+  },
+  {
+   "area": "geom.booleans.curves",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/adapter.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/adapter.ts",
+        "packages/geom/src/booleans/ringsToPath.ts",
+        "packages/geom/src/booleans/trianglesToPath.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/coverageBoundary.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/curveOverlap.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Flattened booleans use the wrong implicit start (scour) | fixed 29dbfd9b22",
+       "sha": "29dbfd9b22"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Same-winding MultiPolygon holes disappear (scour) | fixed 50f5755e5f",
+       "sha": "50f5755e5f"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Translating a ring collapses its width (scour) | fixed 589731c4cc",
+       "sha": "589731c4cc"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Reversed coincident loops get the same sign (scour) | fixed 2bf10a89b0, verified with a throwaway reproduction.",
+       "sha": "2bf10a89b0"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour818-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 70,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5627,
+       "total": 5627
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.583588575,
+     "minutes": 5.582654166666667
+    }
+   ]
+  }
+ ],
+ "commit": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T10:00:04.079Z"
+}

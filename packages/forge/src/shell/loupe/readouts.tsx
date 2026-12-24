@@ -1,10 +1,12 @@
 import { messageOf } from '../../messageOf';
-import { contrastRatio, luminanceContrast, relativeLuminance, tryParseColor, useLatest, wcagLevels } from '@weasel-js/core';
+import { luminanceContrast, relativeLuminance, tryParseColor, useLatest, wcagLevels } from '@weasel-js/core';
 import { after } from '@weasel-js/registry';
 import {
   type LensCapture,
   type LensReadoutProps,
   type LensSlotProps,
+  type LensSource,
+  type LensSourceRequest,
   type LoupePoint,
   readBitmap,
   requestsOf,
@@ -14,11 +16,13 @@ import {
 import { Fragment, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { revealVar } from '../cssVars/reveal';
 import type { ForgeComparison } from './conditions';
-import { backgroundOf, colorAt, tokenChain } from './tokenChain';
+import { colorAt, paintedText } from './paintedColor';
+import { tokenChain } from './tokenChain';
 import { trialAt } from './trialAt';
 
 export const NO_TEXT = 'No text under the aim';
 export const NO_BACKGROUND = 'No opaque background behind the text';
+export const UNDETERMINED = 'An image, clip, filter, mask, or blend decides the color here';
 export const unreadable = (color: string) => `Cannot read the color "${color}"`;
 export const NO_CAPTURE = 'No capture to read';
 export const OUTSIDE = 'The aim is outside the capture';
@@ -69,8 +73,8 @@ function ofPixels(capture: LensCapture | undefined, point: LoupePoint): Contrast
 
 /**
  * The contrast of what lies under a lens's aim. Over a Live source it is the
- * text drawn at `point` inside `within` against the first opaque background
- * from it up to `within`, found by the same hit test as the Token readout's;
+ * text drawn at `point` inside `within` against the background behind it, each
+ * as painted, found by the same hit test as the Token readout's;
  * over Pixels it is the pixel at `point`, in host px, against the most
  * distant color within two pixels of it in `capture`.
  */
@@ -79,15 +83,16 @@ export function contrastAt(
   at: { within?: HTMLElement; capture?: LensCapture; point: LoupePoint },
 ): ContrastReading {
   if (source === 'pixels') return ofPixels(at.capture, at.point);
-  const text = at.within ? colorAt(at.point, at.within) : null;
-  if (!text || text.property !== 'color') return { unavailable: NO_TEXT };
-  const style = getComputedStyle(text.element);
-  const background = backgroundOf(text.element, at.within);
-  if (background === null) return { unavailable: NO_BACKGROUND };
-  if ('unreadable' in background) return { unavailable: unreadable(background.unreadable) };
-  const ratio = contrastRatio(style.color, background.painted);
-  if (ratio === null) return { unavailable: unreadable(style.color) };
-  const large = isLarge(style);
+  const { within } = at;
+  const found = within ? colorAt(at.point, within) : null;
+  if (!within || found?.property !== 'color') return { unavailable: NO_TEXT };
+  const painted = paintedText(found.element, within);
+  if ('unreadable' in painted) return { unavailable: unreadable(painted.unreadable) };
+  if ('undetermined' in painted) return { unavailable: UNDETERMINED };
+  const { text, background } = painted;
+  if (background[3] < 1) return { unavailable: NO_BACKGROUND };
+  const ratio = luminanceContrast(relativeLuminance(text[0], text[1], text[2]), relativeLuminance(background[0], background[1], background[2]));
+  const large = isLarge(getComputedStyle(found.element));
   return { ratio, ...wcagLevels(ratio, large), large };
 }
 
@@ -130,8 +135,75 @@ function textOf(reading: ContrastReading): string {
   return reading.large ? `${base} · large text` : base;
 }
 
+type Source = LensSource<ForgeComparison>;
+type Request = LensSourceRequest<ForgeComparison>;
+
+/** A reading of a capture, and what it answers. */
+interface Answered {
+  reading: ContrastReading;
+  source: Source;
+  request: Request;
+  /** The story changes heard of when it was asked for. */
+  tick: number;
+}
+
+/** Whether `got` answers `request` as things stand, by the fields labkit's Pixel grid keeps its own capture by. */
+const answers = ({ source, request: asked, tick }: Answered, now: Source, request: Request, at: number): boolean =>
+  source === now &&
+  tick === at &&
+  asked.lensId === request.lensId &&
+  asked.reticle.x === request.reticle.x &&
+  asked.reticle.y === request.reticle.y &&
+  asked.conditions === request.conditions &&
+  asked.factor === request.factor &&
+  asked.size.width === request.size.width &&
+  asked.size.height === request.size.height &&
+  asked.dpr === request.dpr;
+
+/** The contrast in a capture of `request`, or null with none and until the capture of it lands. */
+function usePixelsContrast(source: Source | null, request: Request | undefined): ContrastReading | null {
+  const [got, setGot] = useState<Answered | null>(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const changed = () => setTick((n) => n + 1);
+    const off = source?.subscribe(changed);
+    return () => {
+      off?.();
+      // Nothing is heard of the source from here on, so a reading of it cannot stand for when it is shown again.
+      changed();
+    };
+  }, [source]);
+  const latest = useLatest(request);
+  const captureDelay = useCaptureDelay();
+  const { reticle, factor, conditions, dpr } = request ?? {};
+  const { width: w, height: h } = request?.size ?? {};
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the request's fields and `tick` are the signal to capture again; the capture reads `latest`
+  useEffect(() => {
+    if (!latest.current || !source?.capture) return;
+    const capture = source.capture.bind(source);
+    let current = true;
+    // At once the first time; after that, once whatever moved has come to rest, as the lens's own capture waits.
+    const cancel = after(captureDelay(), () => {
+      const asked = latest.current;
+      if (!asked) return;
+      const answer = (reading: ContrastReading) => {
+        if (current) setGot({ reading, source, request: asked, tick });
+      };
+      void capture(asked).then(
+        (shot) => answer('reason' in shot ? { unavailable: shot.reason } : contrastAt('pixels', { capture: shot, point: shot.at })),
+        (err: unknown) => answer({ unavailable: `Capture failed: ${messageOf(err)}` }),
+      );
+    });
+    return () => {
+      current = false;
+      cancel();
+    };
+  }, [source, reticle?.x, reticle?.y, factor, w, h, conditions, dpr, tick, latest, captureDelay]);
+  return got && source && request && answers(got, source, request, tick) ? got.reading : null;
+}
+
 /** The Contrast readout: the WCAG ratio of what lies under the aim, and whether it passes AA and AAA. */
-export function ContrastReadout({ lens, settings, sources, reticle, size, interior }: LensReadoutProps<ForgeComparison>) {
+export function ContrastReadout({ lens, settings, sources, reticle, size, slotScale, interior }: LensReadoutProps<ForgeComparison>) {
   const { source } = useShownSource(settings, sources);
   const kind = source?.kind;
   const subscribe = useCallback((fn: () => void) => source?.subscribe(fn) ?? (() => {}), [source]);
@@ -141,38 +213,10 @@ export function ContrastReadout({ lens, settings, sources, reticle, size, interi
     const aim = liveAim(interior, settings, reticle);
     return textOf('unavailable' in aim ? aim : contrastAt('live', aim));
   });
-  const [pixels, setPixels] = useState<ContrastReading | null>(null);
-  const [tick, setTick] = useState(0);
-  useEffect(() => source?.subscribe(() => setTick((n) => n + 1)), [source]);
   // The cell's own request, so a change to anything it is taken from (a DPR, the size) captures again.
-  const request = kind === 'pixels' ? requestsOf(source, lens, settings, reticle, size)[0] : undefined;
-  const latest = useLatest(request);
-  const captureDelay = useCaptureDelay();
-  const { factor, conditions, dpr } = request ?? {};
-  const { width: w, height: h } = request?.size ?? {};
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the request's fields and `tick` are the signal to capture again; the capture reads `latest`
-  useEffect(() => {
-    if (!latest.current || !source?.capture) return;
-    const capture = source.capture.bind(source);
-    let current = true;
-    const cancel = after(captureDelay(), () => {
-      if (!latest.current) return;
-      void capture(latest.current).then(
-        (got) => {
-          if (current) setPixels('reason' in got ? { unavailable: got.reason } : contrastAt('pixels', { capture: got, point: got.at }));
-        },
-        (err: unknown) => {
-          if (current) setPixels({ unavailable: `Capture failed: ${messageOf(err)}` });
-        },
-      );
-      // At once the first time; after that, once whatever moved has come to rest, as the lens's own capture waits.
-    });
-    return () => {
-      current = false;
-      cancel();
-    };
-  }, [source, reticle.x, reticle.y, factor, w, h, conditions, dpr, tick, latest, captureDelay]);
-  const text = kind === 'live' ? live : kind === 'pixels' && pixels ? textOf(pixels) : null;
+  const request = kind === 'pixels' ? requestsOf(source, lens, settings, reticle, size, slotScale)[0] : undefined;
+  const pixels = usePixelsContrast(source, request);
+  const text = pixels ? textOf(pixels) : live;
   return text ? <span className="fg-lens-contrast">{text}</span> : null;
 }
 

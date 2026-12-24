@@ -23,10 +23,10 @@ export const nodeEms = (n: number): string => `calc(var(${NODE_SIZE_PROPERTY}, 1
  * itself, and the rise, the shift or else the preset's, as a fraction of the node's size from the node's own
  * baseline, so a run's script or shift replaces a node-level script's rather than adding to it.
  */
-export function writeRise(span: HTMLElement, run: StyledRun, face: ReturnType<typeof resolveRunFace>): void {
-  const { script } = run;
+export function writeRise(span: HTMLElement, run: StyledRun, face: ReturnType<typeof resolveRunFace>, inherited?: StyledRun['script']): void {
+  const script = run.script ?? inherited;
   const preset = script == null ? undefined : scriptMetricsFor(face.fontFamily, face.fontWeight, face.fontStyle)[script];
-  if (script != null) span.setAttribute(SCRIPT_ATTR, script);
+  if (script != null) span.setAttribute(SCRIPT_ATTR, run.script ?? '');
   if (preset && run.fontSize == null && run.fontScale == null) span.style.fontSize = nodeEms(preset.size);
   const shift = run.baselineShift ?? preset?.shift;
   if (shift === undefined) return;

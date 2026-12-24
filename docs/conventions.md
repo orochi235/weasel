@@ -374,7 +374,9 @@ A kit component's props use the DOM's and React Aria's names where one exists
   everything inside it, an inner `false` adds nothing, the nearest reason
   wins, and disabled beats read-only. A control held with no reason is
   natively disabled; one held for a reason stays focusable, arrow keys included, refuses changes,
-  and says why in its tooltip and description. A control calls its callbacks
+  and says why in its tooltip and description. It still says it is disabled: a React Aria
+  control disabled for a reason runs as React Aria's read-only, so the element that takes focus
+  (a group, for radios) also says `aria-disabled`, from `useRacHold`'s `focus` (2026-12-23). A control calls its callbacks
   through its hold (`callbacks` from `useControlHold` or `useNativeHold`, or
   `useHeldCallbacks`), which refuses every `on…` prop not named as a look or
   as free, and still ends an edit the hold cuts off with its cancel; a check of
@@ -436,18 +438,25 @@ a caller with no `onInput`. Callbacks fire left to right (2026-12-15).
 | Release, value changed | – | `onInput(release point)` if it differs from the last, `onChange(final)` | `onChange(final)` |
 | Release where it began | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
 | Escape (the key goes no further) | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
-| `pointercancel`, lost capture, a new press on the same pointer, window blur | nothing | as Escape | as Escape |
+| `pointercancel`, capture taken by another element, a new press on the same pointer, window blur | nothing | as Escape | as Escape |
 | Release the document never saw | nothing | as a release, at the move that showed it | as a release |
 | Focus leaves, during a drag | – | nothing; the drag goes on | nothing |
 | Focus leaves, while typing | nothing | commits, as a release | commits |
 | Disabled or read-only | nothing | as Escape, after that render | as Escape |
+| Pressed while disabled or read-only, or with no edit callbacks | nothing; Escape goes on | – | – |
 | Owner changed | nothing | as Escape, to the old owner's callbacks | as Escape |
 | Target removed from the value | nothing | `onCancel()` alone | `onCancel()` |
 | Unmount, or the drag's row no longer drawn | nothing | as Escape | as Escape |
 | Second pointer | ignored | ignored | ignored |
 | Key edit during a drag | refused, default prevented | same | same |
 
-A mixed value sends `onCancel()` alone. An edit changes only its own part of the value, so a change the owner makes to
+Capture lost with no other element taking it is no ending of its own: Chrome lets a pointer's implicit capture go just
+before its `pointerup`, so the release ends the drag. A press only edits from the primary button, and a press that opens
+the context menu (Ctrl-click on a Mac) is none at all. A press that is held partway through, or canceled while the
+browser drags on, edits nothing until its release, whatever happens to the hold before then (2026-12-23).
+
+A mixed value sends `onCancel()` alone, and an edit that ends where it began is still a change to it: a click that
+leaves the thumb where it is, or a value key that cannot move it, commits the drawn value (2026-12-23). An edit changes only its own part of the value, so a change the owner makes to
 the rest during a drag is in everything sent after it, the putback included.
 
 `createControlEdits` (`@weasel-js/ui-input`) keeps this table for whatever drives the edit, and `useControlEdits`
@@ -695,9 +704,10 @@ those surfaces that sets its size, case or tracking any other way.
 The structure of a schema's groups is shared: every surface keeps a nested group where the
 schema puts it, with its `as`, and asks `prefTabRuns` (`@weasel-js/prefs`) which neighboring
 `tab` groups share a strip, so a tab with no row to draw is left out everywhere. How a group is
-drawn is each surface's own: labkit draws `panel` and `section` compactly and shows no
-description on a tab or a section, while ui's `PrefsForm` and `PrefsPane` box a panel and head a
-section (ruled 2026-10-30, from a side-by-side render).
+drawn is each surface's own: labkit draws `panel` and `section` compactly, while ui's
+`PrefsForm` and `PrefsPane` box a panel and head a section (ruled 2026-10-30, from a side-by-side
+render). An open tab shows its group's description and its reset above its rows, since the strip
+holds only its name.
 
 ### Numeric text
 

@@ -1,0 +1,320 @@
+{
+ "run": 1007,
+ "areas": [
+  {
+   "area": "renderer.meshPaint",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "226283aa75b8340db132ae46da1aca5f5a5f9af8",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/handles.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/handles.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/handles.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/handles.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.ts",
+        "packages/renderer/src/gpu/webgpu/wgsl/meshPaint.ts",
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Distinct cubic edges share a control handle (scour) | fixed `8a26a9da38`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Coincident tensor interiors share a handle (scour) | fixed `8a26a9da38`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Retained corner handles throw after patch removal (scour) | fixed `83ea37553d`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Moving a welded corner separates seam controls (scour) | fixed `8ab5da90b1`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] The mesh predicate narrows `Paint` to `never` (scour) | fixed `28e6ed84ef`. Recorded the predicate’s treatment of `kind` in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Stop conversion drops the interpolation space (scour) | fixed `dcfbba227c`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Backward patch edges reverse hard stops (scour) | fixed `c96140f040`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Group alpha bias fills mesh gaps (scour) | fixed `edbd1dd945`. Recorded the coverage rule in `docs/unruled.md`.",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1007-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3573,
+       "total": 3573
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.44290981052631584,
+     "minutes": 10.03280701754386
+    }
+   ]
+  },
+  {
+   "area": "renderer.api",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "226283aa75b8340db132ae46da1aca5f5a5f9af8",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/shaders/CustomPrograms.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Registration docs misstate WGSL error timing (scour) | fixed `7e6ef10092`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Mutating pixel tolerance leaves retained surfaces stale (scour) | fixed `c0fdc52d64`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Collapsed drawings return nonfinite ID bounds (scour) | fixed `997be6ee59`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Alternating color and ID frames evict effect buffers (scour) | fixed `1bbb3c477f`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] WebGPU ID reads start a presentation pass (scour) | fixed `6165e6269f`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Composite docs omit `source-out` (scour) | fixed `fda54ec347`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Sprite docs omit the mipmap exception (scour) | fixed `90b78a6f0f`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Sprite docs give the wrong origin for mirrored cells (scour) | fixed `8644914b22`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Shader docs overpromise group color processing (scour) | fixed `af267b0369`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Final WebGL release leaves a restore listener (scour) | fixed `ae072f78c5`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Readiness omits compiling custom shaders (scour) | fixed `5a71151e3e`",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1007-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3573,
+       "total": 3573
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6090009894736843,
+     "minutes": 13.795109649122807
+    }
+   ]
+  }
+ ],
+ "commit": "226283aa75b8340db132ae46da1aca5f5a5f9af8",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T22:40:00.065Z"
+}

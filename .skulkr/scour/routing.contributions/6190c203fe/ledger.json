@@ -1,0 +1,1023 @@
+{
+ "area": "routing.contributions",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/routing/src/contributions/assemble.ts",
+  "packages/routing/src/contributions/conflictSig.ts",
+  "packages/routing/src/contributions/eligibility.ts",
+  "packages/routing/src/contributions/heldModifier.ts",
+  "packages/routing/src/contributions/index.ts",
+  "packages/routing/src/contributions/merge.ts",
+  "packages/routing/src/contributions/modeShortcuts.ts",
+  "packages/routing/src/contributions/types.ts",
+  "packages/routing/src/contributions/useContributions.ts",
+  "packages/routing/src/contributions/useOffhandAction.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4850385,
+   "minutes": 1.6983166666666665,
+   "at": "2026-12-20T05:07:36.602Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.49559410000000004,
+   "minutes": 1.7165166666666667,
+   "at": "2026-12-20T05:09:20.201Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4414346,
+   "minutes": 1.3341166666666666,
+   "at": "2026-12-20T05:10:41.043Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3074333,
+   "minutes": 1.2885833333333332,
+   "at": "2026-12-22T21:18:10.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5770485000000001,
+   "minutes": 2.438883333333333,
+   "at": "2026-12-22T21:20:39.929Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3577125,
+   "minutes": 1.4320666666666666,
+   "at": "2026-12-22T21:22:07.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4168311,
+   "minutes": 1.8443333333333334,
+   "at": "2026-12-22T21:24:06.173Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "When two useContributions callers mount together, the last to mount seeds focus, though the first should",
+   "where": "packages/routing/src/contributions/useContributions.ts:76 (useContributions, first-mount sync)",
+   "severity": "medium",
+   "scenario": "two components under one `ActiveToolContext`, each calling `useContributions` with a different `focused`, mount in the same commit → both renders see `ctx.active === null`, so both record `sync: true`, and both mount effects call `ctx.setActive(opts.focused)`. Effects run children-first then in sibling order, so the last effect's id wins. The option's doc promises \"First-mount-wins against the shared `ActiveToolContext`\". The effect never rechecks `ctx.active` before writing.",
+   "fix": [
+    "packages/routing/src/contributions/useContributions.ts",
+    "ctx.active/seed",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx)"
+   ],
+   "size": "function",
+   "cause": "unseeded check made at render, not rechecked when the effect writes",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D7",
+    "sightings": [
+     3,
+     4,
+     5,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The development conflict check can crash on valid binding parameters",
+   "where": "packages/routing/src/contributions/useContributions.ts:179 (useRouteConflictReport)",
+   "severity": "medium",
+   "scenario": "Pass a binding with an opaque live object in opts.params, such as a cyclic model, or a bigint value. BindingOptions permits those values inside its parameter record, but JSON.stringify throws in the development effect before reporting conflicts. The conflict check should be able to inspect the binding without serializing arbitrary parameter values.",
+   "size": "function",
+   "cause": "diagnostic signature serializes opaque action inputs",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/contributions/useContributions.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D30",
+    "sightings": [
+     17,
+     18,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Enabling a keymap with an empty id produces an inconsistent live scope",
+   "where": "packages/routing/src/contributions/assemble.ts:78 (assembleEntries)",
+   "severity": "low",
+   "scenario": "An open keymap reports id '' and its entry is marked keymap. liveScope accepts it when passed openKeymap: '' directly. Passing the same id through assembleEntries omits it, so assembling overlays or bindings treats the open entry as closed. The keymap factory accepts a string and does not reject the empty id.",
+   "size": "line",
+   "cause": "truthiness check discards a valid string id",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D33",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Route conflict checks miss a binding that starts sharing a predicate",
+   "where": "packages/routing/src/contributions/useContributions.ts:161 (useRouteConflictReport)",
+   "severity": "low",
+   "scenario": "Two ambient bindings share a route except for their predicate targets. The app updates the second binding to use the first binding's predicate. Reflection now considers the targets identical, but the hook serializes both functions to the same marker and skips checking the updated bindings.",
+   "fix": [
+    "packages/routing/src/contributions/useContributions.ts"
+   ],
+   "size": "function",
+   "cause": "conflict signature drops predicate identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D40",
+    "sightings": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Rebinding an offhand hold to a modifier leaves tool gestures blocked",
+   "where": "packages/routing/src/contributions/assemble.ts:27 (scopeBindings)",
+   "severity": "medium",
+   "scenario": "Override the Space-for-hand binding by its stable tool.offhand.hand id with a Shift keyHeld spec that accepts Shift. Holding Shift engages hand, but its unmodified drag still rejects Shift, because scopeBindings relaxes only the modifier named by the original offhand declaration. The drag should work while the effective hold key is down.",
+   "fix": [
+    "packages/routing/src/contributions/assemble.ts",
+    "packages/routing/src/interactions/actions/toolOffhand.ts",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "design",
+   "cause": "modifier relaxation derives from the authored trigger instead of the actual hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D41",
+    "sightings": [
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Sibling contribution registries hide each other's offhand shortcuts",
+   "where": "packages/routing/src/contributions/useContributions.ts:231 (useOffhandAction)",
+   "severity": "medium",
+   "scenario": "Mount two useContributions callers under one ActionsProvider, one with a Space-held hand tool and another with an L-held loupe. Each pushes an action with id tool.offhand, and the provider reads only the top descriptor for that id. The second registration hides the first tool's Space binding until it releases.",
+   "size": "design",
+   "cause": "per-caller binding lists registered under one layered action id",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D44",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Alternative modifier keys can engage a tool whose unmodified bindings then fail",
+   "where": "packages/routing/src/contributions/heldModifier.ts:32 (heldModifierFor)",
+   "severity": "medium",
+   "scenario": "Override Space-for-hand with a keyHeld spec listing Shift and Alt as alternatives, using optional modifiers. Either key engages hand, but the multi-key override returns no held modifier, so the ordinary hand drag rejects the Shift or Alt flag and does not pan.",
+   "fix": [
+    "packages/routing/src/contributions/assemble.ts",
+    "packages/routing/src/interactions/actions/toolOffhand.ts"
+   ],
+   "size": "design",
+   "cause": "hold state does not carry the matched trigger",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An offhand override can loosen bindings in an open keymap",
+   "where": "packages/routing/src/contributions/assemble.ts:27 (scopeBindings)",
+   "severity": "low",
+   "scenario": "Keep a saved Shift override for tool.offhand.navigate after replacing the navigate tool with a keymap of the same contribution id. While that keymap is open, Shift plus a key matches its plain binding because the keymap's hotkey tier is mistaken for a physical hold, even though no navigate hold was registered.",
+   "fix": [
+    "packages/routing/src/contributions/heldModifier.ts"
+   ],
+   "size": "line",
+   "cause": "routing tier used as proof of a physical hold",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Programmatic holds relax modifiers for a key that was never pressed",
+   "where": "packages/routing/src/contributions/assemble.ts:27 (scopeBindings)",
+   "severity": "low",
+   "scenario": "Use the public `useTools().engageHotkey('hand')` API on a hand tool authored with Shift as its offhand key. A Shift-drag now matches the plain hand drag even though the hold came from the API and Shift was pressed separately. The same happens if the authored Shift trigger is replaced by a different trigger while a real hold remains down, because the drag reads the current declaration instead of the key that started the hold.",
+   "fix": [
+    "packages/routing/src/interactions/actions/activeToolContext.tsx",
+    "packages/routing/src/interactions/actions/toolOffhand.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "design",
+   "cause": "infers a hold's physical key from its current binding declaration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Mode-machine shortcuts consume keys for lifecycle operations that the machine refuses",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:83 (createModeShortcutsContribution)",
+   "severity": "medium",
+   "scenario": "Define a strict crop mode with an Escape exit shortcut using the public `ModeDefinition` fields and install `createModeMachineShortcuts`. With the crop default tool active, Escape passes the shortcut's gate and is consumed, but `machine.exitMode()` is a no-op for strict modes. A soft mode's commit or cancel shortcut similarly binds an operation the machine will refuse. The contribution should omit the inapplicable roles or the mode type should reject their declaration.",
+   "fix": [
+    "packages/modes/src/modeDefinition.ts"
+   ],
+   "size": "design",
+   "cause": "shortcut roles are generated independently of mode kind",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Updating an unrelated hold changes which mounted caller wins a contested key",
+   "where": "packages/routing/src/contributions/useOffhandAction.ts:70 (useOffhandAction)",
+   "severity": "medium",
+   "scenario": "An older caller binds Space for hand and a newer caller binds Space for loupe. Add another hold to the older caller while both remain mounted. Its effect removes its whole record and appends a replacement, so Space now picks hand even though loupe is still the newest caller.",
+   "fix": [
+    "packages/routing/src/contributions/useOffhandAction.ts"
+   ],
+   "size": "function",
+   "cause": "effect updates replace the caller's position in precedence order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A valid zero-valued overlay is dropped",
+   "where": "packages/routing/src/contributions/useContributions.ts:129 (useContributions)",
+   "severity": "low",
+   "scenario": "In a consuming kernel using numeric overlay handles, an always-on contribution uses handle 0 for the first registered overlay. `overlays()` omits the handle when supplied as `overlay: 0`, and includes it as `overlay: [0]`. Both forms are declared equivalent.",
+   "fix": [
+    "packages/routing/src/contributions/useContributions.ts"
+   ],
+   "size": "line",
+   "cause": "truthiness test on a generic optional value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A mode-barred offhand tool can steal a permitted tool's trigger",
+   "where": "packages/routing/src/contributions/useOffhandAction.ts:42 (addHolds)",
+   "severity": "medium",
+   "scenario": "Two callers share an actions registry and declare Space holds. The newer caller's tool carries a capability the active mode bars, while the older caller's hand tool is allowed. Space starts the newer tool's generic hold and ends the key's candidate walk. `liveScope` then bars the held tool's actual bindings, so the allowed hand tool never engages and a Space-drag cannot pan.",
+   "fix": [
+    "packages/routing/src/interactions/actions/toolOffhand.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "design",
+   "cause": "synthesized hold has no eligibility check for its target entry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Equivalent case-insensitive offhand triggers register duplicate bindings",
+   "where": "packages/routing/src/contributions/useOffhandAction.ts:28 (mergedSpecs)",
+   "severity": "low",
+   "scenario": "Two callers over one provider both declare a loupe hold, one spelling the key 'l' and the other 'L'. Matching treats them alike, but the consolidated action exposes two bindings with id tool.offhand.loupe, and rebinding that id duplicates the replacement as well. The shared declaration should appear once.",
+   "fix": [
+    "packages/routing/src/interactions/actions/toolOffhand.ts"
+   ],
+   "size": "function",
+   "cause": "raw key spelling used as deduplication identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An omitted optional dep can become a non-callable source",
+   "where": "packages/routing/src/contributions/types.ts:76 (ContributionDeps)",
+   "severity": "medium",
+   "scenario": "A host builds a contribution with deps: { hitAt: customHitTestSource } where the override is optional and currently undefined. The optional mapped property permits explicit undefined. SceneCanvas registers all own keys and the dep resolver invokes the registered value as a function, so the next action that reads hitAt throws instead of using the existing source.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts",
+    "packages/routing/src/contributions/merge.ts"
+   ],
+   "size": "function",
+   "cause": "optional dep sources are installed by key presence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Two held modifier tools can block each other's ordinary drag bindings",
+   "where": "packages/routing/src/contributions/assemble.ts:27 (scopeBindings)",
+   "severity": "medium",
+   "scenario": "Give two tools ordinary unmodified drag bindings and offhand triggers Alt and Shift. Hold Alt, then Shift, before starting a drag. The offhand action accepts both modifier holds, but assembly relaxes only Shift on the newest tool and only Alt on the older one. Neither drag matches an event carrying both flags. The newest held tool should win the tie.",
+   "size": "design",
+   "cause": "modifier relaxation is local to each entry despite simultaneous holds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "packages/routing/src/contributions/heldModifier.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A shared tool id can engage on a modifier that its bindings still forbid",
+   "where": "packages/routing/src/contributions/useOffhandAction.ts:28 (mergedSpecs)",
+   "severity": "medium",
+   "scenario": "Two callers sharing the registry declare the same hand tool, one with Space and one with Shift. The hook registers both keys with the same tool id and binding id. A dispatcher whose hand entry declares Space can now engage it with Shift, but scopeBindings infers Space from that entry and its unmodified drag rejects the Shift flag.",
+   "fix": [
+    "packages/routing/src/contributions/assemble.ts",
+    "packages/routing/src/interactions/actions/toolOffhand.ts"
+   ],
+   "size": "design",
+   "cause": "distinct triggers are merged by id and key while engagement loses the key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Keymap eligibility silently disables the same entry's other eligibility flags",
+   "where": "packages/routing/src/contributions/eligibility.ts:43 (liveScope)",
+   "severity": "low",
+   "scenario": "Declare a keymap contribution with always: true for its ambient binding, or focus: true for palette selection. While the keymap is closed, the entry returns null even when ambient or explicitly selected. Eligibility is documented as a set of concurrent roles and the types permit these flags together. If keymaps must be exclusive, the type should reject the combination.",
+   "fix": [
+    "packages/routing/src/contributions/types.ts"
+   ],
+   "size": "design",
+   "cause": "exclusive early return behind a composable eligibility type",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The older held tool's overlay draws over the newer held tool's",
+   "where": "packages/routing/src/contributions/useContributions.ts:134 (useContributions)",
+   "severity": "medium",
+   "scenario": "Hold two tools whose overlay layers overlap at the same position. Assembly puts the newest hold first, so its binding wins a specificity tie. The overlay collector also emits it first, so the older hold draws over it in the canvas layer stack. The newer hold should draw above the older hold while preserving the declared layer order within each tool.",
+   "size": "function",
+   "cause": "routing precedence reused as back-to-front draw order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Merging equivalent offhand keys can retain stale capability restrictions",
+   "where": "packages/routing/src/contributions/useOffhandAction.ts:32 (mergedSpecs)",
+   "severity": "medium",
+   "scenario": "Two callers sharing an ActionsProvider declare Space for the same hand tool. The older caller updates its entry to permit the hold in the current mode, while the newer caller still lists a capability the mode bars. The merge discards the older caller's now-allowed hold because it compares only tool id and key, so only the barred candidate reaches matching. The allowed declaration should remain available for that mode.",
+   "size": "function",
+   "cause": "deduplication ignores capability gates",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/routing/src/contributions/useOffhandAction.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "The overlay-position contract promises a collapse that changes paint order",
+   "where": "packages/routing/src/contributions/types.ts:81 (OverlayPosition)",
+   "severity": "low",
+   "scenario": "Render without a selection overlay, with an active tool's 'top' layer overlapping an ambient entry's 'before-selection' layer. If both positions collapsed to 'top' as documented, the ambient layer would draw after the active layer. The canvas instead appends the entire 'before-selection' bucket ahead of the 'top' bucket, so the active layer draws over it. The contract should describe the bucket order, or the canvas should merge buckets before ordering by scope.",
+   "size": "line",
+   "cause": "fallback documentation omits retained bucket ordering",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An offhand shortcut that includes a modifier blocks the held tool's ordinary unmodified bindings",
+   "where": "packages/routing/src/contributions/heldModifier.ts:32 (heldModifierFor)",
+   "severity": "medium",
+   "scenario": "Use binding override sugar to rebind the hand tool's tool.offhand.hand to held('Shift+Space'). Press Shift+Space, keep both keys down and drag. The hold engages, but hand's unmodified drag refuses the Shift flag. The held tool should work during its configured chord, just as it does when held on Shift alone.",
+   "fix": [
+    "packages/routing/src/contributions/heldModifier.ts",
+    "packages/routing/src/contributions/assemble.ts",
+    "packages/routing/src/interactions/actions/toolOffhand.ts",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx",
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "design",
+   "cause": "held modifier inference reads only the trigger key",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Rebinding an offhand key mid-hold changes which modifier the existing hold tolerates",
+   "where": "packages/routing/src/contributions/assemble.ts:27 (scopeBindings)",
+   "severity": "medium",
+   "scenario": "In the modifier offhand picker setup in useContributions.offhandModifier.test.tsx, hold Alt to engage the picker and use ActionsRegistry.overrideBindings to move its trigger to Shift before releasing Alt. The current hold still belongs to the Alt keydown, but scopeBindings now allows Shift and refuses Alt, so the next otherwise ordinary Alt-held click stops reaching the picker. The existing hold should retain its press-time trigger semantics until it ends.",
+   "fix": [
+    "packages/routing/src/contributions/assemble.ts",
+    "packages/routing/src/interactions/actions/toolOffhand.ts",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx"
+   ],
+   "size": "design",
+   "cause": "dispatch resolves the trigger from the current override instead of the active hold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Holding Escape can leave a mode after only one physical press",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:89 (createModeShortcutsContribution)",
+   "severity": "medium",
+   "scenario": "Install the mode-machine shortcuts for PATH_EDIT, switch from its anchors default to another permitted tool, then press and hold Escape. The initial keydown returns to anchors as intended. A repeated keydown from that same press calls exit and closes path edit. The advertised two-step behavior requires a fresh press to leave after returning to the default.",
+   "fix": [
+    "packages/routing/src/contributions/modeShortcuts.ts"
+   ],
+   "size": "function",
+   "cause": "mode shortcut actions run on auto-repeat",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Two leaving shortcuts on the same chord silently shadow one another",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:90 (createModeShortcutsContribution)",
+   "severity": "low",
+   "scenario": "Give a soft mode both exit and discard on Escape and install the machine shortcuts. Both generated actions pass in the same mode and phase, so exit always wins and Escape never discards. The dev conflict checker excuses the pair because the earlier binding says it yields, although its enabled check always passes where discard's does. The conflict should be reported.",
+   "fix": [
+    "packages/routing/src/contributions/modeShortcuts.ts",
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+   ],
+   "size": "function",
+   "cause": "leaving bindings mark unconditional competitors as yielding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Rebinding a mode shortcut drops its between-gestures safeguard",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:144 (shortcutAction)",
+   "severity": "medium",
+   "scenario": "Rebind the crop commit key with the supported key('Mod+Enter') override. The override replaces the full gesture spec, including BETWEEN_GESTURES, so the replacement can commit the crop transaction while a tool gesture is still in flight. The same mode action on its original key is filtered out during that gesture.",
+   "fix": [
+    "packages/routing/src/interactions/actions/bindingOverrides.ts"
+   ],
+   "size": "design",
+   "cause": "action lifecycle constraint stored only on a replaceable spec",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Two mode-entry shortcuts on the same chord go unreported as a conflict when both mode targets are available",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:81 (createModeShortcutsContribution)",
+   "severity": "low",
+   "scenario": "A mode machine declares Enter as the entry shortcut for two different editing modes, and its target resolver returns the selected node for both. From normal mode both gates pass. Registry order silently decides which mode enters because supplying any canEnter predicate marks every entry binding as yielding. The overlapping entry bindings should be diagnosed. A target resolver only makes yielding possible and does not establish that the two entry gates are exclusive.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+   ],
+   "size": "design",
+   "cause": "one blanket yields flag covers both intentional fallback and competing entry actions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "carried": {
+  "area": "routing",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "reviewAt": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1777784,
+    "minutes": 0.19578333333333334,
+    "at": "2026-11-26T05:23:33.919Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.7970317999999998,
+    "minutes": 3.4746333333333332,
+    "at": "2026-11-29T13:34:06.548Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8973696000000002,
+    "minutes": 2.6725499999999998,
+    "at": "2026-11-29T13:36:47.141Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.2355488,
+    "minutes": 4.070316666666667,
+    "at": "2026-11-29T13:40:51.575Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.0725342,
+    "minutes": 3.6311333333333335,
+    "at": "2026-11-29T13:44:29.664Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.1290208000000002,
+    "minutes": 4.0966000000000005,
+    "at": "2026-11-29T13:48:35.747Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.8341916,
+    "minutes": 2.84085,
+    "at": "2026-11-29T13:51:26.443Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.0650274,
+    "minutes": 3.918083333333333,
+    "at": "2026-11-29T13:55:21.759Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.9043024,
+    "minutes": 3.04465,
+    "at": "2026-11-29T13:58:24.671Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.8831898,
+    "minutes": 2.9833,
+    "at": "2026-11-29T14:01:23.875Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7117008,
+    "minutes": 2.5648833333333334,
+    "at": "2026-11-29T14:03:58.083Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.7070568,
+    "minutes": 2.6194666666666664,
+    "at": "2026-11-29T14:06:35.488Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.8222166,
+    "minutes": 2.6672166666666666,
+    "at": "2026-11-29T14:09:15.753Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.8603394000000001,
+    "minutes": 2.8115666666666663,
+    "at": "2026-11-29T14:12:04.729Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 2.1800417999999997,
+    "minutes": 5.0604499999999994,
+    "at": "2026-11-29T14:17:08.803Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.22570780000000001,
+    "minutes": 0.4570166666666667,
+    "at": "2026-12-07T17:19:19.901Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "af682529623f297042eb61cc5615ced83b3e480e",
+    "findings": 0
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.6779046000000001,
+    "minutes": 3.1296166666666667,
+    "at": "2026-12-07T17:22:28.884Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 16
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.7416734,
+    "minutes": 2.9901666666666666,
+    "at": "2026-12-07T17:25:29.183Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 18
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.6453553999999999,
+    "minutes": 3.7409,
+    "at": "2026-12-07T17:29:15.791Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 13
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.7858542000000001,
+    "minutes": 3.7771166666666667,
+    "at": "2026-12-07T17:33:03.432Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 17
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.649985,
+    "minutes": 2.36205,
+    "at": "2026-12-07T17:35:25.733Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 16
+   }
+  ],
+  "after": 21,
+  "lines": 3449
+ },
+ "reviewAt": "a1d375d0907494c75da39932c06d85384d0c35e1",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+   "to": "a1d375d0907494c75da39932c06d85384d0c35e1",
+   "kept": 1
+  }
+ ],
+ "lines": 836,
+ "fixMoves": [
+  {
+   "run": 815,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "a1d375d0907494c75da39932c06d85384d0c35e1",
+   "to": "a1d375d0907494c75da39932c06d85384d0c35e1",
+   "changed": false
+  }
+ ]
+}

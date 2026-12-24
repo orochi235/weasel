@@ -5,11 +5,11 @@ import { peakWeights, type Skin } from './skin';
 /**
  * `skin` with `joint`'s weight set on some points: `weights` maps a point's index to the new
  * weight, clamped to 0..1, with NaN taken as 0. An index that is no whole point below `count` is
- * left out. On each of those points the other joints are scaled to share what
- * is left, so the point still sums to 1; a point no other joint weighs goes wholly to `joint`,
- * as it would when the skin is applied, unless `opts.heir` names a joint to take what is left,
- * as a remove brush hands a point to the brushed joint's parent. Every array comes back `count`
- * long, and a joint left weighing nothing is dropped.
+ * left out. Other joints with positive weights at the point share the remaining weight in
+ * proportion to their weights. If no other joint weighs the point, a distinct `opts.heir`
+ * takes the remainder. Without an heir, a positive weight binds the point wholly to `joint`,
+ * while zero leaves the point unweighted and at rest. Every array comes back `count` long,
+ * and a joint left weighing nothing is dropped.
  */
 export function setJointWeights(
   skin: Skin,

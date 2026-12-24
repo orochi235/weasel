@@ -140,7 +140,7 @@ function forEachCoalesced(event: PointerEvent, ctx: CoalescedCtx, cb: (sample: P
 ```
 
 Calls `cb` once per coalesced sub-event of a `pointermove`, so a stroke gets every sample the device made
-between frames. Where `getCoalescedEvents` is missing or answers nothing, `cb` gets the event itself, once.
+between frames. Where `getCoalescedEvents` is missing or answers nothing, `cb` gets the event itself, once. A sample taken while a transform flattens the canvas is skipped.
 
 | `CoalescedCtx` | Meaning |
 |---|---|

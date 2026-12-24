@@ -15,7 +15,8 @@ type Fields = Record<string, unknown>;
 
 /** One id's previewed data and the function showing it, kept while the handle answers the same data. */
 interface ShownData<TData> {
-  /** What the node stored when its preview began: what the handle's data was worked out from. */
+  /** What the handle's data was worked out from: what the node stored when its preview began, with each field the
+   *  handle has read back since. */
   origin: unknown;
   value: unknown;
   data: (stored: TData) => TData;
@@ -30,7 +31,7 @@ interface ShownData<TData> {
  * Previewed data is shown as the fields it changes from what the node stored
  * when its preview began, laid over what the node stores now: a write made
  * mid-gesture, or its undo, shows through, as it will be kept when the edit
- * commits against the node as it then stands. Data that is not a plain
+ * commits against the node as it then stands, and so does one the handle's data carries. Data that is not a plain
  * object is shown as it is.
  *
  * A handle with `previewHidesSource: false` previews a copy rather than its
@@ -45,29 +46,33 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
   dispatcher: Pick<Dispatcher, 'inFlight' | 'subscribe'>,
 ): () => void {
   const hold = scene.overrides.hold();
-  const shownData = new Map<NodeId, ShownData<TData>>();
-
-  const dataFor = (id: NodeId, value: unknown): ((stored: TData) => TData) => {
-    const held = shownData.get(id);
-    if (held !== undefined && held.value === value) return held.data;
-    const origin = held !== undefined ? held.origin : scene.get(id)?.data;
-    const data = changesOver(origin, value) as (stored: TData) => TData;
-    shownData.set(id, { origin, value, data });
-    return data;
+  // By handle, so a preview another one hides keeps the baseline it began from.
+  let shownData = new Map<OngoingHandle, Map<NodeId, ShownData<TData>>>();
+  const nextData = (held: ShownData<TData> | undefined, id: NodeId, value: unknown): ShownData<TData> => {
+    if (held !== undefined && held.value === value) return held;
+    const now = scene.get(id)?.data;
+    const origin = held === undefined ? now : withReadBack(held.origin, value, now);
+    return { origin, value, data: changesOver(origin, value) as (stored: TData) => TData };
   };
 
   const publish = (): void => {
     const frame = new Map<NodeId, ShownOverride<TPose, TData>>();
     const proposed: ProposedNode[] = [];
+    const shown: typeof shownData = new Map();
     for (const handle of dispatcher.inFlight().values()) {
       const adds = handle.previewAdds?.();
       if (adds) proposed.push(...adds);
       if (handle.previewHidesSource === false) continue;
-      collect(handle, frame, (id) => scene.get(id) !== undefined, dataFor);
+      const before = shownData.get(handle);
+      const own = new Map<NodeId, ShownData<TData>>();
+      collect(handle, frame, (id) => scene.get(id) !== undefined, (id, value) => {
+        const next = nextData(before?.get(id), id, value);
+        own.set(id, next);
+        return next.data;
+      });
+      if (own.size > 0) shown.set(handle, own);
     }
-    for (const id of shownData.keys()) {
-      if (frame.get(id)?.data === undefined) shownData.delete(id);
-    }
+    shownData = shown;
     if (frame.size === 0 && proposed.length === 0) hold.drop();
     else hold.show(frame, proposed);
   };
@@ -77,24 +82,41 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
   return () => {
     unsubscribe();
     hold.drop();
-    shownData.clear();
+    shownData = new Map();
   };
 }
 
-/** `(stored) => value`'s changes from `origin` laid over `stored`. */
+const sameField = (a: Fields, b: Fields, key: string): boolean =>
+  Object.hasOwn(a, key) === Object.hasOwn(b, key) && getOwn(a, key) === getOwn(b, key);
+
+/** `key` of `out` as `from` holds it, or gone where `from` has none. */
+function takeField(out: Fields, from: Fields, key: string): void {
+  if (Object.hasOwn(from, key)) setOwn(out, key, getOwn(from, key));
+  else delete out[key];
+}
+
+const changedFields = (a: Fields, b: Fields): string[] =>
+  [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !sameField(a, b, key));
+
+/** `origin` with each field `value` changes to what the node stores `now`: a write made mid-gesture that the handle
+ *  read back, not one it proposes. */
+function withReadBack(origin: unknown, value: unknown, now: unknown): unknown {
+  if (now === origin || !isPlainObject(origin) || !isPlainObject(value) || !isPlainObject(now)) return origin;
+  const read = changedFields(origin, value).filter((key) => sameField(now, value, key));
+  if (read.length === 0) return origin;
+  const out: Fields = { ...origin };
+  for (const key of read) takeField(out, now, key);
+  return out;
+}
+
+/** `value`'s changes from `origin`, laid over what the node stores. */
 function changesOver(origin: unknown, value: unknown): (stored: unknown) => unknown {
   if (!isPlainObject(origin) || !isPlainObject(value)) return () => value;
-  const changed = new Set<string>();
-  for (const key of new Set([...Object.keys(origin), ...Object.keys(value)])) {
-    if (Object.hasOwn(origin, key) !== Object.hasOwn(value, key) || getOwn(origin, key) !== getOwn(value, key)) changed.add(key);
-  }
+  const changed = changedFields(origin, value);
   return (stored) => {
     if (stored === origin || !isPlainObject(stored)) return value;
     const out: Fields = { ...stored };
-    for (const key of changed) {
-      if (Object.hasOwn(value, key)) setOwn(out, key, getOwn(value, key));
-      else delete out[key];
-    }
+    for (const key of changed) takeField(out, value, key);
     return out;
   };
 }
@@ -110,13 +132,15 @@ function collect<TPose, TData>(
   if (!ids) return;
   for (const raw of ids) {
     const id = raw as NodeId;
-    if (frame.has(id) || !exists(id)) continue;
+    if (!exists(id)) continue;
+    const value = handle.previewData?.(raw);
+    const data = value == null ? undefined : dataFor(id, value);
+    if (frame.has(id)) continue;
     const pose = handle.previewPose?.(raw);
-    const data = handle.previewData?.(raw);
-    if (pose == null && data == null) continue;
+    if (pose == null && data === undefined) continue;
     frame.set(id, {
       ...(pose == null ? {} : { pose: pose as TPose }),
-      ...(data == null ? {} : { data: dataFor(id, data) }),
+      ...(data === undefined ? {} : { data }),
     });
   }
 }

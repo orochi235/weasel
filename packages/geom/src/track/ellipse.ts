@@ -55,41 +55,61 @@ function lengthTable(e: Param, sweep: number) {
     for (let i = 1; i < PANELS; i++) sum += speed(e, u0 + i * h) * (i % 2 ? 4 : 2);
     return (sum * h) / 3;
   };
-  const du = sweep / PIECES;
-  const table = [0];
-  for (let i = 0; i < PIECES; i++) table.push(table[i]! + simpson(i * du, (i + 1) * du));
-  const length = table[PIECES]!;
-
-  /** Length from the start to offset `u`, negative before the start; beyond the sweep, by integration. */
-  const lengthTo = (u: number): number => {
-    if (u >= 0 && u <= sweep) {
-      const i = Math.min(PIECES - 1, Math.floor(u / du));
-      return table[i]! + simpson(i * du, u);
+  const build = (start: number, end: number, pieces: number) => {
+    const step = (end - start) / pieces;
+    const table = [0];
+    for (let i = 0; i < pieces; i++) {
+      table.push(table[i]! + simpson(start + i * step, start + (i + 1) * step));
     }
-    const n = Math.max(1, Math.ceil(Math.abs(u) / du));
-    let s = 0;
-    for (let i = 0; i < n; i++) s += simpson((u * i) / n, (u * (i + 1)) / n);
-    return s;
+    const length = table[pieces]!;
+    const lengthTo = (u: number): number => {
+      const i = Math.min(pieces - 1, Math.max(0, Math.floor((u - start) / step)));
+      return table[i]! + simpson(start + i * step, u);
+    };
+    const offsetAt = (target: number): number => {
+      let lo = 0;
+      let hi = pieces;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (table[mid]! <= target) lo = mid;
+        else hi = mid;
+      }
+      const piece = table[lo + 1]! - table[lo]!;
+      let u = start + (lo + (piece === 0 ? 0 : (target - table[lo]!) / piece)) * step;
+      for (let i = 0; i < 3; i++) {
+        const v = speed(e, u);
+        if (!(v > 0)) break;
+        u = clamp(u - (lengthTo(u) - target) / v, start, end);
+      }
+      return u;
+    };
+    return { length, lengthTo, offsetAt };
+  };
+  const arc = build(0, sweep, PIECES);
+  const { length } = arc;
+  let remainder: ReturnType<typeof build> | undefined;
+  const restOfTurn = () => sweep < 360
+    ? (remainder ??= build(sweep, 360, Math.ceil((360 - sweep) * PIECES / 360)))
+    : undefined;
+  const lengthTo = (u: number): number => {
+    if (u >= 0 && u <= sweep) return arc.lengthTo(u);
+    const rest = restOfTurn();
+    const perimeter = length + (rest?.length ?? 0);
+    const laps = Math.floor(u / 360);
+    const offset = u - laps * 360;
+    const partial = offset <= sweep || !rest ? arc.lengthTo(offset) : length + rest.lengthTo(offset);
+    return laps * perimeter + partial;
   };
   const offsetAt = (f: number): number => {
     if (length === 0) return f * sweep;
-    const s = f * length;
-    let lo = 0;
-    let hi = PIECES;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (table[mid]! <= s) lo = mid;
-      else hi = mid;
-    }
-    const piece = table[lo + 1]! - table[lo]!;
-    let u = (lo + (piece === 0 ? 0 : (s - table[lo]!) / piece)) * du;
-    // The table's straight-line guess, made consistent with `lengthTo`, which `nearest` answers through.
-    for (let i = 0; i < 3; i++) {
-      const v = speed(e, u);
-      if (!(v > 0)) break;
-      u -= (lengthTo(u) - s) / v;
-    }
-    return u;
+    const target = f * length;
+    if (f >= 0 && f <= 1) return arc.offsetAt(target);
+    const rest = restOfTurn();
+    const perimeter = length + (rest?.length ?? 0);
+    const laps = Math.floor(target / perimeter);
+    const partial = target - laps * perimeter;
+    const offset = partial <= length || !rest ? arc.offsetAt(partial) : rest.offsetAt(partial - length);
+    return laps * 360 + offset;
   };
   return { length, lengthTo, offsetAt };
 }
@@ -136,7 +156,8 @@ function footBetween(e: Param, p: Point, lo: number, hi: number, n: number, late
  * An elliptical arc track, addressed by fraction of its length; its normal points away from the center, square to the
  * ellipse, whichever way it runs. With equal radii it is `arcShape`'s arc.
  */
-export function ellipseShape(spec: EllipseTrackSpec): EllipseTrackShape {
+export function ellipseShape(input: EllipseTrackSpec): EllipseTrackShape {
+  const spec = { ...input, center: { ...input.center } };
   const { center, radiusX: a, radiusY: b } = spec;
   const sign = spec.direction === 'ccw' ? -1 : 1;
   const param = (seenDeg: number) => Math.atan2(b * Math.sin(seenDeg * DEG_TO_RAD), a * Math.cos(seenDeg * DEG_TO_RAD)) / DEG_TO_RAD;
@@ -145,20 +166,9 @@ export function ellipseShape(spec: EllipseTrackSpec): EllipseTrackShape {
   const raw = wrapPositive(spec.end - spec.start, 360) === 0 ? 0 : wrapPositive(sign * (param(spec.end) - e.t0), 360);
   const sweep = raw === 0 ? 360 : raw;
   const { length, lengthTo, offsetAt } = lengthTable(e, sweep);
-  /** The offset `f` of the length along, `f` outside 0..1: a whole ellipse wraps; an arc carries on round its ellipse. */
-  const offsetPast = (f: number): number => {
-    if (raw === 0) return offsetAt(wrapPositive(f, 1));
-    let u = f * sweep;
-    for (let i = 0; i < 8; i++) {
-      const v = speed(e, u);
-      if (!(v > 0)) break;
-      u -= (lengthTo(u) - f * length) / v;
-    }
-    return u;
-  };
-
   const at = (f: number, options?: TrackAtOptions): TrackStation => {
-    const u = options?.open && (f < 0 || f > 1) ? offsetPast(f) : offsetAt(clamp(f, 0, 1));
+    const fraction = options?.open ? (raw === 0 && (f < 0 || f > 1) ? wrapPositive(f, 1) : f) : clamp(f, 0, 1);
+    const u = offsetAt(fraction);
     const t = (e.t0 + sign * u) * DEG_TO_RAD;
     const s = Math.sin(t);
     const c = Math.cos(t);

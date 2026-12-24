@@ -100,6 +100,18 @@ describe('applyBooleanOp on stroked operands', () => {
     expect(boundsOfPath(h.made[0]!.path).height).toBeCloseTo(5);
   });
 
+  it('include: a shape that paints nothing cuts nothing; unfilled keeps its path', () => {
+    const hole: Source = { id: 'hole', path: { kind: 'rect', x: 25, y: 25, width: 50, height: 50 }, paint: { fill: null } };
+    const bare: Source = { ...hole, id: 'bare', paint: { fill: null, stroke: { paint: RED, width: 0 } } };
+    for (const cutter of [hole, bare]) {
+      const h = harness([box, cutter]);
+      expect(applyBooleanOp(h.adapter, 'subtract', { strokes: 'include' })).toEqual({ kind: 'noop', reason: 'too-few-for-subtract' });
+      const kept = harness([box, cutter]);
+      applyBooleanOp(kept.adapter, 'subtract', { strokes: 'unfilled' });
+      expect(pathContainsPoint(kept.made[0]!.path, 50, 50)).toBe(false);
+    }
+  });
+
   it('reads an operand with no paint to report as its path', () => {
     const h = harness([box, line]);
     h.adapter.getPaint = () => undefined;

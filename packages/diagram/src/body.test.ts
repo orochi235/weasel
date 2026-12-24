@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { bodyOutline, bodyTrait, layoutBody, layoutRowPorts, measureBody, growToBody } from './body';
+import { bodyOutline, bodyTrait, canvasMeasure, layoutBody, layoutRowPorts, measureBody, growToBody } from './body';
 import { buildBody } from './buildBody';
+import { rendererMeasure } from './rendererMeasure';
 import { outlinePath } from './outline';
 import { portsOf } from './ports';
 import type { BodySpec, MeasureRowText, Row } from './body';
@@ -19,6 +20,31 @@ describe('measureBody', () => {
       { kind: 'label', text: 'abc' },
       { kind: 'label', text: 'abcdef' },
     ]), measure)).toEqual({ minWidth: 60, minHeight: 40 });
+  });
+
+  it('measures multiline labels, fields, and headers line by line', () => {
+    const body = spec([
+      { kind: 'header', text: 'a\r\nbc', pad: 0 },
+      { kind: 'label', text: 'ab\ncd' },
+      { kind: 'field', label: 'a', value: 'b\nc' },
+    ]);
+    expect(measureBody(body, measure).minHeight).toBe(120);
+    expect(measureBody(body).minHeight).toBe(96);
+    expect(measureBody(spec([{ kind: 'label', text: 'ab\r\ncd' }]), measure))
+      .toEqual({ minWidth: 20, minHeight: 40 });
+  });
+
+  it.each([
+    ['canvas', canvasMeasure({ font: '', measureText: (text) => ({ width: text.length * 10 }) })],
+    ['renderer', rendererMeasure],
+  ] as const)('reserves two line heights for each multiline row with the %s measure', (_name, read) => {
+    const style = { fontSize: 10 };
+    const rows: Row[] = [
+      { kind: 'header', text: 'a\rb', style, pad: 0 },
+      { kind: 'label', text: 'a\u2028b', style },
+      { kind: 'field', label: 'a', value: 'b\nc', style },
+    ];
+    expect(measureBody(spec(rows), read).minHeight).toBe(6 * read('a', style).height);
   });
 
   it('adds padding on both sides', () => {

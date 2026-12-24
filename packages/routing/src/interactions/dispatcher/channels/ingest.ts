@@ -3,12 +3,13 @@
  * Items are materialized during the event, since a DataTransfer is only live
  * on the event stack; dispatch happens when materialization resolves.
  */
-import { itemsFromDataTransfer, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
-import { isNode, type IngestItem } from '@weasel-js/gestures';
+import { captureDrop, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
+import { isNode, type CarriedItem, type IngestItem } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
-import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
+import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { dropPreview } from './dropPreview';
+import { inSavedView } from './inView';
 
 /** Toggled on the canvas while an OS drag hovers it; consumers style it. */
 export const DROPOVER_CLASS = 'weasel-dropover';
@@ -25,6 +26,12 @@ function showDropOver(el: Element | null, owner: object, on: boolean): void {
   el.classList.toggle(DROPOVER_CLASS, owners.size > 0);
 }
 
+function allowsCopy(dt: DataTransfer): boolean {
+  const effect = dt.effectAllowed;
+  return effect === undefined || effect === 'uninitialized' || effect === 'all'
+    || effect === 'copy' || effect === 'copyLink' || effect === 'copyMove';
+}
+
 export function ingestInput(core: DispatchCore): {
   onDragOver: (e: DragEvent) => void;
   onDragEnter: (e: DragEvent) => void;
@@ -39,16 +46,19 @@ export function ingestInput(core: DispatchCore): {
   const dropOver = (on: boolean): void => { showDropOver(canvas, self, on); };
 
   // Routes to the point, so the routed view is the one under the drag after.
-  const resolveDrag = (e: DragEvent, dt: DataTransfer) => {
+  const resolveDrag = (e: DragEvent, items: readonly CarriedItem[]) => {
     routeAt(null, e.clientX, e.clientY);
     const w = toWorld(e.clientX, e.clientY);
+    if (!w) return null;
     const event: Extract<InputEvent, { kind: 'drop' }> = {
-      kind: 'drop', items: itemTypesFromDataTransfer(dt),
+      kind: 'drop', items,
       x: w.x, y: w.y, clientX: e.clientX, clientY: e.clientY,
       altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
     };
     const ctx = core.ctxNow();
-    return { event, winner: core.dispatcherNow().resolveOnly(event, ctx), ctx };
+    // A drag carrying nothing the kit reads is no drop's, though a binding naming no types would match it.
+    const winner = items.length > 0 ? core.dispatcherNow().resolveOnly(event, ctx) : null;
+    return { event, winner, ctx };
   };
 
   // Run for dragenter too: cancelling dragenter (WHATWG)
@@ -57,12 +67,14 @@ export function ingestInput(core: DispatchCore): {
   const onDragOver = (e: DragEvent) => {
     const dt = e.dataTransfer;
     // A surface nested in this one took the drag; it is the drop target, not this one.
-    if (!dt || eventTaken(e)) { dropOver(false); preview.end(); return; }
-    const { event, winner, ctx } = resolveDrag(e, dt);
+    if (!dt || !allowsCopy(dt) || eventTaken(e)) { dropOver(false); preview.end(); return; }
+    const drag = resolveDrag(e, itemTypesFromDataTransfer(dt));
+    const winner = drag?.winner ?? null;
     dropOver(winner !== null);
     // Left alone, a drag no binding would take stays the page's: no copy
     // cursor, and no `drop` event here to swallow.
-    if (!winner) { preview.end(); return; }
+    if (!drag || !winner) { preview.end(); return; }
+    const { event, ctx } = drag;
     takeEvent(e);
     preview.show(event, winner, ctx);
     e.preventDefault();
@@ -97,44 +109,37 @@ export function ingestInput(core: DispatchCore): {
   const onDrop = (e: DragEvent) => {
     leaveAll();
     const dt = e.dataTransfer;
-    if (!dt || eventTaken(e)) return;
-    // Which surface owns the drop is settled now, on the item types, as for
-    // dragover; one no binding would take stays the page's.
-    if (!resolveDrag(e, dt).winner) return;
-    e.preventDefault();
-    takeEvent(e);
-    const dropView = core.routedView();
-    const w = toWorld(e.clientX, e.clientY);
-    // Real modifiers forwarded (Option-drag is a copy-drag on macOS); the
-    // kit ingest binding declares all modifiers optional, so they can't
-    // block the default route — but a consumer binding may key on them.
-    const base = {
-      altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
-    };
+    // A browser never delivers a drop whose source allows nothing, so `none` here is a DataTransfer built by script,
+    // which starts out that way.
+    if (!dt || !(allowsCopy(dt) || dt.effectAllowed === 'none') || eventTaken(e)) return;
     const failed = (err: unknown) => { console.error('weasel dispatcher: a drop failed', err); };
     let read: Promise<IngestItem[]>;
+    let dropView: SavedRoute;
+    let landed: Extract<InputEvent, { kind: 'drop' }>;
     try {
-      read = itemsFromDataTransfer(dt);
+      const drop = captureDrop(dt);
+      const drag = resolveDrag(e, drop.items);
+      if (drag && !drag.winner) return;
+      e.preventDefault();
+      // Dropped where it maps to nothing: it lands nowhere, but the browser must not open it in place of the page.
+      if (!drag) return;
+      const { event } = drag;
+      takeEvent(e);
+      dropView = core.saveRoute();
+      landed = event;
+      read = drop.read();
     } catch (err) {
       failed(err);
       return;
     }
     void read.then((items) => {
-      // A view closed meanwhile takes the drop with it: its point means nothing to another.
-      if (core.disposed() || items.length === 0 || !core.hasView(dropView)) return;
+      if (core.disposed() || items.length === 0) return;
       // The routed view is whatever moved under the cursor since; the drop
       // runs on the one it landed in, dispatcher and context both.
-      const routedNow = core.routedView();
-      core.setRoutedView(dropView);
-      try {
-        dispatch({
-          kind: 'drop', items,
-          x: w.x, y: w.y, clientX: e.clientX, clientY: e.clientY,
-          ...base,
-        });
-      } finally {
-        core.setRoutedView(routedNow);
-      }
+      inSavedView(core, dropView, (closed) => {
+        // A view closed meanwhile takes the drop with it: its point means nothing to another.
+        if (!closed) dispatch({ ...landed, items });
+      });
     }).catch(failed);
   };
 

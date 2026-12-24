@@ -80,6 +80,7 @@ builds the world-to-screen `GlMat3` for a `View`.
 | `boundsOfCoords(coords)` | The tight `Box` of an interleaved stream, or `null` when empty. |
 | `unionBox`, `boxContainsPoint`, `boxContainsBox`, `boxesIntersect` | The `Box` operations, all edges inclusive. |
 | `rectsIntersect(a, b)`, `rectsOverlap(a, b)` | Whether two rects meet, edges included; and whether they share interior, so rects that only touch answer false. |
+| `rectsCross(a, b)` | As `rectsOverlap`, but a rect with no width or height counts where it runs strictly inside the other. |
 | `rectContainsPoint`, `rectContainsPointHalfOpen` | Inclusive; and left and top edges in, right and bottom out, so tiled rects never both claim a point. |
 | `rectBetween`, `growRect`, `rectsEqual`, `unionRects`, `rectToContour` | A rect from two corners, grown, compared, united (`null` for none), and as a clockwise ring of corners. |
 | `viewWorldToScreen`, `viewScreenToWorld`, `viewRectToScreen` | Points and rects through a `View`. A flipped axis still gives a rect of positive size. |
@@ -127,7 +128,7 @@ interface PolygonPath {
 - **A subpath can open without an `M`**: after a `Z`, at the closed subpath's start; before any `M`, at the
   path's origin.
 
-`forEachSegment(commands, coords, visit, start?)` walks the stream, calling `visit` with each command, its
+`forEachSegment(commands, coords, visit, start)` walks the stream, calling `visit` with each command, its
 coordinate offset, and the pen position before it. Returning `false` stops the walk. An undeclared code throws.
 
 ### Building
@@ -213,7 +214,7 @@ same square as a polygon answer the same.
 | `pathContainsPolygon(path, polygon, opts?)`, `pathIntersectsPolygon(path, polygon, opts?)` | The same for a polygon of points. |
 | `polygonContainsPath(polygon, path, opts?)`, `polygonIntersectsPath(polygon, path, opts?)` | The other direction, for a lasso. A polygon of fewer than three points answers false. |
 | `pathDistanceToPoint(path, px, py)` | The distance to the path's boundary, with no fill logic: positive inside as well as outside. |
-| `nearestOnPath(commands, coords, px, py)` | The nearest point on a command stream as `{ x, y, t, distance, commandIndex, coordIndex }`, or `null` when it has no segment. It takes the raw arrays: no origin is added and no corner expanded. |
+| `nearestOnPath(commands, coords, px, py, start)` | The nearest point on a command stream as `{ x, y, t, distance, commandIndex, coordIndex }`, or `null` when it has no segment. Pass the initial pen as `start` in the coordinate frame of the arrays. Corners must already be expanded. |
 | `nearestOnSegment`, `nearestOnQuadratic`, `nearestOnCubic` | The nearest point on one segment, as `{ x, y, t, distance }`. |
 
 | Option | On | Default | Meaning |
@@ -231,7 +232,7 @@ corner? }`: handles are points in the same space as the anchor, absent when the 
 | Function | Answers |
 |---|---|
 | `pathToAnchors(path)` | `{ anchors: PenAnchor[][]; closed: boolean[] }`, one list per subpath. A quadratic decodes to the cubic that traces the same curve. |
-| `anchorsToPath(anchors, closed, like?)` | The path back. A segment with neither handle is an `L`; with either, a `C`, a missing handle placed on its anchor. A closed subpath's last anchor sitting on its first is kept as its own: the straight closing edge after it is written as a `C` with its controls on its ends, which `pathToAnchors` reads as straight. Given `like`, the result keeps its fill rules and origin. |
+| `anchorsToPath(anchors, closed, like?)` | The path back. A segment with neither handle is an `L`; with either, a `C`, a missing handle placed on its anchor. A closed subpath's last anchor sitting on its first is kept as its own: the straight closing edge after it is written as a `C` with its controls on its ends, which `pathToAnchors` reads as straight where it has no length; any other closing `C` keeps its handles. Given `like`, the result keeps its fill rules and origin. |
 | `countPathAnchors(path)`, `isAnchorSmooth(a)` | How many anchors a path has (a rect has four), and whether an anchor's handles are collinear through it on opposite sides. |
 | `splitSubpaths(path)` | One path per subpath. `fillRule` carries over unchanged, so an even-odd hole becomes its own filled region. |
 | `splitByClosure(path)`, `hasOpenSubpath(path)` | `{ closed, open }`: the subpaths a `Z` closes and those left open, each `null` when empty; and whether any is open. |
@@ -261,8 +262,10 @@ can be kept in scene data. An `AnchorPair` is two indices: the line from the fir
 | `constrainPathEdit(before, after, constraints, opts?)` | An edit finished so the constraints hold again: `{ path, constraints, converged, unsatisfied }`. |
 | `constrainPathsEdit(items, links?)` | Several paths solved together, tied by `PathLink`s: constraints naming anchors of more than one path. |
 | `unsatisfiedConstraints(points, constraints, opts?)` | Indices of the constraints that do not hold, within `CONSTRAINT_TOLERANCE` (`1e-3`) by default. |
+| `unsatisfiedPathConstraints(paths, constraints, opts?)` | The same for stored paths, the anchors numbered over them one after another: each path's float32 rounding is allowed for, and an `onPath` whose two anchors no segment joins fails. |
+| `constraintFitsPaths(paths, constraint)` | Whether the paths have every anchor the constraint names, and the segment an `onPath` does. |
 | `conflictingConstraints(points, constraints, opts?)` | For each group of constraints sharing anchors that cannot all hold, a smallest subset that still cannot, plus every constraint that cannot apply at all. |
-| `anchorsBefore(before, after, origins)`, `remapConstraints(constraints, wasAnchor, after?)` | Constraints carried through an edit that renumbers anchors. One naming a removed anchor is dropped. |
+| `anchorsBefore(before, after, origins)`, `remapConstraints(constraints, before, after, origins)` | Constraints carried through an edit that renumbers, copies, or reverses anchors. Each segment stays on the curve it named. One naming a removed anchor is dropped, and so is an `onPath` whose segment was split. |
 
 - **`constrainPathEdit` holds what the edit moved.** Moved anchors and handles stay put where they can, `fixed`
   anchors go back, and the rest move the least they must. Its `origins` option is what
@@ -399,8 +402,9 @@ the inputs the piece came from.
 | Function | Answers |
 |---|---|
 | `tessellate(path, { flattenTolerance? })` | The fill as a triangle `Mesh`: curves flattened, then triangulated by `earcut`. |
-| `extractPolylines(path, { flattenTolerance?, offset? })` | Each contour as a `Polyline`: interleaved `points`, `closed`, and per-point anchor parameters. `offset` is how far out a stroke's edge sits, so that edge stays within tolerance too. |
+| `extractPolylines(path, { flattenTolerance?, offset? })` | Each contour as a `Polyline`: interleaved `points`, `closed`, per-point anchor parameters, and the `origin` the points are measured from, when the path has one. `offset` is how far out a stroke's edge sits, so that edge stays within tolerance too. |
 | `trimPolyline(pl, startInset, endInset)` | An open polyline shortened from either end. `pl` itself when there is nothing to do or it is closed; `null` when the insets consume the whole run. |
+| `cutPolyline(pl, from, to)` | The part of an open polyline between two distances along it, at double precision. `pl` itself when neither end is cut; `null` when nothing lies between. |
 | `polylineAtCurve(pl, segment, t, run?)` | Where a curve position falls on one flattening: `{ length, x, y }`. |
 
 | `Mesh` field | What it is |
@@ -423,8 +427,8 @@ again later.
 
 | Function | Answers |
 |---|---|
-| `warpPath(path, map, { tolerance = 0.5 })` | The path carried through any point map and refitted as cubics. Every anchor stays an anchor, and a segment the map keeps straight stays straight. |
-| `applyPathWarp(source, warp, tolerance = 0.5)`, `pathWarpMap(warp, source)` | `source` warped by `PathWarp` data, and the point map that data makes. |
+| `warpPath(path, map, { tolerance = 0.5, expandCorners = false })` | The path carried through any point map and refitted as cubics. Every anchor stays an anchor, and a segment the map keeps straight stays straight. `expandCorners` warps corner specs as the curves they draw rather than keeping them on their anchors. |
+| `applyPathWarp(source, warp, tolerance = 0.5)`, `pathWarpMap(warp, source)` | `source`'s drawn outline warped by `PathWarp` data, and the point map that data makes. |
 | `warpControls(warp)`, `moveWarpControl(warp, index, to)` | The points a user drags, and the warp with one moved. |
 | `resizeCloth(warp, rows, cols)`, `meshGridOver(box, rows, cols)` | A cloth warp at a new resolution, and an even grid over a box. |
 | `pinWarpMesh(path, pins, { vertices = 400 })`, `createArapSolver(mesh, pinned)` | The triangle mesh a pin warp deforms, and the as-rigid-as-possible solve behind it. |
@@ -465,7 +469,7 @@ Everything here takes plain number arrays (`Vec` is `readonly number[]`), so a t
 |---|---|
 | Points | `dot`, `distance`, `distance2`, `lerpPoint`, `segmentT`, `nearestPointOnSegment`, `pointSegmentDistance`, `pointSegmentDistance2` |
 | Port curves | `portControls(a, b, outNormal, inNormal, reach = PORT_REACH)`, `portCurvePoints`, `cubicPointAt` |
-| Flats | `nearestOnFlat`, `nearestInSpan`, `nearestBetweenFlats`, `intersectFlats`, `flatDim`, `stepLine` |
+| Flats | `nearestOnFlat`, `nearestInSpan`, `nearestBetweenFlats`, `intersectFlats`, `flatDim`, `solveLeastSquares`, `stepLine` |
 | Snapping and indexing | `resolveSnap`, `createBvh`, `createSettledCache` |
 
 **Port curves.** `portControls` answers the two cubic control points that make a curve leave one port along

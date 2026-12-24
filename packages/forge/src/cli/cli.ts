@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { build, createServer, loadConfigFromFile } from 'vite';
+import { createBuilder, createServer } from 'vite';
 import { parseCli, USAGE } from './parse';
 import { formatError, outDirPolicy } from './policy';
 
@@ -14,18 +14,19 @@ async function run(configFile: string): Promise<void> {
     return;
   }
   if (cli.command !== 'build') return;
-  if (cli.out === undefined) {
-    await build({ configFile });
-    return;
+  const builder = await createBuilder({ configFile });
+  if (cli.out !== undefined) {
+    const environment = builder.config.build.ssr ? builder.environments.ssr : builder.environments.client;
+    if (!environment) throw new Error('No primary build environment found');
+    const { root, build: options } = environment.config;
+    const policy = outDirPolicy(cli.out, process.cwd(), root, options.emptyOutDir ?? undefined);
+    if (!policy.ok) {
+      console.error(`weaselforge: ${policy.reason}\n\n${USAGE}`);
+      process.exit(2);
+    }
+    environment.config.build = { ...options, outDir: policy.outDir, emptyOutDir: policy.emptyOutDir };
   }
-  const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, configFile);
-  const cwd = process.cwd();
-  const policy = outDirPolicy(cli.out, cwd, loaded?.config.root ?? cwd, loaded?.config.build?.emptyOutDir ?? undefined);
-  if (!policy.ok) {
-    console.error(`weaselforge: ${policy.reason}\n\n${USAGE}`);
-    process.exit(2);
-  }
-  await build({ configFile, build: { outDir: policy.outDir, emptyOutDir: policy.emptyOutDir } });
+  await builder.buildApp();
 }
 
 if (cli.command === 'help') {

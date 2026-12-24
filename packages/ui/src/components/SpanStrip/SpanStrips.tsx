@@ -3,7 +3,7 @@ import { linearScale } from '@weasel-js/scale';
 import { useElementSize } from '@weasel-js/routing/react';
 import type { Span } from '@weasel-js/ui-input';
 import { repeatKeys } from '../../repeatKeys';
-import { Ruler, type RulerTick } from '../Ruler';
+import { Ruler, RulerMark, type RulerTick } from '../Ruler';
 import { SpanStrip, type SpanStripProps } from './SpanStrip';
 import { atFraction } from './spanLayout';
 import s from './SpanStrip.module.css';
@@ -36,11 +36,17 @@ export interface SpanStripsRuler {
 
 /** The ruler's ticks across `win` at the first of `steps` that keeps them `TICK_SPACING_PX` apart at `widthPx`, or at
  *  the least whole multiple of the last that does. Throws on a step that is not a positive finite number. */
-export function rulerTicks(win: Span, widthPx: number, { steps, origin = 0, format }: SpanStripsRuler): RulerTick[] {
+export function rulerTicks(win: Span, widthPx: number, ruler: SpanStripsRuler): RulerTick[] {
+  return tickLayout(win, widthPx, ruler).ticks;
+}
+
+function tickLayout(win: Span, widthPx: number, { steps, origin = 0, format }: SpanStripsRuler) {
+  const ticks: RulerTick[] = [];
+  let endTick: RulerTick | undefined;
   const bad = steps.find((st) => !(st > 0 && Number.isFinite(st)));
   if (bad !== undefined) throw new RangeError(`SpanStrips ruler: a tick step must be a positive number of ms, not ${bad}`);
   const length = win.to - win.from;
-  if (!(length > 0) || !(widthPx > 0) || steps.length === 0) return [];
+  if (!(length > 0) || !(widthPx > 0) || steps.length === 0) return { ticks, endTick };
   const least = (TICK_SPACING_PX / widthPx) * length;
   const largest = steps.at(-1)!;
   const step = steps.find((st) => st >= least) ?? largest * Math.ceil(least / largest);
@@ -49,12 +55,14 @@ export function rulerTicks(win: Span, widthPx: number, { steps, origin = 0, form
   const first = Math.ceil((win.from - origin - slack) / step);
   const count = Math.floor((win.to + slack - origin) / step) - first + 1;
   // Counted, not stepped until past the end: beyond 2^53 an index stops moving when one is added, and its ticks repeat.
-  const out: RulerTick[] = [];
   for (let k = 0; k < count; k++) {
     const at = origin + (first + k) * step;
-    if (at !== out.at(-1)?.at) out.push({ at, label: format(at) });
+    if (at === ticks.at(-1)?.at) continue;
+    const tick = { at, label: format(at) };
+    ticks.push(tick);
+    if (Math.abs(at - win.to) <= slack) endTick = tick;
   }
-  return out;
+  return { ticks, endTick };
 }
 
 /** Props for `<SpanStrips>`. */
@@ -84,7 +92,7 @@ export function SpanStrips({ rows, window: win, at, ruler, 'aria-label': label, 
   const rulerRef = useRef<HTMLDivElement>(null);
   const { width } = useElementSize(rulerRef);
   const scale = useMemo(() => linearScale({ domain: [win.from, win.to], range: [0, 1] }), [win.from, win.to]);
-  const ticks = ruler ? rulerTicks(win, width, ruler) : [];
+  const { ticks, endTick } = ruler ? tickLayout(win, width, ruler) : { ticks: [], endTick: undefined };
   const keys = repeatKeys(rows, (r) => r.id);
   return (
     <div ref={ref} className={className ? `${s.stack} ${className}` : s.stack}>
@@ -97,7 +105,11 @@ export function SpanStrips({ rows, window: win, at, ruler, 'aria-label': label, 
         ))}
       </ul>
       {at !== undefined && <span className={s.stackHead} aria-hidden="true" />}
-      {ruler && <Ruler ref={rulerRef} className={s.ruler} look="line" scale={scale} ticks={ticks} aria-hidden="true" />}
+      {ruler && (
+        <Ruler ref={rulerRef} className={s.ruler} look="line" scale={scale} ticks={endTick ? ticks.slice(0, -1) : ticks} aria-hidden="true">
+          {endTick && <RulerMark at={win.to} label={endTick.label} side="end" className={s.endTick} />}
+        </Ruler>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { UnitField } from './UnitField';
 
 describe('UnitField wheel', () => {
@@ -87,5 +87,33 @@ describe('UnitField wheel', () => {
       for (let i = 0; i < 3; i++) field.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
     });
     expect(field).toHaveValue('8');
+  });
+
+  it('steps on from typed text the first of several notches has already taken', () => {
+    function Host() {
+      const [value, setValue] = useState(5);
+      return <UnitField value={value} onChange={setValue} aria-label="Width" />;
+    }
+    render(<Host />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    fireEvent.change(field, { target: { value: '20' } });
+    act(() => {
+      for (let i = 0; i < 2; i++) field.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+    });
+    expect(field).toHaveValue('22');
+  });
+
+  it('starts a new swipe after one the page scrolled by', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<UnitField value={9} maxValue={10} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    wheel(field, -40);
+    rerender(<UnitField value={10} maxValue={10} onChange={onChange} aria-label="Width" />);
+    expect(wheel(field, -8)).toBe(false);
+    rerender(<UnitField value={9} maxValue={10} onChange={onChange} aria-label="Width" />);
+    wheel(field, -8);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

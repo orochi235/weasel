@@ -99,3 +99,14 @@ describe('a locked sequence', () => {
     expect((scene.get('seq/life:a' as never)!.data as Painted).stroke?.paint.color).toBe(before);
   });
 });
+
+it('keeps the explicit font when rebuilding sequence parts', () => {
+  const font = { fontSize: 24, fontFamily: 'serif' };
+  const scene = createScene<unknown, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }], initial: sequenceSpecs(data, { id: 'seq', font }) as never, registry: withDiagramRegistry(),
+  });
+  const id = 'seq/head:a/text' as never;
+  const before = scene.get(id)!.pose;
+  commitSequence(scene, 'seq', data, 'Rebuild');
+  expect(scene.get(id)!.pose).toEqual(before);
+});

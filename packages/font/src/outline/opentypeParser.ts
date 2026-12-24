@@ -14,14 +14,15 @@ import { finiteOr } from '@weasel-js/registry';
 import { OUTLINE_PRECISION, type OutlineFace, type OutlineParser } from './OutlineFace';
 import { embeddingOf, hasTrueTypeOutlines, instanceEmbeddingOf, isCuttable } from './faceEmbedding';
 import {
-  checkTableRecords, isDataForkFont, isFontCollection, postScriptNameOf, sfntFromCollection, tableOf, withTablesHidden,
+  checkTableRecords, isDataForkFont, isFontCollection, tableOf, withTablesHidden,
 } from './sfnt';
+import { faceNamed } from './namedFace';
 import { checkCff } from './cffCheck';
 import { checkCmap } from './cmapCheck';
 import { isWoff, sfntFromWoff } from './woff';
 import { gposPairKerning, type PairKerning } from './gposKerning';
 import { faceMetricsFromTables, type FaceMetricTables } from '../faceMetrics';
-import { type Coordinates, hasReadableAvar } from './variation/coordinates';
+import { hasReadableAvar } from './variation/coordinates';
 import { type FontInstance, openInstance } from './variation/fontInstance';
 import { drawOutline, outlineOf, type PathSink } from './variation/glyphOutline';
 import { withMetricDeltas } from './variation/metricDeltas';
@@ -222,11 +223,11 @@ const isWoff2 = (bytes: ArrayBuffer): boolean => bytes.byteLength >= 4 && new Da
 
 /**
  * Parse font file bytes into a face. Accepts single fonts and collections
- * (`.ttc`, `.dfont`); `postScriptName` picks the member of a collection, and
- * is ignored for a single static font. A collection with no member of that
- * name rejects: its first member is usually Regular, and bold text drawn from
- * it is lighter above the outline threshold than below it. In a variable font
- * it picks a named instance, and one it names none of rejects for the same reason.
+ * (`.ttc`, `.dfont`); `postScriptName` picks the member of a collection, or a
+ * named instance of a variable font, whether that is the file or a member of
+ * it, and is ignored for a single static font. A file with no face of that
+ * name rejects: its first is usually Regular, and bold text drawn from it is
+ * lighter above the outline threshold than below it.
  *
  * With `parsed`, the bytes are the ones that font was parsed from, and nothing parses them again: the face is built
  * from `parsed`, with the GPOS kerning and the checks a parse of those bytes gets. The bytes must be one font, not a
@@ -253,12 +254,7 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
       parse = (single) => ns.parse(withTablesHidden(single, unreadVariationTables(single)));
     }
     assertOpenType2(Path);
-    const member = sfntFromCollection(isWoff(bytes) ? await sfntFromWoff(bytes) : bytes, postScriptName);
-    if (!member.matched) {
-      throw new Error(
-        `no member of the font file is named "${postScriptName}" (it holds ${member.names.join(', ')})`);
-    }
-    const single = member.bytes;
+    const { bytes: single, coordinates } = faceNamed(isWoff(bytes) ? await sfntFromWoff(bytes) : bytes, postScriptName);
     // The tables the checks below read, and the ones that decide which outlines opentype.js reads.
     checkTableRecords(single, ['cmap', 'CFF ', 'CFF2', 'glyf', 'loca']);
     // opentype.js reads a `CFF ` or `CFF2` table by the version its header names.
@@ -267,11 +263,8 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     const cmap = tableOf(single, 'cmap');
     if (cmap) checkCmap(cmap);
     const font = parse(single);
-    const coordinates = postScriptName !== undefined && tableOf(single, 'fvar')
-      ? requireInstanceCoordinates(font, single, postScriptName)
-      : null;
     const instance = coordinates && openInstance(single, coordinates, postScriptName!);
-    return createOutlineFace(font, gposPairKerning(single, instance?.valueDelta), single, instance, Path as PathClass);
+    return createOutlineFace(font, gposPairKerning(single, instance?.valueDelta, instance?.normalized), single, instance, Path as PathClass);
   };
 }
 
@@ -282,52 +275,6 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
 function unreadVariationTables(sfnt: ArrayBuffer): string[] {
   const tables = ['gvar', 'cvar', 'HVAR', 'STAT'];
   return hasTrueTypeOutlines(sfnt) || !hasReadableAvar(sfnt) ? [...tables, 'avar'] : tables;
-}
-
-/** A name in the language opentype.js keys `en`, else the first it holds. */
-const englishOf = (t: Record<string, string> | undefined): string | undefined => t?.en ?? Object.values(t ?? {})[0];
-
-/** Letters and digits only, as a PostScript name derived from other names keeps them. */
-const postScriptLetters = (s: string): string => s.replace(/[^A-Za-z0-9]/g, '');
-
-interface FvarInstance {
-  name?: Record<string, string>;
-  postScriptName?: Record<string, string>;
-  coordinates: Coordinates;
-}
-
-/**
- * The coordinates of the named instance of a variable font that `postScriptName` names, or `null` when it names the
- * default instance (nameID 6). Throws when it names no instance.
- *
- * An instance is named by its own `postScriptNameID`, by the name Adobe Technical Note 5902 derives (the family
- * prefix, nameID 25 or else the family name, a hyphen and the subfamily, `SFPro-Bold`), or by macOS's form for a font
- * without either (the default's name, an underscore and the subfamily, `Skia-Regular_Bold`).
- */
-function requireInstanceCoordinates(font: OpenTypeFont, sfnt: ArrayBuffer, postScriptName: string): Coordinates | null {
-  const defaultName = postScriptNameOf(sfnt);
-  if (postScriptName === defaultName) return null;
-  const tables = font.tables as { fvar?: { instances?: FvarInstance[] } };
-  const instances = tables.fvar?.instances ?? [];
-  const names = font.names as unknown as Record<string, Record<string, Record<string, string>> | undefined>;
-  const prefixName = Object.values(names).map((platform) => englishOf(platform?.[25])).find(Boolean)
-    ?? font.getEnglishName('preferredFamily') ?? font.getEnglishName('fontFamily') ?? '';
-  const prefix = postScriptLetters(prefixName);
-  const namesOf = (i: FvarInstance): string[] => {
-    const sub = englishOf(i.name) ?? '';
-    return [
-      englishOf(i.postScriptName) ?? '',
-      `${prefix}-${postScriptLetters(sub)}`,
-      defaultName ? `${defaultName}_${sub.trim().split(/\s+/).join('-')}` : '',
-    ];
-  };
-  const found = instances.find((i) => namesOf(i).includes(postScriptName));
-  if (!found) {
-    const held = instances.map((i) => namesOf(i)[0] || namesOf(i)[1]);
-    throw new Error(`"${postScriptName}" names no instance of its variable font (default "${defaultName ?? 'unnamed'}"`
-      + `${held.length > 0 ? `; it holds ${held.slice(0, 8).join(', ')}${held.length > 8 ? ', …' : ''}` : ''})`);
-  }
-  return { ...found.coordinates };
 }
 
 /** The parser used when a registration supplies none of its own. */

@@ -30,16 +30,16 @@ export function copyTables(sfnt: ArrayBuffer, first: readonly string[]): Map<str
   return out;
 }
 
-/** `tables` written as a TrueType font, in tag order, its checksums and `head.checkSumAdjustment` filled in. */
-export function writeSfnt(tables: ReadonlyMap<string, Uint8Array>): ArrayBuffer {
+/** `tables` written as a standalone font, in tag order, its checksums and `head.checkSumAdjustment` filled in. */
+export function writeSfnt(tables: ReadonlyMap<string, Uint8Array>, flavor = 0x00010000): ArrayBuffer {
   const tags = [...tables.keys()].sort();
   const directory = 12 + tags.length * 16;
   const out = new Uint8Array(tags.reduce((n, tag) => n + pad4(tables.get(tag)!.byteLength), directory));
   const v = viewOf(out);
-  v.setUint32(0, 0x00010000);
+  v.setUint32(0, flavor);
   v.setUint16(4, tags.length);
-  const entrySelector = Math.floor(Math.log2(tags.length));
-  const searchRange = 2 ** entrySelector * 16;
+  const entrySelector = tags.length ? Math.floor(Math.log2(tags.length)) : 0;
+  const searchRange = tags.length ? 2 ** entrySelector * 16 : 0;
   v.setUint16(6, searchRange);
   v.setUint16(8, entrySelector);
   v.setUint16(10, tags.length * 16 - searchRange);

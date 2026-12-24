@@ -1,5 +1,5 @@
 import type { TileOptions } from 'core/layers/tiles';
-import type { ModeRegistry } from '@weasel-js/modes';
+import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import type { PathEditHost, PathEditOpening } from './pathEditHost';
 import type { SceneCanvasGeometry } from './geometryProps';
 import type { SceneCanvasHit, SceneCanvasPointerProps } from './pointerProps';
@@ -94,7 +94,9 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
 
     /** Scene layers this canvas keeps as tile pyramids, by layer id (`{ backdrop: {} }`): a zoom over
      *  one draws tiles it holds and bakes the rest under a frame budget, a coarser tile standing in.
-     *  A view's choice, not the document's: nothing of it is saved. See `TileOptions`. */
+     *  A view's choice, not the document's: nothing of it is saved. See `TileOptions`.
+     *  They hold what `drawOne` painted, so a new `drawOne` bakes them all again: keep it stable across renders,
+     *  and give a custom one its `paintBounds`, without which an edit bakes every tile again too. */
     tiles?: Readonly<Partial<Record<TLayer, TileOptions>>>;
 
     /** Carries the siblings a layout reflow displaces to their slots over time
@@ -150,8 +152,8 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      *  Each factory receives the drag AABB + tool `extras` and returns the
      *  node's `data` (in this canvas's own data shape) plus an optional `pose`.
      *  A factory for a kit kind (`rect`, `line`, …) replaces the kit's default
-     *  `{ path, fill }` node for that kind; a factory for a novel kind (e.g.
-     *  `text`) adds insert support the kit doesn't ship. The dep supplies id,
+     *  `{ path, fill }` node for that kind. Declare a custom kind's extras in
+     *  `InsertExtrasByKind` before registering its factory. The dep supplies id,
      *  layer, and the undoable op. Return `null` to reject an insert. */
     insertNodeFactories?: InsertNodeFactories;
 
@@ -325,7 +327,7 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      * check. Omitted, the canvas behaves as the kit's normal mode and nothing
      * revokes anchor editing.
      */
-    modes?: ModeRegistry;
+    modes?: ReadonlyModeRegistry;
 
     /** Hands which path is being anchor-edited to the host. See {@link PathEditHost}. */
     pathEdit?: PathEditHost;

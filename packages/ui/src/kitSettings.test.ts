@@ -66,3 +66,9 @@ describe('uiKitSettingsSchema', () => {
     expectTypeOf<PrefValueAt<Schema, 'params.lab.settles.slider'>>().toEqualTypeOf<KitSettingAt<'params.lab.settles.slider'>>();
   });
 });
+
+it('offers only positive repeat intervals while allowing an immediate first repeat', () => {
+  const leaves = prefLeaves(uiKitSettingsSchema);
+  expect(leaves.get('numberField.repeatEveryMs')).toMatchObject({ min: 10 });
+  expect(leaves.get('numberField.repeatDelayMs')).toMatchObject({ min: 0 });
+});

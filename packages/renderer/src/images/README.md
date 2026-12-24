@@ -69,6 +69,7 @@ drew in its latest frame and any read since the previous bitmap landed. A
 scene showing more than the budget therefore stays over it rather than
 reloading on every paint. `releaseImage(src)` drops one entry and its GL
 textures at once. Either way a later read loads it again. A failed load stays `'error'` until `retryImage(src)`.
+An SVG size whose re-raster failed is not asked for again until another raster lands or `retryImage(src)`.
 
 The cache owns every bitmap it loads or adopts, and closes one when it drops it:
 to fit the budget, on `releaseImage`, when a sharper SVG raster replaces it, or

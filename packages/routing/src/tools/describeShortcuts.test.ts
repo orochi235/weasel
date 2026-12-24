@@ -7,6 +7,7 @@ import { TOOL_ACTIVATE_ID } from './toolShortcuts';
 import { toolSet } from './toolSet';
 import { defineTool } from './defineTool';
 import { bindingId, resolveBindingOverrides } from '../interactions/actions/bindingOverrides';
+import { tuneAction } from '../interactions/actions/tuning';
 
 const run = { timing: 'immediate' as const, run: () => {} };
 const tool = (label: string) => ({ presentation: { label } });
@@ -141,5 +142,24 @@ describe('describeShortcuts rows by variant', () => {
     };
     const d = describeShortcuts([preview]);
     expect(d.held.map((r) => [r.label, r.shortcuts.map((s) => s.key)])).toEqual([['Preview: Outline', ['Z']], ['Preview: Pixels', ['X']]]);
+  });
+});
+
+describe('describeShortcuts reads what a binding runs with', () => {
+  it('lists a key under the one variant the keymap picks for it, the first whose params it carries', () => {
+    const nudge: Action = {
+      id: 'nudge', label: 'Nudge', group: 'arrange', invoker: run,
+      variants: [{ key: 'x', label: 'Nudge Across', params: { axis: 'x' } }, { key: 'left', label: 'Nudge Left', params: { axis: 'x', direction: 'left' } }],
+      defaultBinding: [{ spec: key('ArrowLeft'), opts: { params: { axis: 'x', direction: 'left' } } }],
+    };
+    const d = describeShortcuts([nudge]);
+    expect(d.commands.flatMap((g) => g.rows.map((r) => [r.label, r.shortcuts.map((s) => s.key)]))).toEqual([['Nudge Across', ['ArrowLeft']]]);
+  });
+
+  it('lists a held tool that a tuning of the offhand action names', () => {
+    const offhand = tuneAction(createToolOffhandAction([]), [{ params: { toolId: 'hand' } }]);
+    const pen: ShortcutTool = { ...tool('Pen'), bindings: toolBindings({ spec: held(' '), actionId: TOOL_OFFHAND_ID }) };
+    const d = describeShortcuts([offhand], { tools: { ...tools, pen } });
+    expect(d.held.map((r) => [r.id, r.shortcuts.map((s) => s.key)])).toEqual([[`${TOOL_OFFHAND_ID}:hand`, [' ']]]);
   });
 });

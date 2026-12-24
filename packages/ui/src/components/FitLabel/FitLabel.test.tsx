@@ -54,6 +54,58 @@ describe('useFitScope', () => {
     }
   });
 
+  it('retries full labels when the overflow predicate changes at the same size', () => {
+    function CustomRoom({ overflows }: { overflows: (el: HTMLElement) => boolean }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const scope = useFitScope(ref, { overflows });
+      return <div ref={ref}><FitScope value={scope}><FitLabel forms={['Tracking', 'VA']} /></FitScope></div>;
+    }
+    const { container, rerender } = render(<CustomRoom overflows={(el) => el.textContent === 'Tracking'} />);
+    expect(container.textContent).toBe('VA');
+    rerender(<CustomRoom overflows={() => false} />);
+    expect(container.textContent).toBe('Tracking');
+  });
+
+  it('retries the full form when a sibling stops crowding a spent room', async () => {
+    const overflows = (el: HTMLElement) => !el.querySelector('[hidden]') && !el.hasAttribute('data-fit-spent');
+    function Room({ hidden }: { hidden: boolean }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const scope = useFitScope(ref, { overflows });
+      return <div ref={ref} data-testid="room">
+        <span hidden={hidden}>Icon</span>
+        <FitScope value={scope}><FitLabel forms={['Tracking', 'VA']} /></FitScope>
+      </div>;
+    }
+    const { getByTestId, getByText, rerender } = render(<Room hidden={false} />);
+    expect(getByTestId('room')).toHaveAttribute('data-fit-spent');
+    expect(getByText('VA')).toBeInTheDocument();
+    await act(async () => { rerender(<Room hidden />); });
+    expect(getByTestId('room')).not.toHaveAttribute('data-fit-spent');
+    expect(getByText('Tracking')).toBeInTheDocument();
+  });
+
+  it('retries a hidden JSX form when its nested props change', () => {
+    const overflows = (host: HTMLElement) => host.querySelector('[data-long="true"]') !== null;
+    function Room({ long }: { long: boolean }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const scope = useFitScope(ref, { overflows });
+      return <div ref={ref}>
+        <FitScope value={scope}>
+          <FitLabel forms={[
+            <span style={{ color: 'red' }} onClick={() => {}}><span data-long={long}>{long ? 'Tracking' : 'Track'}</span></span>,
+            <span>VA</span>,
+          ]} />
+        </FitScope>
+      </div>;
+    }
+    const { container, rerender } = render(<Room long />);
+    expect(container.textContent).toBe('VA');
+    rerender(<Room long />);
+    expect(container.textContent).toBe('VA');
+    rerender(<Room long={false} />);
+    expect(container.textContent).toBe('Track');
+  });
+
   it('clears its spent mark when its labels change to ones that fit', () => {
     let overflowing = true;
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => (overflowing ? 120 : 80));

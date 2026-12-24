@@ -82,7 +82,8 @@ export const NODE_LOSSES = {
   derived: 'a node that follows others is written as it stands; reopened, it no longer follows them',
   copies: 'the copies a node draws are written as shapes of their own; reopened, they no longer follow it',
   markClip: 'a clip a shape works out for itself is written as drawn; reopened, the shape clips to its own outline',
-  page: 'a page\'s own lock, hiding, units, level of detail, and layout are not written',
+  page: 'a page\'s own lock, units, level of detail, and layout are not written',
+  hiddenPage: 'a hidden page is written with all it holds hidden; reopened, the page itself is shown',
 } as const;
 
 /** Say which fields of `node` a saved document drops, all but its layer, which only the walk over every node can tell. */
@@ -92,7 +93,7 @@ export function sayNodeLosses(node: SceneNode, registry: Registry, warn: (messag
   if (node.layout !== undefined && keyOf(registry.layout, node.layout) === undefined) warn(NODE_LOSSES.layout);
   if (node.copiesFromPose !== undefined) warn(NODE_LOSSES.copies);
   if (node.clipFromPose !== undefined && node.kind === 'mark') warn(NODE_LOSSES.markClip);
-  const follows = node.derivePath !== undefined || node.derivePose !== undefined || (node.dependsOn !== undefined && node.dependsOn.length > 0);
+  const follows = (node.derivePath !== undefined && node.kind === 'mark') || node.derivePose !== undefined || (node.dependsOn !== undefined && node.dependsOn.length > 0);
   if (!follows || node.consumesChildren === true || (node.data as { pathEffect?: unknown } | undefined)?.pathEffect !== undefined) return;
   if (!hugs(node) || keyOf(registry.derivePose, node.derivePose) === undefined) warn(NODE_LOSSES.derived);
 }
@@ -100,7 +101,8 @@ export function sayNodeLosses(node: SceneNode, registry: Registry, warn: (messag
 /** Say what a page node holds beside what a page is. */
 export function sayPageLosses(page: SceneNode, warn: (message: string) => void): void {
   const { locked, hidden, units, lod, layout } = page;
-  if (locked || hidden || units !== undefined || lod !== undefined || layout !== undefined) warn(NODE_LOSSES.page);
+  if (hidden) warn(NODE_LOSSES.hiddenPage);
+  if (locked || units !== undefined || lod !== undefined || layout !== undefined) warn(NODE_LOSSES.page);
 }
 
 const rectText = (r: { x: number; y: number; width: number; height: number }): string => `${r.x} ${r.y} ${r.width} ${r.height}`;

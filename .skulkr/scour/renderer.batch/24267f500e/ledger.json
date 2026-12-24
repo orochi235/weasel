@@ -62,6 +62,39 @@
    "at": "2026-12-05T23:40:47.050Z",
    "matcher": "gpt-6.2-sol",
    "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3412115,
+   "minutes": 1.57345,
+   "at": "2026-12-22T16:52:03.153Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.28618259999999995,
+   "minutes": 1.1763,
+   "at": "2026-12-22T16:53:14.569Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3764427,
+   "minutes": 1.6006833333333332,
+   "at": "2026-12-22T16:54:52.723Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -192,7 +225,8 @@
    "scenario": "Start with 32,000 vertices in a run. Stage a 600-vertex mesh of 200 disjoint triangles that each cross one axis-aligned clip edge on a target that permits slanted cuts. The preflight permits 600 more vertices. If the cuts each retain four corners, staging keeps the 600 input vertices and appends 800 output vertices. The resulting 33,400 vertices are uploaded together, past the 32,768-vertex per-flush cap.",
    "fix": [
     "packages/renderer/src/draw/batch.ts",
-    "packages/renderer/src/drawBatch.ts"
+    "packages/renderer/src/drawBatch.ts",
+    "packages/renderer/src/draw/patternBatch.ts"
    ],
    "size": "design",
    "cause": "Capacity preflight budgets source vertices only",
@@ -200,12 +234,37 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    4
+    4,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     4
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A diagonal hull edge can disappear when its projected origin falls outside the packing range",
+   "where": "packages/renderer/src/batchHull.ts:333 (planesOf)",
+   "severity": "low",
+   "scenario": "On a 16384 × 16384 single-sample viewport, clip a filled child to the triangle with window-space corners (15000,15000), (17000,10000), and (17000,15000). The diagonal is 5x + 2y = 105000, whose projection of the viewport center has x about 16409. The origin cannot be packed, so the viewport center's outside classification becomes a reject-all plane. The visible portion of the triangle around (16000.5,14000.5) should still draw, as it does under its stencil polygon.",
+   "size": "function",
+   "cause": "treating an unrepresentable projected origin as proof that the edge misses the viewport",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
     ]
    }
   }
@@ -226,8 +285,27 @@
     "at": "2026-11-26T05:22:02.073Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 5384
  },
  "lines": 862,
- "firstArea": "renderer.part1_2"
+ "firstArea": "renderer.part1_2",
+ "reviewAt": "43972afac9f43fdea01c1e1dd6a490ee4f57190d",
+ "fixMoves": [
+  {
+   "run": 711,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "to": "43972afac9f43fdea01c1e1dd6a490ee4f57190d",
+   "kept": 1
+  }
+ ]
 }

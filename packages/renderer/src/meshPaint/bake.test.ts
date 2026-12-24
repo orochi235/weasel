@@ -56,6 +56,25 @@ describe('bakeMesh', () => {
     expect(bakeMesh([])).toBeNull();
   });
 
+  it('samples the mesh center in a one-texel bake', () => {
+    const red = squarePatch(undefined, ['#f00', '#f00', '#f00', '#f00']);
+    expect(texel(bakeMesh([red], 'rgb', 1)!, 0, 0)).toEqual([255, 0, 0, 255]);
+  });
+
+  it('returns null when every patch has an invalid color', () => {
+    const invalid = squarePatch(undefined, ['#f00', '#f00', '#f00', 'invalid-mesh-color']);
+    expect(bakeMesh([invalid])).toBeNull();
+  });
+
+  it('blends a translucent outline over another patch interior', () => {
+    const blue = squarePatch(undefined, ['#00f', '#00f', '#00f', '#00f']);
+    const red = squarePatch(
+      { x: 0.25, y: 0.25, width: 0.5, height: 0.5 },
+      ['#ff000080', '#ff000080', '#ff000080', '#ff000080'],
+    );
+    expect(texel(bakeMesh([blue, red], 'rgb', 5)!, 0.25, 0.5)).toEqual([128, 0, 127, 255]);
+  });
+
   it('bakes a square bitmap at the documented size', () => {
     const baked = bakeMesh([squarePatch()])!;
     expect(baked.size).toBe(MESH_BAKE_SIZE);
@@ -142,14 +161,48 @@ describe('bakeMesh', () => {
     }
   });
 
+  const flat = (color: string): MeshPatch['colors'] => [color, color, color, color];
+  /** The alpha of every texel, row by row. */
+  const alphas = (baked: NonNullable<ReturnType<typeof bakeMesh>>) => Array.from(baked.pixels).filter((_, i) => i % 4 === 3);
+
+  it('composites a translucent patch over an opaque one with the same outline, borders included', () => {
+    const baked = bakeMesh([squarePatch(undefined, flat('#00f')), squarePatch(undefined, flat('#ff000080'))], 'rgb', 16)!;
+    for (let k = 0; k < baked.pixels.length; k += 4) expect(Array.from(baked.pixels.slice(k, k + 4))).toEqual([128, 0, 127, 255]);
+  });
+
+  it('shows neither a hole nor a doubled seam where two translucent patches meet over an opaque one', () => {
+    const baked = bakeMesh([
+      squarePatch({ x: 0, y: 0, width: 2, height: 1 }, flat('#00f')),
+      squarePatch({ x: 0, y: 0, width: 1, height: 1 }, flat('#ff000080')),
+      squarePatch({ x: 1, y: 0, width: 1, height: 1 }, flat('#ff000080')),
+    ], 'rgb', 17)!;
+    for (let k = 0; k < baked.pixels.length; k += 4) expect(Array.from(baked.pixels.slice(k, k + 4))).toEqual([128, 0, 127, 255]);
+  });
+
+  it('paints four translucent patches meeting at a corner as one', () => {
+    const quarters = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => squarePatch({ x, y, width: 1, height: 1 }, flat('#ff000080')));
+    expect(new Set(alphas(bakeMesh(quarters, 'rgb', 17)!))).toEqual(new Set([128]));
+  });
+
+  it('keeps the tip of a patch too thin there to reach any side of its texel', () => {
+    const sliver = squarePatch(undefined, flat('#f00'));
+    const p = (x: number, y: number) => ({ x, y });
+    const corners = [p(0, 0), p(1, 0.02), p(1, 1), p(1, 0.03)];
+    sliver.points = corners.flatMap((a, i) => {
+      const b = corners[(i + 1) % 4];
+      return [a, p(a.x + (b.x - a.x) / 3, a.y + (b.y - a.y) / 3), p(a.x + (2 * (b.x - a.x)) / 3, a.y + (2 * (b.y - a.y)) / 3)];
+    });
+    expect(texel(bakeMesh([sliver], 'rgb', 17)!, 0, 0)).toEqual([255, 0, 0, 255]);
+  });
+
   it('skips a patch whose color does not parse, or that has fewer than four colors, rather than throwing', () => {
     const bad = squarePatch({ x: 0, y: 0, width: 1, height: 1 }, ['red', 'red', 'red', 'bogus']);
     const short = { ...squarePatch({ x: 1, y: 0, width: 1, height: 1 }), colors: ['red', 'red', 'red'] } as unknown as MeshPatch;
     const good = squarePatch({ x: 2, y: 0, width: 1, height: 1 });
     const baked = bakeMesh([bad, short, good], 'rgb', 30)!;
-    expect(baked.box).toEqual({ x: 0, y: 0, width: 3, height: 1 });
-    expect(texel(baked, 0.1, 0.5)[3]).toBe(0);
-    expect(texel(baked, 0.85, 0.5)[3]).toBe(255);
+    expect(baked.box).toEqual({ x: 2, y: 0, width: 1, height: 1 });
+    expect(texel(baked, 0.1, 0.5)[3]).toBe(255);
+    expect(baked.pixels).toEqual(bakeMesh([good], 'rgb', 30)!.pixels);
   });
 });
 
@@ -165,6 +218,11 @@ describe('bakeMesh alpha', () => {
 });
 
 describe('meshBounds over patches it cannot evaluate', () => {
+  it('leaves out a patch with a color that does not parse', () => {
+    const bad = squarePatch({ x: 1, y: 0, width: 9, height: 1 }, ['red', 'red', 'red', 'bogus-corner']);
+    expect(meshBounds([squarePatch(), bad])).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+
   it('bounds the valid patches alone', () => {
     const lost = { ...squarePatch({ x: 5, y: 0, width: 1, height: 1 }) };
     lost.points = lost.points.map((p) => ({ x: Number.NaN, y: p.y }));

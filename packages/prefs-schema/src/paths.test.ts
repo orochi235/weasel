@@ -260,3 +260,28 @@ describe('PrefValuesOf', () => {
     }>();
   });
 });
+
+it('includes undefined in widened defaults of unsettable kinds', () => {
+  expectTypeOf<PrefValueOf<import('./index').PrefEnumBase<'basic' | 'advanced'>>>().toEqualTypeOf<'basic' | 'advanced' | undefined>();
+  expectTypeOf<PrefValueOf<import('./index').PrefNumberBase>>().toEqualTypeOf<number | undefined>();
+});
+
+it('represents a dotted union tag alongside sibling fields', () => {
+  type Union = {
+    kind: 'union'; tag: 'paint.type'; default: unknown;
+    variants: { linear: { children: { 'paint.gloss': { kind: 'number'; default: number } } } };
+  };
+  expectTypeOf<{ paint: { type: 'linear'; gloss: number } }>().toMatchTypeOf<PrefValueOf<Union>>();
+  expectTypeOf<{ paint: { gloss: number } }>().not.toMatchTypeOf<PrefValueOf<Union>>();
+});
+
+it('infers the stored types of encoded and auto preference builders', () => {
+  const _toggle = pref.boolean('Italic', false, { encoding: { read: (value) => value === 'italic', write: () => 'italic' } });
+  const _mode = pref.enum('Mode', 'basic', ['basic'], { encoding: { read: () => 'basic', write: () => 1 } });
+  const _auto = pref.number('Size', 1, { auto: { on: true } });
+  const _valued = pref.number('Size', 1, { auto: { on: true, value: 2 } });
+  expectTypeOf<PrefValueOf<typeof _toggle>>().toMatchTypeOf<string>();
+  expectTypeOf<PrefValueOf<typeof _mode>>().toMatchTypeOf<number>();
+  expectTypeOf<PrefValueOf<typeof _auto>>().toEqualTypeOf<number | undefined>();
+  expectTypeOf<PrefValueOf<typeof _valued>>().toEqualTypeOf<number>();
+});

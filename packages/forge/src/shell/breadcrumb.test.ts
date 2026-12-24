@@ -46,3 +46,8 @@ describe('breadcrumb', () => {
     ]);
   });
 });
+
+it('preserves significant marks and equates canonically equivalent labels', () => {
+  expect(breadcrumb(story('दान', 'दिन'))).toBe('दान > दिन');
+  expect(breadcrumb(story('Café', 'Cafe\u0301'))).toBe('Café');
+});

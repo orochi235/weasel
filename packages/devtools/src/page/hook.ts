@@ -10,7 +10,7 @@ import type { DevtoolsRoot } from './root';
 import type { DevtoolsSchedule } from './notices';
 import { openSession, type SessionHost } from './session';
 import { createOverrides } from './overrides';
-import { createWindowPageTransport, isDevtoolsEnvelope, postedBy, type PageTransport } from './transport';
+import { createWindowPageTransport, fromThisWindow, isDevtoolsEnvelope, type PageTransport } from './transport';
 
 /** What `window.__weaselDevtools__` holds: the page's canvases, and the way a panel connects to them. */
 export interface WeaselDevtoolsHook {
@@ -41,11 +41,12 @@ const nextFrame: DevtoolsSchedule = (flush) => {
 
 /** A hook not published anywhere: what {@link installDevtoolsHook} publishes, and what tests build. */
 export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): WeaselDevtoolsHook {
-  const live = new Map<string, DevtoolsRoot>();
+  // Each registration is its own entry, so only the latest registration's removal takes a root out.
+  const live = new Map<string, { root: DevtoolsRoot }>();
   const rootEvents = createEmitter<[{ added: DevtoolsRoot } | { removed: string }]>();
   const host: SessionHost = {
-    roots: () => [...live.values()],
-    root: (id) => live.get(id),
+    roots: () => [...live.values()].map((e) => e.root),
+    root: (id) => live.get(id)?.root,
     onRoots: (listener) => rootEvents.subscribe(listener),
     schedule: opts.schedule ?? nextFrame,
     lay: createOverrides(),
@@ -53,47 +54,94 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
   return {
     protocol: DEVTOOLS_PROTOCOL,
     kitVersion: VERSION,
-    roots: () => [...live.values()].map((r) => r.info()),
-    root: (id) => live.get(id),
+    roots: () => [...live.values()].map((e) => e.root.info()),
+    root: (id) => live.get(id)?.root,
     register(root) {
-      // A root taking another's id replaces it, so a session drops what it held on the old one.
-      if (live.has(root.id) && live.get(root.id) !== root) rootEvents.emit({ removed: root.id });
-      live.set(root.id, root);
-      rootEvents.emit({ added: root });
+      const entry = { root };
+      const prev = live.get(root.id);
+      // The same root registered again is already listed: only its removal changes hands.
+      if (prev?.root === root) {
+        live.set(root.id, entry);
+      } else {
+        // A root taking another's id replaces it: the old one leaves before sessions hear so, and they drop what they
+        // held on it.
+        if (prev) {
+          live.delete(root.id);
+          rootEvents.emit({ removed: root.id });
+        }
+        live.set(root.id, entry);
+        rootEvents.emit({ added: root });
+      }
       return () => {
-        if (live.get(root.id) !== root) return;
+        if (live.get(root.id) !== entry) return;
         live.delete(root.id);
         rootEvents.emit({ removed: root.id });
       };
     },
     connect(transport, opening) {
+      let closed = false;
       let off: (() => void) | null = null;
-      const session = openSession(host, transport, () => { off?.(); off = null; });
-      off = transport.onMessage((m) => session.receive(m));
-      if (opening) session.receive(opening);
+      const session = openSession(host, transport, () => { closed = true; off?.(); off = null; });
+      // The session owns every listener from here: a close or a throw while connecting releases them all.
+      try {
+        const unsubscribe = transport.onMessage((m) => session.receive(m));
+        if (closed) unsubscribe();
+        else off = unsubscribe;
+        if (opening && !closed) session.receive(opening);
+      } catch (err) {
+        session.close();
+        throw err;
+      }
       return (reason) => session.close(reason);
     },
   };
 }
 
-/** Serve the one window-transport panel there can be: a `yo` posted to the window opens it, replacing any before,
- *  which hears that it was replaced unless the `yo` names its session. A `yo` in another protocol is refused and
- *  replaces nothing. Another frame's `yo` is ignored. */
+/** Serve the one window-transport panel there can be, as the window's only listener for panels: a `yo` posted to
+ *  the window opens it, replacing any before, which hears that it was replaced. A `yo` naming the live session's own
+ *  tag is the same panel greeting again (an extension relay repeats it to a woken frame), which keeps its session. A
+ *  `yo` in another protocol is refused once and replaces nothing. Another frame's messages are ignored. */
 function serveWindow(hook: WeaselDevtoolsHook): void {
-  const transport = createWindowPageTransport();
-  let close: ((reason?: string) => void) | null = null;
-  let session: string | undefined;
+  const out = createWindowPageTransport();
+  let live: { session: string | undefined; deliver(m: unknown): void; close(reason?: string): void } | null = null;
+  const open = (opening: PanelMessage): void => {
+    let listener: ((m: unknown) => void) | null = null;
+    const conn = {
+      session: opening.session,
+      deliver: (m: unknown) => listener?.(m),
+      close: (_reason?: string) => {},
+    };
+    // The session stops listening when it closes, on a `bye` as on a replacement; a later `yo` then opens anew.
+    const transport: PageTransport = {
+      send: out.send,
+      onMessage: (l) => {
+        listener = l;
+        return () => {
+          listener = null;
+          if (live === conn) live = null;
+        };
+      },
+    };
+    live = conn;
+    conn.close = hook.connect(transport, opening);
+  };
   window.addEventListener('message', (e) => {
-    if (!postedBy(e, window) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel' || !isPanelMessage(e.data.message) || e.data.message.type !== 'yo') return;
-    if (e.data.message.protocol !== DEVTOOLS_PROTOCOL) {
-      hook.connect(transport, e.data.message)();
+    if (!fromThisWindow(e) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel') return;
+    const m = e.data.message;
+    if (!isPanelMessage(m) || m.type !== 'yo') {
+      live?.deliver(m);
       return;
     }
-    // The same session saying `yo` again (an extension relay repeats it to a woken frame) is not a new panel.
-    const again = session !== undefined && e.data.message.session === session;
-    close?.(again ? undefined : 'another devtools panel connected to this page in place of this one');
-    session = e.data.message.session;
-    close = hook.connect(transport, e.data.message);
+    if (m.protocol !== DEVTOOLS_PROTOCOL) {
+      hook.connect({ send: out.send, onMessage: () => () => {} }, m)();
+      return;
+    }
+    if (live && live.session !== undefined && m.session === live.session) {
+      live.deliver(m);
+      return;
+    }
+    live?.close('another devtools panel connected to this page in place of this one');
+    open(m);
   });
 }
 

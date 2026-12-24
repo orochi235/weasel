@@ -17,7 +17,8 @@ function textUnder(deps: ActionDeps | undefined, world: { x: number; y: number }
   if (!under || effectSourceFor(scene, under as NodeId, 'path') !== open.editingId) return null;
   const text = effectSourceFor(scene, under as NodeId, 'items');
   if (text === null || scene.isLocked(text) || open.anchorUnder(world) !== -1) return null;
-  return String(text);
+  // An effect lays any node whose painter gives it items; only text opens in the editor.
+  return deps.textEdit.isTextNode?.(String(text)) === false ? null : String(text);
 }
 
 /** A click on a text-on-path effect's body opens its source text for editing, unless an anchor is under the pointer. */

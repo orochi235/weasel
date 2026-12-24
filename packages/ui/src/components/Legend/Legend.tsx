@@ -32,7 +32,7 @@ export function Legend({ entries, className }: LegendProps) {
             data-mark={entry.mark ?? 'line'}
             style={{ '--legend-ink': entry.color } as CSSProperties}
           />
-          <span>{entry.label}</span>
+          <span className={s.label}>{entry.label}</span>
         </li>
       ))}
     </ul>

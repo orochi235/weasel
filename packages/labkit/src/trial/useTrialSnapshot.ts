@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useStore } from 'zustand/react';
 import type { Instrument } from '../instrument/types';
 import { undoCapability } from '../instrument/undo';
+import { readSavedTrialEdit } from '../state/savedUndo';
 import type { LabStore } from '../state/store';
 import { onTrialRestart } from '../state/trialRestarts';
 import type { TrialRecord } from '../state/types';
-import { TRIAL_EDIT_OP, type TrialEditArgs, trialEditOf, trialEditOp } from './trialEditOp';
+import { TRIAL_EDIT_OP, trialEditOf, trialEditOp } from './trialEditOp';
 import type { TrialHistorySource } from './trialHistory';
 import {
   type RebuildTrialOp,
@@ -100,10 +101,10 @@ export function useTrialSnapshot({
   );
 
   const rebuild = useCallback<RebuildTrialOp>(
-    (name, args) =>
-      name === TRIAL_EDIT_OP
-        ? recorded(trialEditOp(args as TrialEditArgs, store, trialId, instrument))
-        : null,
+    (name, args) => {
+      const edit = name === TRIAL_EDIT_OP ? readSavedTrialEdit(args) : null;
+      return edit ? recorded(trialEditOp(edit, store, trialId, instrument)) : null;
+    },
     [recorded, store, trialId, instrument],
   );
 

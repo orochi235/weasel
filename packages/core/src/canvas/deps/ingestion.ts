@@ -4,7 +4,7 @@
  * from the canvas's client rect + current view, and forwards the consumer's
  * optional `resolveSrc`, `svg`, the clipboard seam and the canvas's content handlers. A `<CanvasView>` overlays this dep with its own rect.
  */
-import type { RefObject } from 'react';
+import { useMemo, type RefObject } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { contentBoxOf } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
@@ -27,7 +27,8 @@ export function useIngestionDepSource(
   const clipboardRef = useLatest(clipboard);
   const handlersRef = useLatest(handlers);
 
-  useDepSource('ingestion', (): IngestionDep => ({
+  // One object for the canvas's life, so a reader can tell it from a source put in its place.
+  const dep = useMemo((): IngestionDep => ({
     viewportWorldRect() {
       const canvas = canvasRef.current;
       if (!canvas) return { x: 0, y: 0, width: 0, height: 0 };
@@ -46,5 +47,6 @@ export function useIngestionDepSource(
     get handlers() {
       return handlersRef.current;
     },
-  }));
+  }), [canvasRef, getViewRef, resolveSrcRef, svgRef, clipboardRef, handlersRef]);
+  useDepSource('ingestion', () => dep);
 }

@@ -4,14 +4,6 @@
  "files": [
   "packages/routing/src/ambient/PointerContext.tsx",
   "packages/routing/src/ambient/SelectionContext.tsx",
-  "packages/routing/src/contributions/assemble.ts",
-  "packages/routing/src/contributions/eligibility.ts",
-  "packages/routing/src/contributions/heldModifier.ts",
-  "packages/routing/src/contributions/index.ts",
-  "packages/routing/src/contributions/merge.ts",
-  "packages/routing/src/contributions/modeShortcuts.ts",
-  "packages/routing/src/contributions/types.ts",
-  "packages/routing/src/contributions/useContributions.ts",
   "packages/routing/src/dlog.ts",
   "packages/routing/src/eligibility/deviceProfile.ts",
   "packages/routing/src/eligibility/exclusive.ts",
@@ -269,6 +261,28 @@
    "at": "2026-12-07T17:35:25.733Z",
    "matcher": "claude-opus-5-5",
    "findings": 16
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4476964,
+   "minutes": 1.81195,
+   "at": "2026-12-22T22:25:46.479Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.3652822,
+   "minutes": 1.2322,
+   "at": "2026-12-22T22:27:05.226Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -459,6 +473,10 @@
      5,
      10
     ]
+   },
+   "movedTo": {
+    "area": "routing.contributions",
+    "id": "D1"
    }
   },
   {
@@ -567,7 +585,7 @@
    "id": "D12",
    "claim": "A multi-variant action leaf and an `actions` leaf drop the leaf's `access` from the rows they build",
    "where": "packages/routing/src/menus/resolveMenu.ts:156 (actionRows), packages/routing/src/menus/resolveMenu.ts:169 (rowsOf, `actions` case)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a `PrefAction` leaf with `access: 'x'` naming an action that has two variants → each variant row is built by `itemOf(ctx, it, …, off)` with no `access`, so neither row carries it; a single-variant action passes `leaf.access` and its row does. Same leaf, different output by variant count. An `actions` leaf with `access` likewise passes none to its rows.",
    "fix": [
     "packages/routing/src/menus/resolveMenu.ts"
@@ -579,13 +597,19 @@
    "sightings": [
     7,
     9,
-    13
+    13,
+    22,
+    23
    ],
    "sources": {
     "claude": [
      7,
      9,
      13
+    ],
+    "codex": [
+     22,
+     23
     ]
    }
   },
@@ -1046,7 +1070,11 @@
    },
    "fix": [
     "packages/routing/src/contributions/useContributions.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.contributions",
+    "id": "D2"
+   }
   },
   {
    "id": "D31",
@@ -1112,6 +1140,10 @@
     "codex": [
      17
     ]
+   },
+   "movedTo": {
+    "area": "routing.contributions",
+    "id": "D3"
    }
   },
   {
@@ -1272,6 +1304,10 @@
      18,
      20
     ]
+   },
+   "movedTo": {
+    "area": "routing.contributions",
+    "id": "D4"
    }
   },
   {
@@ -1303,6 +1339,10 @@
      20,
      21
     ]
+   },
+   "movedTo": {
+    "area": "routing.contributions",
+    "id": "D5"
    }
   },
   {
@@ -1368,6 +1408,10 @@
     "codex": [
      19
     ]
+   },
+   "movedTo": {
+    "area": "routing.contributions",
+    "id": "D6"
    }
   },
   {
@@ -1505,6 +1549,316 @@
      21
     ]
    }
+  },
+  {
+   "id": "D52",
+   "claim": "A compound eligibility rule silently ignores selector fields declared on the same node",
+   "where": "packages/routing/src/eligibility/rule.ts:189 (evaluate)",
+   "severity": "medium",
+   "scenario": "A caller writes `{ focused: true, all: [{ mode: 'normal' }] }` as a Rule to require both conditions. TypeScript accepts the mixed object, but it passes on an unfocused normal-mode canvas because the all branch never reads focused. The types should reject mixed nodes if the fields are not meant to compose.",
+   "fix": [
+    "packages/routing/src/eligibility/rule.ts"
+   ],
+   "size": "design",
+   "cause": "non-exclusive rule union",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Drag previews expose type-only descriptors as fully readable ingest items",
+   "where": "packages/routing/src/ingestion/ingestItems.ts:117 (itemTypesFromDataTransfer)",
+   "severity": "medium",
+   "scenario": "On a regular PNG drag, a caller inspecting the advertised IngestItem union sees neither declared kind at runtime. A type-correct visitor that handles the file branch and otherwise uses `item.text.length` throws on the pending file descriptor. The exported return type also lets callers pass the preview straight to code expecting owned files and text. The drop preflight has the same mismatch for pending strings.",
+   "fix": [
+    "packages/routing/src/ingestion/ingestItems.ts",
+    "packages/routing/src/interactions/dispatcher/channels/ingest.ts",
+    "packages/gestures/src/ui/inputEvent.ts"
+   ],
+   "size": "design",
+   "cause": "pending descriptors cast to payload union",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Merging contributions to a shared menu loses their root conditions",
+   "where": "packages/routing/src/menus/pickMenu.ts:36 (mergeMenuDefs)",
+   "severity": "medium",
+   "scenario": "An ambient menu contributes general commands and a tool contributes more commands to the same id under a root showIf for a preference. When that preference is false, the tool commands still appear because merging copies just the tool group's children. Conversely, a false condition on the ambient group hides the entire merged menu, including the tool's independent contribution.",
+   "fix": [
+    "packages/routing/src/menus/pickMenu.ts",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "design",
+   "cause": "first contribution supplies conditions for all children",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Adding a map entry leaves the new entry inaccessible in the open menu",
+   "where": "packages/routing/src/menus/compoundRows.ts:146 (mapRows)",
+   "severity": "medium",
+   "scenario": "Open an initially empty map submenu and enter a key in Add. The text control writes the new entry while the menu stays open, but the map rows were built from the original keys and the standard host only redraws on definition changes. The new value cannot be edited or removed until reopening.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts",
+    "packages/routing/src/menus/menuHost.ts"
+   ],
+   "size": "design",
+   "cause": "structural value changes do not invalidate menu entries",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A canvas flattened to zero size returns non-finite pointer coordinates",
+   "where": "packages/routing/src/viewport/clientToCanvas.ts:125 (clientToCanvasRect)",
+   "severity": "low",
+   "scenario": "While a canvas wrapper animates from scaleX(0), a client point at its collapsed edge converts to NaN on x, and a point away from that edge converts to infinity. The helper exposes those as ordinary canvas coordinates to callers composing with viewport transforms. A collapsed axis needs a defined fallback or an explicit unmappable result.",
+   "fix": [
+    "packages/routing/src/viewport/clientToCanvas.ts"
+   ],
+   "size": "design",
+   "cause": "unguarded division by a collapsed axis",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Rebuilding the size store while its ref is empty preserves a stale size",
+   "where": "packages/routing/src/viewport/useElementSize.ts:73 (elementSizeStore.sync)",
+   "severity": "low",
+   "scenario": "A component conditionally removes its measured element in the same render that changes beforePaint. The new store starts with the previously rendered nonzero size. Its initial ref and watched element are both null, so neither the layout sync nor subscribing measures the empty ref. The caller keeps the old dimensions until an element appears again.",
+   "fix": [
+    "packages/routing/src/viewport/useElementSize.ts"
+   ],
+   "size": "line",
+   "cause": "empty ref skipped during initial measurement",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A stale union field edit can switch the union back to an old variant",
+   "where": "packages/routing/src/menus/compoundRows.ts:181 (unionRows)",
+   "severity": "medium",
+   "scenario": "Open a menu on a union's first variant and start editing a numeric field. While the menu is still open, change the union to its second variant through another control or history. Committing the open field writes the first variant's default plus the edit, replacing the newer variant and losing its values.",
+   "fix": [
+    "packages/routing/src/menus/compoundRows.ts"
+   ],
+   "size": "function",
+   "cause": "stale field setter falls back to a different variant's defaults",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "An action settings editor drops the menu row's declared shortcut",
+   "where": "packages/routing/src/menus/resolveMenu.ts:146 (settingsOf)",
+   "severity": "low",
+   "scenario": "A menu author supplies an explicit shortcut display override on an action leaf. A plain action renders it, but adding a settings form to the same action silently discards the override in the submenu row. A shortcut override should be rendered where supported or rejected for that row shape.",
+   "fix": [
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/menu/src/entries.ts"
+   ],
+   "size": "design",
+   "cause": "settings submenu omits shortcut metadata",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A whitespace-only debug setting overrides the working legacy setting",
+   "where": "packages/routing/src/dlog.ts:50 (read)",
+   "severity": "low",
+   "scenario": "With `weaseldraw.debug` set to `*`, paste spaces into `weasel.debug`. A truly empty value falls through to the legacy setting, but spaces split into zero namespaces and stop the search, disabling all logging. Likewise ` true ` is treated as the literal namespace true despite whitespace being accepted around namespace tokens.",
+   "fix": [
+    "packages/routing/src/dlog.ts"
+   ],
+   "size": "line",
+   "cause": "inconsistent trimming before parsing and fallback",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "itemTypesFromDataTransfer can report a file type that disagrees with the MIME type of the file once materialized",
+   "where": "packages/routing/src/ingestion/ingestItems.ts:122 (itemTypesFromDataTransfer)",
+   "severity": "medium",
+   "scenario": "Add a File named `notes.txt` with an empty type to a DataTransfer and inspect it while readable → inspection reports UNKNOWN_MIME even though materialization reports application/octet-stream. A drop rule inspecting the readable file should see the MIME that dispatch will receive.",
+   "size": "line",
+   "cause": "treating readable untyped files as protected files",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Multi-variant action rows drop the leaf's declared checked state and authored presentation",
+   "where": "packages/routing/src/menus/resolveMenu.ts:193 (actionRows)",
+   "severity": "medium",
+   "scenario": "Add a menu action leaf with an icon or activeIf for an action with two variants → each generated row falls back to the action's icon or active predicate. The same leaf applies those authored options when it names a single variant.",
+   "size": "line",
+   "cause": "leaf options omitted when expanding variants",
+   "confidence": "sure",
+   "recurs": "D42",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "An alias to a compound preference loses the exemption that keeps the target's self-enabling field usable",
+   "where": "packages/routing/src/menus/resolveMenu.ts:232 (rowsOf)",
+   "severity": "medium",
+   "scenario": "Alias an object whose enableIf reads a boolean inside that object → with the boolean off, the alias passes the false status down, but the leafOwner still names the alias path. The target's field resolver cannot recover the controlling field, leaving it disabled and preventing the user from turning the object on through the alias.",
+   "size": "function",
+   "cause": "alias target path and field owner path disagree",
+   "confidence": "likely",
+   "recurs": "D31",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Content-box measurements round a fractional layout size when a transform flattens an axis",
+   "where": "packages/routing/src/viewport/clientToCanvas.ts:24 (layoutBoxOf)",
+   "severity": "low",
+   "scenario": "Measure a canvas with a 100.5px layout width under scaleX(0) → the zero-scale fallback returns the integer offsetWidth. The layout size should remain 100.5px across the transform.",
+   "size": "function",
+   "cause": "collapsed-axis fallback uses rounded offset dimensions",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A live menu definition that fails while being defined can leave a registration that can never be released",
+   "where": "packages/routing/src/menus/menuHost.ts:126 (hostOver)",
+   "severity": "medium",
+   "scenario": "Open a menu, then define a same-id contribution with a duplicate key → redraw throws the documented merge error after the new entry has been pushed, before define can return its release. With the original mounted, later picks still throw even if the caller caught the failed registration.",
+   "size": "function",
+   "cause": "registration mutates before fallible redraw",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
   }
  ],
  "lines": 3449,
@@ -1568,9 +1922,18 @@
    "from": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
    "to": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
    "changed": false
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 23,
+   "from": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
+   "to": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
+   "changed": false
   }
  ],
- "reviewAt": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
+ "reviewAt": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
  "spotTried": [
   "D5"
  ],
@@ -1588,6 +1951,22 @@
    "from": "91b3b7503ed220d1cc35c47927c2d2a60761caa5",
    "to": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
    "changed": true
+  },
+  {
+   "run": 764,
+   "after": 21,
+   "from": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
+   "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 21,
+   "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "to": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
+   "kept": 0.943,
+   "lost": 8
   }
  ]
 }

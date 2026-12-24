@@ -244,7 +244,7 @@
   --wzl-surface-sunken: oklch(from var(--_s-fill) calc(l - 0.06) c h);
 }
 
-:where(.modal[data-stance]) {
+:where(.modal[data-stance]:not([data-tint-accent])) {
   --wzl-accent: var(--_s-recolor);
   --wzl-accent-base: var(--_s-recolor);
   --wzl-accent-strong: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
@@ -282,7 +282,7 @@
   outline: none;
 }
 
-/* A modal too shallow for its header and footer scrolls whole, so its footer stays reachable. Inline, the page
+/* A modal too shallow for its header, footer, and one line of body content scrolls whole; inline, the page
    around it scrolls instead. */
 :not(.inline) > .dialog {
   overflow: auto;
@@ -318,7 +318,8 @@
    every pane. */
 :where(.body) {
   flex: 1;
-  min-height: 0;
+  box-sizing: content-box;
+  min-height: 1lh;
   overflow: auto;
   padding: var(--wzl-space-8);
 }

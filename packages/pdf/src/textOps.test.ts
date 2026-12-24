@@ -279,6 +279,13 @@ describe('writeText', () => {
     expect(content).toMatch(new RegExp(`\n${num(x)} ${num(y)} [ml]\n`));
   });
 
+  it('strokes synthetic italic from outlines while keeping embedded text selectable', async () => {
+    await registerAtlas('faux');
+    const stroke = { paint: { color: '#ff0000' }, width: 2 };
+    const { content } = await render(textCmd([run('H', { fontFamily: 'faux', fontStyle: 'italic', stroke })]));
+    expectOutlinedInk(content);
+  });
+
   it('strokes an outline-drawn synthetic italic glyph upright, then shears glyph and stroke together', async () => {
     await registerAtlas('faux');
     const stroke = { paint: { color: '#ff0000' }, width: 2 };
@@ -287,15 +294,23 @@ describe('writeText', () => {
     const { content } = await render(textCmd(runs, { style }), { ...registryFontSource, embedding: async () => null });
     const g = layoutRuns(runs, layoutOpts).lines[0].glyphs[0];
     const tan = Math.tan(SYNTHETIC_ITALIC_RADIANS);
-    expect(content).toContain(`\n1 0 ${num(-tan)} 1 ${num(tan * (30 + g.baselineY))} 0 cm\n`);
+    expect(content).toContain('1 0 0 rg\n');
     const em = pathFromD(registryFontSource.outline('faux', 400, 'normal', 0x48)!);
     if (em.kind !== 'polygon') throw new Error('expected a polygon');
     let k = 0;
     while (!(em.coords[k + 1] < 0)) k += 2;
     const [ex, ey] = [em.coords[k], em.coords[k + 1]];
-    const [x, y] = [10 + g.x + ex * SIZE, 30 + g.baselineY + ey * SIZE];
+    const [x, y] = [10 + g.x + (ex - ey * tan) * SIZE, 30 + g.baselineY + ey * SIZE];
     const pts = [...content.matchAll(/^(-?[\d.]+) (-?[\d.]+) [ml]$/gm)].map((m) => [Number(m[1]), Number(m[2])]);
     expect(pts.some(([px, py]) => Math.abs(px - x) < 1e-3 && Math.abs(py - y) < 1e-3)).toBe(true);
+  });
+
+  it('keeps the gradient coordinates in the text frame when stroking synthetic italic', async () => {
+    await registerAtlas('faux');
+    const runs = [run('H', { fontFamily: 'faux', fontStyle: 'italic', stroke: { paint: GRADIENT, width: 2 } })];
+    const { content } = await render(textCmd(runs), { ...registryFontSource, embedding: async () => null });
+    expect(content.match(/ cm\n/g)).toHaveLength(1);
+    expect(content).toContain(' sh\n');
   });
 
   it('writes a narrow no-break space as its glyph where the face has one', async () => {
@@ -463,6 +478,15 @@ describe('writeText', () => {
     expectOutlinedInk((await render(textCmd([run('H', { stroke: inner })]))).content);
     _resetLayoutCacheForTests();
     expectOutlinedInk((await render(textCmd([run('H', { stroke: { paint: GRADIENT, width: 2 } })]))).content);
+  });
+
+  it('paints the fills of overlapping outlined glyphs before any stroke', async () => {
+    const stroke = { paint: { color: '#ff0000' }, width: 2, align: 'inner' as const };
+    const { content } = await render(textCmd([run('HH', { letterSpacing: -10, stroke })]));
+    const lastFill = content.lastIndexOf('0.2 0.4 0.6 rg');
+    const firstStroke = content.indexOf('1 0 0 rg');
+    expect(lastFill).toBeGreaterThan(-1);
+    expect(firstStroke).toBeGreaterThan(lastFill);
   });
 
   it('strokes a trimmed run from its outlines, so an empty window draws no line', async () => {

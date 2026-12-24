@@ -7,9 +7,11 @@
   "packages/core/src/core/layers/dims.ts",
   "packages/core/src/core/layers/gateLayer.ts",
   "packages/core/src/core/layers/layerGroup.ts",
+  "packages/core/src/core/layers/layerStack.ts",
   "packages/core/src/core/layers/layerVisibility.ts",
   "packages/core/src/core/layers/redrawSource.ts",
-  "packages/core/src/core/layers/render.ts"
+  "packages/core/src/core/layers/render.ts",
+  "packages/core/src/core/layers/renderLayer.ts"
  ],
  "occasions": [
   {
@@ -23,6 +25,40 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2655172,
+   "minutes": 0.2094,
+   "at": "2026-12-20T04:56:24.370Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.40231290000000003,
+   "minutes": 1.2154833333333332,
+   "at": "2026-12-20T04:57:38.074Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3766381,
+   "minutes": 0.93805,
+   "at": "2026-12-20T04:58:35.646Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -113,6 +149,252 @@
      4
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "Tiling a world-space layer whose draw contains a nested destination-out group changes its blend: pixels of earlier layers erased when drawn live stay visible when tiled",
+   "where": "packages/core/src/core/layers/render.ts:289 (drawTiledLayer)",
+   "severity": "medium",
+   "scenario": "A world-space layer uses a destination-out group over earlier layers with tiling enabled; the group blends against the empty tile buffer, so the earlier pixels remain visible",
+   "cause": "only layer-level effects fall back to live rendering, not nested groups that read the backdrop",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An empty destination-in LayerGroup mask emits no composite, so earlier layers become fully visible instead of being cleared",
+   "where": "packages/core/src/core/layers/render.ts:240 (drawLayers)",
+   "severity": "medium",
+   "scenario": "The last shape in a visible LayerGroup using destination-in is removed; the earlier layers become fully visible",
+   "cause": "empty command arrays are skipped before group membership is checked",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "With nested gates around a tiled layer, closing the inner gate leaves baked tiles visible while hit testing rejects input",
+   "where": "packages/core/src/core/layers/gateLayer.ts:32 (gateLayer)",
+   "severity": "medium",
+   "scenario": "Two gates wrap a tiled layer without deps or a damage source, both start open, then the inner gate closes; existing tiles keep being served",
+   "cause": "the outer gate captures the inner gate's tiles at construction and its getter consults only the outer predicate",
+   "recurs": "D2",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A visibility predicate that throws on a gated tiled layer escapes the per-layer error handling and can abort the whole canvas paint",
+   "where": "packages/core/src/core/layers/gateLayer.ts:33 (gateLayer tiles getter)",
+   "severity": "medium",
+   "scenario": "The visibility predicate of a gated layer with tile options throws; the frame may never reach the renderer, where an untiled gated layer would only be skipped",
+   "cause": "the tiles getter evaluates visible() outside the guarded draw path",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Gating a class-based layer drops or misbinds its effects method",
+   "where": "packages/core/src/core/layers/gateLayer.ts:23 (gateLayer)",
+   "severity": "medium",
+   "scenario": "Wrap a class implementing RenderLayer with an effects(view, dims) prototype method that supplies a blur. Even with the predicate true, the object spread omits the method and the layer draws without blur. An own unbound method that reads instance state can also lose its receiver.",
+   "size": "function",
+   "cause": "effects omitted from method forwarding",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/layers/gateLayer.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Raster and embedded layer stacks draw layers that are hidden by default",
+   "where": "packages/core/src/core/layers/layerStack.ts:26 (layerStackCommands)",
+   "severity": "medium",
+   "scenario": "Pass the same diagnostic layer with defaultVisible false to a canvas and to renderLayersToPixels or a viewport layer's source. The canvas omits it through paintedLayers, while the stack calls drawOneLayer unconditionally and includes the diagnostic pixels.",
+   "size": "line",
+   "cause": "stack bypasses layer visibility resolution",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Tiled layers resolve the same effects callback twice on a live frame",
+   "where": "packages/core/src/core/layers/render.ts:303 (drawTiledLayer)",
+   "severity": "medium",
+   "scenario": "A layer with tiles supplies an animated effects callback that consumes the latest effect update when read. The first read returns a blur and selects live drawing, then drawLayerOnce reads it again and can get an empty list, dropping the blur for that frame. The same issue applies to a callback that throws on one read and succeeds on the next, losing the failure notification.",
+   "size": "function",
+   "cause": "tile eligibility discards the resolved effects result",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Re-enabling layer memoization can revive cached commands older than the last live draw",
+   "where": "packages/core/src/core/layers/render.ts:386 (layerCommands)",
+   "severity": "medium",
+   "scenario": "A canvas switches the same logical screen layer between static and live editing modes. The static layer caches a blue rectangle under deps ['static']. The live layer drops deps and draws the rectangle red. When editing ends and the final red rectangle returns to the static variant, its unchanged mode key revives the old blue commands. The previous call had no deps and should have ended that cache entry's lifetime.",
+   "size": "line",
+   "cause": "uncached draw leaves the prior memoized entry intact",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Layer effects methods are called without their receiver during rendering, so a class-based layer's effects lose this",
+   "where": "packages/core/src/core/layers/render.ts:361 (drawLayerOnce)",
+   "severity": "medium",
+   "scenario": "A class implementing RenderLayer uses an effects(view, dims) method to return a blur sized from this.radius. The frame reads the function off the layer and effectsFor invokes it without its receiver, so the valid layer reports a draw failure and appears unblurred. The tiled probe has the same detached invocation.",
+   "size": "function",
+   "cause": "effects callback detached from its owning layer",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A layer group explicitly set to source-over can let a member erase layers below the group",
+   "where": "packages/core/src/core/layers/layerGroup.ts:135 (wrapGroup)",
+   "severity": "medium",
+   "scenario": "Draw an opaque background below a group whose first member draws a red fill and whose second member erases a hole using a destination-out command group. With composite set to source-over, the completed group should show the background through the hole. The renderer treats source-over as its ordinary blend and wrapGroup does not request isolation, so the eraser also cuts a hole in the background.",
+   "size": "line",
+   "cause": "explicit ordinary composite does not force a group surface",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A group member omitted from the explicit order suppresses the missing-member warning",
+   "where": "packages/core/src/core/layers/render.ts:225 (drawLayers)",
+   "severity": "low",
+   "scenario": "Configure a group with layers ['scene:art'] and an explicit layerOrder containing only 'scene:marks'. The group never runs even though scene:art is registered, and groupMembership suppresses the warning promised for names that match no layer being drawn. Adding scene:art to the order restores the group.",
+   "size": "function",
+   "cause": "membership validated against registered ids instead of the ordered stack",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Standalone layer drawing silently accepts a screen-space layer with tiles, which is unsupported, instead of reporting it",
+   "where": "packages/core/src/core/layers/render.ts:339 (drawOneLayer)",
+   "severity": "low",
+   "scenario": "A screen-space layer declares tiles and is drawn through layerStackCommands, such as in an inset viewport or a layer raster export. The same layer warns in drawLayers even without a tile host, but drawOneLayer short-circuits the validation when no host is supplied. Both paths should warn about screen-space tiling and draw live.",
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "line",
+   "cause": "host check short-circuits layer validation",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -175,8 +457,35 @@
     "matcher": "claude-opus-5-5",
     "findings": 5
    }
-  ]
+  ],
+  "lines": 1186
  },
  "lines": 721,
- "firstArea": "core.core.layers_1"
+ "firstArea": "core.core.layers_1",
+ "reviewAt": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+ "fixMoves": [
+  {
+   "run": 487,
+   "after": 1,
+   "from": "2ff07587b03d229f360c542322d98b715f86d1c1",
+   "to": "791b84386010a5931f510e727d7f54746e5385ca",
+   "changed": true
+  },
+  {
+   "run": 864,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "791b84386010a5931f510e727d7f54746e5385ca",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.879,
+   "gained": 1
+  }
+ ]
 }

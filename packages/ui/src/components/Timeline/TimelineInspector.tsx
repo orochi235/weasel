@@ -6,6 +6,7 @@ import s from './Timeline.module.css';
 import { EasingPicker } from '../EasingPicker/EasingPicker';
 import { trackAtPath } from './lanes';
 import { setKeyEasing, setKeyValue, type KeySelection } from './keys';
+import { useDrawn } from './useTrackEdits';
 import type { KeyEditorCtx } from './Timeline';
 
 /** The key a selection names, with its track, when that track holds keys. */
@@ -21,20 +22,23 @@ type Key = Keyframe<unknown>;
 /**
  * The panel under the lanes: an easing picker for a selected segment, or else the consumer's editor for a selected
  * key. An edit lands on the tracks as they are when it is made, not as they were drawn, and only while the key it was
- * drawn for is still at its place; it is refused while `held`, and while a key is
- * dragged.
+ * drawn for is still at its place, on a row still drawn, though another key may be selected since. It is refused while
+ * `held`, while a key is dragged, and once the timeline has unmounted.
  */
-export function TimelineInspector({ tracks, selection, segmentSelection, renderKeyEditor, held, editing, onChange }: {
+export function TimelineInspector({ tracks, selection, segmentSelection, renderKeyEditor, held, isDrawn, editing, onChange }: {
   tracks: readonly Track[];
   selection: KeySelection | null;
   segmentSelection: KeySelection | null;
   renderKeyEditor?: (ctx: KeyEditorCtx) => ReactNode;
   held: KeyEditorCtx['held'];
+  /** Whether the row a selection is on is drawn, rather than folded away. */
+  isDrawn: (sel: KeySelection) => boolean;
   /** Whether another edit of the timeline's is open. */
   editing: () => boolean;
   onChange: (next: Track[]) => void;
 }): ReactElement | null {
-  const now = useLatest({ tracks, held });
+  const now = useLatest({ tracks, held, isDrawn });
+  const mounted = useDrawn(true);
   // Each key an edit here wrote, by the key it replaced, so an edit made late still knows its key once rewritten.
   const origins = useRef(new WeakMap<Key, Key>());
   const rootOf = (key: Key): Key => origins.current.get(key) ?? key;
@@ -44,7 +48,7 @@ export function TimelineInspector({ tracks, selection, segmentSelection, renderK
   useLayoutEffect(() => { sent.current = null; });
   /** Applies `write` to the key `sel` names, when that is still `drawn` and `write` changes it. */
   const edit = (sel: KeySelection, drawn: Key, write: (tracks: readonly Track[], key: Key) => Track[] | undefined): void => {
-    if (now.current.held !== undefined || editing()) return;
+    if (!mounted.current || now.current.held !== undefined || editing() || !now.current.isDrawn(sel)) return;
     const given = now.current.tracks;
     const base = sent.current?.from === given ? sent.current.next : given;
     const at = sampledKeyAt(base, sel);

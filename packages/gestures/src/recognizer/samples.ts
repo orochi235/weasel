@@ -30,7 +30,7 @@ export interface PressSample extends PointerSample {
   /** The world point the host hit-tested at. */
   x: number;
   y: number;
-  /** `PointerEvent.pointerType`. Only `'touch'` and `'pen'` arm a long-press. */
+  /** `PointerEvent.pointerType`. `canLongPress` says which types arm a long-press. */
   pointerType: string;
   /** Absent is `'primary'`. See `PointerDownEvent.pointerButton`. */
   pointerButton?: PointerButton;
@@ -65,7 +65,7 @@ const at = (s: PointerSample, world: Point) => ({
  *  `resolveOnly` with to learn whether a press would drag before taking it. */
 export function pointerDownEvent(s: PressSample): PointerDownEvent {
   return {
-    kind: 'pointerdown', target: s.target, ...at(s, s), ...stylusOf(s), ...pressedOn(s),
+    kind: 'pointerdown', target: s.target, pointerType: s.pointerType, ...at(s, s), ...stylusOf(s), ...pressedOn(s),
     ...(s.doubleClickBody !== undefined ? { doubleClickBody: s.doubleClickBody } : {}),
     ...(s.pointerButton !== undefined && s.pointerButton !== 'primary' ? { pointerButton: s.pointerButton } : {}),
   };

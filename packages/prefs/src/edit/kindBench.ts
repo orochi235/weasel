@@ -1,4 +1,10 @@
-import type { PrefEnum, PrefGroup, PrefLeaf, PrefNumber, PrefSection } from '../index';
+import { deepEqual, isPlainObject } from '@weasel-js/registry';
+import {
+  prefChildrenOf, prefLeafLacks,
+  prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantDefault, prefVariantOf,
+  type PrefEnum, type PrefGroup, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
+  type PrefSection, type PrefUnion,
+} from '../index';
 import { BUILTIN_KINDS, leafOf, type CustomKinds } from './kindSchemas';
 import { NO_TYPES, typeChoice, type KindChoice, type PrefTypes } from './types';
 
@@ -67,16 +73,44 @@ export function sampleLeafOf(choice: string, types: PrefTypes = NO_TYPES, custom
  * the kind has no plain one to offer.
  */
 export function differingValue(leaf: PrefLeaf, value: unknown): unknown {
+  if (prefLeafLacks(leaf) !== undefined) return undefined;
   switch (leaf.kind) {
     case 'number': {
-      const { step = 1, max } = leaf as PrefNumber;
+      const { step = 1, min, max } = leaf as PrefNumber;
       const n = typeof value === 'number' ? value : 0;
-      return max !== undefined && n + step > max ? n - step : n + step;
+      return [n + step, n - step, min, max].find((next) =>
+        next !== undefined && Number.isFinite(next) && next !== n
+          && (min === undefined || next >= min) && (max === undefined || next <= max));
     }
     case 'boolean': return !value;
     case 'string': return value === 'other' ? 'another' : 'other';
     case 'enum': return (leaf as PrefEnum).options.find((o) => o.value !== value)?.value;
     case 'color': return value === '#ffffff' ? '#000000' : '#ffffff';
+    case 'paint': {
+      const white = { color: '#ffffff' };
+      return deepEqual(value, white) ? { color: '#000000' } : white;
+    }
+    case 'list': return Array.isArray(value) && value.length ? value.slice(0, -1) : [(leaf as PrefList).item.default];
+    case 'map': {
+      const entries = Object.entries(isPlainObject(value) ? value : {});
+      return entries.length ? Object.fromEntries(entries.slice(0, -1)) : { sample: (leaf as PrefMap).item.default };
+    }
+    case 'object': {
+      const object = leaf as PrefObject;
+      for (const [key, field] of prefSectionLeaves(prefChildrenOf(object))) {
+        const current = isPlainObject(value) ? prefObjectField(value, key) : undefined;
+        const other = differingValue(field, current === undefined ? field.default : current);
+        if (other !== undefined) return prefObjectWithField(object, value, key, other);
+      }
+      return undefined;
+    }
+    case 'union': {
+      const union = leaf as PrefUnion;
+      const [current, variant] = prefVariantOf(union, value) ?? [];
+      const other = Object.keys(union.variants).find((key) => key !== current);
+      if (other !== undefined) return prefVariantDefault(union, other);
+      return variant && differingValue(variant, value);
+    }
     default: return undefined;
   }
 }

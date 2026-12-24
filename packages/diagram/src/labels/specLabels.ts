@@ -3,10 +3,10 @@
  * with each edge label moved off whatever covers it. Placement derives from
  * the specs, so it lives in them and is never reported back to the host.
  */
-import type { RectPose } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, type PoseComposition, type RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { diagramContainerOf } from '../containers/trait';
-import { edgeRouter } from '../edge';
+import { drawnEdgeRouter } from '../edge';
 import { diagramEdgeOf } from '../edgeTrait';
 import type { DiagramSpec } from '../dataTypes';
 import { diagramClusterOf } from '../clusterBox';
@@ -15,11 +15,11 @@ import { diagramNodeOf } from '../trait';
 import { specDeps, specWorldPoses } from '../specWorld';
 import { placeLabels, type LabelPlacements, type PlaceLabel, type PlaceLabelsInput, type PlaceLabelsOptions, type PlaceRoute } from './place';
 
-const routeOf = edgeRouter<RectPose>();
+const routeOf = drawnEdgeRouter<RectPose>();
 
 /** What placement reads off `specs`: every label moving. */
-function inputOf(specs: readonly DiagramSpec[]): PlaceLabelsInput {
-  const world = specWorldPoses(specs);
+function inputOf(specs: readonly DiagramSpec[], composition: PoseComposition<RectPose>): PlaceLabelsInput {
+  const world = specWorldPoses(specs, composition);
   const dep = specDeps(specs, world);
   const shapes: PlaceLabelsInput['shapes'][number][] = [];
   const routes: PlaceRoute[] = [];
@@ -54,16 +54,23 @@ const keyOf = (input: PlaceLabelsInput): string => JSON.stringify([
   input.labels.map(({ id, edge, placement: { placed: _p, ...preferred }, size }) => [id, edge, preferred, size.width, size.height]),
 ]);
 
+/** How {@link createSpecLabelPlacer} places: placement's own options, and the composition the specs' poses are stored
+ *  under, which must be the one `diagramScene` was given. Default {@link RIGID_POSE_COMPOSITION}, as there. */
+export interface SpecLabelPlacerOptions extends PlaceLabelsOptions {
+  composition?: PoseComposition<RectPose>;
+}
+
 /**
  * A function from specs to the same specs with each edge label placed off
  * whatever covers it. Every label is placed afresh, in id order, whenever
  * the shapes, routes, or labels change, and the last answer is reused while
  * they do not. Run it after any router, so labels dodge the routes drawn.
  */
-export function createSpecLabelPlacer(opts: PlaceLabelsOptions = {}): (specs: readonly DiagramSpec[]) => DiagramSpec[] {
+export function createSpecLabelPlacer(options: SpecLabelPlacerOptions = {}): (specs: readonly DiagramSpec[]) => DiagramSpec[] {
+  const { composition = RIGID_POSE_COMPOSITION, ...opts } = options;
   let last: { key: string; placed: LabelPlacements } | null = null;
   return (specs) => {
-    const input = inputOf(specs);
+    const input = inputOf(specs, composition);
     if (input.labels.length === 0) return [...specs];
     const key = keyOf(input);
     if (last?.key !== key) last = { key, placed: placeLabels(input, opts) };

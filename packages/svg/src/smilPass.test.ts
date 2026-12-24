@@ -40,7 +40,7 @@ describe("one pass of a SMIL animation's values", () => {
       + '<animate href="#r" attributeName="y" by="10" dur="1s" fill="freeze"/>',
     );
     expect(tracks.map(keys)).toEqual([[[0, 20], [1000, 30]], [[0, 20], [1000, 30]]]);
-    expect(warnings.filter((w) => !w.startsWith('unsupported element'))).toEqual([]);
+    expect(warnings).toEqual([]);
   });
 
   it('cuts a path morph partway through its pass at the shape it has reached', () => {

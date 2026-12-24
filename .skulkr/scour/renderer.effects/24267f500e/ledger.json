@@ -79,6 +79,61 @@
    "at": "2026-12-06T01:01:16.973Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.46642590000000006,
+   "minutes": 2.0533333333333332,
+   "at": "2026-12-22T16:33:15.478Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.42509910000000006,
+   "minutes": 1.9855833333333333,
+   "at": "2026-12-22T16:35:17.623Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3680512,
+   "minutes": 1.4669833333333333,
+   "at": "2026-12-22T16:36:46.680Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.27189680000000005,
+   "minutes": 1.1084666666666667,
+   "at": "2026-12-22T16:37:56.216Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.31124500000000005,
+   "minutes": 1.8244833333333332,
+   "at": "2026-12-22T16:39:48.602Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -364,6 +419,201 @@
      5
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Zero-feather vignettes still have a visible falloff on large buffers",
+   "where": "packages/renderer/src/effects/builtins.ts:121 (vignette)",
+   "severity": "low",
+   "scenario": "Apply vignette({ amount: 1, feather: 0 }) over an opaque 8192 × 8192 target. The outermost pixel centers have normalized radial distance about 0.999878, inside the artificially widened falloff starting at 0.999756. They receive about half the requested shading, although the documented hard edge leaves every sample below distance 1 unchanged.",
+   "size": "line",
+   "cause": "minimum feather overrides the shaders' hard-edge branch",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/effects/builtins.test.ts",
+    "packages/renderer/src/effects/builtins.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A canceled load can close a bitmap a live alias is about to install",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:46 (closeUnlessOwned)",
+   "severity": "medium",
+   "scenario": "A custom image loader deduplicates two URL aliases onto the same pending bitmap promise, a sharing pattern the owner counts explicitly support. Request both aliases, then release the first before decoding finishes. When the first request's stale completion runs before the second completion, its temporary owner count falls to zero and closes the bitmap. The second request then installs that closed bitmap as ready and cannot draw the image.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "pending consumers are absent from the ownership decision",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A copy effect makes a group's alpha bias stop revealing transparent image texels",
+   "where": "packages/renderer/src/effects/effectPrelude.ts:64 (COMPOSITE_FRAG_SRC)",
+   "severity": "medium",
+   "scenario": "Render an image with transparent padding inside a group whose color matrix adds a positive alpha bias. The direct image shader maps the transparent samples inside the image quad and the bias makes them visible. Add a pass that copies the source unchanged and the isolated composite forces those samples back to zero because their incoming alpha is zero. The same bias should still reach covered image samples while the unpainted area outside the quad stays empty.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgsl/composite.ts",
+    "packages/renderer/src/draw/groupEffects.ts"
+   ],
+   "size": "design",
+   "cause": "source alpha stands in for geometric coverage",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An ordinary custom shader handle typechecks as an effect and can flip its input",
+   "where": "packages/renderer/src/effects/types.ts:17 (Effect.program)",
+   "severity": "low",
+   "scenario": "Register a GLSL texture-copy fragment through registerProgram with the ordinary custom vertex stage, then place the returned handle in a group's effects. The call typechecks and the shader can compile, but the ordinary stage supplies top-down UVs while the GL effect texture needs bottom-up UVs. An asymmetric source such as a square colored red on top and blue on the bottom comes out inverted. The effect slot should require a handle registered with the effect vertex stage.",
+   "fix": [
+    "packages/renderer/src/shaders/registerProgram.ts",
+    "packages/renderer/src/index.ts",
+    "packages/renderer/src/effects/types.ts"
+   ],
+   "size": "design",
+   "cause": "effect and custom program handles share the same type",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An effect pass that omits a uniform inherits the value another pass set for it",
+   "where": "packages/renderer/src/effects/types.ts:18 (Effect.uniforms)",
+   "severity": "medium",
+   "scenario": "Register a WebGL effect that samples its source and mixes in a tint according to a float uniform. First draw a group with the effect and no uniforms, so the linked program's zero default leaves the group untinted. Draw a second group using the same program with the tint amount set to 1, then draw the first group again. The first group now renders fully tinted. Its valid, unchanged Effect object omits uniforms, and drawFullscreenQuad only writes entries supplied by the current pass, leaving the preceding pass's program state in place.",
+   "fix": [
+    "packages/renderer/src/draw/effects.ts"
+   ],
+   "size": "design",
+   "cause": "omitted uniforms inherit shared program state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Retiring a runtime bitmap leaves its pixels in baked scene tiles",
+   "where": "packages/renderer/src/images/bitmapNames.ts:56 (retireBitmapName)",
+   "severity": "medium",
+   "scenario": "Draw a canvas snapshot named by bitmapSrc in a tiled scene layer. Call releaseImage for that name while keeping the scene and tile revision unchanged, then render again. An ordinary image read returns no bitmap and retained groups see the bitmap-name generation change, but the tile host only watches lateContentGeneration, which cannot see the retirement. It keeps compositing the previously baked copy of the image.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/core/src/canvas/lateContent.ts"
+   ],
+   "size": "function",
+   "cause": "retirement invalidation reaches only retained surfaces",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Per-anchor colors change where an aligned glyph stroke is clipped",
+   "where": "packages/renderer/src/glyphOutlineMesh.ts:70 (outlineGroupStrokeMesh)",
+   "severity": "medium",
+   "scenario": "Render large outline-tier text with an outer stroke and tight tracking so the right-hand ribbon of one glyph runs into the fill of the next. With a solid stroke, the outer cut is made per glyph before merging, so that piece of ribbon survives. Set every vertex color to the same solid color and the renderer instead merges the centered ribbons and clips them against the combined fill mesh, cutting away that same piece. Changing only the color source should leave the stroke geometry intact.",
+   "fix": [
+    "packages/renderer/src/draw/text.ts",
+    "packages/renderer/src/cache/outlineStrokeMeshCache.ts"
+   ],
+   "size": "design",
+   "cause": "per-glyph clipping and run-wide clipping disagree on overlapping glyphs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "When a bitmap is garbage-collected and its name forgotten, retained surfaces that drew it are still treated as valid",
+   "where": "packages/renderer/src/images/bitmapNames.ts:16 (forget)",
+   "severity": "medium",
+   "scenario": "Draw a runtime canvas snapshot named by bitmapSrc inside a retained group, then drop the last strong bitmap reference while leaving the draw command and its src in place. After collection and finalization, a fresh draw cannot resolve that name, but the retained draw can keep showing the snapshot because retainStampFor sees the same bitmapNameGeneration. Both paths should stop showing the unavailable bitmap.",
+   "size": "function",
+   "cause": "finalizer deletes the name without invalidating retained pixels",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/bitmapNames.ts"
+   ]
   }
  ],
  "target": 1000,
@@ -382,8 +632,47 @@
     "at": "2026-11-26T05:22:02.073Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 5384
  },
  "lines": 750,
- "firstArea": "renderer.part1_4"
+ "firstArea": "renderer.part1_4",
+ "reviewAt": "471d114d10ba3357a4b7af64acfbada5f4828f29",
+ "fixMoves": [
+  {
+   "run": 378,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "dae864c3526ae427d20d0fff00571badb9d0ff54",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "dae864c3526ae427d20d0fff00571badb9d0ff54",
+   "to": "dae864c3526ae427d20d0fff00571badb9d0ff54",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "dae864c3526ae427d20d0fff00571badb9d0ff54",
+   "to": "dae864c3526ae427d20d0fff00571badb9d0ff54",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "dae864c3526ae427d20d0fff00571badb9d0ff54",
+   "to": "471d114d10ba3357a4b7af64acfbada5f4828f29",
+   "kept": 0.908
+  }
+ ]
 }

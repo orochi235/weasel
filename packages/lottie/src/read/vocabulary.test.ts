@@ -60,7 +60,7 @@ const PAINTS = [FILL, STROKE];
 
 const LINE = {
   w: NUMBER, lc: { changes: ['1', '3'], same: ['2'] }, lj: { changes: ['1', '3'], same: ['2'] }, ml: { changes: ['9'], same: ['4'] },
-  ml2: { changes: [moving([1], [9])], same: [still(9)] },
+  ml2: { changes: [still(9), moving([1], [9])], same: [still(4)] },
   d: { changes: [JSON.stringify([{ n: 'd', v: p(4) }, { n: 'g', v: p(2) }]), JSON.stringify([{ n: 'd', v: p(4) }, { n: 'o', v: p(1) }])], same: ['[]'] },
 };
 const STOPS = JSON.stringify({ p: 2, k: p([0, 1, 0, 0, 1, 0, 0, 1]) });
@@ -149,12 +149,12 @@ describe('the Lottie reader does what its vocabularies say with the fields of', 
       ...NAMED, nm: NOTE, hd: HIDDEN, ty: { changes: ['0', '1', '2', '3', '5', '13'] },
       ind: { changes: ['2'], given: { ks: JSON.stringify({ p: p([5, 5]) }) } }, parent: { changes: ['9'], same: ['8'] }, ks: { changes: [JSON.stringify({ p: p([5, 5]) })], same: ['{}'] },
       ip: { changes: ['5'] }, op: { changes: ['20'] }, st: { changes: ['5'], same: ['0'], given: inComp }, sr: { changes: ['2'], same: ['1'], given: inComp },
-      td: { changes: ['1'], same: ['0'] }, hasMask: { changes: ['true'], same: ['false'], given: { masksProperties: '[{"mode":"a"}]' } },
+      td: { changes: ['1'], same: ['0'] }, hasMask: { changes: ['false'], same: ['true'], given: { masksProperties: '[{"mode":"a"}]' } },
       shapes: { changes: [JSON.stringify([RECT, STROKE])] }, refId: { changes: ['"d"'], given: inComp },
       w: { changes: ['40'], given: { ...inComp, h: '40' } }, h: { changes: ['40'], given: { ...inComp, w: '40' } },
       tm: { changes: [still(1), moving([0], [1])], given: inComp },
       sc: { changes: ['"#00ff00"'], given: solid }, sw: { changes: ['50'], given: solid }, sh: { changes: ['50'], given: solid },
-      masksProperties: { changes: ['[{"mode":"a"}]'], same: ['[]'], given: { hasMask: 'true' } },
+      masksProperties: { changes: ['[{"mode":"a"}]'], same: ['[]'] },
       tt: { changes: ['1', '2'], same: ['0'] }, tp: COUNT, ef: { changes: ['[{"ty":29}]'], same: ['[]'] }, sy: { changes: ['[{"ty":1}]'], same: ['[]'] },
       ddd: { changes: ['1'], same: ['0'] }, bm: BLEND, ao: { changes: ['1'], same: ['0'], given: { ks: JSON.stringify({ p: { a: 1, k: [{ t: 0, s: [0, 0] }, { t: 10, s: [0, 20] }] } }) } }, ct: { changes: ['1'] }, mb: { changes: ['true'] }, np: COUNT, tg: NOTE,
     }, (item) => ({

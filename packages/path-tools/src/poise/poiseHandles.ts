@@ -24,6 +24,7 @@ import {
 } from '@weasel-js/routing';
 import {
   poiseFactorToward,
+  poiseLines,
   editAnchorSetTracked,
   equalizeSegmentHandles,
   locateAnchor,
@@ -88,7 +89,8 @@ export const poiseHandlesAction: Action & { requires: string[] } = inPlane({
       // The grip is wherever the press landed within its radius; measure the
       // drag from there so the grab doesn't jump.
       const press = { x: ctx.world.x, y: ctx.world.y };
-      const pressFactor = poiseFactorToward(origin, sub, segIdx, press);
+      const line = poiseLines(origin).find((line) => line.sub === sub && line.segIdx === segIdx);
+      if (!line) return {};
       let current: { path: PolygonPath; origins?: readonly (PointOrigin | null)[] } | null = null;
       const preview = createPathEditPreview(dep, id, () => current);
       if (!preview) return {};
@@ -102,8 +104,10 @@ export const poiseHandlesAction: Action & { requires: string[] } = inPlane({
             current = null;
             return;
           }
-          const at = poiseFactorToward(origin, sub, segIdx, moveCtx.world);
-          const factor = pressFactor > 0 ? at / pressFactor : at;
+          const factor = poiseFactorToward(origin, sub, segIdx, {
+            x: line.grip.x + (moveCtx.world.x - press.x),
+            y: line.grip.y + (moveCtx.world.y - press.y),
+          });
           current = editAnchorSetTracked(originPath, (set) => scaleSegmentHandles(set, sub, segIdx, factor, symmetries));
         },
         onEnd(_endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {

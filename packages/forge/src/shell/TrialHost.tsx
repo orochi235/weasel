@@ -1,9 +1,11 @@
+import { withStoryGlobals } from './globals';
 import { useLatest } from '@weasel-js/core';
 import { LabBoundary, TrialIdContext } from '@weasel-js/labkit';
 import { OverlayPortalProvider } from '@weasel-js/ui/portal-host';
 import {
   type ReactNode,
   type RefObject,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -15,7 +17,7 @@ import {
 import { auditElement } from '../frame/a11y';
 import { createA11yHighlighter } from '../frame/a11yHighlight';
 import { afterPaint } from '../frame/afterPaint';
-import { watchCssVars } from '../frame/cssVarsWatch';
+import { type CssVarsWatch, watchCssVars } from '../frame/cssVarsWatch';
 import type { FrameSetup } from '../frame/FrameController';
 import { useNearViewport } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
@@ -74,7 +76,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   const computed = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
   const base = copy?.globals ?? computed;
   const globals = useMemo(
-    () => (storyGlobals && Object.keys(storyGlobals).length > 0 ? { ...base, ...storyGlobals } : base),
+    () => withStoryGlobals(base, storyGlobals),
     [base, storyGlobals],
   );
   const [persisted] = useCssOverrides();
@@ -87,7 +89,9 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   const [pending, setPending] = useState(true);
   const latest = useLatest({ onRendered: copy ? undefined : onRendered, pending });
 
-  const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup });
+  const varsRef = useRef<CssVarsWatch | null>(null);
+  const onOverridden = useCallback((names: readonly string[]) => varsRef.current?.revise(names), []);
+  const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup, onOverridden });
 
   // The registry connection: the host's vars and audits, reported to the trial. A copy has none.
   useLayoutEffect(() => {
@@ -98,13 +102,11 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
       under: host,
       root: host,
     });
+    varsRef.current = vars;
 
     const highlighter = createA11yHighlighter(doc);
     const send = (msg: ToFrame) => {
       if (msg.type === 'a11y.highlight') highlighter.show(msg.targets);
-      if (msg.type !== 'vars.set') return;
-      overrides.set(msg.name, msg.value);
-      vars.revise(msg.name);
     };
     // Held shown for its length, so an audit judges the story whether or not the host is in view.
     const audit = async () => {
@@ -131,6 +133,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
       disconnect();
       highlighter.dispose();
       vars.dispose();
+      varsRef.current = null;
     };
     // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
   }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, latest]);

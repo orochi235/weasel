@@ -1,11 +1,13 @@
-import { createScene, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
-import { describe, expect, it } from 'vitest';
+import { RIGID_POSE_COMPOSITION, createScene, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
+import { describe, expect, it, vi } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { createAddMarkAction, createAddNoteAction, createAddParticipantAction } from './authorActions';
 import { createDrawMessageAction, createDrawNoteAction, createWrapFragmentAction } from './authorDrags';
+import { commitSequence } from './commit';
 import { findStep } from './edit';
 import { pagedScene } from '../offPage/pagedFixture';
 import { SEQ_FIXTURE as data } from './fixture';
+import { slotNear } from './authorPlace';
 import { placedSequences } from './layer';
 import { createSequenceDeleteAction, selectSequencePartAction } from './select';
 import { sequenceSpecs } from './specs';
@@ -62,7 +64,7 @@ describe('the Participant action', () => {
     expect(roots).toHaveLength(2);
     const fresh = roots.find((r) => r.id !== 'seq')!;
     expect(dataOf(scene, fresh.id)).toEqual({ participants: [{ id: 'P1', label: 'Participant 1' }], steps: [] });
-    expect(fresh.origin.x + fresh.geometry.columns[0]!.x).toBeCloseTo(2000, 0);
+    expect(fresh.toWorld(fresh.geometry.columns[0]!.x, 0).x).toBeCloseTo(2000, 0);
     scene.undo();
     expect(placedSequences(scene as never)).toHaveLength(1);
   });
@@ -73,8 +75,8 @@ describe('the Participant action', () => {
     scene.doc.set(DIAGRAM_THEME_KEY, { ...night, id: 'big', font: { ...night.font, size: 24 } });
     run(createAddParticipantAction(), { scene }, { world: { x: 2000, y: 500 } });
     const fresh = placedSequences(scene as never).find((r) => r.id !== 'seq')!;
-    expect(fresh.origin.x + fresh.geometry.columns[0]!.x).toBeCloseTo(2000, 0);
-    expect(fresh.origin.y + fresh.geometry.heads[0]!.box.y).toBeCloseTo(500, 0);
+    expect(fresh.toWorld(fresh.geometry.columns[0]!.x, 0).x).toBeCloseTo(2000, 0);
+    expect(fresh.toWorld(0, fresh.geometry.heads[0]!.box.y).y).toBeCloseTo(500, 0);
   });
 
   it('starts a sequence in a paged scene on the page under the click, where the click put it', () => {
@@ -83,7 +85,7 @@ describe('the Participant action', () => {
     const root = scene.renderOrderNodes().find((n) => sequenceRootOf(n) !== null)!;
     expect(root.parent).toBe('p2');
     const fresh = placedSequences(scene as never)[0]!;
-    expect(fresh.origin.x + fresh.geometry.columns[0]!.x).toBeCloseTo(300, 0);
+    expect(fresh.toWorld(fresh.geometry.columns[0]!.x, 0).x).toBeCloseTo(300, 0);
   });
 
   it('passes a click off every sequence when a host commit has no start', () => {
@@ -162,6 +164,80 @@ describe('the Message and Note actions', () => {
     expect('side' in dataOf(scene).steps[0]!).toBe(false);
     run(createAddNoteAction(), { scene }, { world: { x: col(scene, 'b') + 40, y } });
     expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['b'], side: 'right' });
+  });
+
+  it('preserves an intervening label edit when drawing a message', () => {
+    const scene = sceneOf();
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    const press = { x: col(scene, 'a'), y };
+    const ctxAt = (world: Vec2) => ({ world, screen: world, modifiers: KEYS, deps: { scene } }) as unknown as InvocationCtx;
+    const invoker = createDrawMessageAction().invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('Expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(press), undefined);
+    commitSequence(scene as never, 'seq', {
+      ...data, participants: data.participants.map((p) => p.id === 'c' ? { ...p, label: 'Casey' } : p),
+    }, 'Rename participant');
+    const end = ctxAt({ x: col(scene, 'b'), y });
+    handle.onMove?.(end);
+    handle.onEnd?.(end, 'commit');
+    expect(dataOf(scene).participants[2]?.label).toBe('Casey');
+    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'message', from: 'a', to: 'b' });
+  });
+
+  it('previews a side note beside its lifeline', () => {
+    const scene = sceneOf();
+    const x = col(scene, 'b');
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    const { overlay } = drag(createDrawNoteAction(), scene, { x, y }, { x: x + 25, y });
+    const note = geometry(scene).notes.find((candidate) => candidate.id === 'n2')!;
+    expect(overlay).toEqual([expect.objectContaining({
+      points: expect.arrayContaining([{ x: AT.x + note.box.x, y: AT.y + note.box.y }]),
+    })]);
+    expect(AT.x + note.box.x).toBeGreaterThan(x);
+  });
+
+  it.each([
+    ['rotated', { rotation: Math.PI / 2 }],
+    ['mirrored', { transform: [-1, 0, 0, 1] }],
+  ])('places a note on a sequence in a %s group', (_name, frame) => {
+    const specs = sequenceSpecs(data, { id: 'seq', at: AT }).map((spec) =>
+      spec.id === 'seq' ? { ...spec, parent: 'group' } : spec);
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), composition: RIGID_POSE_COMPOSITION,
+      initial: [
+        { id: 'group', kind: 'group', layer: 'main', pose: { x: 500, y: 100, width: 800, height: 600, ...frame } },
+        ...specs,
+      ] as never,
+    });
+    const root = placedSequences(scene as never)[0]!;
+    const x = root.geometry.columns[1]!.x;
+    const y = root.geometry.slots[0]!.y;
+    run(createAddNoteAction(), { scene }, { world: root.toWorld(x, y) });
+    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['b'] });
+  });
+
+  it('leaves a visible locked sequence alone when placing a participant', () => {
+    const scene = sceneOf();
+    const world = { x: col(scene, 'b'), y: AT.y + geometry(scene).slots[0]!.y };
+    scene.setLocked('seq/msg:m1' as never, true);
+    const start = vi.fn();
+    run(createAddParticipantAction({ start }), { scene }, { world });
+    expect(start).not.toHaveBeenCalled();
+    expect(dataOf(scene)).toEqual(data);
+  });
+
+  it('can draw a message after two trailing lifeline marks', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+      initial: sequenceSpecs({
+        ...data, steps: [data.steps[0]!, { kind: 'activate', participant: 'a' }, { kind: 'activate', participant: 'b' }],
+      }, { id: 'seq', at: AT }) as never,
+    });
+    const root = placedSequences(scene as never)[0]!;
+    const row = root.geometry.slots.at(-1)!.y;
+    expect([row - 15, row, row + 15].map((y) => slotNear(root, y)?.place.index)).toEqual([1, 2, 3]);
+    drag(createDrawMessageAction(), scene, root.toWorld(root.geometry.columns[0]!.x, row + 15), root.toWorld(root.geometry.columns[1]!.x, row + 15));
+    expect(dataOf(scene).steps.map((step) => step.kind)).toEqual(['message', 'activate', 'activate', 'message']);
   });
 
   it('spans a dragged note over the lifelines it crosses', () => {

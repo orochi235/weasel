@@ -85,7 +85,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   // With no `onTick` to call it has nothing to do until it ends. One with no end is ticked all the
   // same, since played backward it ends at its start, which no `due` marks.
   if (!o.onTick && o.ms < Infinity) seed.due = Math.max(o.ms, 0);
-  seed.onCancel = () => leave(true);
+  seed.onCancel = (commit = true) => leave(commit);
   seed.stopsAt = (at) => (left || codec.own(id) === undefined ? at : stoppedAt(ax, at, behind, voices.own(), voices.moved()));
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }

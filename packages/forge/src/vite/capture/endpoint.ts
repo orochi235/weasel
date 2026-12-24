@@ -101,7 +101,7 @@ function servedName(name: string, server: Pick<ViteDevServer, 'config' | 'resolv
 }
 
 /** Whether a browser's `Origin` names this server: the address the request came in on, `server.origin`, one of the
- *  URLs vite printed, or, on the request's protocol and port, a loopback address or a name `ownHost` accepts. */
+ *  URLs vite printed, an HTTPS request the browser identifies as same-origin, or a served name on the socket's protocol and port. */
 export function ownOrigin(origin: string, req: IncomingMessage, protocol: string, server: Pick<ViteDevServer, 'config' | 'resolvedUrls'>): boolean {
   let url: URL;
   try {
@@ -112,6 +112,7 @@ export function ownOrigin(origin: string, req: IncomingMessage, protocol: string
   if (url.origin === socketOrigin(req, protocol)) return true;
   const printed = [...(server.resolvedUrls?.local ?? []), ...(server.resolvedUrls?.network ?? []), server.config.server.origin];
   if (printed.some((u) => u !== undefined && URL.canParse(u) && new URL(u).origin === url.origin)) return true;
+  if (url.protocol === 'https:' && req.headers['sec-fetch-site'] === 'same-origin') return true;
   if (url.protocol !== `${protocol}:` || (url.port || defaultPort(url.protocol)) !== String(req.socket.localPort)) return false;
   return LOOPBACK.has(url.hostname) || servedName(url.hostname, server);
 }
@@ -173,9 +174,12 @@ export function serveCapture(
 ): CaptureEndpoint {
   const cache = createCaptureCache();
   let launched: Promise<Launched> | null = null;
+  /** Whether the last launch came back unavailable, which an install check cannot see. */
+  let launchFailed = false;
   /** Bumped by `revise()`, so a capture that started before an edit is not cached after it. */
   let revision = 0;
   let closed = false;
+  let shutdown: Promise<void> | undefined;
 
   const browser = (): Promise<Launched> => {
     if (closed) return Promise.resolve({ unavailable: CLOSING });
@@ -184,7 +188,8 @@ export function serveCapture(
       launched = launching;
       // An unavailable answer is asked again next time: Playwright may have been installed since.
       void launching.then((result) => {
-        if ('unavailable' in result && launched === launching) launched = null;
+        launchFailed = 'unavailable' in result;
+        if (launchFailed && launched === launching) launched = null;
       });
     }
     return launched;
@@ -238,9 +243,10 @@ export function serveCapture(
     res.end(png);
   };
 
-  /** Answered without starting Chromium; a launch failure surfaces on the first POST instead. */
+  /** Answered without starting Chromium, so a launch failure surfaces on the first POST. After one, a launch is tried
+   *  again here: a lens told captures are unavailable sends no POST, so nothing else would find it recovered. */
   const status = async (res: ServerResponse) => {
-    const result = closed ? { unavailable: CLOSING } : await captureAvailability();
+    const result = closed || launchFailed ? await browser() : await captureAvailability();
     json(res, 200, 'unavailable' in result ? { available: false, reason: result.unavailable } : { available: true });
   };
 
@@ -256,14 +262,17 @@ export function serveCapture(
       revision += 1;
       cache.clear();
     },
-    async close() {
+    close() {
+      if (shutdown) return shutdown;
       closed = true;
       revision += 1;
       cache.clear();
       const closing = launched;
       launched = null;
-      const result = await closing;
-      if (result && !('unavailable' in result)) await result.close();
+      shutdown = Promise.resolve(closing).then(async (result) => {
+        if (result && !('unavailable' in result)) await result.close();
+      });
+      return shutdown;
     },
   };
 }

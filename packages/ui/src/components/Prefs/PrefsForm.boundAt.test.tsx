@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PrefControl } from './PrefControl';
 import { PrefsForm } from './PrefsForm';
 
 afterEach(cleanup);
@@ -67,5 +68,16 @@ describe('an entry of a list whose number item has a maxAt', () => {
     fireEvent.change(entry, { target: { value: '11' } });
     fireEvent.blur(entry);
     expect(onChange).toHaveBeenLastCalledWith('sizes', [10]);
+  });
+});
+
+describe('a number with a minAt drawn by PrefControl', () => {
+  it('holds a typed value to the bound read from `values`', () => {
+    const onChange = vi.fn();
+    render(<PrefControl pref={SCHEMA.children.size as PrefLeaf} path="size" value={50} values={{ floor: 20, size: 50 }} onChange={onChange} />);
+    const size = screen.getByRole('spinbutton', { name: 'Size' });
+    fireEvent.change(size, { target: { value: '5' } });
+    fireEvent.blur(size);
+    expect(onChange).toHaveBeenLastCalledWith(20);
   });
 });

@@ -1,5 +1,8 @@
 import { clamp, normalizeZoom } from '@weasel-js/geom';
-import { NumberField } from '../NumberField';
+import { percent as percentDisplay } from '@weasel-js/quantity';
+import type { EditPart } from '@weasel-js/ui-input';
+import { useControlEdits } from '../../useControlEdits';
+import { UnitField } from '../NumberField';
 import { Slider } from '../Slider';
 import { useFieldLocale } from '../../useFieldLocale';
 import s from './ZoomControl.module.css';
@@ -12,7 +15,8 @@ export interface ZoomControlProps {
    *  (`docs/conventions.md`, "Edit callbacks"): a drag and a typed zoom are each one edit. Either may be left out. */
   onZoomInput?: (zoom: number) => void;
   onZoomChange?: (zoom: number) => void;
-  /** The protocol's `onCancel`: a slider drag was abandoned, after `onZoomInput` was handed the zoom it began from. */
+  /** The protocol's `onCancel`: a drag or typed edit was abandoned. A drag restores its exact starting zoom,
+   *  even outside the displayed range, before this callback. */
   onZoomCancel?: () => void;
   /** Smallest selectable zoom. Defaults to 0.1 (10%). */
   min?: number;
@@ -27,6 +31,18 @@ const toTrack = (zoom: number): number => Math.log2(zoom);
 const fromTrack = (v: number): number => 2 ** v;
 
 const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 0 };
+
+function trackPart(min: number, max: number): EditPart<number, number> {
+  let start: number | undefined;
+  const trackAt = (zoom: number) => toTrack(clamp(zoom, min, max));
+  return {
+    read: (zoom) => {
+      start ??= zoom;
+      return trackAt(zoom);
+    },
+    write: (_, track) => start !== undefined && track === trackAt(start) ? start : clamp(fromTrack(track), min, max),
+  };
+}
 
 /** Detents at the octaves around actual size, 25/50/100/200/400%, so they are reachable by drag rather than only by
  *  typing, and at the range's ends, so an arrow key from past the outermost octave moves on to the end. */
@@ -50,10 +66,11 @@ export function ZoomControl({
 }: ZoomControlProps) {
   const min = normalizeZoom(minProp);
   const max = normalizeZoom(maxProp);
-  const zoomAt = (track: number): number => clamp(fromTrack(track), min, max);
+  const { shown: draft, edits } = useControlEdits(zoom, { onInput: onZoomInput, onChange: onZoomChange, onCancel: onZoomCancel });
+  const track = edits.nested(edits, () => edits.begin(trackPart(min, max)));
   const locale = useFieldLocale();
   // A zoom past a range that narrowed shows at the range's end, in the field as on the slider.
-  const shown = clamp(zoom, min, max);
+  const shown = clamp(draft, min, max);
   // The track runs on log2, so the slider speaks the percentage the field shows rather than its coordinate.
   const percent = new Intl.NumberFormat(locale, PERCENT).format(shown);
 
@@ -69,31 +86,24 @@ export function ZoomControl({
         max={toTrack(max)}
         stops={zoomStops(min, max)}
         thumbs={[{ value: toTrack(shown), valueText: percent }]}
-        onInput={onZoomInput && ((next) => onZoomInput(zoomAt(next[0].value)))}
-        onChange={(next) => onZoomChange?.(zoomAt(next[0].value))}
-        onCancel={onZoomCancel}
+        onInput={(next) => track.onInput(next[0].value)}
+        onChange={(next) => track.onChange(next[0].value)}
+        onCancel={track.onCancel}
         readoutPlacement="none"
       />
-      {/* `style: 'percent'` formats a fraction, so the field carries the scale
-          factor itself and renders 0.5 as "50%". */}
-      <NumberField
+      <UnitField
         className={s.field}
         width="fit"
         aria-label="Zoom"
         value={shown}
         minValue={min}
         maxValue={max}
-        step={0.01}
-        hideSteppers
         ghost
-        formatOptions={PERCENT}
-        onChange={(next) => {
-          if (!Number.isFinite(next)) return;
-          // A typed zoom is one edit, previewed and committed at once, as a stepped number field's is.
-          const typed = clamp(next, min, max);
-          onZoomInput?.(typed);
-          onZoomChange?.(typed);
-        }}
+        display={percentDisplay()}
+        step={0.01}
+        settleWhenIdle={false}
+        onChange={(next) => edits.step(next)}
+        onCancel={onZoomCancel}
       />
     </div>
   );

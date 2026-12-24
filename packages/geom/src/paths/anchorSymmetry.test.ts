@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Affine } from '../affine';
 import type { AnchorSet } from './anchorEdits';
-import { anchorSymmetry, bendSegmentSymmetric, moveHandleSymmetric, translateAnchorsSymmetric } from './anchorSymmetry';
+import {
+  anchorSymmetries, anchorSymmetry, bendSegmentSymmetric, moveHandleSymmetric, moveHandlesSymmetric, translateAnchorsSymmetric,
+  translateEachSymmetric,
+} from './anchorSymmetry';
 
 /** Reflection across the vertical line x = 50. */
 const ACROSS_50: Affine = [-1, 0, 0, 1, 100, 0];
@@ -72,6 +75,28 @@ describe('anchorSymmetry', () => {
       closed: [false, false],
     };
     expect(anchorSymmetry(set, ACROSS_50)?.partners).toEqual([3, 4, 5, 0, 1, 2]);
+  });
+
+  it('answers null at once when anchors sharing a place leave one subpath with nowhere to land', () => {
+    const across0: Affine = [-1, 0, 0, 1, 0, 0];
+    const dots = (...at: [number, number][]) => at.map(([x, y]) => [{ x, y }]);
+    const triangle: AnchorSet = {
+      anchors: [...dots(...Array.from({ length: 24 }, (): [number, number] => [0, 0])),
+        [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }], ...dots([-1, 1], [-2, 1], [-1, 2])],
+      closed: new Array<boolean>(28).fill(false),
+    };
+    expect(anchorSymmetry(triangle, across0)).toBeNull();
+    const lines: AnchorSet = {
+      anchors: [...Array.from({ length: 24 }, () => [{ x: 0, y: 0 }, { x: 0, y: 5 }]), [{ x: 1, y: 0 }, { x: 2, y: 0 }], ...dots([-1, 0], [-2, 0])],
+      closed: new Array<boolean>(27).fill(false),
+    };
+    expect(anchorSymmetry(lines, across0)).toBeNull();
+  });
+
+  it('moves an earlier subpath to another partner when a later one can land only on its first', () => {
+    // Mirrored across x = 0 within 0.7: the first lands on either other, the second on the first or itself, the third only on the first.
+    const set: AnchorSet = { anchors: [[{ x: 0.8, y: 0 }], [{ x: -0.3, y: 0 }], [{ x: -1.2, y: 0 }]], closed: [false, false, false] };
+    expect(anchorSymmetry(set, [-1, 0, 0, 1, 0, 0], 0.7)?.partners).toEqual([2, 1, 0]);
   });
 
   it('flips an anchor whose handles sit on it by which way its segments land', () => {
@@ -214,5 +239,56 @@ describe('bendSegmentSymmetric', () => {
     const sym = anchorSymmetry(set, ACROSS_50)!;
     expect(bendSegmentSymmetric(set, { sub: 2, segIdx: 0, t: 0.5 }, 10, 0, [sym])).toBe(false);
     expect(bendSegmentSymmetric(set, { sub: 0, segIdx: 9, t: 0.5 }, 10, 0, [sym])).toBe(false);
+  });
+});
+
+describe('several moves whose images land on one anchor', () => {
+  const turn = (p: { x: number; y: number }, k: number) => {
+    const [c, s] = [Math.cos((k * 2 * Math.PI) / 3), Math.sin((k * 2 * Math.PI) / 3)];
+    return { x: p.x * c - p.y * s, y: p.x * s + p.y * c };
+  };
+  const rotation = (k: number): Affine => { const { x, y } = turn({ x: 1, y: 0 }, k); return [x, y, -y, x, 0, 0]; };
+  /** Three curves, each a third of a turn from the last. */
+  const triad = (): AnchorSet => ({
+    anchors: [0, 1, 2].map((k) => [
+      { ...turn({ x: 10, y: 0 }, k), outHandle: turn({ x: 14, y: 2 }, k) },
+      { ...turn({ x: 20, y: 5 }, k), inHandle: turn({ x: 18, y: 1 }, k) },
+    ]),
+    closed: [false, false, false],
+  });
+  const meanTurned = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const p = turn(a, 2), q = turn(b, 1);
+    return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+  };
+
+  it('sends an unselected handle to the mean of its images, whatever order the moves come in', () => {
+    const [a, b] = [{ x: 15, y: 3 }, { x: -6, y: 15 }];
+    for (const flip of [false, true]) {
+      const set = triad();
+      const moves = [{ flat: 0, side: 'out', ...a }, { flat: 2, side: 'out', ...b }] as const;
+      expect(moveHandlesSymmetric(set, flip ? [moves[1], moves[0]] : moves, false, anchorSymmetries(set, [rotation(1), rotation(2)], 1e-6))).toBe(true);
+      const want = meanTurned(a, b);
+      expect(set.anchors[2][0].outHandle!.x).toBeCloseTo(want.x, 9);
+      expect(set.anchors[2][0].outHandle!.y).toBeCloseTo(want.y, 9);
+    }
+  });
+
+  it('moves an unselected anchor by the mean of its images, whatever order the deltas come in', () => {
+    const [a, b] = [{ x: 1, y: 0 }, { x: 0, y: 3 }];
+    for (const flip of [false, true]) {
+      const set = triad();
+      const deltas: [number, { x: number; y: number }][] = [[0, a], [2, b]];
+      translateEachSymmetric(set, new Map(flip ? deltas.reverse() : deltas), anchorSymmetries(set, [rotation(1), rotation(2)], 1e-6));
+      const was = turn({ x: 10, y: 0 }, 2), by = meanTurned(a, b);
+      expect(set.anchors[2][0].x).toBeCloseTo(was.x + by.x, 9);
+      expect(set.anchors[2][0].y).toBeCloseTo(was.y + by.y, 9);
+    }
+  });
+
+  it('answers false for a handle the symmetry holds where it is', () => {
+    const set: AnchorSet = { anchors: [[{ x: 0, y: 0, outHandle: { x: 3, y: 0 } }, { x: 10, y: 0, inHandle: { x: 7, y: 0 } }]], closed: [false] };
+    const kept = set.anchors[0][0].outHandle;
+    expect(moveHandlesSymmetric(set, [{ flat: 0, side: 'out', x: 3, y: 2 }], false, anchorSymmetries(set, [[1, 0, 0, -1, 0, 0]]))).toBe(false);
+    expect(set.anchors[0][0].outHandle).toBe(kept);
   });
 });

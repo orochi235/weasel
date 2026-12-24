@@ -2,6 +2,7 @@ import { type Instrument, TrialTransport } from '@weasel-js/labkit';
 import { type ConfigAsker, type ConfigSchema, f } from '@weasel-js/labkit/config';
 import { useEffect } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
+import { openingState } from '../story/openingState';
 import type { IndexEntry } from '../story/types';
 import { clockSpecOf } from '../timeline/clockSpec';
 import '../timeline/transport.css';
@@ -31,13 +32,12 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
   const schema = loaded.kind === 'story' ? loaded.story.config : (f.schema({}) as ConfigSchema<unknown>);
   const timeline = loaded.kind === 'story' ? loaded.story.timeline : null;
   const config = withGlobals(schema, globals);
-  const initialState = loaded.kind === 'story' ? loaded.story.initialState : null;
   return {
     name: entry.id,
     ...crumbTitle(entry),
     config,
     ...(loaded.kind === 'story' && loaded.story.answers ? { answers: loaded.story.answers } : {}),
-    initialState: (c) => initialState?.(storyConfig(c)) ?? null,
+    initialState: (c) => loaded.kind === 'story' ? openingState(loaded.story, storyConfig(c)) : null,
     render: (ctx) => (
       <>
         {loaded.kind === 'story' ? (

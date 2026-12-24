@@ -1,11 +1,11 @@
 # prefs-schema.kinds: saturation
 
-Repeated blind reviews of the area `prefs-schema.kinds` (12 files, 902 lines) at the frozen commit
+Repeated blind reviews of the area `prefs-schema.kinds` (13 files, 902 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.08. `skulkr scour report prefs-schema.kinds` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+Stopped: D8 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.09. `skulkr scour report prefs-schema.kinds` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       12 |   6 |       18 |  12 |   5 |       27.6 |    9.6 |    33.9% | $0.23 |    $0.03 |     2.4 |
 |   4 | codex  |       13 |   4 |       22 |  10 |   9 |       26.2 |    4.2 |    16.4% | $0.29 |    $0.04 |     2.3 |
 |   5 | codex  |       12 |   4 |       26 |  13 |   5 |       39.5 |   13.5 |    21.8% | $0.27 |    $0.04 |     2.0 |
+|   6 | codex  |        6 |   5 |       31 |  18 |   5 |       58.0 |   27.0 |    28.9% | $0.33 |    $0.04 |     1.3 |
+|   7 | codex  |        8 |   3 |       34 |  17 |   9 |       47.8 |   13.8 |    22.6% | $0.33 |    $0.05 |     1.3 |
 
 ## Estimates
 
@@ -28,7 +30,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        11 |       27 |        5.0 |   10.9 |    19.1% |       – |
+| codex       | Chao2     |         2 |        9 |        9.8 |    0.8 |     8.2% |       – |
+| all sources | Chao2     |        13 |       35 |        7.0 |   11.8 |    20.4% |       – |
 
 ## Defects
 
@@ -43,7 +46,7 @@ Each source's column counts the occasions that found the defect.
 | D5  | Clearing a nonexistent nested field can delete a scalar sibling value                           | packages/prefs-schema/src/object.ts:46 (withField)           |     2 |     4 | medium   |
 | D6  | Conditions fill in fields for scalar values whose controls show blank                           | packages/prefs-schema/src/judge.ts:135 (fieldValue)          |     2 |     1 | medium   |
 | D7  | A fallback schema's split value ignores an overlay selector                                     | packages/prefs-schema/src/judge.ts:94 (prefReader)           |     2 |     3 | medium   |
-| D8  | Dots in user-entered map keys make their values unreadable to conditions                        | packages/prefs-schema/src/judge.ts:147 (entryAt)             |     2 |     3 | medium   |
+| D8  | Dots in user-entered map keys make their values unreadable to conditions                        | packages/prefs-schema/src/judge.ts:147 (entryAt)             |     2 |     5 | medium   |
 | D9  | A malformed group default silently discards the caller's override                               | packages/prefs-schema/src/params.ts:140 (defaultsIn)         |     2 |     2 | medium   |
 | D10 | PrefValueOf types encoded settings as their displayed choices                                   | packages/prefs-schema/src/paths.ts:53 (PrefValueOf)          |     2 |     3 | medium   |
 | D11 | A missing collection entry can satisfy a condition through its encoder                          | packages/prefs-schema/src/judge.ts:150 (entryAt)             |     2 |     2 | medium   |
@@ -63,3 +66,11 @@ Each source's column counts the occasions that found the defect.
 | D25 | An object literal's default becomes the type of the entire preference.                          | packages/prefs-schema/src/paths.ts:64 (PrefValueOf)          |     5 |     1 | medium   |
 | D26 | An inherited field's encoder receives the overlay object's defaults.                            | packages/prefs-schema/src/judge.ts:56 (prefJudge)            |     5 |     1 | medium   |
 | D27 | A root-path condition into a list or map entry compares the stored form, not the shown one      | packages/prefs-schema/src/holding.ts:68 (insideLeaf)         |     – |     0 | low      |
+| D28 | Schema ordering can split the items for a stored key                                            | packages/prefs-schema/src/order.ts:35 (resolveOrder)         |     6 |     2 | low      |
+| D29 | Dotted union tags are typed as literal object keys                                              | packages/prefs-schema/src/paths.ts:102 (PrefHeldValueOf)     |     6 |     2 | medium   |
+| D30 | Clearing a missing nested field can delete its parent object                                    | packages/prefs-schema/src/object.ts:53 (withField)           |     6 |     2 | low      |
+| D31 | Dotted keys in scalar maps have no schema leaf at their entry path                              | packages/prefs-schema/src/holding.ts:108 (prefEntrySplit)    |     6 |     2 | medium   |
+| D32 | Encoded auto values disappear from conditions on unset fields                                   | packages/prefs-schema/src/judge.ts:181 (shownValue)          |     6 |     1 | medium   |
+| D33 | Dotted union tags prevent variant-specific field decoding                                       | packages/prefs-schema/src/holding.ts:80 (insideLeaf)         |     7 |     1 | medium   |
+| D34 | Builder-made encoded leaves expose the control type as their stored type                        | packages/prefs-schema/src/paths.ts:91 (PrefHeldValueOf)      |     7 |     1 | medium   |
+| D35 | Widened enums can return undefined through a string-only value type                             | packages/prefs-schema/src/paths.ts:87 (PrefUnsetValueOf)     |     7 |     1 | medium   |

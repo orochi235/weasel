@@ -74,7 +74,7 @@ export function mountCapture(options: MountCaptureOptions): void {
   const loadStory = async (id: string): Promise<Loaded> => {
     const entry = index.find((e) => e.id === id);
     if (!entry) throw new Error(`No story with id "${id}"`);
-    const story = loadStories(await importOf(entry.file), entry.title, setup.parameters).find(
+    const story = loadStories(await importOf(entry.file), entry.title, setup.parameters, entry.metaId).find(
       (s) => s.exportName === entry.exportName,
     );
     if (!story) throw new Error(`${entry.file} has no story export "${entry.exportName}"`);
@@ -90,7 +90,9 @@ export function mountCapture(options: MountCaptureOptions): void {
     if (!loading) {
       loading = isIndexId(id) ? loadIndex(id) : loadStory(id);
       prepared.set(id, loading);
-      loading.catch(() => prepared.delete(id));
+      // One that failed, or an index page missing a story that did, loads again at the next capture.
+      const forget = () => prepared.delete(id);
+      loading.then((l) => { if (l.kind === 'index' && l.bundle.failures.length > 0) forget(); }, forget);
     }
     return loading;
   };
@@ -102,10 +104,12 @@ export function mountCapture(options: MountCaptureOptions): void {
 
   window.__forgeCapture = {
     async render(payload) {
+      const request = ++renders;
+      supersede?.();
+      supersede = null;
       const subject = await subjectOf(payload.story);
       const deps = subject.kind === 'index' ? await graphOf() : null;
-      renders += 1;
-      supersede?.();
+      if (request !== renders) throw new Error(`A later capture replaced the render of "${payload.story}" before it painted`);
       await new Promise<void>((resolve, reject) => {
         const own = () => reject(new Error(`A later capture replaced the render of "${payload.story}" before it painted`));
         supersede = own;
@@ -114,7 +118,7 @@ export function mountCapture(options: MountCaptureOptions): void {
         };
         // Keyed per render, so a payload never inherits the last one's clock or state.
         root.render(
-          <CaptureBoundary key={renders} onError={(error) => {
+          <CaptureBoundary key={request} onError={(error) => {
             done();
             reject(error);
           }}>

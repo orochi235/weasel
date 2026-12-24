@@ -67,6 +67,75 @@ describe('a subscription to localStorageAdapter', () => {
     stop();
     expect(seen).toEqual([['p:k', undefined]]);
   });
+
+  describe('hearing a peer late', () => {
+    const hear = () => {
+      const seen: [string, unknown][] = [];
+      const stop = localStorageAdapter.subscribe!('p:', (changes) => seen.push(...changes));
+      return { seen, stop };
+    };
+    /** A peer's write now, returning the delivery of its event. */
+    const peer = (raw: string | null): (() => void) => {
+      if (raw === null) localStorage.removeItem('p:k');
+      else localStorage.setItem('p:k', raw);
+      return () => void window.dispatchEvent(new StorageEvent('storage', { key: 'p:k', newValue: raw, storageArea: localStorage }));
+    };
+    const peerClear = (): (() => void) => {
+      localStorage.clear();
+      return () => void window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: localStorage }));
+    };
+
+    it.each<[string, string | null, unknown]>([
+      ['set, then a set of our own', '1', 2],
+      ['set, then a delete of our own', '1', undefined],
+      ['delete, then a set of our own', null, 2],
+    ])('reports nothing for a %s', async (_, theirs, ours) => {
+      await localStorageAdapter.set('p:k', 0);
+      const { seen, stop } = hear();
+      const deliver = peer(theirs);
+      await localStorageAdapter.set('p:k', ours);
+      deliver();
+      stop();
+      expect(seen).toEqual([]);
+    });
+
+    it('reports only the newer of two sets, once', () => {
+      const { seen, stop } = hear();
+      const events = [peer('1'), peer('2')];
+      for (const deliver of events) deliver();
+      stop();
+      expect(seen).toEqual([['p:k', 2]]);
+    });
+
+    it('reports a key set and then cleared as deleted', () => {
+      const { seen, stop } = hear();
+      const events = [peer('1'), peerClear()];
+      for (const deliver of events) deliver();
+      stop();
+      expect(seen).toEqual([['p:k', undefined]]);
+    });
+  });
+
+  it('drops an event heard once the browser refuses storage, and lets a subscriber throw', () => {
+    const uncaught = vi.fn((e: ErrorEvent) => e.preventDefault());
+    window.addEventListener('error', uncaught);
+    const on = vi.fn(() => { throw new Error('the subscriber'); });
+    const stop = localStorageAdapter.subscribe!('p:', on);
+    const area = localStorage;
+    const event = () => new StorageEvent('storage', { key: 'p:k', newValue: '1', storageArea: area });
+    area.setItem('p:k', '1');
+    window.dispatchEvent(event());
+    expect(on).toHaveBeenCalledTimes(1);
+    expect(uncaught).toHaveBeenCalledTimes(1);
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    window.dispatchEvent(event());
+    stop();
+    window.removeEventListener('error', uncaught);
+    expect(on).toHaveBeenCalledTimes(1);
+    expect(uncaught).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('a record cache over localStorage reading back a contested record', () => {
@@ -86,6 +155,7 @@ describe('a record cache over localStorage reading back a contested record', () 
     const held = { a: 1, b: undefined, at: new Date(5), z: -0 };
     cache.set('x', held);
     const sent = cache.flush();
+    localStorage.setItem('p:x', '{"a":2}');
     window.dispatchEvent(
       new StorageEvent('storage', { key: 'p:x', newValue: '{"a":2}', storageArea: localStorage }),
     );
@@ -109,6 +179,20 @@ describe('localStorageAdapter deleting a record JSON could not keep', () => {
     writeLocal('area', undefined, sessionStorage);
     writeLocal('area', new Date(1), sessionStorage);
     expect(warn).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('a lossy value written after another tab cleared the storage', () => {
+  it.each([true, false])('warns again (subscribed: %s)', async (subscribed) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stop = subscribed ? localStorageAdapter.subscribe!('', () => {}) : () => {};
+    await localStorageAdapter.set('cleared', new Date(0));
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: localStorage }));
+    await localStorageAdapter.set('cleared', new Date(1));
+    await localStorageAdapter.set('cleared', new Date(2));
+    expect(warn).toHaveBeenCalledTimes(2);
+    stop();
   });
 });
 

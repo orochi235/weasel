@@ -1,0 +1,324 @@
+{
+ "run": 822,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.11-save",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/file.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+        "apps/guide-stoat/src/steps/11-save/file.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/commands.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/commands.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/SelectionList.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/edits.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/11-save/TreePanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "not a defect",
+       "line": "[D4] Duplicates consume row slots (scour) | not a defect (no longer applies). Only dedicated slot IDs count toward row capacity.",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "[D1] Adding after deletion overlaps an occupied slot (scour) | not a defect (no longer applies). Add box takes the lowest vacant slot.",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "not a defect",
+       "line": "[D10] History restore failure reports a failed Open after replacing the document (scour) | not a defect (no longer applies). Open reports that the document loaded without its history.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Last step survives document replacement (scour) | fixed `895b865a61`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Add box stays enabled on a locked layer (scour) | fixed `e52296f611`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Start’s color slider stays enabled after deletion (scour) | fixed `ad45d24862`",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Start’s color slider reports blue for off-palette fills (scour) | fixed `ad45d24862`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "not a defect",
+       "line": "[D6] Pose commands edit a locked group (scour) | not a defect (no longer applies). Move group and Turn group share an effective lock check with their invocation path.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Recolor attempts to write locked boxes (scour) | fixed `31c3cb2ed5`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "[D12] Depth-four rows lose indentation (scour) | not a defect (no longer applies). The CSS computes indentation from the row’s depth.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Start’s color slider edits a locked box (scour) | fixed `ad45d24862`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "not a defect",
+       "line": "[D9] One Alt-click creates multiple undo steps (scour) | not a defect (no longer applies). Paint order batches all writes from the toggle in one undo entry.",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour822-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.37604385882352936,
+     "minutes": 7.978764705882352
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.17-presets",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/DispatchLog.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/17-presets/Stoat.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Switching canvases drops unread dispatches (scour) | fixed `0032e0080d`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] The overview omits resize limits (scour) | fixed `d7b61d1bec`",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour822-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.06267397647058824,
+     "minutes": 1.329794117647059
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.18-picking",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/connect.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/handle.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/drawBox.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] A drop on the source connects to a box beneath it (scour) | fixed `22bbc56405`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Modified handle presses have no matching binding (scour) | fixed `3aaa90d479`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Box picking accepts transparent rounded corners (scour) | fixed `65ab3e2013`",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour822-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.09401096470588234,
+     "minutes": 1.994691176470588
+    }
+   ]
+  }
+ ],
+ "commit": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T11:10:28.839Z"
+}

@@ -7,12 +7,12 @@ import type {} from '../actionParamSchema';
 
 /** Sand's size and tolerance: the `sand` action's params, the same form its
  *  last-operation panel shows. */
-export const SAND_TOOL_OPTIONS = {
+export const SAND_TOOL_OPTIONS: ToolOptionsSpec & { prefs: typeof SAND_PARAMS } = {
   actionId: 'sand',
   prefs: SAND_PARAMS,
   size: { option: 'radiusPx', times: 1.25 },
   strength: { option: 'tolerance', times: 1.25 },
-} satisfies ToolOptionsSpec;
+};
 
 /** Options for `useSandTool`. */
 export interface UseSandToolOptions {

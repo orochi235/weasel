@@ -2,12 +2,7 @@
  "area": "text_3",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/text/src/runs.ts",
-  "packages/text/src/runs/codePointCuts.ts",
-  "packages/text/src/runs/delimiterRuns.ts",
-  "packages/text/src/runs/effectiveRangeStyle.ts",
-  "packages/text/src/runs/flagRange.ts",
-  "packages/text/src/runs/inheritedStyle.ts"
+  "packages/text/src/runs.ts"
  ],
  "occasions": [
   {
@@ -75,6 +70,105 @@
    "at": "2026-12-06T02:44:12.675Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2628009,
+   "minutes": 0.8740333333333333,
+   "at": "2026-12-20T16:12:06.930Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.26083670000000003,
+   "minutes": 0.8679833333333333,
+   "at": "2026-12-20T16:12:59.968Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.24901790000000001,
+   "minutes": 0.61595,
+   "at": "2026-12-20T16:13:37.696Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2395096,
+   "minutes": 0.6866666666666666,
+   "at": "2026-12-20T16:14:19.802Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.255961,
+   "minutes": 0.8979833333333334,
+   "at": "2026-12-22T22:37:06.847Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.25525319999999996,
+   "minutes": 0.8933166666666666,
+   "at": "2026-12-22T22:38:02.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.23549020000000004,
+   "minutes": 0.8017,
+   "at": "2026-12-22T22:38:52.503Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.242346,
+   "minutes": 0.82015,
+   "at": "2026-12-22T22:39:45.986Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.24952100000000002,
+   "minutes": 0.8247166666666667,
+   "at": "2026-12-22T22:40:37.144Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -156,6 +250,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D2"
    }
   },
   {
@@ -188,6 +286,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D3"
    }
   },
   {
@@ -215,6 +317,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D4"
    }
   },
   {
@@ -234,6 +340,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D5"
    }
   },
   {
@@ -261,6 +371,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D6"
    }
   },
   {
@@ -301,6 +415,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D7"
    }
   },
   {
@@ -339,6 +457,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D8"
    }
   },
   {
@@ -358,6 +480,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D9"
    }
   },
   {
@@ -377,6 +503,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D10"
    }
   },
   {
@@ -415,6 +545,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D11"
    }
   },
   {
@@ -433,6 +567,189 @@
    "sources": {
     "codex": [
      6
+    ]
+   },
+   "movedTo": {
+    "area": "text.runs",
+    "id": "D12"
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Fallback serialization adds italic to an unstyled span to preserve styling elsewhere",
+   "where": "packages/text/src/runs.ts:251 (runsToMarkdown)",
+   "severity": "medium",
+   "scenario": "Use a custom grammar with `*` for italic, `**` for bold and `***` for underline. Serialize plain `a`, then 100 letters marked both bold and italic, then italic `c`. The fallback can put italic on `a` for cost 64, toggle bold at the next boundary and toggle it off before `c`. Every solution that leaves `a` plain loses at least one flag across the 100 letters, since no run of stars toggles exactly bold and italic. The fitter therefore introduces italic on `a` even though the writer's loss policy is to drop flags it cannot spell.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "function",
+   "cause": "finite penalty for adding unrequested flags",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Duplicate delimiter definitions silently make one marker unreadable",
+   "where": "packages/text/src/runs.ts:147 (RunGrammar)",
+   "severity": "low",
+   "scenario": "A caller combines two extension definitions that each use `~` repeated twice, one for strikethrough and one for underline. Both satisfy the documented marker constraints. The reader always selects the first definition at that length, while the writer initially selects the definition for the requested flag and then silently drops the second style after checking its spelling. Reject the ambiguous grammar so the caller can choose distinct spellings.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts",
+    "packages/text/src/runs.ts"
+   ],
+   "size": "function",
+   "cause": "colliding marker spellings pass grammar validation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Markdown can make text bold when an explicit weight makes it regular",
+   "where": "packages/text/src/runs.ts:186 (flagsOf)",
+   "severity": "medium",
+   "scenario": "Serialize `{ text: 'Regular', bold: true, fontWeight: 400 }`, a combination the StyledRun docs expressly allow and resolve by giving the numeric weight precedence. The scene renderer uses weight 400, but the writer emits `**Regular**`, which reads back as weight 700. Dropping the numeric weight for this format should also drop the superseded bold preset.",
+   "size": "function",
+   "cause": "raw bold flag checked without its weight override",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/text/src/runs.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Escaped delimiters make the writer drop styling from more visible text than necessary",
+   "where": "packages/text/src/runs.ts:255 (runsToMarkdown)",
+   "severity": "low",
+   "scenario": "Use a grammar with `*` for italic, `**` for bold, and `***` for underline. Serialize an italic run containing two literal asterisks followed by a bold run containing `cat`. The shared delimiter cannot switch directly from italic to bold, so the writer fits the styles. It treats the two asterisks as four units because each needs an escape, and drops bold across all three letters. Even if fitting keeps input runs whole, retaining bold would leave only two visible characters unstyled.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "function",
+   "cause": "Style-loss cost uses escaped output length.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The writer drops styling that could be preserved by splitting an italic run",
+   "where": "packages/text/src/runs.ts:253 (runsToMarkdown)",
+   "severity": "low",
+   "scenario": "Use a grammar with `*` for italic, `**` for bold, and `***` for underline. Write bold `Hello` followed by italic `world`. With one run for each word, the writer drops an entire word's style because the grammar has no direct bold-to-italic transition. Give it the same styled text with the italic word split into `w` and `orld` runs, as can happen when the first letter has its own fill. Now it can emit `**Hello**w*orld*`, leaving only one letter unstyled. The inline format ignores fill, so the input boundary should not determine how much italic survives.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "design",
+   "cause": "Fitting permits transitions only at authored run boundaries.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A flag repeated in a custom marker's flags list cancels itself, so the marker applies no style",
+   "where": "packages/text/src/runs.ts:137 (RunMarker.flags)",
+   "severity": "low",
+   "scenario": "Build a custom marker by concatenating two style bundles, `['bold', 'italic']` and `['bold', 'underline']`, into the flags for `!`. The resulting array typechecks and passes grammar validation. Reading `!Heading!` sets italic and underline but leaves bold off, even though the marker declares bold. The writer collects the requested flags as a set, so it also fails to write the heading with all three flags using that marker. The grammar should treat the repeated flag as one flag or reject the ambiguous definition.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "design",
+   "cause": "flag arrays are interpreted as sets by the writer and as parity by the reader",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A custom newline delimiter consumes line breaks promised as literal text",
+   "where": "packages/text/src/runs.ts:271 (markdownToRuns)",
+   "severity": "low",
+   "scenario": "A caller supplies a one-unit newline delimiter with repeat 1 and the underline flag. Reading `a\\nb\\nc` then returns three fragments with `b` underlined and both line breaks removed. The parser documents newline preservation even with a custom grammar, so the delimiter should be rejected or the public grammar contract should explicitly permit this exception.",
+   "fix": [
+    "packages/text/src/runs/delimiterRuns.ts"
+   ],
+   "size": "line",
+   "cause": "marker validation accepts a character reserved by the parser contract",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
     ]
    }
   }
@@ -454,7 +771,80 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4235
  },
- "lines": 829
+ "lines": 829,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "3fadef08e53e3e76a0da713630f5dd0a203f3cf7",
+   "changed": true
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3fadef08e53e3e76a0da713630f5dd0a203f3cf7",
+   "to": "3fadef08e53e3e76a0da713630f5dd0a203f3cf7",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3fadef08e53e3e76a0da713630f5dd0a203f3cf7",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": false
+  }
+ ],
+ "reviewAt": "71c9794afc40e8fea632fcc95196e956eb9c171e",
+ "drifts": [
+  {
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.991,
+   "lost": 5
+  },
+  {
+   "after": 10,
+   "from": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "to": "71c9794afc40e8fea632fcc95196e956eb9c171e",
+   "kept": 1
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 819,
+   "after": 10,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "changed": true
+  }
+ ]
 }

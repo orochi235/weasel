@@ -4,6 +4,9 @@ import type { LabMode } from '@weasel-js/labkit';
 import { type ConfigSchema, f } from '@weasel-js/labkit/config';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../protocol/messages';
+import { FORGE_KEYS, GLOBALS_KEY } from '../story/forgeKeys';
+
+export { GLOBALS_KEY, isForgePath, PLAYHEAD_KEY } from '../story/forgeKeys';
 
 /** One value a global offers. */
 export interface GlobalOption {
@@ -58,8 +61,6 @@ export interface LabChrome {
 /** The shell config's `globals`: each declaration by the key stories read it under. */
 export type GlobalDeclarations = Readonly<Record<string, GlobalDeclaration>>;
 
-/** The config group every story schema gains, holding the trial's pins. A story never sees it. */
-export const GLOBALS_KEY = '$globals';
 /** A pin's value when the trial follows the lab. */
 export const FOLLOW_LAB = 'lab';
 /** A lab value, for a declaration that `follows` the app, meaning whatever the app's chrome is set to. */
@@ -69,14 +70,9 @@ const APP_OPTION = { value: FOLLOW_APP, label: 'App' } as const;
 
 const isRecord = isPlainObject;
 
-/** The config key forge once kept a paused playhead under; a saved config may still hold it, so a story never sees it. */
-export const PLAYHEAD_KEY = '$playhead';
-
-/** Config keys forge owns: a story neither sees nor writes them. */
-const FORGE_KEYS: ReadonlySet<string> = new Set([GLOBALS_KEY, PLAYHEAD_KEY]);
-
-/** Whether a config path lies under a key forge owns. */
-export const isForgePath = (path: string): boolean => FORGE_KEYS.has(path.split('.')[0]!);
+export function withStoryGlobals(globals: StoryGlobals, declared: StoryGlobals | undefined): StoryGlobals {
+  return declared && Object.keys(declared).length > 0 ? { ...globals, ...declared } : globals;
+}
 
 /** The options the toolbar offers for `declaration` at `globals`. */
 export function shownOptions(declaration: GlobalDeclaration, globals: StoryGlobals): GlobalDeclaration['options'] {

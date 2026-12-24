@@ -1,5 +1,5 @@
 import { roundRectPath, type Path, type Rect } from '@weasel-js/geom';
-import { parseColor } from '@weasel-js/paint';
+import { parseColor, rgbaToHex } from '@weasel-js/paint';
 import type { DrawCommand } from './DrawCommand';
 
 /** A shadow a box casts, as CSS `box-shadow` measures one: offset, blur, and how far it grows past the box. */
@@ -40,6 +40,7 @@ export function spreadRadius(radius: number, by: number): number {
  * The shadow `box` casts with corner `radius`, as the shapes to fill and the
  * opacity of each: one hard-edged shape for no blur, else stacked translucent
  * ones whose overlap builds the falloff. No blur pass, so it costs a few fills.
+ * A spread that leaves the box no width or height casts nothing, blurred or not.
  * `colorAlpha` is the alpha of the color they are filled in, which the stack's
  * interior reaches and stays at, as a hard-edged shadow does; 1 when omitted.
  */
@@ -50,7 +51,9 @@ export function dropShadowLayers(
   colorAlpha = 1,
 ): DropShadowLayers {
   const spread = s.spread ?? 0;
-  const spreadR = spreadRadius(radius, spread);
+  if (!(box.width + 2 * spread > 0 && box.height + 2 * spread > 0)) return { paths: [], alphas: [], alpha: 1 };
+  // A corner past half a side draws as half of it, so it spreads as that too.
+  const spreadR = spreadRadius(Math.max(0, Math.min(radius, box.width / 2, box.height / 2)), spread);
   const rect = (e: number): Path | null => {
     const w = box.width + e * 2;
     const h = box.height + e * 2;
@@ -74,17 +77,23 @@ export function dropShadowLayers(
   return { paths, alphas, alpha: BLUR_LAYER_ALPHA };
 }
 
-/** {@link dropShadowLayers} as a draw command, filled in `color`. */
+/**
+ * {@link dropShadowLayers} as a draw command, filled in `color`. A stack is built opaque and takes the color's alpha
+ * once, as a whole: a faint layer on its own can round to nothing in an 8-bit buffer.
+ */
 export function dropShadowCommand(
   box: Rect,
   radius: number,
   s: DropShadow,
   color: string,
 ): DrawCommand {
-  const { paths, alphas } = dropShadowLayers(box, radius, s, parseColor(color)[3]);
-  const fill = { paint: { kind: 'solid' as const, color } };
+  const { paths, alphas } = dropShadowLayers(box, radius, s);
+  const stacked = paths.length > 1;
+  const [r, g, b, alpha] = parseColor(color);
+  const fill = { paint: { kind: 'solid' as const, color: stacked && alpha < 1 ? rgbaToHex([r, g, b]) : color } };
   return {
     kind: 'group',
+    ...(stacked ? { isolate: true, alpha } : {}),
     children: paths.map((path, i): DrawCommand => {
       const cmd = { kind: 'path' as const, path, fill };
       return alphas[i] < 1 ? { kind: 'group', alpha: alphas[i], children: [cmd] } : cmd;

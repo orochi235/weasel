@@ -42,7 +42,7 @@ function textPosition(text: Text, offset: number): { node: Node; offset: number 
  * and an offset into it wherever one holds the position, otherwise an element
  * and a child index (just past a `<br>` that ends the text). Offsets beyond
  * the text clamp to its end, and a negative one to its start. Returns `{ node: parent, offset: 0 }` for an
- * overlay with no text.
+ * overlay with no text. Offsets inside an atomic small-caps stand-in snap to its end.
  */
 export function charOffsetToDomPosition(
   parent: HTMLElement,
@@ -74,8 +74,9 @@ export function charOffsetToDomPosition(
 }
 
 /**
- * Inverse of `charOffsetToDomPosition`: the characters that precede the DOM
- * position `(node, offset)`.
+ * The characters that precede the DOM position `(node, offset)`. For an atomic
+ * small-caps stand-in, only its edges round-trip through `charOffsetToDomPosition`.
+ * Interior positions read as its end.
  *
  * When `node` is an element the DOM offset indexes *child nodes*, not
  * characters — `(overlay, 0)` is the start of the text and `(overlay,
@@ -92,17 +93,18 @@ export function domPositionToCharOffset(
   const pieces = overlayPieces(parent);
   let total = 0;
   const isText = node.nodeType === 3;
+  const clamped = Math.max(0, Math.min(offset, isText ? (node as Text).data.length : node.childNodes.length));
   if (isText) {
     for (const piece of pieces) {
       if (!('text' in piece)) { total += 1; continue; }
-      if (piece.text === node) return total + (standInOf(piece.text) && offset > 0 ? piece.text.data.length : offset);
+      if (piece.text === node) return total + (standInOf(piece.text) && clamped > 0 ? piece.text.data.length : clamped);
       total += piece.text.data.length;
     }
     // An empty text node is no piece, so it is placed among them as an element position is.
     total = 0;
   }
   const point = docOf(parent).createRange();
-  point.setStart(node, Math.max(0, Math.min(offset, isText ? (node as Text).data.length : node.childNodes.length)));
+  point.setStart(node, clamped);
   point.collapse(true);
   for (const piece of pieces) {
     if ('text' in piece) {

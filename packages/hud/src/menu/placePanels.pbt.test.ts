@@ -57,7 +57,7 @@ describe('createPlacer', () => {
       rects.forEach((r, level) => {
         expect([r.x, r.y, r.width, r.height].every(Number.isFinite)).toBe(true);
         const size = measurePanel(c.entriesAt(level), menuMeasureEnv(s.theme.tokens, '', sized));
-        expect(r).toMatchObject({ width: size.width, height: Math.min(size.height, s.canvas.height) });
+        expect(r).toMatchObject({ width: Math.min(size.width, s.canvas.width), height: Math.min(size.height, s.canvas.height) });
         if (fits(r.width, s.canvas.width)) { expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(s.canvas.width); seen.hit('fits x'); }
         else expect(r.x).toBe(0);
         if (fits(r.height, s.canvas.height)) { expect(r.y).toBeGreaterThanOrEqual(0); expect(r.y + r.height).toBeLessThanOrEqual(s.canvas.height); seen.hit('fits y'); }

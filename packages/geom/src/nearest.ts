@@ -142,9 +142,10 @@ export function nearestOnPath(
   coords: ArrayLike<number>,
   px: number,
   py: number,
+  start: { readonly x: number; readonly y: number },
 ): PathNearest | null {
   let best: PathNearest | null = null;
-  let startX = 0, startY = 0;
+  let startX = start.x, startY = start.y;
   // Whether the subpath drew a segment: a `Z` closing a lone point draws nothing.
   let drew = false;
   forEachSegment(commands, coords, (cmd, ci, x0, y0, commandIndex) => {
@@ -171,6 +172,6 @@ export function nearestOnPath(
     }
     if (cmd !== PATH_Z) drew = true;
     if (best === null || hit.distance < best.distance) best = { ...hit, commandIndex, coordIndex: ci };
-  });
+  }, start);
   return best;
 }

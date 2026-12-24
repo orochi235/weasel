@@ -260,3 +260,12 @@ describe('shapeCoversPoint under a stroke trim, for a silhouette that varies', (
     expect(shapeCoversPoint(n, n.pose, 25, 0, { shapes })).toBe(false);
   });
 });
+
+it('picks painted dashes and leaves gaps open, including on a trimmed stroke', () => {
+  for (const trim of [undefined, { start: 0.05, end: 0.8 }]) {
+    const n = lineNode(stroke({ dash: [10, 30], trim }));
+    expect(shapeCoversPoint(n, n.pose, 7, 0, { tolerance: 0 })).toBe(true);
+    expect(shapeCoversPoint(n, n.pose, 25, 0, { tolerance: 0 })).toBe(false);
+    expect(shapeCoversPoint(n, n.pose, 45, 0, { tolerance: 0 })).toBe(true);
+  }
+});

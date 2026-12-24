@@ -88,3 +88,25 @@ describe('an Escape pressed away from an open tooltip', () => {
     expect(editorKeys).toHaveBeenCalledWith('Escape');
   });
 });
+
+it('restores the native stop after two open tooltips handle Escape', () => {
+  render(
+    <>
+      <TooltipTrigger open>
+        <Focusable><button type="button">Save</button></Focusable>
+        <Tooltip>Save the document</Tooltip>
+      </TooltipTrigger>
+      <TooltipTrigger open>
+        <Focusable><button type="button">Print</button></Focusable>
+        <Tooltip>Print the document</Tooltip>
+      </TooltipTrigger>
+      <Editor />
+    </>,
+  );
+  const editor = screen.getByTestId('editor');
+  act(() => editor.focus());
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+  const stop = event.stopPropagation;
+  fireEvent(editor, event);
+  expect(event.stopPropagation).toBe(stop);
+});

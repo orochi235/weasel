@@ -1,0 +1,412 @@
+{
+ "area": "path-tools.part2_2",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/path-tools/src/pathEffects/retarget.ts",
+  "packages/path-tools/src/pathEffects/settingsForm.ts",
+  "packages/path-tools/src/pathEffects/spine.ts",
+  "packages/path-tools/src/pathStructure/directionMarks.ts",
+  "packages/path-tools/src/pathStructure/pathStructure.ts",
+  "packages/path-tools/src/pathsPreset.ts",
+  "packages/path-tools/src/pbt.fixture.ts",
+  "packages/path-tools/src/pencil/usePencilTool.tsx",
+  "packages/path-tools/src/poise/poiseHandles.ts",
+  "packages/path-tools/src/poise/poiseMarks.ts",
+  "packages/path-tools/src/presets.ts",
+  "packages/path-tools/src/reach/reachToMeet.ts",
+  "packages/path-tools/src/reach/useReachTool.ts",
+  "packages/path-tools/src/resample/resample.ts",
+  "packages/path-tools/src/sand/sand.ts",
+  "packages/path-tools/src/sand/useSandTool.ts",
+  "packages/path-tools/src/segmentType/convertSegments.ts",
+  "packages/path-tools/src/settingsFields.ts",
+  "packages/path-tools/src/shapeBuilder/index.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2343652,
+   "minutes": 0.07515,
+   "at": "2026-12-20T05:44:56.972Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4938298,
+   "minutes": 1.8021500000000001,
+   "at": "2026-12-20T05:46:45.654Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5145564,
+   "minutes": 1.9043666666666668,
+   "at": "2026-12-20T05:48:40.501Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5139438,
+   "minutes": 1.6937166666666668,
+   "at": "2026-12-20T05:50:22.716Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Shape Builder commit accepts fractional face indices and throws in merge mode on the undefined cut lookup",
+   "where": "packages/path-tools/src/shapeBuilder/shapeBuilder.ts:66",
+   "severity": "low",
+   "scenario": "Plan with at least one face; commit([0.5], merge) passes the range filter, then the lookup yields undefined and throws",
+   "fix": [
+    "packages/path-tools/src/shapeBuilder/shapeBuilder.ts"
+   ],
+   "size": "line",
+   "cause": "range filter does not require integer indices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.part2",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "path-tools.part3",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Retargeting an effect leaves the old path's foundHidden entry at the replaced dependency index, so release can leave a replacement that was visible hidden in the document",
+   "where": "packages/path-tools/src/pathEffects/retarget.ts:64 (takenOps)",
+   "severity": "medium",
+   "scenario": "An effect's path at dependency index 1 has a foundHidden entry and is retargeted to a visible replacement path; takenOps hides the replacement but keeps the old entry, and on release the replacement can stay hidden",
+   "cause": "stale foundHidden entry kept when the path at that index is replaced",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Releasing nested selected effects gives different results depending on selection order",
+   "where": "packages/path-tools/src/pathEffects/retarget.ts:101 (releasePathEffectAction)",
+   "severity": "medium",
+   "scenario": "Make an inner Bend that hides its shape and guide, then an outer effect that uses the Bend. Select both and release with the inner effect first. Its removal closure adds the outer effect to `taken`, so the outer effect is skipped and its other hidden source can be deleted with it. With the outer effect first, its sources are released before the inner effect is handled. Both explicitly selected effects should release their sources in either order.",
+   "size": "function",
+   "cause": "cascading deletion suppresses source release for explicitly selected effects",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Undoing a retarget can lose the old path's preexisting hidden status",
+   "where": "packages/path-tools/src/pathEffects/retarget.ts:66 (setEffectPathAction)",
+   "severity": "medium",
+   "scenario": "An effect with Hide Sources took an already hidden guide, then Set Path replaces it with another already hidden guide. Undo restores the original dependency, but the inverse data op first restores the original positional marker while the replacement guide is still in that position. The inverse dependency op remaps the marker by source ID and drops it. Releasing the effect now shows the original guide even though it was hidden before creation. Set Spine has the same sequence.",
+   "fix": [
+    "packages/path-tools/src/pathEffects/spine.ts",
+    "packages/path-tools/src/pathEffects/hiding.ts"
+   ],
+   "size": "design",
+   "cause": "data undo restores positional metadata before inverse dependency remapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Poise rescales handles by the wrong amount after an off-center grab",
+   "where": "packages/path-tools/src/poise/poiseHandles.ts:106 (poiseHandlesAction)",
+   "severity": "medium",
+   "scenario": "Take a shallow curve whose grip sits 4 screen pixels from the midpoint of its chord. Press 2 pixels toward the chord and drag 2 pixels away from it. The grip should follow the 2-pixel displacement, using factor 1.5. The projected factors are 0.5 at press and 1 at move, so the code uses factor 2 and moves the grip 4 pixels.",
+   "size": "function",
+   "cause": "divides projected positions instead of applying projected drag displacement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/poiseHandles.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A resized poise grip keeps the anchor hit radius",
+   "where": "packages/path-tools/src/poise/poiseMarks.ts:64 (createPoiseExtension)",
+   "severity": "low",
+   "scenario": "Set gripRadiusPx to 20 and press near the edge of the grip with ordinary anchor hit sizing. The visible grip extends beyond its hit area, so a press on it can fall through to another action. Path edit uses the anchor hit radius because the extension does not supply hitRadiusPx.",
+   "size": "line",
+   "cause": "custom radius reaches drawing only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Reach redraws the extension after finding the crossing",
+   "where": "packages/path-tools/src/reach/reachToMeet.ts:99 (extendEnds)",
+   "severity": "medium",
+   "scenario": "Reach a curved end in Eased mode toward a stroke it crosses partway through the eased curve. The geometry search splits the actual crossing cubic and returns that path. The action discards it and fits a new extension using the reported distance, so the new tip can miss the stroke it was meant to meet.",
+   "fix": [
+    "packages/geom/src/paths/reachPath.ts"
+   ],
+   "size": "function",
+   "cause": "rebuilds a length-limited extension instead of applying the split crossing pieces",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reach skips the hidden guide of an effect in path edit",
+   "where": "packages/path-tools/src/reach/reachToMeet.ts:118 (planExtend)",
+   "severity": "medium",
+   "scenario": "Make a Bend with Hide Sources, then enter path edit on its guide via the effect. Select an open end with a visible boundary ahead and invoke Reach without a press. Path edit can open the hidden source through effectSourceFor, but scenePathNodes filters it out, so Reach has no subject and stays disabled. Its path-edit branch should extend the path that is open.",
+   "size": "function",
+   "cause": "discovery for visible click targets also filters the explicit edit target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reach can grab a stroke outside its configured screen radius",
+   "where": "packages/path-tools/src/reach/reachToMeet.ts:65 (endNearPress)",
+   "severity": "medium",
+   "scenario": "With view scale x=4 and y=1 and 6 px Reach, click 5 world units horizontally from a vertical stroke with an open end and an extendable boundary. The stroke is 20 screen pixels away, but qualifies because pxReach converts the option to a circular 6-world-unit radius. It can also mask a nearer lower stroke.",
+   "fix": [
+    "packages/path-tools/src/shared/scenePaths.ts"
+   ],
+   "size": "function",
+   "cause": "scalar world tolerance used for a screen-space distance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Sand omits the last span to the release point",
+   "where": "packages/path-tools/src/sand/sand.ts:129 (sandAction)",
+   "severity": "medium",
+   "scenario": "Drag the brush along a path and release beyond the last delivered move, with simplifiable anchors covered only along the final span. The dispatcher supplies the release position to onEnd, but Sand commits only the anchors collected through onMove. Those final anchors are omitted both on commit and on replay.",
+   "size": "line",
+   "cause": "release position is never gathered",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Resampling can leave stroke widths attached to the wrong positions",
+   "where": "packages/path-tools/src/resample/resample.ts:70 (resamplePathAction)",
+   "severity": "medium",
+   "scenario": "Resample a variable-width path with unevenly spaced anchors using its existing anchor count and Keep Corners off. An interior anchor carrying a width peak can move far along the path. reshapeOps keeps the width array because its length still fits, so the peak moves to the new anchor's position. With a different count the width array is discarded instead of being sampled along the new path.",
+   "fix": [
+    "packages/geom/src/paths/resamplePath.ts"
+   ],
+   "size": "design",
+   "cause": "changed anchors have no provenance and data retention checks only array length",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Changing only Sand tolerance can also change which anchors the brush touched",
+   "where": "packages/path-tools/src/sand/sand.ts:136 (sandAction)",
+   "severity": "medium",
+   "scenario": "Make a Sand stroke with a small radius, then enlarge the brush using its live options before finishing the stroke. Earlier samples gather at the small radius. Change only tolerance in the last-operation panel and replay gathers every sample with one radius, so either the early or late part of the stroke is reinterpreted even though the size field was untouched.",
+   "size": "function",
+   "cause": "sample history drops the live radius",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The settings form shows distance spacing for a tween that uses count spacing",
+   "where": "packages/path-tools/src/pathEffects/settingsForm.ts:61 (readPathEffectSettings)",
+   "severity": "low",
+   "scenario": "Load a typed tween with steps set to 4, spaceBy set to distance and distance absent. The renderer uses four count-spaced steps in this case. The form shows Distance with a value of 10 and hides Steps. A multi-selection with another tween explicitly using distance 10 will even show both as agreeing on the spacing.",
+   "size": "function",
+   "cause": "form defaults resolved per field without applying the renderer's effective spacing mode",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Reach can extend an unrelated subpath of a compound stroke",
+   "where": "packages/path-tools/src/reach/reachToMeet.ts:65 (endNearPress)",
+   "severity": "medium",
+   "scenario": "Put a closed contour and an open line elsewhere into one compound path, and place a separate stroke in the line end's continuation. Click the closed contour with Reach. The contour qualifies the whole node as within reach, then the action extends the distant line. A closed contour under the press has no applicable end.",
+   "size": "function",
+   "cause": "hit test spans all subpaths while endpoint choice ignores the hit subpath",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "path-tools.part2",
+ "carried": {
+  "area": "path-tools.part2",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1809834,
+    "minutes": 0.27926666666666666,
+    "at": "2026-11-26T05:16:18.535Z",
+    "findings": 3
+   }
+  ],
+  "lines": 3279
+ },
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.971,
+   "lost": 1
+  }
+ ],
+ "lines": 1555
+}

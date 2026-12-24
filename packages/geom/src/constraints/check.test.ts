@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { unsatisfiedConstraints } from './check';
 import { constraintApplies } from './points';
 import type { ConstraintPoint } from './points';
+import type { ConstraintProjection } from './projection';
 import { solveConstraints } from './solve';
 import type { PathConstraint } from './types';
 
@@ -146,5 +147,44 @@ describe('collapsedBy on a curved segment', () => {
     ], { reference: [P(0, 0), P(0, 0)] });
     expect(r.unsatisfied).toEqual([]);
     expect(r.converged).toBe(true);
+  });
+});
+
+describe('constraints read through a reference frame', () => {
+  const at = (sx: number, sy: number, ox: number, oy: number): ConstraintProjection => ({ scale: { x: sx, y: sy }, offset: { x: ox, y: oy } });
+  it('takes a coincidence through maps that move nothing as one without maps', () => {
+    const constraints: PathConstraint[] = [{ kind: 'horizontal', segment: [0, 1] }, { kind: 'coincident', anchors: [0, 1] }];
+    const same = at(2, 3, 5, 7);
+    for (const maps of [[], [null, null], [at(1, 1, 0, 0), at(1, 1, 0, 0)], [same, same]]) {
+      const r = solveConstraints([P(0, 0), P(100, 10)], constraints, { projections: [undefined, maps] });
+      expect(r.unsatisfied).toEqual([]);
+    }
+  });
+
+  it('still counts a world collapse when the anchors were only meant to meet through different maps', () => {
+    // Met in the frame, the anchors are 10 apart in the world; `vertical` and `horizontal` shrink that to nothing.
+    const constraints: PathConstraint[] = [
+      { kind: 'horizontal', segment: [0, 1] }, { kind: 'vertical', segment: [0, 1] }, { kind: 'coincident', anchors: [0, 1] },
+    ];
+    const r = solveConstraints([P(0, 0), P(10, 0)], constraints, { projections: [undefined, undefined, [null, at(1, 1, -10, 0)]] });
+    expect(r.converged).toBe(false);
+  });
+
+  it('measures every kind of segment in the frame, and solves it there', () => {
+    // The frame doubles the first path and mirrors the second, so what holds in the world does not hold there.
+    const [a, b] = [at(2, 1, 5, 0), at(-1, 3, 0, 40)];
+    const points = [P(0, 0), P(10, 4), P(3, 20), P(25, 31)];
+    const seen = (pts: { x: number; y: number }[], maps: (ConstraintProjection | null)[]) =>
+      pts.map((p, i) => ({ x: p.x * maps[i]!.scale.x + maps[i]!.offset.x, y: p.y * maps[i]!.scale.y + maps[i]!.offset.y }));
+    const four: PathConstraint[] = (['parallel', 'perpendicular', 'equalLength'] as const).map((kind) => ({ kind, segments: [[0, 1], [2, 3]] }));
+    const two: PathConstraint[] = [
+      { kind: 'horizontal', segment: [1, 2] }, { kind: 'vertical', segment: [1, 2] }, { kind: 'length', segment: [1, 2], length: 30 },
+    ];
+    for (const c of [...four, ...two]) {
+      const maps = c.kind in { horizontal: 1, vertical: 1, length: 1 } ? [a, b] : [a, a, b, b];
+      const r = solveConstraints(points, [c], { projections: [maps] });
+      expect(r.converged, c.kind).toBe(true);
+      expect(unsatisfiedConstraints(seen(r.points, [a, a, b, b]), [c]), c.kind).toEqual([]);
+    }
   });
 });

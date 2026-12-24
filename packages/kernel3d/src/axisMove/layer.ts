@@ -4,12 +4,12 @@
  * as the move's own `handleAt` claims it on a dispatcher of the host's own.
  */
 
-import { chromeColorFrom, type DrawCommand, type LayerHit, type RenderLayer } from '@weasel-js/core';
+import { chromeColorFrom, isVisibleFrom, type ChromeId, type DrawCommand, type LayerHit, type RenderLayer } from '@weasel-js/core';
 import { polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
-import { AXIS_COLORS, type AxisHandle } from './handles';
+import { AXIS_COLORS, SHAFT_PX, type AxisHandle } from './handles';
 
-/** How wide an arrow's shaft draws, in screen px. */
-const SHAFT_PX = 2;
+/** The chrome id the handles draw and hit under: core's rule for it shows them where the selection may be transformed. */
+export const AXIS_HANDLES_CHROME_ID: ChromeId = 'selection.axis-handles';
 
 /** One arrow: its shaft, then its head over it. */
 function arrowCommand(h: AxisHandle, color: string): DrawCommand {
@@ -30,7 +30,10 @@ export function axisHandlesLayer(
     id,
     label: 'Axis handles',
     space: 'screen',
-    draw: (data) => handles().map((h) => arrowCommand(h, chromeColorFrom(data, AXIS_COLORS[h.axis]))),
-    hitTest: (x, y) => claimAt({ x, y }),
+    draw: (data) => (isVisibleFrom(data)?.(AXIS_HANDLES_CHROME_ID) === false
+      ? []
+      : handles().map((h) => arrowCommand(h, chromeColorFrom(data, AXIS_COLORS[h.axis])))),
+    hitTest: (x, y, _data, _view, _dims, isVisible) =>
+      (isVisible?.(AXIS_HANDLES_CHROME_ID) === false ? null : claimAt({ x, y })),
   };
 }

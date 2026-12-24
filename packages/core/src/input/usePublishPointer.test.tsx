@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { createEvent, fireEvent, render } from '@testing-library/react';
 import { PointerContextProvider, createPointerStore } from '@weasel-js/routing/react';
 import { usePublishPointer } from './usePublishPointer';
 
-function Surface({ viewId, testId = viewId ?? 'none' }: { viewId: string | null; testId?: string }) {
+function Surface({ viewId, testId = viewId ?? 'none', children }: {
+  viewId: string | null; testId?: string; children?: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   usePublishPointer(ref, (_id, x, y) => ({ world: { x: x / 2, y: y / 2 }, viewId }));
-  return <div ref={ref} data-testid={testId} />;
+  return <div ref={ref} data-testid={testId}>{children}</div>;
 }
 
 function mount() {
@@ -29,6 +31,19 @@ function moveAt(el: Element | Document, clientX: number, clientY: number, button
 }
 
 describe('usePublishPointer', () => {
+  it('publishes the innermost view when nested surfaces share a pointer store', () => {
+    const store = createPointerStore();
+    const r = render(
+      <PointerContextProvider store={store}>
+        <Surface viewId="outer"><Surface viewId="inner" /></Surface>
+      </PointerContextProvider>,
+    );
+    moveAt(r.getByTestId('inner'), 20, 40);
+    expect(store.get()?.viewId).toBe('inner');
+    moveAt(r.getByTestId('outer'), 20, 40);
+    expect(store.get()?.viewId).toBe('outer');
+  });
+
   it('clears its pointer when its surface unmounts under it', () => {
     const store = createPointerStore();
     const r = render(<PointerContextProvider store={store}><Surface viewId="a" /></PointerContextProvider>);

@@ -50,9 +50,33 @@ describe('SpanStrip seeking', () => {
     slider.style.borderLeft = '1px solid';
     slider.style.borderRight = '1px solid';
     slider.getBoundingClientRect = () => ({ ...rect(), width: 202, right: 202 });
-    fireEvent.pointerDown(slider, { clientX: 1, pointerId: 1 });
-    expect(onSeek).toHaveBeenLastCalledWith(0, true);
+    slider.style.paddingLeft = '20px';
+    fireEvent.pointerDown(slider, { clientX: 101, pointerId: 1 });
+    expect(onSeek).toHaveBeenLastCalledWith(500, true);
     fireEvent.pointerUp(slider, { clientX: 201, pointerId: 1 });
     expect(onSeek).toHaveBeenLastCalledWith(1000, false);
   });
+});
+
+it('restores the displayed time on Escape', () => {
+  const onSeek = vi.fn();
+  render(<SpanStrip spans={SPANS} at={1500} aria-label="lane" onSeek={onSeek} />);
+  const slider = screen.getByRole('slider');
+  slider.getBoundingClientRect = rect;
+  fireEvent.pointerDown(slider, { clientX: 100, pointerId: 1 });
+  fireEvent.keyDown(slider, { key: 'Escape' });
+  expect(onSeek).toHaveBeenLastCalledWith(1000, false);
+});
+
+it('ends the previous owner’s hold when the owner changes', () => {
+  const before = vi.fn();
+  const after = vi.fn();
+  const { rerender } = render(<SpanStrip spans={SPANS} at={450} aria-label="lane" owner="before" onSeek={before} />);
+  const slider = screen.getByRole('slider');
+  slider.getBoundingClientRect = rect;
+  fireEvent.pointerDown(slider, { clientX: 100, pointerId: 1 });
+  rerender(<SpanStrip spans={SPANS} at={300} aria-label="lane" owner="after" onSeek={after} />);
+  fireEvent.pointerUp(slider, { clientX: 100, pointerId: 1 });
+  expect(before.mock.calls).toEqual([[500, true], [450, false]]);
+  expect(after).not.toHaveBeenCalled();
 });

@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { webcrypto } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { channelName, createIndexedDbAdapter } from './indexedDb';
 
@@ -84,6 +85,29 @@ describe('createIndexedDbAdapter — stores and versions', () => {
     });
     const adapter = createIndexedDbAdapter({ database });
     expect(await adapter.get('k')).toBe(7);
+  });
+
+  it('lists only the string keys of a store that holds others', async () => {
+    const database = fresh();
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(database);
+      request.onupgradeneeded = () => {
+        const store = request.result.createObjectStore('records');
+        store.put('number', 5);
+        store.put('array', [1, 2]);
+        store.put('binary', new Uint8Array([1]));
+        store.put('string', '1,2');
+        store.put('last', '\uffffz');
+      };
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(request.error);
+    });
+    const adapter = createIndexedDbAdapter({ database });
+    expect(await adapter.list('')).toEqual([['1,2', 'string'], ['\uffffz', 'last']]);
+    expect(await adapter.list('\uffff')).toEqual([['\uffffz', 'last']]);
   });
 });
 
@@ -193,6 +217,33 @@ describe('createIndexedDbAdapter — its channel', () => {
   });
 });
 
+describe('createIndexedDbAdapter — a channel that fails', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const refuse = (): never => {
+    throw new DOMException('refused', 'SecurityError');
+  };
+  const close = vi.fn();
+  it.each([
+    ['cannot be made', class { constructor() { refuse(); } }, 0],
+    ['will not post', class { postMessage = refuse; close = close; }, 3],
+  ])('lands a set and a delete, and warns once, where a channel %s', async (_, Channel, closes) => {
+    close.mockClear();
+    vi.stubGlobal('BroadcastChannel', Channel);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const adapter = createIndexedDbAdapter({ database: fresh() });
+    await adapter.set('a', 1);
+    await adapter.set('b', 2);
+    await adapter.delete('a');
+    expect(await adapter.list('')).toEqual([['b', 2]]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(closes);
+  });
+});
+
 describe('createIndexedDbAdapter — a late announcement', () => {
   it('hands its subscriber what the database holds, not the older value announced', async () => {
     const database = fresh();
@@ -211,6 +262,62 @@ describe('createIndexedDbAdapter — a late announcement', () => {
       ['k', 2],
       ['k', 2],
     ]);
+    stop();
+  });
+});
+
+describe('createIndexedDbAdapter — a subscriber whose adapter also writes', () => {
+  const announcing = (database: string) => {
+    const channel = new BroadcastChannel(channelName(database, 'records'));
+    return { say: (key: string, value: unknown) => channel.postMessage([[key, value]]), stop: () => channel.close() };
+  };
+  const listening = (database: string) => {
+    const adapter = createIndexedDbAdapter({ database });
+    const heard: unknown[] = [];
+    const stop = adapter.subscribe!('', (changes) => heard.push(...changes));
+    return { adapter, heard, stop };
+  };
+
+  it('is not told of its own value when a change announced for the key landed before it', async () => {
+    const database = fresh();
+    const { adapter, heard, stop } = listening(database);
+    const peer = announcing(database);
+    await adapter.set('k', 'ours');
+    await adapter.set('gone', 'ours');
+    await adapter.delete('gone');
+    peer.say('k', 'theirs');
+    peer.say('gone', 'theirs');
+    // Read back after both, so its arrival says they have been.
+    const writer = createIndexedDbAdapter({ database });
+    await writer.set('last', 1);
+    await vi.waitFor(() => expect(heard).toContainEqual(['last', 1]));
+    expect(heard).toEqual([['last', 1]]);
+    peer.stop();
+    stop();
+  });
+
+  it('is told of another writer\'s value stored over its own, though an older one is announced last', async () => {
+    const database = fresh();
+    const { adapter, heard, stop } = listening(database);
+    await adapter.set('k', 'ours');
+    const writer = createIndexedDbAdapter({ database });
+    await writer.set('k', { n: 2 });
+    const peer = announcing(database);
+    peer.say('k', { n: 1 });
+    await vi.waitFor(() => expect(heard).toContainEqual(['k', { n: 2 }]));
+    await writer.delete('k');
+    await vi.waitFor(() => expect(heard).toContainEqual(['k', undefined]));
+    peer.stop();
+    stop();
+  });
+
+  it('is told of another writer\'s value that cannot be compared', async () => {
+    const database = fresh();
+    const { adapter, heard, stop } = listening(database);
+    const key = await webcrypto.subtle.generateKey({ name: 'AES-GCM', length: 128 }, true, ['encrypt']);
+    await adapter.set('k', 'ours');
+    await createIndexedDbAdapter({ database }).set('k', key);
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
     stop();
   });
 });

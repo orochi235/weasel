@@ -35,9 +35,20 @@ export function SelectionList({ scene, selection }: { scene: StoatScene; selecti
         id: node.id,
         label: nameOf(scene, node),
         selected: selection.contains(node.id),
-        rowProps: depthProps(scene.ancestorsOf(node.id).length),
+        rowProps: {
+          ...depthProps(scene.ancestorsOf(node.id).length),
+          'aria-disabled': scene.selectable([node.id]).length === 0 || undefined,
+        },
       }))}
-      onAction={(id, _index, mods) => selection.applyClick(asNodeId(id), { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey })}
+      onAction={(id, _index, mods) => {
+        const target = asNodeId(id);
+        if (scene.selectable([target]).length === 0) return;
+        selection.applyClick(target, { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey });
+      }}
+      onSelectRange={(ids) => {
+        const range = scene.selectable(ids.map(asNodeId));
+        if (range.length > 0) selection.set([...range]);
+      }}
     />
   );
 }

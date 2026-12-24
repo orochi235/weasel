@@ -54,7 +54,7 @@ export function tiledView(scene: unknown, tiles: Record<string, TileOptions>) {
   let now = 0;
   const host = createTileHost(baker, { ms: Infinity, tiles: 1000 }, () => now);
   const kept = createSceneViewTiles();
-  const paint: { alphaFor?: (id: string) => number; overrides?: PaintOverrides } = {};
+  const paint: { alphaFor?: (id: string) => number; overrides?: PaintOverrides; drawOne?: never; paintBounds?: never } = {};
   const frame = (view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }, camera?: View | null): DrawCommand[] => {
     now += 1000;
     const tiled = kept.frame(host, tiles, { scene: scene as never, drawOne: drawOne as never, paintBounds: paintBounds as never, ...paint, ...(camera === undefined ? {} : { camera }) });

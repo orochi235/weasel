@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { TextDrawCommand } from '../DrawCommand';
 import type { GpuDevice } from '../gpu/types';
+import { GLYPH_INSTANCE_FLOATS } from '../shaders/glyphLayer';
 import type { DrawContext } from './drawContext';
 
 /** The group the paint cache last handed out, which a real cache pools and may give to another painting. */
-const handed = vi.hoisted(() => ({ group: null as null | Record<string, unknown> }));
+const handed = vi.hoisted(() => ({ group: null as null | Record<string, unknown>, generation: 0 }));
 
 vi.mock('@weasel-js/text', async (real) => ({
   ...(await real<typeof import('@weasel-js/text')>()),
@@ -20,13 +21,14 @@ vi.mock('@weasel-js/text', async (real) => ({
 }));
 vi.mock('@weasel-js/font', async (real) => ({
   ...(await real<typeof import('@weasel-js/font')>()),
+  glyphGeneration: () => handed.generation,
   ensureFontTexture: () => true,
   glyphFieldScale: () => [1, 1],
   hasFontOutlines: (family: string) => family === 'outlined',
   textureCacheKey: (family: string) => `atlas:${family}`,
 }));
 vi.mock('../textLayout', () => ({
-  laidOutText: (text: TextDrawCommand) => ({ laid: { lines: [], ...text.runs[0] }, dx: 0, dy: 0 }),
+  laidOutText: (text: TextDrawCommand) => ({ laid: { lines: [], ...text.runs[0] }, dx: text.x, dy: text.y }),
 }));
 
 const { TextLayers } = await import('./textLayer');
@@ -34,7 +36,7 @@ const { TextLayers } = await import('./textLayer');
 function countingGpu() {
   const live = new Set<object>();
   const gpu = {
-    createBuffer: () => { const b = {}; live.add(b); return b; },
+    createBuffer: (_kind: string, data: Float32Array) => { const b = { data: data.slice() }; live.add(b); return b; },
     deleteBuffer: (b: object) => live.delete(b),
     createGeometry: () => { const g = {}; live.add(g); return g; },
     deleteGeometry: (g: object) => live.delete(g),
@@ -87,6 +89,32 @@ describe('a text layer\'s atlases', () => {
 });
 
 describe('text layers id frames build', () => {
+  it('evicts previous picks before any color frame', () => {
+    const { gpu, live } = countingGpu();
+    const layers = new TextLayers(gpu);
+    layers.layerFor({} as DrawContext, [text('first')]);
+    layers.endIdFrame();
+    const held = live.size;
+    layers.layerFor({} as DrawContext, [text('second')]);
+    layers.endIdFrame();
+    expect(live.size).toBe(held);
+  });
+
+  it('keeps color-frame membership when a pick rebuilds a layer', () => {
+    const { gpu } = countingGpu();
+    const layers = new TextLayers(gpu);
+    const ctx = {} as DrawContext;
+    const texts = [text('shown')];
+    const original = layers.layerFor(ctx, texts);
+    layers.endFrame();
+    handed.generation++;
+    const rebuilt = layers.layerFor(ctx, texts);
+    expect(rebuilt).not.toBe(original);
+    layers.endIdFrame();
+    layers.endIdFrame();
+    expect(layers.layerFor(ctx, texts)).toBe(rebuilt);
+  });
+
   it('are freed by the next id frame that does not draw them, while the last color frame\'s stay', () => {
     const { gpu, live } = countingGpu();
     const layers = new TextLayers(gpu);
@@ -140,5 +168,18 @@ describe('a text layer\'s spans', () => {
     const at = (x: number) => ({ ...text('a'), x }) as TextDrawCommand;
     const layer = layers.layerFor({} as DrawContext, [at(1e9), at(1e9 + 50), at(0)]);
     expect(layer.spans.map((s) => s.origin)).toEqual([[1e9, 0], [0, 0]]);
+  });
+
+  it('hold each glyph\'s pen past what a float32 keeps so far from the origin', () => {
+    const { gpu } = countingGpu();
+    const layers = new TextLayers(gpu);
+    const quads = new Float32Array([1, 2, 9, 14, 0, 0, 1, 1, 12, 0.5, 0]);
+    const at = (y: number) => ({ kind: 'text', x: 0, y, runs: [{ fontFamily: 'a', family: 'a', decorate: false, quads }] }) as unknown as TextDrawCommand;
+    const y = 60000.0123;
+    const [span] = layers.layerFor({} as DrawContext, [at(0), at(y)]).spans;
+    const glyph = Array.from((span.buffer as unknown as { data: Float32Array }).data.subarray(GLYPH_INSTANCE_FLOATS));
+    expect(glyph.slice(0, 4)).toEqual([0.5, -10, 8.5, 2]);
+    expect(glyph[9]).not.toBe(y + 12);
+    expect(glyph[9] + glyph[19]).toBeCloseTo(y + 12, 8);
   });
 });

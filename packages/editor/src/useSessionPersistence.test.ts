@@ -166,3 +166,59 @@ describe('useSessionPersistence', () => {
     expect(localStorage.getItem('test:history')).toBeNull();
   });
 });
+
+const makeSession = () => createScene<unknown, 'main', unknown>({
+  composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }],
+});
+const keys = { sceneKey: 'scene', historyKey: 'history' };
+
+it('reports a history restore once under StrictMode', () => {
+  vi.useFakeTimers();
+  const onHistoryRestore = vi.fn();
+  renderHook(() => useSessionPersistence(makeSession(), {
+    ...keys, loadHistory: () => ({}), onHistoryRestore,
+  }), { reactStrictMode: true });
+  expect(onHistoryRestore).toHaveBeenCalledTimes(1);
+});
+
+it('leaves the default history in storage when a custom candidate is rejected', () => {
+  const scene = makeSession();
+  localStorage.setItem(keys.historyKey, '{"saved":true}');
+  renderHook(() => useSessionPersistence(scene, { ...keys, loadHistory: () => ({}) }));
+  expect(localStorage.getItem(keys.historyKey)).toBe('{"saved":true}');
+});
+
+it('rejects a scene and history stored at the same key', () => {
+  const scene = makeSession();
+  expect(() => renderHook(() => useSessionPersistence(scene, { ...keys, historyKey: keys.sceneKey })))
+    .toThrow(/sceneKey.*historyKey/);
+});
+
+it('saves an edit immediately followed by unmount without a host render', async () => {
+  vi.useFakeTimers();
+  const scene = makeSession();
+  const { unmount } = renderHook(() => useSessionPersistence(scene, keys));
+  await vi.advanceTimersByTimeAsync(300);
+  scene.add({ kind: 'mark', layer: 'main', pose: {}, data: {} });
+  unmount();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(JSON.parse(localStorage.getItem(keys.sceneKey)!).nodes).toHaveLength(1);
+});
+
+it('retries an unsaved scene when the page goes away', async () => {
+  vi.useFakeTimers();
+  const scene = makeSession();
+  const onSaved = vi.fn();
+  const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('storage full'); });
+  const { unmount } = renderHook(() => useSessionPersistence(scene, { ...keys, onSaved }));
+  try {
+    await vi.advanceTimersByTimeAsync(300);
+    expect(onSaved).toHaveBeenLastCalledWith(false);
+    window.dispatchEvent(new Event('pagehide'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onSaved).toHaveBeenLastCalledWith(true);
+  } finally {
+    setItem.mockRestore();
+    unmount();
+  }
+});

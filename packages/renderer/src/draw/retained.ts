@@ -9,7 +9,7 @@ import { movesWithView } from '../retain/movesWithView';
 import { latestTextRefillIn } from '../textBounds';
 import { holdsRawFragShader } from '../paintedBounds';
 import { deviceScaleFor } from '../deviceScale';
-import type { RetainedDraw, RetainedPixels } from '../retain/RetainedSurfaces';
+import { retainedSources, type RetainedDraw, type RetainedPixels, type RetainedSources } from '../retain/RetainedSurfaces';
 import type { DrawContext } from './drawContext';
 import { compositeOver, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
 import type { GpuTarget } from '../gpu/types';
@@ -59,7 +59,7 @@ export function drawRetainedGroup(
   if (!store || !width || !height) return false;
   const inScratch = drawingRetained(ctx).depth > 0;
   // A shader reading raw gl_FragCoord would restart its pattern at each tile of the surface.
-  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) || holdsRawFragShader(cmd.children)) {
+  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) || holdsRawFragShader(cmd.children, ctx.drawnProgramSource, ctx.drawnProgramEpoch)) {
     store.decline();
     return false;
   }
@@ -97,18 +97,21 @@ export function drawRetainedGroup(
     }
     if (found.kind === 'kept') {
       pixels = found.pixels;
+      // Its images are on screen though only the surface is bound.
+      for (const source of found.sources.bitmaps) ctx.imageCache.noteDrawn(source);
+      for (const source of found.sources.registered) ctx.imageCache.noteDrawn(source);
     } else {
       // Inside an effects buffer, what it holds, which may reach past the
       // drawing buffer: a blur there reads what lies just past the edge.
       const window = key.window ?? found.window;
-      const box = contentBox(drawn, ctx.state.transform, clips, scale);
+      const box = contentBox(drawn, ctx.state.transform, clips, scale, ctx.drawnProgramSource);
       const draw = store.reserve(id, width, height, boxWithin(box, window), multisample, pans ? { box, window } : undefined);
       if (!draw) return false;
       // Staged geometry belongs to the buffer underneath.
       flushBatch(ctx);
-      const bitmaps = new Set<ImageBitmap>();
-      if (draw.target) drawInto(ctx, drawn, clips, draw.target, draw, dispatch, bitmaps);
-      pixels = draw.commit(key, bitmaps);
+      const sources = retainedSources();
+      if (draw.target) drawInto(ctx, drawn, clips, draw.target, draw, dispatch, sources);
+      pixels = draw.commit(key, sources);
     }
   } finally {
     ctx.state.pop();
@@ -126,11 +129,11 @@ export function drawRetainedGroup(
 /** Draw `children` into `draw.rect` of the surface, a tile at a time: each
  *  into the bottom-left of the scratch buffer `scratch`, under the group stack
  *  as it stands and inside `clips`, then resolved into its place, gathering
- *  the bitmaps drawn into `bitmaps`. A command
+ *  the images drawn into `sources`. A command
  *  whose bounds miss a tile, at any depth, is not dispatched for it. */
 function drawInto(
   ctx: DrawContext, children: readonly DrawCommand[], clips: readonly RetainedClip[],
-  scratch: GpuTarget, draw: RetainedDraw, dispatch: Dispatch, bitmaps: Set<ImageBitmap>,
+  scratch: GpuTarget, draw: RetainedDraw, dispatch: Dispatch, sources: RetainedSources,
 ): void {
   const gpu = ctx.gpu;
   const width = ctx.deviceWidth!;
@@ -141,10 +144,10 @@ function drawInto(
   const parentClipStack = ctx.clipStack;
   const parentBatchClip = ctx.drawBatch.clip;
   const parentProjection = ctx.projection;
-  const parentBitmaps = ctx.retainedBitmaps;
-  ctx.retainedBitmaps = bitmaps;
+  const parentSources = ctx.retainedSources;
+  ctx.retainedSources = sources;
   const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
-  const tree = tiles.length > 1 ? boxTree(children, ctx.state.transform, scale) : null;
+  const tree = tiles.length > 1 ? boxTree(children, ctx.state.transform, scale, ctx.drawnProgramSource) : null;
 
   // Inside the buffer, the frame's own projection; reaching past it, one aimed
   // at the whole surface. Either way every tile shares it, its viewport slid
@@ -186,7 +189,7 @@ function drawInto(
     ctx.drawBatch.clip = parentBatchClip;
     ctx.projection = parentProjection;
     ctx.renderTarget = parentTarget;
-    ctx.retainedBitmaps = parentBitmaps;
+    ctx.retainedSources = parentSources;
     returnToRenderTarget(ctx);
   }
 }

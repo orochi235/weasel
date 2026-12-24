@@ -22,7 +22,7 @@ import { withShownNode } from './shownNodes';
 import { drawnPoseOf } from 'core/scene/outputGrid';
 import type { LodState } from './lod/lodState';
 import { createSceneTileSources, type SceneTileSources } from './reach/tileDamage';
-import { defaultPaintBounds } from './defaultDrawOne';
+import { tilePaintBounds } from './defaultDrawOne';
 import { createSceneLayerStamps } from './sceneLayerStamps';
 import { proposedWalkOf, withProposedLookup } from './proposedWalk';
 
@@ -88,6 +88,6 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
     proposed: () => proposedWalkOf(scene),
     ...(lodState ? { lodState } : {}),
     ...(slot.cache ? { stampOf: createSceneLayerStamps(scene, overrides) } : {}),
-    ...(slot.tiles ? { tileSourceFor: tileSources ?? createSceneTileSources(scene, slot.paintBounds ?? defaultPaintBounds, slot.toPose, () => overrides) } : {}),
+    ...(slot.tiles ? { tileSourceFor: tileSources ?? createSceneTileSources(scene, tilePaintBounds(slot.drawOne, slot.paintBounds), slot.toPose, () => overrides) } : {}),
   };
 }

@@ -221,3 +221,14 @@ describe('moveInChain at the ends of the chain', () => {
     expect(mainChain(next.pipeline)).toEqual(['src', 't', 'a']);
   });
 });
+
+it.each(['output', 'input', 'neither'])('searches free port pairs with a competing %s', (side) => {
+  const a = img('a', { inputs: side === 'input'
+    ? [{ id: 'meter', type: 'meter' }, { id: 'audio', type: 'audio' }] : [{ id: 'audio', type: 'audio' }] });
+  const b = img('b', { outputs: side === 'output'
+    ? [{ id: 'meter', type: 'meter' }, { id: 'audio', type: 'audio' }]
+    : [{ id: 'out', type: side === 'neither' ? 'meter' : 'audio' }] });
+  const next = moveInChain({ places: {}, pipeline: { stages: [a, b], wires: [wire('w1', 'a', 'out', 'b', 'image')] } }, 'b', 0);
+  if (side === 'neither') expect(next).toBeNull();
+  else expect(next?.pipeline.wires[0]?.to).toEqual({ stage: 'a', port: 'audio' });
+});

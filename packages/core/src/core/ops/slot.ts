@@ -85,3 +85,8 @@ export function slotFromIndex(index: number | undefined): SiblingSlot {
 export function parentOf(node: object): string | null {
   return ((node as { parent?: unknown }).parent ?? null) as string | null;
 }
+
+/** A slot captured from the tree can locate siblings even when the node stores no parent. */
+export interface CapturedSiblingSlot extends SiblingSlot {
+  parentId?: string | null;
+}

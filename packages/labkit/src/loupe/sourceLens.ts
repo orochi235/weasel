@@ -12,6 +12,8 @@ import {
 } from '@weasel-js/loupe';
 import { createPart } from '@weasel-js/registry';
 import { contentBoxOf } from '@weasel-js/routing';
+import { drawEnlarged } from './sources/captureRect';
+import { type PerAxis, patchSize } from './sources/lensAim';
 
 /** Anything a lens can be pointed at for its pixels: a `CanvasSource`, a
  *  canvas, or a context on one. */
@@ -75,7 +77,8 @@ export function drawSourceLens(
   ctx: CanvasRenderingContext2D,
   opts: {
     aim: LoupePoint;
-    factor: number;
+    /** Lens px per px of `box`'s, for both axes or each. */
+    factor: PerAxis;
     diameter: LoupeSize;
     dpr: number;
     source: CanvasSource;
@@ -90,9 +93,14 @@ export function drawSourceLens(
   const frame = hasArea(box) ? source.frame() : null;
   if (frame) {
     // The frame's own size: a capture taken before the canvas was resized still covers the box.
-    const { sx, sy, sw, sh } = sourceRegion(aim, factor, diameter, box, imageSizeOf(frame));
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(frame, sx, sy, sw, sh, 0, 0, width, height);
+    const backing = imageSizeOf(frame);
+    drawEnlarged(
+      ctx,
+      frame,
+      sourceRegion(aim, 1, patchSize({ width, height }, factor), box, backing),
+      { x: backing.width / box.width, y: backing.height / box.height },
+      { aim: { x: aim.x - box.x, y: aim.y - box.y }, factor, size: { width, height }, dpr },
+    );
   }
   ctx.restore();
 }

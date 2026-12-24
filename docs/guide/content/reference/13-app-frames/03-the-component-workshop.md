@@ -53,7 +53,8 @@ export const Primary = story({
 | `MetaSpec` field | Meaning |
 |---|---|
 | `title` | The sidebar path, `/`-separated. Omitted, it comes from the file's path ([The index](#the-index)). |
-| `id` | What the file's story ids are made from in place of `title`. A string literal, inline or in a top-level `const`. |
+| `id` | What the file's story ids, and its index page's, are made from in place of `title`. A string literal, inline or in a top-level `const`. |
+| `component` | The component the stories show, whose dependencies, history, and API its [index page](#index-pages) lists. Omitted, the import the title's last segment names stands in. |
 | `decorators` | `Decorator[]`, around every story of the file, inside the story's own. |
 | `layout` | `'centered'`, `'padded'` (default, `DEFAULT_LAYOUT`), or `'fullscreen'`. |
 | `isolate` | A reason, as a string literal: every story of the file renders in a frame document of its own ([Where a story renders](#where-a-story-renders)). |
@@ -64,8 +65,8 @@ export const Primary = story({
 | `StorySpec<C, S>` field | Meaning |
 |---|---|
 | `name` | Overrides the name made from the export's identifier (`PrimaryButton` → `Primary Button`). |
-| `config` | An `f.schema(...)`: the story's controls, drawn in the trial's settings panel. `C` is inferred from it. |
-| `initialState(config)` | The state a trial opens on; `S` is inferred from it. Without it the state is `null`. |
+| `config` | An `f.schema(...)`: the story's controls, drawn in the trial's settings panel. `C` is inferred from it. Required where `C` has a required field. Its top level may not declare `$globals` or `$playhead`, which forge keeps for itself: the types refuse one, and so does loading the file. |
+| `initialState(config)` | The state a trial opens on; `S` is inferred from it. Without it the state is `null`, so it is required where `S` does not admit `null`. |
 | `render(ctx)` | Required. Handed a `StoryContext`. |
 | `decorators`, `layout`, `isolate`, `tags`, `timeline` | As on the meta; the story's win, and its `tags` add to the meta's, `'!tag'` dropping one. |
 | `viewport` | `{ width, height }` in CSS px: the story renders as a box of that size, which the trial pans and zooms. |
@@ -149,7 +150,7 @@ the trial's config and state (`forge:story`), and the page itself stays.
 | `typedoc` | `{ json: 'dist/typedoc.json' }` | TypeDoc JSON, read in preference to the types where it documents the component and is newer than its files; `href` links each export to its page. `false` reads none. |
 
 `watchProbe({ probe? })` gives any dev server the warning forge's own gives when the OS reports no file changes; the
-default probe writes a temp file and waits five seconds. `watchRecovery({ quietMs? })` (default `2000`) stamps each
+default probe writes a file in the server's cache directory, or its root where that is on another filesystem, and waits five seconds. `watchRecovery({ quietMs? })` (default `2000`) stamps each
 served file with its modification time and replays, through Vite's watcher, a change the OS never reported, found
 when the module is requested or when the watcher has been quiet for `quietMs`; it throws a `RangeError` for a value
 not above 0. `forge` includes a recovery of its own.
@@ -163,7 +164,8 @@ workshop page, not the host.
 
 A story that needs a document of its own says why with `isolate: '<reason>'` (CSF: `parameters.forge.isolate`) and
 renders in an iframe of `/frame.html`, which talks to the workshop over a `MessagePort`. The value must be a string
-literal. The frame path gains no new features: `npm run check:forge-isolate` fails when the number of isolated stories
+literal. The component's index page, a custom one included, shows the reason and a link to the story rather than a
+specimen. The frame path gains no new features: `npm run check:forge-isolate` fails when the number of isolated stories
 rises above the one the script holds, so the count only goes down.
 
 ### Config modules
@@ -197,6 +199,7 @@ global.
 | `renderers` | none | Control rows by config path or leaf kind: `<Lab renderers>`. |
 | `globals` | none | `GlobalDeclarations`: the globals the header sets for every story. |
 | `labTheme(globals)` | labkit's | The theme the workshop's own chrome takes, so a global can restyle the workshop too. |
+| `trialTheme(globals)` | `weasel` | The name of the theme a trial shows. The CSS Vars panel saves only into that theme's definition, and offers no save for a theme with no definition file. |
 | `libraries` | none | `Library[]`: `{ path, label, tint? }`. A story file whose path holds `path` (`'/packages/ui/'`) carries `label` in the tree's package filter, on index pages, and in Get Info; one under none takes its title's first segment. |
 | `pages`, `path` | none | The project's other labs, in the title menu, and which of them this is: `<Lab pages path>`. |
 | `capture.allowOrigins` | none | Origins a Pixels capture may load besides the dev server's, such as a web-font service's. Read from source: write each as a string. |
@@ -302,9 +305,11 @@ out first), cleared on any client module update. One Chromium starts on the firs
 
 ## Index pages
 
-Every title has an index page, routed at `#/<sanitized title>:index` and opened from the component's row in the
-sidebar. It renders all of the component's stories in one trial: each at its defaults, then once per value of each of
-its boolean and enum controls, one control at a time. Above the stories it lists the components this one uses and
+Every title has an index page, opened from the component's row in the sidebar and routed at `#/<id>:index`, the id
+being the one its story ids start with: its meta's `id`, else its title, sanitized. Titles share a page only where
+those ids match. It renders all of the component's stories in one trial: each at its defaults, then once per value of each of
+its boolean and enum controls, one control at a time. A story that fails to load shows its error in its place, or
+ahead of a custom page. Above the stories it lists the components this one uses and
 those that use it, and when its source file was created and last changed, each with the release that shipped it; beside
 them, the component's API.
 
@@ -331,7 +336,7 @@ A custom page is a native meta's `index` or a CSF meta's `parameters.forge.index
 | `Variants` | One story once per value of each boolean and enum control. |
 | `DefaultIndex` | The whole generated page. |
 | `Dependencies`, `History`, `Api` | The generated page's parts. |
-| `gallery` | Whether the meta is tagged `gallery`. |
+| `gallery` | Whether every story of the component is tagged `gallery`, by its meta or itself. |
 | `open(id)` | Shows story `id` in this page's trial. |
 
 ## Galleries and labs
@@ -362,7 +367,7 @@ registers one skipped test, `no stories`. In this repository the `forge-stories`
 
 `runStory(mod, exportName, file, title, options?)` from `/test` is what each test calls. It renders the story with its
 defaults and initial state under `globals`, plays it, runs `check(host)`, and unmounts; it throws on a load fault, a
-render the story's boundary caught, or a failing `play`, each message prefixed with its phase (`load fault: …`). Its
+render the story's boundary caught, or a failing `play`, each message prefixed with its phase (`load fault: …`). Starting another run in the same document stops the earlier run and rejects its promise. Its
 `RunStoryOptions` are `setup`, `globals` (default none), `check`, and `metaId`. `loadStories(mod, title, parameters?,
 metaId?)` returns a module's `LoadedStory[]`. `runAxe(element, { page?, off? })` runs axe over an element (`page`,
 default `true`, keeps the whole-page rules; `off` lists rule ids to skip), one run at a time per document.

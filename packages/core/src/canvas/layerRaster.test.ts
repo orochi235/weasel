@@ -45,3 +45,11 @@ describe('a viewport layer exported at its own density', () => {
     expect([plan.width, plan.height]).toEqual([960, 640]);
   });
 });
+
+it('honors a source layer’s default visibility and explicit visibility', () => {
+  const layers = [{ ...probe, defaultVisible: false }];
+  const stack = { layers, data: null, view: VIEW, size: { width: 50, height: 30 } };
+  expect(planLayerRaster(stack).commands).toHaveLength(0);
+  const shown = { ...stack, layerVisibility: { probe: true } };
+  expect(planLayerRaster(shown).commands).toHaveLength(1);
+});

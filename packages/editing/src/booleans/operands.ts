@@ -7,7 +7,7 @@ import { pathUnion } from '@weasel-js/geom/booleans';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import type { PathPaint, NodeId, PaintedPath } from '@weasel-js/core';
 import { strokeRegion } from '@weasel-js/core';
-import type { BooleansAdapter } from './booleans';
+import type { BooleansReads } from './booleans';
 
 /**
  * What a stroked operand gives a Boolean operation.
@@ -16,9 +16,13 @@ import type { BooleansAdapter } from './booleans';
  * - `'unfilled'`: the region its stroke covers when it has no fill, as a line
  *   or an open pencil stroke has none; its path when it is filled.
  * - `'include'`: what it paints — its fill and its stroke together, or the
- *   stroke alone when it has no fill.
+ *   stroke alone when it has no fill. One that paints nothing, with no fill
+ *   and no stroke whose ribbon covers anything, gives nothing.
  *
- * Any mode but `'ignore'` needs {@link BooleansAdapter.getPaint}.
+ * Under `'unfilled'` a stroke that inks nothing makes an operand no stroked
+ * one, so it keeps its path even with no fill.
+ *
+ * Any mode but `'ignore'` needs {@link BooleansReads.getPaint}.
  */
 export type BooleanStrokes = 'ignore' | 'unfilled' | 'include';
 
@@ -39,30 +43,32 @@ export interface BooleanOperand {
   paint?: PathPaint;
 }
 
+/** What `source` gives under `strokes`, or `undefined` when `'include'` finds it paints nothing. */
 function inkOf(
   source: PaintedPath,
   strokes: BooleanStrokes,
   frame: Affine | null | undefined,
   scale: number | Scale2 | undefined,
-): BooleanOperand {
+): BooleanOperand | undefined {
   const { path } = source;
   const fill = resolveFill(source.fill);
   const stroke = resolveStroke(source.stroke);
+  const unstroked = (): BooleanOperand | undefined => (strokes === 'include' && fill === null ? undefined : { path });
   // A stroke with no paint draws no line, whatever heads it carries.
-  if (!stroke?.paint) return { path };
+  if (!stroke?.paint) return unstroked();
   if (strokes === 'ignore' || (strokes === 'unfilled' && fill !== null)) return { path };
   const ribbon = strokeRegion(path, stroke, frame, scale === undefined ? {} : { scale });
-  if (ribbon.commands.length === 0) return { path };
+  if (ribbon.commands.length === 0) return unstroked();
   return { path: fill !== null ? pathUnion(path, ribbon) : ribbon, paint: { fill: fill ?? { paint: stroke.paint } } };
 }
 
 /**
  * The operand behind `id`, or `undefined` for a node that is not one: a group,
- * an outline that inks nothing, anything the adapter has neither a path nor an
- * outline for. Throws `NodeOutlineError` for an outline that cannot be built.
+ * an outline that inks nothing, a path that paints nothing under `'include'`,
+ * anything the adapter has neither a path nor an outline for. Throws `NodeOutlineError` for an outline that cannot be built.
  */
 export function resolveOperand(
-  adapter: BooleansAdapter,
+  adapter: BooleansReads,
   id: NodeId,
   { strokes = 'ignore', scale }: BooleanOpOptions,
 ): BooleanOperand | undefined {
@@ -77,7 +83,7 @@ export function resolveOperand(
     const whole = outline.path();
     return inksAnything(whole) ? { path: whole } : undefined;
   }
-  const inks = outline.parts().map((p) => inkOf(p, strokes, adapter.getStrokeFrame?.(id), scale));
+  const inks = outline.parts().flatMap((p) => inkOf(p, strokes, adapter.getStrokeFrame?.(id), scale) ?? []);
   if (inks.length === 0) return undefined;
   const paint = inks.find((ink) => ink.paint)?.paint;
   const whole = inks.length === 1 ? inks[0]!.path : pathUnion(...inks.map((ink) => ink.path));

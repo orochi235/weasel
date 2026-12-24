@@ -7,6 +7,7 @@
 import earcut from 'earcut';
 import type { PolygonPath } from '../path';
 import type { Point } from '../paths/cubicMath';
+import { resolveCorners } from '../paths/corners';
 import { boundsOfPath } from '../paths/bounds';
 import { polygonContainsPoint } from '../polyline';
 import { flattenPolygon } from '../tessellate/tessellate';
@@ -119,9 +120,9 @@ function placePin(regions: Region[], pin: Point, k: number, h: number): void {
   const near = (home ? [home] : regions)
     .map((region) => ({ region, ...nearestEdge(region, pin.x, pin.y) }))
     .reduce((a, b) => (b.d < a.d ? b : a));
-  const snap = 0.25 * h;
-  if (home && near.d > snap) {
-    const same = home.inner.find((p) => Math.hypot(p.x - pin.x, p.y - pin.y) < 1e-9 * h);
+  const spot = 1e-9 * h;
+  if (home && near.d > spot) {
+    const same = home.inner.find((p) => Math.hypot(p.x - pin.x, p.y - pin.y) < spot);
     if (same) same.pins.push(k);
     else home.inner.push({ x: pin.x, y: pin.y, pins: [k] });
     return;
@@ -130,7 +131,7 @@ function placePin(regions: Region[], pin: Point, k: number, h: number): void {
   const a = ring[near.edge], b = ring[(near.edge + 1) % ring.length];
   const at = { x: lerp(a.x, b.x, near.t), y: lerp(a.y, b.y, near.t) };
   const da = Math.hypot(at.x - a.x, at.y - a.y), db = Math.hypot(at.x - b.x, at.y - b.y);
-  if (Math.min(da, db) <= snap) (da <= db ? a : b).pins.push(k);
+  if (Math.min(da, db) <= spot) (da <= db ? a : b).pins.push(k);
   else ring.splice(near.edge + 1, 0, { ...at, pins: [k] });
 }
 
@@ -202,14 +203,15 @@ function fillLattice(region: Region, h: number): void {
  * shape, gets the nearest point of the outline. Pins on one spot share a vertex.
  */
 export function pinWarpMesh(path: PolygonPath, pins: readonly Point[], opts: PinWarpMeshOptions = {}): PinWarpMesh {
-  const box = boundsOfPath(path);
+  const drawn = resolveCorners(path);
+  const box = boundsOfPath(drawn);
   const size = Math.max(box.width, box.height);
   const empty = { vertices: new Float64Array(0), triangles: new Uint32Array(0), pinVertex: new Int32Array(pins.length).fill(-1) };
   if (!(size > 0)) return empty;
   const tolerance = size / 1000;
-  const rough = regionsOf(path, tolerance, size);
+  const rough = regionsOf(drawn, tolerance, size);
   const h = Math.max(Math.sqrt(Math.max(rough.area, 0) / (opts.vertices ?? 400)), size / 400);
-  const { regions } = regionsOf(path, tolerance, h);
+  const { regions } = regionsOf(drawn, tolerance, h);
   if (regions.length === 0) return empty;
   pins.forEach((p, k) => placePin(regions, p, k, h));
   const vertices: number[] = [];

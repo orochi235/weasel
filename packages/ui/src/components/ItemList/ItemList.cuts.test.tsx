@@ -305,3 +305,32 @@ describe('what a list with cuts owns', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 });
+
+it('keeps a group header mounted when its cut moves to and from the end', () => {
+  render(<Cut initial={['e']} minGroup={0} renderGroup={(g) => <input aria-label={`Group ${g.index}`} />} />);
+  const field = screen.getByRole('textbox', { name: 'Group 1' });
+  fireEvent.change(field, { target: { value: 'Draft' } });
+  fireEvent.keyDown(screen.getByRole('separator'), { key: 'End' });
+  expect(screen.getByRole('textbox', { name: 'Group 1' })).toBe(field);
+  fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowUp' });
+  expect(screen.getByRole('textbox', { name: 'Group 1' })).toHaveValue('Draft');
+});
+
+it('uses the default name for a cut label made of collapsible whitespace', () => {
+  render(<Cut initial={['c']} cutLabel={() => ' \t '} />);
+  expect(screen.getByRole('separator')).toHaveAccessibleName('Cut');
+});
+
+it('restores cut focus after a busy render and delayed confirmation', () => {
+  const onCutsChange = vi.fn();
+  const props = { rows: ROWS, onCutsChange };
+  const { rerender } = render(<ItemList {...props} cuts={['c']} />);
+  const bar = screen.getByRole('separator');
+  act(() => { bar.focus(); });
+  fireEvent.keyDown(bar, { key: 'ArrowDown' });
+  expect(onCutsChange).toHaveBeenCalledWith(['d']);
+  rerender(<ItemList {...props} cuts={['c']} cutBusy={() => true} />);
+  act(() => { bar.blur(); });
+  rerender(<ItemList {...props} cuts={['d']} />);
+  expect(screen.getByRole('separator')).toHaveFocus();
+});

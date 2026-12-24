@@ -42,7 +42,8 @@ describe('built-in patterns', () => {
   it('chunks fills its background first, then scatters ellipses to the density', () => {
     expect(chunks({ color: '#fff', bg: '#000', size: 16, density: 0.1, chunkSize: 2, seed: 1 }))
       .toEqual({ id: expect.any(String) });
-    expect(fake.calls[0]).toEqual({ fn: 'fillRect', args: [0, 0, 16, 16] });
+    const painted = fake.calls.filter((c) => ['fillRect', 'fill', 'stroke'].includes(c.fn));
+    expect(painted[0]).toEqual({ fn: 'fillRect', args: [0, 0, 16, 16] });
     const placed = new Set(callsTo('ellipse').map(({ args: [cx, cy] }) => `${(cx as number + 16) % 16},${(cy as number + 16) % 16}`));
     expect(placed.size).toBe(6);
   });

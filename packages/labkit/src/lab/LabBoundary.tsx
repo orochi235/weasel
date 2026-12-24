@@ -27,6 +27,8 @@ import { LabOverContext } from '../config/over';
 import { FieldChoicesContext } from '../controls/fieldChoices';
 import { LightboxContext } from '../lightbox/LightboxContext';
 import { LightboxLayersContext } from '../lightbox/LightboxLayers';
+import { ReasonHostContext } from '../loupe/lens/LensNotes';
+import { LensCellsContext } from '../loupe/lens/lensCells';
 import { LabOwnedLiteContext } from '../loupe/lite/secondLoupe';
 import { LensRegionsContext } from '../loupe/regions/lensRegionContext';
 import { TrialGuidesContext } from '../rulers/trialGuides';
@@ -47,7 +49,7 @@ import { LabCommandsContext, LabContext } from './LabContext';
 import { LabAmbientContext, LabEntriesContext } from './labAmbient';
 import { LabChordsContext } from './labChords';
 import { LabContextMenusContext } from './labContextMenus';
-import { PanelHostContext } from './panelHost';
+import { PanelHostContext, ShownPanelsContext } from './panelHost';
 import { PresentationContext } from './presentation';
 
 type Absent = readonly [Context<never>, unknown];
@@ -70,6 +72,7 @@ const ABSENT: readonly Absent[] = [
   absent(LabContextMenusContext, null),
   absent(PresentationContext, null),
   absent(PanelHostContext, null),
+  absent(ShownPanelsContext, null),
   absent(SurfaceContext, null),
   absent(SurfaceCanvasContext, { over: null, under: null }),
   absent(LightboxContext, null),
@@ -85,6 +88,8 @@ const ABSENT: readonly Absent[] = [
   absent(TrialOrbitContext, null),
   absent(OrbitViewContext, null),
   absent(CameraMissingContext, null),
+  absent(LensCellsContext, null),
+  absent(ReasonHostContext, null),
   absent(LensRegionsContext, null),
   absent(LoupeSwitchContext, null),
   absent(LabLoupeSwitchContext, null),

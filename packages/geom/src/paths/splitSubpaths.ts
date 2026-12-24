@@ -53,7 +53,7 @@ export function placeSubpaths(path: PolygonPath): { sub: PolygonPath; sources: I
       pen = opens ? [px, py] : null;
     }
     if (cmd !== PATH_Z) anchors++;
-  });
+  }, { x: 0, y: 0 });
 
   emit(commands.length, coords.length);
 

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Browser, BrowserContext, Page, Route } from 'playwright';
 import { messageOf } from '../../messageOf.ts';
-import type { CapturePayload } from './payload.ts';
+import { type CapturePayload, CONTEXT_CLOSE_GRACE_MS, LAUNCH_DEADLINE_MS, QUEUE_CAP, SHOT_DEADLINE_MS } from './payload.ts';
 
 /** Headless Chromium, taking screenshots of capture pages one at a time. */
 export interface CaptureBrowser {
@@ -14,13 +14,12 @@ export interface CaptureBrowser {
 }
 
 export const IDLE_CLOSE_MS = 120_000;
-/** How long one capture may take, page load included, before it fails and frees the queue. */
-export const SHOT_DEADLINE_MS = 20_000;
-export const QUEUE_CAP = 8;
 export const QUEUE_FULL = 'capture queue is full';
 export const CAPTURE_CLOSED = 'capture browser is closed';
 export const INSTALL_PLAYWRIGHT = 'install playwright';
 export const INSTALL_CHROMIUM = 'install Chromium for Playwright: npx playwright install chromium';
+
+const LAUNCH = { headless: true, timeout: LAUNCH_DEADLINE_MS };
 
 type Playwright = typeof import('playwright');
 type Load = () => Promise<Playwright>;
@@ -45,7 +44,7 @@ const isRegistry = (value: unknown): value is Registry =>
   typeof (value as Partial<Registry> | undefined)?.findExecutable === 'function';
 
 /**
- * The executable `chromium.launch({ headless: true })` starts: Playwright's headless shell, which only its registry
+ * The executable a headless `chromium.launch` starts: Playwright's headless shell, which only its registry
  * names, or the full browser's when no registry this knows can be read.
  */
 export function headlessShellPath(playwright: Playwright): string {
@@ -159,6 +158,18 @@ async function guard(page: Page, url: string, allow: readonly string[], hmr: str
   );
 }
 
+async function closeContext(context: BrowserContext): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), CONTEXT_CLOSE_GRACE_MS);
+  });
+  try {
+    return await Promise.race([context.close().then(() => true, () => false), expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Loads Playwright and starts Chromium, or says why it cannot. Chromium closes after `IDLE_CLOSE_MS` with nothing
  * to capture and starts again for the next capture, so there is never more than one.
@@ -175,7 +186,7 @@ export async function launchCaptureBrowser(
   }
   let first: Browser;
   try {
-    first = await playwright.chromium.launch({ headless: true });
+    first = await playwright.chromium.launch(LAUNCH);
   } catch (err) {
     return { unavailable: messageOf(err) };
   }
@@ -186,13 +197,13 @@ export async function launchCaptureBrowser(
   let tail: Promise<unknown> = Promise.resolve();
   let closed = false;
   /** Every Chromium `shut` has let go of, closed: a launch waits for it, so there is never more than one. */
-  let closing: Promise<unknown> = Promise.resolve();
+  let closing: Promise<void> = Promise.resolve();
 
-  const shut = (): Promise<unknown> => {
+  const shut = (): Promise<void> => {
     clearTimeout(idle);
     const open = chromium;
     chromium = null;
-    closing = Promise.all([closing, open?.then((b) => b.close()).catch(() => {})]);
+    if (open) closing = open.then((b) => b.close()).catch(() => {});
     return closing;
   };
   const arm = () => {
@@ -212,7 +223,7 @@ export async function launchCaptureBrowser(
   };
   const browser = (): Promise<Browser> => {
     if (closed) return Promise.reject(new Error(CAPTURE_CLOSED));
-    return chromium ?? adopt(closing.then(() => playwright.chromium.launch({ headless: true })));
+    return chromium ?? adopt(closing.then(() => playwright.chromium.launch(LAUNCH)));
   };
   const render = async (page: Page, payload: CapturePayload, url: string, allow: readonly string[], hmr: string | undefined): Promise<Buffer> => {
     await guard(page, url, allow, hmr, fetchImpl);
@@ -233,15 +244,18 @@ export async function launchCaptureBrowser(
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error(`capture took longer than ${SHOT_DEADLINE_MS / 1000} s`)), SHOT_DEADLINE_MS);
     });
-    const close = () => (context as BrowserContext | null)?.close().catch(() => {});
+    const opening = browser();
     const work = (async () => {
-      const made = await (await browser()).newContext({
+      const made = await (await opening).newContext({
         deviceScaleFactor: payload.dpr,
         ignoreHTTPSErrors: url.startsWith('https:'),
         serviceWorkers: 'block',
       });
       context = made;
-      if (late) throw new Error('capture timed out');
+      if (late) {
+        void made.close().catch(() => {});
+        throw new Error('capture timed out');
+      }
       return render(await made.newPage(), payload, url, allow, hmr);
     })();
     try {
@@ -250,8 +264,8 @@ export async function launchCaptureBrowser(
       late = true;
       clearTimeout(timer);
       // Closing the context rejects whatever of the capture is still waiting on its page.
-      await close();
-      void work.catch(close);
+      const made = context as BrowserContext | null;
+      if (made && !(await closeContext(made)) && chromium === opening) void shut();
     }
   };
 

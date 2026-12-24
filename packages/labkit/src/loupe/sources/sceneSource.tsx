@@ -1,5 +1,4 @@
 import {
-  contentBoxOf,
   type Scene,
   SceneViewCanvas,
   type SceneViewCanvasProps,
@@ -9,6 +8,7 @@ import {
   viewToTransform,
 } from '@weasel-js/core';
 import { loupeInnerView } from '@weasel-js/loupe';
+import { lensAimIn } from './lensAim';
 import type { LensSourceRequest } from './lensSource';
 import { createRenderSource, type RenderSource } from './renderSource';
 
@@ -29,8 +29,7 @@ export interface SceneSourceOptions<TData, TLayer extends string, TPose> {
   spec: () => SceneViewSource<TData, TLayer, TPose> | null;
   /** The element the scene is drawn in, which a reticle is measured against. */
   host: () => HTMLElement | null;
-  /** `useFrameSchedule`'s. Given, a camera passed as a thunk is watched every visible frame while a lens is attached,
-   *  and the lenses re-render when it moves. */
+  /** A frame scheduler that keeps attached lenses in sync with the current scene and camera. */
   onFrame?: (run: () => void) => void;
 }
 
@@ -48,14 +47,11 @@ export function sceneLensView<C>(
   host: HTMLElement,
   request: LensSourceRequest<C>,
 ): View {
-  const box = contentBoxOf(host);
-  const aim = {
-    x: (request.reticle.x - box.left) / box.scale.x,
-    y: (request.reticle.y - box.top) / box.scale.y,
-  };
+  const { aim, factor } = lensAimIn(host, request);
   const [wx, wy] = screenToWorld(aim.x, aim.y, viewToTransform(outer));
   const { width, height } = request.size;
-  return loupeInnerView({ x: wx, y: wy }, outer, { x: 0, y: 0, width, height }, request.factor);
+  const scale = { x: outer.scale.x * factor.x, y: outer.scale.y * factor.y };
+  return loupeInnerView({ x: wx, y: wy }, { ...outer, scale }, { x: 0, y: 0, width, height }, 1);
 }
 
 /**
@@ -68,10 +64,15 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
   host,
   onFrame,
 }: SceneSourceOptions<TData, TLayer, TPose>): RenderSource<C> {
-  const source = createRenderSource<C>((request) => {
+  const ready = () => {
     const s = spec();
     const el = host();
-    if (!s || !el) return null;
+    return s && el ? { s, el } : null;
+  };
+  const source = createRenderSource<C>((request) => {
+    const current = ready();
+    if (!current) return null;
+    const { s, el } = current;
     const { width, height } = request.size;
     return (
       <SceneViewCanvas
@@ -87,33 +88,42 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
       />
     );
   });
-  // A spec that is null while the scene loads leaves a lens to fall back to another source.
-  const status = () => (spec() ? true : NO_SCENE);
+  const status = () => (ready() ? true : NO_SCENE);
   if (!onFrame) return { ...source, status };
-  let seen: View | null = null;
+  let seen: { view: View; el: HTMLElement; scene: Scene<TData, TLayer, TPose> } | null | undefined;
+  let pending = false;
+  const schedule = () => {
+    if (pending) return;
+    pending = true;
+    onFrame(follow);
+  };
   // Runs while any lens is attached, whatever the spec holds now: it can turn back into a camera thunk later.
   const follow = () => {
+    pending = false;
     if (source.cells().size === 0) {
-      seen = null;
+      seen = undefined;
       return;
     }
-    const s = spec();
-    if (s && typeof s.view === 'function') {
-      const now = s.view();
-      if (!seen || !sameView(seen, now)) {
-        // A copy: a host can move one view object in place each frame.
-        seen = { x: now.x, y: now.y, scale: { x: now.scale.x, y: now.scale.y } };
+    const current = ready();
+    if (current) {
+      const { s, el } = current;
+      const now = viewOf(s.view);
+      if (!seen || seen.el !== el || seen.scene !== s.scene || !sameView(seen.view, now)) {
+        seen = { el, scene: s.scene, view: { x: now.x, y: now.y, scale: { ...now.scale } } };
         source.refresh();
       }
-    } else seen = null;
-    onFrame(follow);
+    } else if (seen !== null) {
+      seen = null;
+      source.refresh();
+    }
+    schedule();
   };
   return {
     ...source,
     status,
     attach(slot, request) {
       const handle = source.attach(slot, request);
-      onFrame(follow);
+      schedule();
       return handle;
     },
   };

@@ -67,7 +67,7 @@ const TYPE = '$type';
 /** The attributes such a leaf has removed that its type holds. */
 const UNSET = '$unset';
 /** Wraps a plain object that holds one of these keys itself, so it reads back as data and not as a marker. */
-const DATA = '$data';
+export const DATA = '$data';
 const MARKERS: readonly string[] = [FROM, NEW, NUM, BIG, TYPE, UNSET, DATA];
 
 /** Where the source keeps a value: a node's path, then the attribute, then the keys down into it. */

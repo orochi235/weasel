@@ -49,9 +49,11 @@ export interface VertexColorGeometry {
 }
 
 /** `handle`'s geometry with `a_vertexColor` read from a fresh buffer of
- *  per-vertex colors. Pair with `releaseVertexColors` after the draw. */
+ *  per-vertex colors, and `extra`, where given, from the attribute the mesh
+ *  was uploaded with. Pair with `releaseVertexColors` after the draw. */
 export function withVertexColors(
   ctx: DrawContext, prog: ShaderProgram, perAnchor: number[], handle: GLMeshHandle,
+  extra?: { location: number; components: 1 | 2 | 3 | 4 },
 ): VertexColorGeometry {
   const location = prog.attribute('a_vertexColor');
   if (location === undefined) return { geometry: handle.geometry, made: null };
@@ -61,6 +63,7 @@ export function withVertexColors(
     vertexBuffers: [
       { buffer: handle.vertices, stride: 0, attributes: [{ location: POSITION_ATTRIBUTE_LOCATION, components: 2, offset: 0 }] },
       { buffer: colors, stride: 0, attributes: [{ location, components: 4, offset: 0 }] },
+      ...(extra && handle.extra ? [{ buffer: handle.extra, stride: 0, attributes: [{ ...extra, offset: 0 }] }] : []),
     ],
     indexBuffer: handle.indices,
     indexFormat: 'uint32',

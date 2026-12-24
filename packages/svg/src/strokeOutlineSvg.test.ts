@@ -72,6 +72,19 @@ describe('a variable-width stroke in SVG', () => {
     expect((nodes[0] as SvgPathNode).stroke?.vertexWidths).toEqual(WIDTHS);
   });
 
+  it('keeps the group where an editor put a clip or metadata on it, and takes a fill set there', () => {
+    const svg = serializeSvg([node({ id: 'p', opacity: 0.5 })]);
+    const edited = (attrs: string, defs = '') => parseSvg(svg.replace('<g ', `${defs}<g ${attrs} `), { namespaces: { app: 'urn:app' } }).nodes;
+    const clipped = edited('clip-path="url(#crop)"', '<clipPath id="crop"><rect width="50" height="50"/></clipPath>');
+    expect(clipped).toMatchObject([{ kind: 'group', id: 'p', opacity: 0.5, clip: { kind: 'rect', width: 50 }, children: [{ kind: 'path' }] }]);
+    expect(edited('xmlns:app="urn:app" app:note="a"')).toMatchObject([{ kind: 'group', id: 'p', children: [{ kind: 'path' }] }]);
+    const plain = edited('');
+    expect(plain).toMatchObject([{ kind: 'path', id: 'p', opacity: 0.5 }]);
+    const inherited = parseSvg(svg.replace('<g ', '<g fill="#00ff00" ').replace(' fill="none"', '')).nodes;
+    expect(inherited).toMatchObject([{ kind: 'path', fill: { color: '#00ff00' } }]);
+    expect((inherited[0] as SvgPathNode).inherits?.fill).toBeUndefined();
+  });
+
   it('draws a marker on the outline only, and reads it back onto the stroke', () => {
     const stroke = { paint: { kind: 'solid' as const, color: '#000' }, width: 2, vertexWidths: WIDTHS };
     const sized = serializeSvg([node({ stroke: { ...stroke, markerEnd: { key: 'arrow', size: 6 } } })]);
@@ -204,7 +217,7 @@ describe('a trimmed variable-width stroke', () => {
 });
 
 describe('a trimmed variable-width stroke with a marker, over two subpaths', () => {
-  it('trims each subpath by its share of the whole path\'s window', () => {
+  it('stays one stroke, trimmed by the whole path\'s window', () => {
     const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).moveTo(0, 50).lineTo(100, 50).build();
     const stroke: SvgStroke = {
       paint: { kind: 'solid', color: '#ff0000' }, width: 2, vertexWidths: [2, 6, 2, 6],
@@ -219,9 +232,6 @@ describe('a trimmed variable-width stroke with a marker, over two subpaths', () 
       }
     };
     walk(nodes);
-    expect(paths.map((p) => p.stroke?.trim)).toEqual([
-      { start: 1, end: 0 },
-      { start: { length: 0 }, end: { length: 100 } },
-    ]);
+    expect(paths.map((p) => p.stroke?.trim)).toEqual([{ start: 0.5, end: 1 }]);
   });
 });

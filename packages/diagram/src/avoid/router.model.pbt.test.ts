@@ -2,19 +2,20 @@
  * Stateful property test of the avoid router through an editing session: shapes dragged with previews and dropped,
  * connectors added and removed, and the router reseeded, each commit's answers written back the way a scene holds
  * them. After every commit each route a connector holds, answered now or kept from before, still fits its ports and
- * clears every shape, and committing the scene again answers nothing.
+ * clears every shape. The oracle checks settled labels as well, and committing the scene again answers nothing.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
-import { createAvoidRouter, type AvoidRouter, type AvoidRoutes } from './router';
-import { build, checkRoutes, sceneSpec, stored, type EdgeSpec, type SceneSpec } from './scenes.fixture';
+import { type AvoidRoutes } from './router';
+import { build, checkRoutes, checkSettledLabels, observedRouter, sceneSpec, stored, type EdgeSpec, type SceneSpec } from './scenes.fixture';
+import type { LabelRepairSample } from './settleLabels';
 import type { AvoidInput } from './types';
 
 const RUNS = 40;
 
-interface Model { spec: SceneSpec; held: AvoidInput }
-interface Real { router: AvoidRouter }
+interface Model { spec: SceneSpec; held: AvoidInput; samples: readonly LabelRepairSample[] }
+interface Real { router: ReturnType<typeof observedRouter> }
 
 const seen = tally();
 
@@ -37,6 +38,9 @@ function commit(m: Model, r: Real, spec: SceneSpec): void {
   m.spec = spec;
   m.held = stored(frame, answered);
   checkRoutes(m.held, heldRoutes(m.held), seen);
+  // Reseeding or committing the same geometry can keep a previously checked arrangement.
+  if (r.router.samples.length > 0) m.samples = [...r.router.samples];
+  checkSettledLabels(m.held, seen, m.samples);
   expect([...r.router.update(m.held).keys()]).toEqual([]);
 }
 
@@ -84,7 +88,7 @@ class Disconnect implements fc.Command<Model, Real> {
 class Reseed implements fc.Command<Model, Real> {
   check = () => true;
   run(m: Model, r: Real): void {
-    r.router = createAvoidRouter();
+    r.router = observedRouter();
     r.router.seed(m.held);
     commit(m, r, m.spec);
   }
@@ -113,12 +117,14 @@ const commands = fc.commands([
 describe('createAvoidRouter through an editing session', () => {
   it('holds routes that fit and clear every shape after each commit, and answers nothing again', async () => {
     await fc.assert(fc.property(sceneSpec, commands, (spec, cmds) => {
-      const router = createAvoidRouter();
+      const router = observedRouter();
       const input = build(spec);
-      const m: Model = { spec, held: stored(input, router.update(input)) };
+      const m: Model = { spec, held: stored(input, router.update(input)), samples: [...router.samples] };
+      checkSettledLabels(m.held, seen, router.samples);
       fc.modelRun(() => ({ model: m, real: { router } }), cmds);
     }), runs(RUNS));
     seen.atLeast('answered', RUNS);
+    seen.atLeast('labelChecked', 1);
     seen.atLeast('preview', RUNS);
     seen.atLeast('routed', RUNS * 4);
   }, timeoutFor(RUNS, 500));

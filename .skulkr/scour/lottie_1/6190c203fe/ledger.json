@@ -1,0 +1,603 @@
+{
+ "area": "lottie_1",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/lottie/src/index.ts",
+  "packages/lottie/src/keyframes.ts",
+  "packages/lottie/src/play.fixture.ts",
+  "packages/lottie/src/read.ts",
+  "packages/lottie/src/read/context.ts",
+  "packages/lottie/src/read/geometry.ts",
+  "packages/lottie/src/read/json.ts",
+  "packages/lottie/src/read/keys.ts",
+  "packages/lottie/src/read/layers.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.33877820000000003,
+   "minutes": 1.7070833333333333,
+   "at": "2026-12-22T23:06:20.647Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3538637,
+   "minutes": 1.8125666666666667,
+   "at": "2026-12-22T23:08:15.854Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3042699,
+   "minutes": 1.2724000000000002,
+   "at": "2026-12-22T23:09:38.829Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.33061240000000003,
+   "minutes": 1.4358833333333334,
+   "at": "2026-12-22T23:11:07.480Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3034182,
+   "minutes": 1.2279,
+   "at": "2026-12-22T23:12:27.873Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A layer's start time (`st`) shifts only a precomposition's children, not the layer's own keys or its time remap",
+   "where": "packages/lottie/src/read/layers.ts:70 (remapped), packages/lottie/src/read/layers.ts:155 (compOf)",
+   "severity": "high",
+   "scenario": "a shape layer with `st: 10` (a layer slid 10 frames later in After Effects, common in exports) and a position key at frame 0 → lottie-web evaluates every keyframed property of a layer at `comp.renderedFrame - elem.data.st` (`KeyframedValueProperty.offsetTime = elem.data.st`), so the move starts at comp frame 10; the import keys the transform, opacity, shape and paint tracks at frame 0 on the comp clock, so it plays 10 frames early. The same holds for a precomposition layer's own transform/opacity keys, and for `tm`: `remapped` places the remap at `first.t` on the outer clock and never applies `st`, so a time-remapped precomp with `st ≠ 0` is misplaced by `st` frames. The module header states the opposite rule (\"a layer's own keys are on its composition's clock\").",
+   "fix": [
+    "packages/lottie/src/read/layers.ts"
+   ],
+   "size": "function",
+   "cause": "`st` applied only to nested comp tracks, not to the layer's own tracks",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Union-of-key-times eases are taken by index, misaligned when a prop has two keys at one time",
+   "where": "packages/lottie/src/read/geometry.ts:139 (builtOutline), packages/lottie/src/read/shapes.ts:72 (joined)",
+   "severity": "low",
+   "scenario": "a rectangle whose size has keys at frames 0, 10, 10, 20 (a jump at 10) → `times` is deduplicated to [0, 10, 20] but `ease` reads `moving[0].keys![n]` by position, so the key at 20 takes the easing of the second key at 10 and the jump is lost (the duplicate collapses into one key). Same indexing in `joined`.",
+   "size": "function",
+   "cause": "index into keys after Set dedupe of times",
+   "confidence": "sure",
+   "fix": [
+    "packages/lottie/src/read/shapes.ts",
+    "packages/lottie/src/read/geometry.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A precomposition layer's content is not clipped to the layer's `w`×`h`, and nothing warns",
+   "where": "packages/lottie/src/read/layers.ts:111 (contentOf)",
+   "severity": "low",
+   "scenario": "a precomp layer (`ty: 0`, `w: 100, h: 100`) whose inner layers extend past 100×100 → lottie-web clips the precomp to its rect; the import draws everything, with no `onWarn` though the function's contract is to warn for each thing it cannot carry.",
+   "size": "function",
+   "cause": "precomp bounds ignored",
+   "confidence": "likely",
+   "fix": [
+    "packages/lottie/src/read/layers.ts",
+    "packages/lottie/src/read/json.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A rectangle whose size or radius keys pass through a zero corner radius jumps instead of morphing, and nothing warns",
+   "where": "packages/lottie/src/read/geometry.ts:66 (rectTriples), :137 (builtOutline)",
+   "severity": "medium",
+   "scenario": "`r = min(w, h, radius)`, and at `r === 0` the outline has 4 vertices; otherwise it has 8. A rounded rect (`r: 10`) whose `s` is keyed from `[0,0]` to `[100,100]`, a common grow-in, gives a 4-vertex first key and an 8-vertex second. The outline keys go through `lerpPathData`, which can't morph between different vertex counts, so the rect pops at the halfway point instead of growing. `pathOutline` warns about mismatched counts; `builtOutline` doesn't. lottie-web rebuilds the rect every frame, so it never hits this.",
+   "fix": [
+    "packages/lottie/src/read/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "vertex count depends on keyed values",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "lottie",
+    "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+    "id": "D9",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Split position's X property cannot be constructed with the declared raw types",
+   "where": "packages/lottie/src/read/json.ts:34 (RawTransform.p)",
+   "severity": "low",
+   "scenario": "A TypeScript producer describes a split position with p: { s: true, x: { a: 0, k: 50 }, y: { a: 0, k: 20 } }. The reader explicitly handles that representation, but RawProp's x: string intersects the added x union and rejects the object.",
+   "fix": [
+    "packages/lottie/src/read/transform.ts"
+   ],
+   "size": "design",
+   "cause": "intersection retains expression-only X type",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Built shapes silently lose independent per-axis easing",
+   "where": "packages/lottie/src/read/geometry.ts:164 (builtOutline)",
+   "severity": "medium",
+   "scenario": "Animate an ellipse's width and height in the same size property, with linear X easing and an ease-in on Y. With size as the only animated property, together is true, and the entire outline takes X's linear timing. Its height changes too early and this path emits no easing warning.",
+   "fix": [
+    "packages/lottie/src/read/keys.ts"
+   ],
+   "size": "design",
+   "cause": "vector easing reduced to first axis",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Combining staggered shape parameters turns hold keys into motion",
+   "where": "packages/lottie/src/read/geometry.ts:162 (builtOutline)",
+   "severity": "medium",
+   "scenario": "Move a rectangle with its position held at the original location until frame 30, while its size animates through an additional key at frame 15. The frame-15 outline samples the held position, but the frame-30 outline contains its new position. The import interpolates that translation smoothly from frames 15 to 30 instead of keeping the position fixed until frame 30.",
+   "size": "function",
+   "cause": "union rows discard hold discontinuities",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/lottie/src/read/keys.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A path that starts empty never appears when its later key draws it",
+   "where": "packages/lottie/src/read/geometry.ts:181 (pathOutline)",
+   "severity": "medium",
+   "scenario": "Import a filled path with an empty closed bezier at its first hold key and a triangle at the next key. The first value becomes an empty path string and pathOutline returns null even though there is later drawable geometry. The whole path is skipped instead of appearing at the second key.",
+   "fix": [
+    "packages/lottie/src/read/shapes.ts"
+   ],
+   "size": "design",
+   "cause": "initial outline used to decide lifetime drawability",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Sampling an intermediate vector uses the first axis's easing for every axis",
+   "where": "packages/lottie/src/read/keys.ts:168 (valueAt)",
+   "severity": "medium",
+   "scenario": "A built rectangle has a size span with linear width and ease-in height, and its position has an extra key halfway through that span. The imported outline at the extra key already has too much height. Although readProp stores each axis's easing, valueAt samples the entire vector with the first axis's easing.",
+   "size": "function",
+   "cause": "intermediate vector sample discards per-axis timing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A negatively stretched precomposition plays forward instead of reversed",
+   "where": "packages/lottie/src/read/layers.ts:54 (started)",
+   "severity": "medium",
+   "scenario": "Reverse a nested animation using a negative layer Stretch in the authoring tool and import the resulting precomposition with sr: -1. The importer falls back to rate 1, so its child keys run forward instead of backward, with no warning.",
+   "size": "function",
+   "cause": "negative stretch treated as default",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A missing layer window endpoint creates a clip that cannot round-trip through JSON",
+   "where": "packages/lottie/src/read/layers.ts:43 (windowed)",
+   "severity": "medium",
+   "scenario": "Read a precomposition whose child layer omits its optional in and out points. The reader emits a window of [-Infinity, Infinity]. JSON serialization turns both into null, and the clip's opening window endpoint must be numeric when the saved clip is bound.",
+   "size": "function",
+   "cause": "unbounded runtime sentinels emitted as clip data",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Adding a third time-remap key turns hold keys into ramps",
+   "where": "packages/lottie/src/read/layers.ts:75 (remapped)",
+   "severity": "medium",
+   "scenario": "A precomp has time-remap keys at frames 0, 30 and 60 with source values 0, 1 and 2 seconds and h: 1 on the first key. It advances continuously toward 1 second over the first 30 frames, where Lottie freezes at 0 and then jumps. The multi-key fallback warns that it uses straight runs, even though the two-key path can express the hold.",
+   "size": "function",
+   "cause": "multi-key remap discards discontinuities",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A masked precomposition loses its viewport clip when its masks are skipped",
+   "where": "packages/lottie/src/read/layers.ts:109 (boxed)",
+   "severity": "low",
+   "scenario": "Import an 80 by 80 precomposition containing a larger solid, with a mask on the precomp layer. The importer warns that it draws without the unsupported mask, but also drops the 80 by 80 clip. The solid can spill beyond the precomp viewport even where dropping the mask alone should leave the ordinary precomp bounds in effect.",
+   "size": "line",
+   "cause": "clip omitted for a mask the importer never applies",
+   "confidence": "likely",
+   "recurs": "D3",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A JSON null throws before the importer can report a bad document",
+   "where": "packages/lottie/src/read.ts:108 (readLottie)",
+   "severity": "low",
+   "scenario": "Pass the text \"null\", as can happen with a missing animation returned by a JSON endpoint. JSON.parse succeeds and reading raw.fr throws a property-access TypeError instead of rejecting the value as an invalid animation.",
+   "size": "line",
+   "cause": "unchecked root cast",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Time stretch on a precomposition makes its child layers appear before the precomposition's start time",
+   "where": "packages/lottie/src/read/layers.ts:56 (started)",
+   "severity": "medium",
+   "scenario": "A precomposition is visible from frame 0, has st: 20 and sr: 2, and contains a solid visible from inner frame 0 → at outer frame 10 the nested rate clamps the inner clock to 0, so the solid appears even though the inner clock should be at frame -5 and the solid should be hidden. With sr: 1 the unretimed nested clock can pass the negative time through.",
+   "size": "design",
+   "cause": "rate wrapper clamps signed composition time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A rectangle with animated size loses its fixed corner radius while growing",
+   "where": "packages/lottie/src/read/geometry.ts:167 (builtOutline)",
+   "severity": "medium",
+   "scenario": "Grow a square linearly from 10 to 90 units with a static corner radius of 20 → halfway, the source's 50-unit square has radius 20, but the imported outline interpolates the endpoint radii 5 and 20 to 12.5. This path also skips the approximation warning because only size is keyed.",
+   "size": "function",
+   "cause": "radius cap applied only at outline keys",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A closed path and an open path can evade the incompatible-outline warning",
+   "where": "packages/lottie/src/read/geometry.ts:173 (warnUnmorphable)",
+   "severity": "low",
+   "scenario": "A closed triangular key and an open four-vertex key both produce three cubic commands. The reader sees matching counts and stays silent, but SVG path interpolation sees the closing Z on only one side and switches paths halfway through the span.",
+   "size": "function",
+   "cause": "compatibility check counts cubic commands only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A mask array without the optional mask flag is silently ignored",
+   "where": "packages/lottie/src/read/layers.ts:145 (compOf)",
+   "severity": "medium",
+   "scenario": "A shape layer JSON has a nonempty masksProperties array and omits hasMask. The layer is drawn unmasked, and the vocabulary suppresses the mask warning unless hasMask is true, so onWarn never tells the caller the visible result changed.",
+   "fix": [
+    "packages/lottie/src/read/vocabulary.ts"
+   ],
+   "size": "line",
+   "cause": "mask warning depends on an optional redundant flag",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "lottie",
+ "carried": {
+  "area": "lottie",
+  "commit": "13cb442d84c9b579ea85b6b484db15bafba25a42",
+  "reviewAt": "0dd9a073f99fee1b2595bcac1263115279d7de12",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.1571908,
+    "minutes": 3.4223833333333333,
+    "at": "2026-12-04T03:17:31.700Z",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.918508,
+    "minutes": 3.0787,
+    "at": "2026-12-04T03:20:37.109Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9154532,
+    "minutes": 3.496983333333333,
+    "at": "2026-12-04T03:24:07.638Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9591208,
+    "minutes": 3.9390666666666667,
+    "at": "2026-12-04T03:28:04.506Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.4053978000000003,
+    "minutes": 5.36275,
+    "at": "2026-12-04T03:33:29.566Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   }
+  ],
+  "after": 5,
+  "lines": 1589
+ },
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "908e3c9adddc46113f508cc0c775bd95e3db5c0d",
+   "kept": 1
+  }
+ ],
+ "lines": 924,
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "908e3c9adddc46113f508cc0c775bd95e3db5c0d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ]
+}

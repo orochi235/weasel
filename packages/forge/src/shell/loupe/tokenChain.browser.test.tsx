@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOverrides } from '@weasel-js/forge/testing/frame';
 import { scopeOf, subscribeReveal } from '@weasel-js/forge/testing/shell';
 import type { ForgeComparison } from './conditions';
-import { colorAt, INLINE, NEEDS_LIVE, tokenChain, TokenReadout, type ColorAt } from '@weasel-js/forge/testing/loupe';
+import { colorAt, INLINE, contrastAt, NEEDS_LIVE, tokenChain, TokenReadout, type ColorAt } from '@weasel-js/forge/testing/loupe';
 
 // jsdom resolves no var() and lays nothing out, so where a color comes from is a real browser's question.
 
@@ -110,6 +110,68 @@ describe('tokenChain', () => {
     }
   });
 
+  /** The chain of a `.fg-tc-aim` in `body` under `css`, as the properties after the first. */
+  function tokensUnder(css: string, body: string): string[] {
+    const sheet = document.createElement('style');
+    sheet.textContent = `:root { --wzl-one: rgb(1, 1, 1); --wzl-two: rgb(2, 2, 2); --wzl-three: rgb(3, 3, 3) } ${css}`;
+    document.head.append(sheet);
+    document.body.insertAdjacentHTML('beforeend', body);
+    const element = document.querySelector('.fg-tc-aim')!;
+    const value = getComputedStyle(element).color;
+    try {
+      const chain = tokenChain({ element, property: 'color', value });
+      // Whatever the chain names has to be the color the browser shows.
+      expect(chain.at(-1)?.declared).toBe(value);
+      return chain.slice(1).map((l) => l.property);
+    } finally {
+      sheet.remove();
+    }
+  }
+
+  const PLAIN = '.fg-tc-aim { color: var(--wzl-one) }';
+
+  it.each([
+    ['outside it', '<p class="fg-tc-aim">Hi</p>', '--wzl-one'],
+    ['inside it', '<div class="card"><p class="fg-tc-aim">Hi</p></div>', '--wzl-two'],
+    ['past its limit', '<div class="card"><div class="slot"><p class="fg-tc-aim">Hi</p></div></div>', '--wzl-one'],
+    ['in a scope inside its limit', '<div class="card"><div class="slot"><div class="card"><p class="fg-tc-aim">Hi</p></div></div></div>', '--wzl-two'],
+  ])('credits a rule in an @scope to an element %s only where the scope holds it', (_name, body, token) => {
+    expect(tokensUnder(`${PLAIN} @scope (.card) to (.slot) { .fg-tc-aim { color: var(--wzl-two) } }`, body)).toEqual([token]);
+  });
+
+  it.each([
+    [':scope as the root', '@scope (.card) { :scope > .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-two'],
+    [':scope as the root, not a parent inside it', '@scope (.page) { :scope > .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-one'],
+    ['& as the root', '@scope (.card) { & > .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-two'],
+    ['a selector opening on a combinator', '@scope (.card) { > .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-two'],
+    ['a limit relative to the root', '@scope (.card) to (> .fg-tc-aim) { .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-one'],
+    ['the nearer of two roots, over source order', '@scope (.card) { .fg-tc-aim { color: var(--wzl-two) } } @scope (.page) { .fg-tc-aim { color: var(--wzl-three) } }', '--wzl-two'],
+    ['nested scopes that both hold', '@scope (.page) { @scope (.card) { .fg-tc-aim { color: var(--wzl-two) } } }', '--wzl-two'],
+    ['nested scopes the outer of which does not', '@scope (.other) { @scope (.card) { .fg-tc-aim { color: var(--wzl-two) } } }', '--wzl-one'],
+    ['no start, in a sheet of the head', '@scope { .fg-tc-aim { color: var(--wzl-two) } }', '--wzl-one'],
+  ])('reads %s in an @scope', (_name, css, token) => {
+    expect(tokensUnder(`${PLAIN} ${css}`, '<div class="page"><div class="card"><p class="fg-tc-aim">Hi</p></div></div>')).toEqual([token]);
+  });
+
+  it('walks again when a rule inside an active @media block is replaced by one computing to the same color', () => {
+    const root = story();
+    const style = document.createElement('style');
+    style.textContent = '@media (min-width: 1px) { .fg-tc-root .fg-tc-text { color: var(--wzl-fg) } }';
+    document.head.append(style);
+    try {
+      const element = root.querySelector('.fg-tc-text')!;
+      const at: ColorAt = { element, property: 'color', value: getComputedStyle(element).color };
+      expect(tokenChain(at)[1]?.property).toBe('--wzl-fg');
+      const block = style.sheet!.cssRules[0] as CSSMediaRule;
+      block.deleteRule(0);
+      block.insertRule('.fg-tc-root .fg-tc-text { color: var(--wzl-gray-900) }', 0);
+      expect(getComputedStyle(element).color).toBe(at.value);
+      expect(tokenChain(at)[1]?.property).toBe('--wzl-gray-900');
+    } finally {
+      style.remove();
+    }
+  });
+
   it('reads text that takes no pointer, as it is drawn over what does', () => {
     const root = story();
     const text = root.querySelector<HTMLElement>('.fg-tc-text')!;
@@ -118,6 +180,23 @@ describe('tokenChain', () => {
     expect(at).toMatchObject({ property: 'color', element: text });
     expect(text.style.pointerEvents).toBe('none');
     expect(root.hasAttribute('data-fg-color-probe')).toBe(false);
+  });
+
+  it('reads text under a box that paints nothing over it, and not under one that hides it', () => {
+    const root = story('style="background-color: white"');
+    const text = root.querySelector('.fg-tc-text')!;
+    const point = centerOf(rangeOf(text));
+    const overlay = root.appendChild(document.createElement('div'));
+    overlay.className = 'fg-tc-overlay';
+    expect(colorAt(point, root)).toMatchObject({ property: 'color', element: text });
+    expect(contrastAt('live', { within: root, point })).toHaveProperty('ratio');
+
+    overlay.className = 'fg-tc-overlay fg-tc-overlay--opaque';
+    expect(colorAt(point, root)).toMatchObject({ property: 'background-color', element: overlay });
+    expect(contrastAt('live', { within: root, point })).toHaveProperty('unavailable');
+
+    overlay.style.opacity = '0';
+    expect(colorAt(point, root)).toMatchObject({ property: 'color', element: text });
   });
 
   it('finds no color where nothing inside the host is under the point', () => {
@@ -131,7 +210,9 @@ const IDS = { lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:lead
 function source(kind: 'live' | 'pixels'): LensSource<ForgeComparison> {
   return {
     kind,
-    produces: kind === 'live' ? 'dom' : 'pixels',
+    ...(kind === 'live'
+      ? { produces: 'dom' }
+      : { produces: 'pixels', capture: async () => ({ reason: 'no test capture' }) }),
     label: () => kind,
     status: () => true,
     subscribe: () => () => {},
@@ -147,6 +228,7 @@ function mountReadout(settings: Partial<LensSettings<ForgeComparison>>, kind: 'l
       sources={{ [kind]: source(kind) }}
       reticle={reticle}
       size={{ width: 160, height: 160 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={String}
       interior={null}
     />,

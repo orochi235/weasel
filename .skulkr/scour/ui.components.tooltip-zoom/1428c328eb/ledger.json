@@ -1,0 +1,414 @@
+{
+ "area": "ui.components.tooltip-zoom",
+ "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "files": [
+  "packages/ui/src/components/Tooltip/Tooltip.tsx",
+  "packages/ui/src/components/Tooltip/buttonTooltip.tsx",
+  "packages/ui/src/components/Tooltip/escapePassesThrough.ts",
+  "packages/ui/src/components/Tooltip/index.ts",
+  "packages/ui/src/components/ZoomControl/ZoomControl.module.css",
+  "packages/ui/src/components/ZoomControl/ZoomControl.stories.tsx",
+  "packages/ui/src/components/ZoomControl/ZoomControl.tsx",
+  "packages/ui/src/components/ZoomControl/index.ts",
+  "packages/ui/src/components/accentFamily.ts",
+  "packages/ui/src/components/appearance.ts",
+  "packages/ui/src/components/appearanceIcons.ts",
+  "packages/ui/src/components/checker.module.css",
+  "packages/ui/src/components/heldItem.ts",
+  "packages/ui/src/components/inkOn.module.css",
+  "packages/ui/src/components/listOption.ts",
+  "packages/ui/src/components/toggleLabel.module.css",
+  "packages/ui/src/components/toggleModifiers.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.11031769999999999,
+   "minutes": 0.9021166666666667,
+   "at": "2026-12-20T04:19:00.041Z",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3705374,
+   "minutes": 1.6779333333333333,
+   "at": "2026-12-20T04:20:41.744Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2858313,
+   "minutes": 1.2970666666666666,
+   "at": "2026-12-20T04:22:00.963Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4148045,
+   "minutes": 2.0282833333333334,
+   "at": "2026-12-20T04:24:05.742Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.48570559999999996,
+   "minutes": 2.895016666666667,
+   "at": "2026-12-20T04:27:01.320Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Two open tooltips can leave Escape with a broken stopPropagation method",
+   "where": "packages/ui/src/components/Tooltip/escapePassesThrough.ts:40 (useEscapePassesThrough)",
+   "severity": "medium",
+   "scenario": "Mount two controlled-open tooltip triggers together and press Escape in a separate input. Both layout listeners replace the method, then their passive listeners restore in registration order. The second restoration reinstalls the first tooltip's counting stub. The input's stopPropagation then increments an abandoned counter instead of stopping the event.",
+   "fix": [
+    "packages/ui/src/components/Tooltip/Tooltip.tsx",
+    "packages/ui/src/components/Tooltip/escapePassesThrough.test.tsx"
+   ],
+   "size": "design",
+   "cause": "overlapping event patches restore in FIFO order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A held button still runs touch-cancel and pointer-cancel handlers",
+   "where": "packages/ui/src/components/Tooltip/buttonTooltip.tsx:40 (stillReachable)",
+   "severity": "low",
+   "scenario": "A Button uses onPointerCancel to reset its custom drag state. With a disabled reason, it stays pointer-reachable. Starting a touch on it and then scrolling cancels the pointer and runs the consumer's handler even though the held button promises to drop its press and drag handlers.",
+   "size": "line",
+   "cause": "cancellation events omitted from press list",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Escape on the trigger can leak when its description IDs are separated by whitespace",
+   "where": "packages/ui/src/components/Tooltip/escapePassesThrough.ts:9 (focusOnTrigger)",
+   "severity": "low",
+   "scenario": "A trigger composes its tooltip ID and another description ID with a tab or newline in aria-describedby. The ID reference list still describes the trigger, but splitting only on spaces misses the tooltip ID and allows Escape to reach the trigger's surrounding shortcut handlers.",
+   "size": "line",
+   "cause": "literal-space tokenization of an ID reference list",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The zoom field rounds a fractional lower bound into a different percentage grid",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:86 (ZoomControl)",
+   "severity": "medium",
+   "scenario": "A caller sets min to 0.125 for an eighth-scale lower bound. The slider can select 100%, but the number field's 0.01 step is relative to min, giving values such as 99.5% and 100.5%. Typing and committing 100% snaps to a nearby value instead of committing actual size.",
+   "size": "function",
+   "cause": "number field step grid anchored at fractional minimum",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A tint with whitespace inside var() can invalidate its own accent",
+   "where": "packages/ui/src/components/accentFamily.ts:28 (readsAccent)",
+   "severity": "medium",
+   "scenario": "Pass a CSS color literal such as var( --wzl-accent ) as the tint of a surface that rescopes accent. This valid custom-property reference escapes detection, so the surface derives its accent from a tint that reads that same accent, creating a CSS variable cycle.",
+   "size": "function",
+   "cause": "accent reference detection requires exact spacing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/appearance.test.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Saturated red can receive black ink below the stated contrast target",
+   "where": "packages/ui/src/components/inkOn.module.css:6 (.inkOn)",
+   "severity": "medium",
+   "scenario": "A SpanStrip label uses a span color of #e60000. Its OKLCH lightness is about 0.58, so the rule picks black, whose contrast is about 4.36:1. White gives about 4.81:1 on the same background.",
+   "size": "design",
+   "cause": "OKLCH lightness used as a proxy for WCAG relative luminance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/inkOn.browser.test.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Closed Select can lose the arrow direction before React handles a real key press",
+   "where": "packages/ui/src/components/heldItem.ts:109 (useHeldPick)",
+   "severity": "medium",
+   "scenario": "In a closed Select with Red selected, Green disabled and Blue enabled, press Right Arrow on the trigger in a browser. The native target capture listener queues a microtask to clear the key. A browser-dispatched key event can run that microtask before React's delegated bubble listener handles the key. When React Aria picks Green, the held-item handler sees an empty key and rejects the change instead of advancing to Blue. Programmatic key dispatch from test JavaScript keeps the JavaScript stack active across both listeners and conceals this ordering.",
+   "size": "function",
+   "cause": "microtask lifetime across native listeners",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Select/Select.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A button disabled with a reason still runs its drop handlers",
+   "where": "packages/ui/src/components/Tooltip/buttonTooltip.tsx:40 (DROPPED_PRESSES)",
+   "severity": "medium",
+   "scenario": "Use a Button as a file drop target with onDragOver calling preventDefault and onDrop importing the files. Disable it with a reason so it remains reachable for its tooltip. Drop a file on it. Both native drag handlers are still attached, so the disabled control imports the file even though the held wrapper promises to drop its drag handlers.",
+   "size": "line",
+   "cause": "drag event filter only includes dragstart",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Cancelling a typed zoom edit never calls onZoomCancel",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:79 (ZoomControl)",
+   "severity": "medium",
+   "scenario": "Edit the percentage with the keyboard and press Escape or commit unreadable text. The edit protocol explicitly covers these typed cancellations and ZoomControl identifies typed zoom as an edit, but onZoomCancel is wired only to the slider. A caller tracking cancellation receives nothing from the percentage field.",
+   "fix": [
+    "packages/ui/src/components/NumberField/NumberField.tsx",
+    "packages/ui/src/components/ZoomControl/ZoomControl.test.tsx"
+   ],
+   "size": "function",
+   "cause": "cancel callback wired only to the drag path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Escape can leave its event's stopPropagation permanently replaced",
+   "where": "packages/ui/src/components/Tooltip/escapePassesThrough.ts:49 (useEscapePassesThrough)",
+   "severity": "low",
+   "scenario": "With focus in an editor and a tooltip open from hover, a document capture listener registered between the hook's two listeners calls stopImmediatePropagation to claim Escape. The after listener never runs, so the retained native event still has a replacement stopPropagation method and the hook retains that event even after its listeners are removed. The event method and pending state should be restored even when dispatch stops before the after listener.",
+   "size": "function",
+   "cause": "restoration depends on a later listener running",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Closed Select can step onto an option in disabledKeys",
+   "where": "packages/ui/src/components/heldItem.ts:81 (pastHeld)",
+   "severity": "medium",
+   "scenario": "A Select has A selected, then B with disabled={true}, C named in the Select's disabledKeys, and enabled D. Press ArrowRight on the closed trigger. If React Aria lands first on B, the kit skips B by walking the collection, but accepts C because it checks only row props. It should select D, skipping both disabled options.",
+   "size": "function",
+   "cause": "fallback navigation ignores the selection manager's disabled keys",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Held buttons discard the caller's accessible description",
+   "where": "packages/ui/src/components/Tooltip/buttonTooltip.tsx:53 (stillReachable)",
+   "severity": "medium",
+   "scenario": "A kit Button has aria-description=\"Exports the current page\" and becomes disabled with a reason already announced by its surrounding property row. Button passes the native description through, then useUntoldReason returns undefined and stillReachable explicitly overwrites aria-description with it. The button loses its independent description even though only the repeated hold reason should be suppressed.",
+   "fix": [
+    "packages/ui/src/components/Tooltip/buttonTooltip.test.tsx"
+   ],
+   "size": "line",
+   "cause": "unconditional overwrite of cloned description",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Canceling a zoom drag can replace the zoom that existed before the edit",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:71 (ZoomControl)",
+   "severity": "medium",
+   "scenario": "The app owns zoom 4, then narrows max to 2. ZoomControl displays 200% as documented. Start dragging the slider below 200% with onZoomInput writing back to the app, then press Escape. Slider restores the starting thumb at log2(2), which ZoomControl sends to the app as 2 before onZoomCancel. The app's zoom was 4 before the edit and should be restored to 4.",
+   "fix": [
+    "packages/ui/src/components/ZoomControl/ZoomControl.test.tsx"
+   ],
+   "size": "function",
+   "cause": "displayed clamp also used as the cancellation baseline",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part10",
+ "lines": 929,
+ "reviewAt": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+ "fixMoves": [
+  {
+   "run": 813,
+   "after": 5,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "to": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "to": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "changed": false
+  }
+ ]
+}

@@ -5,10 +5,11 @@ export const FLAT = 'data-fg-flat';
  * Cuts a restated element, and its pseudo-elements, off from every author rule, so what it computes is its inline
  * style over the user agent's defaults and what it inherits. The inline declarations are `!important`, which beats this.
  */
-export const FLAT_CSS = `[${FLAT}],[${FLAT}]::before,[${FLAT}]::after{all:revert !important}`;
+export const FLAT_LAYER = 'fg-capture-restate';
+export const FLAT_CSS = `[${FLAT}],[${FLAT}]::before,[${FLAT}]::after,[${FLAT}]::marker{all:revert !important}`;
 
 /** Inlined, these would start over in the picture rather than hold the live frame the computed values are of. */
-const MOTION = /^(animation|transition)/;
+export const MOTION = /^(animation|transition)(?:-|$)/;
 
 /** Draws nothing: Chrome's window-drag region. */
 const UNDRAWN = new Set(['app-region', '-webkit-app-region']);
@@ -18,8 +19,8 @@ const UNDRAWN = new Set(['app-region', '-webkit-app-region']);
  * under the property named, so it is written only when that one is.
  */
 const ORIGIN_OF = new Map([
-  ['transform-origin', 'transform'],
-  ['perspective-origin', 'perspective'],
+  ['transform-origin', ['transform', 'translate', 'rotate', 'scale']],
+  ['perspective-origin', ['perspective']],
 ]);
 
 /** An element's name, as a baseline is made by it. */
@@ -36,9 +37,9 @@ export function createBaselines(doc: Document): Baselines {
   const root = doc.createElement('div');
   root.style.setProperty('display', 'none', 'important');
   const sheet = doc.createElement('style');
-  sheet.textContent = FLAT_CSS;
+  sheet.textContent = `@layer ${FLAT_LAYER}{${FLAT_CSS}}`;
   root.append(sheet);
-  (doc.body ?? doc.documentElement).append(root);
+  doc.documentElement.prepend(root);
   // A live parent's stand-in, which carries its computed style so a child inherits what it would, and its children by tag.
   const parents = new Map<Element, { stand: HTMLElement; bare: Map<string, Element> }>();
   const standFor = (parent: Element) => {
@@ -79,7 +80,7 @@ export function differing(computed: CSSStyleDeclaration, base: CSSStyleDeclarati
     // A custom property changes nothing drawn: every value written here is already resolved.
     if (name.startsWith('--') || MOTION.test(name) || UNDRAWN.has(name)) continue;
     const under = ORIGIN_OF.get(name);
-    if (under && computed.getPropertyValue(under) === 'none') continue;
+    if (under?.every((property) => !computed.getPropertyValue(property) || computed.getPropertyValue(property) === 'none')) continue;
     const value = computed.getPropertyValue(name);
     if (value !== base.getPropertyValue(name)) out.push([name, value]);
   }

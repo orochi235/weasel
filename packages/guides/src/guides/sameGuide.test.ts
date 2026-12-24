@@ -16,4 +16,15 @@ describe('sameGuide', () => {
     expect(sameGuide(a, b)).toBe(false);
     expect(sameGuide(b, a)).toBe(false);
   });
+
+  it('reads a field behind a getter', () => {
+    class Ruled implements Guide {
+      readonly axis = 'x';
+      readonly #at: number;
+      constructor(readonly id: string, at: number) { this.#at = at; }
+      get offset() { return this.#at; }
+    }
+    expect(sameGuide(new Ruled('g', 20), new Ruled('g', 30))).toBe(false);
+    expect(sameGuide(new Ruled('g', 20), { id: 'g', axis: 'x', offset: 20 })).toBe(true);
+  });
 });

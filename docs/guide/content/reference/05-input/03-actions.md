@@ -100,6 +100,7 @@ only for their gesture kind.
 | `multiTouch?` | `{ centroid, spread, rotation, pinch? }` | `centroid` is view-local CSS pixels, neither `world` nor `screen`; `rotation` is degrees since the gesture began, clockwise, counting past a half turn. |
 | `key?` | `{ key, repeat }` | |
 | `carry?` | `{ type, value }` | A carry's payload, on every event of a `carry` binding's gesture. |
+| `arrival?` | `{ items, via }` | What a drop or a paste brings, `via` saying which: `'drop'` or `'paste'`. |
 | `viewId?` | `string | null` | The view the input landed in; `null` for the surface's own camera; absent with no surface. |
 | `params?` | `Partial<P>` | Set only by `ActionsRegistry.begin`, on `start` even when begun with none. A gesture's params arrive in `start`'s `opts` instead (`BindingOptions.params`). |
 | `roles?` | `Record<string, boolean>` | Which of the action's `modifierRoles` are held; absent for an action declaring none. |
@@ -281,6 +282,7 @@ them by hand.
 |---|---|
 | `params` | `ActionParams<P>`: params, or a thunk read on every call, laid under whatever a binding or `trigger` passes. |
 | `under` | Its params lie under every other tuning's, the last-operation panel's included. |
+| `enabled` | Asked in place of the action's own `enabled`. |
 | `bindings` | `TunedBinding<P>[]`, added after the action's own `defaultBinding`. |
 | `roles` | `RoleRebinds`: keys for some of its `modifierRoles`. A binding's `opts.roles` is laid over these. |
 | `keep(params)` | Told the leaves a last-operation change set, so a host store holds them. |

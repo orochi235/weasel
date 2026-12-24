@@ -27,4 +27,12 @@ describe('checkTargetTween and checkTargetSpring', () => {
       expect(() => checkTargetSpring(target(), { to: { x: 1, y: 2 }, ...c })).toThrow(/finite/);
     }
   });
+
+  it('refuse an easing or a path the tween would, and start neither', () => {
+    const o = { to: { x: 1, y: 2 }, ms: 100 };
+    expect(() => checkTargetTween(target(), { ...o, easing: 'nope' as never })).toThrow();
+    expect(() => checkTargetTween(target(), { ...o, interpolate: () => { throw new Error('path'); } })).toThrow('path');
+    expect(() => checkTargetTween(target(), { ...o, interpolator: () => () => ({ x: Number.NaN, y: 0 }) })).toThrow(/shape/);
+    expect(() => checkTargetTween(target(), { ...o, easing: 'easeOutQuad', interpolate: (_a, b) => b })).not.toThrow();
+  });
 });

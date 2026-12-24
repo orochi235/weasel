@@ -5,12 +5,13 @@ import type { GradientUV } from '../drawBatch';
 import { PAINT_MODE_IMAGE, withMatrix } from '../shaders/batchFill';
 import { getTexture, noteTextureDrawnAt, type TextureEntry } from '../textures/registerTexture';
 import { patternTileSpace } from '../math/patternSpace';
-import { devicePerCss, type DrawContext } from './drawContext';
+import { deviceScaleOf, type DrawContext } from './drawContext';
 import { retryUncut } from './clip';
 import { flushBatch } from './flushBatch';
 import { stageImage } from './batch';
 import { openRun, runTakes, slotForAtlas, takeHulls, takeMatrix } from './batchRun';
 import { gradientSpaceInverse } from './gradient';
+import { uploadBitmap, uploadRegistered } from './uploadTexture';
 import { texturedUnder } from './foldColor';
 
 /** A pattern a run can carry: its tile coordinate, in tiles, affine in the
@@ -78,10 +79,10 @@ export function tileExtent(paint: TexturePaint, { source, size }: TextureEntry):
 export function noteTileDrawnAt(ctx: DrawContext, id: string, tileSpace: GlMat3, tw: number, th: number): void {
   const det = Math.abs(tileSpace[0] * tileSpace[4] - tileSpace[1] * tileSpace[3]);
   if (!(det > 0) || !Number.isFinite(det)) return;
-  const k = devicePerCss(ctx) / det;
+  const { x: sx, y: sy } = deviceScaleOf(ctx);
   noteTextureDrawnAt(id, {
-    width: tw * Math.hypot(tileSpace[4], tileSpace[1]) * k,
-    height: th * Math.hypot(tileSpace[3], tileSpace[0]) * k,
+    width: tw * Math.hypot(tileSpace[4] * sx, tileSpace[1] * sy) / det,
+    height: th * Math.hypot(tileSpace[3] * sx, tileSpace[0] * sy) / det,
   });
 }
 
@@ -96,7 +97,7 @@ function stagePattern(
 ): { slot: number; tint: readonly [number, number, number, number] } {
   if (paint.weak) {
     const bitmap = paint.source as ImageBitmap;
-    ctx.imageCache.upload(bitmap, bitmap);
+    uploadBitmap(ctx, bitmap);
     return stageImage(ctx, bitmap, 'linear', false, 'repeat', vertices);
   }
   const under = texturedUnder(ctx, false);
@@ -109,7 +110,7 @@ function stagePattern(
     flushBatch(ctx);
   }
   if (ctx.drawBatch.wouldOverflow(vertices)) flushBatch(ctx);
-  ctx.textureCache.uploadRegistered(paint.id, paint.source, 'repeat');
+  uploadRegistered(ctx, paint.id, paint.source, 'repeat');
   const staged = openRun(ctx);
   let slot = slotForAtlas(staged, paint.id);
   if (slot > staged.textures.length) {

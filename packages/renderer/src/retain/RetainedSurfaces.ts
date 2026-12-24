@@ -8,6 +8,16 @@ import { scaleXOf, scaleYOf, type DeviceScale } from '../deviceScale';
 
 export type { RetainedClip, RetainedKey } from './retainedKey';
 
+/** The image sources a surface was drawn from. */
+export interface RetainedSources {
+  /** Bitmaps drawn as themselves: one closed since draws nothing now, so neither may the surface. */
+  readonly bitmaps: Set<ImageBitmap>;
+  /** Sources of registered textures, whose going the texture registry reports. */
+  readonly registered: Set<object>;
+}
+
+export const retainedSources = (): RetainedSources => ({ bitmaps: new Set(), registered: new Set() });
+
 interface Surface {
   /** Its pixels, one texel per device pixel; `null` while `rect` is empty:
    *  there are no pixels to keep. */
@@ -34,15 +44,14 @@ interface Surface {
   adrift: boolean;
   /** Its texture was freed to make room while it was adrift. */
   evicted: boolean;
-  /** The bitmaps it was drawn from: one closed since draws nothing now, so neither may the surface. */
-  bitmaps: readonly ImageBitmap[];
+  sources: RetainedSources;
 }
 
-/** What `lookup` found: pixels to composite; a surface to draw, covering
+/** What `lookup` found: pixels to composite, and what they were drawn from; a surface to draw, covering
  *  what the group paints inside `window`; or that the group should be drawn
  *  straight through this frame, its surface kept for a later one. */
 export type RetainedLookup =
-  | { kind: 'kept'; pixels: RetainedPixels }
+  | { kind: 'kept'; pixels: RetainedPixels; sources: RetainedSources }
   | { kind: 'redraw'; window: Rect }
   | { kind: 'through' };
 
@@ -77,7 +86,7 @@ export interface RetainedDraw {
   tiles: readonly Rect[];
   /** Keep what was just drawn in the scratch buffer as `tile` of the surface. */
   resolve(tile: Rect): void;
-  commit(key: RetainedKey, bitmaps?: Iterable<ImageBitmap>): RetainedPixels;
+  commit(key: RetainedKey, sources?: RetainedSources): RetainedPixels;
 }
 
 /**
@@ -116,7 +125,7 @@ export class RetainedSurfaces {
     const samples = gpu.limits.samples;
     this.samples = samples !== undefined && samples > 1 ? samples : 0;
     this.scratches = new RetainScratches(gpu);
-    this.maxSide = gpu.limits.maxTextureSize;
+    this.maxSide = gpu.limits.maxRenderTargetSize ?? gpu.limits.maxTextureSize;
   }
 
   /** GPU memory held now, scratch buffer included. */
@@ -164,7 +173,7 @@ export class RetainedSurfaces {
     const buffer = { x: 0, y: 0, width, height };
     const surface = this.surfaces.get(id);
     if (!surface?.key || surface.samples !== (multisample ? this.samples : 0) || !sameStamp(surface.stamp, this.stamp)
-      || surface.bitmaps.some(closed)) {
+      || anyClosed(surface.sources.bitmaps)) {
       return { kind: 'redraw', window: buffer };
     }
     const at = [key.transform[6], key.transform[7]] as const;
@@ -181,7 +190,7 @@ export class RetainedSurfaces {
       surface.seen = at;
       surface.adrift = false;
       this.composited++;
-      return { kind: 'kept', pixels: pixelsOf(surface, 0, 0) };
+      return { kind: 'kept', pixels: pixelsOf(surface, 0, 0), sources: surface.sources };
     }
     const shift = keyShift(surface.key, key);
     const movable = scale !== undefined && surface.reach !== null;
@@ -204,14 +213,15 @@ export class RetainedSurfaces {
     // Panned before and still drawn without a margin: the budget refused one,
     // and until freeing what is adrift makes room, it would refuse it again.
     const moved = { x0: reach.box.x0 + rx, y0: reach.box.y0 + ry, x1: reach.box.x1 + rx, y1: reach.box.y1 + ry };
+    const candidate = boxWithin(moved, grown);
     const refused = surface.panned && reach.window.width === width && reach.window.height === height
-      && !this.room(id, boxWithin(moved, grown), false);
+      && (!this.fits(candidate) || !this.room(id, candidate, false));
     surface.panned = true;
     const whole = Math.abs(dx - rx) <= WHOLE_PIXEL_SLACK && Math.abs(dy - ry) <= WHOLE_PIXEL_SLACK;
     if (whole && covers(reach, rx, ry, width, height)) {
       surface.adrift = false;
       this.composited++;
-      return { kind: 'kept', pixels: pixelsOf(surface, rx, ry) };
+      return { kind: 'kept', pixels: pixelsOf(surface, rx, ry), sources: surface.sources };
     }
     if ((!whole || refused) && !held) {
       surface.adrift = true;
@@ -247,7 +257,7 @@ export class RetainedSurfaces {
     }
     const surface: Surface = existing ?? {
       target: null, rect, key: null, stamp: [], frame: this.frame, samples, reach: null, panned: false, seen: null,
-      adrift: false, evicted: false, bitmaps: [],
+      adrift: false, evicted: false, sources: retainedSources(),
     };
     surface.adrift = false;
     surface.evicted = false;
@@ -270,9 +280,9 @@ export class RetainedSurfaces {
         if (!scratch || !surface.target) return;
         this.gpu.resolve(scratch, surface.target, tile.width, tile.height, tile.x - at.x, at.y + at.height - tile.y - tile.height);
       },
-      commit: (key, bitmaps = []) => {
+      commit: (key, sources = retainedSources()) => {
         surface.key = keepKey(key);
-        surface.bitmaps = [...bitmaps];
+        surface.sources = sources;
         surface.stamp = this.stamp;
         surface.reach = reach ? { box: { ...reach.box }, window: { ...reach.window } } : null;
         surface.seen = [key.transform[6], key.transform[7]];
@@ -316,6 +326,7 @@ export class RetainedSurfaces {
    *  counting what freeing other groups' surfaces that are adrift would make;
    *  with `free`, freeing them, largest first, until it can. */
   private room(id: string, rect: Rect, free: boolean): boolean {
+    if (this.budget <= 0) return false;
     const existing = this.surfaces.get(id);
     let over = this.keptBytes() + rectBytes(rect) - (existing ? rectBytes(existing.rect) : 0) - this.budget;
     if (over <= 0) return true;
@@ -370,6 +381,11 @@ function pixelsOf(surface: Surface, dx: number, dy: number): RetainedPixels {
     texture: surface.target?.color ?? null,
     rect: dx === 0 && dy === 0 ? rect : { ...rect, x: rect.x + dx, y: rect.y + dy },
   };
+}
+
+function anyClosed(bitmaps: Iterable<ImageBitmap>): boolean {
+  for (const bitmap of bitmaps) if (closed(bitmap)) return true;
+  return false;
 }
 
 function rectBytes(rect: Rect): number {

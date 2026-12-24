@@ -1,0 +1,1087 @@
+{
+ "area": "text-dom.harness",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/text-dom/src/styleShortcuts.ts",
+  "packages/text-dom/src/testing/baselineDrop.ts",
+  "packages/text-dom/src/testing/overlayDirection.ts",
+  "packages/text-dom/src/testing/overlayReady.ts",
+  "packages/text-dom/src/testing/textEditHarness.ts",
+  "packages/text-dom/src/textEditTypes.ts",
+  "packages/text-dom/src/useTextEdit.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.23687319999999998,
+   "minutes": 0.05753333333333333,
+   "at": "2026-12-20T06:07:25.466Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-20T06:07:25.683Z",
+   "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4118590999999999,
+   "minutes": 1.39795,
+   "at": "2026-12-20T06:08:50.161Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.41749959999999997,
+   "minutes": 1.12825,
+   "at": "2026-12-20T06:09:58.832Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.41081,
+   "minutes": 1.1745833333333333,
+   "at": "2026-12-20T06:11:09.893Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.28696239999999995,
+   "minutes": 0.9662999999999999,
+   "at": "2026-12-22T23:58:19.987Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.32071890000000003,
+   "minutes": 1.14235,
+   "at": "2026-12-22T23:59:32.591Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2961593,
+   "minutes": 1.0156166666666666,
+   "at": "2026-12-23T00:00:35.109Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3095173,
+   "minutes": 1.0615,
+   "at": "2026-12-23T00:01:40.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3542358,
+   "minutes": 1.3134833333333333,
+   "at": "2026-12-23T00:03:04.602Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The overlay keeps the node style it opened with, so commit can write that stale style back over a newer one",
+   "where": "packages/text-dom/src/useTextEdit.ts:107 (useTextEdit effect), packages/text-dom/src/heldNodeStyle.ts:32 (restyleNode)",
+   "severity": "medium",
+   "scenario": "while an edit is open, a node-level control (align, wrap, font family, fill) writes the node's style through the host. `baseRef` is set once at open and changed only by `restyleNode`; `frame.style()` and `applyOverlayStyle` never read `getStyle` again, so the overlay keeps the old alignment, face, wrap and color while the canvas has hidden the node. Worse, once the edit has rewritten the node style (lowering a node underline holds a whole `TextStyle` snapshot in `nodeStyleRef`), `commit` writes that snapshot through `setStyle`/`onChange`, which puts back the font family or alignment the control just changed.",
+   "fix": [
+    "packages/text-dom/src/heldNodeStyle.ts",
+    "packages/text-dom/src/useTextEdit.ts",
+    "packages/text-dom/src/overlayDraft.ts"
+   ],
+   "size": "design",
+   "cause": "node style snapshotted at open and held whole rather than as a delta",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    5,
+    10
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5,
+     10
+    ]
+   },
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D12",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "`setStyle` docs say it is needed only for underline/strikethrough/overline, but taking off a node-level script needs it too",
+   "where": "packages/text-dom/src/textEditTypes.ts:160 (UseTextEditOptions.setStyle doc)",
+   "severity": "low",
+   "scenario": "a node whose `TextStyle` has `script: 'super'`, edited without `setStyle` or `onChange`. Cmd+Shift+= over a range produces `{ script: undefined }`. `applyStyle` takes the `unsetScript` rewrite only when `canWriteStyle` is true (`selectionStyling.ts:93`). Without it, the patch goes to `applyStyleToRange`, which changes nothing because the runs have no script, so the toggle is silently declined. The doc (\"needed only to turn underline, strikethrough or overline **off**\") tells a host it can leave `setStyle` out if it never lowers those three flags, and `applyStyleToSelection`'s doc (`textEditTypes.ts:285`) also names only flags. Both should name a node-level `script`.",
+   "fix": [
+    "packages/text-dom/src/textEditTypes.ts"
+   ],
+   "size": "line",
+   "cause": "doc not updated when clearScriptOverRange path was added",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     6,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The `applyStyleToSelection` doc leaves out that taking off a node-level script also needs `setStyle`/`onChange`",
+   "where": "packages/text-dom/src/textEditTypes.ts:285 (UseTextEditReturn.applyStyleToSelection)",
+   "severity": "low",
+   "scenario": "node style `{ script: 'super' }`, host passes neither `setStyle` nor `onChange`. Cmd+Shift+= over a range yields `{ script: undefined }`; `applyStyle`'s `unsetScript` branch requires `canWriteStyle`, so it falls through to `applyStyleToRange`, which changes no run, and the text stays superscript. The docs say `setStyle` is \"needed only to turn underline, strikethrough or overline off\", and `applyStyleToSelection` describes the node-rewrite path only for flags, so a host reading them has no reason to expect the script toggle to be declined (or that a commit will call `setStyle` for it).",
+   "fix": [
+    "packages/text-dom/src/textEditTypes.ts"
+   ],
+   "size": "line",
+   "cause": "doc not updated when `clearScriptOverRange` path was added",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D4",
+    "sightings": [
+     2,
+     6,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Edit teardown leaves `focusRef` pointing at the removed overlay's scroller focus",
+   "where": "packages/text-dom/src/useTextEdit.ts:121 (useTextEdit effect cleanup)",
+   "severity": "low",
+   "scenario": "open an edit, then commit or cancel it → the cleanup resets `placeRef`, `overlayRef` and `historyRef`, but `focusRef.current` still holds the old `OverlayScroll.focus` closure. That closure keeps the detached overlay and its scroll box alive until the next edit opens. Every other ref the effect sets is reset on the way out, so this one is left behind by teardown.",
+   "size": "line",
+   "cause": "missing reset in effect cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D8",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "`commit` / `startEdit` read a stale edit id captured from the render they were made in",
+   "where": "packages/text-dom/src/useTextEdit.ts:63 (commit, `const id = editingId`)",
+   "severity": "low",
+   "scenario": "a host binds `startEdit` once, e.g. a dispatcher action registered at mount, or any handler whose closure predates the edit. The edit on A is open and the host calls that stale `startEdit('B')` → `liveIdRef` says A is open, so it calls the `commit` from that old render, whose `editingId` is `null`. That takes the `id == null` branch: `setEditingId(null)` reports `onEnd('A')`, and A's typed text is dropped without being written. With a fresh closure the same call writes A. `setEditingId` already keeps `liveIdRef` for exactly this ahead-of-render reading, and `commit` ignores it.",
+   "size": "line",
+   "cause": "render-state id where the live ref exists",
+   "confidence": "likely",
+   "fix": [
+    "packages/text-dom/src/useTextEdit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D9",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The plain text-edit test harness keys its texts on an object that has a prototype, so keys such as inherited property names collide",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:7 (makeHarness)",
+   "severity": "low",
+   "scenario": "`makeHarness({})` followed by an edit of id `__proto__` (or a commit to it). `texts = { ...initial }` has `Object.prototype`, so `setText('__proto__', 'x')` assigns through the `__proto__` setter. A string is ignored there, so nothing is stored, `getText('__proto__')` stays `''`, and `getScreenPose('__proto__')` stays `null`. `makeRichHarness` beside it uses `Object.create(null)` for this exact reason, so the two harnesses give different answers for the same id.",
+   "size": "line",
+   "cause": "user-keyed table with a prototype",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D19",
+    "sightings": [
+     8,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A carried edit survives its own commit when the same node is reopened before a render, so the stale carry is taken again",
+   "where": "packages/text-dom/src/useTextEdit.ts:60 (commit), packages/text-dom/src/overlayCarry.ts:39 (takeCarry)",
+   "severity": "medium",
+   "scenario": "an edit of `a` is carried while `container` is null. The host calls `commitEdit()` and then `startEdit('a')` in one handler. `commit` writes the carried draft through a detached overlay but leaves `carryRef` alone. It goes to `setEditingId(null)` and then `a` again with no render between, so the next effect calls `takeCarry('a', false)` and keeps the stale carry. When a container arrives, the overlay opens on the old content, history steps, armed style and draft, not on the node's current text. Its `finished` still compares against the original seed, so committing it again unchanged writes again. Committing should consume the carry.",
+   "fix": [
+    "packages/text-dom/src/useTextEdit.ts",
+    "packages/text-dom/src/overlayCarry.ts"
+   ],
+   "size": "function",
+   "cause": "commit reads the carry with peek, never takes it",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D22",
+    "sightings": [
+     10,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The test harness's dispatchBeforeInput throws when the caret is the default select-all selection",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:126 (dispatchBeforeInput)",
+   "severity": "low",
+   "scenario": "`startEdit(id)` defaults to `caret: 'all'`, and `openingRange` uses `range.selectNodeContents(overlay)`, so the selection's `startContainer` is the overlay element. The hook does not handle a non-collapsed caret (`overlayTyping.ts` returns before `preventDefault`), so `dispatchEvent` returns true. The helper then casts the overlay element to `Text` and calls `node.insertData(...)`, which throws a TypeError. Even with a text-node range it never deletes the selected text, so it does not stand in for the browser's default it claims to imitate. A test typing straight after `startEdit` crashes or checks the wrong text.",
+   "size": "function",
+   "cause": "assumes a collapsed caret inside a text node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D23",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Overlay readiness rejects when the font stack includes faces that are not used",
+   "where": "packages/text-dom/src/testing/overlayReady.ts:29 (overlayReady)",
+   "severity": "medium",
+   "scenario": "The overlay uses a regular face in a family that also registers a bold face. The load call requests regular and the overlay is ready, but the family-only status scan finds the unused bold face unloaded and throws.",
+   "size": "function",
+   "cause": "font status checked by family alone",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Overlay readiness loads fonts for a space instead of the edited text",
+   "where": "packages/text-dom/src/testing/overlayReady.ts:23 (overlayReady)",
+   "severity": "medium",
+   "scenario": "An overlay containing Japanese text uses a family split by Unicode range. The two-argument form of fonts.load with the overlay text would request the Japanese face. The current call defaults to a space, so the helper can finish the wrong font request and then throw for unloaded family subsets.",
+   "size": "line",
+   "cause": "omitted font loading sample text",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Harness selection cannot address a position in an empty overlay",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:62 (charPosition)",
+   "severity": "medium",
+   "scenario": "Open an empty edit whose overlay has no text node and select the valid range [0, 0]. The walker returns no position and selectChars throws. placeCaretAtChar silently leaves the old selection.",
+   "size": "function",
+   "cause": "no element boundary for empty contents",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Harness character offsets omit line breaks represented by DOM elements",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:62 (charPosition)",
+   "severity": "medium",
+   "scenario": "A browser-style overlay containing `a<br>bc` reads as `a\\nbc`. Selecting [2, 3] should select b, but the text-only walker selects c because it counts no character for the break. Selecting to the end at offset 4 throws.",
+   "size": "function",
+   "cause": "text walker skips structural line breaks",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Harness append can edit display text that serialization does not see",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:31 (appendChar)",
+   "severity": "medium",
+   "scenario": "A small-caps overlay ends with the stand-in for ẞ drawn as SS. Appending x edits the final display text node, which the source walker skips. The edit commits no appended x.",
+   "size": "function",
+   "cause": "last DOM text node treated as last editable source node",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Harness typing can delete a selection that lies outside the overlay",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:117 (dispatchBeforeInput)",
+   "severity": "medium",
+   "scenario": "With a plain edit open, move the document selection to another element or clear it, then call dispatchBeforeInput on the overlay. If beforeinput is left to the default, the helper deletes the other element's selection and inserts there, or throws from getRangeAt(0) for an empty selection.",
+   "size": "function",
+   "cause": "default edit assumes the document range exists inside the target",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Font readiness uses the wrong document for an iframe-hosted editor",
+   "where": "packages/text-dom/src/testing/overlayReady.ts:22 (overlayReady)",
+   "severity": "low",
+   "scenario": "Pass a host from a same-origin iframe where the editor installs its private face in the iframe's FontFaceSet. The helper loads and checks the outer document's faces. The check can pass with zero matching outer faces while the iframe overlay still uses fallback.",
+   "size": "function",
+   "cause": "ambient document used for an owner-document resource",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Edit options permit a writable session with no destination for committed text",
+   "where": "packages/text-dom/src/textEditTypes.ts:149 (UseTextEditOptions)",
+   "severity": "medium",
+   "scenario": "Supply the container and three required readers and omit both setText and onChange while wiring up a plain text editor. The configuration typechecks despite the documented requirement. Typing and committing closes the edit, and writeEdit silently drops the new text because its callback is optional.",
+   "size": "design",
+   "cause": "required alternative writers are both optional",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A commit callback can overwrite the requested caret of the next edit",
+   "where": "packages/text-dom/src/useTextEdit.ts:60 (startEdit)",
+   "severity": "medium",
+   "scenario": "Edit A, change it, then call startEdit(B, { caret: 'end' }). A's onChange opens C with the default caret. The outer call continues and opens B, but C's nested start overwrote initialCaretRef, so B selects all and typing replaces its text instead of appending.",
+   "size": "function",
+   "cause": "next caret stored before reentrant commit",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An explicitly noneditable descendant satisfies the overlay readiness check",
+   "where": "packages/text-dom/src/testing/overlayReady.ts:16 (overlayReady)",
+   "severity": "low",
+   "scenario": "The host already contains a descendant marked contenteditable=\"false\", and the overlay mounts after the helper starts. The initial query returns the noneditable descendant, so the helper can resolve with that element while the actual overlay is still mounting.",
+   "size": "line",
+   "cause": "selector checks attribute presence instead of editability",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Shifted punctuation style shortcuts fail on a French AZERTY keyboard",
+   "where": "packages/text-dom/src/styleShortcuts.ts:36 (toggleForKey)",
+   "severity": "medium",
+   "scenario": "Press Ctrl+Shift on the key that produces a minus without Shift on a standard French AZERTY layout. The shifted key is `6`, so neither UNSHIFT nor matchKeyEvent matches the subscript entry, despite the documented matching on the unshifted character.",
+   "size": "design",
+   "cause": "shifted-key translation assumes US punctuation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Moving an active overlay loses its caret-holder marker",
+   "where": "packages/text-dom/src/useTextEdit.ts:90 (useTextEdit)",
+   "severity": "low",
+   "scenario": "Type a trailing hard break that needs a separate caret-holder newline, then move the editing container. The new overlay gets the old children and draft, but the holder marker is a WeakSet entry for the old element. Caret-offset and DOM-writing code can read the last newline as source text before another edit restores the marker. Reseeding the carried holder also still marks the original overlay through its closure.",
+   "fix": [
+    "packages/text-dom/src/editOverlay.ts",
+    "packages/text-dom/src/overlaySeed.ts"
+   ],
+   "size": "design",
+   "cause": "session draft and element-local holder state are transferred separately",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Overlay readiness can finish while a rich run's face is still loading",
+   "where": "packages/text-dom/src/testing/overlayReady.ts:22 (overlayReady)",
+   "severity": "medium",
+   "scenario": "Edit regular text with a run using a different family, such as a math character in a custom face. The helper loads the root face and checks only the root family. If the run face has not yet joined that font set, its pending load is invisible to every check and the test can measure fallback metrics.",
+   "size": "function",
+   "cause": "readiness samples only the root font",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Overlay test helpers use the outer document's selection and ranges for iframe-hosted edits",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:81 (selectChars), packages/text-dom/src/testing/textEditHarness.ts:109 (placeCaretAtChar), packages/text-dom/src/testing/textEditHarness.ts:125 (dispatchBeforeInput)",
+   "severity": "low",
+   "scenario": "Use the helpers on a same-origin iframe overlay like the one in ownDocument.test.ts. Caret and selection writes go to the parent window, leaving the iframe selection unchanged. Synthetic default typing then either throws because the parent selection has no range or modifies the parent range.",
+   "size": "function",
+   "cause": "global selection instead of the overlay's document selection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Overlay readiness can return an overlay that has already closed",
+   "where": "packages/text-dom/src/testing/overlayReady.ts:14 (overlayReady)",
+   "severity": "low",
+   "scenario": "Call the helper for a loaded edit and switch the editing target or unmount it during either of the two settling frames. The helper resolves with the removed editable element, so the test can inspect or type into stale DOM. It should confirm the returned element still belongs to the host and is loaded after settling.",
+   "size": "function",
+   "cause": "readiness checked before yielding",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The harness append helper bypasses the typing behavior it claims to exercise",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:35 (appendChar)",
+   "severity": "low",
+   "scenario": "In a commit test, arm bold at the end of plain text and use appendChar to simulate a keystroke. It inserts a DOM character directly, so pending bold never applies and onInput never runs. dispatchBeforeInput in the same harness exercises both paths. The helper should model a keystroke or explicitly expose itself as direct DOM seeding.",
+   "size": "function",
+   "cause": "DOM mutation bypasses input events",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Switching edit targets overwrites an edit opened by the commit callback",
+   "where": "packages/text-dom/src/useTextEdit.ts:60 (startEdit)",
+   "severity": "medium",
+   "scenario": "Edit A, change its text, then call startEdit(\"b\"). In A's onChange, call startEdit(\"c\"), as the ownership tests already do with a replacement edit during a standalone commit. The nested call opens C and the commit correctly leaves it open, but the outer startEdit resumes and replaces it with B. C receives onStart and onEnd without ever opening an overlay. A replacement edit explicitly started by the commit callback should survive the original switch.",
+   "size": "function",
+   "cause": "switch resumes without checking session ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Calling startEdit on the already active edit silently drops its requested caret",
+   "where": "packages/text-dom/src/useTextEdit.ts:59 (startEdit)",
+   "severity": "low",
+   "scenario": "Start editing A, then call startEdit(\"a\", { caret: \"end\" }) while the text is selected. The call updates initialCaretRef, but useEditingId skips the same ID and no overlay work runs, so the next keystroke still replaces the selection. Apply the explicit caret request to the active overlay or document that a same-ID call ignores it.",
+   "fix": [
+    "packages/text-dom/src/textEditTypes.ts"
+   ],
+   "size": "function",
+   "cause": "caret option consumed only on session creation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Selection and armed style disappear while an edit waits for a replacement container",
+   "where": "packages/text-dom/src/useTextEdit.ts:85 (useTextEdit)",
+   "severity": "medium",
+   "scenario": "A host selects a word or arms bold at a caret, temporarily passes container: null during a container swap, and keeps its editing controls mounted. Cleanup clears the selection and pending style. The next effect recovers the carried edit but returns before republishing either, so the controls show node-wide style for a session that is still open and still holds its selection and armed style.",
+   "size": "function",
+   "cause": "public selection state tied to overlay teardown",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The setStyle doc promises a persistence path for bold and italic when no run writer is given",
+   "where": "packages/text-dom/src/textEditTypes.ts:129 (TextEditOptionsBase.setStyle)",
+   "severity": "medium",
+   "scenario": "A plain-text integration with only setText selects a word and presses the bold shortcut. The overlay styles the word, but commit writes only the plain string and reopening loses the bold span. The documentation says bold and italic need neither of the stated writers, although scoped formatting still needs setRuns or onChange to survive a commit.",
+   "size": "line",
+   "cause": "run expressibility conflated with persistence",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The styling-only test harness reopens committed text from the original runs instead of the committed ones",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:149 (makeTrackingHarness)",
+   "severity": "low",
+   "scenario": "Extend the overlay style suite's existing tracking-harness edit-and-commit flow to reopen the same node and check its text or formatting. The first commit records the changed runs in runCommits, but both readers still read the constructor argument, so the reopened overlay silently loses the committed edit.",
+   "size": "function",
+   "cause": "commit log disconnected from harness read state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The draft callback can report formatting that commit will discard",
+   "where": "packages/text-dom/src/textEditTypes.ts:149 (TextEditOptionsBase.onInput)",
+   "severity": "low",
+   "scenario": "A plain-text host supplies `setText` and `onInput` to mirror text on a path. Select a word and press the bold shortcut. The draft includes bold runs, so the mirror shows bold, but committing only invokes the plain-text setter and loses the formatting. The documented \"what a commit would write now\" contract needs to describe the writer-dependent payload or the hook needs to project the draft through the configured writers.",
+   "fix": [
+    "packages/text-dom/src/useTextEdit.ts"
+   ],
+   "size": "design",
+   "cause": "draft projection ignores the configured writers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Switching nodes publishes the previous node's selection and formatting under the new ID",
+   "where": "packages/text-dom/src/useTextEdit.ts:143 (useTextEdit)",
+   "severity": "medium",
+   "scenario": "Apply a pending bold style at A's caret, then open B. The first committed render with `editingId === 'b'` still returns A's selection, pending style and range style, and computes B's effective style using those values. A toolbar observing B in a layout effect reads A's formatting. The previous session's selection state needs to be excluded from the return value when the session changes.",
+   "size": "function",
+   "cause": "selection and style state are reset only during passive effect cleanup",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The selection helper collapses backward selections",
+   "where": "packages/text-dom/src/testing/textEditHarness.ts:64 (selectChars)",
+   "severity": "low",
+   "scenario": "A test calls selectChars(overlay, 3, 1) on \"abcd\" to select \"bc\" with its focus at offset 1. Setting the Range end before its start collapses the range at offset 1, so a test of selection styling instead exercises pending caret styling. The helper should preserve both endpoints and their direction.",
+   "size": "function",
+   "cause": "directed endpoints written into an ordered Range",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The pose's font-size instructions give the wrong size for screen-pixel text",
+   "where": "packages/text-dom/src/textEditTypes.ts:37 (TextEditScreenPose.fontSize)",
+   "severity": "medium",
+   "scenario": "A host edits a label with style.fontSize of { px: 16 } at view scale 2. The documented formula treats the style as a number without zoom and calls for the world-unit style value with zoom. With zoom set to 2, using 16 for the stated style value renders 32px. The renderer's own caller in textEditScreenPose.ts resolves the screen length against the view scale first and supplies 8, which the overlay scales back to 16px. The instructions need to cover the supported screen-length variant.",
+   "size": "line",
+   "cause": "pose contract assumes numeric font sizes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Atomic and split commit writers can be supplied together",
+   "where": "packages/text-dom/src/textEditTypes.ts:218 (TextEditWriters)",
+   "severity": "low",
+   "scenario": "Migrate a host with an existing setText and setRuns to onChange by spreading its existing options and adding the atomic writer. The resulting options typecheck, although writeEdit calls only onChange and silently drops the existing writers. The types can require an exclusive writer choice so this migration is checked at compile time.",
+   "fix": [
+    "packages/text-dom/src/overlayDraft.ts",
+    "packages/text-dom/src/useTextEdit.session.test.ts"
+   ],
+   "size": "design",
+   "cause": "fallback writers allowed in the atomic writer variant",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "text-dom",
+ "carried": {
+  "area": "text-dom",
+  "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 2.1059358000000006,
+    "minutes": 9.255666666666666,
+    "at": "2026-11-26T11:04:37.693Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4827703999999997,
+    "minutes": 8.034216666666667,
+    "at": "2026-11-26T11:12:39.959Z",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1157916,
+    "minutes": 5.478266666666666,
+    "at": "2026-11-26T11:18:08.813Z",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.5948238,
+    "minutes": 8.216416666666667,
+    "at": "2026-11-26T11:26:21.963Z",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.7627875999999998,
+    "minutes": 7.937833333333334,
+    "at": "2026-11-26T11:34:18.396Z",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8089164,
+    "minutes": 3.6856500000000003,
+    "at": "2026-11-26T11:37:59.685Z",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.1241202000000001,
+    "minutes": 4.8122,
+    "at": "2026-11-26T11:42:48.577Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.69002,
+    "minutes": 8.577083333333333,
+    "at": "2026-11-26T11:51:23.334Z",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.3068204,
+    "minutes": 6.6327,
+    "at": "2026-11-26T11:58:01.430Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.425241,
+    "minutes": 7.17895,
+    "at": "2026-11-26T12:05:12.310Z",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.5140104,
+    "minutes": 7.8829,
+    "at": "2026-11-26T12:13:05.418Z",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0957248,
+    "minutes": 4.832233333333333,
+    "at": "2026-11-26T12:17:55.501Z",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.8176888,
+    "minutes": 9.401083333333334,
+    "at": "2026-11-26T12:27:19.705Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 1.7071269999999998,
+    "minutes": 5.470866666666667,
+    "at": "2026-11-26T12:32:48.086Z",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.2983836,
+    "minutes": 0.38408333333333333,
+    "at": "2026-11-26T23:19:24.790Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ],
+  "lines": 3872
+ },
+ "firstArea": "text-dom_5",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.931
+  },
+  {
+   "after": 5,
+   "from": "36d916243fb33ac82e61dbe8f47315d13c11f9dd",
+   "to": "32efc8f764a0dbe93fa5ecd8296176db49181261",
+   "kept": 1
+  }
+ ],
+ "lines": 755,
+ "fixMoves": [
+  {
+   "run": 841,
+   "after": 5,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+   "changed": true
+  },
+  {
+   "run": 931,
+   "after": 5,
+   "from": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+   "to": "36d916243fb33ac82e61dbe8f47315d13c11f9dd",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "32efc8f764a0dbe93fa5ecd8296176db49181261",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  }
+ ]
+}

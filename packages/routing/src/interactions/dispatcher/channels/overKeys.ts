@@ -3,6 +3,7 @@ import type { DispatchCore } from '../dispatchCore';
 import type { Dispatcher, KeyReach } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { keyHeldGestureId } from '../gestureIds';
+import { inView } from './inView';
 
 /** A key down, as it went down. */
 export interface DownKey {
@@ -30,18 +31,19 @@ export function releaseIn(
   ev: InputEvent,
   reach?: KeyReach,
 ): 'handled' | 'unhandled' {
-  const routed = core.routedView();
-  core.setRoutedView(down.view);
-  try {
-    return core.dispatch(ev, down.on, reach);
-  } finally {
-    core.setRoutedView(routed);
-  }
+  return inView(core, down.view, () => core.dispatch(ev, down.on, reach));
 }
 
 /** Whether `down`'s gesture is still in flight: a cancel-all or tool switch may have ended it before its keyup. */
 export const stillHeld = (down: HeldKey): boolean =>
   down.on.inFlight().has(keyHeldGestureId(down.key, down.code));
+
+/** Whether a repeat of `down` with `reach` is its gesture's, as the dispatcher running it rules. */
+export const takesRepeat = (core: Pick<DispatchCore, 'ctxNow'>, down: HeldKey, reach: KeyReach): boolean =>
+  down.on.explain({
+    kind: 'keyHeld', phase: 'down', key: down.key, ...(down.code !== undefined ? { code: down.code } : {}),
+    altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+  }, { ...core.ctxNow(), keyReach: reach }).outcome === 'handled';
 
 // Only a held key is pressed again: a `key` binding is a single press, which an
 // arriving pointer does not repeat.
@@ -65,14 +67,18 @@ export function followPointer(
    *  released there and pressed again here. */
   cross: (e: PointerEvent) => void;
 } {
-  /** Press the keys of `down`, or those of them named in `only`, that nothing here holds. */
-  const arrive = (e: PointerEvent, only?: ReadonlySet<string>): void => {
+  let previous: { on: Dispatcher; view: string | null } | undefined;
+  const route = (e: PointerEvent) => {
+    core.routeAt(e.pointerId, e.clientX, e.clientY);
+    return { on: core.dispatcherNow(), view: core.routedView() };
+  };
+
+  const arrive = (e: PointerEvent, { on, view } = route(e)): void => {
+    previous = { on, view };
     for (const [physical, { key, code, withCmd, field, altGr }] of down) {
-      if (only && !only.has(physical)) continue;
       const holding = held.get(physical);
       if (holding !== undefined && stillHeld(holding)) continue;
-      core.routeAt(null, e.clientX, e.clientY);
-      const on = core.dispatcherNow();
+      core.setRoutedView(view);
       const codeField = code !== undefined ? { code } : {};
       const reach = field ? { ...OVER_ONLY, field } : OVER_ONLY;
       const pressAs = (altKey: boolean, ctrlKey: boolean): boolean => core.dispatch({
@@ -85,8 +91,9 @@ export function followPointer(
     }
   };
 
-  /** Release what the `over` bindings hold of `which`, and drop it from `held`. */
-  const release = (which: ReadonlyArray<[string, HeldKey]>): void => {
+  /** Release what the `over` bindings hold of `which`, and drop it from `held`. True when they held any. */
+  const release = (which: ReadonlyArray<[string, HeldKey]>): boolean => {
+    let any = false;
     for (const [physical, down] of which) {
       if (!stillHeld(down)) {
         held.delete(physical);
@@ -97,24 +104,32 @@ export function followPointer(
         kind: 'keyHeld', key, ...(code !== undefined ? { code } : {}), phase: 'up',
         altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
       };
-      if (releaseIn(core, down, ev, OVER_ONLY) === 'handled') held.delete(physical);
+      if (releaseIn(core, down, ev, OVER_ONLY) !== 'handled') continue;
+      held.delete(physical);
+      any = true;
     }
+    return any;
   };
 
   const cross = (e: PointerEvent): void => {
-    if (held.size === 0) return;
+    if (down.size === 0 && held.size === 0) {
+      previous = undefined;
+      return;
+    }
     const routed = core.routedView();
-    core.routeAt(null, e.clientX, e.clientY);
-    const on = core.dispatcherNow();
-    const view = core.routedView();
+    const next = route(e);
+    const { on, view } = next;
     core.setRoutedView(routed);
     const away = [...held].filter(([, h]) => stillHeld(h) && (h.on !== on || h.view !== view));
-    if (away.length === 0) return;
-    release(away);
-    // Only what an `over` binding held: the rest stays down where it went down.
-    const released = new Set(away.map(([physical]) => physical).filter((physical) => !held.has(physical)));
-    if (released.size > 0) arrive(e, released);
+    const crossed = previous?.on !== on || previous.view !== view;
+    // A key another binding holds stays in `away` for as long as it is down, and is no reason to press the rest again.
+    if (!release(away) && !crossed) return;
+    try {
+      arrive(e, next);
+    } finally {
+      core.setRoutedView(routed);
+    }
   };
 
-  return { arrive: (e) => { arrive(e); }, leave: () => { release([...held]); }, cross };
+  return { arrive: (e) => { arrive(e); }, leave: () => { previous = undefined; release([...held]); }, cross };
 }

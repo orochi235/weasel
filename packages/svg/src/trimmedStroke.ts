@@ -6,12 +6,12 @@
 import {
   lengthAtCurve, pathLengthTable, rotateAboutPoint, transformPath, type Path,
 } from '@weasel-js/geom';
-import { trimSpan, trimmedPath, trimmedRuns, type TrimmedPath } from '@weasel-js/stroke';
+import { trimSpan, trimmedPath, type TrimmedPath } from '@weasel-js/stroke';
 import { drawsAsGroup, paintOnWhole, withoutEndMarkers } from './openSubpathFill';
 import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgPathNode, type SvgStroke } from './types';
 import { isIdentity, multiply } from './transform';
 import { pathBounds } from './serializeBounds';
-import { writesOutline } from './strokeOutlineSvg';
+import { strokeRunsOf, writesOutlineOn } from './outlinedStroke';
 
 const NONE = { kind: 'none' } as const;
 
@@ -24,7 +24,7 @@ const NONE = { kind: 'none' } as const;
  */
 export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX): SvgPathNode | SvgGroupNode | null {
   const { stroke, inherits: _inherits, ...rest } = node;
-  if (!stroke || stroke.trim === undefined || writesOutline(stroke)) return node;
+  if (!stroke || stroke.trim === undefined || writesOutlineOn(node.path, stroke)) return node;
   const { trim, ...own } = stroke;
   // A run's own box is not the node's: a box-relative paint is placed on the whole path first.
   const bare = { ...own, paint: paintOnWhole(own.paint, node.path) };
@@ -70,7 +70,7 @@ function phasedForRoot(cut: TrimmedPath, stroke: SvgStroke, local: Path, ctm: Ma
  *  or in taking end markers, which SVG states per element. */
 function strokeRuns(cut: TrimmedPath, stroke: SvgStroke): SvgPathNode[] {
   const dashed = (stroke.dash?.length ?? 0) > 0;
-  return trimmedRuns(cut, { dashed, byClosed: true }).map(({ path, dashPhase, fromClosed }) => {
+  return strokeRunsOf(cut, stroke).map(({ path, dashPhase, fromClosed }) => {
     const s = fromClosed ? withoutEndMarkers(stroke) : stroke;
     return { kind: 'path', path, fill: NONE, stroke: dashed && dashPhase > 0 ? { ...s, dashOffset: dashPhase + (s.dashOffset ?? 0) } : s };
   });

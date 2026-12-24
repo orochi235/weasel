@@ -25,9 +25,9 @@ function stubLayout(m: (x: number, y: number) => [number, number]): void {
   });
 }
 
-function drop(textRendering: string): number {
-  const parent = document.createElement('div');
-  const el = document.createElement('div');
+function drop(textRendering: string, doc = document): number {
+  const parent = doc.createElement('div');
+  const el = doc.createElement('div');
   parent.appendChild(el);
   Object.assign(el.style, { fontFamily: 'serif', fontSize: '16px', lineHeight: `${LINE}px`, textRendering });
   const style = resolveTextStyle({ fontSize: 16 });
@@ -53,7 +53,7 @@ it('reads it under a skew', () => {
 });
 
 it('measures afresh while fonts load and after they finish, so a replaced face is not served its old baseline', () => {
-  const fonts = Object.assign(new EventTarget(), { status: 'loaded' });
+  const fonts = Object.assign(new EventTarget(), { status: 'loaded', [Symbol.iterator]: [][Symbol.iterator].bind([]) });
   Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
   stubLayout((x, y) => [x, y]);
   expect(drop('auto')).toBeCloseTo(18 - BASELINE, 6);
@@ -64,4 +64,24 @@ it('measures afresh while fonts load and after they finish, so a replaced face i
   fonts.status = 'loaded';
   fonts.dispatchEvent(new Event('loadingdone'));
   expect(drop('auto')).toBeCloseTo(18 - 11, 6);
+});
+
+
+it('measures separately in documents with the same CSS font', () => {
+  stubLayout((x, y) => [x, y]);
+  expect(drop('geometricPrecision')).toBeCloseTo(18 - BASELINE, 6);
+  baseline = 10;
+  const other = document.implementation.createHTMLDocument();
+  expect(drop('geometricPrecision', other)).toBeCloseTo(18 - 10, 6);
+});
+
+it('measures again when a loaded face is removed without a load event', () => {
+  const faces = new Set([{ family: 'serif', status: 'loaded' }]);
+  const fonts = Object.assign(new EventTarget(), { status: 'loaded', [Symbol.iterator]: faces.values.bind(faces) });
+  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+  stubLayout((x, y) => [x, y]);
+  expect(drop('auto')).toBeCloseTo(18 - BASELINE, 6);
+  faces.clear();
+  baseline = 10;
+  expect(drop('auto')).toBeCloseTo(18 - 10, 6);
 });

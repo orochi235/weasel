@@ -1,3 +1,4 @@
+import { assemblePaintWgsl } from './wgsl/paintPrelude';
 import { describe, expect, it } from 'vitest';
 import { reflectWgsl } from './wgslReflect';
 import { reflectEntries } from './wgslEntries';
@@ -132,7 +133,10 @@ struct U { a: vec4f }
 @fragment @diagnostic(off, derivative_uniformity) fn fs() -> @location(0) vec4f { return vec4f(1.0); }
 `;
     expect(declaresEntryPoints(src)).toBe(true);
-    expect(wgslModuleOf({ frag: src })).toBe(src);
+    for (const assemble of [wgslModuleOf, assemblePaintWgsl]) {
+      expect(assemble({ frag: src })).toBe(src);
+      expect(() => assemble({ frag: src, vert: 'fn vertex() {}' })).toThrow('takes no vert');
+    }
     expect([reflectEntries(src).vertex, reflectEntries(src).fragment]).toEqual(['vs', 'fs']);
   });
 

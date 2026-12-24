@@ -125,6 +125,17 @@ describe('schema descriptions', () => {
     expect(paramsToKnobs(rebuilt, { styles: '["normal","italic"]' })).toEqual({ styles: ['normal', 'italic'] });
   });
 
+  it('preserves cyclic defaults in nested list items across the port', () => {
+    const value: { links: unknown[] } = { links: [] };
+    value.links.push(value.links, value);
+    const schema = f.schema({ items: f.list([value], f.custom('json', value)) });
+
+    const { nodes } = structuredClone(describeSchema(schema));
+    const { item } = nodes.items!.annotations as unknown as { item: { default: typeof value } };
+    expect(item.default.links[0]).toBe(item.default.links);
+    expect(item.default.links[1]).toBe(item.default);
+  });
+
   it('ships only the part of a default or an annotation a port delivers', () => {
     class Point {
       constructor(readonly x: number) {}
@@ -222,4 +233,26 @@ describe('schema descriptions', () => {
       'bad blob',
     ]);
   });
+});
+
+it('evaluates sibling visibility inside a group whose key contains a backslash', () => {
+  const key = 'tools\\draft';
+  const schema = f.schema({
+    [key]: f.group({
+      enabled: f.boolean(true),
+      size: f.number(1).showIf({ from: 'group', path: 'enabled' }),
+    }),
+  });
+  expect(answerSchema(schema, schema.defaults()).hidden).toEqual([]);
+});
+
+it('runs a validator on an object-valued config leaf', () => {
+  const range = f.object({ start: f.number(2), end: f.number(1) });
+  const schema = f.schema({
+    range: {
+      ...range,
+      options: { validate: () => ['Start must precede end'] },
+    },
+  });
+  expect(answerSchema(schema, schema.defaults()).errors).toEqual({ range: ['Start must precede end'] });
 });

@@ -237,6 +237,7 @@ describe('chrome-caps / defaults table', () => {
       'action.move-ghosts',
       'path-edit.anchors',
       'path-edit.overlay',
+      'selection.axis-handles',
       'selection.outline',
       'selection.resize-handles',
       'selection.rotation-handle',

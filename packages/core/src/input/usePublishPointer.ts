@@ -1,8 +1,12 @@
 import type { RefObject } from 'react';
 import { heldPointers } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
+import { createPart } from '@weasel-js/registry';
 import { usePointerContext, type PointerWorldPos } from '@weasel-js/routing/react';
 import { useElementEffect } from './useElementEffect';
+
+/** The stores an event has been published to: the innermost surface hears it first, and those around it leave it. */
+const publishedTo = createPart((_event: PointerEvent) => new Set<object>());
 
 /** Where a client point is in the world and which view it is over, or `null`
  *  when there is no answer yet (the surface has not mounted its camera). */
@@ -37,8 +41,11 @@ export function usePublishPointer(
     let mine: PointerWorldPos = null;
     let mineId: number | null = null;
     const publish = (e: PointerEvent): void => {
+      const stores = publishedTo(e);
+      if (stores.has(store)) return;
       const at = locateRef.current(e.pointerId, e.clientX, e.clientY);
       if (!at) return;
+      stores.add(store);
       const before = store.getVersion();
       store.set(at);
       if (store.getVersion() !== before) {

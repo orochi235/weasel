@@ -56,3 +56,14 @@ describe('diagramFontSizeOf', () => {
     expect(diagramFontSizeOf(scene, 'n')).toBe(22);
   });
 });
+
+describe('a connector another node with no data depends on', () => {
+  it('takes and reads a text size and color', () => {
+    const scene = themedScene();
+    scene.add({ id: 'bare', kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: null, dependsOn: [AB] } as never);
+    setDiagramFontSize(scene, [AB], 22);
+    setDiagramColor(scene, [AB], 'text', '#00ff00');
+    expect(diagramFontSizeOf(scene, AB)).toBe(22);
+    expect(diagramColorOf(scene, AB, 'text')).toBe('#00ff00');
+  });
+});

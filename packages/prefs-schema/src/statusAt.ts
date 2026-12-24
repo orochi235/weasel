@@ -5,6 +5,7 @@ import { prefAliasTarget, type PrefAlias } from './alias';
 import { prefConditionPaths, type PrefCondition } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefLeafAt, prefSectionLeaves } from './helpers';
+import { prefChildrenOf, prefVariantsOf } from './lacks';
 import { fieldHolding, prefEntrySplit } from './holding';
 import { resolvePrefGroupConditions } from './groupConditions';
 import { deferEntryConditions, type PrefConditionJudge } from './judge';
@@ -150,7 +151,7 @@ export const prefLeafPathsIn = (members: PrefSection['members'], prefix: string)
  * entry.
  */
 export function prefHeldVariants(union: PrefUnion, path: string, holds: PrefConditionJudge, entry?: string): string[] {
-  const keys = Object.keys(union.variants);
+  const keys = Object.keys(prefVariantsOf(union));
   const inEntry = entry === undefined ? undefined : path === entry ? '' : path.startsWith(`${entry}.`) ? path.slice(entry.length + 1) : undefined;
   const test = (key: string): PrefCondition => (inEntry === undefined
     ? { path: under(path, union.tag), is: key }
@@ -159,26 +160,26 @@ export function prefHeldVariants(union: PrefUnion, path: string, holds: PrefCond
   return held.length === 0 ? keys : held;
 }
 
-/** The status of the field at `rest` among the members of `owner`, whose leaves' paths start at `prefix`, or `undefined` when none is there.
+/** The field at `rest` among the members of `owner`, whose leaves' paths start at `prefix`, as an owner, or `undefined` when none is there.
  *  A member keyed by all of `rest` answers ahead of one whose key only begins it. */
-function statusAmong(
+function ownerAmong(
   held: PrefSection['members'], prefix: string, rest: string, owner: PrefOwner, holds: PrefConditionJudge, narrow: Narrow,
-): PrefStatus | undefined {
+): PrefOwner | undefined {
   const found = fieldHolding(prefSectionLeaves(held), rest);
-  return found && statusMatching(held, prefix, rest, owner, holds, narrow, found[0]);
+  return found && ownerMatching(held, prefix, rest, owner, holds, narrow, found[0]);
 }
 
 /** A leaf's status by its own conditions, narrowed as the walk narrows an alias by the leaf it shows. */
 type Narrow = (leaf: PrefLeaf, own: PrefStatus) => PrefStatus;
 const UNNARROWED: Narrow = (_leaf, own) => own;
 
-function statusMatching(
+function ownerMatching(
   held: PrefSection['members'], prefix: string, rest: string, owner: PrefOwner, holds: PrefConditionJudge, narrow: Narrow, match: string,
-): PrefStatus | undefined {
+): PrefOwner | undefined {
   for (const [key, child] of Object.entries(held)) {
     if (!isPrefLeaf(child)) {
       const inner = prefSectionOwner(owner, child, prefLeafPathsIn(child.members, prefix), holds);
-      const found = statusMatching(child.members, prefix, rest, inner, holds, narrow, match);
+      const found = ownerMatching(child.members, prefix, rest, inner, holds, narrow, match);
       if (found) return found;
       continue;
     }
@@ -187,54 +188,54 @@ function statusMatching(
     const sits = prefStatusIn(owner, path, holds);
     const status = narrow(child, prefStatusUnder(sits, child, holds));
     const inner = prefOwner(child, status, sits, owner.entry, prefSwitchOf(owner, path));
-    return rest === key ? status : statusInside(child, path, rest.slice(key.length + 1), inner, holds, narrow);
+    return rest === key ? inner : ownerInside(child, path, rest.slice(key.length + 1), inner, holds, narrow);
   }
   return undefined;
 }
 
-/** The status at `rest` inside `owner`'s leaf, at `path`: that of a field, or the leaf's where `rest` names none. */
-function statusInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwner, holds: PrefConditionJudge, narrow: Narrow): PrefStatus {
-  const { status } = owner;
-  if (leaf.kind === 'object') return statusAmong((leaf as PrefObject).children, path, rest, owner, holds, narrow) ?? status;
+/** What is at `rest` inside `owner`'s leaf, at `path`, as an owner: a field, or the leaf where `rest` names none. */
+function ownerInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwner, holds: PrefConditionJudge, narrow: Narrow): PrefOwner {
+  if (leaf.kind === 'object') return ownerAmong(prefChildrenOf(leaf as PrefObject), path, rest, owner, holds, narrow) ?? owner;
   if (leaf.kind === 'list' || leaf.kind === 'map') {
     const { item } = leaf as Partial<PrefList | PrefMap>;
-    if (item === undefined) return status;
+    if (item === undefined) return owner;
     const inItem = deferEntryConditions(holds);
-    const [key, inner] = prefEntrySplit(leaf, rest);
-    const at = `${path}.${key}`;
+    const [, inner] = prefEntrySplit(leaf, rest);
+    const at = `${path}.${inner === undefined ? rest : rest.slice(0, rest.length - inner.length - 1)}`;
     const sits = prefStatusIn(owner, at, inItem);
-    const entry = prefStatusUnder(sits, { enableIf: item.enableIf }, inItem);
-    if (inner === undefined) return entry;
-    return statusInside(item, at, inner, prefOwner({ enableIf: item.enableIf }, entry, sits, undefined, prefSwitchOf(owner, at)), inItem, narrow);
+    const node = { enableIf: item.enableIf };
+    const entry = prefOwner(node, prefStatusUnder(sits, node, inItem), sits, undefined, prefSwitchOf(owner, at));
+    return inner === undefined ? entry : ownerInside(item, at, inner, entry, inItem, narrow);
   }
-  if (leaf.kind !== 'union') return status;
+  if (leaf.kind !== 'union') return owner;
   // A field only a variant the value does not hold has is not there, and answers for the union, as the walk marks it.
   const held = prefHeldVariants(leaf as PrefUnion, path, holds);
-  for (const [key, variant] of Object.entries((leaf as PrefUnion).variants)) {
+  for (const [key, variant] of Object.entries(prefVariantsOf(leaf as PrefUnion))) {
     if (!held.includes(key)) continue;
-    const found = statusAmong(variant.children, path, rest, prefSectionOwner(owner, variant, prefLeafPathsIn(variant.children, path), holds), holds, narrow);
+    const fields = prefChildrenOf(variant);
+    const found = ownerAmong(fields, path, rest, prefSectionOwner(owner, variant, prefLeafPathsIn(fields, path), holds), holds, narrow);
     if (found) return found;
   }
-  return status;
+  return owner;
 }
 
-function statusAt(schema: PrefGroup | PrefSection, path: string, holds: PrefConditionJudge, narrow = UNNARROWED): PrefStatus {
+function ownerAt(schema: PrefGroup | PrefSection, path: string, holds: PrefConditionJudge, narrow = UNNARROWED): PrefOwner {
   let owner: PrefOwner = { node: schema, status: prefStatusUnder(ROOT_PREF_STATUS, schema, holds), above: ROOT_PREF_STATUS };
-  if (path === '') return owner.status;
-  if (isPrefSection(schema)) return statusAmong(schema.members, '', path, owner, holds, narrow) ?? owner.status;
+  if (path === '') return owner;
+  if (isPrefSection(schema)) return ownerAmong(schema.members, '', path, owner, holds, narrow) ?? owner;
   let node: PrefGroup = schema;
   const steps = path.split('.');
   for (let i = 0; i < steps.length; i++) {
-    if (!Object.hasOwn(node.children, steps[i]!)) return owner.status;
+    if (!Object.hasOwn(node.children, steps[i]!)) return owner;
     const child: PrefLeaf | PrefGroup = node.children[steps[i]!]!;
     const at = steps.slice(0, i + 1).join('.');
     const sits = isPrefLeaf(child) ? prefStatusIn(owner, at, holds) : owner.status;
     const status = prefStatusUnder(sits, child, holds);
     owner = prefOwner(child, isPrefLeaf(child) ? narrow(child, status) : status, sits, undefined, isPrefLeaf(child) ? prefSwitchOf(owner, at) : undefined);
-    if (isPrefLeaf(child)) return i === steps.length - 1 ? owner.status : statusInside(child, at, steps.slice(i + 1).join('.'), owner, holds, narrow);
+    if (isPrefLeaf(child)) return i === steps.length - 1 ? owner : ownerInside(child, at, steps.slice(i + 1).join('.'), owner, holds, narrow);
     node = child;
   }
-  return owner.status;
+  return owner;
 }
 
 /** `own`, an alias's status by its own conditions, narrowed by that of the leaf it shows in `over`, as `holds` judges `over`. */
@@ -242,7 +243,7 @@ export function prefAliasStatus(own: PrefStatus, alias: PrefAlias, overGiven: Pr
   const over = resolvePrefGroupConditions(overGiven);
   const target = prefAliasTarget(alias, (path) => prefLeafAt(over, path));
   if (target === undefined) return own;
-  const theirs = statusAt(over, target.path, holds);
+  const theirs = ownerAt(over, target.path, holds).status;
   const shown = own.shown && theirs.shown;
   const enabled = own.enabled && theirs.enabled;
   return shown === own.shown && enabled === own.enabled ? own : { shown, enabled };
@@ -267,10 +268,21 @@ export interface PrefStatusAtOptions {
  * entry here to read: `applyPrefEntryConditions` answers it.
  */
 export function prefStatusAt(
-  schema: PrefGroup | PrefSection, path: string, holds: PrefConditionJudge, { aliasOver, aliasHolds }: PrefStatusAtOptions = {},
+  schema: PrefGroup | PrefSection, path: string, holds: PrefConditionJudge, options: PrefStatusAtOptions = {},
 ): PrefStatus {
+  return prefOwnerAt(schema, path, holds, options).status;
+}
+
+/**
+ * The node at `path` as the owner of what it holds: its status, as {@link prefStatusAt} answers it, with its own
+ * conditions, the status it sits in, and the switch it is on the way to. A renderer drawing the fields of a leaf it
+ * found by path asks {@link prefStatusIn} with it, so a switch among them stays live.
+ */
+export function prefOwnerAt(
+  schema: PrefGroup | PrefSection, path: string, holds: PrefConditionJudge, { aliasOver, aliasHolds }: PrefStatusAtOptions = {},
+): PrefOwner {
   schema = resolvePrefGroupConditions(schema);
   const over = aliasOver ?? schema;
   const narrow: Narrow = (leaf, own) => (leaf.kind === 'alias' ? prefAliasStatus(own, leaf as PrefAlias, over, aliasHolds ?? holds) : own);
-  return statusAt(schema, path, holds, narrow);
+  return ownerAt(schema, path, holds, narrow);
 }

@@ -1,5 +1,6 @@
 import { type ParserPlugin, parse } from '@babel/parser';
 import type * as t from '@babel/types';
+import { patternNames } from './topLevel.ts';
 
 /**
  * A program's top-level locals by name: a variable's initializer, a function, class or enum declaration, and the
@@ -20,19 +21,27 @@ export function parseFile(code: string, file: string): t.Program {
   return parse(code, { sourceType: 'module', plugins: parserPluginsFor(file) }).program;
 }
 
+function memberName(node: t.MemberExpression): string | undefined {
+  if (!node.computed) return node.property.type === 'Identifier' ? node.property.name : undefined;
+  const key = stringLiteral(node.property);
+  return key && /^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u.test(key) ? key : undefined;
+}
+
 /** The name a call's callee is written as: `meta`, or `forge.meta` off a namespace import. */
 export function calleeName(callee: t.Node): string | undefined {
   if (callee.type === 'Identifier') return callee.name;
-  if (callee.type !== 'MemberExpression' || callee.computed) return undefined;
-  return callee.object.type === 'Identifier' && callee.property.type === 'Identifier' ? `${callee.object.name}.${callee.property.name}` : undefined;
+  if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier') return undefined;
+  const member = memberName(callee);
+  return member === undefined ? undefined : `${callee.object.name}.${member}`;
 }
 
-/** The name an identifier or a chain of plain member accesses off one is written as: `Tabs` or `Tabs.Panel`. */
+/** The dotted name of a chain of statically named member accesses. */
 export function dottedName(node: t.Node): string | undefined {
   if (node.type === 'Identifier') return node.name;
-  if (node.type !== 'MemberExpression' || node.computed || node.property.type !== 'Identifier') return undefined;
+  if (node.type !== 'MemberExpression') return undefined;
+  const member = memberName(node);
   const object = dottedName(node.object);
-  return object === undefined ? undefined : `${object}.${node.property.name}`;
+  return object === undefined || member === undefined ? undefined : `${object}.${member}`;
 }
 
 /** An expression that hands back the one it holds as it is: parentheses, or type-only syntax (a cast, `satisfies`, a
@@ -154,7 +163,7 @@ export function valueOf(node: t.Node | undefined, bindings: Bindings, depth = 0)
   }
 }
 
-/** Whether `node` is written as `undefined` or `void 0`, through casts and top-level `const`s. */
+/** Whether `node` is written as `undefined` or a `void` expression, through casts and top-level `const`s. */
 export function isUndefined(node: t.Node | undefined, bindings: Bindings, depth = 0): boolean {
   if (!node || depth > 16) return false;
   if (isTransparent(node)) return isUndefined(node.expression, bindings, depth + 1);
@@ -164,7 +173,7 @@ export function isUndefined(node: t.Node | undefined, bindings: Bindings, depth 
       return bound ? isUndefined(bound, bindings, depth + 1) : node.name === 'undefined';
     }
     case 'UnaryExpression':
-      return node.operator === 'void' && LITERALS.has(node.argument.type);
+      return node.operator === 'void';
     default:
       return false;
   }
@@ -189,7 +198,7 @@ export function stringOf(node: t.Node | undefined, bindings: Bindings): string |
 }
 
 /** Declarations a default export can name that are types alone, leaving the module no default value. */
-const TYPE_DECLARATIONS: ReadonlySet<string> = new Set(['TSInterfaceDeclaration', 'TSDeclareFunction']);
+const TYPE_DECLARATIONS: ReadonlySet<string> = new Set(['TSInterfaceDeclaration', 'TSDeclareFunction', 'TSTypeAliasDeclaration']);
 
 /** The specifier of `stmt` exporting a value as the default, `x as default`; undefined for a type-only one. */
 function defaultSpecifierOf(stmt: t.Statement): t.ExportSpecifier | undefined {
@@ -199,10 +208,39 @@ function defaultSpecifierOf(stmt: t.Statement): t.ExportSpecifier | undefined {
   );
 }
 
-/** Whether `stmt` gives its module a default export at runtime: a type-only one, which TypeScript erases, does not. */
-export function isDefaultExport(stmt: t.Statement): boolean {
-  if (stmt.type === 'ExportDefaultDeclaration') return !TYPE_DECLARATIONS.has(stmt.declaration.type);
-  return defaultSpecifierOf(stmt) !== undefined;
+/** The runtime default export, including one supplied by another module. */
+export function runtimeDefault(program: t.Program): t.Statement | undefined {
+  const erased = new Set<string>();
+  const values = new Set<string>();
+  for (const stmt of program.body) {
+    if (stmt.type === 'ImportDeclaration') {
+      for (const spec of stmt.specifiers) {
+        const typeOnly = stmt.importKind === 'type' || (spec.type === 'ImportSpecifier' && spec.importKind === 'type');
+        (typeOnly ? erased : values).add(spec.local.name);
+      }
+      continue;
+    }
+    const decl = stmt.type === 'ExportNamedDeclaration' || stmt.type === 'ExportDefaultDeclaration' ? stmt.declaration : stmt;
+    if (!decl) continue;
+    const typeOnly = TYPE_DECLARATIONS.has(decl.type) || ('declare' in decl && decl.declare)
+      || (decl.type === 'TSImportEqualsDeclaration' && decl.importKind === 'type');
+    const names = typeOnly ? erased : values;
+    if ('id' in decl && decl.id?.type === 'Identifier') names.add(decl.id.name);
+    if (decl.type === 'VariableDeclaration') {
+      for (const item of decl.declarations) for (const name of patternNames(item.id)) names.add(name);
+    }
+  }
+  const localValue = (name: string) => values.has(name) || !erased.has(name);
+  return program.body.find((stmt) => {
+    if (stmt.type === 'ExportDefaultDeclaration') {
+      return !TYPE_DECLARATIONS.has(stmt.declaration.type)
+        && (stmt.declaration.type !== 'Identifier' || localValue(stmt.declaration.name));
+    }
+    if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') return false;
+    if (stmt.source && stmt.specifiers.some((spec) => spec.type === 'ExportNamespaceSpecifier' && exportedName(spec.exported) === 'default')) return true;
+    const spec = defaultSpecifierOf(stmt);
+    return !!spec && (!!stmt.source || localValue(exportedName(spec.local)));
+  });
 }
 
 /**
@@ -224,17 +262,13 @@ export function docOf(node: t.Node): string | undefined {
 }
 
 /** The node `program`'s default export is, through `export { x as default }`; undefined when it re-exports one. */
-export function defaultExportOf(program: t.Program, bindings: Bindings): t.Node | undefined {
-  let found: t.Node | undefined;
-  for (const stmt of program.body) {
-    if (!isDefaultExport(stmt)) continue;
-    if (stmt.type === 'ExportDefaultDeclaration') found = stmt.declaration;
-    else if (stmt.type === 'ExportNamedDeclaration') {
-      const spec = defaultSpecifierOf(stmt);
-      found = stmt.source || !spec ? undefined : bindings.get(exportedName(spec.local));
-    }
+export function defaultExportOf(program: t.Program, bindings: Bindings, stmt = runtimeDefault(program)): t.Node | undefined {
+  if (stmt?.type === 'ExportDefaultDeclaration') return stmt.declaration;
+  if (stmt?.type === 'ExportNamedDeclaration' && !stmt.source) {
+    const spec = defaultSpecifierOf(stmt);
+    if (spec) return bindings.get(exportedName(spec.local));
   }
-  return found;
+  return undefined;
 }
 
 export function exportedName(node: t.Identifier | t.StringLiteral): string {

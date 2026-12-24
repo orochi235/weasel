@@ -1,0 +1,343 @@
+{
+ "run": 1184,
+ "areas": [
+  {
+   "area": "ui.components.Bar",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "040088a141383a820941d6b3c2c291d136593e06",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorder.ts",
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+        "packages/ui/src/components/Bar/Bar.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts",
+        "packages/ui/src/components/Bar/Bar.tsx",
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+        "packages/ui/src/components/Bar/useBarReorder.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorder.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarField.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] A disabled or read-only bar still reorders (scour): fixed ea31312148. Read-only refusing a reorder too is recorded in `docs/unruled.md`.",
+       "sha": "ea31312148"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] A raw Bar ignores its `order` (scour): fixed fb59219f67. The call is recorded in `docs/unruled.md`. `PrefsBar` now orders its whole schema before its conditions hide anything, so a hidden child keeps its place.",
+       "sha": "fb59219f67"
+      },
+      {
+       "id": "D55",
+       "verdict": "not a defect",
+       "line": "- [D55] Curved-bar measurement keys collide with child keys (scour): not a defect (no longer applies). `barKey` in `barItems.tsx` already builds every key the bar makes under a reserved, escaped prefix, and `barItems.test.tsx` covers it.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] A curved bar's fit check rounds cell widths (scour): fixed 10407073ec",
+       "sha": "10407073ec"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Menu overflow folds cells of a bar that wraps (scour): fixed 21feb5b708. `wrap` winning over the menu is recorded in `docs/unruled.md`.",
+       "sha": "21feb5b708"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] Status strips wrap when given `wrap` (scour): fixed 83ad0a470a",
+       "sha": "83ad0a470a"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] `rootAttrs` admits a string `style` (scour): fixed f92d56f1f8. This is a breaking type change with a `major` changeset, recorded in `docs/unruled.md`. TypeScript still accepts a value typed as a wide `Record<string, string | undefined>`.",
+       "sha": "f92d56f1f8"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] A folded cell stays hidden after its content shortens (scour): fixed fd3b2da23a",
+       "sha": "fd3b2da23a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Measuring a new cell unmounts the controls in an open More menu (scour): fixed fd3b2da23a. It is the same rule as the earlier D15, so I replaced the mechanism: folded cells are measured in a hidden lane and never put back on the line.",
+       "sha": "fd3b2da23a"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] A percentage gap folds cells early (scour): fixed 6767423c9b",
+       "sha": "6767423c9b"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] Reordering in an inner bar moves the outer bar's cell (scour): fixed eecf0b1813",
+       "sha": "eecf0b1813"
+      },
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "- [D41] A button removed mid-drag returns in the reported order (scour): not a defect (no longer applies). `unitDrag` already re-reads the units on each move and at release, and `useBarReorder.endings.test.tsx` covers a removed source and a removed sibling.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] A drag on a curved bar targets cells scrolled past the start (scour): fixed 5a8e8fcdbd",
+       "sha": "5a8e8fcdbd"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] A drag across a closed curve's seam compares wrapped centers (scour): fixed 5a8e8fcdbd",
+       "sha": "5a8e8fcdbd"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] A keyboard move that folds the cell loses focus (scour): fixed 32629c1b0f",
+       "sha": "32629c1b0f"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] Changing a story argument resets the row and bar comparison (scour): fixed 28af954f54. No test, since it only affects a story.",
+       "sha": "28af954f54"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1184-ui.components.Bar-b1",
+     "verify": {
+      "ok": true,
+      "files": 67,
+      "testFiles": {
+       "failed": 1,
+       "passed": 1369,
+       "total": 1370
+      },
+      "gui": true,
+      "baseline": [
+       "scripts/ci-checks.gate.ts"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.014266599999999,
+     "minutes": 28.81811666666667
+    },
+    {
+     "n": 2,
+     "on": "7b04b921e8b9e34f59da41897830e4a36acc6b95",
+     "defects": [
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useTurnToFit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D58",
+       "verdict": "not a defect",
+       "line": "- [D58] an oversized framed horizontal bar overflows its host, scour: not a defect (no longer applies). `scrollStrip` in `barFrames.module.css`, added in 3aa32e6beb, already gives `framed` and `band` one scrolling rule per axis. I confirmed scrolling to the last control in Chromium for both frames, both orientations, and flex and block hosts, and committed that as a test in 431322e39a.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] a horizontal bar nested in a vertical bar turns its menu buttons sideways, scour: fixed 8fa3537c02",
+       "sha": "8fa3537c02"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] a horizontal action run stacks when nested in a vertical bar, scour: fixed 8fa3537c02",
+       "sha": "8fa3537c02"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] a percentage width cap is read as pixels, scour: fixed b4f5adfc64. A plain percentage had already been handled since the ledger; `calc()` caps and host resizes had not.",
+       "sha": "b4f5adfc64"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1184-ui.components.Bar-b2",
+     "verify": {
+      "ok": true,
+      "files": 67,
+      "testFiles": {
+       "failed": 1,
+       "passed": 1369,
+       "total": 1370
+      },
+      "gui": true,
+      "baseline": [
+       "scripts/ci-checks.gate.ts"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.5404286,
+     "minutes": 8.053533333333334
+    }
+   ]
+  }
+ ],
+ "commit": "040088a141383a820941d6b3c2c291d136593e06",
+ "on": "scour1081-ui.components.Bar-b3-v",
+ "started": "2026-12-23T17:48:26.423Z",
+ "ready": "scour1184-ui.components.Bar-b2",
+ "finished": "2026-12-23T18:37:40.726Z",
+ "landing": "main merged 8bec4cadb0 by hand",
+ "landedAt": "2026-12-23T18:25:30.000Z"
+}

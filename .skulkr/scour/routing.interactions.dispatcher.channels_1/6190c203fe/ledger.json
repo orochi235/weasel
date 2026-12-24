@@ -1,0 +1,2265 @@
+{
+ "area": "routing.interactions.dispatcher.channels_1",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/routing/src/interactions/dispatcher/channels/carry.ts",
+  "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts",
+  "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts",
+  "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
+  "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts",
+  "packages/routing/src/interactions/dispatcher/channels/ingest.ts",
+  "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts",
+  "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+  "packages/routing/src/interactions/dispatcher/channels/keymapHolders.ts",
+  "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts",
+  "packages/routing/src/interactions/dispatcher/channels/keysDown.ts",
+  "packages/routing/src/interactions/dispatcher/channels/keystroke.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4473258,
+   "minutes": 1.2866833333333334,
+   "at": "2026-12-20T05:12:00.281Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.49706890000000004,
+   "minutes": 1.7691666666666666,
+   "at": "2026-12-20T05:13:47.085Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.459242,
+   "minutes": 1.4018333333333333,
+   "at": "2026-12-20T05:15:12.317Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.39847699999999997,
+   "minutes": 1.7201,
+   "at": "2026-12-22T21:36:44.421Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4413934,
+   "minutes": 1.8025333333333333,
+   "at": "2026-12-22T21:38:35.587Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.44646050000000004,
+   "minutes": 2.065183333333333,
+   "at": "2026-12-22T21:40:41.744Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4482317,
+   "minutes": 2.1972833333333335,
+   "at": "2026-12-22T21:42:56.071Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3869504,
+   "minutes": 1.6229166666666668,
+   "at": "2026-12-22T21:44:41.984Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3641348,
+   "minutes": 1.5464833333333334,
+   "at": "2026-12-22T21:46:24.053Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A drop preview can remain in the previous view after the drop is routed to a new view.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:21",
+   "severity": "medium",
+   "scenario": "Two views resolve the same action and parameters at the same local point with matching modifiers and MIME types. The early return skips the preview update, leaving feedback in the previous view while the drop routes to the new view.",
+   "cause": "The preview reuse check omits the routed view and its dependencies.",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts"
+   ],
+   "late": [
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Keyboard shortcuts can route to the wrong view under a resting pointer.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:131 (keyboardInput.press)",
+   "severity": "medium",
+   "scenario": "Rest the pointer over view A, then let a long-press timeout for another pointer in view B run, or let another positional channel route to B. Press an over-only key bound in A. The keyboard channel knows only that the pointer is over the surface and dispatches on the last routed view, so A misses the key and B can take it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "design",
+   "cause": "shared routed view substitutes for pointer location",
+   "confidence": "sure",
+   "late": [
+    7
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Moving into another view leaves the previous view’s targeted hover active.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:37 (hoverReports.hover)",
+   "severity": "medium",
+   "scenario": "Register paired view-A hover and hover-leave bindings for a body. Move from that body directly into view B on the same canvas. Only B receives the transition event, with A's body as its from target. A never receives the leave, and B can receive a leave for a body it never hovered.",
+   "size": "function",
+   "cause": "hover history crosses view boundaries without dispatching a leave",
+   "confidence": "sure",
+   "late": [
+    7
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A held-hover binding in another view is skipped for the rest of the press.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:74 (hoverHeard.hears)",
+   "severity": "medium",
+   "scenario": "Mount the hover-only channel on a canvas with views A and B. Press and move first in A, where no held-hover binding is live, then move into B with the button still down. B has a view-scoped held-hover binding, but the cached false from A suppresses every move in B until release.",
+   "size": "function",
+   "cause": "held-binding cache persists across view changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Unbound secondary presses lose the browser’s context menu.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts:21 (onContextMenu)",
+   "severity": "medium",
+   "scenario": "Right-click a surface with its context-menu channel enabled and with neither a secondary drag nor a menu binding at that location. The pointer channel declines the press, but the context-menu listener prevents default before resolving anything. The documented native menu fallback is suppressed.",
+   "size": "function",
+   "cause": "native menu canceled before checking ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Asynchronous drops can dispatch into the root after their destination view disappears.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:112 (onDrop materialization callback)",
+   "severity": "medium",
+   "scenario": "Drop text or a file over inset view B, then close B while the data is materializing. If the attachment stays mounted, the callback restores B's ID but dispatcherNow falls back to the root because B no longer exists. The root can ingest the payload at world coordinates converted for B.",
+   "size": "function",
+   "cause": "deferred drop restores a view ID without validating the destination",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A widget’s prevented keystroke can be replayed when the pointer enters the canvas.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:78 (keyboardInput.onKeyDown)",
+   "severity": "medium",
+   "scenario": "Focus a HUD widget that handles a key with preventDefault while the pointer is outside the canvas. Keep the key down and move the pointer onto the canvas. The dispatcher skipped the initial keydown but recorded it first, so followPointer.arrive can start a canvas hold for the same key the focused widget consumed.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+   ],
+   "size": "design",
+   "cause": "replay tracking conflates keys consumed by widgets and other surfaces",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A bubbled context menu can be suppressed by an unrelated pointer hold.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts:23 (onContextMenu)",
+   "severity": "low",
+   "scenario": "Use a pen or touch to hold on the surface and press the keyboard ContextMenu key on a focused control in it. The context-menu listener calls takeNativeHold with no event identity, so it fires or absorbs the pointer hold and drops the keyboard menu. The secondary-menu path likewise treats any context menu as its own while a secondary press is held.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "synthesized menus tracked without matching event source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A second dispatcher on the same element clears the drag-over indicator.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:45 (onDragOver)",
+   "severity": "medium",
+   "scenario": "Attach two ingest channels to one canvas. The first accepts an OS drag and adds weasel-dropover. The second sees the taken event and removes the class from that very canvas. The accepted drop still runs, but the consumer's drop-over styling never appears.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "per-dispatcher cleanup mutates a shared element class",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Rejecting a drop on placeholder data prevents the action from receiving the materialized data.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:82 (onDrop)",
+   "severity": "medium",
+   "scenario": "Bind image file drops to an action whose enabled check requires a real file below its size limit. A small valid image is rejected on dragover and even if a drop event reaches the handler, onDrop again runs enabled on pending MIME placeholders before calling materialization. The actual file never reaches the action's size check.",
+   "size": "design",
+   "cause": "provisional ownership requires passing a content-sensitive gate before content is read",
+   "confidence": "sure",
+   "late": [
+    10
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Ctrl+Alt+Space can dispatch a plain Space shortcut.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:25 (typedWithAltGraph)",
+   "severity": "medium",
+   "scenario": "On Firefox for Windows where plain Ctrl+Alt can report AltGraph, press Ctrl+Alt+Space over the canvas. Space has no codeLetter result, so the event is treated as AltGr typing. If no Ctrl+Alt+Space binding takes it, the unmodified fallback can start a Space-held hand gesture. An open keymap skips the actual chord entirely.",
+   "size": "function",
+   "cause": "an unknown physical base is treated as proof of AltGr translation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Releasing a leader key can leave a second keymap held.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts:33 (release)",
+   "severity": "medium",
+   "scenario": "One leader action pushes two keymap levels in the same input batch. holdOpened assigns both levels the same heldBy token. Release before using either level and stack.release clears only its first match. The keyboard channel deletes its token, so the upper level stays held after the key is up and later shortcuts can repeatedly run in it.",
+   "fix": [
+    "packages/routing/src/keymaps/keymapStack.ts"
+   ],
+   "size": "function",
+   "cause": "keymap opening and release disagree on how many levels a leader can own",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A capture-phase keyboard dispatcher can invoke a bubble-phase peer before the focused widget receives the event.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:86 (keyboardInput.onKeyDown)",
+   "severity": "medium",
+   "scenario": "Mount two dispatchers on one element. The key owner uses keyboard='first' and has no binding for Escape. Its peer uses keyboard='page' and binds Escape. Focus a widget that handles Escape with preventDefault on keydown. The capture listener hands Escape straight to the peer before the widget hears it, so the peer's action runs despite the page mode's promise to let focused handlers act first.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+   ],
+   "size": "design",
+   "cause": "peer handoff ignores listener phase",
+   "confidence": "sure",
+   "late": [
+    7,
+    9
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D27",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "On teardown, a channel can clear a shared cursor override it never set.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:52 (cursorOverride.clear)",
+   "severity": "medium",
+   "scenario": "Share one cursor sink between a pointer dispatcher and a keyboard-only dispatcher. While the pointer dispatcher is showing an affordance cursor, unmount the keyboard-only dispatcher. Its unconditional hover cleanup clears the sink's override even though it never applied one, so the cursor drops back to the base.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "line",
+   "cause": "clear writes to the sink without checking prior ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D29",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An unrelated right-click can trigger a pending pen or touch long-press prematurely.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts:23 (contextMenuInput)",
+   "severity": "low",
+   "scenario": "Hold a pen stationary with a long-press timer pending, then right-click the same surface with a mouse. The mouse contextmenu calls the parameterless takeNativeHold, which fires the pending pen hold immediately and consumes the mouse menu. Only the native menu belonging to the held pointer should stand in for its timer.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/gestures/src/recognizer/pointerRecognizer.ts"
+   ],
+   "size": "function",
+   "cause": "native menu treated as a hold signal without matching its source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D30",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Ctrl+Alt chords in text fields can be misclassified as AltGr on non-QWERTY layouts.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:24 (typedWithAltGraph)",
+   "severity": "medium",
+   "scenario": "On Windows Firefox with French AZERTY, a plain Ctrl+Alt chord for the letter A can report key='a', code='KeyQ' and AltGraph=true. The helper compares the typed letter to the US position's Q and decides the chord typed an AltGr character. A matching Ctrl+Alt+A binding with inFields is never offered the event.",
+   "size": "design",
+   "cause": "physical US key label used as the current layout's unmodified key",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D31",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Hover leave reports held as false while a pointer is still down.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:61 (hoverReports.leave)",
+   "severity": "medium",
+   "scenario": "With hover-only enabled, press on the surface and drag outside. A leave binding that uses its held parameter to decide whether to preserve drag feedback receives false. The leave path always omits held even though the move path reads the live pointer count and immediate params expose held.",
+   "size": "function",
+   "cause": "leave synthesizes the hover without its button state",
+   "confidence": "sure",
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D34",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 7,
+   "fix": [
+    "packages/gestures/src/ui/match.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "An active gesture can leave an obsolete hover prediction in the trace.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:214 (hoverCursorInput.changed)",
+   "severity": "low",
+   "scenario": "With live tracing on, hover over a binding and press a key that opens an ongoing action without another pointer move. The dispatcher notification installs the active cursor but leaves the pre-gesture live drag prediction published. If the key event does not reach the cursor's window bubble listener, the obsolete prediction remains while the gesture is active.",
+   "size": "function",
+   "cause": "dispatcher notifications update the cursor directly and bypass live prediction cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D35",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Drop preview is reused when the resolved binding's params change, because params are not part of the preview key",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:23",
+   "severity": "low",
+   "scenario": "During a drag-over, a newly resolved binding with different params, or a different routed view mapping to the same world point, produces the same key; the previous preview is kept",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts"
+   ],
+   "size": "line",
+   "cause": "preview key omits params and view identity",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D37",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A leave after an unheard move sends hover-off to a target that never got hover.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:67 (leave)",
+   "severity": "medium",
+   "scenario": "Hover object A to highlight it, then hold a button and drag outside with no held-hover binding. If held moves were ignored before the leave, leave hit-tests the ignored position and uses that hit as both the departing target and from, so an action that clears the prior object's highlight cannot identify A.",
+   "size": "function",
+   "cause": "hover-off uses an unreported hit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D39",
+    "sightings": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The drop preview key leaves out client coordinates, so a view-local preview reuses stale coordinates.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:22 (keyOf)",
+   "severity": "medium",
+   "scenario": "Move a dragged file while its canvas scrolls or its view pans by the same amount, keeping the point in world space fixed. A preview anchored with the drop client's screen coordinates keeps the old position because the cache compares world coordinates and omits the changed client coordinates.",
+   "size": "line",
+   "cause": "preview cache omits input coordinates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D40",
+    "sightings": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A dwell that activates a painted cursor leaves that cursor with no pointer position.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:233 (changed)",
+   "severity": "medium",
+   "scenario": "Start a gesture with a CSS active cursor and hold the mouse still until the action changes to a painted cursor. The dispatcher notification selects the painted cursor through showFlying, but only refresh supplies its position. The painted cursor has no position until the next move or other refresh.",
+   "size": "function",
+   "cause": "cursor updates bypass pointer positioning",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D44",
+    "sightings": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An inner surface swallows a dropped file that the outer surface would accept.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:103 (onDrop)",
+   "severity": "medium",
+   "scenario": "An inner surface accepts images and its outer surface accepts PDFs. Drop a PDF with an item type left blank but a readable File with type application/pdf. The inner preflight treats the blank item type as a wildcard, takes the DOM event, and excludes the outer surface. The later dispatch uses the readable PDF type, so the inner binding does nothing and the PDF is lost.",
+   "fix": [
+    "packages/routing/src/ingestion/ingestItems.ts"
+   ],
+   "size": "design",
+   "cause": "drop ownership uses protected-mode placeholders",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D47",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A stationary drop preview keeps the previous binding's modifier roles.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:49 (show)",
+   "severity": "low",
+   "scenario": "While dragging at a fixed point with Shift held, switch between two bindings for the same action and params that map its copy role to different keys. The preview should reflect the new role state, but show skips recomputing the effective parameters because the action, physical modifiers and raw binding params are equal.",
+   "size": "function",
+   "cause": "cache omits binding-derived roles",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D48",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "With both Meta keys held, releasing one releases the chord while Meta is still down.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keysDown.ts:59 (up)",
+   "severity": "low",
+   "scenario": "Hold both Command keys and engage a Command-modified key-held binding. Release just one Command key. The keyup still reports metaKey true, but up releases all marked keys immediately. A held keymap leader is released by the same test in keymapKeys.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
+   ],
+   "size": "line",
+   "cause": "Meta release recovery ignores the remaining Meta key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D49",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An inactive keymap strips AltGr from a valid pointer-over chord.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:154 (considerHere)",
+   "severity": "low",
+   "scenario": "Open a keymap on canvas A, then give canvas B the keys while leaving A's keymap open. Put the pointer over A and type an AltGr character that A has explicitly bound as a Ctrl+Alt over shortcut. The presence of A's open keymap makes the channel try only the modifier-stripped character even though the keymap router bypasses that keymap altogether for over-only input.",
+   "size": "line",
+   "cause": "AltGr handling ignores whether the keymap can hear the key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D50",
+    "sightings": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The hover cursor override can be written to one sink and cleared from another",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:50 (cursorOverride)",
+   "severity": "medium",
+   "scenario": "`apply` and `clear` each pick `cursorSink() ?? ownSink` at call time. `cursorSink` is read live because the surface's sink arrives a render after the hook. So a hover before the sink exists writes the override through `ownSink` onto the canvas element's `cursor` style. After the sink arrives, every later `apply`/`clear` goes to the sink. `ownSink`'s override is never cleared, and the stale inline cursor stays on the element until something else overwrites the style. What should happen: an override switching sinks clears the one it last wrote to.",
+   "size": "function",
+   "cause": "sink chosen per call, not remembered",
+   "confidence": "likely",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D4",
+     "sightings": [
+      1,
+      4,
+      11,
+      13,
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A key passed on from the holding dispatcher re-dispatches `over` bindings a peer already tried for that keystroke",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:105 (take) / :95 (onKeyDown)",
+   "severity": "low",
+   "scenario": "Two dispatchers share one surface. B attached first and has the pointer over it; A holds the keys. On keydown, B's window listener runs first, reaches `{held:false, over:true}` and dispatches its `over` bindings, which come back unhandled. A's listener then declines the key and `passOn` calls `B.take`. That runs `consider` again with `{held:true, over:true}`, so B's `over` bindings are asked a second time. The result is a second trace record, a second `enabled` call and a second `noteRefusal` for the same keystroke. `take` should skip the `over` reach when B's own listener already considered the event, for example by marking events it considered in `taken`.",
+   "size": "function",
+   "cause": "over reach considered by both own listener and peer offer",
+   "confidence": "likely",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D10",
+     "sightings": [
+      3,
+      6,
+      13,
+      15,
+      22,
+      24,
+      32,
+      33
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "In a text field, an AltGr-typed character counts as a Ctrl chord, so an `inFields` Ctrl+Alt binding swallows the typed character",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:56 (fieldChord), :118 (consider)",
+   "severity": "low",
+   "scenario": "on a German layout, typing `@` (AltGr+Q) in an input reports `ctrlKey` and `altKey` with key `@`. `fieldChord` sees `ctrlKey` and lets the key through as a chord, and the field branch dispatches it with `typedMods(e)` (the real Ctrl+Alt). The `typedWithAltGraph` handling that the non-field path uses is never applied here. A binding declaring `inFields` that matches Ctrl+Alt+`@` (or one matching on `code` KeyQ with Ctrl+Alt) fires and calls `preventDefault`, so the `@` never reaches the field. In a field, a keystroke AltGr typed is text, and `fieldChord` should exclude it (`typedWithAltGraph(e)`).",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "line",
+   "cause": "fieldChord ignores AltGraph",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D16",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A key pressed before Cmd and released while Cmd is down is never released, so it stays held forever",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:131 (onKeyDown / onKeyUp)",
+   "severity": "medium",
+   "scenario": "Hold Space (a key-held hand pan starts; `heldKeys` records `withCmd: false` because Cmd was not down at keydown), press Cmd, release Space, release Cmd. macOS suppresses the keyup of a key released while Cmd is down, so the Space keyup never arrives; Cmd's keyup then releases only entries with `withCmd` set, which Space's is not. The hand gesture and the `downKeys` entry stay engaged until Space is pressed again (autorepeat of nothing, a later `arrive` re-presses Space for `over` bindings). It should be released with Cmd's keyup like a key pressed during Cmd. `withCmd` is captured only at the key's own keydown; a Meta keydown never marks the keys already down.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
+   ],
+   "size": "function",
+   "cause": "withCmd sampled only at the key's own keydown",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D18",
+     "sightings": [
+      8,
+      23,
+      28,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A keymap leader held before Cmd is never released by Cmd's keyup, so it stays held",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts:28 (press / up)",
+   "severity": "low",
+   "scenario": "A leader key opens a hold keymap (`holdOpened`), recorded with `e.metaKey` false. Cmd goes down, the leader is released (no keyup on macOS), Cmd is released: `up` releases only leaders with `withCmd` true, so `stack.release('key:<physical>')` never runs and the hold keymap stays open until something else closes it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
+   ],
+   "size": "function",
+   "cause": "withCmd sampled only at the leader's keydown",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D19",
+     "sightings": [
+      8,
+      23,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The hover cursor leaves a stale live prediction on the trace after recording stops",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:141 (resolve)",
+   "severity": "low",
+   "scenario": "While the trace records, each idle resolve calls `ctx.trace.setLive(() => d.explain(press, ctx))`. When the watcher releases (`recording()` turns false) nothing calls `setLive(null)` (only `clear()` does, on leave/teardown), so the closure keeps the last press point, ctx and dispatcher. A devtools panel that starts watching again reads `trace.live()` before the next pointer move and gets an `explain` run against the old point and an old context snapshot, which can name an action that no longer wins. Should withdraw (`setLive(null)`) when not recording, or set it regardless of `recording()`.",
+   "size": "function",
+   "cause": "live explain set only while recording, never withdrawn",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D20",
+     "sightings": [
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A drop whose items fail to materialize, or whose dispatch throws, becomes an unhandled promise rejection",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:97 (onDrop)",
+   "severity": "low",
+   "scenario": "`void itemsFromDataTransfer(dt).then(...)` has no rejection handler. When reading a dropped file rejects (a permission error, a folder entry), or the action's invoker throws synchronously inside `dispatch` (an immediate invoker's throw is caught, but an ongoing `start`'s path or a keymap effect is not), the rejection surfaces as an unhandledrejection with no \"weasel dispatcher\" context. Every other dispatch path logs through `console.error` with the action named.",
+   "size": "line",
+   "cause": "missing .catch on the materialization promise",
+   "confidence": "likely",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D25",
+     "sightings": [
+      10,
+      13,
+      20,
+      23,
+      27,
+      35
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Autorepeat stays swallowed for a held key after its gesture has been ended under it",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:107 (consider)",
+   "severity": "low",
+   "scenario": "Space is held for the hand tool, so `heldKeys` has it. A tool switch or `cancelAll` (Escape, window-level cancel) ends that gesture while Space stays down. Each autorepeat then hits `heldKeys.has(physical)`, which calls `preventDefault` and returns, so the hold never re-engages and the page never sees the key until it is released. `followPointer.arrive` answers the same question with `stillHeld` (whether the gesture is still in flight) and presses such a key again. The two places decide \"is this key still held\" differently.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+   ],
+   "size": "line",
+   "cause": "map presence used instead of in-flight check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D29",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A paste the key-holding dispatcher declines is never offered to the other dispatchers on its surface, unlike a key",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:99 (onPaste)",
+   "severity": "low",
+   "scenario": "two dispatchers on one surface: a trial camera and an instrument on another registry. A keystroke the one holding the keys declines goes to the peer through `passOn` (keyPeers.ts). A paste returns early at `if (!core.holdsKeys()) return;` on the peer, and the holder dispatches it and gets nothing. A `paste` binding on the peer never fires, while a Cmd+V `key` binding on the same peer would. The routing question \"who on this surface may take page input the holder declined\" gets two different answers.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/ingest.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+   ],
+   "size": "function",
+   "cause": "paste bypasses the surface peer list",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D32",
+     "sightings": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The hover cursor's live trace prediction goes stale while the pointer is over an affordance and while a gesture is in flight",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:121 (resolve)",
+   "severity": "low",
+   "scenario": "devtools are recording, and the pointer moves from open canvas onto a resize handle whose affordance carries a `cursor`. `resolve` returns at the affordance branch (and at the held/in-flight branch above it) before `ctx.trace.setLive(...)`. So `trace.live()` keeps explaining a press at the previous, off-handle point, which is the wrong action for where the pointer now rests. It should set (or withdraw) the live record on every resolve that changes the point.",
+   "size": "function",
+   "cause": "setLive skipped on early returns",
+   "confidence": "sure",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D64",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D33",
+     "sightings": [
+      16,
+      18,
+      21,
+      35,
+      36
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The hover cursor checks for an in-flight gesture only on the routed view's dispatcher, so a gesture running on another dispatcher is missed",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:128 (resolve), :193 (changed)",
+   "severity": "low",
+   "scenario": "on a surface with views, a key-held ongoing gesture starts on view A's dispatcher (for example an `over` key binding), and the pointer, with no button held, then moves into view B. `resolve` routes to B, reads `dispatcherNow().inFlight().size === 0`, and shows B's idle prediction instead of A's `inFlightCursor`. `changed()` likewise sets `flying` from B's dispatcher alone, so when A's gesture ends nothing triggers `refreshSoon`. Expected: in-flight state is read across `src.dispatchers()` (or the dispatcher that holds the gesture), as `cancelAll` on teardown already does.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "size": "function",
+   "cause": "per-view in-flight check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D65",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D34",
+     "sightings": [
+      18,
+      32,
+      33,
+      35
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A keystroke inside a held keymap is marked as having closed the keymap, so its autorepeat is dropped",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts:29 (keymapKeys.press)",
+   "severity": "medium",
+   "scenario": "Hold a leader key that opens a keymap with `holdOpened`, then press and hold an arrow bound inside it (a nudge). The first input seen while held runs `markUsed`, which rebuilds `levels` and `notify()` rebuilds `snapshot` as new frozen objects. The keymap is still open, but `s.innermost() !== before` compares object identity, so it reads as changed and `quiet.set(physical)` runs. `consider` then `preventDefault`s and drops every repeat of that arrow, so holding it nudges once instead of repeating. The same happens on a `swallowed()` keystroke, which also calls `markUsed` and then notifies. It should only go quiet when the innermost keymap actually changed (compare id and stack depth, or check that `before` is no longer open).",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
+   ],
+   "size": "line",
+   "cause": "identity compare of rebuilt snapshot",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D66",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D36",
+     "sightings": [
+      26
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A pointer release after the hover has already left the canvas re-shows the cursor and the painted pointer off the canvas",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:178 (released)",
+   "severity": "low",
+   "scenario": "With `controls: 'take'`, press a control near the canvas edge. That session is uncaptured until it passes `dragPx`. Move off the canvas before reaching the threshold: `pointerleave` fires, so `onLeave` runs `clear()` and sets `last = null`. Release outside. The session's `onEnd` calls `hover.released(e)`, which sets `last` to the outside point and schedules `refreshSoon`. That `refresh` routes, applies a hover cursor override, and calls `painted.setPointer` at a point outside the canvas, and it can set the trace's live prediction. No second `pointerleave` arrives to clear it, so the painted cursor and override stay until the pointer comes back. `moved` from session moves outside the canvas does the same. Expected: nothing is shown for a pointer that has left.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "`released`/`moved` ignore that the pointer left",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D67",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D37",
+     "sightings": [
+      26,
+      29
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Hover facts go stale through a press nothing hears, so the hover-off and the next `from` name the pre-press spot",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:181 (moved / onLeave)",
+   "severity": "low",
+   "scenario": "when a pointer is held and no binding hears held hovers, `moved` skips `hoverAt`, so `facts` keeps the position and hit from before the press. If the drag then ends with the pointer outside the canvas, `pointerleave` runs `onLeave`, which dispatches `hover { off: true }` at the old `facts.at`, with `where` (affordance, body) from before the press. A hover binding tracking enter and leave gets told the pointer left from a place it last saw minutes ago. In the same way, the first hover after release carries a `from` naming the pre-press hit rather than where the pointer actually came from. `facts` should be dropped (or refreshed) when a press begins, or at release.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "function",
+   "cause": "facts not invalidated while unheard",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D70",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D40",
+     "sightings": [
+      27,
+      30
+     ]
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A surface leave reports the last hover hit from one view but dispatches on the currently routed view, so the hovered view's leave binding never fires",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:177 (onLeave)",
+   "severity": "medium",
+   "scenario": "Hover over view A to open an overlay, then wheel over view B without a hover sample there, then leave the surface. A's overlay is never cleared",
+   "fix": [
+    "channels/hoverCursor.ts"
+   ],
+   "size": "function",
+   "cause": "hover facts don't record the view they came from",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D46",
+     "sightings": [
+      31
+     ]
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The drop preview cache key leaves out resolved binding params, so a stationary OS drag keeps a stale preview after the params change",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:20 (keyOf)",
+   "severity": "medium",
+   "scenario": "Change a setting that a thunked param reads while the drag is held still. The next dragover keeps the old preview, but the drop invokes with the new params",
+   "fix": [
+    "channels/dropPreview.ts"
+   ],
+   "size": "line",
+   "cause": "preview key omits params",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D47",
+     "sightings": [
+      31
+     ]
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A nested surface with `contextMenu: false` still has its native context menu taken by the outer surface",
+   "where": "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts:19 (onContextMenu)",
+   "severity": "low",
+   "scenario": "an outer canvas with the contextmenu channel on contains an inner dispatcher surface that set `channels.contextMenu: false` (\"Off leaves the browser's native menu in place\"). A right-click inside the inner surface fires `contextmenu`, which bubbles to the outer listener. That listener calls `preventDefault()` unconditionally before anything else; `eventTaken` is false because the inner surface has no listener, so the outer also routes and dispatches the right-click on its own bindings. The native menu never opens over the inner surface. Wheel (`landedNestedIn`) and pointerdown (`pressedNestedIn`) both check for a nested surface; this channel doesn't. Expected: leave an event that landed in a nested surface without the channel to the browser, or at least don't suppress its default before knowing whether anything here takes it.",
+   "size": "function",
+   "cause": "no nested-surface check before the unconditional preventDefault",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D52",
+     "sightings": [
+      34
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A drag that crosses a child element of the canvas fires dragleave, which tears down the drop preview and rebuilds it",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:63 (onDragLeave)",
+   "severity": "low",
+   "scenario": "The surface element has children (overlay layers, HUD). An OS file drag moves from the element onto a child. Where the engine gives `dragleave` a null `relatedTarget` (Safari has historically done this), the guard fails, so the class is removed and `preview.end()` runs. The next `dragover` then calls `show` with `key` reset, which starts `action.preview` again. The preview flickers and restarts at every child boundary. The fix is to count enter/leave depth, or to treat a null `relatedTarget` as unknown and leave the end to the next `dragover` that finds no winner.",
+   "size": "function",
+   "cause": "relies on relatedTarget for containment",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D55",
+     "sightings": [
+      36
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Crossing an internal view boundary inside one surface fires the hover leave that should fire only when the pointer leaves the whole surface.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:48 (hover)",
+   "severity": "medium",
+   "scenario": "Bind hover with motion set to leave and omit the target. Move directly from one view to another inside the same surface. hover emits an off event for the old view and the binding runs even though the pointer is still on the surface. The taxonomy defines an untargeted leave as leaving the surface.",
+   "fix": [
+    "packages/gestures/src/ui/match.ts"
+   ],
+   "size": "function",
+   "cause": "internal view transition uses a surface exit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D80",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "If a carry's destination view closes, the carry is received on the root instead.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/carry.ts:41 (receive)",
+   "severity": "medium",
+   "scenario": "Enter a view with a palette carry and start its ongoing preview. Remove that view while the pointer stays on the same DOM surface, then release. The pinned id resolves to the root, the in-flight lookup misses the old handle and the drop can run the root's immediate carry action at the release point. The original dispatcher receives no drop or leave.",
+   "size": "function",
+   "cause": "pinned carry stores only a view id",
+   "confidence": "sure",
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D81",
+    "sightings": [
+     8,
+     10
+    ]
+   },
+   "firstOccasion": 6
+  },
+  {
+   "id": "D47",
+   "claim": "Releasing a drag with the pointer at rest shows the idle cursor resolved for the wrong view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:107 (idleCursor)",
+   "severity": "medium",
+   "scenario": "Drag from view A into B with no held-hover binding, then release without moving again. The release caches hit facts while still routed to A. The deferred idle refresh routes to B but reuses A's cached facts, so an A affordance can set the cursor or alter the press prediction in B until another move. The refresh should use B's hit facts.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ],
+   "size": "function",
+   "cause": "cached facts keyed by sample identity without checking the routed view",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D84",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Held-hover bindings added during a press stay unheard in the same view until the press ends",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:83 (hoverHeard)",
+   "severity": "medium",
+   "scenario": "Press and move in a view whose tool has no held-hover bindings, then use a held shortcut to activate a tool with a held-hover binding. Continue moving in the same view without releasing the button. The earlier negative answer is reused for every move, so the new binding never hears the held hover. Binding changes should invalidate the cached decision.",
+   "size": "function",
+   "cause": "held-hover cache tracks the view ID alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D85",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "After a drag is released, the hover leave is reported to the wrong view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:63 (hoverReports.released)",
+   "severity": "medium",
+   "scenario": "Hover a node in view A so its hover action shows UI, then drag from view B without a held-hover binding and release in B → the release silently overwrites A's facts with B's, so even the next move or surface exit never sends A its hover-off. The last reported view should hear its exit.",
+   "size": "function",
+   "cause": "unreported samples replace reported hover state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D87",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A captured pointer keeps showing hover feedback after it moves outside its surface",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:193 (away)",
+   "severity": "medium",
+   "scenario": "Start a captured drag and move beyond the surface bounds. Capture defers pointerleave, so left remains false even after trackPointerOver marks the pointer outside. The session continues to update the cursor and painted position and may report held hovers outside. Leaving the bounds should withdraw feedback even while capture continues delivering drag moves.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "hover exit depends on a pointerleave deferred by capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D90",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Releasing a drag across a view boundary records the hover in the drag's old view instead of the view under the pointer",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:237 (released)",
+   "severity": "medium",
+   "scenario": "Hover in view A, start a drag there with no held-hover binding, move into adjacent view B and release inside the shared canvas. The pointer channel unpins the view before calling this method but leaves A routed. The stale hover refresh hit-tests B's release point through A, so the next hover in B emits A's crossed hover-off with the release coordinates and hit classification from the wrong view. Release should route to B before refreshing the hover facts and notify A using its prior hover.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts",
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "line",
+   "cause": "hover facts refreshed before the idle route",
+   "confidence": "sure",
+   "recurs": "D49",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The canvas and the app disagree about AltGr input in an open keymap",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keymapHolders.ts:27 (keptBy)",
+   "severity": "medium",
+   "scenario": "A Windows layout types `[` through AltGr while a nested canvas holds the keys and has a keymap open. An earlier app capture listener configured with `yieldKeys` can take a Ctrl+Alt+[ binding because the prediction treats the keystroke as a Ctrl chord that passes through the keymap. The canvas would route the same event as bare `[` and let its keymap bind or swallow it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keymapHolders.ts"
+   ],
+   "size": "function",
+   "cause": "AltGr normalization missing from ownership prediction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Drop preview reuse misses a change from a file to a string with the same MIME type, so a stale preview is kept",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:24 (shownWith)",
+   "severity": "low",
+   "scenario": "A drag source leaves a text/plain file preview active, and a new drag reports one text/plain string at the same point with the same action and other parameters. For example, a canceled drag can leave the canvas without a final dragleave being delivered. The preview deduplicates the two inputs, so the standard ingest preview can keep the square file ghost instead of drawing the thin string ghost. Pending kind is available on both inputs.",
+   "size": "line",
+   "cause": "preview key omits pending item kind",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Forcing the copy drop effect on drag-over rejects drags that allow only move",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:69 (onDragOver)",
+   "severity": "medium",
+   "scenario": "Drag a matching text payload from a DOM source that declares `effectAllowed = 'move'`. The canvas shows its preview and drop-over class and forces `dropEffect = 'copy'`. The browser has no allowed copy operation and the drop cannot run. The canvas should show acceptance only when its advertised copy operation is available.",
+   "size": "function",
+   "cause": "source's allowed operations ignored",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Releasing a second pointer replaces the resting pointer's hover",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:233 (released)",
+   "severity": "low",
+   "scenario": "On a touchscreen laptop, leave the mouse resting over a handle and tap elsewhere on the same canvas without moving the touch pointer. The touch release replaces the mouse's hover position and pointer ID. The touch pointer's ensuing leave clears the cursor, and the resting mouse does not recover its handle cursor until it moves. A release from a pointer that never took over hover should preserve the resting pointer's position.",
+   "size": "function",
+   "cause": "release replaces hover without checking pointer identity",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Key repeats that a keymap suppresses can still run the app shortcut",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keymapHolders.ts:26 (keptBy)",
+   "severity": "medium",
+   "scenario": "A nested canvas holds the keys. Its one-shot keymap binds q and closes after using it, while the app has an earlier capture listener with yieldKeys and an ordinary q binding. Keep q held. The canvas records that repeats should be quiet, but the app's ownership check sees no open keymap and runs its binding before the canvas can consume the repeat. The same physical keystroke should stay quiet until release.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "design",
+   "cause": "ownership prediction ignores per-key repeat suppression",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Leaving with one pointer clears the hover of a surface still occupied by another pointer",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:204 (hoverCursorInput.leave)",
+   "severity": "low",
+   "scenario": "Move a mouse over a node and leave it there, then move a hovering pen over the same surface and lift the pen out of range. The pen is the last pointer, so its leave clears the cursor and hover. The mouse is still over the node and the surface's pointer tracker still records it, but the mouse cursor prediction and hover stay cleared until it moves.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "design",
+   "cause": "hover state stores only the latest pointer",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Hover-only views can redirect keys intended for the currently active view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:111 (consider)",
+   "severity": "medium",
+   "scenario": "Start a pointer drag in view A, move over view B while the pointer stays captured, and press a held-scope shortcut whose binding is available only in A. The pointer router still has A pinned, but the keyboard channel routes both held and over bindings to B before matching. The held binding in A is skipped even though the pointer route still belongs to A.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "design",
+   "cause": "pointer location supplies the route for both key reaches",
+   "confidence": "likely",
+   "recurs": "D2",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Drop ownership is resolved on placeholders even when the payload can already be read",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:103 (ingestInput.onDrop)",
+   "severity": "medium",
+   "scenario": "Register a file drop binding whose gate reads the file name through the typed items array, such as accepting project files by extension. Once a real project file reaches drop, the synchronous ownership check still supplies pending descriptors without a file, so the gate cannot accept it and materialization never runs. The same gate can accept the materialized item during final dispatch.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/ingest.ts",
+    "packages/routing/src/ingestion/ingestItems.ts",
+    "packages/routing/src/interactions/dispatcher/inputFacts.ts",
+    "packages/gestures/src/ui/inputEvent.ts"
+   ],
+   "size": "design",
+   "cause": "preflight reuses dragover placeholders for the readable drop",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Delayed cursor prediction can reuse an affordance that a shortcut has since removed",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:159 (resolve)",
+   "severity": "medium",
+   "scenario": "Rest the pointer on a selection handle with its own cursor, then use a shortcut that clears the selection. The delayed refresh sees the same Hover object and routed view, so it can reuse the cached handle and keep showing its cursor until the pointer moves. The delayed refresh should hit-test the committed scene.",
+   "size": "function",
+   "cause": "hover hit cache survives the state change that requested a new prediction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Click cursor prediction omits the screen point that the real click is given",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:108 (idleCursor)",
+   "severity": "low",
+   "scenario": "Bind a click action whose cursor callback chooses its cursor from the client point, for example an action that opens a popover on the inward side of a view edge. Real clicks carry clientX and clientY through the input facts, but the prediction supplies undefined for both, so the callback cannot preview the side the click will use.",
+   "size": "line",
+   "cause": "synthetic click drops client coordinates",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Hover leave can be dispatched with a modifier that was already released",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:231 (leave)",
+   "severity": "medium",
+   "scenario": "Move over an object with Shift down, start a drag in a view without held-hover bindings, release Shift while still dragging, then leave the canvas. The leave path sends the old Shift state from the cached hit, so a plain hover-leave binding cannot clean up. The off event should use the modifiers at exit while retaining the previous hit as its origin.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ],
+   "size": "function",
+   "cause": "Off events reuse cached hit modifiers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Synchronous teardown while a drop preview is being shown can leave a preview installed after detach",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:58 (show)",
+   "severity": "medium",
+   "scenario": "A drop preview callback mounts an indicator and synchronously triggers a surface change that detaches its dispatcher, then returns the indicator cleanup. Detach calls end before the callback returns, so it sees no cleanup. The returning callback installs cleanup on the detached channel and the indicator survives.",
+   "size": "function",
+   "cause": "Cleanup registered after synchronous teardown",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A deferred page keyboard peer loses its turn to a later peer when a key is passed on",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts:37 (passOn)",
+   "severity": "medium",
+   "scenario": "On a shared surface, a capture-phase keyboard holder declines a chord. The next peer uses page mode and has a binding for the chord, as does the peer after it. The page peer queues its turn for document bubble, but passOn immediately offers the event to the later peer during capture. The later peer can take it before the earlier peer or a focused widget gets its turn.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "design",
+   "cause": "Deferred peer handoff is treated as a decline",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A canceled pointer can leave an outside-hover entry behind",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:256 (moved)",
+   "severity": "low",
+   "scenario": "A captured touch moves outside the canvas and then the browser cancels the pointer. Its ID stays in outside after cancellation because the cancellation listener never reaches this channel and no pointerup follows. Repeated canceled touches with fresh pointer IDs grow the set until detach.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "Outside tracking has no cancellation path",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A drop still materializing can dispatch into a view that replaced its destination view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:126 (onDrop)",
+   "severity": "medium",
+   "scenario": "Drop text on a view whose stable ID is reused for a new document before DataTransferItem.getAsString completes. The ID still passes hasView, so dispatch uses the replacement view's dispatcher and context with the original view's world coordinates. The pending drop should be discarded when its destination is replaced.",
+   "size": "function",
+   "cause": "Pending drop stores view ID without destination identity",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Drop preview is reused when the items supplied by the binding change, leaving a stale preview",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:25 (shownWith)",
+   "severity": "low",
+   "scenario": "A drop binding's params thunk substitutes an already-loaded image file, and application state switches that substitution to a different PNG while the drag is stationary. immediateRunParams lets the binding's items override the drag's pending items. The preview receives the first real file, but comparing only kind and MIME suppresses the update when the second file is selected.",
+   "size": "function",
+   "cause": "Materialized binding params treated as pending drag flavors",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Idle cursor prediction ignores the pointer's modifiers",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:100 (idleCursor)",
+   "severity": "medium",
+   "scenario": "Hover where Shift selects a different drag action with its own cursor, then press Shift. The queued prediction runs with Shift absent, so both the cursor and the live trace can describe a different action from the one an actual Shift-press starts.",
+   "size": "line",
+   "cause": "synthetic press drops recorded modifiers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Hover dispatch drops the event's modifiers",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:60 (hoverReports)",
+   "severity": "medium",
+   "scenario": "Move with Shift held, or press Alt while stationary over the optional-modifier readout in useGestureDispatcher.hover.test.tsx. The hover is dispatched without any modifier flags, so the binding cannot observe the pressed modifier. Hover-off likewise drops the flags saved with the hover point.",
+   "size": "function",
+   "cause": "hover event construction omits modifiers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Native context-menu routing drops keyboard modifiers",
+   "where": "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts:35 (onContextMenu)",
+   "severity": "medium",
+   "scenario": "On a browser that emits contextmenu for Alt-right-click, bind Alt+contextMenu to one action and plain contextMenu to another. The native handler drops Alt and can run the plain action. The gesture matcher supports modifiers on contextMenu.",
+   "size": "line",
+   "cause": "native event conversion omits modifiers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Releasing a pointer outside the canvas can move the hover outside the surface",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:266 (released)",
+   "severity": "medium",
+   "scenario": "With pointer capture, move just inside the canvas and release just outside it without an intervening pointermove outside. The release callback receives the outside coordinates, but the outside set still has no entry for this pointer. It records the release as a hover point and queues cursor prediction there, though the pointer is already outside. This can also happen with an uncaptured document-tracked release when there has been no preceding leave.",
+   "size": "function",
+   "cause": "release uses the last move's inside status",
+   "confidence": "sure",
+   "recurs": "D39",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A keymap held in another window can suppress shortcuts in the current window",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keymapHolders.ts:9 (keptByHeldKeymap)",
+   "severity": "medium",
+   "scenario": "In an iframe host with dispatchers from the same module instance, leave a keymap open on a canvas that holds the keys and press a reserved key in a different window with an active canvas-less yieldKeys dispatcher. The app shortcut yields to a holder whose keyboard listener is installed on the other window. A separate iframe can retain its canvas focus while the parent document stays active, so the child's blur cleanup is insufficient as an ownership check.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "design",
+   "cause": "holder lookup is global across event windows",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A disabled held-key binding can make a keymap reserve a chord it will then pass on",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:142 (keeps)",
+   "severity": "medium",
+   "scenario": "Open a canvas keymap with a disabled Ctrl+letter keyHeld binding, and register the same chord as a canvas-less yieldKeys shortcut. The reservation uses keptByKeymap with bindsInKeymap even for the held twin's fires check. The binding can reserve the chord even though the real dispatcher checks whether the held twin can fire and passes the Ctrl chord on when it cannot. The application shortcut yields and never gets its turn.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+   ],
+   "size": "function",
+   "cause": "keymap reservation substitutes binding presence for viability",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A hover-off for a view that has been removed is dispatched to the root view instead",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:33 (reportOff)",
+   "severity": "medium",
+   "scenario": "Hover in a split view, remove that view, then move over a surviving view. The crossing sends the removed view's hover-off and saved hit facts through the root dispatcher, using the root's coordinate transform. The root can run its own leave binding for a hover it never received.",
+   "size": "function",
+   "cause": "stale routed ID falls back to root",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A hover heard by a modifier-specific binding can lose its matching leave event",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:58 (hover)",
+   "severity": "medium",
+   "scenario": "A Shift+hover binding shows an overlay and removes it on hover-off. With the pointer stationary, release Shift and then leave the canvas. The modifier refresh replaces facts with the unmodified hit without emitting an off for the Shift hover. The later off has Shift false and cannot match the binding that showed the overlay.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "function",
+   "cause": "modifier refresh overwrites reported hover",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "An unsupported drag is claimed on drag-over by a catch-all drop binding",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:67 (onDragOver)",
+   "severity": "medium",
+   "scenario": "Drag data containing only an unadmitted custom string MIME onto a surface with a drop binding that omits types. The item list is empty, but the untyped matcher accepts it. The canvas shows a copy cursor and claims the drop from its ancestors at line 118, then discards it at line 128. The empty payload should leave the drag available to the page or an enclosing surface.",
+   "size": "function",
+   "cause": "claim made before checking for an ingestible item",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A drop preview is handed items that violate their declared type",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:58 (show)",
+   "severity": "medium",
+   "scenario": "A typed preview distinguishes a file from a string using item.kind and draws a file-placement indicator for a dragged PNG. On dragover the item has pending and mime but no kind, so the ordinary discriminant check fails. The drop action later sees kind set to file for the same PNG. The preview needs an honest metadata item type with an available discriminant.",
+   "fix": [
+    "packages/routing/src/ingestion/ingestItems.ts",
+    "packages/routing/src/interactions/actions/action.ts"
+   ],
+   "size": "design",
+   "cause": "pending item cast to materialized item",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A key that falls back to a peer dispatcher loses the view under the pointer",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:117 (take)",
+   "severity": "medium",
+   "scenario": "A two-view peer has a held-key binding restricted to the right view. Leave its saved route in the left view, then move into the right using the keyboard-only peer channel attached beside a pointer channel that routes independently. The peer's own listener tries its over bindings in the right view and restores the left route. When the key holder subsequently delegates the declined keystroke, askedOver suppresses over and keyView skips routing entirely, so the held-key fallback misses the right-view binding. If delegation happens first, both reaches are tried in the right view and it works.",
+   "size": "function",
+   "cause": "view routing coupled to over-binding deduplication",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Hover-off on release can be sent to a view that never received a hover",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:70 (released)",
+   "severity": "medium",
+   "scenario": "Hover a shape in view A, press, drag to view B without a held-hover binding, and release. The release sends hover-off to A and silently saves B as the current hover. Leave the canvas without another move. B receives hover-off with a from hit for the release point even though it received no hover there.",
+   "size": "function",
+   "cause": "release baseline doubles as delivered hover state",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A stationary drop preview is reused after a view dependency is replaced, so it keeps drawing through the old dependency",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:53 (show)",
+   "severity": "medium",
+   "scenario": "A view supplies its preview layer through the documented per-event deps callback. Replace that layer while a file is hovering at the same point. The same action and params pass the equality check, so the old layer retains the preview and the new layer receives none. The subsequent drop resolves deps against the new layer.",
+   "size": "function",
+   "cause": "preview cache omits resolved dependencies",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Autorepeat changes the recorded key that a pointer arrival replays",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyboard.ts:95 (onKeyDown)",
+   "severity": "low",
+   "scenario": "Outside a canvas, press Shift and then A, release Shift while continuing to hold the letter, and let a lowercase autorepeat arrive. Move the pointer onto a canvas with case-sensitive over keyHeld bindings. The repeat overwrites the saved uppercase press for KeyA, so arrival dispatches a different key from the one that went down. The recorded down identity is supposed to survive until keyup.",
+   "size": "line",
+   "cause": "repeat overwrites the original physical-key record",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "routing.interactions.dispatcher.channels",
+ "carried": {
+  "area": "routing.interactions.dispatcher.channels",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.0146476,
+    "minutes": 0.13311666666666666,
+    "at": "2026-12-06T01:15:41.772Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.46647440000000007,
+    "minutes": 3.3258666666666667,
+    "at": "2026-12-06T01:19:02.837Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 20
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.39576279999999997,
+    "minutes": 2.76275,
+    "at": "2026-12-06T01:21:48.936Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4113388,
+    "minutes": 3.03325,
+    "at": "2026-12-06T01:24:51.234Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.4265672,
+    "minutes": 2.842783333333333,
+    "at": "2026-12-06T01:27:42.117Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 18
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.2697486,
+    "minutes": 0.40641666666666665,
+    "at": "2026-12-07T16:48:46.060Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.7483118,
+    "minutes": 3.9095,
+    "at": "2026-12-07T16:52:44.295Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 19
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.740209,
+    "minutes": 6.35825,
+    "at": "2026-12-07T17:25:08.752Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 14
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.6786757999999999,
+    "minutes": 4.086733333333333,
+    "at": "2026-12-07T17:29:19.940Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.6269082000000001,
+    "minutes": 2.902833333333333,
+    "at": "2026-12-07T17:32:15.091Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 14
+   }
+  ],
+  "after": 10,
+  "lines": 2064
+ },
+ "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+   "to": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
+   "kept": 0.998,
+   "gained": 1
+  }
+ ],
+ "lines": 1025,
+ "fixMoves": [
+  {
+   "run": 815,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D63",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": true
+  }
+ ]
+}

@@ -75,6 +75,7 @@ export function LensRimView({ config }: { config: LensRimConfig }): ReactElement
   const { top, bottom } = rimArcs(turn);
 
   const mark = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
     const lens = e.currentTarget.getBoundingClientRect();
     const at = pictureAt({ x: e.clientX, y: e.clientY }, lens, size, turn, z);
     setMarks((prev) => withMark(prev, { x: at.x / size, y: at.y / size }));

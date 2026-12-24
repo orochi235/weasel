@@ -66,6 +66,10 @@ export interface Recorder {
    *  none. Its entry holds the kit ops they cause, and beside them, bound to
    *  `adapter`, any op that wrote no scene state. */
   join(ops: Op[], adapter: unknown): void;
+  /** Put ops that have already applied in the open `batch`'s entry, where
+   *  a throw takes them back with the rest. Answers false, taking none, with no
+   *  batch collecting. */
+  joinApplied(ops: readonly Op[]): boolean;
   /** Apply an edit pass's ops as part of the edit running now: joined to the
    *  open `batch`'s entry, or beside the kit ops an engine step records, so
    *  undo takes back one that wrote no scene state. Answers how many changed
@@ -155,14 +159,19 @@ function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapt
 function applyCapturing(ops: readonly Op[], adapter: unknown, captured: Op[] | null): { applied: number; outer: Op[] } {
   let applied = 0;
   const outer: Op[] = [];
-  for (const op of ops) {
-    const before = captured?.length ?? 0;
-    const result = op.apply(adapter);
-    if (result === false || result === 'noop') continue;
-    applied++;
-    if (captured === null || captured.length > before) continue;
-    outer.push(bindOpToAdapter(op, adapter));
-    captured.push(...asRecorded(outer[outer.length - 1]!));
+  try {
+    for (const op of ops) {
+      const before = captured?.length ?? 0;
+      const result = op.apply(adapter);
+      if (result === false || result === 'noop') continue;
+      applied++;
+      if (captured === null || captured.length > before) continue;
+      outer.push(bindOpToAdapter(op, adapter));
+      captured.push(...asRecorded(outer[outer.length - 1]!));
+    }
+  } catch (err) {
+    unwind(outer);
+    throw err;
   }
   return { applied, outer };
 }
@@ -262,6 +271,12 @@ export function createRecorder(env: RecorderEnv): Recorder {
     },
     joins: () => mode.records() && collecting !== null,
     join: (ops, adapter) => void joinBatch(env, collecting!, ops, adapter),
+    joinApplied(ops) {
+      if (collecting === null) return false;
+      appendAll(collecting.outer, ops);
+      for (const op of ops) appendAll(collecting.ops, asRecorded(op));
+      return true;
+    },
     applyPassOps(ops, adapter) {
       if (mode.records() && collecting !== null) return { applied: joinBatch(env, collecting, ops, adapter), outer: [] };
       return applyCapturing(ops, adapter, mode.untracked() ? null : captured);

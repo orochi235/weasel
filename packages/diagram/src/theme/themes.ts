@@ -145,6 +145,12 @@ const mono: DiagramTheme = {
   series: ['#111111', '#555555', '#888888', '#333333', '#777777', '#222222', '#666666', '#999999'],
 };
 
+function deepFrozen<T extends object>(value: T): T {
+  for (const held of Object.values(value)) if (held !== null && typeof held === 'object') deepFrozen(held as object);
+  return Object.freeze(value);
+}
+
 /** The themes that ship, by id, in the order a picker lists them. `paper` is ink on white;
- *  `night` is the effect looks' own dark colors. */
-export const DIAGRAM_THEMES: Readonly<Record<string, DiagramTheme>> = Object.freeze({ paper, night, blueprint, pastel, mono });
+ *  `night` is the effect looks' own dark colors. Each is frozen all the way down, since documents name one by its
+ *  id: `forkTheme` gives a copy to change. */
+export const DIAGRAM_THEMES: Readonly<Record<string, DiagramTheme>> = deepFrozen({ paper, night, blueprint, pastel, mono });

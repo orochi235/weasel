@@ -232,6 +232,29 @@ describe('run grammar delimiters', () => {
     expect(() => markdownToRuns('\\x\\', g)).toThrow(/backslash/);
   });
 
+  it('refuses a line-break delimiter, since line breaks are text inside a run', () => {
+    for (const delimiter of ['\n', '\r', '\v', '\f', '\u0085', '\u2028', '\u2029']) {
+      const g: RunGrammar = { markers: [{ delimiter, repeat: 1, flags: ['underline'] }] };
+      expect(() => markdownToRuns(`a${delimiter}b${delimiter}c`, g)).toThrow(/line break/);
+      expect(() => runsToMarkdown([{ text: 'a', underline: true }], g)).toThrow(/line break/);
+    }
+  });
+
+  it('reads and writes a flag listed twice in a marker as listed once', () => {
+    const twice: RunGrammar = { markers: [
+      { delimiter: '!', repeat: 1, flags: ['bold', 'bold'] },
+      { delimiter: '~', repeat: 1, flags: ['bold', 'italic', 'bold', 'underline'] },
+    ] };
+    const once: RunGrammar = { markers: [
+      { delimiter: '!', repeat: 1, flags: ['bold'] },
+      { delimiter: '~', repeat: 1, flags: ['bold', 'italic', 'underline'] },
+    ] };
+    for (const md of ['!a!', '~a~', 'x~a!b!~y']) expect(markdownToRuns(md, twice)).toEqual(markdownToRuns(md, once));
+    const runs: StyledRun[] = [{ text: 'a', bold: true }, { text: 'b', bold: true, italic: true, underline: true }];
+    expect(runsToMarkdown(runs, twice)).toBe(runsToMarkdown(runs, once));
+    expect(markdownToRuns(runsToMarkdown(runs, twice), twice)).toEqual(runs);
+  });
+
   it('refuses a repeat that is not a positive integer, which no delimiter run could be read as', () => {
     for (const repeat of [0, -1, 1.5, NaN]) {
       const g: RunGrammar = { markers: [{ delimiter: '~', repeat, flags: ['underline'] }] };
@@ -288,4 +311,38 @@ describe('runsToMarkdown over a surrogate pair runs split', () => {
     expect(runsToMarkdown([{ text: 'a\uD83D' }, { text: '', italic: true }, { text: '\uDE00b', bold: true }]))
       .toBe('a\u{1F600}**b**');
   });
+});
+
+it('rejects two markers with the same spelling in both directions', () => {
+  const grammar: RunGrammar = {
+    markers: [
+      { delimiter: '~', repeat: 2, flags: ['strikethrough'] },
+      { delimiter: '~', repeat: 2, flags: ['underline'] },
+    ],
+  };
+  expect(() => markdownToRuns('~~a~~', grammar)).toThrow(/duplicate/i);
+  expect(() => runsToMarkdown([{ text: 'a', underline: true }], grammar)).toThrow(/duplicate/i);
+});
+
+it('writes the bold preset only when the explicit weight can be represented by it', () => {
+  expect(runsToMarkdown([
+    { text: 'regular', bold: true, fontWeight: 400 },
+    { text: ' heavy', bold: true, fontWeight: 900 },
+    { text: ' bold', fontWeight: 700 },
+  ])).toBe('regular heavy** bold**');
+});
+
+it('never adds styling to a span to retain styling on a longer span', () => {
+  const grammar: RunGrammar = {
+    markers: [
+      { delimiter: '*', repeat: 1, flags: ['italic'] },
+      { delimiter: '*', repeat: 2, flags: ['bold'] },
+      { delimiter: '*', repeat: 3, flags: ['underline'] },
+    ],
+  };
+  const input = [{ text: 'a' }, { text: 'b'.repeat(100), bold: true, italic: true }, { text: 'c', italic: true }];
+  const output = markdownToRuns(runsToMarkdown(input, grammar), grammar);
+  expect(output.map((r) => r.text).join('')).toBe(input.map((r) => r.text).join(''));
+  expect(output[0]).toEqual({ text: 'a' });
+  expect(output.every((r) => !r.underline)).toBe(true);
 });

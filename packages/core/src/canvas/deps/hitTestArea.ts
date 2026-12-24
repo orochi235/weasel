@@ -12,7 +12,6 @@ import type { LassoHitMode } from 'core/adapters/types';
 import {
   framedBounds,
   poseDescriptorForNode,
-  visualBoundsViaDescriptor,
   type PoseDescriptor,
 } from 'core/geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
@@ -26,7 +25,7 @@ import {
 import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 
 import type { PickingView } from 'interactions/actions/depSchema';
-import { findShapeInk, findShapeSilhouette, overflowMeeting, type NodeShapes } from 'canvas/NodeShape';
+import { findShapeInk, findShapeSilhouette, findShapeOverflow, type NodeShapes } from 'canvas/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
 import {
   polygonRegion,
@@ -52,7 +51,7 @@ export interface RegionQueryOptions {
 
 
 /** The pick options a region dep hands the shared walk: the asking view's
- *  layer gate and camera, the surface's alpha, and what the view draws each node
+ *  layer gate, layer order, and camera, the surface's alpha, and what the view draws each node
  *  as: with `lod`, a group drawn as one box is taken as one item. */
 export function regionPickOptions(
   view: PickingView | undefined,
@@ -63,6 +62,7 @@ export function regionPickOptions(
   return {
     ...(alphaOf ? { alphaOf } : {}),
     ...(view?.layerIsPainted ? { layerIsPainted: (layer: string) => view.layerIsPainted!(layer) } : {}),
+    ...(view?.layerRanks ? { layerRanks: () => view.layerRanks!() } : {}),
     ...(camera ? { camera } : {}),
     ...(lod ? { lod } : {}),
   };
@@ -147,29 +147,27 @@ export function regionPickQuery(
   descriptor: PoseDescriptor<unknown>,
   query: RegionQueryOptions,
 ): PickQuery<unknown> {
-  const overflowOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined) =>
-    overflowMeeting(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }, r.bounds);
+  const extentOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined, includeOverflow: boolean) => {
+    const g = poseDescriptorForNode(descriptor, node);
+    const box = derived ? boundsOfPath(derived) : regionBoundsOf(node, pose, g);
+    const overflow = includeOverflow
+      ? findShapeOverflow(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) })
+      : null;
+    return overflow ? unionBounds([box, overflow])! : box;
+  };
   return {
     includeGroups: query.includeGroups === true,
     intersectClips: true,
     broad: { box: r.bounds, pxPerWorld: query.scale ?? 1 },
     ...(query.scale !== undefined ? { scale: query.scale } : {}),
     clipAdmits: (clip, node, pose, derived, shapes) => {
-      const g = poseDescriptorForNode(descriptor, node);
-      const meet = overlapOf(derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, g), r.bounds)
-        ?? overlapOf(overflowOf(node, pose, derived, shapes), r.bounds);
+      const meet = overlapOf(extentOf(node, pose, derived, shapes, true), r.bounds);
       return meet !== null && pathIntersectsRect(clip, meet);
     },
     hits: (node, pose, derived, inherited, shapes) => {
-      // The descriptor sees the node here, so a pose shape whose extent
-      // depends on `node.data` bounds itself rather than its pose's default.
       const g = poseDescriptorForNode(descriptor, node);
-      // A derived node's pose is a placeholder: its path is the extent and the fallback outline.
-      let b = derived ? boundsOfPath(derived) : regionBoundsOf(node as object, pose, g);
-      let decided = regionTakesByBounds(r, mode, b);
-      // A center is the pose box's, whatever runs out of it.
-      const over = decided === false && mode !== 'centers' ? overflowOf(node, pose, derived, shapes) : null;
-      if (over) decided = regionTakesByBounds(r, mode, b = unionBounds([b, over])!);
+      const b = extentOf(node, pose, derived, shapes, mode !== 'centers');
+      const decided = regionTakesByBounds(r, mode, b);
       if (decided !== undefined) return decided;
       let ink: boolean | undefined;
       const filled = (): boolean => ink ??= findShapeInk(node as never, pose, { inherited, shapes, derivedPath: derived })?.filled !== false;

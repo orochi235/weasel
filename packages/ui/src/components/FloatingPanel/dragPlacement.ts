@@ -8,8 +8,12 @@ export const STRATEGY = floatingStrategy();
 
 /** A floating box, as windease's strategy takes it. */
 export function floatingItem(size: { w: number; h: number }, snapCorners?: readonly Corner[]) {
-  return { id: ITEM_ID, placement: { floating: true, ...(snapCorners ? { snapCorners: [...snapCorners] } : {}) }, natural: size };
+  const placement: { floating: true; snapCorners?: Corner[] } = { floating: true, ...(snapCorners ? { snapCorners: [...snapCorners] } : {}) };
+  return { id: ITEM_ID, placement, natural: size };
 }
+
+/** A capture distance no corner is within. windease reads an empty `snapCorners` as every corner, where ours is none. */
+const NEVER_SNAPS = -1;
 
 /** What {@link dragPlacement} reads: the box it moves within, the box's own item, and the inset. */
 export interface DragPlacementContext {
@@ -30,11 +34,12 @@ export function shownPlacement(from: FloatingPlacement, { container, item, optio
  * near. windease's own drag step, so every floating box snaps the same way.
  */
 export function dragPlacement(from: FloatingPlacement, dx: number, dy: number, { container, item, options }: DragPlacementContext): FloatingPlacement {
+  const snapless = item.placement.snapCorners?.length === 0;
   return (
     STRATEGY.reduce?.(
       { at: { [ITEM_ID]: from }, inner: undefined },
       { affordanceId: `${FLOATING_DRAG_PREFIX}${ITEM_ID}`, kind: 'drag', payload: { dx, dy } },
-      { container, options, items: [item] },
+      { container, options: snapless ? { ...options, snapThreshold: NEVER_SNAPS } : options, items: [item] },
     ).at[ITEM_ID] ?? from
   );
 }

@@ -58,6 +58,14 @@ export {
   type Affordance,
   type AffordanceBinding,
   type AffordanceRegion,
+  type AffordanceRegionBase,
+  type AnnulusRegionPaint,
+  type AnnulusRegionShape,
+  type CustomRegionPaint,
+  type PointRegionPaint,
+  type PointRegionShape,
+  type RegionLook,
+  type RegionShape,
   type AffordanceRegionHit,
   type AnchorScratch,
   type AnchorState,
@@ -72,6 +80,7 @@ export { layerAffordance } from '../canvas/affordanceAt';
 export type { ClaimableGesture } from '@weasel-js/gestures';
 export type { ChromeState } from '../core/selection/chromeState';
 export { paintsLayer } from '../core/selection/chromeState';
+export { isVisibleFrom } from '../canvas/drawEnvelope';
 export { CHROME_COLORS, chromeColorFrom, resolveChromeColor } from '../core/selection/chromeColors';
 export type { ChromeColorReader, ChromeColorRole, ChromeColors } from '../core/selection/chromeColors';
 
@@ -139,4 +148,3 @@ export type {
   SelectionHandleStyle,
   SelectionLayerCommon,
 } from '../canvas/selectionChrome';
-export type { PointRegionShape } from '../affordances/hitAffordanceRegions';

@@ -4,7 +4,7 @@ import { multiply, transformPoint, type Aabb, type Mat4, type Vec3 } from '@weas
 import { cameraView, createCamera } from './camera';
 import { createAreaSelect3dDep, createNodeAtPoint3dDep, createPickNearest, createSnap3dDep, screenBoxOf } from './deps';
 import { drawnNodes3d, pixelsPerUnitAt, pixelsPerUnitThrough } from './lod';
-import { pose3, type Pose3 } from './pose3';
+import { aabbOfPose, pose3, type Pose3 } from './pose3';
 import { projectPoint, type Viewport3d } from './project';
 import { alignPlaneSource } from './snap/sources';
 import type { World3d } from './world';
@@ -161,5 +161,29 @@ describe('what is hit', () => {
     draw(FAR);
     expect(held()).toBe(false);
     expect(seen.at(-1)![1]).toBeNull();
+  });
+});
+
+describe('a node drawn in place of its children whatever its rung', () => {
+  it('is hit and snapped to where it draws, not over the children it consumes', () => {
+    const scene = createScene<object, Layer, Pose3>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }] });
+    const merged = scene.add({ kind: 'group', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {}, consumesChildren: true });
+    scene.add({ kind: 'mark', layer: 'solids', parent: merged, pose: pose3({ x: 5, y: 0, z: 0 }), data: {} });
+    const lod = createLodState();
+    const walk = lod.begin('w');
+    walk.record(merged, { rung: 'plain', skip: true });
+    walk.end();
+    const world: World3d<object, Layer> = { scene, viewport: () => pane(NEAR), lod, bounds: (n) => aabbOfPose(n.pose) };
+    const nodeAt = createNodeAtPoint3dDep(world);
+    const on = (x: number) => projectPoint({ x, y: 0, z: 0 }, world.viewport())!;
+    expect(nodeAt(on(0))).toBe(merged);
+    expect(nodeAt(on(5))).toBeNull();
+    expect(nodeAt(on(2.5))).toBeNull();
+
+    const told: (readonly string[])[] = [];
+    const spy = { id: 'spy', roles: ['pointer'] as const, collect(q: { exclude: readonly string[] }) { told.push(q.exclude); return []; } };
+    const above: World3d<object, Layer> = { ...world, viewport: () => ({ ...pane(NEAR), camera: createCamera({ pitch: 0.5, distance: NEAR }) }) };
+    createSnap3dDep(above, { sources: [spy as never] }).begin({ gesture: 'point', press: { x: 400, y: 500 } }).at({ x: 400, y: 500 }, { suspend: false, constrain: false });
+    expect(told).toEqual([[]]);
   });
 });

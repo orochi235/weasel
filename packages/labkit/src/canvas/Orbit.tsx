@@ -19,6 +19,7 @@ import { claimAttribute, useKitSettings, watchResize } from '@weasel-js/react';
 import {
   type ReactNode,
   type RefObject,
+  useCallback,
   useContext,
   useEffect,
   useInsertionEffect,
@@ -30,9 +31,10 @@ import {
 import { LabContextMenusContext } from '../lab/labContextMenus';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import { CameraScope } from './CameraInput';
-import { useCameraWheelSlot } from './CameraWheelContext';
+import { useCameraWheel } from './CameraWheelContext';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
+import { useCameraPointerDemand } from './cameraPointerDemand';
 import { usePublishCamera } from './cameraRegistry';
 import { useTouchClaims } from './cameraTouchClaims';
 import { clientSize } from './hostBox';
@@ -100,6 +102,13 @@ export function Orbit({
   gestures,
 }: OrbitProps) {
   const host = useRef<HTMLDivElement | null>(null);
+  const setHost = useCallback(
+    (el: HTMLDivElement | null) => {
+      host.current = el;
+      if (hostRef) hostRef.current = el;
+    },
+    [hostRef],
+  );
   // The element outlives every render of this component, so it is read once.
   const [hostEl, setHostEl] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => setHostEl(host.current), []);
@@ -110,8 +119,8 @@ export function Orbit({
   const touch = touchMode(resolveGestures(gestures, { home: true }));
   useEffect(() => {
     // A caller's viewport may carry a touch policy of its own, which it gets back.
-    return areaEl ? claimAttribute(areaEl, 'data-lk-touch', touch).release : undefined;
-  }, [areaEl, touch]);
+    return viewport ? claimAttribute(viewport, 'data-lk-touch', touch).release : undefined;
+  }, [viewport, touch]);
 
   const surface = useSurfaceOptional();
   const onResizeRef = useLatest(onResize);
@@ -154,14 +163,14 @@ export function Orbit({
           gestures={gestures}
         />
       </CameraScope>
-      <div
-        ref={(el) => {
-          host.current = el;
-          if (hostRef) hostRef.current = el;
-        }}
-        className="lk-orbit"
-      >
-        {children}
+      <div ref={setHost} className="lk-orbit">
+        {viewport ? (
+          children
+        ) : (
+          <div className="lk-orbit__scene" data-lk-touch={touch}>
+            {children}
+          </div>
+        )}
         {overlay}
       </div>
     </>
@@ -220,9 +229,9 @@ function OrbitDispatch({
 
   // Written by each commit and by `set`, ahead of the render it asks for — two
   // writers, so not `useLatest`. As `useCameraView`'s.
-  const live = useRef({ view, onViewChange, limits, up, home });
+  const live = useRef({ view, onViewChange, limits, up, home, hostRef });
   useInsertionEffect(() => {
-    live.current = { view, onViewChange, limits, up, home };
+    live.current = { view, onViewChange, limits, up, home, hostRef };
   });
 
   const camera3d = useMemo<Camera3dDep>(() => {
@@ -234,12 +243,12 @@ function OrbitDispatch({
     return {
       get: () => live.current.view,
       set,
-      size: () => clientSize(hostRef.current) ?? { width: 1, height: 1 },
+      size: () => clientSize(live.current.hostRef.current) ?? { width: 1, height: 1 },
       limits: () => live.current.limits ?? NO_LIMITS,
       up: () => live.current.up,
       home: () => live.current.home?.() ?? null,
     };
-  }, [hostRef]);
+  }, []);
   const zoomView = useMemo(
     () =>
       orbitZoomView({
@@ -247,9 +256,9 @@ function OrbitDispatch({
         set: camera3d.set,
         home: () => live.current.home?.() ?? null,
         limits: () => live.current.limits ?? NO_LIMITS,
-        hostSize: () => clientSize(hostRef.current),
+        hostSize: () => clientSize(live.current.hostRef.current),
       }),
-    [camera3d, hostRef],
+    [camera3d],
   );
 
   const kitSettings = useLatest(useKitSettings());
@@ -274,7 +283,7 @@ function OrbitDispatch({
 
   // Only what its host passes down: a 3D camera has no 2D contributions of its own.
   const routed = useCameraContributions(undefined, registry, zoomView, hostRef);
-  const contributed = routed.entriesById.size > 0;
+  const presses = useCameraPointerDemand(registry, routed.entriesById);
   useGestureDispatcher({
     canvasRef: hostRef,
     actions: registry,
@@ -286,11 +295,11 @@ function OrbitDispatch({
     ),
     channels: useMemo(
       () => ({
-        pointer: drag || homes || touchPinch || contributed,
+        pointer: presses,
         ingest: false,
         contextMenu: labMenu !== null,
       }),
-      [drag, homes, touchPinch, labMenu, contributed],
+      [presses, labMenu],
     ),
   });
 
@@ -301,6 +310,6 @@ function OrbitDispatch({
     claimAt: affordanceAt && ((cx, cy) => affordanceAt(IDENTITY(cx, cy)) !== null),
   });
   usePublishCamera(zoomView);
-  useCameraWheelSlot(hostRef, registry);
+  useCameraWheel(hostRef);
   return null;
 }

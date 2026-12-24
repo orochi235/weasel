@@ -8,6 +8,8 @@
   "packages/hud/src/menu/colorPicker.ts",
   "packages/hud/src/menu/menu.fixture.ts",
   "packages/hud/src/menu/menuEnv.ts",
+  "packages/hud/src/menu/menuPointer.ts",
+  "packages/hud/src/menu/menuScroll.ts",
   "packages/hud/src/menu/menuWidget.ts",
   "packages/hud/src/menu/panelCommands.ts"
  ],
@@ -67,6 +69,61 @@
    "at": "2026-12-06T04:29:10.202Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4205715,
+   "minutes": 1.9736333333333334,
+   "at": "2026-12-23T01:05:58.998Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4027478,
+   "minutes": 1.6979333333333333,
+   "at": "2026-12-23T01:07:46.364Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.32955999999999996,
+   "minutes": 1.3116166666666667,
+   "at": "2026-12-23T01:09:10.177Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3531431,
+   "minutes": 1.6667166666666668,
+   "at": "2026-12-23T01:10:52.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.32480390000000003,
+   "minutes": 1.4034833333333334,
+   "at": "2026-12-23T01:12:19.508Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -710,6 +767,445 @@
      5
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "Committing one text row can make the same click activate a different row",
+   "where": "packages/hud/src/menu/menuPointer.ts:98 (pressRow)",
+   "severity": "medium",
+   "scenario": "Edit a text row whose setter refreshes the open menu, then click an adjacent command. If the refresh inserts a row before the command, leave commits the edit and refreshes the controller before press uses the old index. The click can run the command now occupying that index. A click on a second text field can likewise start an edit on the superseded entry object and draw no caret in the replacement field.",
+   "fix": [
+    "packages/hud/src/menu/menuPointer.ts"
+   ],
+   "size": "function",
+   "cause": "positional target reused across a setter callback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A chip hold can transfer to an unrelated number row with the same key",
+   "where": "packages/hud/src/menu/chipRepeat.ts:58 (createChipHold)",
+   "severity": "medium",
+   "scenario": "Put an `opacity` number row in each of two submenus whose panels are both clamped to the full canvas height. Hold the first submenu's increment chip, then use the keyboard to close that submenu and open the second before the repeat ticks. If the second chip occupies the same position, the timer steps the other value. The hold should end when its branch disappears.",
+   "fix": [
+    "packages/hud/src/menu/chipRepeat.ts",
+    "packages/hud/src/menu/menuWidget.ts"
+   ],
+   "size": "design",
+   "cause": "chip identity omits its submenu path",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Redrawing the menu can move a text draft to an unrelated field",
+   "where": "packages/hud/src/menu/menuWidget.ts:212 (createMenuWidget.setEntries)",
+   "severity": "medium",
+   "scenario": "Give two sibling submenus a text field keyed `name`, open the second and edit it, then refresh the menu's entries. The global depth-first lookup follows the first submenu's field. When the controller carries the second submenu forward, leaveHidden commits the draft to the first submenu's setter because that field is outside the open stack.",
+   "fix": [
+    "packages/hud/src/menu/menuWidget.ts"
+   ],
+   "size": "function",
+   "cause": "draft lookup ignores ancestor keys",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A menu refresh resets a color that the picker was holding",
+   "where": "packages/hud/src/menu/colorPicker.ts:58 (withColorPickers)",
+   "severity": "medium",
+   "scenario": "Open a writable color row with an initial value of `#000000`, choose red, then call setEntries to refresh an unrelated command while preserving that color entry and its initial value. The picker changes back to black. The controller's carry logic sees the generated submenu and swatch rows, while setColor stores against the original color entry that is absent from both transformed trees. The same refresh preserves an ordinary text or number row's held value.",
+   "fix": [
+    "packages/hud/src/menu/colorPicker.ts",
+    "packages/hud/src/menu/menuWidget.ts"
+   ],
+   "size": "design",
+   "cause": "held color identity omitted from controller reconciliation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A tall menu can lose all usable rows while it is scrolled",
+   "where": "packages/hud/src/menu/menuScroll.ts:29 (rowWindow)",
+   "severity": "low",
+   "scenario": "Open a long menu in a short embedded canvas whose height is 20 px with 24 px menu rows. At an intermediate scroll offset, each scroll mark reserves 12 px, leaving a negative-height row window. No row can pass rowUnder anywhere in the panel. The marks need to yield enough space for a visible, hit-testable part of a row.",
+   "fix": [
+    "packages/hud/src/menu/menuScroll.ts",
+    "packages/hud/src/menu/panelCommands.ts"
+   ],
+   "size": "function",
+   "cause": "scroll mark sizes ignore viewport height",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Labels with repeated whitespace can be ellipsized at their natural panel width",
+   "where": "packages/hud/src/menu/panelCommands.ts:124 (fitRows)",
+   "severity": "low",
+   "scenario": "Open a menu whose longest label is `Rename       selected layers`. Panel measurement collapses those spaces to one, but fitting uses the original string. The label can lose its final words even with ample canvas width. The HUD should fit and draw the same normalized label it measures.",
+   "fix": [
+    "packages/hud/src/menu/panelCommands.ts"
+   ],
+   "size": "function",
+   "cause": "inconsistent whitespace normalization",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A link in a menu on an iframe canvas navigates the wrong window",
+   "where": "packages/hud/src/menu/menuWidget.ts:157 (createMenuWidget)",
+   "severity": "medium",
+   "scenario": "Mount the HUD on a same-origin iframe canvas from the parent document, then choose a menu item with a relative href. Dismissal uses the canvas window, but the item's link resolves against and navigates the parent window. It should resolve and navigate in the iframe that owns the menu.",
+   "fix": [
+    "packages/hud/src/menu/menuWidget.ts",
+    "packages/hud/src/menu/attachMenuHost.ts"
+   ],
+   "size": "function",
+   "cause": "link navigation uses the ambient window",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A replacement menu can restore focus to the widget that preceded an earlier menu",
+   "where": "packages/hud/src/menu/attachMenuHost.ts:87 (attachMenuHost.step)",
+   "severity": "low",
+   "scenario": "Open a menu from widget A and edit a text row whose setter focuses widget B. Open a replacement menu while editing. Dropping the first menu commits the edit and focuses B, then the replacement takes focus. Closing the replacement focuses A because its return target still comes from the first menu, even though B held focus when the replacement took it.",
+   "fix": [
+    "packages/hud/src/menu/attachMenuHost.ts"
+   ],
+   "size": "function",
+   "cause": "return target survives a focus change during replacement",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Alpha-preserving palettes can mark two swatches checked",
+   "where": "packages/hud/src/menu/colorPicker.ts:63 (withColorPickers)",
+   "severity": "low",
+   "scenario": "Give an alpha-enabled picker a palette containing `#ff0000` and `#ff000080` while it holds `#ff000080`. Both palette rows remain because their deduplication keys differ, but both render and write the held color and both advertise themselves as checked radios. Only one row should represent the held color.",
+   "size": "function",
+   "cause": "deduplication ignores the held alpha that swatch writes inherit",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/hud/src/menu/colorPicker.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A read-only color with a disabled reason loses its explanation in the accessibility mirror",
+   "where": "packages/hud/src/menu/accessibleMenu.ts:17 (descriptionOf)",
+   "severity": "low",
+   "scenario": "Supply a color row with a value and a disabledReason, omitting the optional setter and disabled flag. Its accessible node is disabled through isChoosable, but drops the reason because descriptionOf checks only the explicit disabled flag.",
+   "size": "line",
+   "cause": "disabled state and description use different predicates",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Scrolling a submenu's parent row out of view leaves the submenu open",
+   "where": "packages/hud/src/menu/menuWidget.ts:187 (scrollTo)",
+   "severity": "medium",
+   "scenario": "Open a submenu in a tall parent panel, then wheel over the parent until the opener is fully clipped. The HUD repositions the child against the invisible row and leaves its commands interactive. The controller documents collapse for this case and the DOM menu calls it.",
+   "fix": [
+    "packages/hud/src/menu/placePanels.ts"
+   ],
+   "size": "function",
+   "cause": "placement keeps children of fully clipped rows",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The HUD ignores the menu opener's explicit reading direction",
+   "where": "packages/hud/src/menu/menuWidget.ts:229 (createMenuWidget)",
+   "severity": "medium",
+   "scenario": "Open a menu from an RTL trigger on an LTR HUD using `dir: 'rtl'`. The HUD uses LTR placement, row layout and submenu arrow keys. The DOM host honors the explicit opener direction.",
+   "size": "line",
+   "cause": "direction comes only from the HUD draw context",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The accessible root drops the menu's supplied name",
+   "where": "packages/hud/src/menu/menuWidget.ts:205 (createMenuWidget)",
+   "severity": "low",
+   "scenario": "Open a named menu such as Layers from chrome. The widget and its accessible menu tree both call it Context menu. The DOM host uses the supplied name, which lets users distinguish menus.",
+   "fix": [
+    "packages/hud/src/menu/accessibleMenu.ts"
+   ],
+   "size": "function",
+   "cause": "fixed accessible labels ignore OpenMenu.label",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Space starts text editing during a matching multiword typeahead search",
+   "where": "packages/hud/src/menu/menuWidget.ts:132 (menuKey)",
+   "severity": "medium",
+   "scenario": "Type `f` to highlight a text row called Fill color, then press Space while the search is active. The widget starts editing Fill color. When a label such as F stop would match the extended search, the controller would give Space to typeahead first.",
+   "size": "function",
+   "cause": "text activation bypasses the controller's key planner",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The initial keyboard highlight can be outside the visible row window",
+   "where": "packages/hud/src/menu/menuWidget.ts:160 (createMenuWidget)",
+   "severity": "medium",
+   "scenario": "Open a tall menu by keyboard with several leading separators followed by the first command on a short canvas. The controller highlights that command, but scroll begins at zero and showHighlight runs only on subsequent keys. The active command should be visible as soon as the menu opens.",
+   "size": "function",
+   "cause": "initial highlight bypasses scroll reveal",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A failed entry refresh can leave the host and widget out of sync",
+   "where": "packages/hud/src/menu/attachMenuHost.ts:83 (step)",
+   "severity": "low",
+   "scenario": "Refresh an open menu while a text field is losing its row and its setter throws while committing the draft. The host records the refreshed entries before asking the widget to update. The widget's controller installs the entries, but its layout subscription exits before replacing the placed panels or requesting a redraw. A subsequent notification with the same array is ignored, leaving stale hit geometry until another redraw.",
+   "fix": [
+    "packages/hud/src/menu/attachMenuHost.ts",
+    "packages/hud/src/menu/menuWidget.ts"
+   ],
+   "size": "function",
+   "cause": "refresh commits its bookkeeping and controller state before a throwing callback completes",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Moving the caret outside the visible row window moves the native input there too",
+   "where": "packages/hud/src/menu/menuWidget.ts:82 (createMenuTextInput)",
+   "severity": "low",
+   "scenario": "Start editing a text row in a scrollable menu and wheel until the row is hidden. The row still exists in the controller and the edit continues, but read returns a caret rectangle derived from the unclipped row, potentially beyond the canvas. The native input position for IME is then anchored to a caret the user cannot see.",
+   "size": "function",
+   "cause": "input geometry ignores the menu's visible row window",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/hud/src/menu/menuWidget.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "A release can activate a row after the press started on menu padding",
+   "where": "packages/hud/src/menu/menuPointer.ts:67 (createMenuPointer)",
+   "severity": "low",
+   "scenario": "Press the panel's top padding or scroll chevron, drag onto an action, and release. The press arms selection despite starting over no row, so the release runs the action. A press outside the rows should not start a row activation.",
+   "fix": [
+    "packages/hud/src/menu/menuPointer.ts"
+   ],
+   "size": "function",
+   "cause": "arming only excludes number chips",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -805,8 +1301,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 1408
  },
  "lines": 761,
- "firstArea": "hud.menu_1"
+ "firstArea": "hud.menu_1",
+ "reviewAt": "abf2608c35e904293187d86748236dc6ffebee51",
+ "fixMoves": [
+  {
+   "run": 310,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "abf2608c35e904293187d86748236dc6ffebee51",
+   "kept": 0.902,
+   "gained": 2
+  }
+ ]
 }

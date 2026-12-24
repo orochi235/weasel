@@ -12,9 +12,9 @@
   "packages/editing/src/actions/resize/frame.ts",
   "packages/editing/src/actions/resize/held.ts",
   "packages/editing/src/actions/resize/index.ts",
+  "packages/editing/src/actions/resize/landed.ts",
   "packages/editing/src/actions/resize/minimum.ts",
   "packages/editing/src/actions/resize/replay.ts",
-  "packages/editing/src/actions/resize/ruleBounds.ts",
   "packages/editing/src/actions/resize/session.ts"
  ],
  "occasions": [
@@ -149,6 +149,61 @@
    "at": "2026-12-05T19:20:23.253Z",
    "matcher": "gpt-6.2-sol",
    "findings": 16
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3709473,
+   "minutes": 1.6878833333333332,
+   "at": "2026-12-22T15:11:32.734Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3788557,
+   "minutes": 1.9284666666666668,
+   "at": "2026-12-22T15:13:31.272Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4048764,
+   "minutes": 1.8476833333333333,
+   "at": "2026-12-22T15:15:26.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.35707259999999996,
+   "minutes": 1.4173166666666668,
+   "at": "2026-12-22T15:16:53.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3797717,
+   "minutes": 1.77875,
+   "at": "2026-12-22T15:18:44.147Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -159,19 +214,20 @@
    "severity": "low",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    11
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     11
+     1
     ]
    },
    "scenario": "A host driving the ongoing handle supplies Shift on the last move and Shift up on commit at the same coordinates, with no intervening move. The last move's aspect-locked pose is committed even though the release context has Shift up. Constraints that read modifiers also see the previous move's state.",
    "cause": "release resampling only compares coordinates",
    "size": "function",
-   "confidence": "sure"
+   "confidence": "sure",
+   "late": [
+    11
+   ]
   },
   {
    "id": "D2",
@@ -987,6 +1043,455 @@
      12
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "Nested written frames rebase their contents through the previous frame",
+   "where": "packages/editing/src/actions/resize/held.ts:50 (holdInPlace)",
+   "severity": "medium",
+   "scenario": "Select an outer container and a nested inner container, leaving the inner container's child unselected. Resize the selection so the outer frame changes. The child's new local pose uses the inner container's new local pose composed with the old or previous preview of its parent. Once the current preview installs both new container poses, the child moves away from its original world pose. The same stale ancestor affects a written grandchild passed through inWrittenFrames.",
+   "fix": [
+    "packages/editing/src/actions/resize/frame.ts",
+    "packages/editing/src/actions/resize/commit.ts"
+   ],
+   "size": "design",
+   "cause": "scene-backed parent lookup ignores the current preview map",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Reopening a flat shape records a Transform Again repeat that drops the reopened dimension",
+   "where": "packages/editing/src/actions/resize/action.ts:84 (createResizeAction)",
+   "severity": "medium",
+   "scenario": "Collapse a rectangle to zero width, then use a handle to reopen it to 30 units. The resize commits, but unitsOfBox records width 1 and x 0 for that axis. Repeat on another flat rectangle and it remains flat. The action should preserve enough information to replay the reopening or clear the repeat when it cannot represent the edit.",
+   "fix": [
+    "packages/editing/src/actions/resize/replay.ts",
+    "packages/editing/src/actions/resize/action.ts",
+    "packages/core/src/interactions/actions/transform-again/memory.ts"
+   ],
+   "size": "design",
+   "cause": "zero-source-axis resize encoded as identity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Minimum-size recovery can finish below the minimum on an ordinary output grid",
+   "where": "packages/editing/src/actions/resize/frame.ts:153 (posesInBox)",
+   "severity": "medium",
+   "scenario": "Use the nearest-size grid rule from resize.quantize.test.ts at pitch 1, set a node's minimum width to 10.1, and shrink it below the floor. The first legal request is 10.1. Each of the three retries adds only the 0.1 shortfall, so 10.2, 10.3, and 10.4 all round back to 10. The gesture previews and commits 10 even though 11 is an available grid size that meets the floor.",
+   "fix": [
+    "packages/editing/src/actions/resize/landed.ts"
+   ],
+   "size": "function",
+   "cause": "bounded linear retries can stop before the next rounding threshold",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A stroked corner drag loses its locked aspect after crossing the anchor",
+   "where": "packages/editing/src/actions/resize/frame.ts:262 (nextFrame)",
+   "severity": "medium",
+   "scenario": "Shift-drag a lower-right corner of a 100×50 rectangle with centered 10-unit stroke along its visible 110×60 diagonal by (-165,-90), with no snap targets or minimum. The visible signed size should be -55×-30. movedEdges gives -65×-40 in pose coordinates. acrossAnchor subtracts 10 from each magnitude and outsetBox immediately adds it back, leaving the visible size -65×-40. The corner has already been projected onto the correct diagonal, but the visible box falls off it.",
+   "size": "function",
+   "cause": "flip correction uses the pose-relative delta as the signed ink extent",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/resize/aspect.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "The reported quantized selection box uses the wrong parent frame for selected children",
+   "where": "packages/editing/src/actions/resize/landed.ts:73 (worldOfStored)",
+   "severity": "medium",
+   "scenario": "On the nearest-size grid, select a container and a child reaching beyond the container, then drag their left edge so the container origin moves. The child's quantized pose is expressed under the new container pose, but landedBox folds it through the previous container pose. The final selection bounds given to constraints and recorded for Transform Again can differ from the preview and commit.",
+   "fix": [
+    "packages/editing/src/actions/resize/frame.ts"
+   ],
+   "size": "function",
+   "cause": "landed readback composes stored poses against the scene instead of the quantized result",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Normalizing a flipped container at commit moves its selected child",
+   "where": "packages/editing/src/actions/resize/commit.ts:67 (resizeOps)",
+   "severity": "medium",
+   "scenario": "Extend the frame-and-selected-child case in resize.contents.test.ts so the left handle crosses the right edge and geometryProjection answers for the frame alone. The child preview is rebased under the signed frame. Commit normalizes the frame and recalculates the locals of held nodes only. The selected child keeps its local pose from the signed frame and jumps when the normalized frame replaces it.",
+   "fix": [
+    "packages/editing/src/actions/resize/held.ts"
+   ],
+   "size": "function",
+   "cause": "normalization rebases held contents but omits written descendants",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A turned member's width floor can block shrinking its height",
+   "where": "packages/editing/src/actions/resize/minimum.ts:33 (boxMinimum)",
+   "severity": "medium",
+   "scenario": "In a shared selection, include a 90° rotated 100×50 rectangle with minWidth 100 and minHeight 0. Drag a horizontal edge handle to halve the shared box's width. The member's own width would stay 100 because the gesture scales only its local height. The maximum-ratio rule also makes the shared horizontal minimum 100% of the initial width, blocking the valid resize altogether.",
+   "size": "design",
+   "cause": "the larger local minimum ratio is imposed on both world axes independent of orientation",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/resize/frame.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Shift-resizing a flat box can erase the minimum on its collapsed axis",
+   "where": "packages/editing/src/actions/resize/behaviors/clampMinSize.ts:57 (clampToMinSizeKeepingAspect)",
+   "severity": "medium",
+   "scenario": "Start with a 0×100 box with a 20×10 minimum and Shift-drag its corner to ask for 5×50. onDiagonal leaves flat starts unconstrained. The minimum helper nevertheless computes a scale from the height and, after noticing width 5 is below the floor, sets width to that scale times zero. The resize should reopen to at least 20, as the non-Shift path does.",
+   "fix": [
+    "packages/editing/src/actions/resize/frame.ts"
+   ],
+   "size": "function",
+   "cause": "zero source extent excluded from the scale calculation but used to reconstruct the output",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Replay's dependency type omits the ink inputs used by aspect-locked minimums",
+   "where": "packages/editing/src/actions/resize/replay.ts:37 (resizeSelectionOps)",
+   "severity": "medium",
+   "scenario": "A typed caller supplies the declared dependencies as an object literal to replay an aspect-locked resize with a node minimum. It cannot also pass drawnBoxes or boundsIncludeStroke in that literal. Those dependencies are forwarded only when the runtime caller happens to pass its full dependency object. With declared dependencies alone, clampedToMinimum uses the bare-box aspect even when the equivalent drag uses the stroked aspect, giving a different resulting height when the width floor binds.",
+   "size": "function",
+   "cause": "dependency Pick omits the inputs for drawn bounds",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Expansion can mutate the active selection while capturing a resize",
+   "where": "packages/editing/src/actions/resize/capture.ts:49 (captureTargets)",
+   "severity": "medium",
+   "scenario": "Supply an expandIds policy that sorts its string[] argument in place before expanding it. The argument is the original selection.get() result cast to mutable, so the policy can reorder the selection itself without a selection update. A frozen selection would throw instead. Expansion should be free to modify its declared mutable input without mutating selection state.",
+   "size": "line",
+   "cause": "readonly selection cast to mutable and passed to consumer code",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Resize stops enforcing locks after the press, so a node locked partway through the gesture is still resized at commit",
+   "where": "packages/editing/src/actions/resize/commit.ts:53 (resizeOps)",
+   "severity": "medium",
+   "scenario": "Begin resizing an unlocked frame or shape, then lock it or a child whose stored pose the resize compensates before release. The lock check in captureResize ran at press only. The commit still builds pose writes for those ids. The resize should refuse the batch once it would rewrite a locked node.",
+   "fix": [
+    "packages/editing/src/actions/resize/action.ts"
+   ],
+   "size": "function",
+   "cause": "press-only lock validation",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Aspect-locked edge resizes can quantize the free axis below its minimum",
+   "where": "packages/editing/src/actions/resize/landed.ts:14 (pastShortfall)",
+   "severity": "medium",
+   "scenario": "On the unit size grid, a 20-by-20 box has minimum height 10.4 and no minimum width. Shift-drag its right edge inward. The aspect clamp grows both axes to 10.4, the grid rounds both to 10, and the retry ignores height because its anchor is free. The edge drag should grow both axes to the next step, since Shift is what made it resize height.",
+   "fix": [
+    "packages/editing/src/actions/resize/frame.ts"
+   ],
+   "size": "function",
+   "cause": "shortfall check ignores the free axis even under aspect lock",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Rounding a rotated resize to the output grid moves the corner that should stay pinned",
+   "where": "packages/editing/src/actions/resize/frame.ts:170 (quantizedInBox)",
+   "severity": "medium",
+   "scenario": "Resize a square rotated 90 degrees from its local right edge, asking for a width of 10.4 on a unit size grid. The raw preview pins the opposite edge in world. The quantizer then changes the width to 10 and holds the local x coordinate. Since the rotation is about the new center, the midpoint of the opposite edge moves in world. The preview and commit should preserve that midpoint.",
+   "fix": [
+    "packages/editing/src/actions/resize/landed.ts"
+   ],
+   "size": "function",
+   "cause": "corner pin applied before the size changes on the grid",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A successful custom resize commit skips both constraint cleanup callbacks",
+   "where": "packages/editing/src/actions/resize/action.ts:73 (createResizeAction)",
+   "severity": "medium",
+   "scenario": "Use createResizeAction with a host commit callback and a resize constraint whose onStart installs a temporary guide and whose onEnd and onCancel remove it. Release after resizing. The host commits the poses and onSettled runs, but neither of the callbacks in the behavior lifecycle that remove the guide runs. The custom path can skip asking onEnd for ops while still giving the behavior a cleanup notification.",
+   "size": "function",
+   "cause": "custom release bypasses both terminal behavior paths",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Reopening a flat skewed rectangle discards its affine frame",
+   "where": "packages/editing/src/actions/resize/frame.ts:84 (leafPose)",
+   "severity": "medium",
+   "scenario": "Collapse a skewed rectangle's width to zero and release, then use its width handle to reopen it. The regular rectangle descriptor preserves transform during remapBounds, so the collapsed pose still carries its skew. Reopening switches to fromBounds, which creates a bare rectangle, and restores only rotation. The preview and commit lose the skew, even though pinFixedCorner still computes its correction from the original skewed frame.",
+   "fix": [
+    "packages/core/src/core/geometry/poseDescriptor.ts"
+   ],
+   "size": "function",
+   "cause": "degenerate-size reconstruction restores rotation alone",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A stretched shared box can stop short of a member's minimum because its union already passes",
+   "where": "packages/editing/src/actions/resize/frame.ts:154 (posesInBox)",
+   "severity": "medium",
+   "scenario": "On a unit width grid, select a 10-wide rectangle with minimum width 5.1 at x=0 and a 100-wide rectangle at x=100. Shrink the 200-wide box with its left edge fixed to the width floor of 102. The first leaf rounds from 5.1 to 5, while the second lands at x=51 with width 51. The union meets its floor exactly, so the retry stops and the first leaf commits below its own minimum.",
+   "fix": [
+    "packages/editing/src/actions/resize/landed.ts",
+    "packages/editing/src/actions/resize/minimum.ts"
+   ],
+   "size": "design",
+   "cause": "union width is used as a proxy for quantized member widths",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Grid landing replaces a derived owner's resize box with its sources' union",
+   "where": "packages/editing/src/actions/resize/landed.ts:44 (landedBox)",
+   "severity": "medium",
+   "scenario": "Resize a selected derived path effect whose visible width is 20 and whose sole source spans 10 units inside it. Drag to 25.2 on the nearest-size unit grid. The source scales to 12.6 and rounds to 13. The recorded resize compares the 13-unit source union to the 20-unit starting effect box and records a shrink to 65%, even though the source grew by 30%. The grid landing should be measured in the same box as the drag started from.",
+   "fix": [
+    "packages/editing/src/actions/resize/session.ts",
+    "packages/editing/src/actions/resize/frame.ts"
+   ],
+   "size": "design",
+   "cause": "capture and landing measure different nodes",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Expanding a derived target drops its sources that sit inside a written frame",
+   "where": "packages/editing/src/actions/resize/capture.ts:49 (captureTargets)",
+   "severity": "medium",
+   "scenario": "Resize one derived node whose dependsOn names both a frame and a shape inside the frame, in a composing scene. shapeSources prunes the shape under the assumption that writing the frame carries it. Resize instead compensates the frame's contents to keep them at their original world positions, so the nested source is held in place and the derived shape does not receive the intended transform.",
+   "fix": [
+    "packages/core/src/interactions/actions/selectionSubtree.ts"
+   ],
+   "size": "function",
+   "cause": "reuse of expansion that assumes descendants move with a written ancestor",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 1088,
@@ -1009,5 +1514,31 @@
    "changed": true
   }
  ],
- "reviewAt": "fa9e54bc3a84dda221c40b046bfd792a0e2f11f3"
+ "reviewAt": "aaed60377d3209e5be4865f9101b9891dbbfadba",
+ "fixMoves": [
+  {
+   "run": 277,
+   "after": 12,
+   "from": "fa9e54bc3a84dda221c40b046bfd792a0e2f11f3",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  },
+  {
+   "run": 950,
+   "after": 17,
+   "from": "3c597d2cad1cc600437634b0ce34a95a686c564a",
+   "to": "aaed60377d3209e5be4865f9101b9891dbbfadba",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "3c597d2cad1cc600437634b0ce34a95a686c564a",
+   "kept": 0.992,
+   "gained": 1,
+   "lost": 1
+  }
+ ]
 }

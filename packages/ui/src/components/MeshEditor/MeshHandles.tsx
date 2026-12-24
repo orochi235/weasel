@@ -96,9 +96,10 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
           label={labelOf(handle)}
           radius={handleHalf(handle.kind === 'corner' ? '--wzl-handle-size-lg' : '--wzl-handle-size', resolved)}
           variant={handle.kind === 'corner' ? 'handle' : 'control'}
-          {...handleEdit(value, handle, toLocal)}
+          {...handleEdit(value, handle, toLocal, toScreen)}
           edits={edits}
           onStart={() => setFrozen(groups)}
+          onEnd={() => setFrozen([])}
         />
       ))}
     </HandleOverlay>
@@ -106,12 +107,18 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
 }
 
 /** What dragging `handle` edits: every point it moves, its own copies and the ones a corner carries. */
-function handleEdit(value: MeshGradientPaint, handle: MeshHandle, toLocal: (p: Point) => Point): {
+function handleEdit(
+  value: MeshGradientPaint, handle: MeshHandle, toLocal: (p: Point) => Point, toScreen: (p: Point) => Point,
+): {
   part: EditPart<MeshGradientPaint, readonly MeshPoint[]>;
   place: (p: Point, from: readonly MeshPoint[]) => readonly MeshPoint[];
 } {
   const refs = meshHandlePoints(value, handle);
+  let topology: readonly number[] | undefined;
   const read = (mesh: MeshGradientPaint): readonly MeshPoint[] | undefined => {
+    const counts = topology ??= value.patches.map((patch) => patch.points.length);
+    if (mesh.patches.length !== counts.length ||
+        mesh.patches.some((patch, i) => patch.points.length !== counts[i])) return undefined;
     const points = refs.flatMap((ref) => pointOf(mesh, ref) ?? []);
     return points.length === refs.length ? points : undefined;
   };
@@ -123,7 +130,11 @@ function handleEdit(value: MeshGradientPaint, handle: MeshHandle, toLocal: (p: P
     } : patch)),
   });
   // Moved from where the edit began, not from the last preview, so the points a corner carries gather no rounding error.
-  const place = (p: Point, from: readonly MeshPoint[]) => read(moveMeshHandle(write(value, from), handle, toLocal(p))) ?? from;
+  const place = (p: Point, from: readonly MeshPoint[]): readonly MeshPoint[] => {
+    const start = toScreen(from[0]);
+    if (p.x === start.x && p.y === start.y) return from;
+    return read(moveMeshHandle(write(value, from), handle, toLocal(p))) ?? from;
+  };
   return { part: { read, write }, place };
 }
 

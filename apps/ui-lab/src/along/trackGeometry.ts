@@ -7,12 +7,15 @@ export const HANDLE_IDS: readonly HandleId[] = ['center', 'radius', 'start', 'en
 /** A handle's box: centered on its point, `HANDLE` px across. */
 export const HANDLE = 14;
 
+export type TrackDirection = NonNullable<ArcTrackSpec['direction']>;
+
 export interface HandleNode {
   id: HandleId;
   x: number;
   y: number;
   width: number;
   height: number;
+  direction?: TrackDirection;
 }
 
 export type HandlePoints = Record<HandleId, Point>;
@@ -40,18 +43,15 @@ export function onCircle(c: Point, r: number, deg: number): Point {
  * The arc the handles describe: centered on `center`, as far out as `radius` is from it, from the bearing of
  * `start` to the bearing of `end`. How far `start` and `end` lie from the center does not matter.
  */
-export function specFromHandles(h: HandlePoints, direction: 'cw' | 'ccw'): ArcTrackSpec {
+export function specFromHandles(h: HandlePoints, direction: TrackDirection): ArcTrackSpec {
   return {
     center: h.center,
     radius: Math.hypot(h.radius.x - h.center.x, h.radius.y - h.center.y),
-    start: round(bearing(h.start, h.center)),
-    end: round(bearing(h.end, h.center)),
+    start: bearing(h.start, h.center),
+    end: bearing(h.end, h.center),
     direction,
   };
 }
-
-/** Whole degrees, so a handle dropped by hand reads as the angle it is near. */
-const round = (deg: number): number => Math.round(deg) % 360;
 
 /**
  * Where each handle sits for `spec`: the angle handles on the circle, the radius handle at the arc's middle. Where both
@@ -105,12 +105,13 @@ export function measureTrack(spec: ArcTrackSpec, probe: Point, stations: number)
   const shape = arcShape(spec);
   const run = trackRun(shape);
   const n = Math.max(2, Math.round(stations));
+  const intervals = shape.closed ? n : n - 1;
   return {
     spec,
     shape,
     run,
     sweep: sweepOf(spec),
-    stations: Array.from({ length: n }, (_, i) => ({ g: i / (n - 1), ...run.at(i / (n - 1)) })),
+    stations: Array.from({ length: n }, (_, i) => ({ g: i / intervals, ...run.at(i / intervals) })),
     probe,
     onShape: shape.nearest(probe),
     onShapeOpen: shape.nearest(probe, { open: true }),

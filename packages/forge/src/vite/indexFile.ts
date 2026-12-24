@@ -7,9 +7,9 @@ import {
   calleeOf,
   defaultExportOf,
   dottedName,
+  runtimeDefault,
   docOf,
   exportedName,
-  isDefaultExport,
   isPrimitiveValue,
   objectOf,
   parseFile,
@@ -136,7 +136,9 @@ export function indexProgram(
 ): IndexEntry[] {
   const { bindings, wrappers, imports } = scan(program, extra);
 
-  const metaNode = defaultExportOf(program, bindings);
+  const exportedDefault = runtimeDefault(program);
+  if (!exportedDefault) return [];
+  const metaNode = defaultExportOf(program, bindings, exportedDefault);
   let metaDoc: string | undefined;
   // `local`: the binding exported, which CSF2 assignments name. `from`: re-exported from another module, so there is no node to read here.
   const exported: { name: string; local: string; node: t.Node | undefined; doc: string | undefined; from?: boolean }[] = [];
@@ -163,8 +165,7 @@ export function indexProgram(
       else exported.push({ name, local, node: node ?? (spec.local.type === 'Identifier' ? spec.local : undefined), doc });
     }
   }
-  if (!metaNode && !program.body.some(isDefaultExport)) return [];
-  if (!metaNode && program.body.some(reexportsDefault)) unread?.('meta');
+  if (!metaNode && exportedDefault.type === 'ExportNamedDeclaration' && exportedDefault.source) unread?.('meta');
   if (program.body.some((stmt) => stmt.type === 'ExportAllDeclaration' && stmt.exportKind !== 'type')) unread?.('star');
   const assigned = assignedProps(program);
 
@@ -199,6 +200,7 @@ export function indexProgram(
         ...(metaId === undefined ? {} : { metaId }),
         // An empty name falls through, as the loader's does, so the tree and the trial name a story alike.
         name:
+          borrowed?.name ||
           stringOf(prop(spec, 'name', bindings, wrappers), bindings) ||
           stringOf(prop(spec, 'storyName', bindings, wrappers), bindings) ||
           storyNameFromExport(name),
@@ -220,9 +222,6 @@ function foreignSpec(name: string, node: t.Node | undefined, from: boolean | und
   const bare = uncast(node);
   return bare?.type === 'Identifier' ? foreign?.spec(bare.name) : undefined;
 }
-
-/** Whether `stmt` re-exports another module's export as this one's default. */
-const reexportsDefault = (stmt: t.Statement): boolean => stmt.type === 'ExportNamedDeclaration' && !!stmt.source && isDefaultExport(stmt);
 
 /**
  * What the top-level declarator `d` binds `name` to, as the bindings read it: the declarator itself for a value

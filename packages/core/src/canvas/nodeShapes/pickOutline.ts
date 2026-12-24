@@ -7,8 +7,9 @@ import {
   type CurveSpan, type Path,
 } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke, type StrokeTrim } from '@weasel-js/paint';
-import { markerPlacements, trimSpan } from '@weasel-js/stroke';
+import { markerPlacements, paintedMarkerParts, trimSpan } from '@weasel-js/stroke';
 import { hasSlop, slopForStrokeHit, widenSlop, type PickSlop } from 'core/viewport/screenSlop';
+import { strokeRegionOfLocal } from 'domains/paths/strokeRegion';
 import type { NodeInk } from '../nodeShapeTypes';
 
 /** A trimmed stroke's outline in world, and the stretch of it that is drawn; `span` null draws nothing. */
@@ -45,6 +46,7 @@ export function trimmedOutline(local: Path, world: Path, pose: unknown, trim: St
 export function inkCovers(
   fill: Path, ink: NodeInk, trimmed: TrimmedOutline | undefined, x: number, y: number, opts: PickReach,
 ): boolean {
+  if (!ink.filled && !reaches(ink)) return false;
   const inside = pathContainsPoint(fill, x, y);
   if (ink.filled && inside) return true;
   // A stroke with no paint draws only its heads, so only they are grabbable.
@@ -60,6 +62,21 @@ export function inkCovers(
   return ink.filled && outlineWithin(fill, x, y, 0, opts.tolerance);
 }
 
+/** Whether `ink` puts anything down along the outline. */
+function reaches(ink: NodeInk): boolean {
+  return ink.outset > 0 || ink.inset > 0 || (ink.outsetPx ?? 0) > 0 || (ink.insetPx ?? 0) > 0;
+}
+
+/** The painted dash region, with pick slop around its boundary and any fill. */
+export function dashedInkCovers(
+  local: Path, pose: unknown, fill: Path, ink: NodeInk, stroke: Stroke, x: number, y: number, opts: PickReach,
+): boolean {
+  if (ink.filled && (pathContainsPoint(fill, x, y) || outlineWithin(fill, x, y, 0, opts.tolerance))) return true;
+  const scale = typeof opts.tolerance === 'object' ? opts.tolerance.scale : opts.scale;
+  const region = strokeRegionOfLocal(local, stroke, poseFrameOf(pose), { scale });
+  return pathContainsPoint(region, x, y) || outlineWithin(region, x, y, 0, opts.tolerance);
+}
+
 function outlineWithin(
   path: Path, x: number, y: number, reach: number, slop: PickSlop | undefined, span?: CurveSpan,
 ): boolean {
@@ -68,12 +85,15 @@ function outlineWithin(
   return (r > 0 || hasSlop(slop)) && strokeHitTest(path, x, y, r, span ? { ...hit, span } : hit);
 }
 
-/** Whether (x, y) is within the heads' reach of one of `stroke`'s heads on `path`. */
+/** Whether (x, y) is within the heads' reach of one of `stroke`'s painted heads on `path`. */
 function headsCover(path: Path, stroke: Stroke, ink: NodeInk, x: number, y: number, opts: PickReach): boolean {
   const scale = opts.scale ?? 1;
   const w = stroke.width ?? 1;
   const width = typeof w === 'object' ? w.px / (Math.abs(scale) > 0 ? Math.abs(scale) : 1) : resolveScreenLength(w, scale);
-  const sites = markerPlacements(path, stroke, width, undefined);
+  const sites = markerPlacements(path, stroke, width, undefined).filter(({ entry }) => {
+    const parts = paintedMarkerParts(entry, stroke);
+    return parts.fill || parts.outline;
+  });
   if (sites.length === 0) return false;
   const origin = path.kind === 'polygon' ? path.origin : undefined;
   const slop = widenSlop(opts.tolerance, ink.outsetPx ?? 0, opts.scale);

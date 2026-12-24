@@ -7,6 +7,7 @@ import { decodeContours } from './cornerSegments';
 import type { PolygonPath } from '../path';
 import { cornerShapeK, type CornerShape } from './cornerShape';
 import { lerp } from '../scalar';
+import { createPart } from '@weasel-js/registry';
 
 /** The corner at one anchor: its shape, and its setback, how far along each
  *  edge from the anchor the cut starts. A `round` corner between edges at a
@@ -16,14 +17,17 @@ export interface CornerSpec {
   radius: number;
 }
 
-/** The corner cut at flat anchor `index`, or null. A zero radius cuts nothing. */
+/** The corner cut at flat anchor `index`, or null. A zero radius cuts nothing. The first anchor of a closed contour and
+ *  the end of a line closing onto it name one corner, and either answers with the spec it is drawn by. */
 export function cornerAt(path: PolygonPath, index: number): CornerSpec | null {
-  const spec = path.corners?.[index];
+  if (!hasCorners(path)) return null;
+  const twin = cornerSlots(path).twins.get(index);
+  const spec = twin === undefined ? cornerSpecAt(path, index) : storedCorner(path, Math.min(index, twin), Math.max(index, twin));
   return spec && spec.radius > 0 ? spec : null;
 }
 
 /** The spec stored at flat anchor `index`, radius zero included: a shape
- *  picked before any radius is dragged out. */
+ *  picked before any radius is dragged out. The slot alone: {@link cornerAt} finds a corner two anchors name. */
 export function cornerSpecAt(path: PolygonPath, index: number): CornerSpec | null {
   return path.corners?.[index] ?? null;
 }
@@ -58,9 +62,8 @@ export function withoutCorners(path: PolygonPath): PolygonPath {
 /** `path` with the corner at flat anchor `index` set to `spec`, or cleared
  *  when `spec` is null. A zero radius keeps the shape and cuts nothing.
  *  Never mutates `path`. An `index` that numbers none of the path's anchors
- *  throws a `RangeError`. Writing a closed contour's first anchor clears the
- *  spec at the end of a straight line closing it back there, which names the
- *  same corner, so the spec written is the one drawn. */
+ *  throws a `RangeError`. Writing either name for a corner shared by the first anchor and the
+ *  end of a closing line clears the other name's spec. */
 export function withCorner(path: PolygonPath, index: number, spec: CornerSpec | null): PolygonPath {
   return withCorners(path, [{ index, spec }]);
 }
@@ -92,15 +95,18 @@ export function withCorners(path: PolygonPath, entries: readonly CornerEntry[]):
 
 /** How many corner slots `path` has, an explicit closing line's twin
  *  included, and each closed contour's first anchor's twin. */
-function cornerSlots(path: PolygonPath): { count: number; twins: Map<number, number> } {
+const cornerSlots = createPart((path: PolygonPath): { count: number; twins: ReadonlyMap<number, number> } => {
   let count = 0;
   const twins = new Map<number, number>();
   for (const c of decodeContours(path)) {
     count += c.anchors.length - Number(c.implicit === true) + Number(c.twin !== undefined);
-    if (c.twin !== undefined && !c.implicit) twins.set(c.first, c.twin);
+    if (c.twin !== undefined && !c.implicit) {
+      twins.set(c.first, c.twin);
+      twins.set(c.twin, c.first);
+    }
   }
   return { count, twins };
-}
+});
 
 /** `path` with every corner radius multiplied by `factor`, as a uniform
  *  scale of its geometry would carry them. */
@@ -117,25 +123,45 @@ export function scaleCorners(path: PolygonPath, factor: number): PolygonPath {
  * The corners of a path `t` of the way from `a` to `b`, which share their
  * anchors. A corner whose shape both ends agree on, spelled alike or not, or
  * that one end leaves sharp (no spec, or a radius of zero), grows its radius
- * between them; one whose shape changes takes the nearer end's.
+ * between them; one whose shape changes takes the nearer end's. In an end where a
+ * closing line's end shares the first anchor's corner, that corner is the first
+ * anchor's, whichever of the two stores it.
  */
 export function lerpCorners(
-  a: PolygonPath['corners'],
-  b: PolygonPath['corners'],
+  a: PolygonPath,
+  b: PolygonPath,
   t: number,
 ): (CornerSpec | null)[] | undefined {
-  if (!a && !b) return undefined;
-  const n = Math.max(a?.length ?? 0, b?.length ?? 0);
+  if (!a.corners && !b.corners) return undefined;
+  const cornerOfA = cornersByAnchor(a), cornerOfB = cornersByAnchor(b);
+  const n = Math.max(a.corners?.length ?? 0, b.corners?.length ?? 0);
   const out: (CornerSpec | null)[] = new Array(n);
   for (let i = 0; i < n; i++) {
-    const ca = a?.[i] ?? null, cb = b?.[i] ?? null;
+    const ca = cornerOfA(i), cb = cornerOfB(i);
     const cutA = ca && ca.radius > 0 ? ca : null, cutB = cb && cb.radius > 0 ? cb : null;
     if (!cutA && !cutB) out[i] = t < 0.5 ? ca ?? cb : cb ?? ca;
     else if (cutA && cutB && cornerShapeK(cutA.shape) !== cornerShapeK(cutB.shape)) out[i] = t < 0.5 ? cutA : cutB;
     else {
       const shape = cutA && cutB ? (t < 0.5 ? cutA : cutB).shape : (cutA ?? cutB)!.shape;
-      out[i] = { shape, radius: lerp(cutA?.radius ?? 0, cutB?.radius ?? 0, t) };
+      const radius = lerp(cutA?.radius ?? 0, cutB?.radius ?? 0, t);
+      out[i] = radius > 0 ? { shape, radius } : cutA ? cb : ca;
     }
   }
   return compactCorners(out);
+}
+
+/** Reads the spec of each anchor of `path`, giving a corner two anchors name to the first of them and none to the other. */
+function cornersByAnchor(path: PolygonPath): (index: number) => CornerSpec | null {
+  if (!path.corners) return () => null;
+  const { twins } = cornerSlots(path);
+  return (index) => {
+    const twin = twins.get(index);
+    return twin !== undefined && twin < index ? null : storedCorner(path, index, twin);
+  };
+}
+
+/** The spec a corner is drawn by: the one stored at its first anchor `index`, a zero radius included, else the one at
+ *  `alias`, the end of a line closing onto that anchor. */
+export function storedCorner(path: PolygonPath, index: number, alias?: number): CornerSpec | null {
+  return cornerSpecAt(path, index) ?? (alias === undefined ? null : cornerSpecAt(path, alias));
 }

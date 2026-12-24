@@ -4,8 +4,8 @@ Repeated blind reviews of the area `prefs-schema.scope` (7 files, 893 lines) at 
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report prefs-schema.scope` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: the next defect would cost about $0.39, over the limit of $0.29 (4× the $0.07 going rate). The next defect should cost about $0.39. `skulkr scour report prefs-schema.scope` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,12 +15,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.1 |
+|   1 | codex  |        1 |   0 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.1 |
 |   2 | codex  |        7 |   7 |        8 |   8 |   0 |       22.0 |   14.0 |    77.8% | $0.33 |    $0.04 |     1.9 |
 |   3 | codex  |        7 |   3 |       11 |   7 |   4 |       15.1 |    4.1 |    29.7% | $0.26 |    $0.05 |     1.8 |
 |   4 | codex  |       10 |   4 |       15 |   9 |   2 |       30.2 |   15.2 |    31.4% | $0.37 |    $0.06 |     2.6 |
 |   5 | codex  |        8 |   3 |       18 |  10 |   4 |       28.0 |   10.0 |    25.3% | $0.27 |    $0.07 |     1.8 |
 |   6 | codex  |        8 |   1 |       19 |   9 |   3 |       30.3 |   11.3 |    19.4% | $0.18 |    $0.07 |     1.2 |
+|   7 | codex  |        6 |   6 |       25 |  15 |   3 |       57.1 |   32.1 |    29.9% | $0.29 |    $0.07 |     1.0 |
+|   8 | codex  |        4 |   1 |       26 |  13 |   6 |       38.3 |   12.3 |    22.5% | $0.27 |    $0.08 |     0.9 |
+|   9 | codex  |        5 |   0 |       26 |  10 |   7 |       32.3 |    6.3 |    15.2% | $0.32 |    $0.09 |     1.1 |
+|  10 | codex  |        4 |   0 |       26 |   9 |   6 |       32.1 |    6.1 |    13.1% | $0.29 |    $0.10 |     0.9 |
 
 ## Estimates
 
@@ -29,9 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       19 |       30.6 |   11.6 |    19.8% |       – |
-| claude      | Chao2     |         5 |        1 |        1.0 |    0.0 |     0.0% |       – |
-| all sources | Chao2     |        12 |       19 |        6.0 |    9.8 |    17.4% |       – |
+| codex       | Chao2     |         4 |        7 |        7.0 |    0.0 |     0.0% |       – |
+| all sources | Chao2     |        16 |       26 |       10.0 |    5.0 |    11.7% |       – |
 
 ## Defects
 
@@ -58,3 +61,10 @@ Each source's column counts the occasions that found the defect.
 | D17 | An adjacent pair declaration is dropped when its lead already belongs to a pair.                       | packages/prefs-schema/src/schema.ts:362 (prefPairRows)                                                                 |     5 |     1 | low      |
 | D18 | An unset selector can select the literal string option "undefined".                                    | packages/prefs-schema/src/scope.ts:81 (selectionWeights)                                                               |     5 |     2 | low      |
 | D19 | Repairing a union value on read can remove or change the discriminator of its active variant.          | packages/prefs-schema/src/repair.ts:63 (repairPrefValue)                                                               |     6 |     1 | low      |
+| D20 | Conditions lift scalar siblings with the first variant's object schema                                 | packages/prefs-schema/src/shown.ts:70 (siblingsOf)                                                                     |     7 |     2 | medium   |
+| D21 | Conditions skip the scalar lift for array-backed objects                                               | packages/prefs-schema/src/shown.ts:69 (siblingsOf)                                                                     |     7 |     3 | medium   |
+| D22 | A nested override supplied by the declaration stops being scoped after one write                       | packages/prefs-schema/src/scope.ts:226 (writeDeclared)                                                                 |     7 |     2 | medium   |
+| D23 | Weighted reads can throw on a compact shared scope                                                     | packages/prefs-schema/src/scope.ts:167 (scaled)                                                                        |     7 |     3 | low      |
+| D24 | The open leaf type lets incomplete built-in schemas reach built-in handlers                            | packages/prefs-schema/src/schema.ts:389 (PrefLeaf)                                                                     |     7 |     4 | medium   |
+| D25 | Pair declarations that share a later field assign conflicting rows                                     | packages/prefs-schema/src/schema.ts:373 (prefPairRows)                                                                 |     7 |     2 | medium   |
+| D26 | Conditions skip encoding when a map field resolves through the fallback key                            | packages/prefs-schema/src/shown.ts:55 (shownReaderOver)                                                                |     8 |     3 | medium   |

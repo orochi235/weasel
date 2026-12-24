@@ -1,11 +1,13 @@
+import { getOwn } from '@weasel-js/registry';
 // Who answers a condition: a judge, made from a way to read values.
 
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
-import { fieldHolding, prefSchemaHolding } from './holding';
+import { fieldHolding, prefEntrySplits, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
+import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
@@ -149,7 +151,7 @@ function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: strin
  * draws them blank.
  */
 function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
-  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf as Partial<PrefList | PrefMap>, value, rest, read);
+  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf, value, rest, read);
   if (leaf.kind === 'union') {
     const variant = prefVariantOf(leaf as PrefUnion, value);
     return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest, read);
@@ -157,7 +159,7 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
   const held = prefObjectOf(leaf as PrefObject, value);
   if (held === undefined && !prefValueAbsent(leaf, value)) return undefined;
-  const found = fieldHolding(prefSectionLeaves((leaf as PrefObject).children), rest);
+  const found = fieldHolding(prefSectionLeaves(prefChildrenOf(leaf as PrefObject)), rest);
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);
@@ -166,11 +168,13 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
 }
 
 /** What the entry `rest` begins with holds at the rest of it, as {@link entryValue} reads it; absent where there is no such entry. */
-function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: string, read: Read): unknown {
-  const dot = rest.indexOf('.');
-  const key = dot < 0 ? rest : rest.slice(0, dot);
-  if (item === undefined || typeof value !== 'object' || value === null || !Object.hasOwn(value, key)) return prefValueAt(value, rest);
-  return entryValue({ item, value: (value as Record<string, unknown>)[key] }, dot < 0 ? '' : rest.slice(dot + 1), read);
+function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
+  const { item } = leaf as Partial<PrefList | PrefMap>;
+  if (item === undefined || typeof value !== 'object' || value === null) return prefValueAt(value, rest);
+  const split = prefEntrySplits(leaf, rest).find(([key]) => Object.hasOwn(value, key));
+  if (split === undefined) return undefined;
+  const [key, inner] = split;
+  return entryValue({ item, value: getOwn(value as Record<string, unknown>, key) }, inner ?? '', read);
 }
 
 /**
@@ -178,10 +182,10 @@ function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: st
  * selects; a list, held to its length limits; a union's value whose tag names no variant, the union's default.
  */
 function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
-  const unset = STORED_FORM.has(read) && isEncoded(leaf) ? undefined : unsetValue(leaf);
-  const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unset : held, read);
+  const fallback = STORED_FORM.has(read) && isEncoded(leaf) ? undefined : leaf.default;
+  const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, fallback);
   const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
-  const stale = leaf.kind === 'union' && value !== undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
+  const stale = leaf.kind === 'union' && value !== undefined && prefLeafLacks(leaf) === undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
   return stale ? leaf.default : value;
 }
 
@@ -194,13 +198,13 @@ const OBJECT_KINDS: ReadonlySet<string> = new Set(['object', 'map', 'union']);
  * leaf still declares that selector. A leaf {@link holdsObjects} reads a scope's shape as split only where it declares
  * `scopes`.
  */
-function scopedValue(leaf: PrefLeaf, value: unknown, read: Read): unknown {
+function scopedValue(leaf: PrefLeaf, value: unknown, read: Read, fallback: unknown): unknown {
   if (holdsObjects(leaf) && prefScopesOf(leaf).length === 0) return value;
   const overridesOf = prefOverridesLookup(leaf);
   while (isPrefScope(value)) {
     const option = read(value.$by);
     value = prefScopeMember(value, option === undefined || option === null ? undefined : String(option), overridesOf);
-    if (value === PREF_NO_MEMBER) return leaf.default;
+    if (value === PREF_NO_MEMBER) return fallback;
   }
   return value;
 }
@@ -209,8 +213,8 @@ function scopedValue(leaf: PrefLeaf, value: unknown, read: Read): unknown {
 const isEncoded = (leaf: PrefLeaf): boolean =>
   (leaf.kind === 'boolean' || leaf.kind === 'enum') && (leaf as { encoding?: unknown }).encoding !== undefined;
 
-function unsetValue(leaf: PrefLeaf): unknown {
+function unsetValue(leaf: PrefLeaf, fallback: unknown): unknown {
   if (prefHoldsValue(leaf) && typeof leaf.auto === 'object' && leaf.auto !== null && leaf.auto.on === true) return leaf.auto.value;
   if (prefIsClearable(leaf)) return undefined;
-  return prefScopedDefault(leaf) ?? leaf.default;
+  return prefScopedDefault(leaf) ?? fallback;
 }

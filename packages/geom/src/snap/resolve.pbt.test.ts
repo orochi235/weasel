@@ -1,0 +1,129 @@
+/** `resolveSnap` and its bounded solve against answers found by trying everything. */
+import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
+import { distance } from '../points';
+import { eighth, runs, timeoutFor } from '../pbt.fixture';
+import { nearestInSpan, nearestInSpanOf, type Span } from './boundedSpan';
+import { flatDim, intersectFlats, nearestOnFlat, solveLeastSquares, type Flat, type Vec } from './flat';
+import { resolveSnap, type SnapCandidate, type SnapProblem } from './resolve';
+
+const RUNS = runs(300);
+const TIMEOUT = timeoutFor(300, 3);
+const EPS = 1e-6;
+
+const minus = (a: Vec, b: Vec): Vec => a.map((v, i) => v - b[i]!);
+const plus = (a: Vec, b: Vec): Vec => a.map((v, i) => v + b[i]!);
+
+/** The ranking keys of the best combination of `prob`'s candidates, over every subset of them: 2D, an isotropic view. */
+function bestOfAll(prob: SnapProblem<null>): { targetCodim: number; codim: number; px: number } {
+  const zoom = prob.toScreen([1, 0])[0]!;
+  const base = nearestOnFlat(prob.input, prob.delta0);
+  const at = new Map(prob.probes.map((p) => [p.id, p.at]));
+  const hDim = flatDim(prob.input);
+  const live = prob.candidates.flatMap((c) => {
+    const probe = at.get(c.probe)!;
+    const local = { at: minus(c.locus.at, probe), dirs: c.locus.dirs };
+    const within = intersectFlats(prob.input, local, EPS);
+    const own = within && (c.span ? nearestInSpanOf(local, base, c.span, { within }) : nearestOnFlat(within, base));
+    return own && (c.required || distance(own, base) * zoom <= c.reachPx) ? [{ c, probe, within: within! }] : [];
+  });
+  let best = { required: false, targetCodim: 0, codim: 0, px: 0 };
+  for (let bits = 1; bits < 1 << live.length; bits++) {
+    const set = live.filter((_, i) => bits & (1 << i));
+    const meet = (of: typeof live): Flat | null => of.reduce<Flat | null>((f, l) => f && intersectFlats(f, l.within, EPS), prob.input);
+    const flat = meet(set), targets = meet(set.filter((l) => l.c.tier === 'target'));
+    if (!flat || !targets) continue;
+    const delta = nearestOnFlat(flat, base), reachAt = nearestOnFlat(targets, base);
+    const moves = set.map((l) => ({ c: l.c, px: distance(l.c.tier === 'target' ? reachAt : delta, base) * zoom }));
+    if (moves.some(({ c, px }) => !c.required && px > c.reachPx)) continue;
+    const offSpan = ({ c, probe }: (typeof live)[number]) => {
+      const world = plus(probe, delta);
+      return c.span && distance(nearestInSpan(c.locus, world, c.span), nearestOnFlat(c.locus, world)) > EPS;
+    };
+    if (set.some(offSpan)) continue;
+    const found = {
+      required: set.some((l) => l.c.required), targetCodim: hDim - flatDim(targets), codim: hDim - flatDim(flat),
+      px: Math.max(...moves.map((v) => v.px)),
+    };
+    const order = Number(found.required) - Number(best.required) || found.targetCodim - best.targetCodim
+      || found.codim - best.codim || best.px - found.px;
+    if (order > 0) best = found;
+  }
+  return best;
+}
+
+const locus = fc.oneof(
+  fc.tuple(eighth(12), eighth(12)).map(([x, y]) => ({ locus: { at: [x, y], dirs: [] } as Flat })),
+  fc.tuple(eighth(12), eighth(12), fc.constantFrom([1, 0], [0, 1], [1, 1], [2, -1]), fc.option(fc.tuple(eighth(8), eighth(8)), { nil: undefined }))
+    .map(([x, y, dir, ends]) => ({
+      locus: { at: [x, y], dirs: [dir] } as Flat,
+      ...(ends ? { span: [[Math.min(...ends), Math.max(...ends)] as const] } : {}),
+    })),
+);
+const problem = fc.record({
+  q: fc.tuple(eighth(6), eighth(6)), delta0: fc.tuple(eighth(12), eighth(12)),
+  input: fc.constantFrom<Flat>(
+    { at: [0, 0], dirs: [[1, 0], [0, 1]] }, { at: [0, 0], dirs: [[1, 0], [0, 1]] }, { at: [0, 0], dirs: [[1, 1]] },
+  ),
+  zoom: fc.constantFrom(0.5, 1, 2),
+  candidates: fc.array(fc.tuple(locus, fc.record({
+    probe: fc.constantFrom('p', 'q'), tier: fc.constantFrom('target' as const, 'fallback' as const),
+    reachPx: fc.constantFrom(4, 8, 16, Infinity), required: fc.constantFrom(false, false, false, true),
+  })), { maxLength: 6 }),
+}).map(({ q, delta0, input, zoom, candidates }): SnapProblem<null> => ({
+  probes: [{ id: 'p', at: [0, 0], role: 'origin' }, { id: 'q', at: q, role: 'box' }], input, delta0,
+  toScreen: (w) => w.map((v) => v * zoom),
+  candidates: candidates.map(([where, c], order): SnapCandidate<null> => ({ ...where, ...c, source: 's', order })),
+}));
+
+describe('resolveSnap against every combination', () => {
+  it('ranks its answer as high as the best of them, bounded loci included', async () => {
+    const tally = { spanned: 0, pinned: 0 };
+    await fc.assert(fc.property(problem, (prob) => {
+      const got = resolveSnap(prob);
+      const want = bestOfAll(prob);
+      const base = nearestOnFlat(prob.input, prob.delta0);
+      const zoom = prob.toScreen([1, 0])[0]!;
+      const targets = got.members.filter((c) => c.tier === 'target');
+      const at = new Map(prob.probes.map((p) => [p.id, p.at]));
+      const pinned = (of: readonly SnapCandidate<null>[]) => of.reduce<Flat>((f, c) =>
+        intersectFlats(f, { at: minus(c.locus.at, at.get(c.probe)!), dirs: c.locus.dirs }, EPS)!, prob.input);
+      const reachAt = nearestOnFlat(pinned(targets), base);
+      const px = Math.max(0, ...got.members.map((c) => distance(c.tier === 'target' ? reachAt : got.delta, base) * zoom));
+      expect({ targetCodim: flatDim(prob.input) - flatDim(pinned(targets)), codim: got.codim })
+        .toEqual({ targetCodim: want.targetCodim, codim: want.codim });
+      expect(px).toBeCloseTo(want.px, 6);
+      if (got.members.some((c) => c.span)) tally.spanned++;
+      if (got.codim === 2) tally.pinned++;
+    }), RUNS);
+    expect(tally.spanned).toBeGreaterThan(RUNS.numRuns / 10);
+    expect(tally.pinned).toBeGreaterThan(RUNS.numRuns / 10);
+  }, TIMEOUT);
+});
+
+/** The nearest point with each coordinate free or at either bound, over every such choice. */
+function nearestByEveryCase(f: Flat, p: Vec, span: Span): number {
+  let best = Infinity;
+  for (let code = 0; code < 3 ** f.dirs.length; code++) {
+    const pick = f.dirs.map((_, j) => Math.floor(code / 3 ** j) % 3);
+    const u = pick.map((c, j) => (c === 0 ? 0 : span[j]![c - 1]!));
+    const at = (v: readonly number[]) => f.at.map((x, i) => f.dirs.reduce((s, d, j) => s + v[j]! * d[i]!, x));
+    const free = [...pick.keys()].filter((j) => pick[j] === 0);
+    solveLeastSquares(free.map((j) => f.dirs[j]!), minus(p, at(u))).forEach((x, n) => { u[free[n]!] = x; });
+    if (free.every((j) => u[j]! >= span[j]![0] && u[j]! <= span[j]![1])) best = Math.min(best, distance(at(u), p));
+  }
+  return best;
+}
+
+describe('nearestInSpan against every choice of bounds', () => {
+  const vec3 = fc.tuple(eighth(6), eighth(6), eighth(6));
+  const dir = fc.oneof(fc.tuple(...[0, 1, 2].map(() => fc.integer({ min: -2, max: 2 }))), fc.constantFrom([1, 0, 0], [1, 1, 0]));
+
+  it('is as near', async () => {
+    await fc.assert(fc.property(vec3, vec3, fc.array(fc.tuple(dir, eighth(3), eighth(3)), { minLength: 1, maxLength: 5 }), (at, p, sides) => {
+      const f = { at, dirs: sides.map(([d]) => d) };
+      const span = sides.map(([, a, b]) => [Math.min(a, b), Math.max(a, b)] as const);
+      expect(distance(nearestInSpan(f, p, span), p)).toBeCloseTo(nearestByEveryCase(f, p, span), 7);
+    }), RUNS);
+  }, TIMEOUT);
+});

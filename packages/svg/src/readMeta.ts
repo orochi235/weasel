@@ -2,7 +2,7 @@
 
 import { getOwn, setOwn } from '@weasel-js/registry';
 
-import type { NamespaceMeta, NamespacedContent, NamespacedElement } from './types';
+import type { NamespaceMeta, NamespacedContent, NamespacedElement, NamespacedRef } from './types';
 import { NESTING_LIMIT } from './nestingLimit';
 
 /** `record[key]` as an own entry, made with `make` where it holds none: a name read from the file may be
@@ -16,7 +16,7 @@ function ownSlot<V>(record: Record<string, V>, key: string, make: () => NoInfer<
 }
 
 /** Put `el` under `key` in `record`, and say where: a reference {@link NamespacedContent} can hold. */
-function pushChild(record: Record<string, NamespacedElement[]>, key: string, el: NamespacedElement): NamespacedContent {
+function pushChild(record: Record<string, NamespacedElement[]>, key: string, el: NamespacedElement): NamespacedRef {
   const list = ownSlot(record, key, () => []);
   list.push(el);
   return { child: key, index: list.length - 1 };
@@ -24,9 +24,9 @@ function pushChild(record: Record<string, NamespacedElement[]>, key: string, el:
 
 /** `pieces`, where grouping them as `text` and children keyed by name would lose their order: text between
  *  elements, or elements of one name with another between them. */
-function orderedContent(pieces: readonly NamespacedContent[]): NamespacedContent[] | undefined {
+function orderedContent<P extends NamespacedContent>(pieces: readonly P[], preserveSpace = false): P[] | undefined {
   const refs = pieces.flatMap((p) => ('child' in p ? [p.child] : []));
-  const mixed = refs.length > 0 && pieces.some((p) => 'text' in p && p.text.trim() !== '');
+  const mixed = refs.length > 0 && pieces.some((p) => 'text' in p && (preserveSpace ? p.text !== '' : p.text.trim() !== ''));
   const seen = new Set<string>();
   const apart = refs.some((name, i) => {
     const back = i > 0 && refs[i - 1] !== name && seen.has(name);
@@ -37,7 +37,7 @@ function orderedContent(pieces: readonly NamespacedContent[]): NamespacedContent
 }
 
 /** Each bucket of `meta` given its `content`, where its elements' order is not theirs grouped by name. */
-function withBucketOrder(meta: NamespaceMeta, order: Map<string, NamespacedContent[]>): NamespaceMeta {
+function withBucketOrder(meta: NamespaceMeta, order: Map<string, NamespacedRef[]>): NamespaceMeta {
   for (const [prefix, pieces] of order) {
     const content = orderedContent(pieces);
     if (content) ownSlot(meta, prefix, () => ({})).content = content;
@@ -45,11 +45,13 @@ function withBucketOrder(meta: NamespaceMeta, order: Map<string, NamespacedConte
   return meta;
 }
 
-/** Read `el`'s child elements in a declared namespace into `meta`'s buckets, in order. */
+/** Read `el`'s child elements in a declared namespace into `meta`'s buckets, in order: each bucket's own,
+ *  or, where they span more than one prefix, all of them on the first one's bucket. */
 function collectChildElements(
   el: Element, meta: NamespaceMeta, uriToPrefix: Map<string, string>, onWarn: (m: string) => void,
 ): void {
-  const order = new Map<string, NamespacedContent[]>();
+  const order = new Map<string, NamespacedRef[]>();
+  const all: { prefix: string; at: NamespacedRef }[] = [];
   for (let i = 0; i < el.children.length; i++) {
     const c = el.children[i];
     if (!c.namespaceURI) continue;
@@ -58,8 +60,16 @@ function collectChildElements(
     const bucket = ownSlot(meta, prefix, () => ({}));
     const at = pushChild((bucket.elements ??= {}), c.localName, collectNamespacedElement(c, uriToPrefix, onWarn));
     order.set(prefix, [...(order.get(prefix) ?? []), at]);
+    all.push({ prefix, at });
   }
-  withBucketOrder(meta, order);
+  if (order.size <= 1) {
+    withBucketOrder(meta, order);
+    return;
+  }
+  const first = all[0].prefix;
+  ownSlot(meta, first, () => ({})).content = all.map(({ prefix, at }) => (
+    prefix === first ? at : { child: `${prefix}:${at.child}`, index: at.index }
+  ));
 }
 
 export function collectDocumentMeta(
@@ -94,13 +104,24 @@ const ELEMENT_NODE = 1;
 const TEXT_NODE = 3;
 const CDATA_NODE = 4;
 
+function inheritedXmlSpace(el: Element): boolean {
+  for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+    const space = parent.getAttributeNS(XML_NS, 'space');
+    if (space === 'preserve' || space === 'default') return space === 'preserve';
+  }
+  return false;
+}
+
 /** `el` and what it holds, `depth` levels down from the metadata's top, which is 1. */
 function collectNamespacedElement(
   el: Element,
   uriToPrefix: Map<string, string>,
   onWarn: (m: string) => void,
   depth = 1,
+  inheritedSpace = inheritedXmlSpace(el),
 ): NamespacedElement {
+  const space = el.getAttributeNS(XML_NS, 'space');
+  const preserveSpace = space === 'preserve' || (space !== 'default' && inheritedSpace);
   const result: NamespacedElement = { attrs: {} };
   for (let i = 0; i < el.attributes.length; i++) {
     const a = el.attributes[i];
@@ -135,7 +156,7 @@ function collectNamespacedElement(
     }
     // A child in another namespace than its parent's keeps its prefix, so it is written back in its own.
     const key = c.namespaceURI === el.namespaceURI ? c.localName : `${prefix}:${c.localName}`;
-    pieces.push(pushChild((result.children ??= {}), key, collectNamespacedElement(c, uriToPrefix, onWarn, depth + 1)));
+    pieces.push(pushChild((result.children ??= {}), key, collectNamespacedElement(c, uriToPrefix, onWarn, depth + 1, preserveSpace)));
   }
 
   if (!hasChildElements) {
@@ -143,7 +164,7 @@ function collectNamespacedElement(
     // Whitespace alone is the element's text, unless it only laid out children that were dropped.
     if (hadElement ? text.trim() !== '' : text !== '') result.text = text;
   }
-  const content = orderedContent(pieces);
+  const content = orderedContent(pieces, preserveSpace);
   if (content) result.content = content;
 
   return result;

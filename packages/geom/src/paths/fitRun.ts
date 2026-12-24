@@ -4,6 +4,7 @@
  * and `warpPath` share.
  */
 import { nearestOnSegment } from '../nearest';
+import { lerp } from '../scalar';
 import type { PenAnchor } from './anchors';
 import type { Point } from './cubicMath';
 import { cubicWithin, packRun, searchHandles } from './fitHandles';
@@ -89,7 +90,7 @@ const tangentAt = (pts: Point[], k: number): Point => unit(sub2(pts[k + 1], pts[
 function fitOne(pts: Point[], tStart: Point, tEnd: Point, tol: number, quick = false): Seg | null {
   const a = pts[0];
   const e = pts[pts.length - 1];
-  if (pts.length <= 2) return chordPiece(a, e, tStart, tEnd, tol);
+  if (pts.length <= 2) return nearChord(chordPiece(a, e, tStart, tEnd, tol), a, tol);
   const run = packRun(pts);
   if (withinLine(pts, a, e, tol)) {
     const straight = chordPiece(a, e, tStart, tEnd, tol);
@@ -119,6 +120,19 @@ function chordPiece(a: Point, e: Point, tStart: Point, tEnd: Point, tol: number)
   if (off(tStart, 1) <= tol * 1e-3 && off(tEnd, -1) <= tol * 1e-3) return { end: e };
   const h = len / 3;
   return { c1: { x: a.x + tStart.x * h, y: a.y + tStart.y * h }, c2: { x: e.x + tEnd.x * h, y: e.y + tEnd.y * h }, end: e };
+}
+
+/** `seg`, from `a`, with each handle cut short enough to hold the cubic within `tol` of its chord: handles weigh at
+ *  most ¾ together at any point of a cubic, so it lies no farther off than ¾ of the farther one. */
+function nearChord(seg: Seg, a: Point, tol: number): Seg {
+  const { c1, c2, end: e } = seg;
+  if (!c1 || !c2) return seg;
+  const shorten = (from: Point, c: Point): Point => {
+    const off = nearestOnSegment(c.x, c.y, a.x, a.y, e.x, e.y).distance;
+    const k = off > 0 ? Math.min(1, (4 * tol) / (3 * off)) : 1;
+    return { x: lerp(from.x, c.x, k), y: lerp(from.y, c.y, k) };
+  };
+  return { c1: shorten(a, c1), c2: shorten(e, c2), end: e };
 }
 
 function withinLine(pts: Point[], a: Point, e: Point, tol: number): boolean {

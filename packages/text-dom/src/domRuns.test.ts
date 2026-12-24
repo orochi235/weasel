@@ -932,3 +932,48 @@ describe('domRuns — small caps', () => {
     expect(domToRuns(parent)).toEqual([{ text: 'ab\u2028Cxd', fontVariantCaps: 'normal' }]);
   });
 });
+
+it('snaps offsets inside a multi-unit small-caps stand-in to its end', () => {
+  const overlay = document.createElement('div');
+  runsToDom([{ text: 'ẞ\u0301', fontVariantCaps: 'small-caps', textTransform: 'lowercase' }], overlay);
+  for (const [offset, expected] of [[0, 0], [1, 2], [2, 2]]) {
+    const point = charOffsetToDomPosition(overlay, offset)!;
+    expect(domPositionToCharOffset(overlay, point.node, point.offset)).toBe(expected);
+  }
+});
+
+it('clamps a saved text position after the text node is shortened', () => {
+  const overlay = document.createElement('div');
+  const text = document.createTextNode('long');
+  overlay.append(text);
+  const saved = charOffsetToDomPosition(overlay, 4)!;
+  text.data = 'lo';
+  expect(domPositionToCharOffset(overlay, saved.node, saved.offset)).toBe(2);
+});
+
+it('keeps a surrogate pair in the style of its first code unit', () => {
+  const overlay = document.createElement('div');
+  runsToDom([{ text: '\uD83C', bold: true }, { text: '\uDDEB🇷' }], overlay);
+  expect(domToRuns(overlay)).toEqual([{ text: '🇫', bold: true }, { text: '🇷' }]);
+});
+
+it('uses the same editing color for both spellings of an unfilled run', () => {
+  const overlay = document.createElement('div');
+  overlay.style.color = 'red';
+  const runs = [{ text: 'a', fill: null }, { text: 'b', fill: {} }];
+  runsToDom(runs, overlay);
+  const [first, second] = overlay.querySelectorAll<HTMLElement>('[data-run]');
+  expect(first.style.color).toBe('rgb(0, 0, 0)');
+  expect(second.style.color).toBe(first.style.color);
+  expect(domToRuns(overlay)).toEqual(runs);
+});
+
+it('writes inherited script presentation without adding an authored script', () => {
+  const overlay = document.createElement('div');
+  const run = { text: 'x', fontFamily: 'serif' };
+  runsToDom([run], overlay, { ...DEFAULT_TEXT_STYLE, script: 'super' });
+  const span = overlay.querySelector<HTMLElement>('[data-run]')!;
+  expect(span.style.fontSize).toContain('--weasel-node-size');
+  expect(span.style.verticalAlign).toContain('--weasel-node-rise');
+  expect(domToRuns(overlay)).toEqual([run]);
+});

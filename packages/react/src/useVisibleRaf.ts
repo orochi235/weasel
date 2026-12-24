@@ -6,12 +6,13 @@
  * element also stops while that element is outside the viewport.
  *
  * A request made while suspended is held, not dropped, and re-armed when the
- * surface comes back — so a loop never needs to poll visibility itself.
+ * surface comes back — so a loop never needs to poll visibility itself. The same
+ * holds while a Suspense boundary hides the loop's component.
  */
 
 import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useLatest } from './useLatest';
-import { clockFor, useScheduledFrame } from './scheduledFrame';
+import { useScheduledFrame, type FrameClock } from './scheduledFrame';
 import { documentFor, useRafTarget } from './visibleRafTarget';
 
 /** What a loop names as its element, resolved every time the gate is consulted
@@ -22,7 +23,8 @@ export type VisibleRafTarget = RefObject<Element | null> | (() => Element | null
 export interface VisibleRafOptions {
   /** Also gate on this element's intersection with the viewport. Omit it and
    *  the loop is gated on document visibility alone. A suspended loop notices it
-   *  naming another element at the next DOM change, `request()`, or render. */
+   *  naming another element on DOM changes in known roots, on `request()`, or on an owner commit.
+   * A ref-only change or an initial target in an unknown document waits for a request or commit. */
   target?: VisibleRafTarget;
   /**
    * Run frames regardless of visibility. The escape hatch for a loop that is
@@ -39,6 +41,8 @@ export interface VisibleRafOptions {
    * Runs once when the loop leaves suspension, before the frame that follows
    * it. Where a loop that measures elapsed time drops the interval it spent
    * suspended — without it, an hour hidden arrives as one hour-long frame.
+   * It also runs, with no `onSuspend` before it, when a component that a Suspense
+   * boundary hid is shown again with a frame it was kept from running.
    */
   onResume?: () => void;
   /** Runs once as the loop goes into suspension, the counterpart of `onResume`: where a loop
@@ -60,7 +64,7 @@ export interface VisibleRaf {
   request(): void;
   /** Drop the outstanding request, held or scheduled. */
   cancel(): void;
-  /** Whether a frame would run right now. */
+  /** Whether a frame would run right now, going by the element the target names now. */
   isVisible(): boolean;
 }
 
@@ -80,30 +84,37 @@ export function useVisibleRaf(
   frame: (time: number, loop: VisibleRaf) => void,
   options: VisibleRafOptions = {},
 ): VisibleRaf {
+  return useVisibleRafOnClock((time, loop) => frame(time, loop), options);
+}
+
+/** Internal frame callback with the identity of the clock that delivered its timestamp. */
+export function useVisibleRafOnClock(
+  frame: (time: number, loop: VisibleRaf, clock: FrameClock) => void,
+  options: VisibleRafOptions,
+): VisibleRaf {
   const frameRef = useLatest(frame);
   const optsRef = useLatest(options);
 
   const pendingRef = useRef(false);
   const suspendedRef = useRef(false);
-  const aliveRef = useRef(true);
+  const aliveRef = useRef(false);
+  /** Whether the layout effects have been torn down: by an unmount, or by a hide that a later setup ends. */
+  const tornDownRef = useRef(false);
+  /** Whether a frame was held through a teardown, so the loop is owed an `onResume` though it never heard `onSuspend`. */
+  const heldRef = useRef(false);
   const handleRef = useRef<VisibleRaf | null>(null);
   const syncGateRef = useRef<() => void>(() => {});
   const { intersectingRef, syncObserver, syncRemoval, attach } = useRafTarget(optsRef, syncGateRef);
 
-  const isVisible = useCallback(() => gateOpen(optsRef.current, intersectingRef.current), [intersectingRef, optsRef]);
+  const isVisible = useCallback(() => {
+    syncObserver();
+    return gateOpen(optsRef.current, intersectingRef.current);
+  }, [intersectingRef, optsRef, syncObserver]);
 
   const documentOf = useCallback(() => documentFor(optsRef.current), [optsRef]);
-  const { scheduleRaf, cancelRaf, scheduledClock } = useScheduledFrame({
+  const { scheduleRaf, cancelRaf, hasStaleSchedule } = useScheduledFrame({
     frameRef, optsRef, handleRef, aliveRef, pendingRef, isVisible, suspendRef: syncGateRef, documentOf,
   });
-
-  // A frame outstanding on a replaced clock, or on the window its target has left, moves to the current one.
-  const syncClock = useCallback(() => {
-    const on = scheduledClock();
-    if (on === null || on === clockFor(optsRef.current, documentOf()).request) return;
-    cancelRaf();
-    if (pendingRef.current && !suspendedRef.current) scheduleRaf();
-  }, [cancelRaf, documentOf, optsRef, scheduleRaf, scheduledClock]);
 
   /** The document whose `visibilitychange` re-reads the gate: the target's, followed as the target moves. */
   const listenedRef = useRef<Document | null>(null);
@@ -119,54 +130,52 @@ export function useVisibleRaf(
    *  drops the outstanding frame but keeps the request; resuming hands the
    *  loop its rebase before re-arming. */
   const syncGate = useCallback(() => {
-    if (aliveRef.current) listenTo(documentOf());
-    syncClock();
-    syncObserver();
+    if (!aliveRef.current) return;
+    listenTo(documentOf());
+    if (hasStaleSchedule()) cancelRaf();
     if (!isVisible()) {
       if (!suspendedRef.current) {
         suspendedRef.current = true;
+        heldRef.current = false;
         cancelRaf();
         optsRef.current.onSuspend?.();
       }
-    } else if (suspendedRef.current) {
-      suspendedRef.current = false;
-      if (aliveRef.current) {
+    } else {
+      if (suspendedRef.current || heldRef.current) {
+        suspendedRef.current = false;
+        heldRef.current = false;
         optsRef.current.onResume?.();
-        if (pendingRef.current) scheduleRaf();
       }
     }
     syncRemoval(aliveRef.current && suspendedRef.current);
-  }, [cancelRaf, documentOf, isVisible, listenTo, optsRef, scheduleRaf, syncClock, syncObserver, syncRemoval]);
+    if (pendingRef.current && !suspendedRef.current) scheduleRaf();
+  }, [cancelRaf, documentOf, hasStaleSchedule, isVisible, listenTo, optsRef, scheduleRaf, syncRemoval]);
 
   const request = useCallback(() => {
-    if (!aliveRef.current) return;
-    syncObserver();
     pendingRef.current = true;
-    // Still suspended though visible: a swapped target cleared the gate, and the resume is owed.
-    if (!isVisible() || suspendedRef.current) { syncGate(); return; }
-    scheduleRaf();
-  }, [isVisible, scheduleRaf, syncGate, syncObserver]);
+    syncGate();
+  }, [syncGate]);
 
   const cancel = useCallback(() => { pendingRef.current = false; cancelRaf(); }, [cancelRaf]);
 
-  // Re-armed in setup because the refs survive StrictMode's simulated remount, and
-  // a layout effect so the arming precedes the host's own layout effects — a loop
-  // driven from one of those would otherwise be declined on the second mount.
   useLayoutEffect(() => {
     aliveRef.current = true;
+    if (tornDownRef.current && pendingRef.current) heldRef.current = true;
+    tornDownRef.current = false;
     syncGateRef.current = syncGate;
-    listenTo(documentOf());
     const detach = attach(syncGate);
+    syncGate();
     return () => {
       aliveRef.current = false;
       listenTo(null);
       detach();
       cancelRaf();
-      pendingRef.current = false;
-      suspendedRef.current = false;
+      // The request and the suspension outlive this: a Suspense hide tears down too, and its reveal picks both up.
+      tornDownRef.current = true;
+      if (pendingRef.current) heldRef.current = true;
       syncRemoval(false);
     };
-  }, [attach, cancelRaf, documentOf, listenTo, syncGate, syncRemoval]);
+  }, [attach, cancelRaf, listenTo, syncGate, syncRemoval]);
 
   // The escape hatch, a replaced clock, and a re-pointed target change the gate with no event to say so.
   useLayoutEffect(() => { syncGate(); });

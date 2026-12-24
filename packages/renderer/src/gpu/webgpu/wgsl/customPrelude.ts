@@ -1,7 +1,7 @@
 import type { ShaderSource } from '../../../shaders/registerProgram';
 import { NDC_WGSL } from './common';
 import { ID_OUT_WGSL } from './idOut';
-import { liftDirectives, stripWgslComments, WGSL_ATTRIBUTES } from '../wgslLexical';
+import { liftDirectives, wgslReaderSource, WGSL_ATTRIBUTES } from '../wgslLexical';
 
 /**
  * What a custom WGSL program is written against. A program supplies plain
@@ -90,13 +90,19 @@ export const CUSTOM_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
 /** Whether `code` is a whole module, declaring its own entry points, rather
  *  than the functions a prelude calls. */
 export function declaresEntryPoints(code: string): boolean {
-  return new RegExp(String.raw`@vertex\b\s*${WGSL_ATTRIBUTES}fn\b`).test(stripWgslComments(code));
+  return new RegExp(String.raw`@vertex\b\s*${WGSL_ATTRIBUTES}fn\b`).test(wgslReaderSource(code));
+}
+
+export function wholeWgslModule(src: ShaderSource): string | undefined {
+  if (!declaresEntryPoints(src.frag)) return undefined;
+  if (src.vert !== undefined) throw new Error('weasel: a whole WGSL module declares its own vertex entry point and takes no vert');
+  return src.frag;
 }
 
 /** The module a registered program's WGSL compiles to: a whole module as it
  *  is, a custom program's functions inside the prelude. */
 export function wgslModuleOf(src: ShaderSource): string {
-  return declaresEntryPoints(src.frag) ? src.frag : assembleCustomWgsl(src);
+  return wholeWgslModule(src) ?? assembleCustomWgsl(src);
 }
 
 /** The module a custom WGSL program compiles to, with entry points `weasel_vs` and `weasel_fs`. */

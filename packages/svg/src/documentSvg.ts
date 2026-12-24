@@ -2,7 +2,6 @@
  * A whole document as an SVG file weasel reopens as the scene it was, or a selection of it.
  */
 import { documentOf, pageRunOf, pagesBounds, pagesOf, placedPagesOf, type PageLayoutOptions, type RenderDiagnostic, type RenderDiagnosticSink } from '@weasel-js/core';
-import { getOwn, setOwn } from '@weasel-js/registry';
 import { layoutTextPose } from '@weasel-js/text';
 import {
   captureExport, exportBackgroundOf, exportReporter,
@@ -12,11 +11,12 @@ import { documentSvgNodes, type DocumentSvgNodesOptions } from './documentSvgNod
 import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { backgroundSvgNode, pagesDocumentMeta } from './sceneMetaPages';
 import { serializeSvg } from './serialize';
+import { mergeMeta } from './mergeMeta';
 import { svgBoundsOf } from './serializeBounds';
 import { withTrimsDrawn } from './trimmedStroke';
 import { withFramesWrapped } from './framedWrite';
 import type { SerializeOptions } from './serializeOptions';
-import type { NamespaceMeta, SvgNode } from './types';
+import type { SvgNode } from './types';
 import { warmSvg } from './warm';
 
 /** Options for {@link exportDocumentSvg}. */
@@ -33,19 +33,6 @@ function pageRunSettings(doc: ExportScene): PageLayoutOptions & { pasteboard?: b
   const run = pageRunOf(doc);
   const pasteboard = run === null ? undefined : doc.get(run)!.pageRun!.pasteboard;
   return { ...pagesOf(doc)?.layout, ...(pasteboard ? { pasteboard } : {}) };
-}
-
-/** `a` and `b` together, each prefix's attributes and elements merged, `b`'s winning. */
-function mergeMeta(a: NamespaceMeta, b: NamespaceMeta | undefined): NamespaceMeta {
-  const out: NamespaceMeta = { ...a };
-  for (const [prefix, bucket] of Object.entries(b ?? {})) {
-    const have = getOwn(out, prefix);
-    setOwn(out, prefix, {
-      ...(have?.attrs || bucket.attrs ? { attrs: { ...have?.attrs, ...bucket.attrs } } : {}),
-      ...(have?.elements || bucket.elements ? { elements: { ...have?.elements, ...bucket.elements } } : {}),
-    });
-  }
-  return out;
 }
 
 /**

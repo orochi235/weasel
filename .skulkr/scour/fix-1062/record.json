@@ -1,0 +1,197 @@
+{
+ "run": 1062,
+ "areas": [
+  {
+   "area": "renderer.paints",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "abf2608c35e904293187d86748236dc6ffebee51",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/CustomPrograms.ts",
+        "packages/renderer/src/draw/groupEffects.ts",
+        "packages/renderer/src/retain/contentBounds.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintScratch.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/patterns-builtin.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Buried registrations lost shared shader ownership (scour) | fixed `3c0bf6a91d`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A loader removed during warm-up caused a synchronous throw (scour) | fixed `190bb0c3b9`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Warm-up waited on a displaced loader (scour) | fixed `190bb0c3b9`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Warm-up accepted a temporary registration that disappeared (scour) | fixed `190bb0c3b9`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Replacing a loader during registration could end warm-up early (scour) | fixed `190bb0c3b9`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A corrected fragment read masked a raw read (scour) | fixed `510e0ac24c`. Recorded the conservative rule for unrecognized origin corrections in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] WGSL whitespace hid raw fragment position reads (scour) | fixed `510e0ac24c`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Path bounds omitted the implicit starting pen (scour) | fixed `40cbc0e9c2`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Path bounds omitted expanded notch geometry (scour) | fixed `40cbc0e9c2`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Shader bounds used the failed replacement’s source (scour) | fixed `190bb0c3b9`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Scratch growth exceeded the device texture limit (scour) | fixed `eabb803201`. Verified with a temporary device-limit probe.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Pattern options overrode the factory’s kind (scour) | fixed `fdc7159332`. Verified all four factories with a temporary probe.",
+       "sha": null
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1062-renderer.paints-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3573,
+       "total": 3573
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.9930378,
+     "minutes": 27.272866666666665
+    }
+   ]
+  }
+ ],
+ "commit": "abf2608c35e904293187d86748236dc6ffebee51",
+ "on": "main",
+ "started": "2026-12-23T01:04:50.202Z"
+}

@@ -29,10 +29,9 @@ export function followTrace(client: DevtoolsClient, rootId: string): TraceFollow
   let coordRun = 0;
   let last: Promise<unknown> = Promise.resolve();
 
-  const readOnce = async (): Promise<TraceRead> => {
-    const run = coordRun;
+  const readOnce = async (run: number | null): Promise<TraceRead> => {
     const slice = await client.request(rootId, {
-      type: 'get-trace', cursor, ...(coordCursor !== null ? { coordCursor } : {}),
+      type: 'get-trace', cursor, ...(run !== null ? { coordCursor: (run === coordRun ? coordCursor : null) ?? 0 } : {}),
     });
     cursor = slice.cursor;
     const out: TraceRead = { entries: slice.entries, cursor: slice.cursor, live: slice.live };
@@ -46,7 +45,9 @@ export function followTrace(client: DevtoolsClient, rootId: string): TraceFollow
 
   return {
     read() {
-      const next = last.then(readOnce, readOnce);
+      const run = coordCursor === null ? null : coordRun;
+      const read = () => readOnce(run);
+      const next = last.then(read, read);
       last = next.catch(() => undefined);
       return next;
     },

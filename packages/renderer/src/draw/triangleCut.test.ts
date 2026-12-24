@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
 import { tessellate, type Mesh } from '@weasel-js/geom/tessellate';
 import { tessellateStroke } from '@weasel-js/stroke';
-import { cutToTriangles } from './triangleCut';
+import { cutToTriangles, MAX_TRIANGLE_CUT_WORK } from './triangleCut';
 
 function triangles(mesh: Mesh): number[][] {
   const v = mesh.vertices, out: number[][] = [];
@@ -88,6 +88,28 @@ describe('cutToTriangles', () => {
     const fill = slivers(16, 100);
     expect(cutToTriangles(cover(100), fill, true, 200)).toBeNull();
     expect(cutToTriangles(cover(100), fill, true, 1000)).not.toBeNull();
+  });
+
+  it('bounds the output for ribbons entirely outside the grid', () => {
+    const fill = tessellate(pathFromD('M 0 0 L 10 0 L 0 10 Z'));
+    const ribbon = doubled('M 100 100 L 200 100 L 200 200 Z');
+    expect(cutToTriangles(ribbon, fill, false, ribbon.indices.length / 3)).toBeNull();
+  });
+
+  it('charges scans across empty cells', () => {
+    const fill = tessellate(pathFromD(Array.from({ length: 64 }, (_, i) =>
+      `M ${i * 10} ${i * 10} h 1 v 1 Z`).join(' ')));
+    const ribbon = { ...cover(100), vertices: new Float32Array([0, 400, 200, 250, 200, 400]) };
+    expect(cutToTriangles(ribbon, fill, false, 4)).toBeNull();
+  });
+
+  it('bounds fill preprocessing before building the grid', () => {
+    const fill: Mesh = {
+      vertices: new Float32Array([0, 0, 1, 0, 0, 1]),
+      indices: new Uint32Array((MAX_TRIANGLE_CUT_WORK + 1) * 3),
+    };
+    fill.indices.set([0, 1, 2]);
+    expect(cutToTriangles(cover(100), fill, true)).toBeNull();
   });
 
   it('measures the fill from its own origin', () => {

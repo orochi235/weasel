@@ -13,10 +13,10 @@ export { normalizeZoom, viewRectToScreen, viewScreenToWorld, viewWorldToScreen, 
 export { identity, translate, scale, rotate, multiply, invert, transformPoint, rectToRect, extentScale, rotateAboutPoint, type Affine } from './affine';
 export {
   boundsOfCoords, unionBox, boxContainsPoint, boxContainsBox, boxesIntersect, rectToContour,
-  rectsEqual, rectsOverlap, rectsIntersect, rectContainsPoint, rectContainsPointHalfOpen, rectBetween, growRect, unionRects,
+  rectsEqual, rectsOverlap, rectsCross, rectsIntersect, rectContainsPoint, rectContainsPointHalfOpen, rectBetween, growRect, unionRects,
   type Box, type Rect,
 } from './box';
-export { alignToGrid, snapToPitch, type OutputGrid } from './outputGrid';
+export { alignToGrid, snapToPitch, type AlignedPose, type OutputGrid } from './outputGrid';
 export { PATH_COMMANDS, PATH_M, PATH_L, PATH_C, PATH_Q, PATH_Z, PATH_CMD_LENGTHS, pathCommandCoordCount, forEachSegment, type PathCommandName, type PathCommandCode } from './commands';
 export {
   cubicEvalAt, quadraticEvalAt, elevateQuadraticToCubic, cubicBounds, cubicAxisExtremaTs,
@@ -24,7 +24,7 @@ export {
   type LineCoords, type QuadraticCoords, type CubicCoords,
 } from './curve';
 export { nearestOnSegment, nearestOnQuadratic, nearestOnCubic, nearestOnPath, type CurveNearest, type PathNearest } from './nearest';
-export { lineShape, type TrackShape, type TrackShapeKind, type TrackStation, type TrackNearest, type TrackNearestOptions, type TrackAtOptions } from './track/shape';
+export { lineShape, type TrackShape, type TrackShapeKind, type TrackStation, type TrackNearest, type TrackNearestOptions, type TrackAtOptions, type TrackLift, type TrackLiftSide } from './track/shape';
 export { arcShape, type ArcTrackSpec, type ArcTrackShape } from './track/arc';
 export { ellipseShape, type EllipseTrackSpec, type EllipseTrackShape } from './track/ellipse';
 export { pathShape, type PathTrackShape } from './track/path';
@@ -49,7 +49,7 @@ export {
   type LengthRun, type LengthSpan, type LengthTable,
 } from './along/lengthTable';
 export { pointAtLength } from './along/positions';
-export { curveSpan, lengthAtCurve, runSegments, type CurvePosition, type CurveSpan } from './along/curvePosition';
+export { curveBefore, curveSpan, lengthAtCurve, runSegments, type CurvePosition, type CurveSpan } from './along/curvePosition';
 export { pathLengthTable } from './along/pathTable';
 export type { Path, PolygonPath, RectPath, PathFillRule, PathOpenFill } from './path';
 export { defaultOpenFill, fillsOpenSubpaths, setDefaultOpenFill } from './openFill';
@@ -115,7 +115,7 @@ export {
 export { snipPathAt, type SnipPathOptions, type SnipResult } from './paths/snipPath';
 export { pathAwayFromAnchors, type PathAwayFromAnchors } from './paths/pathAwayFromAnchors';
 export {
-  reachToMeet, tugOpenEnd, openEndRay, openPathEnds, type ReachToMeetOptions, type OpenPathEnd,
+  reachToMeet, reachPathEnd, tugOpenEnd, openEndRay, openPathEnds, type ReachToMeetOptions, type OpenPathEnd,
 } from './paths/reachPath';
 export {
   tugPathEnd, lengthToward, openEndAt, pathEndAnchorIndex, pathEndFrame,
@@ -129,7 +129,7 @@ export { simplifyPath, simplifySpan, simplifySubpath, type SimplifyPathOptions }
 export { growRegion, type GrowRegionOptions } from './paths/growRegion';
 export { mergeRegion, type MergeRegionOptions } from './paths/mergeRegion';
 export { simplifyAnchorsAt } from './paths/simplifyAnchors';
-export { resamplePath, type ResamplePathOptions } from './paths/resamplePath';
+export { resamplePath, resamplePathTracked, type ResamplePathOptions } from './paths/resamplePath';
 export { addExtremaAnchors, segmentExtremaTs, type ExtremaAxes } from './paths/extremaAnchors';
 export {
   anchorsWhere, cornerAnchors, everyNthAnchor, growAnchorSelection, invertAnchorSelection,
@@ -225,13 +225,14 @@ export { editAnchorSetTracked, remapPointValues, type PointOrigin } from './path
 export { anchorOriginsOf, remapAnchorValues } from './paths/anchorValues';
 export {
   anchorsBefore, conflictingConstraints, constrainPathEdit, constraintAnchors, constraintApplies, constraintFits,
+  constraintFitsPaths, unsatisfiedPathConstraints,
   mapConstraintAnchors,
   constrainPathsEdit, pathAnchorPoints, remapConstraints, segmentBetween, solveConstraints, solvePathConstraints,
   unsatisfiedConstraints, withAnchorPoints, CONSTRAINT_TOLERANCE,
   type AnchorPair, type ConflictingConstraintsOptions, type ConstrainPathEditOptions, type ConstrainedPathEdit,
   type ConstrainedPathsEdit, type ConstraintPoint, type HandleRef, type PathLink, type PathsEditItem,
-  type PathConstraint, type PathConstraintKind, type ConstraintProjection, type SolveConstraintsOptions, type SolveConstraintsResult,
-  type SolvePathConstraintsResult, type UnsatisfiedConstraintsOptions,
+  type PathConstraint, type PathConstraintKind, type ConstraintProjection, type ConstraintProjections, type SolveConstraintsOptions, type SolveConstraintsResult,
+  type SolvePathConstraintsResult, type UnsatisfiedConstraintsOptions, type UnsatisfiedPathConstraintsOptions,
 } from './constraints';
 export {
   directionMarks, flatIndexesAfterReverse, reverseSubpaths, setSubpathStart, subpathsOfAnchors,

@@ -29,6 +29,18 @@ describe('the notation types', () => {
     expect(diagramTypeEdgeStroke(paper, DIAGRAM_TYPES.architecture!).markerEnd).toBeUndefined();
   });
 
+  it('gives the disk and database separate palette glyphs', () => {
+    const disk = ARCHITECTURE_GROUP.stencils.find((stencil) => stencil.id === 'arch-disk');
+    const database = ARCHITECTURE_GROUP.stencils.find((stencil) => stencil.id === 'arch-database');
+    expect(disk?.icon).toBeDefined();
+    expect(disk?.icon).not.toBe(database?.icon);
+  });
+
+  it.each(['system', 'container', 'component'])('offers a C4 %s database and queue', (kind) => {
+    const ids = C4_GROUP.stencils.map((stencil) => stencil.id);
+    expect(ids).toEqual(expect.arrayContaining([`c4-${kind}-db`, `c4-${kind}-queue`]));
+  });
+
   it('keep a C4 element\'s role on its trait', () => {
     const ext = C4_GROUP.stencils.find((s) => s.id === 'c4-system-ext') as DiagramStencil;
     const [body] = builtNodes(ext);

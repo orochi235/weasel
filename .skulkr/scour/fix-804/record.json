@@ -1,0 +1,247 @@
+{
+ "run": 804,
+ "areas": [
+  {
+   "area": "kernel3d.lines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "748d01f1bf258e4679b5fb3e64c72b89f7ac54a7",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/testing/drawLines.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/testing/drawLines.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/testing/drawLines.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/screen.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/screen.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pack.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/cover.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/pathMotion3.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lod.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/lod/lodState.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/pickIndex.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "question",
+       "line": "[D27] Retracing arrow points sideways (scour) | question (which direction should a retracing arrowhead follow?) The coincident chord still triggers the sideways fallback. This needs the same placement rule as D35 and D44.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "question",
+       "line": "[D35] Arrowhead base protrudes at a tight bend (scour) | question (how should requested head length be measured through a bend?) The current shader samples by arc length, then extends the base along a straight chord. A shared placement rule needs to cover both shader rendering and `layoutLine`.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] Doubled-back shaft extends beyond the tip (scour) | question (where should the shaft meet the triangle on a retracing path?) The shaft cut still follows arc length independently of the triangle. It needs to come from the placement rule for D27 and D35.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Fractional segment offsets miss exact zero (scour) | fixed `b7452bea2b`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Browser line fixture drops log depth (scour) | fixed `292b8136f7`, building on `07d7ddead2`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Browser line fixture loses relative-origin precision (scour) | fixed `07d7ddead2`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Out-of-bounds pixel sample wraps rows (scour) | fixed `ea6953fe05`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Far-clipped tip cuts and narrows the shaft (scour) | fixed `7cadfbac97`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Arrowhead bridges a near-plane excursion (scour) | fixed `59c762793f`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Packed layout documents a missing vertex count (scour) | fixed `06b7432e94`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Mixed line spans leak stencil settings (scour) | fixed `6cafbd8c11`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Path motion discards descriptor interpolation (scour) | fixed `16228b15d6`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Broad-phase padding leaks into LOD bounds (scour) | fixed `ecf0b55876`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Optional folded-node enumeration breaks picking (scour) | fixed `2ee37c8cc9`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Children of a hidden LOD rung remain pickable (scour) | fixed `a33807ebab`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Rectangle picking ignores world up (scour) | fixed `48dee1233f`",
+       "sha": null
+      }
+     ],
+     "commits": 13,
+     "branch": "scour804-kernel3d.lines-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2881,
+       "total": 2881
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3437111,
+     "minutes": 9.854116666666666
+    }
+   ]
+  }
+ ],
+ "commit": "748d01f1bf258e4679b5fb3e64c72b89f7ac54a7",
+ "on": "main",
+ "started": "2026-12-22T07:08:55.099Z"
+}

@@ -42,3 +42,20 @@ describe('fitAffine', () => {
     got!.slice(0, 4).forEach((x, i) => expect(x).toBeCloseTo([1, 0, 0, 1][i], 9));
   });
 });
+
+it('fits many samples spread closely about a point far from the origin', () => {
+  const square = [1, 1, -1, 1, -1, -1, 1, -1];
+  const from = Float64Array.from({ length: 200000 }, (_v, i) => 1e9 + square[i % 8] / 32);
+  const got = fitAffine(from, from);
+  expect(got).not.toBeNull();
+  got!.slice(0, 4).forEach((x, i) => expect(x).toBeCloseTo([1, 0, 0, 1][i], 9));
+  const [a, b, c, d, e, f] = got!;
+  expect(a * 1e9 + c * 1e9 + e).toBeCloseTo(1e9, 5);
+  expect(b * 1e9 + d * 1e9 + f).toBeCloseTo(1e9, 5);
+});
+
+it('fits independent scaling along the thin axis of a noncollinear shape', () => {
+  const from = [0, 0, 2000, 0, 2000, 0.001, 0, 0.001];
+  const to = [0, 0, 2000, 0, 2000, 0.004, 0, 0.004];
+  expect(fitAffine(from, to)).toEqual([1, 0, 0, 4, 0, 0]);
+});

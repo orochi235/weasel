@@ -3,7 +3,9 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/labkit/src/trial/loupeSwitch.ts",
+  "packages/labkit/src/trial/perTrial.ts",
   "packages/labkit/src/trial/renderContext.ts",
+  "packages/labkit/src/trial/sectionBodies.tsx",
   "packages/labkit/src/trial/trialConfigChange.ts",
   "packages/labkit/src/trial/trialContent.tsx",
   "packages/labkit/src/trial/trialEdit.ts",
@@ -11,7 +13,9 @@
   "packages/labkit/src/trial/trialHistory.ts",
   "packages/labkit/src/trial/trialHistoryOf.ts",
   "packages/labkit/src/trial/trialOps.ts",
-  "packages/labkit/src/trial/trialTitle.ts"
+  "packages/labkit/src/trial/trialResets.ts",
+  "packages/labkit/src/trial/trialTitle.ts",
+  "packages/labkit/src/trial/trialUndo.ts"
  ],
  "occasions": [
   {
@@ -69,6 +73,61 @@
    "at": "2026-12-05T22:52:18.111Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.43151870000000003,
+   "minutes": 1.7864166666666665,
+   "at": "2026-12-20T16:03:09.302Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5223966,
+   "minutes": 2.4680833333333334,
+   "at": "2026-12-20T16:05:39.926Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.44779520000000006,
+   "minutes": 2.13005,
+   "at": "2026-12-20T16:07:48.751Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3588313,
+   "minutes": 1.3211,
+   "at": "2026-12-20T16:09:08.787Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4248428999999999,
+   "minutes": 1.77145,
+   "at": "2026-12-20T16:10:55.970Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -632,6 +691,387 @@
      5
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "marksFirst uses the stale render-time marks.moves snapshot, so undo skips a newer annotation and undoes an older instrument edit",
+   "where": "packages/labkit/src/trial/trialUndo.ts:77 (marksFirst)",
+   "severity": "medium",
+   "scenario": "An annotation is added after the bindings were created and undo fires before the next render; the captured false skips the annotation undo and undoes an earlier instrument edit instead",
+   "fix": [
+    "packages/labkit/src/trial/trialUndo.ts"
+   ],
+   "cause": "stale render-time snapshot of mark history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.trial.body",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "labkit.trial.part1",
+     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Removed sidebar sections leave their body hosts cached for the life of the trial",
+   "where": "packages/labkit/src/trial/sectionBodies.tsx:38 (useSectionBodies)",
+   "severity": "medium",
+   "scenario": "An instrument contributes a sidebar section keyed by the current inspected object, and the user switches among objects without closing the trial. Each new section ID leaves a detached host in hosts, and every displayed ID leaves a zero-count entry in held. Neither map evicts removed IDs.",
+   "fix": [
+    "packages/labkit/src/trial/sectionBodies.tsx"
+   ],
+   "size": "function",
+   "cause": "permanent caches keyed by changing contribution IDs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Replacing the last loupe in one commit can keep the eyedropper armed",
+   "where": "packages/labkit/src/trial/loupeSwitch.ts:89 (useLoupeSwitch)",
+   "severity": "low",
+   "scenario": "With the eyedropper armed, replace the mounted loupe with a keyed new instance in the same commit. The old mount releases and the new one claims before the trial renders. The mounted snapshot is true again by that render, so the reset is skipped and the next stage click is still a color pick.",
+   "fix": [
+    "packages/labkit/src/trial/loupeSwitch.ts"
+   ],
+   "size": "function",
+   "cause": "reset depends on rendering a transient unmounted snapshot",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A child layout effect can write settings before the instrument registers its config handler, so the handler misses the write",
+   "where": "packages/labkit/src/trial/trialConfigChange.ts:27 (useTrialConfigChange)",
+   "severity": "medium",
+   "scenario": "Register the hook in an instrument body and render a child that calls ctx.setConfig from its mount layout effect, for instance after measuring its element. React runs the child's layout effect before the enclosing body's registration. The config lands, but the handler that updates the instrument's data misses the write.",
+   "fix": [
+    "packages/labkit/src/trial/useConfigWrites.ts",
+    "packages/labkit/src/trial/trialConfigChange.ts",
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "descendant mount effects run before ancestor layout registrations",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A child layout effect can record settings on the wrong history",
+   "where": "packages/labkit/src/trial/trialHistory.ts:99 (useTrialHistory)",
+   "severity": "medium",
+   "scenario": "An instrument body registers its history and renders a child that writes a setting in its mount layout effect. The child writes first, so useTrialSnapshot records on the trial's fallback history. The instrument history then mounts and the trial's controls switch to it, leaving the mount-time settings step unreachable through those controls.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialSnapshot.ts",
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "child writes precede ancestor history registration",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A subsequent record write in the same batch can erase the Reset signal",
+   "where": "packages/labkit/src/trial/trialResets.ts:27 (TrialResets)",
+   "severity": "medium",
+   "scenario": "An instrument using useTrialScene starts with state.scene null and edits only the live selection. A chrome action resets the trial and then changes its title before React renders. The title write replaces the record marked by Reset, so the counter does not advance. With state.scene still null, useTrialScene sees neither a state arrival nor a Reset and skips rebuilding the initial selection.",
+   "fix": [
+    "packages/labkit/src/lab/storeCommands.ts",
+    "packages/labkit/src/state/snapshotActions.ts",
+    "packages/labkit/src/state/trialRestarts.ts"
+   ],
+   "size": "design",
+   "cause": "Reset event attached to one intermediate record identity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Edit op arguments permit a state-restoring step with a settings-only snapshot",
+   "where": "packages/labkit/src/trial/trialEditOp.ts:22 (TrialEditArgs)",
+   "severity": "medium",
+   "scenario": "A caller builds an op with fields set to 'edit' and before set to readTrialSettings(record). The arguments typechecks because before is independently typed as a union. Undo then writes undefined as the trial's state, even when the instrument had a defined state. The snapshot shape should follow the field selection.",
+   "fix": [
+    "packages/labkit/src/trial/trialEdit.ts",
+    "packages/labkit/src/state/savedUndo.ts",
+    "packages/labkit/src/trial/trialEditOp.ts",
+    "packages/labkit/src/trial/useTrialSnapshot.ts",
+    "packages/labkit/src/trial/useConfigWrites.ts"
+   ],
+   "size": "design",
+   "cause": "field selector and snapshot type are independent",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The documented inline history source can trigger a render loop",
+   "where": "packages/labkit/src/trial/trialHistory.ts:99 (useTrialHistory)",
+   "severity": "medium",
+   "scenario": "An instrument calls useTrialHistory({ canUndo, canRedo, undo, redo, subscribe, record }) directly in its render, as the labkit README shows, with stable methods from one editor. On each trial render the new wrapper reruns the layout effect and becomes the slot's new external-store snapshot. That identity change schedules another trial render even when Undo and Redo availability stayed constant.",
+   "fix": [
+    "packages/labkit/src/trial/trialHistory.ts",
+    "packages/labkit/README.md"
+   ],
+   "size": "design",
+   "cause": "wrapper identity drives both registration and the enclosing render",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A seed cannot pin an auto map to an empty map",
+   "where": "packages/labkit/src/trial/trialOps.ts:86 (openingAutoPaths)",
+   "severity": "medium",
+   "scenario": "An instrument declares a map of named presets with an auto resolver and starts it auto. Add a trial with config containing an explicit empty presets map to start with no presets. Seed merging keeps the empty map as a whole leaf, but seededPaths emits no path for it, so auto stays enabled and the resolver's presets appear in the initial state and UI. Reset repeats this.",
+   "fix": [
+    "packages/labkit/src/trial/trialOps.ts"
+   ],
+   "size": "function",
+   "cause": "pin detection walks record values without distinguishing schema leaves",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Config-change hook promises one undo step, but histories that split the edit record more than one",
+   "where": "packages/labkit/src/trial/trialConfigChange.ts:15 (useTrialConfigChange)",
+   "severity": "medium",
+   "scenario": "An instrument mounts trialHistoryOf(history), registers useTrialConfigChange to record an op that applies the panel's stroke color to selected strokes, and changes that color. The adapter supplies record but no batch, so useConfigWrites records the setting first and the handler pushes a separate entry. Undo changes the strokes while leaving the panel on the new color. A slider drag can leave several stroke-edit entries.",
+   "fix": [
+    "packages/labkit/src/trial/trialHistoryOf.ts",
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "the hook's grouping contract exceeds the adapter's optional batch support",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Redo can replay a state edit before the earlier mark",
+   "where": "packages/labkit/src/trial/trialUndo.ts:82 (trialUndoBindings)",
+   "severity": "low",
+   "scenario": "A trial with annotations and a custom TrialHistorySource stamping with Date.now() records a mark then an instrument edit in the same millisecond. If the mark's editStamp is the first stamp that millisecond, both stamps are equal. Undo backs out the edit and then the mark, but Redo chooses the instrument edit first, reversing the original order and temporarily showing the edit without its mark.",
+   "fix": [
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "mixed timestamp resolution with no shared tie-breaker",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Replacing a mounted instrument can break the render hook order",
+   "where": "packages/labkit/src/trial/trialContent.tsx:51 (renderTrialContent)",
+   "severity": "medium",
+   "scenario": "Rerender a Lab with a replacement definition for an open instrument of the same name, as covered in Lab.test.tsx. If the previous render callback uses useState and the replacement uses useState followed by useTrialHistory, React reuses the same InstrumentOutput fiber and throws for rendering more hooks than on the previous render. The replacement needs its own hook lifecycle.",
+   "size": "function",
+   "cause": "different render callbacks share one React component identity",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An empty seed replaces a Map-backed instrument's defaults and crashes Add",
+   "where": "packages/labkit/src/trial/trialOps.ts:118 (addTrial)",
+   "severity": "medium",
+   "scenario": "Open the Map-backed Mapped instrument from trialOps.seed.test.ts with the typechecked options { config: {} }. The empty seed names no overrides, but fillConfigDefaults returns it in place of the default Map. initialState calls config.get and throws. An empty overlay should preserve the default Map just as omitting the seed does.",
+   "size": "function",
+   "cause": "a present but empty seed is treated as a root replacement",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Cloned trials can share nested reset-seed values with the original",
+   "where": "packages/labkit/src/trial/trialOps.ts:155 (cloneTrial)",
+   "severity": "low",
+   "scenario": "Add a trial with a nested Map setting in its config seed, then clone it. copyTree retains the Map reference in configSeed while structuredClone only detaches the active config. Reset both trials and their active settings again reference the same Map. An instrument that updates the Map in place can then change the other trial's setting and its next reset value.",
+   "fix": [
+    "packages/labkit/src/trial/trialOps.ts"
+   ],
+   "size": "function",
+   "cause": "reset seeds are copied only through arrays and plain records",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Saving an edit can pass an absent state into the instrument's serializer",
+   "where": "packages/labkit/src/trial/trialEditOp.ts:40 (copyOf)",
+   "severity": "medium",
+   "scenario": "An instrument starts with undefined, later writes a Tally, and supplies a codec whose serialize reads the Tally's fields. The undo snapshot intentionally bypasses that codec for undefined but emits an own state property with value undefined. savedTrialHistory sees the property and calls serialize(undefined), throwing while saving the history. The missing-state side should round-trip as undefined.",
+   "fix": [
+    "packages/labkit/src/state/savedUndo.ts"
+   ],
+   "size": "line",
+   "cause": "snapshot copying and persistence disagree about whether undefined goes through the codec",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -650,8 +1090,46 @@
     "at": "2026-11-26T05:12:51.675Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2278
  },
  "lines": 803,
- "firstArea": "labkit.trial.part1_3"
+ "firstArea": "labkit.trial.part1_3",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 321,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "78a36915f99e82de3de07f3fe50ab7b7bf078422",
+   "changed": true
+  },
+  {
+   "run": 507,
+   "after": 5,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "78a36915f99e82de3de07f3fe50ab7b7bf078422",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.952,
+   "gained": 4
+  }
+ ]
 }

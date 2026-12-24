@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { Stroke } from '@weasel-js/core';
 import { parseSvg } from './parse';
 import type { SvgTextNode } from './types';
 
@@ -50,17 +51,20 @@ describe('a run stroke that replaces a fuller node stroke', () => {
 });
 
 describe('a run stroke that draws nothing under a node stroke', () => {
-  it('writes stroke none, so the tspan does not take the node\'s', async () => {
+  it('writes its zero width, or stroke none where it has no paint, so the tspan does not take the node\'s', async () => {
     const { serializeSvg } = await import('./serialize');
-    const node: SvgTextNode = {
+    const nodeWith = (stroke: Stroke): SvgTextNode => ({
       kind: 'text', x: 0, y: 20, width: 40, height: 14, text: 'ab',
       stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: 2 },
-      runs: [{ text: 'a' }, { text: 'b', stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: 0 } }],
-    };
-    const svg = serializeSvg([node]);
-    expect(svg).toMatch(/<tspan[^>]*stroke="none"[^>]*>b</);
-    const back = parseSvg(svg).nodes[0] as SvgTextNode;
-    expect(back.runs?.[1]?.stroke).toEqual({});
+      runs: [{ text: 'a' }, { text: 'b', stroke }],
+    });
+    const runBack = (svg: string) => (parseSvg(svg).nodes[0] as SvgTextNode).runs?.[1]?.stroke;
+    const zero = serializeSvg([nodeWith({ paint: { kind: 'solid', color: '#ff0000' }, width: 0 })]);
+    expect(zero).toMatch(/<tspan[^>]*stroke-width="0"[^>]*>b</);
+    expect(runBack(zero)).toEqual({ paint: { kind: 'solid', color: '#ff0000' }, width: 0 });
+    const unpainted = serializeSvg([nodeWith({ width: 1 })]);
+    expect(unpainted).toMatch(/<tspan[^>]*stroke="none"[^>]*>b</);
+    expect(runBack(unpainted)).toEqual({});
   });
 });
 

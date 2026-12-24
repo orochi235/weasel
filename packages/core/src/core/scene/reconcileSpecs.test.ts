@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from './scene';
 import { reconcileSpecs } from './reconcileSpecs';
+import { derivedDepOf, derivedPose } from './effectivePose';
+import { pathFromD } from '@weasel-js/geom';
 import { asNodeId, type AddNodeSpec, type RectPose } from './types';
 
 type D = { label?: string };
@@ -156,4 +158,44 @@ describe('reconcileSpecs', () => {
     reconcileSpecs(scene, prev, [box('c', 0), box('b', 0), box('a', 0)]);
     expect(ids(scene)).toEqual(['c', 'x', 'b', 'y', 'a']);
   });
+});
+
+it("preserves a scene-authored child's layer when its parent moves to a lower layer", () => {
+  type Layer = 'low' | 'main' | 'high';
+  const prev: AddNodeSpec<D, Layer, RectPose>[] = [box('layer-parent', 0, { kind: 'group' })];
+  const scene = createScene<D, Layer, RectPose>({
+    systemLayers: [{ id: 'low' }, { id: 'main' }, { id: 'high' }],
+    initial: prev,
+  });
+  scene.add({ ...box('live-layer-child', 0), layer: 'high', parent: id('layer-parent') });
+  reconcileSpecs(scene, prev, [{ ...prev[0]!, layer: 'low' }]);
+  expect(scene.get(id('layer-parent'))?.layer).toBe('low');
+  expect(scene.get(id('live-layer-child'))?.layer).toBe('high');
+});
+
+it('keeps a node’s live pose, stacking, and scene-authored connections when its spec changes pickability', () => {
+  const prev = [box('a', 0), box('b', 0)];
+  const scene = sceneOf(prev);
+  scene.add(box('child', 0, { parent: id('a') }));
+  scene.add(box('edge', 0, { dependsOn: [id('a')] }));
+  scene.setPose(id('a'), { x: 90, y: 0, width: 10, height: 10 });
+  reconcileSpecs(scene, prev, [{ ...prev[0]!, pickable: false, data: { label: 'changed' } }, prev[1]!]);
+  expect(scene.roots).toEqual(['a', 'b', 'edge']);
+  expect(scene.childrenOf(id('a'))).toEqual(['child']);
+  expect(scene.get(id('edge'))?.dependsOn).toEqual(['a']);
+  expect(scene.get(id('a'))).toMatchObject({ pickable: false, data: { label: 'changed' }, pose: { x: 90 } });
+});
+
+it('refreshes derived geometry when reconciliation replaces its callbacks', () => {
+  const oldPath = pathFromD('M0 0H5');
+  const newPath = pathFromD('M0 0H9');
+  const anchor = box('anchor', 0);
+  const before = box('a', 0, { dependsOn: [id('anchor')], derivePose: () => box('a', 5).pose, derivePath: () => oldPath });
+  const scene = sceneOf([anchor, before]);
+  const node = scene.get(id('a'))!;
+  expect(derivedPose(scene, node)!.x).toBe(5);
+  expect(derivedDepOf(scene, node.id)!.path).toEqual(oldPath);
+  reconcileSpecs(scene, [anchor, before], [anchor, { ...before, derivePose: () => box('a', 9).pose, derivePath: () => newPath }]);
+  expect(derivedPose(scene, node)!.x).toBe(9);
+  expect(derivedDepOf(scene, node.id)!.path).toEqual(newPath);
 });

@@ -8,10 +8,10 @@ describe('DetailList columns="auto"', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('sets two to a line from its own measured width, so a parent sized by its content cannot collapse it', () => {
-    let resize: (width: number) => void = () => {};
+    let resize: (target: Element, width: number) => void = () => {};
     vi.stubGlobal('ResizeObserver', class {
       constructor(cb: ResizeObserverCallback) {
-        resize = (width) => cb([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        resize = (target, width) => cb([{ target, contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
       }
       observe() {}
       unobserve() {}
@@ -22,9 +22,9 @@ describe('DetailList columns="auto"', () => {
     );
     const dl = container.querySelector('dl')!;
     expect(dl.hasAttribute('data-two-up')).toBe(false);
-    act(() => resize(400));
+    act(() => resize(dl, 400));
     expect(dl.hasAttribute('data-two-up')).toBe(true);
-    act(() => resize(200));
+    act(() => resize(dl, 200));
     expect(dl.hasAttribute('data-two-up')).toBe(false);
   });
 

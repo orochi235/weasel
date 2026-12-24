@@ -1,73 +1,92 @@
 /** What a redraw of a plot shows of the marks its root already has, matched by key. */
 import type { AnyScene, NodeId, ProposedNode } from '@weasel-js/core';
 import type { PlotMarkData } from '../marks/types';
-import { plotMarkKeyOf, type PlotSceneData, type PlotSpec } from '../plotScene';
+import { plotMarkBlockStart, plotMarkKeyOf, plotMarkOf, type PlotSceneData, type PlotSpec } from '../plotScene';
 
 /** What a redraw shows of root `rootId`'s marks, by the scene's ids. */
 export interface RedrawnMarks {
   /** Each mark the redraw draws, matched by its key, so it holds whatever ids the marks have. */
   shown: Map<string, PlotSpec<string>>;
-  /** Each mark the redraw leaves out, as data that paints nothing. */
+  /** Each original mark the redraw hides, as data that paints nothing. */
   dropped: Map<string, PlotSceneData>;
-  /** Each mark the root has none of, in its place among the root's children, for a preview's `previewAdds`. */
+  /** Each mark the preview inserts, in its place among the root's children, for a preview's `previewAdds`. */
   added: ProposedNode[];
 }
 
-/** What `redrawn`, root `rootId`'s marks as {@link markSpecs} names them, shows of the marks the root has. */
-export function redrawnMarks(scene: AnyScene, rootId: string, redrawn: readonly PlotSpec<string>[]): RedrawnMarks {
-  const byKey = new Map(redrawn.map((spec) => [(spec.data as PlotMarkData).plotMark.key, spec]));
-  const children = scene.childrenOf(rootId as NodeId);
-  const idOf = new Map<string, string>();
-  const shown = new Map<string, PlotSpec<string>>();
-  const dropped = new Map<string, PlotSceneData>();
-  for (const id of children) {
-    const node = scene.get(id);
-    const key = plotMarkKeyOf(node);
-    if (key === null) continue;
-    if (!idOf.has(key)) idOf.set(key, id);
-    const spec = byKey.get(key);
-    if (spec !== undefined) shown.set(id, spec);
-    else dropped.set(id, { plotMark: (node!.data as PlotMarkData).plotMark });
+/** The longest ordered subset of surviving marks, by their committed positions. */
+function orderedSurvivors(candidates: ReadonlyMap<string, number>): Set<string> {
+  const tails: { id: string; rank: number }[] = [];
+  const predecessors = new Map<string, string>();
+  for (const [id, rank] of candidates) {
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (tails[mid]!.rank < rank) lo = mid + 1;
+      else hi = mid;
+    }
+    const prev = tails[lo - 1]?.id;
+    if (prev !== undefined) predecessors.set(id, prev);
+    tails[lo] = { id, rank };
   }
-  return { shown, dropped, added: addedMarks(children, redrawn, idOf) };
+  const kept = new Set<string>();
+  for (let id = tails.at(-1)?.id; id !== undefined; id = predecessors.get(id)) kept.add(id);
+  return kept;
 }
 
-/** The marks of `redrawn` the root has none of (`idOf` has no id for their key), each just above the mark drawn before
- *  it, or, drawn first, where the root's marks begin. */
-function addedMarks(
-  children: readonly string[], redrawn: readonly PlotSpec<string>[], idOf: ReadonlyMap<string, string>,
-): ProposedNode[] {
-  /** The added marks, by the child they go above; `null` for those below every mark. */
-  const above = new Map<string | null, PlotSpec<string>[]>();
-  let last: string | null = null;
-  for (const spec of redrawn) {
-    const id = idOf.get((spec.data as PlotMarkData).plotMark.key!);
-    if (id !== undefined) last = id;
-    else {
-      const beside = above.get(last);
-      if (beside) beside.push(spec);
-      else above.set(last, [spec]);
-    }
-  }
-  if (above.size === 0) return [];
-  const marks = new Set(idOf.values());
-  const out: ProposedNode[] = [];
-  let index = 0;
-  const place = (specs: readonly PlotSpec<string>[] | undefined) => {
-    for (const spec of specs ?? []) out.push({ ...spec, id: spec.id!, index: index++ });
-  };
-  let begun = false;
+/** What `redrawn`, root `rootId`'s marks as `markSpecs` names them, shows of the marks the root has. */
+export function redrawnMarks(scene: AnyScene, rootId: string, redrawn: readonly PlotSpec<string>[]): RedrawnMarks {
+  const rankOf = new Map(redrawn.map((spec, i) => [(spec.data as PlotMarkData).plotMark.key, i]));
+  const children = scene.childrenOf(rootId as NodeId);
+  const marks = new Map<string, NonNullable<ReturnType<typeof plotMarkOf>>>();
   for (const id of children) {
-    if (!begun && marks.has(id)) {
-      begun = true;
-      place(above.get(null));
+    const mark = plotMarkOf(scene.get(id));
+    if (mark !== null) marks.set(id, mark);
+  }
+  const start = plotMarkBlockStart(children, new Set(marks.keys()));
+  const candidates = new Map<string, number>();
+  for (const id of children.slice(start)) {
+    if (!marks.has(id)) break;
+    const rank = rankOf.get(plotMarkKeyOf(scene.get(id)) ?? undefined);
+    if (rank !== undefined) candidates.set(id, rank);
+  }
+
+  const shown = new Map<string, PlotSpec<string>>();
+  const dropped = new Map<string, PlotSceneData>();
+  const atRank = new Map<number, string>();
+  const kept = orderedSurvivors(candidates);
+  for (const [id, mark] of marks) {
+    if (kept.has(id)) {
+      const rank = candidates.get(id)!;
+      shown.set(id, redrawn[rank]!);
+      atRank.set(rank, id);
+    } else {
+      dropped.set(id, { plotMark: mark });
     }
-    index++;
-    place(above.get(id));
   }
-  if (!begun) {
-    index = 0;
-    place(above.get(null));
-  }
-  return out;
+  return { shown, dropped, added: addedMarks(scene, children, start, redrawn, atRank) };
+}
+
+function addedMarks(
+  scene: AnyScene, children: readonly string[], start: number, redrawn: readonly PlotSpec<string>[],
+  atRank: ReadonlyMap<number, string>,
+): ProposedNode[] {
+  const slots = new Map(children.map((id, i) => [id, i]));
+  const reserved = new Set(redrawn.map((spec) => spec.id! as string));
+  const added: ProposedNode[] = [];
+  let slot = start;
+  redrawn.forEach((spec, rank) => {
+    const kept = atRank.get(rank);
+    if (kept !== undefined) {
+      slot = slots.get(kept)! + 1;
+      return;
+    }
+    let id: string = spec.id!;
+    if (scene.get(id as NodeId) !== undefined) {
+      do { id += '/preview'; } while (scene.get(id as NodeId) !== undefined || reserved.has(id));
+      reserved.add(id);
+    }
+    added.push({ ...spec, id, index: slot + added.length });
+  });
+  return added;
 }

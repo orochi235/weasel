@@ -1,0 +1,199 @@
+{
+ "run": 1165,
+ "areas": [
+  {
+   "area": "diagram-elk",
+   "ledgerCommit": "e3c37ef2c96e2ad4cdaa5ee1257f366e704f8c98",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/elkPlan.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/elkPlan.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/elkPlan.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/elkPlan.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/elkPlan.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/elkPlan.ts",
+        "packages/diagram/src/edge.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/toElk.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/toElk.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/fromElk.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/src/fromElk.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/live.ts",
+        "packages/diagram/src/layout.ts",
+        "packages/diagram/src/footprint.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-elk/README.md"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] `ElkLayoutOptions` accepts `grid` and ignores it (scour): fixed 02960780e2",
+       "sha": "02960780e2"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] a sub-tolerance move lets ELK publish routes for positions that are never applied (scour): fixed 1ffbeb4f01",
+       "sha": "1ffbeb4f01"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] the plan's full route disagrees with the drawn route once ports are inferred (scour): fixed 1ffbeb4f01",
+       "sha": "1ffbeb4f01"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] inferred ports make an orthogonal route diagonal (scour): fixed 1ffbeb4f01",
+       "sha": "1ffbeb4f01"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] a horizontal jog into the upper-left corner picks the top port (scour): fixed 1ffbeb4f01",
+       "sha": "1ffbeb4f01"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] ELK fixes a multi-site port at its primary site (scour): fixed f57ca0e936",
+       "sha": "f57ca0e936"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] port inference sends the route back across its endpoint node (scour): fixed 1ffbeb4f01",
+       "sha": "1ffbeb4f01"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] separately laid-out clusters lose the model-order options (scour): fixed 1f7f693e71",
+       "sha": "1f7f693e71"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] labels ELK left unplaced are read as boxes at the origin (scour): fixed 8205454572",
+       "sha": "8205454572"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] an incoming-only section chain is stitched in the wrong order (scour): fixed 4370322255",
+       "sha": "4370322255"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] live ELK plans leave route ends on the margin instead of on the box (scour): fixed f69bf380b4",
+       "sha": "f69bf380b4"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] the README is out of date on ordered clusters (scour): fixed 25665f8320",
+       "sha": "25665f8320"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1165-diagram-elk-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 413,
+       "total": 413
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 4.1156956,
+     "minutes": 28.7882
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T13:14:31.984Z",
+ "landing": "main merged c3eac87714 by hand"
+}

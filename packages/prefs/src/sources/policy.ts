@@ -23,7 +23,9 @@ export function sourceResetPlan(source: Pick<PrefsSource, 'schema' | 'over' | 's
   const { schema, over } = source;
   const read = resetReader(source);
   const atReset = source.isAtReset?.bind(source);
-  const targetOf = (leaf: PrefLeaf) => prefAliasTarget(leaf as PrefAlias, (path) => prefLeafAt(sourceRootAt(schema, over, path), path));
+  const targetOf = (leaf: PrefLeaf, at: string) => source.stateAt(at).enabled
+    ? prefAliasTarget(leaf as PrefAlias, (path) => prefLeafAt(sourceRootAt(schema, over, path), path))
+    : undefined;
   const plan = paths.flatMap((path) => {
     const node = prefNodeAt(schema, path) ?? (over && prefNodeAt(over, path));
     return node ? resetPlan(node, path, read, atReset, targetOf) : [];

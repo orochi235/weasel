@@ -5,15 +5,14 @@
  * rebound and an unbound one is gone.
  */
 import type { IconSpec } from '@weasel-js/icons';
-import type { GestureSpec, ShortcutInput } from '@weasel-js/gestures';
+import type { GestureSpec, KeyHeldSpec, ShortcutInput } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings } from '../interactions/actions/binding';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
-import { actionItemTitle, type ActionItem } from '../interactions/actions/actionItems';
-import { bindingShortcuts, boundParams, paramsMatch } from '../interactions/actions/actionShortcuts';
+import { actionItemTitle, variantItemKey, type ActionItem } from '../interactions/actions/actionItems';
+import { bindingShortcuts, boundParams, boundVariant } from '../interactions/actions/actionShortcuts';
 import type { BindingOptions } from '../interactions/actions/bindingOpts';
-import { resolveParams } from '../interactions/actions/invoker';
 import { TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
 import { TOOL_ACTIVATE_ID, toolShortcutsOf } from './toolShortcuts';
 import { groupTitleFor, toolIdsOf, type ToolSet } from './toolSet';
@@ -101,16 +100,16 @@ function describeTools(
 type KeyBinding = { spec: GestureSpec; opts?: BindingOptions<object> };
 
 /** The rows `bindings` of `kind` give `action`: one per variant, whatever the action's timing, then the action itself
- *  for the bindings that pick no variant (every one, when it has none). */
+ *  for the bindings that pick no variant (every one, when it has none). A binding is listed under the variant it picks
+ *  (`boundVariant`), the first whose params it carries, as the keymap shows it. */
 function rowsOf(action: Action, bindings: readonly KeyBinding[], kind: 'key' | 'keyHeld'): ShortcutRow[] {
   const rows: ShortcutRow[] = [];
-  const variants = action.variants ?? [];
-  const plain = bindings.filter((b) => !variants.some((v) => paramsMatch(boundParams(action, b.opts), v.params)));
-  const own = bindingShortcuts(action, plain, undefined, kind);
+  const picked = bindings.map((b) => boundVariant(action, b.opts));
+  const own = bindingShortcuts(action, bindings.filter((_, i) => picked[i] === undefined), undefined, kind);
   if (own.length > 0) rows.push(entryRow({ key: action.id, action, label: action.label, icon: action.icon, tags: [] }, own));
-  for (const v of variants) {
-    const keys = bindingShortcuts(action, bindings, v.params, kind);
-    if (keys.length > 0) rows.push(entryRow({ key: `${action.id}:${v.key}`, action, label: v.label, icon: v.icon ?? action.icon, tags: [] }, keys));
+  for (const v of action.variants ?? []) {
+    const keys = bindingShortcuts(action, bindings.filter((_, i) => picked[i] === v), undefined, kind);
+    if (keys.length > 0) rows.push(entryRow({ key: variantItemKey(action.id, v.key), action, label: v.label, icon: v.icon ?? action.icon, tags: [] }, keys));
   }
   return rows;
 }
@@ -119,20 +118,36 @@ function entryRow(item: ActionItem, shortcuts: readonly ShortcutInput[]): Shortc
   return { id: item.key, label: actionItemTitle(item), ...(item.icon ? { icon: item.icon } : {}), shortcuts };
 }
 
+/** A binding that holds a tool engaged while its key is down. */
+export interface HeldToolBinding {
+  spec: KeyHeldSpec;
+  opts?: BindingOptions<object>;
+}
+
+/** The held-key bindings that engage each tool, by the id of the tool each one's params name, whatever its own id:
+ *  those of `offhand` (the `tool.offhand` action), then those of `extra`, such as the ones tools declare for it. */
+export function heldToolBindings(
+  offhand: Action, extra: readonly { spec: GestureSpec; opts?: BindingOptions<object> }[] = [],
+): ReadonlyMap<string, readonly HeldToolBinding[]> {
+  const out = new Map<string, HeldToolBinding[]>();
+  for (const { spec, opts } of [...actionBindings(offhand), ...extra]) {
+    const { toolId } = boundParams(offhand, opts);
+    if (spec.kind !== 'keyHeld' || typeof toolId !== 'string') continue;
+    const held = out.get(toolId) ?? [];
+    out.set(toolId, held);
+    held.push({ spec, ...(opts ? { opts } : {}) });
+  }
+  return out;
+}
+
 /** A row per tool `offhand` holds on a key, its own or one `extra` binds to it, named for the tool. */
 function heldTools(offhand: Action, tools: Readonly<Record<string, ShortcutTool>>, extra: readonly KeyBinding[]): ShortcutRow[] {
-  const bindings = [...actionBindings(offhand), ...extra];
-  const ids = new Set<string>();
-  for (const b of bindings) {
-    const toolId = (resolveParams(b.opts?.params) as Readonly<Record<string, unknown>> | undefined)?.toolId;
-    if (typeof toolId === 'string') ids.add(toolId);
-  }
   const rows: ShortcutRow[] = [];
-  for (const toolId of ids) {
-    const shortcuts = bindingShortcuts(offhand, bindings, { toolId }, 'keyHeld');
+  for (const [toolId, bindings] of heldToolBindings(offhand, extra)) {
+    const shortcuts = bindingShortcuts(offhand, bindings);
     if (shortcuts.length === 0) continue;
     const tool = getOwn(tools, toolId);
-    rows.push(tool ? { ...toolRow(toolId, tool, shortcuts), id: `${offhand.id}:${toolId}` } : { id: `${offhand.id}:${toolId}`, label: toolId, shortcuts });
+    rows.push({ ...(tool ? toolRow(toolId, tool, shortcuts) : { label: toolId, shortcuts }), id: variantItemKey(offhand.id, toolId) });
   }
   return rows;
 }

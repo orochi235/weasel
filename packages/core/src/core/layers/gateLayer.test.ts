@@ -135,3 +135,44 @@ describe('gateLayer', () => {
     expect(paint()).toContain('"kind":"tile"');
   });
 });
+
+it('forwards live accessors and methods on a class layer', () => {
+  class Source implements RenderLayer<undefined> {
+    id = 'class-effects';
+    label = 'Class effects';
+    nested = false;
+    get tilesWithin() { return this.nested; }
+    draw() { return []; }
+    effects() { return [{ program: { id: this.id, effect: true as const } }]; }
+  }
+  const layer = new Source();
+  const gated = gateLayer({ layer, visible: () => true });
+  layer.nested = true;
+  expect(gated.tilesWithin).toBe(true);
+  expect(typeof gated.effects === 'function' && gated.effects(stubView, stubDims)).toEqual(layer.effects());
+});
+
+it('reads tiling through every gate whenever its visibility changes', () => {
+  let innerOpen = false;
+  let outerOpen = true;
+  const tiles = {};
+  const inner = gateLayer({ layer: { ...makeLayer(), tiles }, visible: () => innerOpen });
+  const outer = gateLayer({ layer: inner, visible: () => outerOpen });
+  expect(outer.tiles).toBeUndefined();
+  innerOpen = true;
+  expect(outer.tiles).toBe(tiles);
+  outerOpen = false;
+  expect(outer.tiles).toBeUndefined();
+  outerOpen = true;
+  innerOpen = false;
+  expect(outer.tiles).toBeUndefined();
+});
+
+it('reports a throwing tile gate as a layer draw failure', () => {
+  const error = new Error('visibility unavailable');
+  const layer = gateLayer({ layer: { ...makeLayer(), tiles: {} }, visible: () => { throw error; } });
+  const report = vi.fn();
+  expect(layer.tiles).toBeUndefined();
+  expect(drawLayers([layer], undefined, {}, undefined, stubView, stubDims, undefined, report)).toEqual([]);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error });
+});

@@ -34,6 +34,11 @@ export interface PaintFieldProps extends OverlayPortalProps, HoldProps {
   kinds?: readonly PaintKind[];
   /** Offer "None" in the editor. Default `true`. */
   allowNone?: boolean;
+  /** What the control is pointed at: a selection key, a node id. Switching
+   *  kinds brings back the paint last seen for that kind, and that memory is
+   *  dropped when this changes, so one subject is never offered another's
+   *  paints. Leave it off for a control that only ever edits one thing. */
+  subject?: string | number;
   onInput?: (next: Paint | null) => void;
   /** Once per gesture. Return the paint actually applied when it differs, and a
    *  solid's recent color records that paint's color instead. */
@@ -78,15 +83,16 @@ export function PaintField(props: PaintFieldProps): ReactElement {
   const preview = mixed ? undefined : paintSwatchStyle(shown);
   const label = usePaintKind(ownPaint(value)?.kind)?.label;
 
-  return hold.wrap(
+  return (
     <DialogTrigger {...(held ? { isOpen: false } : {})}>
       {anchor}
-      <RACButton
+      {hold.wrap(<RACButton
         className={[s.trigger, className].filter(Boolean).join(' ')}
         aria-label={ariaLabel}
         isDisabled={hold.rac.isDisabled}
         aria-describedby={hold.rac['aria-describedby']}
-        {...(hold.access.state === 'disabled' && hold.access.reachable ? { 'data-held': 'disabled', 'aria-disabled': true } : {})}
+        {...(hold.access.state === 'disabled' && hold.access.reachable ? { 'data-held': 'disabled' } : {})}
+        {...hold.focus}
         {...(unset ? { 'data-unset': '' } : {})}
         {...(mixed ? { 'data-mixed': '' } : {})}
       >
@@ -96,9 +102,10 @@ export function PaintField(props: PaintFieldProps): ReactElement {
           {...(preview ? { style: preview } : { 'data-empty': '' })}
         />
         <span className={s.label}>{kindLabel(value, mixed, label)}</span>
-      </RACButton>
+      </RACButton>)}
       {ready && provide(
         <PaintEditorPopover
+          subject={props.subject}
           value={value}
           mixed={mixed}
           unset={unset}
@@ -111,6 +118,6 @@ export function PaintField(props: PaintFieldProps): ReactElement {
           aria-label={ariaLabel}
         />,
       )}
-    </DialogTrigger>,
+    </DialogTrigger>
   );
 }

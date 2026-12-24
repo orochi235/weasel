@@ -4,13 +4,15 @@
  "files": [
   "packages/ui-logic/src/button.ts",
   "packages/ui-logic/src/controlSize.ts",
+  "packages/ui-logic/src/cuts.ts",
   "packages/ui-logic/src/focus.ts",
   "packages/ui-logic/src/hold.ts",
   "packages/ui-logic/src/index.ts",
   "packages/ui-logic/src/measure.ts",
   "packages/ui-logic/src/menuPanel.ts",
   "packages/ui-logic/src/pbt.fixture.ts",
-  "packages/ui-logic/src/rowList.ts"
+  "packages/ui-logic/src/rowList.ts",
+  "packages/ui-logic/src/rowListParts.ts"
  ],
  "occasions": [
   {
@@ -68,6 +70,50 @@
    "at": "2026-12-06T05:39:37.680Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3706234,
+   "minutes": 1.4616333333333333,
+   "at": "2026-12-22T14:45:07.391Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3451841,
+   "minutes": 1.4264333333333334,
+   "at": "2026-12-22T14:46:33.897Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3583719,
+   "minutes": 1.3579666666666665,
+   "at": "2026-12-22T14:47:56.659Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3598024,
+   "minutes": 1.4235666666666666,
+   "at": "2026-12-22T14:49:23.370Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -340,6 +386,186 @@
      5
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Moving a duplicated cut leaves a cut at its original gap",
+   "where": "packages/ui-logic/src/cuts.ts:102 (withCutMoved)",
+   "severity": "medium",
+   "scenario": "With rows A, B, C and cuts ['B', 'B'], rendering shows one cut above B because duplicate names count once. Moving it above C changes the array to ['C', 'B'], making two visible cuts and leaving the old group boundary in place. The single visible cut should move to C.",
+   "size": "function",
+   "cause": "movement rewrites one slot while visibility deduplicates by name",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Group headings and empty messages fail to wrap ordinary Japanese or Chinese text",
+   "where": "packages/ui-logic/src/rowListParts.ts:97 (wrapWords)",
+   "severity": "medium",
+   "scenario": "Put a Japanese group heading or empty-state message without spaces into a narrow fixed-width list. The DOM's normal line breaking can wrap between ideographs, but the shared measurer treats the whole message as one word, returns one line, and understates the height. In the HUD list the result can be ellipsized instead of continuing to the next line.",
+   "fix": [
+    "packages/ui-logic/src/rowList.ts"
+   ],
+   "size": "function",
+   "cause": "only ASCII spaces provide wrap opportunities",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An explicitly blank empty state still takes up a full text line",
+   "where": "packages/ui-logic/src/rowList.ts:218 (measureEmpty)",
+   "severity": "medium",
+   "scenario": "An empty list with empty set to '' or ordinary spaces has no text in the DOM, so the block has only its padding. Measurement gets [''] back from wrapWords, adds a full line height, and returns a text baseline. The measured height should match the padded empty block and its baseline should be the bottom edge.",
+   "size": "function",
+   "cause": "empty wrapped line treated as rendered text",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/ui-logic/src/rowListParts.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "A textual group head is skipped when measuring the list's first baseline",
+   "where": "packages/ui-logic/src/rowList.ts:271 (measureRowList)",
+   "severity": "medium",
+   "scenario": "Measure a column whose first group is headed \"Layers\" above a row labeled \"Background\". The reported baseline is inside the Background row, below the entire heading. A parent lining up the first text baselines uses the wrong offset because the first line belongs to Layers.",
+   "size": "function",
+   "cause": "first baseline obtained from the row array instead of the first textual part",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/ui-logic/src/rowList.test.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Menu shortcut measurement ignores tabular digit widths, so measured shortcut widths differ from the rendered ones",
+   "where": "packages/ui-logic/src/menuPanel.ts:120 (measureMenuPanel)",
+   "severity": "medium",
+   "scenario": "A menu shortcut containing a digit, such as Ctrl+1, is drawn by the DOM shortcut class with tabular numerals. In a proportional-digit font whose tabular 1 is wider, the measured trailing column uses the proportional advance even when the theme sets the same numeric font family. A menu sized from that advance allocates too little room to the shortcut.",
+   "fix": [
+    "packages/ui-logic/src/measure.ts",
+    "packages/ui-logic/src/menuPanel.ts",
+    "packages/ui/src",
+    "packages/hud/src/menu",
+    "packages/ui/src/createDomMeasureEnv.ts"
+   ],
+   "size": "design",
+   "cause": "font specification carries family and weight but no numeric variant",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A whitespace-only cut label removes a line segment and its spacing in measurement",
+   "where": "packages/ui-logic/src/rowListParts.ts:116 (barPieces)",
+   "severity": "low",
+   "scenario": "A cut-label callback returns a space, for example from an editable group name. DOM CutBar sees a truthy label and lays out a label slot, the line on each side, and their gaps. Measurement sees the collapsed empty string and uses one continuous line with neither gap. It should use the same slot-presence rule as CutBar.",
+   "fix": [
+    "packages/ui/src/components/ItemList/CutBar.tsx"
+   ],
+   "size": "function",
+   "cause": "whitespace normalization changes the measured part list only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Horizontal cuts measure upright Japanese labels as horizontal text",
+   "where": "packages/ui-logic/src/rowListParts.ts:118 (barPieces)",
+   "severity": "low",
+   "scenario": "A horizontal list supplies a cut label such as 「区切り」. The DOM's vertical-rl label uses vertical glyph advances along the bar, whereas the shared measurement uses horizontal advance width. Japanese fonts can use different advances for these glyphs, shifting the measured label and the lines it divides.",
+   "size": "design",
+   "cause": "text measurement has no vertical writing mode",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "lines": 702,
@@ -354,5 +580,23 @@
    "changed": true
   }
  ],
- "reviewAt": "42dfef2c84ddb61abcc8ab69383fa4c1e42c6901"
+ "reviewAt": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+ "fixMoves": [
+  {
+   "run": 762,
+   "after": 5,
+   "from": "42dfef2c84ddb61abcc8ab69383fa4c1e42c6901",
+   "to": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "to": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+   "kept": 0.637,
+   "gained": 2
+  }
+ ]
 }

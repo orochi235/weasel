@@ -4,8 +4,8 @@ Repeated blind reviews of the area `routing.keymaps` (10 files, 791 lines) at th
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.18, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (18.9%). The next defect should cost about $1.20. `skulkr scour report routing.keymaps` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.14. `skulkr scour report routing.keymaps` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,6 +22,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | claude |        5 |   1 |       13 |   7 |   3 |       19.5 |    6.5 |    25.1% | $0.95 |    $0.40 |     3.1 |
 |   6 | claude |        7 |   3 |       16 |   8 |   4 |       22.7 |    6.7 |    22.2% | $0.86 |    $0.38 |     2.5 |
 |   7 | claude |        4 |   1 |       17 |   8 |   5 |       22.5 |    5.5 |    18.9% | $0.90 |    $0.41 |     2.8 |
+|   8 | codex  |        0 |   0 |       17 |   8 |   5 |       22.6 |    5.6 |    19.4% | $0.14 |    $0.42 |     0.1 |
+|   9 | codex  |        9 |   9 |       26 |  17 |   5 |       51.7 |   25.7 |    36.0% | $0.28 |    $0.29 |     1.2 |
+|  10 | codex  |       10 |   5 |       31 |  17 |  10 |       44.0 |   13.0 |    27.8% | $0.33 |    $0.25 |     1.5 |
+|  11 | codex  |       13 |   6 |       37 |  20 |   9 |       57.2 |   20.2 |    27.4% | $0.38 |    $0.22 |     1.7 |
+|  12 | codex  |        8 |   2 |       39 |  21 |   8 |       64.3 |   25.3 |    26.2% | $0.32 |    $0.22 |     1.2 |
+|  13 | codex  |        9 |   0 |       39 |  17 |  11 |       51.1 |   12.1 |    18.3% | $0.33 |    $0.23 |     1.5 |
 
 ## Estimates
 
@@ -30,10 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        2 |          – |      – |        – |       – |
-| claude         | Chao2     |         6 |       17 |       25.4 |    8.4 |    23.2% |       – |
-| all sources    | Chao2     |         7 |       17 |       22.5 |    5.5 |    18.9% |       – |
-| codex × claude | Chapman   |         – |       17 |       17.0 |    0.0 |        – |       2 |
+| all sources    | Chao2     |        13 |       39 |       13.0 |  110.0 |    73.8% |       – |
+| codex × claude | Chapman   |         – |       39 |      149.0 |  110.0 |        – |       2 |
 
 ## Defects
 
@@ -58,3 +62,25 @@ Each source's column counts the occasions that found the defect.
 | D15 | describeKeymap names a binding's variant from its raw params, so tuning params change the label, unlike actionShortcuts                                                             | packages/routing/src/keymaps/describeKeymap.ts:84 (describeKeymap, labelOf)                                            |     6 |     0 |      1 | low      |
 | D16 | keymapShortcuts assigns every variant's key to one action id, so a variant's menu row can't show its own key                                                                        | packages/routing/src/keymaps/describeKeymap.ts:118 (keymapShortcuts)                                                   |     6 |     0 |      1 | low      |
 | D17 | describeKeymap gives wheel-up and wheel-down the same label, dropping the wheel direction                                                                                           | packages/routing/src/keymaps/describeKeymap.ts:62 (gestureWords)                                                       |     7 |     0 |      1 | low      |
+| D18 | Capture leaves other listeners on the same target able to act on the captured event                                                                                                 | packages/routing/src/keymaps/captureSpec.ts:24 (take)                                                                  |     9 |     4 |      0 | medium   |
+| D19 | Escape can pass through capture and run the host's cancel action                                                                                                                    | packages/routing/src/keymaps/captureGesture.ts:94 (captureGesture)                                                     |     9 |     1 |      0 | medium   |
+| D20 | Losing pointer capture can leave trailing events blocked indefinitely                                                                                                               | packages/routing/src/keymaps/capturePointer.ts:25 (guardRelease)                                                       |     9 |     5 |      0 | medium   |
+| D21 | A second pointer crossing the drag threshold erases the first drag                                                                                                                  | packages/routing/src/keymaps/capturePointer.ts:126 (capturePointer)                                                    |     9 |     4 |      0 | medium   |
+| D22 | Capture cancels browser navigation buttons it does not recognize                                                                                                                    | packages/routing/src/keymaps/capturePointer.ts:166 (capturePointer)                                                    |     9 |     4 |      0 | medium   |
+| D23 | Mixed Escape and ordinary key aliases can prevent a keymap from installing                                                                                                          | packages/routing/src/keymaps/createKeymapContribution.ts:49 (isPlainEscape)                                            |     9 |     1 |      0 | low      |
+| D24 | Keymap hints omit distinct keys that the shortcut list displays                                                                                                                     | packages/routing/src/keymaps/describeKeymap.ts:111 (describeKeymap)                                                    |     9 |     5 |      0 | medium   |
+| D25 | Keymap chips can name a leader removed by action registration                                                                                                                       | packages/routing/src/keymaps/describeKeymap.ts:122 (leaderChipOf)                                                      |     9 |     1 |      0 | low      |
+| D26 | A queued close can pop a level opened later in the same input                                                                                                                       | packages/routing/src/keymaps/keymapStack.ts:158 (closeInnermost)                                                       |     9 |     2 |      0 | medium   |
+| D27 | Autorepeat keydowns of the captured key reach the page after capture settles                                                                                                        | packages/routing/src/keymaps/captureGesture.ts:75 (done)                                                               |    10 |     3 |      0 | medium   |
+| D28 | A fresh press can complete a drag whose release was lost                                                                                                                            | packages/routing/src/keymaps/capturePointer.ts:175 (capturePointer)                                                    |    10 |     2 |      0 | medium   |
+| D29 | Escape validation accepts bindings the dispatcher reserves for closing a keymap                                                                                                     | packages/routing/src/keymaps/createKeymapContribution.ts:49 (isPlainEscape)                                            |    10 |     3 |      0 | medium   |
+| D30 | Disabling a keymap's leader leaves its inner keys advertised as direct shortcuts                                                                                                    | packages/routing/src/keymaps/describeKeymap.ts:129 (throughLeader)                                                     |    10 |     1 |      0 | medium   |
+| D31 | Pointer-only capture swallows keyboard activation without recording it                                                                                                              | packages/routing/src/keymaps/capturePointer.ts:203 (capturePointer)                                                    |    10 |     1 |      0 | medium   |
+| D32 | The keymap hint advertises Escape overrides that cannot run                                                                                                                         | packages/routing/src/keymaps/describeKeymap.ts:109 (describeKeymap)                                                    |    11 |     2 |      0 | medium   |
+| D33 | The keymap hint omits touchscreen gestures that can be bound                                                                                                                        | packages/routing/src/keymaps/describeKeymap.ts:31 (GESTURE_WORDS)                                                      |    11 |     2 |      0 | medium   |
+| D34 | A programmatically opened keymap level can be attributed to the previous input                                                                                                      | packages/routing/src/keymaps/keymapStack.ts:129 (push)                                                                 |    11 |     1 |      0 | low      |
+| D35 | A right-button press that loses its release can hide later context menus                                                                                                            | packages/routing/src/keymaps/capturePointer.ts:171 (capturePointer)                                                    |    11 |     2 |      0 | low      |
+| D36 | A Ctrl or Meta leader disappears from the shortcut path                                                                                                                             | packages/routing/src/keymaps/describeKeymap.ts:122 (leaderChipOf)                                                      |    11 |     1 |      0 | medium   |
+| D37 | Editing one keymap description can change the Escape row in every keymap                                                                                                            | packages/routing/src/keymaps/describeKeymap.ts:106 (describeKeymap)                                                    |    11 |     1 |      0 | low      |
+| D38 | A secondary drag can be captured as a context menu                                                                                                                                  | packages/routing/src/keymaps/capturePointer.ts:206 (capturePointer)                                                    |    12 |     1 |      0 | medium   |
+| D39 | closeAll fails to drop queued closes during notification                                                                                                                            | packages/routing/src/keymaps/keymapStack.ts:178 (closeAll)                                                             |    12 |     2 |      0 | low      |

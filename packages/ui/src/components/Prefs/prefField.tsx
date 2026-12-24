@@ -1,7 +1,7 @@
 import { numericWeight } from '@weasel-js/text';
 import { isPaint, type Paint } from '@weasel-js/paint';
 import { clampToBounds, endlessAllows, withInfinity } from '@weasel-js/quantity';
-import { isBuiltinPref, prefDisplayBounds, prefStringHeld, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint } from '@weasel-js/prefs';
+import { isBuiltinPref, prefDisplayBounds, prefLeafLacks, prefStringHeld, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint } from '@weasel-js/prefs';
 import { defaultDisplay } from '../Properties/NumberControls';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { RampSwatch } from '../RampSwatch';
@@ -230,12 +230,6 @@ function paintFieldProps(leaf: PrefPaint, state: PrefFieldState): PropertyContro
     unset,
     onChange: setValue,
   };
-}
-
-/** The field a leaf of a built-in kind needs to be drawn and lacks, as a leaf declared as data can: an enum's
- *  `options`. Such a leaf draws as unrenderable, naming the field. */
-export function prefLeafLacks(leaf: PrefLeaf): string | undefined {
-  return leaf.kind === 'enum' && !Array.isArray((leaf as Partial<PrefEnum>).options) ? 'options' : undefined;
 }
 
 function enabledFieldProps(leaf: PrefLeaf, state: PrefFieldState): PropertyControlProps | null {

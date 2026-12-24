@@ -3,13 +3,13 @@ import type { IconSpec } from '@weasel-js/icons';
 import type { PrefBarLead, PrefBarOverflow, PrefOrder } from '@weasel-js/prefs';
 import { BarAlong } from './BarAlong';
 import { dividedItems, lineItems } from './barItems';
-import { BarMarkContext } from './barOrder';
+import { BarMarkContext, orderedKeysOf } from './barOrder';
 import { BarLine } from './BarLine';
 import { FormScope } from '../ActionButton/controlForm';
-import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer } from './barParts';
+import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer, type BarAttrs } from './barParts';
 import { useRun, type Orientation } from '../Run';
 import { useControlSize, withControlSize, type ControlSizeProps } from '../ControlSize';
-import { holdScope, useDisabled, type HoldProps } from '../Disabled';
+import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 
 /** Which way a bar runs. */
 export type BarOrientation = Orientation;
@@ -53,7 +53,8 @@ export interface BarProps extends ControlSizeProps, HoldProps {
    *  button on the bar, those inside a control drawn on it included, so a bar holding a control with buttons of its
    *  own narrows it to leave them that control's. */
   rovingItems?: string;
-  /** Lets the cells run onto a second line rather than overflow. A bar along a curve keeps to one. */
+  /** Lets the cells run onto a second line rather than overflow, so `overflow="menu"` folds nothing. A bar along a
+   *  curve and a status strip keep to one line, and to its menu. */
   wrap?: boolean;
   /** Every `FitLabel` on the line shortens together, a step at a time, before the strip scrolls. */
   fit?: boolean;
@@ -62,23 +63,24 @@ export interface BarProps extends ControlSizeProps, HoldProps {
    * scrolls. `'menu'` keeps the cells that fit, in order from the first, and opens the rest from a button at the end
    * of the line, one under another in the forms they have on it. A bar set to `'menu'` asks for its natural length,
    * its lead and every cell, and sits at that length in a row sized to its content; it folds cells into the menu only
-   * once squeezed shorter, and takes them back as room returns. It does not stretch to fill its host. Default
-   * `'scroll'`.
+   * once squeezed shorter, and takes them back as room returns. It does not stretch to fill its host. A bar that
+   * `wrap`s has no use for either. Default `'scroll'`.
    */
   overflow?: BarOverflowMode;
   /** What the button that opens the rest is called. Default `'More'`. */
   overflowLabel?: string;
-  /** The order the cells are drawn in, by container (`''` is the top level), which a reorder starts from. */
+  /** The order the cells are drawn in, by container (`''` is the top level), which a reorder starts from. A cell it does
+   *  not list keeps its place, as do dividers, spacers, and children with no key. */
   order?: PrefOrder;
   /** Given, each keyed child and each `Bar.Item` with an `in` is marked with `data-bar-unit` and `data-bar-in`, and a
    *  Cmd-drag (Ctrl-drag off Apple platforms) moves one among its container's, calling this with the order it
-   *  settles on. */
+   *  settles on. A disabled or read-only bar, by its own props or a scope around it, reorders nothing. */
   onReorder?: (order: PrefOrder) => void;
   /** Every child key of a container, cells the bar does not draw included, so a reorder keeps their places. Unset,
    *  or undefined for a path, the drawn units are the whole list. */
   keysOf?: (container: string) => readonly string[] | undefined;
-  /** Attributes for the bar's own element. */
-  rootAttrs?: Record<string, string | undefined>;
+  /** Attributes for the bar's own element. `className` styles it and `label` names it. */
+  rootAttrs?: BarAttrs;
   className?: string;
 }
 
@@ -97,19 +99,29 @@ export interface BarProps extends ControlSizeProps, HoldProps {
 export function Bar(own: BarProps) {
   const run = useRun();
   // Off or disabled, the bar's lead dims as a heading's name does; disabled, every cell is disabled too.
-  const props = { ...own, off: useDisabled(own).disabled || own.off === true };
+  const { state } = useControlAccess(own);
+  // A reorder is an edit, so a held bar offers none: no unit marks, no shortcuts, and an end to a drag under way.
+  const onReorder = state === 'enabled' ? own.onReorder : undefined;
+  const keysOf = orderedKeysOf(own.order, own.keysOf);
+  const props = { ...own, keysOf, onReorder, off: state === 'disabled' || own.off === true };
   const sm = useControlSize(props.size) === 'sm';
-  const { items: read, repeated } = lineItems(props.children, props.onReorder !== undefined);
+  const { items: read, repeated } = lineItems(props.children, onReorder !== undefined, own.order, keysOf);
   const items = props.divided ? dividedItems(read) : read;
+  const curved = run.shape !== undefined && run.shape.kind !== 'line';
+  const wrap = !curved && own.wrap === true && own.framed !== 'status';
+  const overflow = wrap ? 'scroll' : own.overflow;
+  if (overflow === 'menu') {
+    while (items.at(-1)?.spacer || items.at(-1)?.divider) items.pop();
+  }
   const twice = repeated.map((key) => `"${key}"`).join(', ');
   useEffect(() => {
     if (twice) console.warn(`weasel: more than one of a Bar's children has the key ${twice}, so each later one is keyed by its place and is not a unit a reorder moves. Give each child of a bar a key of its own.`);
   }, [twice]);
-  const bar = run.shape !== undefined && run.shape.kind !== 'line'
-    ? <BarAlong {...props} items={items} sm={sm} shape={run.shape} align={run.align ?? 'center'} />
-    : <BarLine {...props} items={items} sm={sm} orientation={props.orientation ?? run.orientation} />;
+  const bar = curved
+    ? <BarAlong {...props} items={items} sm={sm} shape={run.shape!} align={run.align ?? 'center'} />
+    : <BarLine {...props} items={items} sm={sm} wrap={wrap} overflow={overflow} orientation={props.orientation ?? run.orientation} />;
   return holdScope(own, (
-    <BarMarkContext.Provider value={props.onReorder !== undefined}>
+    <BarMarkContext.Provider value={onReorder !== undefined}>
       <FormScope form="bar">{withControlSize(own.size, bar)}</FormScope>
     </BarMarkContext.Provider>
   ));

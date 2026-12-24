@@ -46,6 +46,8 @@ export interface MenuSubmenuEntry {
   key: string;
   label: string;
   icon?: unknown;
+  /** Keys that do what the row stands for, drawn before its caret; see {@link MenuItemEntry.shortcut}. */
+  shortcut?: ShortcutInput | string;
   disabled?: boolean;
   /** Why a disabled row cannot be chosen; see {@link MenuItemEntry.disabledReason}. */
   disabledReason?: string;
@@ -55,6 +57,9 @@ export interface MenuSubmenuEntry {
   grade?: Grade;
   /** Letter that opens this row from the keyboard, compared ignoring case. */
   access?: string;
+  /** The color row this submenu is the picker of. A redraw carries the color held for that row to the row, or the
+   *  picker, drawn in its place. */
+  edits?: MenuColorEntry;
   entries: readonly MenuEntry[];
 }
 

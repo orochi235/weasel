@@ -55,8 +55,9 @@ export interface RuleCtx {
    *  an absent profile is behavior-preserving by construction. */
   readonly device?: DeviceProfile;
   /** The view the input being dispatched landed in — a view id, or `null`
-   *  for the surface's own camera. The dispatcher fills it; absent anywhere
-   *  else a rule is evaluated. */
+   *  for the surface's own camera. The dispatcher fills it, and a `trigger`,
+   *  `preview`, `begin` or menu row whose params name a `viewId` fills in that;
+   *  absent anywhere else a rule is evaluated. */
   readonly viewId?: string | null;
   /** Chrome ids the active tool hides (`ToolDef.hides`): never visible,
    *  whatever their rules say. Absent hides nothing. */

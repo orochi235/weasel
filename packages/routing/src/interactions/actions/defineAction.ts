@@ -2,10 +2,10 @@
  * `defineAction`: the authoring path that reads an action's params from `ActionParamSchema` by its id, so its
  * invoker, gates, variants and bindings are typed without a cast.
  */
-import type { GestureSpec } from '@weasel-js/gestures';
+import type { CarriedItem, GestureSpec, IngestItem } from '@weasel-js/gestures';
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
-import type { Action, ActionUnavailable, ActionVariant, Carried } from './action';
+import type { Action, ActionDispatch, ActionForm, ActionLabeling, ActionUnavailable, ActionVariant, Carried } from './action';
 import type { ActionSettings } from './actionSettings';
 import type { ActionParamsOf } from './actionIds';
 import type { BoundGesture } from './binding';
@@ -21,15 +21,25 @@ export interface ActionSettingsOf<P> extends Omit<ActionSettings, 'params'> {
   params?(path: string, value: unknown): Partial<P> | null;
 }
 
+/** `P` as `Action.preview` reads it: a drag still in flight previews with `items` it has not read. */
+export type PreviewParamsOf<P> = {
+  [K in keyof P]: K extends 'items'
+    ? P[K] extends readonly IngestItem[] | undefined ? readonly CarriedItem[] | Extract<P[K], undefined> : P[K]
+    : P[K];
+};
+
 /**
  * An action descriptor for the id `Id`, every member that reads params reading `P`: its
  * `ActionParamSchema` entry, or an open record for an id the schema does not name. Each param may be absent where
  * the action reads them, since a palette passes none and a tuning lays only some.
  */
-export interface ActionOf<Id extends string, P = ActionParamsOf<Id>> extends Omit<
-  Action,
-  'id' | 'invoker' | 'enabled' | 'active' | 'preview' | 'cursor' | 'variants' | 'defaultBinding' |
-  'settings' | 'params'
+export type ActionOf<Id extends string, P = ActionParamsOf<Id>> =
+  ActionMembersOf<Id, P> & ActionForm<ActionVariantOf<P>, ActionSettingsOf<P>>;
+
+/** The members of an {@link ActionOf} but its `variants` or `settings`. */
+export interface ActionMembersOf<Id extends string, P = ActionParamsOf<Id>> extends Omit<
+  ActionDispatch & ActionLabeling,
+  'id' | 'invoker' | 'enabled' | 'active' | 'preview' | 'cursor' | 'defaultBinding' | 'params'
 > {
   id: Id;
   invoker?: Invoker<P>;
@@ -41,11 +51,9 @@ export interface ActionOf<Id extends string, P = ActionParamsOf<Id>> extends Omi
     viewId?: string | null,
   ) => true | ActionUnavailable;
   active?: (deps?: ActionDeps, params?: Readonly<Partial<P>>) => boolean;
-  preview?: (deps: ActionDeps, params?: Partial<P>) => (() => void) | void;
+  preview?: (deps: ActionDeps, params?: Partial<PreviewParamsOf<P>>) => (() => void) | void;
   cursor?: CursorSpec | ((params: Partial<P> | undefined) => CursorSpec | undefined);
-  variants?: readonly ActionVariantOf<P>[];
   defaultBinding?: GestureSpec | BoundGesture<P>[];
-  settings?: ActionSettingsOf<P>;
   params?: PrefGroup | ((params: Readonly<Partial<P>>) => PrefGroup | null);
 }
 

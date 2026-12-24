@@ -1,0 +1,221 @@
+{
+ "run": 839,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.10-deps",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d140fcaa70f930c2c83bc0a08e09ca1af7dc4695",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/edits.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/edits.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/edits.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/commands.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/commands.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/HistoryPanel.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/paint.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/SelectionList.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/10-deps/TreePanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "not a defect",
+       "line": "[D2] Duplicates consume Add box capacity (scour) | not a defect (no longer applies). Only dedicated row slot IDs occupy the row.",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "[D1] Adding after deletion overlaps a surviving box (scour) | not a defect (no longer applies). Add box picks the lowest vacant slot by ID.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] The widened sidebar overflows the guide frame (scour) | fixed baf6dce7a6",
+       "sha": "baf6dce7a6"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Add box throws on a locked layer (scour) | fixed a28a387467",
+       "sha": "a28a387467"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] The color slider stays enabled after Start is deleted (scour) | fixed 437bb4785a",
+       "sha": "437bb4785a"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] The slider reports blue for an off-palette fill (scour) | fixed 437bb4785a",
+       "sha": "437bb4785a"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] The color slider throws when Start is locked (scour) | fixed 437bb4785a",
+       "sha": "437bb4785a"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Escape leaves the dragged color applied (scour) | fixed 437bb4785a",
+       "sha": "437bb4785a"
+      },
+      {
+       "id": "D6",
+       "verdict": "not a defect",
+       "line": "[D6] Move and Turn throw on a locked group (scour) | not a defect (no longer applies). Both commands check the group’s effective lock during availability and execution.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Recolor attempts to write locked boxes (scour) | fixed 3604076cb4",
+       "sha": "3604076cb4"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Bounded history mislabels its earliest retained state (scour) | fixed 7d42f58022",
+       "sha": "7d42f58022"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Paint accepts locked explicit operands (scour) | fixed e0ddf5f126",
+       "sha": "e0ddf5f126"
+      },
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "[D12] Deeply nested rows lose their indentation (scour) | not a defect (no longer applies). Row indentation uses the actual ancestor count.",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "not a defect",
+       "line": "[D10] Alt-click creates multiple undo steps (scour) | not a defect (no longer applies). Paint order batches all row changes from one toggle into one history entry.",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour839-apps.guide-stoat.src.steps.10-deps-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5895103,
+     "minutes": 9.2973
+    }
+   ]
+  }
+ ],
+ "commit": "d140fcaa70f930c2c83bc0a08e09ca1af7dc4695",
+ "on": "main",
+ "started": "2026-12-22T11:57:00.866Z"
+}

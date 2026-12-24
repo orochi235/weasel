@@ -28,9 +28,9 @@ export type {
 } from './textStyle';
 
 export {
-  resolveRuns, resolveRunsInto, resolveRunFace, SCRIPT_METRICS, scriptMetrics, scriptMetricsFor, halfLeadingFor, numericWeight, isBoldWeight,
+  resolveRuns, resolveRunsInto, resolveRunFace, runFontSize, SCRIPT_METRICS, scriptMetrics, scriptMetricsFor, halfLeadingFor, numericWeight, isBoldWeight,
 } from './runs/resolveRuns';
-export type { ResolvedRun, ScriptPreset } from './runs/resolveRuns';
+export type { ResolvedRun, RunSizeStyle, ScriptPreset } from './runs/resolveRuns';
 export { DEFAULT_DECORATION_METRICS, decorationMetrics } from './layout/decorationMetrics';
 export type { DecorationKind } from './layout/decorationMetrics';
 export { transformRunTexts } from './runs/textTransform';
@@ -70,6 +70,7 @@ export type {
   PlacedGlyph,
 } from './layout/layoutRuns';
 export { paintRuns } from './layout/paintRuns';
+export { outlineReach, ruleReaches, type InkReach } from './layout/inkReach';
 export { QUAD_STRIDE } from './layout/glyphQuads';
 export type { LaidOutQuad } from './layout/glyphQuads';
 export type {
@@ -135,5 +136,7 @@ export { textToPath, textToPathsByPaint, loadTextOutlines, TextOutlinesError } f
 export { textClusters } from './textClusters';
 export type { TextCluster, TextClusterRule, TextClustersOptions } from './textClusters';
 export type {
-  TextOutlineSource, TextNodeSource, TextPaintPath, TextToPathOptions, TextOutlinesFailure,
+  TextOutlineSource, TextNodeSource, TextPaintPath, TextPaintLayer, TextToPathOptions, TextOutlinesFailure,
 } from './textToPath';
+
+export { rejoinSplitPairs, type PairRun } from './runs/codePointCuts';

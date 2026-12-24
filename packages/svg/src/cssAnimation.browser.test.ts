@@ -169,6 +169,24 @@ describe('CSS animation import against Chromium', () => {
       '<rect id="r" width="10" height="10" opacity="0.5"/>', [0, 20, 1500, 2700, 2749, 2800]);
   });
 
+  it('turns a dash over halfway between none and a pattern, and interpolates between two patterns', () => {
+    const numbers = (dash: string): number[] => (dash.match(/[\d.]+/g) ?? []).map(Number);
+    const drawn = (dash: number[]): number[] => (dash.some((d) => d !== 0) ? dash : []);
+    const compare = (css: string, times: number[]): void => {
+      const svg = SVG(css, '<path id="r" d="M0 10H90" stroke="black"/>');
+      const browser = browserAt(svg, times, (el) => drawn(numbers(getComputedStyle(el).strokeDasharray)));
+      const imported = importedAt(svg, 'stroke-dasharray');
+      times.forEach((t, i) => {
+        const got = drawn(imported.at(t) as number[]);
+        expect(got.length, `t=${t}`).toBe(browser[i].length);
+        near(got, browser[i], `t=${t}`);
+      });
+    };
+    compare('@keyframes d { from { stroke-dasharray: none } to { stroke-dasharray: 8 4 } } #r { animation: d 1s linear both }', [250, 750]);
+    compare('@keyframes d { from { stroke-dasharray: 8 4 } } #r { animation: d 1s ease-in both }', [250, 600, 750]);
+    compare('@keyframes d { from { stroke-dasharray: none } 50% { stroke-dasharray: 8 4 } to { stroke-dasharray: 16 8 } } #r { animation: d 1s linear both }', [125, 375, 750]);
+  });
+
   it('lets the later of the shorthand and a longhand win', () => {
     const fade = '@keyframes f { from { opacity: 0 } to { opacity: 1 } } ';
     compareOpacity(`${fade}#r { animation-duration: 4s; animation: f 1s linear both }`, '<rect id="r" width="10" height="10"/>', TIMES);

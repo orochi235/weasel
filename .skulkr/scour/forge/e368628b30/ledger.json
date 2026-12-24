@@ -9,6 +9,7 @@
   "packages/forge/src/config.ts",
   "packages/forge/src/csf/argsContext.ts",
   "packages/forge/src/csf/argsToSchema.ts",
+  "packages/forge/src/csf/globalAnswers.ts",
   "packages/forge/src/csf/loadCsfModule.tsx",
   "packages/forge/src/csf/portSafe.ts",
   "packages/forge/src/csf/propArgTypes.ts",
@@ -23,6 +24,7 @@
   "packages/forge/src/protocol/channel.ts",
   "packages/forge/src/protocol/messages.ts",
   "packages/forge/src/protocol/schema.ts",
+  "packages/forge/src/route/encodeKnob.ts",
   "packages/forge/src/route/url.ts",
   "packages/forge/src/test/index.ts",
   "packages/forge/src/test/play.ts",
@@ -55,6 +57,72 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5628773,
+   "minutes": 2.5548333333333333,
+   "at": "2026-12-20T03:23:42.576Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 17
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.49646599999999996,
+   "minutes": 2.4838666666666667,
+   "at": "2026-12-22T14:33:59.314Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5013432,
+   "minutes": 2.7297833333333332,
+   "at": "2026-12-22T14:36:46.808Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3997545,
+   "minutes": 1.9338000000000002,
+   "at": "2026-12-22T14:38:44.739Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.42700920000000003,
+   "minutes": 2.0386333333333333,
+   "at": "2026-12-22T14:40:48.572Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4310845,
+   "minutes": 2.05655,
+   "at": "2026-12-22T14:42:53.292Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -122,7 +190,1089 @@
      2
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "The build output policy reads a different Vite configuration from the one the build uses",
+   "where": "packages/forge/src/cli/cli.ts:21 (run)",
+   "severity": "medium",
+   "scenario": "A Vite config uses `isPreview === false` to select its build root. The manual load omits that flag and Vite's actual build supplies it, so the policy can approve a directory that the actual build uses as its root. The policy should use the root and settings of the build it controls.",
+   "size": "function",
+   "cause": "separate config loads with different environments",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A union control can collapse distinct variants into one choice",
+   "where": "packages/forge/src/csf/argsToSchema.ts:143 (variantsOf)",
+   "severity": "medium",
+   "scenario": "An inferred union has members with `family: 'shape'` followed by `kind: 'circle'` or `kind: 'rect'`. The editor picks family and merges the members under shape, losing the ability to select circle or rect. The discriminant should distinguish the variants.",
+   "size": "function",
+   "cause": "singleton field selected without checking its distinct values",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Conditions on globals leave controls visible regardless of the toolbar",
+   "where": "packages/forge/src/csf/argsToSchema.ts:314 (conditionOf)",
+   "severity": "medium",
+   "scenario": "A typed CSF control declares `if: { global: 'mode', eq: 'dark' }`. Switching the toolbar to light leaves the control visible because the predicate is discarded. The exposed condition should follow the effective story global.",
+   "fix": [
+    "packages/forge/src/csf/loadCsfModule.tsx",
+    "packages/forge/src/csf/argsToSchema.ts"
+   ],
+   "size": "design",
+   "cause": "no global reader for supported conditions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Map and Set expandos are accepted as port-safe even though the port drops them",
+   "where": "packages/forge/src/csf/portSafe.ts:73 (isPortSafe)",
+   "severity": "medium",
+   "scenario": "A story updates an arg with `Object.assign(new Map([['alice', 1]]), { label: 'Scores' })`. The shim sends it as port-safe and the returned Map lacks label. A Set with the same metadata has the same problem. These values should stay local.",
+   "size": "line",
+   "cause": "collection expandos checked like plain object keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reset-all misses uncontrolled args that were previously cleared",
+   "where": "packages/forge/src/csf/shims/preview-api.ts:38 (resetArgs)",
+   "severity": "medium",
+   "scenario": "A story calls `updateArgs({ extra: 'new' })` for an undeclared arg, then clears it with `updateArgs({ extra: undefined })`. After the clear renders, reset-all misses extra because it appears in neither rendered args nor schema defaults. Clearing the local overlay then reveals the old config value 'new' instead of restoring the absent original arg.",
+   "size": "line",
+   "cause": "reset keys omit config-only args",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Conditions see a partial object while the story renders the restored object",
+   "where": "packages/forge/src/csf/argsToSchema.ts:355 (argsToSchema)",
+   "severity": "medium",
+   "scenario": "An arg defaults to `{ label: 'Save', onClick: save }` and a second control tests it with an eq condition using that same object. The default config contains only label. The story restores onClick before rendering but the condition compares the projection and hides the control.",
+   "fix": [
+    "packages/forge/src/csf/argsToSchema.ts",
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "function",
+   "cause": "condition reader skips restoration of unsent fields",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Stateful color matchers classify identical names differently",
+   "where": "packages/forge/src/csf/argsToSchema.ts:337 (matched)",
+   "severity": "low",
+   "scenario": "Two stories use the same project color matcher `/color$/gi` and each has a string arg named color. The first test advances the shared regex's lastIndex, so the second story gets a text control. Both arg names should match.",
+   "size": "line",
+   "cause": "shared RegExp state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "CSF args with literal dotted names are written as nested config",
+   "where": "packages/forge/src/csf/shims/preview-api.ts:35 (useArgs)",
+   "severity": "medium",
+   "scenario": "A CSF story adds a display-only arg with `updateArgs({ 'button.label': 'Go' })`. The setter creates a nested button object, and the story reading `args['button.label']` gets undefined. The patch should update the named arg.",
+   "fix": [
+    "packages/forge/src/csf/shims/preview-api.ts",
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "design",
+   "cause": "literal arg name passed to dotted config setter",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Removing a dated list item can attach the removed item's callback to its neighbor",
+   "where": "packages/forge/src/csf/portSafe.ts:155 (listWithUnsent)",
+   "severity": "medium",
+   "scenario": "Two rows contain different Date values and separate onClick callbacks. Delete the first row in the config editor. The port-cloned Date on the surviving row fails sameKnob against both originals, so index fallback supplies the first row's callback. The surviving row should keep its own callback.",
+   "size": "function",
+   "cause": "identity comparison for cloned built-ins before index fallback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Rebuilt schemas can overflow the stack while describing a cyclic nested default",
+   "where": "packages/forge/src/protocol/schema.ts:113 (dataOf)",
+   "severity": "medium",
+   "scenario": "A story builds a list using a custom item leaf whose default is a self-referential data object. The outer default can cross the port, but the nested item description recursively follows the cycle without a visited set. Describing the schema should terminate and preserve the cloneable default.",
+   "size": "function",
+   "cause": "unguarded recursive annotation traversal",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A shared URL can lose a JSON knob set to a string",
+   "where": "packages/forge/src/route/url.ts:326 (knobsToParams)",
+   "severity": "medium",
+   "scenario": "Change `f.custom('json', true as unknown)` to the string `'hello'` and open the generated URL. The writer emits hello without JSON quotes and the JSON reader discards it. A string such as `'true'` instead reads back as a boolean.",
+   "size": "line",
+   "cause": "value-based writer paired with schema-based JSON reader",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "JSON knobs can reject their own links after a valid change of value shape",
+   "where": "packages/forge/src/route/url.ts:173 (fits)",
+   "severity": "medium",
+   "scenario": "A story uses `f.custom('json', { label: 'Auto' } as unknown)` and the caller sets it to null to clear the setting. The generated link contains valid JSON null, but the reader rejects it because the default is an object. The JSON leaf should restore the valid value.",
+   "size": "line",
+   "cause": "JSON validation infers a type from the default",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Stories that use their timeline throw when run through the test helper",
+   "where": "packages/forge/src/test/runStory.tsx:137 (runStory)",
+   "severity": "medium",
+   "scenario": "Pass the timeline story in packages/forge/src/timeline/Playhead.stories.tsx to runStory. StoryTrial asks labkit for its trial clock, but the test mount supplies only StoryGlobalsContext, so usePlayhead throws despite the declared timeline. The test should supply a trial clock as the workshop does.",
+   "size": "design",
+   "cause": "test mount lacks trial clock context",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A render fault during the asynchronous check can pass the story test",
+   "where": "packages/forge/src/test/runStory.tsx:168 (runStory)",
+   "severity": "medium",
+   "scenario": "A check clicks a story button that triggers a render throw and then awaits the next event turn. The boundary reports the fault, but runStory has already made its last checkRender call and returns successfully. The reported render fault should fail the run.",
+   "size": "line",
+   "cause": "render fault unchecked after check callback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A story that suspends before its first commit leaves a stopped run pending",
+   "where": "packages/forge/src/test/runStory.tsx:152 (runStory)",
+   "severity": "medium",
+   "scenario": "A story suspends on a pending React data request and another run starts after the test times out. Cleanup unmounts the first root, so the first run can never receive onRendered, yet its rendered promise stays pending. Stopping the run should release the render wait.",
+   "size": "function",
+   "cause": "teardown does not settle the initial render wait",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A bounded range control disappears when the component supplies its default",
+   "where": "packages/forge/src/csf/argsToSchema.ts:261 (controlled)",
+   "severity": "medium",
+   "scenario": "A component defaults its opacity prop to 1 and the story declares an opacity range with min 0 and max 1, leaving args empty. A number control with the same declaration is exposed, but the range control is omitted, so the user cannot adjust opacity. The declared range should be editable while allowing the component default initially.",
+   "size": "function",
+   "cause": "range creation requires an explicit arg value",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Config answer keys collapse shared and distinct object references into the same key",
+   "where": "packages/forge/src/protocol/messages.ts:137 (configKey)",
+   "severity": "low",
+   "scenario": "A config holds `selected` and a list of selectable objects. A validator tests `items.includes(selected)`. Setting selected to a separately created object with the same fields changes validation, but the two configs have one key because stringify expands acyclic references by value. Structured clone preserves the reference relationship, so answer lookup should distinguish the two configs.",
+   "size": "function",
+   "cause": "reference topology discarded in cache keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A malformed option prevents an explicit help request from being honored",
+   "where": "packages/forge/src/cli/parse.ts:21 (parseCli)",
+   "severity": "low",
+   "scenario": "Run `weaselforge build --unknown --help`. Strict parsing throws and the CLI exits with a usage error, even though the documented parser contract gives help precedence wherever it is requested.",
+   "size": "function",
+   "cause": "strict parsing precedes help detection",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A dotted CSF arg reaches schema resolution as an invalid key",
+   "where": "packages/forge/src/csf/argsToSchema.ts:384 (argsToSchema)",
+   "severity": "medium",
+   "scenario": "A CSF render reads an arg named `'border.width'` with a numeric default. Forge generates a top-level leaf for it and labkit's resolveShape throws on that key, preventing the story from opening. The literal arg can still be passed to the render without generating a dotted-path control.",
+   "size": "line",
+   "cause": "missing top-level path-key check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/forge/src/csf/argsToSchema.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "A new render with no local args can erase another render's answers",
+   "where": "packages/forge/src/csf/argsContext.ts:45 (createLocalsHolder)",
+   "severity": "low",
+   "scenario": "Render the same loaded story in two standalone mounts, which both report under null. After the first records a local callback or a cleared arg, the second mount reports its empty locals and deletes the first mount's entry. Unmounting the second cannot restore the first mount's answers, so a play or predicate can observe defaults while the first render still uses the local arg.",
+   "fix": [
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "design",
+   "cause": "one report slot shared by standalone mounts",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A pending local arg can mask a later update in the same patch sequence",
+   "where": "packages/forge/src/csf/shims/preview-api.ts:28 (useArgs)",
+   "severity": "medium",
+   "scenario": "One event calls updateArgs({ value: 2 }) and then updateArgs({ value: undefined }) while the current controlled value is 1. The first call queues a config write, but the second records the local clear over 1. When config becomes 2 the local clear is ignored and pruned, so the earlier update wins.",
+   "fix": [
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "design",
+   "cause": "local overlays use the render's stale config",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Clearing an arg that has an explicit undefined choice bypasses the control",
+   "where": "packages/forge/src/csf/shims/preview-api.ts:33 (useArgs)",
+   "severity": "medium",
+   "scenario": "A select offers `['auto', undefined]` and currently holds `'auto'`. A story calls updateArgs({ mode: undefined }). The render clears the value but the workshop still shows auto. The select already has a transport representation for the undefined choice, which the shim bypasses by keeping every undefined update local.",
+   "fix": [
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "function",
+   "cause": "undefined checked before choice encoding",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A frame-local default suppresses a select whose replacement options are transferable",
+   "where": "packages/forge/src/csf/argsToSchema.ts:369 (argsToSchema)",
+   "severity": "medium",
+   "scenario": "A CSF render starts with `args: { icon: <DefaultIcon /> }` and declares a select with transferable replacement values `[null, 'star']`. Forge skips the whole control because the default cannot cross the port, so neither replacement can be selected even though the default could stay in the frame.",
+   "size": "function",
+   "cause": "default transportability gates explicit controls",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A cyclic record can have its uncloneable fields restored only at the root",
+   "where": "packages/forge/src/csf/portSafe.ts:126 (withUnsent)",
+   "severity": "low",
+   "scenario": "A story supplies a tree node with a parent link back to itself and a callback, then edits a cloneable label in its JSON control. portSafePart drops the parent edge when it sees the cycle. withUnsent also drops the edge because portSafePart called on the original parent as a fresh root returns a partial record. The story loses the parent link after the label edit.",
+   "size": "design",
+   "cause": "restore recomputes parts without the original traversal context",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   },
+   "fix": [
+    "packages/forge/src/csf/portSafe.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Config answer keys conflate a missing property with an explicit clear",
+   "where": "packages/forge/src/protocol/messages.ts:205 (taggedClone)",
+   "severity": "medium",
+   "scenario": "A story has a clearable size and an enableIf that uses Object.hasOwn to distinguish a reset from an explicit clear. Labkit's withConfigValueAt can write an own undefined and hasConfigPath explicitly distinguishes it from absence. configKey drops the own undefined, so the frame's answer cache can treat those two inputs as the same config.",
+   "size": "function",
+   "cause": "undefined record members omitted from answer keys",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A backslash in a group key breaks framed relative visibility",
+   "where": "packages/forge/src/protocol/schema.ts:85 (joinPath)",
+   "severity": "low",
+   "scenario": "Declare a group with a literal backslash in its key and a child whose declarative showIf reads a sibling. The local panel resolves the sibling using the literal group key. The framed visibility walker doubles the backslash before calling isConfigNodeShown, which uses the resulting parent path to qualify the sibling. The frame therefore evaluates the condition against the wrong path.",
+   "size": "function",
+   "cause": "protocol and labkit use different path grammars",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A superseded play can run its post-play check on a detached host",
+   "where": "packages/forge/src/test/runStory.tsx:171 (runStory)",
+   "severity": "medium",
+   "scenario": "A play awaits a promise long enough for its test to time out. The next run cleans up the first story, then the old play resolves. The old run proceeds to settle and calls its check with the removed host, allowing stale assertions or check side effects during the next run.",
+   "size": "line",
+   "cause": "stopped checked before play only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Starting two story runs together silently cancels the first",
+   "where": "packages/forge/src/test/runStory.tsx:83 (runStory)",
+   "severity": "medium",
+   "scenario": "A test invokes two documented runStory calls in Promise.all. The second invokes the first's cleanup while it awaits prepare, and the first resolves successfully at its stopped guard without mounting or running any assertions.",
+   "size": "design",
+   "cause": "every active run is assumed to have timed out",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   },
+   "fix": [
+    "packages/forge/src/test/runStory.tsx"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "A permalink loses an endless value inside an object or list control",
+   "where": "packages/forge/src/route/url.ts:306 (knobsToParams)",
+   "severity": "medium",
+   "scenario": "A story exposes an object with an endless numeric timeout field, and a reader chooses the never option, which the number node stores as Infinity. The enclosing knob uses JSON.stringify, so the URL contains null for timeout. On reopening, holds rejects the whole object because its numeric field contains null, losing the timeout and its sibling edits.",
+   "fix": [
+    "packages/forge/src/route/encodeKnob.ts",
+    "packages/forge/src/route/url.ts"
+   ],
+   "size": "design",
+   "cause": "compound JSON encoding erases nonfinite numbers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A cleared number in a compound knob can reopen at its default",
+   "where": "packages/forge/src/route/url.ts:306 (knobsToParams)",
+   "severity": "medium",
+   "scenario": "A story has an object control with a clearable numeric field whose default is 12. An explicit undefined on that field is omitted when the object is written to the URL. On reopening the field is absent, which the compound schema treats as its default, so the cleared control returns to 12.",
+   "fix": [
+    "packages/forge/src/route/encodeKnob.ts"
+   ],
+   "size": "design",
+   "cause": "compound encoder drops explicit undefined",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A port-safe useArgs update can restore a callback the story removed",
+   "where": "packages/forge/src/csf/loadCsfModule.tsx:228 (withArgs)",
+   "severity": "medium",
+   "scenario": "A story starts with an object arg containing a label and callback. It calls useArgs with a replacement object containing only the new label. The replacement goes through config, and withUnsent restores the original callback as if the update had edited a knob. The story should see the replacement object without the callback.",
+   "fix": [
+    "packages/forge/src/csf/shims/preview-api.ts",
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "design",
+   "cause": "replacement and partial control edits share one representation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Date equality conditions fail after a frame round trip",
+   "where": "packages/forge/src/csf/argsToSchema.ts:325 (conditionOf)",
+   "severity": "low",
+   "scenario": "A CSF story uses a Date constant as an eq condition and calls updateArgs with that constant on a date arg. The workshop retains the instance while the isolated frame receives a clone through config. The condition passes by identity in the workshop and fails in the frame, even though the timestamps match.",
+   "size": "function",
+   "cause": "URL knob comparison uses identity for dates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Textarea controls render as single-line fields",
+   "where": "packages/forge/src/csf/argsToSchema.ts:271 (controlled)",
+   "severity": "medium",
+   "scenario": "A CSF story declares control: 'textarea' for a multiline description. Forge builds the same single-line leaf as for 'text', so the panel cannot edit line breaks through the requested control.",
+   "size": "line",
+   "cause": "both text control variants use the same builder call",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A delayed config echo can discard a newer frame-local arg update",
+   "where": "packages/forge/src/csf/shims/preview-api.ts:33 (useArgs)",
+   "severity": "medium",
+   "scenario": "In an isolated frame, a handler calls updateArgs first with a string label and then with a JSX label. The string goes over the port while the JSX override records the pre-update config. When the string echoes back, the override stops applying and is pruned. The later JSX update should win.",
+   "fix": [
+    "packages/forge/src/csf/loadCsfModule.tsx",
+    "packages/forge/src/csf/argsContext.ts"
+   ],
+   "size": "design",
+   "cause": "frame-local updates cover stale config while a write is in flight",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The play helper declares Vitest methods that its expect object never installs",
+   "where": "packages/forge/src/test/play.ts:23 (expect)",
+   "severity": "medium",
+   "scenario": "A CSF play callback uses expect.poll to wait for asynchronously loaded text. This typechecks against ExpectStatic, but Forge exports chai.expect with matcher plugins and no poll method, so play fails with a TypeError.",
+   "size": "design",
+   "cause": "the cast advertises the full Vitest expect API",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Closing a channel retains all subscribers in a held channel object",
+   "where": "packages/forge/src/protocol/channel.ts:45 (openChannel)",
+   "severity": "low",
+   "scenario": "A controller retains its channel object after closing it. The port listener is removed, but each subscribed callback and its captured state stays in the emitter for as long as the channel is retained, even though the closed channel cannot deliver any more messages.",
+   "size": "function",
+   "cause": "close tears down the port and leaves the subscriber table populated",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An output path through a symlink can clear files outside the project",
+   "where": "packages/forge/src/cli/policy.ts:16 (outDirPolicy)",
+   "severity": "high",
+   "scenario": "A project keeps its output on another volume and has a symlink named dist pointing to that external directory. Running build --out dist with no explicit emptyOutDir marks it safe to empty because the lexical path is within the root. The policy should recognize the actual external destination and preserve its existing files by default.",
+   "size": "function",
+   "cause": "containment checks use lexical paths only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "packages/forge/src/cli/cli.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Object knob validators are skipped in isolated frames",
+   "where": "packages/forge/src/protocol/schema.ts:273 (answerSchema)",
+   "severity": "medium",
+   "scenario": "A native story puts a validator on an object knob to check that its start field precedes its end field. The resolved object leaf has children, so the frame skips its validator and reports no error for an invalid range. The inline lab can run the leaf validator.",
+   "size": "line",
+   "cause": "a structural branch check also matches object-valued leaves",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Editing a partially portable list can attach a removed row's callback to another row",
+   "where": "packages/forge/src/csf/portSafe.ts:163 (listWithUnsent)",
+   "severity": "medium",
+   "scenario": "A structured list starts with rows A and B that each include a different callback. The user deletes A and edits B's label so B no longer matches its original portable fields. On reconstruction the one remaining row is paired by index with A and receives A's callback. It should retain B's callback or omit the ambiguous callback.",
+   "size": "function",
+   "cause": "positional fallback after list length changes",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "JSON knob links silently turn undefined list items into null",
+   "where": "packages/forge/src/route/url.ts:306 (knobsToParams)",
+   "severity": "medium",
+   "scenario": "A CSF JSON knob holds [undefined, \"label\"] after an edit. Forge's port and knob comparison explicitly support undefined list members. Copying and reopening the URL produces [null, \"label\"] because JSON.stringify writes the member as null and the JSON knob decoder accepts it. The link should preserve the item or omit the value when it cannot represent it.",
+   "fix": [
+    "packages/forge/src/route/encodeKnob.ts",
+    "packages/forge/src/route/url.ts"
+   ],
+   "size": "design",
+   "cause": "lossy JSON encoding without a round-trip check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A render fault during play can be masked by the pending play",
+   "where": "packages/forge/src/test/runStory.tsx:167 (runStory)",
+   "severity": "medium",
+   "scenario": "A play function clicks a button that causes a render exception and then waits for the expected UI. The boundary records the exception, but the runner waits for play first. A timed UI query masks the render fault as a play fault. An event wait without its own timeout leaves the root mounted until another test starts. The original render fault should fail the test and release the root.",
+   "size": "function",
+   "cause": "render failure is checked only after successful play",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Passing --out builds only the first Vite environment",
+   "where": "packages/forge/src/cli/cli.ts:22 (run)",
+   "severity": "medium",
+   "scenario": "A Vite config defines a buildApp that builds both its client and a server environment. The normal build delegates to Vite's full build entry point. Adding --out takes the manual builder path, picks the first environment, and calls builder.build on that environment alone. The build can exit successfully without the server output or the configured orchestration.",
+   "size": "function",
+   "cause": "output override bypasses app-level build orchestration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Port-safe array properties disappear when a member needs partial transport",
+   "where": "packages/forge/src/csf/portSafe.ts:106 (portSafePart)",
+   "severity": "low",
+   "scenario": "A story supplies an array of action callbacks with a label attached by Object.assign(array, { label: \"Actions\" }), a normal typed intersection. The label can cross the port, but splitting via map copies only indexed elements. listWithUnsent also rebuilds only indexed elements, so the story loses the label as soon as the defaults are projected through config.",
+   "size": "function",
+   "cause": "partial array projection and restoration handle only indices",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Config keys identify positive and negative zero as the same arg",
+   "where": "packages/forge/src/protocol/messages.ts:169 (taggedClone)",
+   "severity": "low",
+   "scenario": "A story derives orientation from Math.atan2 and uses a signed zero component of a vector. A panel edit that changes the value from 0 to -0 can leave a frame-local override or a cached answer active, because both values become the same JSON number in configKey even though Math.atan2 can distinguish them.",
+   "fix": [
+    "packages/forge/src/protocol/messages.ts"
+   ],
+   "size": "line",
+   "cause": "JSON serialization erases the sign of zero",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Schema keys can stay unchanged when a RegExp's cursor (lastIndex) changes",
+   "where": "packages/forge/src/protocol/messages.ts:191 (taggedClone)",
+   "severity": "low",
+   "scenario": "A story uses a global RegExp and calls exec before replacing the arg with a fresh equivalent expression. The two values can produce different first matches, yet a config-keyed reader cannot distinguish them because the key records only the pattern and flags.",
+   "fix": [
+    "packages/forge/src/protocol/messages.ts"
+   ],
+   "size": "line",
+   "cause": "RegExp serialization drops lastIndex",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "An arg outside the select's options can silently turn into an option",
+   "where": "packages/forge/src/csf/argsToSchema.ts:105 (choiceValue)",
+   "severity": "medium",
+   "scenario": "A component accepts either an ID string or a numeric size. Its story starts with ID '1' and offers numeric presets [1, 2]. The unmatched string default is left as '1', then decoded as the number 1 on the initial render. A useArgs update back to the string has the same ambiguity.",
+   "fix": [
+    "packages/forge/src/csf/argsToSchema.ts",
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "design",
+   "cause": "raw strings and encoded choice labels share a namespace",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An empty arg name writes to the entire trial config",
+   "where": "packages/forge/src/csf/shims/preview-api.ts:9 (isConfigArg)",
+   "severity": "low",
+   "scenario": "A story using a dynamic prop dictionary calls updateArgs({ '': 'Default label' }) for its unnamed entry. The shim forwards the key to setConfig, where an empty path replaces the entire config with the string instead of updating the entry. Other controls then lose their values.",
+   "fix": [
+    "packages/forge/src/csf/shims/preview-api.ts",
+    "packages/forge/src/csf/argsToSchema.ts"
+   ],
+   "size": "function",
+   "cause": "the config path for the root is accepted as an arg key",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "An inline comment in an empty parameter list makes a render count as taking args, enabling inferred prop knobs",
+   "where": "packages/forge/src/csf/loadCsfModule.tsx:115 (takesArgs)",
+   "severity": "low",
+   "scenario": "A story supplies a renderer written as '(/* intentionally static */) => <Example />' and its meta names Example as the component. The comment prevents the empty-parameter test from matching, so inferred controls appear for props the render never reads.",
+   "size": "function",
+   "cause": "textual arity heuristic treats comments as parameters",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Editing a cyclic config subobject can change its self reference to the old value",
+   "where": "packages/forge/src/csf/portSafe.ts:135 (withUnsent)",
+   "severity": "low",
+   "scenario": "The cyclic object from portSafe.test.ts has n, cancel, and self pointing back to itself. Editing n in its safe part produces a new object, but its dropped self field is restored with the original object, so result.self.n still reads the pre-edit value.",
+   "size": "design",
+   "cause": "reconstruction copies omitted references without remapping them",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Cross-realm built-ins are judged not port-safe and become local args even though the port preserves them",
+   "where": "packages/forge/src/csf/portSafe.ts:72 (isPortSafe)",
+   "severity": "low",
+   "scenario": "A story obtains a Date or Map from a same-origin iframe and passes it to updateArgs. The prototype identity check fails even though structured clone preserves the built-in data, so the update stays frame-local and the trial config never receives it. Plain arrays and records from the same iframe are already supported.",
+   "size": "function",
+   "cause": "built-in recognition depends on current-realm prototype identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 2478
+ "lines": 2478,
+ "reviewAt": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+ "fixMoves": [
+  {
+   "run": 640,
+   "after": 2,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  },
+  {
+   "run": 852,
+   "after": 3,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "c25f0454170b1d314109b131e1f42c7d40f5ab8f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 0.995
+  },
+  {
+   "after": 3,
+   "from": "c25f0454170b1d314109b131e1f42c7d40f5ab8f",
+   "to": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+   "kept": 1
+  }
+ ]
 }

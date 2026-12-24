@@ -20,12 +20,13 @@ export interface TestNode {
 /** A def over fake gains. Its `dispose` blanket-disconnects its own nodes, as a
  *  real factory's would, so a graph that cuts its faders afterward throws. */
 export function testNode(ctx: FakeAudioContext, ports: string[] = ['in'], source = false): TestNode {
+  if (new Set(ports).size !== ports.length) throw new Error('Duplicate input port name');
   const output = ctx.createGain();
-  const inputs: Record<string, FakeGain> = {};
-  for (const p of ports) {
-    inputs[p] = ctx.createGain();
-    inputs[p].connect(output);
-  }
+  const inputs = Object.fromEntries(ports.map((port) => {
+    const input = ctx.createGain();
+    input.connect(output);
+    return [port, input] as const;
+  }));
   const level = vi.fn((v: number, ms: number) => writeParam(ctx as never, output.gain as never, v, ms));
   const dispose = vi.fn(() => {
     output.disconnect();

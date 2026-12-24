@@ -37,7 +37,9 @@ function fakeSource(
   }));
   const source: LensSource<string> = {
     kind,
-    produces: kind === 'pixels' ? 'pixels' : 'dom',
+    ...(kind === 'pixels'
+      ? { produces: 'pixels', capture: async () => ({ reason: 'no test capture' }) }
+      : { produces: 'dom' }),
     label: over.label ?? (() => (kind === 'live' ? 'Live' : 'Pixels')),
     status: () => status,
     subscribe: (l) => {
@@ -74,6 +76,7 @@ function Both(props: {
     sources: props.sources,
     reticle: props.reticle ?? { x: 10, y: 20 },
     size: SIZE,
+    slotScale: { x: 1, y: 1 },
     describe: (c: string) => `vs ${c}`,
   };
   return (
@@ -387,6 +390,7 @@ describe('LensSlot and LensChrome', () => {
           sources={{ live: live.source }}
           reticle={{ x: 0, y: 0 }}
           size={SIZE}
+          slotScale={{ x: 1, y: 1 }}
           describe={String}
           onFocus={(id) => {
             current = id;
@@ -599,6 +603,7 @@ describe('LensSlot comparisons', () => {
       sources: { live: live.source, pixels: pixels.source },
       reticle: { x: 1, y: 2 },
       size: SIZE,
+      slotScale: { x: 1, y: 1 },
       describe: (c: string, at: { source: string | null }) => {
         seen.push(`${c}:${at.source}`);
         return c;

@@ -335,3 +335,46 @@ describe('useDragGesture — abandoned render', () => {
     expect(onStartB).not.toHaveBeenCalled();
   });
 });
+
+it('activates a pending gesture on the next move when its threshold is removed', () => {
+  const onActivate = vi.fn();
+  const { result, rerender } = renderHook(({ pending }) => useDragGesture({
+    thresholdReached: pending ? () => false : undefined,
+    onActivate,
+  }), { initialProps: { pending: true } });
+  act(() => result.current.start(P(1, 2), NO_MODS));
+  rerender({ pending: false });
+  act(() => { result.current.move(P(3, 4), NO_MODS); });
+  expect(result.current.phase).toBe('active');
+  expect(onActivate).toHaveBeenCalledOnce();
+});
+
+it.each(['end', 'cancel'] as const)('reports idle inside %s and allows a new gesture', (method) => {
+  const finish = vi.fn(() => {
+    expect(result.current.phase).toBe('idle');
+    expect(result.current.isActive).toBe(false);
+    result.current.start(P(3, 4), NO_MODS);
+    expect(result.current.phase).toBe('active');
+  });
+  const { result } = renderHook(() => useDragGesture({
+    onEnd: method === 'end' ? finish : undefined,
+    onCancel: method === 'cancel' ? finish : undefined,
+  }));
+  act(() => result.current.start(P(1, 2), NO_MODS));
+  act(() => result.current[method]());
+  expect(finish).toHaveBeenCalledOnce();
+  finish.mockImplementation(() => {});
+  act(() => result.current.cancel());
+});
+
+it.each([undefined, false, true])('reports a pending release with onEnd returning %s', (value) => {
+  const onGestureEnd = vi.fn();
+  const { result } = renderHook(() => useDragGesture({
+    thresholdReached: () => false,
+    onEnd: () => value,
+    onGestureEnd,
+  }));
+  act(() => result.current.start(P(1, 2), NO_MODS));
+  act(() => result.current.end());
+  expect(onGestureEnd).toHaveBeenCalledWith(value === true);
+});

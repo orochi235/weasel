@@ -67,6 +67,61 @@
    "at": "2026-12-05T22:21:50.847Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4159832,
+   "minutes": 1.9870833333333333,
+   "at": "2026-12-23T01:13:16.924Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3535108,
+   "minutes": 1.7319666666666667,
+   "at": "2026-12-23T01:15:16.052Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3501068,
+   "minutes": 1.6534666666666666,
+   "at": "2026-12-23T01:17:01.862Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3444737,
+   "minutes": 1.383,
+   "at": "2026-12-23T01:18:30.196Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3265258,
+   "minutes": 1.4791333333333332,
+   "at": "2026-12-23T01:20:00.530Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -664,6 +719,336 @@
      5
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "A disabled paired cell offers a reset that does nothing",
+   "where": "packages/labkit/src/controls/panelNode.tsx:238 (pairedRow)",
+   "severity": "medium",
+   "scenario": "Pair adjacent X and Y numeric leaves, change X, and turn off X through its enable condition while Y stays enabled. X's reset button still accepts focus and presses because the shared row is enabled, but the reset planner skips disabled X, so the button does nothing.",
+   "size": "line",
+   "cause": "per-cell disabled state omitted from reset",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/panelNode.tsx"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Lifting a control into a heading removes its reset",
+   "where": "packages/labkit/src/controls/panelHeadings.tsx:49 (liftedControl)",
+   "severity": "medium",
+   "scenario": "Mark a boolean with default false as a group heading control and turn it on. Its ordinary row would offer Reset, but the heading renders only the input and error, and the ordinary row is removed.",
+   "size": "function",
+   "cause": "lifted control drops leaf reset",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/panelHeadings.tsx"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A resettable tab has no group reset",
+   "where": "packages/labkit/src/controls/panelRows.tsx:132 (panelRows)",
+   "severity": "medium",
+   "scenario": "Declare a resettable group as a tab and edit two of its settings. The tab renderer calls the group's body directly, so no group reset is offered to restore both settings together.",
+   "fix": [
+    "packages/labkit/src/controls/panelNode.tsx",
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "function",
+   "cause": "tab rendering bypasses group actions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Resetting an object-valued leaf can leave it pinned",
+   "where": "packages/labkit/src/controls/panelAuto.ts:73 (usePanelWrites)",
+   "severity": "medium",
+   "scenario": "In a standalone ControlPanel, give an f.object leaf an auto resolver and initial(AUTO), pin it, then reset the leaf itself. The reset passes a bare AUTO at the leaf path, but applyConfigWrite treats the stored record as a group and leaves the auto set unchanged. The leaf should return to auto.",
+   "fix": [
+    "packages/labkit/src/config/autoConfig.ts",
+    "packages/labkit/src/controls/panelAuto.ts"
+   ],
+   "size": "design",
+   "cause": "value shape used to distinguish group paths from leaf paths",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Hiding a leading tab can remount the strip across a hidden row",
+   "where": "packages/labkit/src/controls/panelPaths.ts:56 (tabRunKey)",
+   "severity": "medium",
+   "scenario": "Render tabs A, B and C, with a hidden ordinary row between A and B. Pick C, then hide A. The visible tab walk skips the hidden row and produces the same continuing strip, but its key changes from A to B because the key walk stops at the hidden row. GroupTabs remounts and picks B.",
+   "fix": [
+    "packages/labkit/src/controls/panelPaths.ts",
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "function",
+   "cause": "strip identity and strip membership use different visibility rules",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Two empty paired-cell errors produce an invalid row",
+   "where": "packages/labkit/src/controls/rows.tsx:36 (pairError)",
+   "severity": "low",
+   "scenario": "Supply errors={{ x: false, y: false }} for paired X and Y, as a caller can do with conditional React messages. Each value alone means no error to PropertyRow, but the pair combines them into a nonempty array of fragments, producing invalid styling and an effectively blank alert.",
+   "size": "function",
+   "cause": "error aggregation filters only nullish values",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/controls/rows.tsx"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Group reset disappears when a differently named group merges into a section",
+   "where": "packages/labkit/src/controls/panelNode.tsx:151 (mergedResets)",
+   "severity": "medium",
+   "scenario": "Put a resettable fragment group named Grid in a section named View, then change a leaf inside Grid. Its rows merge into View, but its reset is omitted because Grid differs from the heading label, even though the section is the available heading for those merged rows.",
+   "size": "function",
+   "cause": "reset collection applies a narrower rule than heading suppression",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Canceling a live draft leaves an already pinned value changed",
+   "where": "packages/labkit/src/controls/panelAuto.ts:92 (draftPinning)",
+   "severity": "medium",
+   "scenario": "Use a standalone ControlPanel whose draftConfig updates the same config the panel reads, as in ControlPanel.autoDraftsEnd.test.tsx. Start a live edit on a pinned numeric input at 3, type 7, then press Escape. The panel only snapshots drafts that began in auto, so cancelDraft leaves the owner's config at 7 instead of restoring 3.",
+   "size": "function",
+   "cause": "draft snapshots restricted to auto paths",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A canceled edit can restore a draft snapshot left from a previous visit to the same schema",
+   "where": "packages/labkit/src/controls/panelAuto.ts:56 (drafted)",
+   "severity": "medium",
+   "scenario": "Start a draft on an auto setting in schema A, switch the mounted panel to schema B, and return to A without making any writes in B. A new draft on the same path reuses the prior stored value because the map was never cleared. Canceling writes the first edit's snapshot instead of the value held when the new edit began.",
+   "fix": [
+    "packages/labkit/src/controls/panelAuto.ts"
+   ],
+   "size": "function",
+   "cause": "schema transitions invalidate drafts only when a handler runs",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A section label containing a hash can produce the same fold key as another heading, so the two share collapse state",
+   "where": "packages/labkit/src/controls/panelHeadings.tsx:94 (sectionKey)",
+   "severity": "low",
+   "scenario": "In a panel with controlled collapse state keyed by the fold callback's key, put section Grid under group path Advanced#Layout and section Layout#Grid under group path Advanced. Both section keys become Advanced#Layout#Grid. Toggling one section also changes the other.",
+   "fix": [
+    "packages/labkit/src/controls/panelHeadings.tsx"
+   ],
+   "size": "line",
+   "cause": "unescaped section key delimiter",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Pairing a field removes the ability to return it to auto",
+   "where": "packages/labkit/src/controls/panelPaths.ts:43 (pairableAt)",
+   "severity": "medium",
+   "scenario": "Pair two compact number inputs, one declared with an auto resolver and a pinned initial value. After a manual edit, its paired cell provides only an input and a reset to the pinned default. There is no way to hand that field to its resolver from the panel, though the same field outside a pair has an auto toggle. The bar path preserves whole rows for this case.",
+   "fix": [
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "function",
+   "cause": "pair eligibility ignores whether the leaf needs auto controls",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Switching schema can resolve a cycle using the previous schema's auto paths",
+   "where": "packages/labkit/src/controls/panelAuto.ts:31 (usePanelAuto)",
+   "severity": "medium",
+   "scenario": "Render a panel whose two independent numeric settings both start auto. Replace its schema with one at the same paths where each resolver reads the other, but only one starts auto. The hook queues the new set and returns the old set in the current render. ControlPanel immediately resolves both paths and throws before React can render with the queued set. With the new schema's initial set, one value stays pinned and resolution succeeds.",
+   "fix": [
+    "packages/labkit/src/controls/panelAuto.ts"
+   ],
+   "size": "line",
+   "cause": "stale auto set returned during schema transition",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Lab tab groups drop their descriptions",
+   "where": "packages/labkit/src/controls/panelRows.tsx:130 (panelRows)",
+   "severity": "low",
+   "scenario": "Give a group a description explaining the settings inside it and draw it as a tab. Opening it in ControlPanel shows only its rows, losing the description that the Prefs tab pane renders for the same schema.",
+   "fix": [
+    "packages/labkit/src/controls/panelRows.tsx"
+   ],
+   "size": "function",
+   "cause": "tab content includes only child rows",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -682,8 +1067,27 @@
     "at": "2026-11-26T05:09:46.372Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4682
  },
  "lines": 899,
- "firstArea": "labkit.controls_5"
+ "firstArea": "labkit.controls_5",
+ "reviewAt": "5467e0cabc7a945bc3a2547d5bedb1498defd58c",
+ "fixMoves": [
+  {
+   "run": 506,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "0f812fed83f46e4a19b1d70373a8692799d90204",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "0f812fed83f46e4a19b1d70373a8692799d90204",
+   "to": "5467e0cabc7a945bc3a2547d5bedb1498defd58c",
+   "kept": 0.989
+  }
+ ]
 }

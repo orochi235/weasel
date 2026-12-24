@@ -1,11 +1,11 @@
 import { useRef, useState, type HTMLAttributes, type RefObject } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
-import { clientToCanvasRect, contentBoxOf, type ControlDrag, type ControlPress } from '@weasel-js/routing';
+import { clientToCanvasRect, layoutBoxOf, type ControlDrag, type ControlPress } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import type { Span } from '@weasel-js/ui-input';
 import { holdPointer } from '../../holdPointer';
-import { msAtFraction } from './spanLayout';
+import { atIn, msAtFraction } from './spanLayout';
 
 /** One arrow-key step, as a fraction of the window; shift takes ten. */
 const KEY_STEP = 0.01;
@@ -17,45 +17,56 @@ interface StripNow {
   win: Span;
   at: number;
   onSeek: Seek | undefined;
+  owner: unknown;
 }
 
-/** The moment `win` shows under client `x`, across the strip drawn as `el`. */
-function msAt(el: HTMLElement, win: Span, p: { x: number; y: number }): number {
-  const box = contentBoxOf(el);
-  const [x] = clientToCanvasRect(box, p.x, p.y);
-  return msAtFraction(win, box.width > 0 ? x / box.width : 0);
+/** The moment `win` shows under client `x`, across the strip drawn as `el`; null while a transform flattens it. */
+function msAt(el: HTMLElement, win: Span, p: { x: number; y: number }): number | null {
+  const box = layoutBoxOf(el);
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  const left = parseFloat(style?.borderLeftWidth ?? '') || 0;
+  const right = parseFloat(style?.borderRightWidth ?? '') || 0;
+  const width = box.width - left - right;
+  const at = clientToCanvasRect({ ...box, left: box.left + left * box.scale.x }, p.x, p.y);
+  return at && msAtFraction(win, width > 0 ? at[0] / width : 0);
 }
 
 /** The strip's one drag: a press holds at that moment and the pointer carries it on. `holding` is set while it lasts. */
 function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, holding: { current: boolean }): ControlDrag {
   const begin = ({ at: pressed, event: { pointerId } }: ControlPress) => {
     const el = root.current;
-    const { at: began, onSeek } = now();
+    const { at, win, onSeek, owner } = now();
     if (!el || !onSeek || holding.current) return null;
+    const first = msAt(el, win, pressed);
+    if (first === null) return null;
+    const began = atIn(win, at);
     holding.current = true;
     const letGo = holdPointer(el, pointerId);
-    // The release goes to the callback that last heard the hold, even once `onSeek` is gone.
+    const sameOwner = () => Object.is(now().owner, owner);
     let heard = onSeek;
     const seek: Seek = (ms, held) => {
       heard = now().onSeek ?? heard;
       heard(ms, held);
     };
     let last = pressed;
-    seek(msAt(el, now().win, pressed), true);
+    // The last moment read: a point that maps to none leaves it be, and a release there lands on it.
+    let ms = first;
+    seek(ms, true);
     return {
       move: (to: { x: number; y: number }) => {
         // A modifier pressed over a still pointer sends its place again.
         if (to.x === last.x && to.y === last.y) return;
         last = to;
-        seek(msAt(el, now().win, to), true);
+        const next = msAt(el, now().win, to);
+        if (next !== null) seek(ms = next, true);
       },
       end: (_: 'commit' | 'cancel', release?: { at: { x: number; y: number } }) => {
         holding.current = false;
         letGo();
-        seek(release ? msAt(el, now().win, release.at) : began, false);
+        if (sameOwner()) seek(release ? msAt(el, now().win, release.at) ?? ms : began, false);
+        else heard(began, false);
       },
-      // Without `onSeek` the hold is let go, as it is on unmount.
-      live: () => now().onSeek !== undefined,
+      live: () => sameOwner() && now().onSeek !== undefined,
     };
   };
   return { id: 'strip.seek', label: 'Seek', opens: 'press', begin };
@@ -68,15 +79,15 @@ function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, hold
  * takes the keys: the arrows step, Home and End go to either end. Neither does anything without `onSeek`.
  */
 export function useSpanSeek(
-  root: RefObject<HTMLElement | null>, win: Span, at: number, onSeek: Seek | undefined,
+  root: RefObject<HTMLElement | null>, win: Span, at: number, onSeek: Seek | undefined, owner: unknown,
 ): Pick<HTMLAttributes<HTMLDivElement>, 'onKeyDown'> {
-  const latest = useLatest<StripNow>({ win, at, onSeek });
+  const latest = useLatest<StripNow>({ win, at, onSeek, owner });
   const holding = useRef(false);
   const [drags] = useState(() => [seekDrag(root, () => latest.current, holding)]);
   useControlDrags(root, drags);
   if (!onSeek) return {};
   const length = win.to - win.from;
-  const clamp = (ms: number): number => Math.min(win.to, Math.max(win.from, ms));
+  const clamp = (ms: number): number => atIn(win, ms);
   return {
     onKeyDown: (e) => {
       if (holding.current || e.altKey || e.ctrlKey || e.metaKey) return;

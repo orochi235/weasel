@@ -17,6 +17,7 @@ import {
   translateAnchorBy,
   transformPath,
   type View,
+  type AnchorPair,
   type AnchorSet,
   type PathConstraint,
   type PolygonPath,
@@ -56,22 +57,27 @@ const reachOf = (params: Readonly<LinkAnchorParams> | undefined): number =>
   isFiniteNumber(params?.reachPx) && params.reachPx > 0 ? params.reachPx : DEFAULT_REACH_PX;
 
 /** What the released anchor lands on: another node, the constraint tying it there in that node's own numbering, and the point. */
-export interface LinkTarget {
+export type LinkTarget = {
   id: string;
   at: Point;
   /** Map from the target path to the edited path's plane at the drop. */
   projection?: PlaneMap;
-  /** `coincident`: the anchor it lands on; `onPath`: the segment's two anchors. */
-  kind: 'coincident' | 'onPath';
-  anchors: readonly [number] | readonly [number, number];
-}
+} & (
+  /** `anchors`: the anchor it lands on. */
+  | { kind: 'coincident'; anchors: readonly [number] }
+  /** `anchors`: the segment's two anchors. */
+  | { kind: 'onPath'; anchors: AnchorPair }
+);
+
+/** A {@link LinkTarget} short of its node. */
+type Landing<T = LinkTarget> = T extends LinkTarget ? Omit<T, 'id'> : never;
 
 /** The flat index of anchor `i` of subpath `sub`. */
 const flatIndex = (set: AnchorSet, sub: number, i: number) =>
   set.anchors.slice(0, sub).reduce((n, s) => n + s.length, 0) + i;
 
 /** Where `p` lands on `path`: an anchor within `reachPx` on screen, else a segment within it; null when neither. */
-function landingOn(path: PolygonPath, p: Point, reachPx: number, scale: Point): Omit<LinkTarget, 'id'> | null {
+function landingOn(path: PolygonPath, p: Point, reachPx: number, scale: Point): Landing | null {
   const anchors = pathAnchorPoints(path);
   let best = -1;
   let bestD = reachPx;
@@ -129,10 +135,9 @@ export function linkTargetAt(
 
 /** The link tying anchor `anchor` of a path of `count` anchors to `target`, numbered over the edited path then the target. */
 export function linkConstraint(anchor: number, count: number, target: LinkTarget): PathConstraint {
+  if (target.kind === 'coincident') return { kind: 'coincident', anchors: [anchor, count + target.anchors[0]] };
   const [a, b] = target.anchors;
-  return target.kind === 'coincident'
-    ? { kind: 'coincident', anchors: [anchor, count + a] }
-    : { kind: 'onPath', anchor, segment: [count + a, count + b!] };
+  return { kind: 'onPath', anchor, segment: [count + a, count + b] };
 }
 
 const pressedAnchor = (ctx: InvocationCtx): number => {

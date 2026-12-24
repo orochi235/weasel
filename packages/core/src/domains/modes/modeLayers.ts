@@ -1,11 +1,11 @@
 import { viewWorldToScreen, type Rect } from '@weasel-js/geom';
-import type { ModeDecorations, ModeRegistry, WorkspaceVisual } from '@weasel-js/modes';
+import type { ModeDecorations, ReadonlyModeRegistry, WorkspaceVisual } from '@weasel-js/modes';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 
 /** Options for {@link createWorkspaceTintLayer}. */
 export interface WorkspaceTintLayerOptions {
-  registry: ModeRegistry;
+  registry: ReadonlyModeRegistry;
   /** The page, in world coordinates. When given, the tint covers only the
    *  workspace around it, each strip fading toward the page edge if the mode
    *  names a gradient. Without it the tint covers the whole canvas. */

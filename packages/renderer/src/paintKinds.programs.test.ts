@@ -77,3 +77,16 @@ describe('the shader programs a paint draw kind declares', () => {
     expect(getProgramSource('p')).toEqual(A);
   });
 });
+
+it('keeps a buried program until the last registration of the same entry is disposed', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  onTestFinished(() => warn.mockRestore());
+  const entry = kind({ p: A });
+  const first = registerPaintDrawKind(entry);
+  const second = registerPaintDrawKind(entry);
+  registerPaintDrawKind(kind(undefined));
+  first();
+  expect(getProgramSource('p')).toEqual(A);
+  second();
+  expect(getProgramSource('p')).toBeNull();
+});

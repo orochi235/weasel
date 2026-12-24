@@ -1,5 +1,6 @@
 import type { PrefLeaf } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
+import { slotShows } from '@weasel-js/ui/components/Field';
 import {
   PropertyCaption,
   PropertyRow,
@@ -8,6 +9,7 @@ import {
 } from '@weasel-js/ui/components/Properties';
 import { Fragment, type ReactNode } from 'react';
 import { configValueAt } from '../config/path';
+import type { BareState } from './bareState';
 import { BareControl } from './fields';
 
 /** A leaf this panel has no control for is named rather than dropped: a silent
@@ -33,27 +35,23 @@ function pairError(
   cells: readonly PairCellSpec[],
   errors: Readonly<Record<string, ReactNode>> | undefined,
 ): ReactNode {
-  const said = cells.filter(({ path }) => errors && getOwn(errors, path) != null);
-  if (said.length < 2) return said[0] && errors && getOwn(errors, said[0].path);
-  return said.map(({ path }, i) => (
+  const said = cells.flatMap(({ path }) => {
+    const error = errors && getOwn(errors, path);
+    return slotShows(error) ? [{ path, error }] : [];
+  });
+  if (said.length < 2) return said[0]?.error;
+  return said.map(({ path, error }, i) => (
     <Fragment key={path}>
       {i > 0 && ' '}
-      {errors && getOwn(errors, path)}
+      {error}
     </Fragment>
   ));
 }
 
 /** One cell of a paired row, with its path and the leaf it draws. */
-export interface PairCellSpec {
+export interface PairCellSpec extends BareState {
   path: string;
   leaf: PrefLeaf;
-  disabled: boolean;
-  /** What the cell's control is handed, and the object an `encoding` reads and writes against, as the leaf's
-   *  own row would hand them. */
-  value: unknown;
-  siblings: Record<string, unknown> | undefined;
-  /** The cell's reset, where its setting differs from what a reset makes it. */
-  reset?: ReactNode;
 }
 
 /**

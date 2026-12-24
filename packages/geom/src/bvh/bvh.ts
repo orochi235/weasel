@@ -183,6 +183,9 @@ class BvhImpl<K> implements Bvh<K> {
   }
 
   raycast(origin: ArrayLike<number>, dir: ArrayLike<number>, visit: (key: K, t: number) => boolean | void, tMax = Infinity): void {
+    for (let axis = 0; axis < this.tree.dim; axis++) {
+      if (typeof dir[axis] !== 'number') throw new RangeError('BVH ray direction must supply every tree axis');
+    }
     raycast(this.tree, this.scratch, origin, dir, visit, tMax);
   }
 

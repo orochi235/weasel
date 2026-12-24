@@ -1,0 +1,298 @@
+{
+ "run": 851,
+ "areas": [
+  {
+   "area": "forge.shell.frames",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dbb58c490b962b60f2784f4777764528912292bc",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts",
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/frameLink.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/frameLink.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/frameLink.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureBaseline.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureBaseline.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/checkShellConfig.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/checkShellConfig.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/breadcrumb.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] scour — document styles override flattened shadow content | fixed `f6b6aa5fa2`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] scour — flattened native checkboxes lose their mixed indicator | fixed `38931b6453`, `5c897bcf90`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] scour — shadow picture sources override embedded pixels | fixed `930363809d`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] scour — inline motion restarts in flattened captures | fixed `24751ef817`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] scour — mixed checkbox selector rewriting changes quoted CSS content | fixed `e5849b4c17`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] scour — canvas snapshots lose their background images | fixed `0968c020ae`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] scour — responsive data URLs can be reselected | fixed `c6384bfb41`",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] scour — capture mutations shift following shadow hosts | fixed `930363809d`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] scour — initial render faults leave audits pending | fixed `3f6b535f5f`, `8743c3f859`, `96b9f0e298`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] scour — late handshakes leave frames unauditable | fixed `3f6b535f5f`, `5c897bcf90`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] scour — frame handoff loses faults and paint readiness | fixed `3f6b535f5f`, `96b9f0e298`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] scour — independent transforms lose their origin | fixed `98669ba66a`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] scour — shadow list markers lose their content and styling | fixed `ad87ea1d49`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] scour — dotted global names produce unusable pins | fixed `58cf31803a`. Recorded the rejection rule in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "duplicate",
+       "line": "[D13] scour — duplicate global values make toolbar choices ambiguous | fixed `8be81aaffb`. Recorded the uniqueness rule in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] scour — breadcrumbs discard meaningful combining marks | fixed `8450a79fa1`",
+       "sha": null
+      }
+     ],
+     "commits": 18,
+     "branch": "scour851-forge.shell.frames-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 293,
+       "total": 293
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7518209,
+     "minutes": 8.135016666666667
+    },
+    {
+     "n": 2,
+     "on": "cd805064d2c8b4fb078cd2c9a3f8f26769c8f51e",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/documentInstrument.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/entries.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Explicit `undefined` story state becomes `null` (scour) | fixed c64df3b844",
+       "sha": "c64df3b844"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Hot-update listeners outlive the workshop (scour) | fixed 761fb2f19a",
+       "sha": "761fb2f19a"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour851-forge.shell.frames-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 293,
+       "total": 293
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.7710398,
+     "minutes": 3.78925
+    }
+   ]
+  }
+ ],
+ "commit": "dbb58c490b962b60f2784f4777764528912292bc",
+ "on": "main",
+ "started": "2026-12-22T12:59:27.249Z"
+}

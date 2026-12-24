@@ -1,10 +1,11 @@
-import { boundsOfPath, DEFAULT_FLATTEN_TOLERANCE, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
-import { resolveScreenLength, scaleVertexWidth, type Stroke } from '@weasel-js/paint';
+import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
+import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
-  markerHeads, strokeAtScale, strokeInsets, tessellateStroke, widthHasInk,
+  alignedRibbonStroke, markerGeneration, markerHeads, paintedMarkerParts, ribbonAligns, strokeAtScale, strokeInsets,
+  tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
-import { DEFAULT_FLATTEN_TOLERANCE_PX, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
+import { worldFlattenTolerance, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import type { NodeInkCtx } from 'canvas/NodeShape';
@@ -13,9 +14,10 @@ import { strokeOutsetPerAxis } from './nodePaint';
 /**
  * The box `stroke` covers along `path`, from the ribbon the renderer draws:
  * joins, caps, dashes, and per-vertex widths as tessellated, and marker heads.
- * An inner stroke stays inside the path, and an outer one reaches as far out as
- * a centered stroke twice as wide, and one with no paint covers only its
- * heads. `null` when the stroke paints nothing.
+ * An inner stroke stays inside the path, and one with no paint covers only the
+ * heads with a paint of their own. An outer one is measured along the shifted
+ * rect where the renderer strokes that, and as the centered ribbon twice as
+ * wide it is cut from elsewhere. `null` when the stroke paints nothing.
  *
  * With `screen` (see `NodeInkCtx.screen`), each screen-sized part is built the
  * way the renderer builds it under that map, so a `{ px }` stroke is exact in
@@ -27,13 +29,12 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
   if (!widthHasInk(width)) return null;
   const box = new Box();
   const align = stroke.align ?? 'center';
-  const tolerance = flattenFor(path, scale);
+  const tolerance = flattenFor(path, scale, screen);
   if (align !== 'inner' && stroke.paint != null) {
-    const k = align === 'outer' ? 2 : 1;
     const insets = strokeInsets(sized, width);
     const mesh = tessellateStroke(
       path,
-      { ...sized, width: width * k, align: 'center', vertexWidths: stroke.vertexWidths?.map((w) => scaleVertexWidth(w, k)) },
+      ribbonAligns(path, sized, spaces.ribbon?.metric) ? sized : alignedRibbonStroke(sized),
       {
         flattenTolerance: tolerance.flatten,
         startInset: insetIn(insets.start, spaces.start, spaces.ribbon),
@@ -45,11 +46,16 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
     const ox = mesh.origin?.x ?? 0, oy = mesh.origin?.y ?? 0;
     for (let i = 0; i + 1 < v.length; i += 2) box.add(v[i]! + ox, v[i + 1]! + oy, tolerance.pad);
   }
-  for (const { entry, path: head, size } of markerHeads(path, sized, width, tolerance.flatten, spaces)) {
+  for (const { entry, path: head, size, space } of markerHeads(path, sized, width, tolerance.flatten, spaces)) {
+    const parts = paintedMarkerParts(entry, stroke);
+    if (!parts.fill && !parts.outline) continue;
     const b = boundsOfPath(head);
-    const pad = entry.outline ? (entry.outline.width * size) / 2 : 0;
-    box.add(b.x, b.y, pad);
-    box.add(b.x + b.width, b.y + b.height, pad);
+    const pad = parts.outline && entry.outline ? (entry.outline.width * size) / 2 : 0;
+    const metric = space?.metric;
+    const padX = metric ? pad * Math.hypot(metric.r, metric.q) : pad;
+    const padY = metric ? pad * Math.hypot(metric.q, metric.p) : pad;
+    box.add(b.x, b.y, padX, padY);
+    box.add(b.x + b.width, b.y + b.height, padX, padY);
   }
   return box.bounds();
 }
@@ -64,19 +70,14 @@ const FINEST = 2 ** -24;
  * goes, tens of thousands of pieces each, to place points far finer than its
  * own float32 coordinates are.
  */
-function flattenFor(path: Path, scale: number): { flatten: number | undefined; pad: number } {
-  const view = flattenAt(scale);
+function flattenFor(path: Path, scale: number, screen: ScreenMap | undefined): { flatten: number; pad: number } {
+  // Match the renderer's tolerance at device pixel ratio 1.
+  const view = worldFlattenTolerance(undefined, screenMatrix(screen ?? [scale, 0, 0, scale]));
   const b = boundsOfPath(path);
   const size = Math.max(Math.abs(b.x), Math.abs(b.y), Math.abs(b.x + b.width), Math.abs(b.y + b.height));
   const finest = size * FINEST;
-  if (!Number.isFinite(finest) || finest <= (view ?? DEFAULT_FLATTEN_TOLERANCE)) return { flatten: view, pad: 0 };
+  if (!Number.isFinite(finest) || finest <= view) return { flatten: view, pad: 0 };
   return { flatten: finest, pad: finest };
-}
-
-/** The world tolerance the renderer flattens curves to at view scale `scale`: its pixel default, on screen. */
-function flattenAt(scale: number): number | undefined {
-  const world = DEFAULT_FLATTEN_TOLERANCE_PX / scale;
-  return world > 0 && Number.isFinite(world) ? world : undefined;
 }
 
 /** `[a, b, c, d]`: a frame's linear map to screen pixels. */
@@ -86,9 +87,12 @@ function atScale(stroke: Stroke, scale: number): { sized: Stroke; spaces: Stroke
   return { sized: strokeAtScale(stroke, scale), spaces: {} };
 }
 
-function onScreen(path: Path, stroke: Stroke, [a, b, c, d]: ScreenMap): { sized: Stroke; spaces: StrokeSpaces } {
-  const transform = new Float32Array([a, b, 0, c, d, 0, 0, 0, 1]) as GlMat3;
-  const { cmd, spaces } = resolveStrokeLengths(transform, { kind: 'path', path, stroke } as StrokedPathCommand);
+function screenMatrix([a, b, c, d]: ScreenMap): GlMat3 {
+  return new Float32Array([a, b, 0, c, d, 0, 0, 0, 1]) as GlMat3;
+}
+
+function onScreen(path: Path, stroke: Stroke, screen: ScreenMap): { sized: Stroke; spaces: StrokeSpaces } {
+  const { cmd, spaces } = resolveStrokeLengths(screenMatrix(screen), { kind: 'path', path, stroke } as StrokedPathCommand);
   return { sized: cmd.stroke as Stroke, spaces };
 }
 
@@ -102,11 +106,11 @@ class Box {
   private y0 = Infinity;
   private x1 = -Infinity;
   private y1 = -Infinity;
-  add(x: number, y: number, pad: number): void {
-    this.x0 = Math.min(this.x0, x - pad);
-    this.y0 = Math.min(this.y0, y - pad);
-    this.x1 = Math.max(this.x1, x + pad);
-    this.y1 = Math.max(this.y1, y + pad);
+  add(x: number, y: number, padX: number, padY = padX): void {
+    this.x0 = Math.min(this.x0, x - padX);
+    this.y0 = Math.min(this.y0, y - padY);
+    this.x1 = Math.max(this.x1, x + padX);
+    this.y1 = Math.max(this.y1, y + padY);
   }
   bounds(): Bounds | null {
     return this.x0 === Infinity ? null : { x: this.x0, y: this.y0, width: this.x1 - this.x0, height: this.y1 - this.y0 };
@@ -115,13 +119,26 @@ class Box {
 
 const DRAWN_SLOT = 'shape:drawn';
 
+interface StrokeBoundsKey {
+  stroke: Stroke | null;
+  scale: number;
+  screen: ScreenMap | undefined;
+  generation: number;
+}
+
+function strokeBoundsKey(stroke: Stroke, scale: number, screen: ScreenMap | undefined): StrokeBoundsKey {
+  return { stroke, scale, screen, generation: markerGeneration() };
+}
+
+function sameStrokeBoundsKey(a: StrokeBoundsKey | undefined, b: StrokeBoundsKey): boolean {
+  return a !== undefined && a.stroke === b.stroke && a.scale === b.scale
+    && a.generation === b.generation && sameMap(a.screen, b.screen);
+}
+
 interface DrawnRecord {
   width: number;
   height: number;
-  scale: number;
-  screen: ScreenMap | undefined;
-  /** Compared too: one inherited from a container changes with no change to the node. */
-  stroke: Stroke | null;
+  key?: StrokeBoundsKey;
   /** Relative to the pose's top-left, so a move reuses it. */
   box: Bounds | null;
 }
@@ -146,14 +163,22 @@ export function poseOutlineDrawnBounds(
   const box = outline === 'sharp' || reachesUnevenly(stroke)
     ? strokedPoseBox(node, pose, stroke, ctx, pathAt)
     : outsetPoseBox(pose, stroke, ctx);
-  return outline === 'rect' || stroke.cap !== 'square' ? box : union(box, capReach(pathAt(pose), stroke, ctx));
+  if (stroke.cap !== 'square') return box;
+  if (outline === 'rect' && perpendicularStrokeAxes(stroke, ctx?.screen)) return box;
+  return union(box, capReach(pathAt(pose), stroke, ctx));
+}
+
+function perpendicularStrokeAxes(stroke: Stroke, screen: ScreenMap | undefined): boolean {
+  if (!screen || typeof stroke.width !== 'object') return true;
+  const [a, b, c, d] = screen;
+  return Math.abs(a * c + b * d) <= Number.EPSILON * Math.hypot(a, b) * Math.hypot(c, d);
 }
 
 /**
  * The box every round or square cap a trim could open on `path` stays inside: an animated trim is never seen here.
  * A round cap is a disc of the ribbon's reach, which a beveled corner stands inside of; a square cap's corner stands
  * half the width along the tangent past the ribbon's edge, so √2 times the ribbon's reach.
- * A rect's caps lie along its sides, inside its even outset.
+ * A rect's caps stay inside its even outset when its sides are perpendicular in stroke space.
  */
 function capReach(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefined): Bounds {
   const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = stroke;
@@ -169,11 +194,11 @@ function union(a: Bounds, b: Bounds): Bounds {
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
 }
 
-/** Whether `stroke`'s reach past a smooth closed outline is uneven: a marker head, a width that varies along it,
- *  or a square cap on an end a dash or a trim opens, whose corners stand off a curve. */
+/** Whether `stroke`'s reach past a smooth closed outline is uneven: a marker head, a width that varies along it
+ *  or, from a nib, with its direction, or a square cap on an end a dash or a trim opens, whose corners stand off a curve. */
 function reachesUnevenly(stroke: Stroke): boolean {
   if (stroke.markerStart !== undefined || stroke.markerMid !== undefined || stroke.markerEnd !== undefined) return true;
-  if ((stroke.vertexWidths?.length ?? 0) > 0) return true;
+  if (stroke.nib !== undefined || (stroke.vertexWidths?.length ?? 0) > 0) return true;
   return stroke.cap === 'square' && ((stroke.dash?.length ?? 0) > 0 || stroke.trim !== undefined);
 }
 
@@ -202,15 +227,13 @@ export function strokedPoseBox(
   if (stroke === null) return box;
   const scale = ctx?.scale ?? 1;
   const screen = ctx?.screen;
-  const held = nodeMemo(node, DRAWN_SLOT, undefined, (): DrawnRecord => ({ width: NaN, height: NaN, scale: NaN, screen: undefined, stroke: null, box: null }));
-  if (held.width !== pose.width || held.height !== pose.height || held.scale !== scale || !sameMap(held.screen, screen)
-    || held.stroke !== stroke) {
+  const key = strokeBoundsKey(stroke, scale, screen);
+  const held = nodeMemo(node, DRAWN_SLOT, undefined, (): DrawnRecord => ({ width: NaN, height: NaN, box: null }));
+  if (held.width !== pose.width || held.height !== pose.height || !sameStrokeBoundsKey(held.key, key)) {
     const at = { x: 0, y: 0, width: pose.width, height: pose.height };
     held.width = pose.width;
     held.height = pose.height;
-    held.scale = scale;
-    held.screen = screen;
-    held.stroke = stroke;
+    held.key = key;
     held.box = drawnStrokeBounds(pathAt(at), stroke, scale, screen);
   }
   if (held.box === null) return box;
@@ -222,21 +245,22 @@ export function strokedPoseBox(
 }
 
 /**
- * The box `stroke` can cover along `path` under any trim, the animated one drawn bounds never see included: the
- * whole ribbon, and where the cap is round or square, a cap a trim opens anywhere along it.
+ * The whole ribbon and any round or square cap that a trim could open,
+ * with marker heads measured at the untrimmed and authored trim positions.
  */
 function drawnStrokeBounds(path: Path, stroke: Stroke, scale: number, screen: ScreenMap | undefined): Bounds | null {
   const { trim: _trim, ...whole } = stroke;
-  const box = strokedBounds(path, whole, scale, screen);
+  const wholeBox = strokedBounds(path, whole, scale, screen);
+  const hasMarker = stroke.markerStart !== undefined || stroke.markerMid !== undefined || stroke.markerEnd !== undefined;
+  const trimmedBox = stroke.trim !== undefined && hasMarker ? strokedBounds(path, stroke, scale, screen) : null;
+  const box = wholeBox && trimmedBox ? union(wholeBox, trimmedBox) : wholeBox ?? trimmedBox;
   const capped = stroke.cap === 'round' || stroke.cap === 'square';
   if (box === null || !capped || stroke.paint == null || stroke.align === 'inner') return box;
   return union(box, capReach(path, stroke, { scale, ...(screen ? { screen } : {}) }));
 }
 
 interface PathStrokedRecord {
-  stroke: Stroke;
-  scale: number;
-  screen: ScreenMap | undefined;
+  key: StrokeBoundsKey;
   box: Bounds | null;
 }
 
@@ -248,10 +272,11 @@ const PATH_STROKED = new WeakMap<Path, PathStrokedRecord>();
  * stays put keeps its path.
  */
 export function strokedPathBounds(path: Path, stroke: Stroke, scale: number, screen?: ScreenMap): Bounds | null {
+  const key = strokeBoundsKey(stroke, scale, screen);
   const held = PATH_STROKED.get(path);
-  if (held && held.stroke === stroke && held.scale === scale && sameMap(held.screen, screen)) return held.box;
+  if (held && sameStrokeBoundsKey(held.key, key)) return held.box;
   const box = drawnStrokeBounds(path, stroke, scale, screen);
-  PATH_STROKED.set(path, { stroke, scale, screen, box });
+  PATH_STROKED.set(path, { key, box });
   return box;
 }
 
@@ -260,9 +285,7 @@ const MOVED_SLOT = 'shape:posed-path-stroked';
 /** The last path a node was posed as whose stroked box was measured, and what it was measured with. */
 interface MeasuredPath {
   path: Path | null;
-  stroke: Stroke | null;
-  scale: number;
-  screen: ScreenMap | undefined;
+  key?: StrokeBoundsKey;
   box: Bounds | null;
 }
 
@@ -274,19 +297,20 @@ interface MeasuredPath {
 export function strokedPosePathBounds(
   node: { data?: unknown }, path: Path, stroke: Stroke, scale: number, screen?: ScreenMap,
 ): Bounds | null {
+  const key = strokeBoundsKey(stroke, scale, screen);
   const held = PATH_STROKED.get(path);
-  if (held && held.stroke === stroke && held.scale === scale && sameMap(held.screen, screen)) return held.box;
-  const last = nodeMemo(node, MOVED_SLOT, undefined, (): MeasuredPath => ({ path: null, stroke: null, scale: NaN, screen: undefined, box: null }));
-  if (last.path && last.stroke === stroke && last.scale === scale && sameMap(last.screen, screen)) {
+  if (held && sameStrokeBoundsKey(held.key, key)) return held.box;
+  const last = nodeMemo(node, MOVED_SLOT, undefined, (): MeasuredPath => ({ path: null, box: null }));
+  if (last.path && sameStrokeBoundsKey(last.key, key)) {
     const m = pathMapFor(last.path, path);
     if (m && isPathMove(m)) {
       const box = last.box && { ...last.box, x: last.box.x + m[4], y: last.box.y + m[5] };
-      PATH_STROKED.set(path, { stroke, scale, screen, box });
+      PATH_STROKED.set(path, { key, box });
       return box;
     }
   }
   const box = strokedPathBounds(path, stroke, scale, screen);
-  Object.assign(last, { path, stroke, scale, screen, box });
+  Object.assign(last, { path, key, box });
   return box;
 }
 

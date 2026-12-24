@@ -59,6 +59,20 @@ export function legEnds(sources: readonly LegSource[], targets: readonly LegTarg
   return out;
 }
 
+/** Supply a perpendicular search line when the existing seeds all share an axis. */
+function seedDetours(out: Vec2[], window: Box): Vec2[] {
+  const first = out[0];
+  if (first !== undefined && out.every((p) => p.y === first.y)) {
+    out.push({ x: first.x, y: (window.y + first.y) / 2 });
+    out.push({ x: first.x, y: (window.y + window.height + first.y) / 2 });
+  }
+  if (first !== undefined && out.every((p) => p.x === first.x)) {
+    out.push({ x: (window.x + first.x) / 2, y: first.y });
+    out.push({ x: (window.x + window.width + first.x) / 2, y: first.y });
+  }
+  return out;
+}
+
 /** Whether the part of `graph` reachable from `starts` stays clear of the
  *  window's edge, so no larger window would reach anything new from it. */
 function sealed(graph: VisibilityGraph, starts: readonly number[]): boolean {
@@ -96,7 +110,8 @@ export function searchLeg(
 ): LegResult | typeof ENCLOSED | null {
   const { bendPenalty } = ctx;
   const boxes = ctx.obstacles.near(ctx.window);
-  const graph = visibilityGraph(interestingPoints(ctx.window, boxes, legEnds(sources, targets)), boxes, ctx.window);
+  const seeds = interestingPoints(ctx.window, boxes, legEnds(sources, targets));
+  const graph = visibilityGraph(seedDetours(seeds, ctx.window), boxes, ctx.window);
 
   const goals = new Map<number, number[]>();
   targets.forEach((t, k) => {

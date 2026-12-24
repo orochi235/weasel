@@ -1,0 +1,307 @@
+{
+ "run": 1104,
+ "areas": [
+  {
+   "area": "diagram.routing",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ff94a061016650de7b79a9c721f108dafaff8300",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/reorder.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/reorder.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/reorder.ts",
+        "packages/diagram/src/reorderSlide.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/reorderSlide.ts",
+        "packages/diagram/src/reorder.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/reconnect.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/reconnect.ts",
+        "packages/diagram/src/edgeEndLayer.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/reconnect.ts",
+        "packages/diagram/src/edgeEndLayer.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/route.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/graph.ts",
+        "packages/diagram/src/route.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/routeWrites.ts",
+        "packages/diagram/src/graph.ts",
+        "packages/diagram/src/layout.ts",
+        "packages/diagram/src/layoutAction.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/routers.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/routers.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/routers.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/routerCommands.ts",
+        "packages/diagram/src/contribution.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/routerCommands.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/rendererMeasure.ts",
+        "packages/diagram/src/rowMeasure.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Stale reorder permission — scour | fixed c6edd7ba2c, 1159c7fce2",
+       "sha": "c6edd7ba2c"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Reorder release outside its region — scour | fixed c6edd7ba2c",
+       "sha": "c6edd7ba2c"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Slide preview survives a synchronous commit — scour | fixed c6edd7ba2c, 1159c7fce2",
+       "sha": "c6edd7ba2c"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Framed reorder children move twice — scour | fixed 7c83047341",
+       "sha": "7c83047341"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Connector or label becomes unavailable mid-drag — scour | fixed 783bb6af82, 8b544e2572",
+       "sha": "783bb6af82"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Reconnect preview uses the primary port site — scour | fixed 539e6ffbf0",
+       "sha": "539e6ffbf0"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Reconnect preview ignores the edge’s private router — scour | fixed 83ebc15904",
+       "sha": "83ebc15904"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Layered routing skips an available compass face — scour | fixed 5e4d4992ea",
+       "sha": "5e4d4992ea"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Layout writes a region’s port onto an inner endpoint — scour | fixed 911b57b2ec",
+       "sha": "911b57b2ec"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Layout moves the wrong label — scour | fixed 911b57b2ec",
+       "sha": "911b57b2ec"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Orthogonal connectors enter through the back of a port — scour | fixed 879f8eabff",
+       "sha": "879f8eabff"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Aligned orthogonal legs ignore perpendicular port normals — scour | fixed 879f8eabff",
+       "sha": "879f8eabff"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Curves overshoot reversing waypoints — scour | fixed 82b3f7b89e",
+       "sha": "82b3f7b89e"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Straight command misses the unknown-router fallback — scour | fixed 83ebc15904",
+       "sha": "83ebc15904"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Router commands ignore participant locks — scour | fixed b39cb6bca7",
+       "sha": "b39cb6bca7"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Multiline rows reserve one line of height — scour | fixed ce3726b4d1, bd1f1135ec",
+       "sha": "ce3726b4d1"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour1104-diagram.routing-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2190,
+       "total": 2190
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.9084756999999999,
+     "minutes": 16.840133333333334
+    },
+    {
+     "n": 2,
+     "on": "2e2786c0e033986cee42859a5d6db2825105fa58",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/routeCommands.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/routeSnapSource.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Overlapping route handles (scour) | fixed `482dd58844`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Diagonal port snap guides (scour) | fixed `e2a3715cce`. The corner-port behavior is recorded in `docs/unruled.md`.",
+       "sha": null
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1104-diagram.routing-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2190,
+       "total": 2190
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.6142608,
+     "minutes": 6.243916666666666
+    }
+   ]
+  }
+ ],
+ "commit": "ff94a061016650de7b79a9c721f108dafaff8300",
+ "on": "main",
+ "started": "2026-12-23T03:10:00.419Z"
+}

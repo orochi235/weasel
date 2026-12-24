@@ -65,11 +65,12 @@ With no rig node, both tools' actions are disabled (`NotApplicable`).
 ### Placing the skeleton
 
 A rig node keeps its skeleton relative to its own pose: root joints are offset from the pose box's top-left
-corner and turned, scaled, and mirrored with the node. The tools edit it in the scene's space.
+corner and turned, scaled, skewed, and mirrored with the node. The tools edit it in the scene's space.
 `placedRig(scene, id, descriptor?)` answers a `PlacedRig`, `{ id, skeleton, descriptor? }`, the skeleton carried
 through core's `placeSkeleton`; an empty skeleton (`{ joints: [] }`) for a node with none yet; or `null` when
 `id` is `null` or names no node. Every write goes back through `unplaceSkeleton` with the same descriptor.
-Only root joints move between the two spaces; a joint under a root is relative to its parent and is stored as is.
+The placed skeleton's joints are the stored ones, with a `frame` saying where the node puts its roots. A node
+flattened to a line or a point has no place to draw in, so `bone.shape` is disabled on it.
 
 ## Shared state
 
@@ -194,7 +195,7 @@ Both are undone as one entry labeled `'Paint weights'`.
 | **Screen units** | The radius is in screen px. Points and the brush are compared after scaling each axis by the view's scale magnitude, so the reach matches the ring drawn under an uneven scale. |
 | **Swept** | Each sample after the first measures distance to the segment from the previous sample, so a fast stroke covers the ground between samples. |
 | **Shares, not raw weights** | A point's current value is the active joint's share of it as the skin applies (`jointShares`): its weight over the sum of the point's positive weights. |
-| **Other joints give way** | animator's `setJointWeights` sets the joint's weight and scales the point's other joints to share what is left, so the point still sums to 1. A point no other joint weighs goes wholly to the brushed joint. |
+| **Other joints give way** | animator's `setJointWeights` sets the joint's weight and scales the point's other positive weights to share what is left. If no other joint weighs the point and there is no heir, a positive weight binds the point wholly to the brushed joint, and zero leaves it unweighted and at rest. |
 | **Alt removes** | Alt held lowers the weight instead, read on each sample. A point only the brushed joint weighs is handed, as its weight falls, to that joint's parent (the `heir`), so it follows the parent. A root joint has no heir. |
 | **Size mid-stroke** | The radius is read again on each sample from the action's params, so `[`, `]`, or Shift+wheel during a stroke changes it. |
 | **Empty joints drop** | A joint left weighing no point of a skin is dropped from it. |

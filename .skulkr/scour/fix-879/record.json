@@ -1,0 +1,160 @@
+{
+ "run": 879,
+ "areas": [
+  {
+   "area": "prefs-schema.kinds",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b8144537a3a524127faba6dd6e5e9783319201a4",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/judge.ts",
+        "packages/prefs-schema/src/holding.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-schema/src/holding.ts",
+        "packages/prefs-schema/src/condition.ts",
+        "packages/prefs-schema/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/paths.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/build.ts",
+        "packages/prefs-schema/src/paths.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/paths.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/shown.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/object.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/order.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Dotted scalar map keys lack a schema leaf (scour) | fixed 706262cff2",
+       "sha": "706262cff2"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Conditions cannot address dotted map keys (scour) | fixed 706262cff2",
+       "sha": "706262cff2"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Conditions skip encoded auto values and scoped defaults (scour) | fixed 907c9bb234",
+       "sha": "907c9bb234"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Widened enum and number defaults omit undefined from value types (scour) | fixed 18a434cbc4",
+       "sha": "18a434cbc4"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Builders erase encoding and auto information from stored value types (scour) | fixed bcf760f28c",
+       "sha": "bcf760f28c"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Dotted union tags are typed as literal keys (scour) | fixed 4fea14a1dd",
+       "sha": "4fea14a1dd"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Dotted union tags prevent variant field decoding (scour) | fixed 3a5296452c",
+       "sha": "3a5296452c"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Clearing an absent nested field can erase its parent (scour) | fixed a6972943cc",
+       "sha": "a6972943cc"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Schema ordering can split a stored bucket (scour) | fixed 7ea05b7770",
+       "sha": "7ea05b7770"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour879-prefs-schema.kinds-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4376,
+       "total": 4376
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4866965,
+     "minutes": 13.0774
+    }
+   ]
+  }
+ ],
+ "commit": "b8144537a3a524127faba6dd6e5e9783319201a4",
+ "on": "main",
+ "started": "2026-12-22T15:35:57.321Z"
+}

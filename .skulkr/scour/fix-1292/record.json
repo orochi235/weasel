@@ -1,0 +1,214 @@
+{
+ "run": 1292,
+ "areas": [
+  {
+   "area": "prefs.store",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e1d8a95409a3323767245922131daac985196ee",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts",
+        "packages/prefs/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/snapshot.ts",
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/pair.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/pair.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/pair.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/usePrefsStore.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/usePrefsStore.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/vite.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "- [D74] A scope cycle shows a different selector option from the one the store uses (scour): fixed 6651ee7aa6",
+       "sha": "6651ee7aa6"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "- [D90] A closed store reports a still-pending first read as complete (scour): fixed a338fe9673. The copy now comes from a new `OwnedRecordCache.detached()`, used by both the store and `usePrefsStore`.",
+       "sha": "a338fe9673"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "- [D86] The store treats the root path as an empty subtree (scour): fixed fa7209ce19",
+       "sha": "fa7209ce19"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "- [D82] An enum starting Auto gets stuck in Auto when pinned (scour): fixed 2a48163c8d",
+       "sha": "2a48163c8d"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "- [D75] Breaking one link in a pair chain also breaks the intact pair after it (scour): fixed d5820106f6",
+       "sha": "d5820106f6"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "- [D91] Overlapping pair declarations leave the last partner out of the row (scour): fixed d5820106f6",
+       "sha": "d5820106f6"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- [D81] A repeated partner cuts off the rest of a paired row (scour): fixed d5820106f6",
+       "sha": "d5820106f6"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- [D78] An empty auto value falls through to the pinned scope on a one-option edit (scour): fixed 2a48163c8d",
+       "sha": "2a48163c8d"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] The first scoped edit loses default alternatives after a schema stops allowing empty pins (scour): fixed 2a48163c8d",
+       "sha": "2a48163c8d"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "- [D88] Clearing the last stored scope member restores a nonempty scoped default (scour): fixed 2a48163c8d",
+       "sha": "2a48163c8d"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "- [D83] Shared stores return stale reads inside a change subscriber (scour): fixed 9226649f35. Reads now check a new `OwnedRecordCache.revision`.",
+       "sha": "9226649f35"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "- [D85] A failed migration permanently retains a later shared store cache (scour): fixed ebd1c6e258. A migration that throws is now caught and opens the store read-only, so the test makes the open throw with a record that cannot be cloned. A second test covers building the store throwing.",
+       "sha": "ebd1c6e258"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "- [D89] Vite builds the defaults stylesheet under the runner's mode (scour): fixed 940cf938c8. It now passes the app's mode, resolved env, and `define`. `import.meta.env.SSR` still reads true there, because Vite's runner overrides it.",
+       "sha": "940cf938c8"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1292-prefs.store-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1413,
+       "total": 1413
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.4471334,
+     "minutes": 30.535516666666666
+    }
+   ]
+  }
+ ],
+ "commit": "1e1d8a95409a3323767245922131daac985196ee",
+ "on": "main",
+ "started": "2026-12-24T00:59:57.376Z",
+ "ready": "scour1292-prefs.store-b1",
+ "finished": "2026-12-24T01:30:35.194Z",
+ "landing": "main merged 153dbb76d5 by hand",
+ "landedAt": "2026-12-24T01:30:32.000Z"
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { listMode, measureRowList, rowAtY, rowSpansOf } from './rowList';
-import { LIST_END } from './cuts';
+import { LIST_END, withCutMoved } from './cuts';
 import { exactly, UNBOUNDED, type MeasureEnv } from './measure';
 
 const TOKENS: Record<string, string> = {
@@ -11,6 +11,12 @@ const env: MeasureEnv = {
   token: (n) => TOKENS[n],
   text: (t) => ({ width: t.length * 5, ascent: 10, descent: 3 }),
 };
+
+it('moves every slot for the same visible cut without disturbing later cuts', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  expect(withCutMoved(ids, ['b', 'b'], 'b', 2)).toEqual(['c', 'c']);
+  expect(withCutMoved(ids, ['b', 'b', 'd'], 'b', 2)).toEqual(['c', 'c', 'd']);
+});
 
 describe('listMode', () => {
   it('is a grid with row controls or activation alone, a listbox with selection, else a list', () => {
@@ -71,6 +77,13 @@ describe('measureRowList', () => {
 });
 
 describe('the empty state', () => {
+  it.each(['', '  '])('uses only padding for a blank message (%j)', (empty) => {
+    const m = measureRowList({ rows: [], empty }, UNBOUNDED, env);
+    expect(m.height).toBe(24);
+    expect(m.baseline).toBe(m.height);
+    expect(m.layout.emptyLines).toEqual([]);
+  });
+
   it('is measured in italic, as ItemList sets it', () => {
     const styled: MeasureEnv = { ...env, text: (t, f) => ({ width: t.length * (f.style === 'italic' ? 6 : 5), ascent: 10, descent: 3 }) };
     expect(measureRowList({ rows: [], empty: 'None' }, UNBOUNDED, styled).width).toBe(4 * 6 + 8 * 2);
@@ -90,7 +103,7 @@ describe('measureRowList with cuts and group heads', () => {
     expect(r.map((b) => b.rect.y)).toEqual([15.4, 40.4, 91.8, 116.8].map((y) => expect.closeTo(y)));
     expect(bar!.rect).toEqual({ x: 0, y: expect.closeTo(65.4), width: 100, height: 10 });
     expect(m.height).toBeCloseTo(140.8);
-    expect(m.baseline).toBeCloseTo(15.4 + 5.5 + 10);
+    expect(m.baseline).toBeCloseTo(4 + (10.4 - 13) / 2 + 10);
     expect(heads[1]!.content).toMatchObject({ x: 8, width: 84 });
     expect(heads[1]!.lines).toEqual(['G1']);
   });
@@ -103,11 +116,24 @@ describe('measureRowList with cuts and group heads', () => {
     expect(bar!.label).toMatchObject({ x: 46.5, width: 10, height: 8 });
   });
 
+  it('reserves both lines around a whitespace-only cut label', () => {
+    const { cuts: [bar] } = measureRowList({ rows, cuts: { ...cuts, label: () => ' ' } }, UNBOUNDED, env).layout;
+    expect(bar!.lines).toHaveLength(2);
+    expect(bar!.label?.width).toBe(0);
+  });
+
   it('draws no grip on cuts that do not edit, and a spinner on a busy one', () => {
     const { cuts: [bar] } = measureRowList({ rows, cuts: { names: ['c'], busy: () => true } }, UNBOUNDED, env).layout;
     expect(bar!.grip).toBeUndefined();
     expect(bar!.spinner).toMatchObject({ width: 10, height: 10 });
     expect(bar!.lines).toHaveLength(2);
+  });
+
+  it('wraps Japanese headings and empty messages without spaces', () => {
+    const text = '日本語見出し';
+    const c = exactly(31, 100);
+    expect(measureRowList({ rows, head: () => text }, c, env).layout.heads[0]!.lines).toEqual(['日本語', '見出し']);
+    expect(measureRowList({ rows: [], empty: text }, c, env).layout.emptyLines).toEqual(['日本語', '見出し']);
   });
 
   it('wraps a text head at the list\'s width', () => {
@@ -142,4 +168,18 @@ describe('measureRowList with cuts and group heads', () => {
     expect(bar!.label).toMatchObject({ width: 8, height: 10 });
     expect(rowSpansOf(m.layout)[1]).toEqual({ start: 69, end: 110 });
   });
+});
+
+it('measures suppressed and sized empty messages without a text line', () => {
+  const blank = measureRowList({ rows: [], empty: '' }, UNBOUNDED, env);
+  const sized = measureRowList({ rows: [], empty: { width: 100, height: 24 } }, UNBOUNDED, env);
+  expect(blank.layout.emptyLines).toEqual([]);
+  expect(blank.layout.empty?.height).toBe(0);
+  expect(sized.layout.emptyLines).toBeUndefined();
+  expect(sized.layout.empty).toMatchObject({ width: 100, height: 24 });
+  expect(sized.height - blank.height).toBe(24);
+});
+
+it('drops an unused soft hyphen from an empty message that fits its line', () => {
+  expect(measureRowList({ rows: [], empty: 'no\u00adthing' }, UNBOUNDED, env).layout.emptyLines).toEqual(['nothing']);
 });

@@ -41,7 +41,7 @@ function translatePolygonCopy(path: PolygonPath, dx: number, dy: number): Polygo
       next[ci + k + 1] = y;
       reach = Math.max(reach, Math.abs(x), Math.abs(y));
     }
-  });
+  }, { x: 0, y: 0 });
   // Past the threshold the float32 copy has lost the fraction; pick an origin as transformPath does.
   if (reach >= ORIGIN_THRESHOLD) return transformPath(path, [1, 0, 0, 1, dx, dy]) as PolygonPath;
   return { ...path, coords: next };

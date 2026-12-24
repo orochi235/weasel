@@ -1,0 +1,252 @@
+{
+ "run": 950,
+ "areas": [
+  {
+   "area": "editing.actions.resize",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/frame.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/resize/frame.ts",
+        "packages/editing/src/actions/resize/commit.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/frame.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/session.ts",
+        "packages/editing/src/actions/resize/frame.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/resize/frame.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/action.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/resize/replay.ts",
+        "packages/editing/src/actions/resize/action.ts",
+        "packages/core/src/interactions/actions/transform-again/memory.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/replay.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/resize/landed.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/landed.ts",
+        "packages/editing/src/actions/resize/minimum.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/landed.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/capture.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/selectionSubtree.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/held.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/poseDescriptor.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/aspect.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Flat box loses its minimum under Shift (scour) — fixed `3e089785f4`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "question",
+       "line": "[D36] Nested frames move held contents (scour) — question (The preview still reads stale ancestor poses. The shared frame-settling pass remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "question",
+       "line": "[D47] Aspect-locked grid resize misses the free-axis minimum (scour) — question (The retry still skips the free axis driven by aspect lock. This remains open with D38 and D51.)",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "question",
+       "line": "[D52] Grid landing measures a derived owner by its sources (scour) — question (Capture and landing still use different bounds. Mapping the grid change into the original resize box remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "question",
+       "line": "[D40] Grid readback uses stale parent frames (scour) — question (Readback still composes through scene poses. This remains open with D36.)",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "question",
+       "line": "[D49] Custom commit skips constraint cleanup (scour) — question (The custom commit still bypasses `onEnd`. The terminal notification remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "question",
+       "line": "[D37] Transform Again drops a reopened axis (scour) — question (A reopened zero extent still records as identity. The repeat behavior remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Replay omits ink dependencies from its type (scour) — fixed `e66e7abe99`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "question",
+       "line": "[D38] Grid retries can stop below the minimum (scour) — question (The three retries can all round to the same undersized value. Bounded recovery remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "question",
+       "line": "[D51] Shared bounds can hide an undersized member (scour) — question (Recovery still checks the union. Member-level checks remain open.)",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "question",
+       "line": "[D48] Grid rounding moves a pinned rotated corner (scour) — question (Size quantization still follows corner pinning. Preserving the pin through commit remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Expansion can mutate the selection (scour) — fixed `2f51d314c3`",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "question",
+       "line": "[D53] Derived expansion drops nested sources (scour) — question (Source expansion still prunes descendants that resize must write. This remains open with D36.)",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "question",
+       "line": "[D41] Frame normalization moves a selected child (scour) — question (Commit still rebases held nodes alone. Rebasing written descendants remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "question",
+       "line": "[D50] Reopening a flat skewed rectangle loses its transform (scour) — question (`fromBounds` still drops the affine transform. Preserving it on reopen remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "question",
+       "line": "[D39] Flipped stroked corner loses its aspect (scour) — question (The flip correction still changes the projected ink ratio. Preserving both aspect and pointer alignment remains open.)",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour950-editing.actions.resize-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1622,
+       "total": 1622
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.280779,
+     "minutes": 15.084216666666666
+    }
+   ]
+  }
+ ],
+ "commit": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+ "on": "main",
+ "started": "2026-12-22T19:33:20.028Z"
+}

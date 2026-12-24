@@ -6,6 +6,7 @@
   "packages/diagram/src/avoid/sceneInput.ts",
   "packages/diagram/src/avoid/scenes.fixture.ts",
   "packages/diagram/src/avoid/search.ts",
+  "packages/diagram/src/avoid/segmentBox.ts",
   "packages/diagram/src/avoid/segments.ts",
   "packages/diagram/src/avoid/specRoutes.ts",
   "packages/diagram/src/avoid/stateTable.ts",
@@ -26,6 +27,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4912542,
+   "minutes": 1.7821,
+   "at": "2026-12-20T04:22:43.425Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4341121,
+   "minutes": 1.3685333333333334,
+   "at": "2026-12-20T04:24:06.828Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -49,7 +72,7 @@
    "id": "D2",
    "claim": "Early return on no eligible edges keeps stale held routes and committed input, so a returning edge ID reuses an unmaintained route",
    "where": "packages/diagram/src/avoid/specRoutes.ts:129",
-   "severity": "",
+   "severity": "low",
    "scenario": "All eligible edges disappear, then an edge returns with the same ID; its old route is treated as current",
    "fix": [
     "packages/diagram/src/avoid/specRoutes.ts"
@@ -58,13 +81,16 @@
    "cause": "early return skips cache clear and empty commit",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    2
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     2
     ]
-   }
+   },
+   "confidence": "sure"
   },
   {
    "id": "D3",
@@ -86,6 +112,260 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Connectors skipped for unusable endpoints lose their label obstacles",
+   "where": "packages/diagram/src/avoid/sceneInput.ts:130 (avoidSceneInput)",
+   "severity": "medium",
+   "scenario": "Give an avoid connector an explicit port that is subsequently removed, while the connector and its label remain in the scene. The connector is selected into edgeNodes and then skipped for having no facing port. Its label is absent both from edges and from obstacles, so another connector can route through a still-rendered label. The same omission applies to a visible self-loop skipped before port resolution.",
+   "fix": [
+    "packages/diagram/src/avoid/specRoutes.ts",
+    "packages/diagram/src/avoid/sceneInput.ts"
+   ],
+   "size": "function",
+   "cause": "fixed label obstacles are collected before all routing eligibility checks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Container headers can reuse real node IDs",
+   "where": "packages/diagram/src/avoid/sceneInput.ts:34 (headerIdOf)",
+   "severity": "low",
+   "scenario": "A data-backed diagram has a pool with ID p and a participant with ID p/header. Both obstacles get the same ID. The commit map can remember only one box, and replacing either obstacle in a drag can remove the other obstacle's hash entry. Both must keep separate identities.",
+   "fix": [
+    "packages/diagram/src/avoid/specRoutes.ts",
+    "packages/diagram/src/avoid/router.ts",
+    "packages/diagram/src/avoid/obstacles.ts",
+    "packages/diagram/src/avoid/dragIndex.ts",
+    "packages/diagram/src/avoid/sceneInput.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic headers share the authored node ID space",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A failed connector's fallback can be written back as a successful avoid route",
+   "where": "packages/diagram/src/avoid/router.ts:274 (bundleOf)",
+   "severity": "medium",
+   "scenario": "A connector failed to route and the caller removed its stored bends. On an unrelated update with no obstacle changes it is treated as clean. Its fallback polyline, including authored waypoints, is indexed in clean. If a freshly routed connector meets one of its segments, bundleOf admits it and commit can persist its nudged fallback as an avoid route, even across the obstacle that made the search fail. It should remain pathless until a search succeeds.",
+   "size": "function",
+   "cause": "pathless fallbacks and valid clean routes share the nudge candidate index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The search limit omits labels attached to routed connectors",
+   "where": "packages/diagram/src/avoid/router.ts:137 (commit)",
+   "severity": "medium",
+   "scenario": "On a compact diagram, give a locked connector a tall label between two other ports, with the label extending beyond both ends of the search limit above and below. The label goes into the obstacle index but not limitOf's input. The search stops growing before it can round either edge of the label and reports no route. The limit should cover the obstacles the search actually sees, also in a preview before seeding.",
+   "size": "function",
+   "cause": "the search bounds use the original input instead of the indexed obstacles",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Later routes can place labels across routes already accepted in the same commit",
+   "where": "packages/diagram/src/avoid/router.ts:240 (routeDirty)",
+   "severity": "medium",
+   "scenario": "Route A first, then route B so B's midpoint label moves from its fallback position onto A. B's line can avoid A while its offset label still covers A. The label replacement affects only later searches and the retry loop only visits failures. The commit snapshots the new label position as settled, so even an unchanged follow-up update leaves A crossing it.",
+   "size": "design",
+   "cause": "label movement invalidates previously accepted routes without scheduling them again",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/avoid/router.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The property-test oracle accepts routes through other connectors' labels",
+   "where": "packages/diagram/src/avoid/scenes.fixture.ts:141 (checkRoutes)",
+   "severity": "low",
+   "scenario": "The generator creates labeled connectors, and a route through one of those labels passes checkRoutes as long as it fits its ports and avoids shapes. The oracle never builds the attached labels' boxes and also skips explicit label obstacles. A routed answer through another connector's label should fail the applicable label-clearance check.",
+   "size": "function",
+   "cause": "the route oracle checks shape obstacles only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/avoid/scenes.fixture.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Aligned ports in open space cannot take a detour to satisfy their headings",
+   "where": "packages/diagram/src/avoid/search.ts:56 (legEnds)",
+   "severity": "medium",
+   "scenario": "Use the public plain-box router for two ports at (0,0) and (100,0), both facing east, with no blocking boxes. The receiving port must be approached heading west. The source, target, and approach point all have y=0, so even an expanded window generates only one horizontal row. The search returns null even though a jog to y=20 and back at x=130 gives a legal approach from the east.",
+   "fix": [
+    "packages/diagram/src/avoid/visibility.ts",
+    "packages/diagram/src/avoid/search.ts"
+   ],
+   "size": "function",
+   "cause": "graph seeds supply no perpendicular detour coordinates in open space",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A straight run split at an authored waypoint loses its crossing penalty",
+   "where": "packages/diagram/src/avoid/segments.ts:81 (crossings)",
+   "severity": "medium",
+   "scenario": "A vertical connector through (50,50) has a waypoint there, so its stored vertical run is split into (50,0)–(50,50) and (50,50)–(50,100). A horizontal search step from (0,50) to (100,50) pays zero for crossing it because both indexed segments exclude their endpoints. Removing the waypoint without changing the geometry makes the crossing cost apply.",
+   "size": "function",
+   "cause": "indexed segment endpoints exclude crossings even at straight-through vertices",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/avoid/segments.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Unlocking a seeded connector can leave its old route in place",
+   "where": "packages/diagram/src/avoid/router.ts:174 (createAvoidRouter.seed)",
+   "severity": "medium",
+   "scenario": "Install the live router on a scene with a locked connector holding a route, then unlock it before any other edit. Seed has already recorded its stops key. The first update sees an unlocked connector with a route, identical stops and unchanged obstacles, and skips it. The documented next-update reroute after unlocking only works if an update had already seen the connector locked.",
+   "size": "line",
+   "cause": "seed records a current stops key for locked connectors",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/avoid/router.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Routing specs overwrites a locked connector's stored route",
+   "where": "packages/diagram/src/avoid/specRoutes.ts:120 (createSpecRouter)",
+   "severity": "medium",
+   "scenario": "Pass createSpecRouter a DiagramSpec with locked set and a stored avoid route, then add an obstacle near that route. The spec adapter drops both the lock and the supplied route when it constructs AvoidEdge, and replaces the stored route with its own. The live scene adapter preserves a locked connector and routes other connectors with its existing line and labels in place.",
+   "size": "function",
+   "cause": "the spec adapter substitutes its incremental route cache for authored locked state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Rotary drags can move ports without selecting their connectors for preview",
+   "where": "packages/diagram/src/avoid/router.ts:130 (preview)",
+   "severity": "medium",
+   "scenario": "Begin a transform from a committed scene and rotate a rectangular participant around its center while keeping its stored x, y, width and height. Its named port moves, but the committed drag index selects attached connectors only when an obstacle box changes. The transform follower reaches the router because it detects rotation, but the router returns no reroute for the moved port, so the connector keeps stale bends or draws the fallback during the transform.",
+   "fix": [
+    "packages/diagram/src/avoid/router.ts",
+    "packages/diagram/src/avoid/dragIndex.ts"
+   ],
+   "size": "function",
+   "cause": "drag invalidation tracks obstacle rectangles without tracking endpoint changes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -104,8 +384,34 @@
     "at": "2026-11-25T21:15:57.823Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2820
  },
  "lines": 1493,
- "firstArea": "diagram.avoid_2"
+ "firstArea": "diagram.avoid_2",
+ "reviewAt": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+ "fixMoves": [
+  {
+   "run": 603,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "changed": true
+  },
+  {
+   "run": 867,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.999
+  }
+ ]
 }

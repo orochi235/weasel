@@ -7,13 +7,13 @@ import { drawsBarForm, type ControlForm } from '../ActionButton/controlForm';
 import { AUTO, sourceResetPlan, type PrefAliasTargets, type ResetWrite, type SelectionSource } from '@weasel-js/prefs';
 import { sourceLeafContext } from '../PrefsSource/leafContext';
 import { deepEqual, getOwn } from '@weasel-js/registry';
-import { rendererOf } from '../PrefsSource/rendererOf';
+import { leafRendererOf } from '../PrefsSource/rendererOf';
 import { aliasDisabledAt } from '../Prefs/aliasDisabledAt';
 import type { LiveControl } from '../Prefs/commitPolicy';
 import type { EntryAt } from '../Prefs/entry';
 import type { PrefFieldChoice } from '../Prefs/schema';
 import { renderCells, type LeafCell, type RenderedCell } from './cells';
-import { MIXED, panelLeafKey, sharedValue, type PanelLeaf, type PanelPaintAbove, type PanelRecord, type PanelRow } from './model';
+import { MIXED, panelLeafKey, panelLeafPlace, sharedValue, type PanelLeaf, type PanelPaintAbove, type PanelRecord, type PanelRow } from './model';
 import { boundAt, leafAcross, recordAfter } from './nodeBounds';
 import type { PanelInherit, LeafContext, LeafRenderer } from './renderContext';
 import { INHERIT } from '@weasel-js/paint';
@@ -70,7 +70,7 @@ function leafContext(panelLeaf: PanelLeaf, scope: PanelCellScope): LeafContext {
   const own = sourceLeafContext(source, key, leaf);
   return {
     ...own,
-    path,
+    ...panelLeafPlace(panelLeaf),
     pref: leafAcross(leaf, records),
     drafts: {
       setValue: (v) => source.write(key, v, { draft: true }),
@@ -97,7 +97,7 @@ const withInherit = (inherit: PanelInherit | undefined): Pick<LeafContext, 'inhe
 
 function leafCell(panelLeaf: PanelLeaf, ariaLabel: string, scope: PanelCellScope, surface: ControlForm): LeafCell {
   const { renderers, selectionKey } = scope;
-  const { path, leaf } = panelLeaf;
+  const { leaf } = panelLeaf;
   const ctx = leafContext(panelLeaf, scope);
   return {
     key: panelLeafKey(panelLeaf),
@@ -105,7 +105,7 @@ function leafCell(panelLeaf: PanelLeaf, ariaLabel: string, scope: PanelCellScope
     ctx,
     ariaLabel,
     render: () => {
-      const custom = rendererOf(renderers, path, leaf.kind);
+      const custom = leafRendererOf(renderers, ctx, leaf.kind);
       if (custom) return drawsBarForm(surface) ? withBarLabel(leaf, custom(ctx)) : custom(ctx);
       return renderBuiltin(ctx, ariaLabel, renderers, { selectionKey, surface, markPath: panelLeafKey(panelLeaf) });
     },

@@ -2,6 +2,7 @@
 export { resolveComparison } from '../shell/loupe/conditions';
 export { createLiveLenses, LiveLensesContext } from '../shell/loupe/liveLenses';
 export { createLiveSource } from '../shell/loupe/liveSource';
+export { type ColorAt, colorAt, stackIn, topmostIn } from '../shell/loupe/paintedColor';
 export { createPixelsSource } from '../shell/loupe/pixelsSource';
-export { NEEDS_LIVE, TokenReadout } from '../shell/loupe/readouts';
-export { type ColorAt, colorAt, INLINE, tokenChain, topmostIn } from '../shell/loupe/tokenChain';
+export { contrastAt, NEEDS_LIVE, TokenReadout } from '../shell/loupe/readouts';
+export { INLINE, tokenChain } from '../shell/loupe/tokenChain';

@@ -5,6 +5,9 @@
   "packages/kernel3d/src/lines/pack.ts",
   "packages/kernel3d/src/lines/pass.glsl.ts",
   "packages/kernel3d/src/lines/pass.ts",
+  "packages/kernel3d/src/lines/screen.ts",
+  "packages/kernel3d/src/lines/testing/drawLines.ts",
+  "packages/kernel3d/src/lod.ts",
   "packages/kernel3d/src/logDepth.ts",
   "packages/kernel3d/src/overlays.ts",
   "packages/kernel3d/src/pathMotion3.ts",
@@ -67,6 +70,72 @@
    "at": "2026-12-05T21:48:04.103Z",
    "matcher": "gpt-6.2-sol",
    "findings": 16
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.44240619999999997,
+   "minutes": 1.9911333333333334,
+   "at": "2026-12-20T15:56:03.464Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.41987050000000004,
+   "minutes": 1.8667833333333332,
+   "at": "2026-12-20T15:57:57.577Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.357709,
+   "minutes": 1.5132333333333332,
+   "at": "2026-12-20T15:59:30.245Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3693179,
+   "minutes": 1.5868,
+   "at": "2026-12-20T16:01:06.401Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3548416,
+   "minutes": 1.4935500000000002,
+   "at": "2026-12-20T16:02:36.994Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4318581,
+   "minutes": 1.9647000000000001,
+   "at": "2026-12-22T22:10:19.598Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -698,6 +767,506 @@
      5
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "An arrow whose path retraces itself can have its head point sideways from its final leg.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:114 (headVertex)",
+   "severity": "low",
+   "scenario": "At constant depth, draw a long vertical leg up to a corner and then retrace exactly 8 screen pixels downward to the tip. With the default 16-pixel head, the sampled base and tip coincide in screen space. The shader picks screen +x and paints a right-facing triangle on a vertical line. The degenerate chord needs an aim from the run, such as its final nonzero screen direction.",
+   "size": "function",
+   "cause": "world-independent fallback for a coincident projected base and tip",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Drawing a translucent span followed by an opaque span leaves stencil state changed.",
+   "where": "packages/kernel3d/src/lines/pass.ts:184 (createLinePass, draw)",
+   "severity": "medium",
+   "scenario": "A host configures its stencil function, operations and write mask, disables stencil testing temporarily, then draws a translucent line followed by an opaque line into a stencil framebuffer. The helper disables testing for the opaque line and clears its restoration flag, so the draw returns with the line pass's stencil function, operations and mask. When the host re-enables testing, its next draw uses those settings.",
+   "fix": [
+    "packages/kernel3d/src/lines/cover.ts"
+   ],
+   "size": "function",
+   "cause": "disabling the stencil test is treated as restoring its parameters",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The last measured segment can end at a nonzero distance from its own tip.",
+   "where": "packages/kernel3d/src/lines/screen.ts:54 (writeRunScreenLengths)",
+   "severity": "low",
+   "scenario": "Draw a headed run with an ordinary fractional screen length such as 10.1 pixels. The total sums the double-precision lengths, while the forward walk subtracts lengths read back after Float32 rounding. Its last end is therefore nonzero, contrary to the exact-zero contract, and shader cut comparisons use the resulting shifted offsets.",
+   "size": "function",
+   "cause": "totals and segment offsets sum different rounded lengths",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "The browser drawing fixture silently uses standard depth for log-depth cameras.",
+   "where": "packages/kernel3d/src/lines/testing/drawLines.ts:52 (drawLines)",
+   "severity": "low",
+   "scenario": "Pass a camera made with depth set to log and set the fixture's depth clear to the log depth of an occluder between the arrow's ends. The fixture compares standard-depth line fragments against that log value, which can hide the whole arrow even where it is in front. Its depthOf helper also returns standard depth for the same camera, so a test using both helpers can pass without exercising the log shader.",
+   "size": "function",
+   "cause": "camera depth mode dropped by both fixture helpers",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The browser drawing fixture defeats the camera's relative-origin precision.",
+   "where": "packages/kernel3d/src/lines/testing/drawLines.ts:52 (drawLines)",
+   "severity": "low",
+   "scenario": "Reuse the perspective fixture for a line a few centimeters across near an Earth-radius camera target. The fixture projects the original points in double precision through screen(), while drawLines() packs the absolute world points as Float32 and also uploads an absolute-world matrix. A line that should match the fixture's projected pixel locations can shift or collapse.",
+   "size": "line",
+   "cause": "fixture uses absolute-world packing and projection for GPU drawing",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Children of a custom LOD rung that draws none can still be picked.",
+   "where": "packages/kernel3d/src/pickIndex.ts:176 (WorldIndex.asDrawn)",
+   "severity": "medium",
+   "scenario": "Give a container a painter ladder with a coarse rung { id: 'none', fromPx: 0 } and a finer full rung. At the coarse rung drawnNodes3d drops the whole subtree, even when the rung omits children. The recorded pick has skip false, so drawnAsIn admits descendants whose own rung defaults to full. A ray or marquee over such a child can select it while the whole subtree is absent.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodWalk.ts"
+   ],
+   "size": "line",
+   "cause": "implicit subtree pruning for none is missing from the recorded skip flag",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A folded group can become unpickable with a conforming custom LOD state.",
+   "where": "packages/kernel3d/src/pickIndex.ts:172 (WorldIndex.asDrawn)",
+   "severity": "medium",
+   "scenario": "Supply a LodState adapter that delegates the required methods to createLodState but omits optional skipping(). Draw a group at its box rung. The index excludes the group from its own-box path and excludes the children as folded, but never enumerates the group's replacement box, so ray and marquee picks miss it.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodState.ts"
+   ],
+   "size": "design",
+   "cause": "folded-box picking depends on an optional enumeration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Broad-phase padding leaks into the rendered and picked LOD boxes.",
+   "where": "packages/kernel3d/src/pickIndex.ts:163 (WorldIndex.reachOf)",
+   "severity": "medium",
+   "scenario": "In a georeferenced scene near x = 6,400,000, a centimeter-wide node's index box grows about 6.4 mm on every face. drawnNodes3d measures the enlarged box for its rung and gives it to the renderer for a box rung, so a 1 cm object can be measured and shown at more than twice its actual width. Folded ray and marquee picks also use the padded bounds as exact geometry.",
+   "size": "design",
+   "cause": "exact subtree geometry is read back from the padded candidate index",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/lod.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A tight bend can leave the arrowhead base protruding off the path.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:115 (headVertex)",
+   "severity": "medium",
+   "scenario": "Project an incoming horizontal shaft ending at (0, 0) and a 6 px outgoing leg ending at (0, 6), with a 10 px head. The base point on the shaft is (-4, 0), but the triangle's base is centered at about (-5.55, -2.32). This places the wide end of the triangle off the incoming shaft, with its center at the depth sampled at a different point.",
+   "size": "function",
+   "cause": "head base uses arc length as chord length",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A depth-only segment breaks the join between the visible segments on either side of it.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:157 (shaftVertex)",
+   "severity": "medium",
+   "scenario": "Draw a headless line with screen points (20, 40), (40, 40), (40, 40), (40, 60), where the middle two world points lie at different depths on the same camera ray. The horizontal and vertical quads each keep a square end because the immediate neighboring segment has zero projected length. Both bevels are culled for the same reason, leaving an unpainted outside quadrant where the projected right-angle join should be.",
+   "fix": [
+    "packages/kernel3d/src/lines/pack.ts",
+    "packages/kernel3d/src/lines/screen.ts",
+    "packages/kernel3d/src/lines/pass.ts"
+   ],
+   "size": "design",
+   "cause": "joins consult only the immediate world-space neighbor",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A tip beyond the far plane still cuts and narrows the visible shaft.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:80 (layoutOf)",
+   "severity": "medium",
+   "scenario": "Orbit past a line so its tip falls well beyond the far plane while its start remains in the frustum. The shader still sizes a head against the off-frustum tip and narrows the entire shaft if the head is capped. If the far-plane crossing falls in the final cutPx pixels, the head can even replace visible shaft pixels at the far plane. The clipped line should keep its shaft up to the plane with no head for the invisible tip, as it does at the near plane.",
+   "size": "function",
+   "cause": "tip visibility tests only the near clip plane",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/lines/screen.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Path motion discards the supplied descriptor's scale and rotation interpolation.",
+   "where": "packages/kernel3d/src/pathMotion3.ts:84 (pathMotion3)",
+   "severity": "medium",
+   "scenario": "Wrap a PoseDescriptor<Pose3> whose lerp interpolates positive scales geometrically, then animate scale 1 to 9 along a path. Halfway the scale is 5 instead of the descriptor's 3, which also changes the anchor offset when an anchor is supplied. The documented descriptor should drive the pose channels the path does not replace.",
+   "size": "function",
+   "cause": "built-in interpolation replaces descriptor lerp wholesale",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The packed layout documentation promises a segment count the buffer never contains.",
+   "where": "packages/kernel3d/src/lines/pack.ts:160 (packLines)",
+   "severity": "low",
+   "scenario": "Read float 18 to obtain the documented segment vertex count when walking a headed segment with a join. The first float is a combination of start flags and later ones are zero. A caller following the layout cannot recover the count from that field.",
+   "size": "line",
+   "cause": "stale packed layout documentation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The same viewport can project a node differently for its screen box and for a rectangle pick.",
+   "where": "packages/kernel3d/src/pickIndex.ts:249 (WorldIndex.inScreenRect)",
+   "severity": "medium",
+   "scenario": "Give the world Z-up, pass its raw viewport without an up override to screenBoxOf, then use that viewport and a tight rectangle inside the result with inScreenRect. The former injects world up while the latter uses the viewport's default up. For an off-center node and a camera with nonzero yaw, the node can project outside the rectangle used to pick it.",
+   "size": "function",
+   "cause": "inconsistent viewport normalization",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "When the path makes a near-plane excursion, the arrowhead can bridge visible pieces that are disconnected from each other.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:103 (headVertex)",
+   "severity": "medium",
+   "scenario": "Draw a long polyline that enters the near plane and returns in a different part of the pane, with only 4 pixels of visible line on the tip side. With the default 16-pixel head, the base is found on the earlier visible piece and the head is aimed across the clipped gap. The shaft on the tip side is removed entirely, and the head uses a base depth and direction from an unrelated visible piece instead of following the visible tip segment.",
+   "fix": [
+    "packages/kernel3d/src/lines/screen.ts"
+   ],
+   "size": "design",
+   "cause": "length accumulation joins separate visible intervals",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The browser drawing fixture's pixel reader can return a pixel from the wrong row.",
+   "where": "packages/kernel3d/src/lines/testing/drawLines.ts:81 (pixelAt)",
+   "severity": "low",
+   "scenario": "Take a screen sample just beyond the right edge, at x = W and y = 20. The linear index wraps into the next row and returns that row's first pixel, so a browser assertion can pass using an unrelated pixel.",
+   "size": "line",
+   "cause": "missing bounds check before flattening coordinates",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The shaft cap protrudes from both sides of a default straight arrowhead.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:91 (layoutOf)",
+   "severity": "medium",
+   "scenario": "Draw a straight default arrow at least 32 CSS pixels long. The head is 16 pixels long with a 7-pixel base half-width, and the shaft ends 14.4 pixels from the tip. The triangle is only 0.7 pixels wide on either side of the center there, but the shaft's half-width is still 2 pixels. The shaft corners stick out below the sloped edges where the shaft is supposed to end under the triangle. The CPU layout repeats the same calculation.",
+   "fix": [
+    "packages/kernel3d/src/lines/head.ts"
+   ],
+   "size": "design",
+   "cause": "using the remaining tip distance fraction as the fraction of base width",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A shaft that doubles back under its arrowhead can extend beyond the tip.",
+   "where": "packages/kernel3d/src/lines/pass.glsl.ts:137 (shaftVertex)",
+   "severity": "medium",
+   "scenario": "At constant depth, draw a default arrow whose horizontal screen coordinates run from -20 to 8.5 and then back to 1. Its 16-pixel head starts from the point at x = 0 on the incoming edge and aims right toward x = 1. The shaft ends at x = 1.6 because the shader advances another 1.6 pixels along the incoming edge. The rectangular shaft passes the tip of the arrow.",
+   "size": "design",
+   "cause": "shaft overlap measured along the run independently of the triangle it must fit inside",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A line that leaves the far plane and returns can lose visible shaft sections.",
+   "where": "packages/kernel3d/src/lines/screen.ts:37 (writeRunScreenLengths)",
+   "severity": "medium",
+   "scenario": "An arrow ends just inside the far plane after its preceding point passes beyond it. The screen walk counts the beyond-far portion as part of the visible tip piece and can put the head base beyond the far plane. The GPU then clips the head and the shaft has already been cut as if the whole arrowhead were drawable. The tip layout should stop at the first far-plane crossing.",
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ],
+   "size": "function",
+   "cause": "tip-piece clipping handles only the near plane",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A bent arrow's shaft can protrude outside its head.",
+   "where": "packages/kernel3d/src/lines/screen.ts:61 (writeRunScreenLengths)",
+   "severity": "low",
+   "scenario": "A 10 px shaft with the default head projects through (16, 30), (16, 0), (0, 0) in tip-relative pixels. The head base is (16, 12) and the cutoff is about (16, 8.25), inside the triangle. The cutoff corner at (21, 8.25) sticks out past the base edge. The containment check needs the shaft's cross section to keep the square end tucked under the head.",
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ],
+   "size": "function",
+   "cause": "containment tests only the shaft center",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A consuming node's skip rung picks against child geometry the renderer did not use as a stand-in.",
+   "where": "packages/kernel3d/src/pickIndex.ts:195 (WorldIndex.asDrawn)",
+   "severity": "medium",
+   "scenario": "A consuming node has a small custom world box and a child with a separate box farther away. A custom painter ladder chooses a rung with children set to skip. For this node, partsAtRung preserves self-only drawing because the node already consumes its children. The pick index treats the skip bit alone as a stand-in and uses the union of both boxes, so a ray that misses the node and enters only the remote child box still hits the node.",
+   "size": "function",
+   "cause": "skip bit used in place of the shared stand-in decision",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Insert preview boxes omit the copies published by the gesture.",
+   "where": "packages/kernel3d/src/overlays.ts:31 (collectOverlayBoxes)",
+   "severity": "low",
+   "scenario": "An insert preview publishes its rectangular bounds and a copy translated 100 pixels to the right, as the insert action does for a repeating container. Core's preview painter draws the original and its copy. The 3D rectangle collector emits only the original, leaving the consumer renderer without gesture chrome at the copied position.",
+   "size": "function",
+   "cause": "resolved preview copies ignored",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -716,8 +1285,77 @@
     "at": "2026-11-26T05:08:07.816Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4364
  },
  "lines": 957,
- "firstArea": "kernel3d_3"
+ "firstArea": "kernel3d_3",
+ "reviewAt": "f3fdebac7dd5214728e3ab8f738a0b591690cafe",
+ "fixMoves": [
+  {
+   "run": 322,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "eac1199192b46e9b44c9335b9c6cf6b181da18b4",
+   "changed": true
+  },
+  {
+   "run": 804,
+   "after": 10,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
+   "changed": true
+  },
+  {
+   "run": 908,
+   "after": 10,
+   "from": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
+   "to": "8c0ed3de7e6a8bb1d91d48309d9fd5d8088da8ce",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "eac1199192b46e9b44c9335b9c6cf6b181da18b4",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  },
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
+   "to": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
+   "changed": false
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "filed",
+   "after": 11,
+   "from": "f3fdebac7dd5214728e3ab8f738a0b591690cafe",
+   "to": "f3fdebac7dd5214728e3ab8f738a0b591690cafe",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.668,
+   "gained": 3
+  },
+  {
+   "after": 10,
+   "from": "8c0ed3de7e6a8bb1d91d48309d9fd5d8088da8ce",
+   "to": "f3fdebac7dd5214728e3ab8f738a0b591690cafe",
+   "kept": 1
+  }
+ ]
 }

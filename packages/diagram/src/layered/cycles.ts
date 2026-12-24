@@ -9,13 +9,15 @@ export function backEdges(graph: Graph): Set<string> {
   const done = new Set<string>();
   const onStack = new Set<string>();
 
+  const order = new Map(graph.nodes.map((node, index) => [node.id, index]));
+  const outgoing = (id: string) => [...graph.outgoing(id)].sort((a, b) => order.get(a.to)! - order.get(b.to)!);
   for (const node of graph.nodes) {
     if (done.has(node.id)) continue;
     onStack.add(node.id);
-    const stack = [{ id: node.id, next: 0 }];
+    const stack = [{ id: node.id, edges: outgoing(node.id), next: 0 }];
     while (stack.length > 0) {
       const top = stack[stack.length - 1]!;
-      const edge = graph.outgoing(top.id)[top.next++];
+      const edge = top.edges[top.next++];
       if (edge === undefined) {
         stack.pop();
         onStack.delete(top.id);
@@ -26,7 +28,7 @@ export function backEdges(graph: Graph): Set<string> {
         back.add(edge.id);
       } else {
         onStack.add(edge.to);
-        stack.push({ id: edge.to, next: 0 });
+        stack.push({ id: edge.to, edges: outgoing(edge.to), next: 0 });
       }
     }
   }

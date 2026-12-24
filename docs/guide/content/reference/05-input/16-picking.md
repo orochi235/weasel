@@ -121,7 +121,7 @@ query hits, **back to front, as they are painted: the topmost is last**. A `Pick
 region is asked and what covers it. The walk applies, in order:
 
 1. Groups are skipped when the query excludes them, unless level of detail drew the group as one rung that skips its children.
-2. `passesPickGates`: the node is not `pickable: false`, not hidden, on a layer the view paints (an annotation
+2. `passesPickGates`: the node is not `pickable: false` unless the query takes such nodes, not hidden, on a layer the view paints (an annotation
    layer never is), painted at alpha above zero, and not locked unless the query takes locked nodes.
 3. The query's own `hits`, in the node's plane and through each copy an ancestor paints. A container drawn as one
    rung that skips its children is painted in each of its own copies too, so it is hit there.
@@ -129,8 +129,9 @@ region is asked and what covers it. The walk applies, in order:
 5. A node drawn at the rung `'none'` is skipped, and so is one inside a subtree drawn as one collapsed rung; the
    collapsed group answers for it.
 
-**The order is paint order,** which tree order is except in two places:
+**The order is paint order,** which the document's order is except in three places:
 
+- **In a view with a `layerOrder` of its own.** Its layers rank as that view paints them.
 - **Under a container that draws copies.** Its copies are painted after all its children, so where child A's copy
   covers child B, A ranks above B. A node the query lands on in several copies ranks where the last was painted.
 - **Where a container paints over its children** (`overChildren`, which a group's `data.label` uses). A query that
@@ -148,6 +149,7 @@ reach.
 | `clipAdmits(clip, node, pose, derived?)` | required | Does an ancestor's clip leave anything of `node` for this query? A point query asks point-in-clip; an area query asks about the node as well. |
 | `includeGroups` | `true` | The region walks pass `false`, so a marquee does not return a group and its members both. |
 | `includeLocked` | `false` | Every selecting or editing query passes over locked nodes. |
+| `includeUnpickable` | `false` | A query for what is painted at the region, such as the text to edit there, is asked about `pickable: false` nodes too. |
 | `intersectClips` | `false` | Asks `clipAdmits` once more of the common part of every clip met. A query with an extent sets it. |
 | `broad` | none | `PickBroad`, `{ box, pxPerWorld? }`: the world box the query cannot hit outside of, for the index. Without it the walk visits every node. |
 | `scale` | 1 | The view's scale, at which a container's `{ px }` text outline is clipped. |
@@ -161,6 +163,7 @@ reach.
 | `parentsOf(node)` | Ancestors, innermost first. |
 | `alphaOf?(id)` | Painted alpha for the asking view. |
 | `layerIsPainted?(layer)` | Whether the layer reaches the screen in the asking view. |
+| `layerRanks?()` | Where the asking view paints each layer, higher being nearer the top, or `null` for the document's order. |
 | `isLocked?(node)`, `isHidden?(node)` | The lock and hide gates. |
 | `derivedPathOf?(node, pose?)` | A derived node's path, or `null`. |
 | `shapes?` | The painters every shape test asks. |
@@ -170,7 +173,7 @@ reach.
 | `overOf?(node)` | The region `node` paints over its children, or `null`. Asked only of a node already hit. |
 
 `scenePickSource(scene, opts?)` builds a source over a scene; `ScenePickSourceOptions` takes `getPose`,
-`alphaOf`, `layerIsPainted` (consulted after the scene's own `visible` flag, never instead of it), `camera`
+`alphaOf`, `layerIsPainted` (consulted after the scene's own `visible` flag, never instead of it), `layerRanks`, `camera`
 (with it, a `parallax` layer is picked through its plane), `index: { descriptor }` (box nodes once per change so a
 `broad` query visits only what it can hit), and `lod`. `adapterPickSource(adapter, gates?)` builds one over a bare
 adapter; a node on a layer that is not `visible` is not picked, and one on a `locked` layer is out of reach.
@@ -229,6 +232,7 @@ overlap order feed `topmostOf` the true order. Its second argument, `PickingView
 |---|---|
 | `viewId` | A `<CanvasView>`'s id, or `null` for the surface. Passed only when the pick is not for the surface, so a 3D host casts the ray from that view's camera. |
 | `layerIsPainted(layer)` | The asking view's layer gate, passed whenever it hides anything. |
+| `layerRanks()` | Where the asking view paints each layer, higher being nearer the top, or `null` for the document's order. A stack returned should follow it. |
 | `get()` | The camera, on region picks. |
 
 The canvas applies its alpha gate to the ids returned, since the override is not handed it, and then drops every
@@ -253,7 +257,7 @@ is not a 2D canvas builds on.
 | `leafPicking` | `'aabb'` | `'aabb'` tests a leaf's pose rect; `'silhouette'` the pose rect and then the painter's ink. Containers always test their silhouette, which is how their clip is derived. |
 | `pickTolerance` | 0 | Slop in **world** units, unlike the canvas's screen pixels: this hook has no view. Read under `'silhouette'`, and under `'aabb'` around a derived node's path box. |
 | `poseDescriptor` | `AUTO_POSE_DESCRIPTOR` | How the default walk reads poses. |
-| `alphaOf`, `layerIsPainted`, `getView` | none | The view's gates and camera, for the default walk and `between`. |
+| `alphaOf`, `layerIsPainted`, `layerRanks`, `getView` | none | The view's gates, layer order, and camera, for the default walk and `between`. |
 | `between` | centers in the box the two ends span | What a range click covers. |
 | `extendClickLocked` | none | While it returns true, a toggle or range click leaves the node selection alone. |
 

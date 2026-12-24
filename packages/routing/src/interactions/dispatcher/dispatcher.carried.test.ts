@@ -8,6 +8,7 @@ import { ActionDisabledReason } from '../actions/action';
 import type { DepRegistry } from '../actions/depRegistry';
 import type { Tool } from '../../tools/types';
 import type { InputEvent } from './matcher';
+import { makeCtx, makeRegistry } from './testing/dispatcherStubs';
 
 const MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
 const carrying = (kind: 'drop' | 'paste', mime: string): InputEvent =>
@@ -64,5 +65,20 @@ describe('what an event carries reaches Action.enabled', () => {
     expect(ran).not.toHaveBeenCalled();
     expect(d.handleInput(carrying('paste', 'image/png'), ctx)).toBe('handled');
     expect(ran).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('an ongoing action bound to a drop and a paste', () => {
+  it('starts with the items its gate was told of, and how they came', () => {
+    const start = vi.fn().mockReturnValue({});
+    const take: Action = {
+      id: 'take', label: 'take', defaultBinding: [{ kind: 'drop' }, { kind: 'paste' }], invoker: { timing: 'ongoing', start },
+    };
+    const ctx = makeCtx({ actions: makeRegistry([take]) });
+    for (const via of ['drop', 'paste'] as const) createDispatcher().handleInput(carrying(via, 'image/png'), ctx);
+    expect(start.mock.calls.map(([c]) => c.arrival)).toEqual([
+      { items: [{ mime: 'image/png' }], via: 'drop' },
+      { items: [{ mime: 'image/png' }], via: 'paste' },
+    ]);
   });
 });

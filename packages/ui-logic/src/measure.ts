@@ -29,9 +29,13 @@ export interface FontSpec {
   readonly weight?: number;
   /** Default `'normal'`. */
   readonly style?: 'normal' | 'italic';
+  /** Request tabular figures where the target draws them. The HUD uses its font's default figures. */
+  readonly tabular?: boolean;
+  /** Request vertical-rl with mixed glyph orientation. The HUD only draws horizontal runs. */
+  readonly vertical?: boolean;
 }
 
-/** A run of text's advance width and the ascent and descent its line is set with, in px. */
+/** A run of text's advance along its own run and the ascent and descent its line is set with, in px. */
 export interface TextExtent {
   readonly width: number;
   readonly ascent: number;

@@ -13,7 +13,7 @@ it, in the DOM or on the canvas.
 
 | Import | Carries | React |
 |---|---|---|
-| `@weasel-js/routing` | The definition types (`MenuDef`, `MenuWhen`, `MenuHit`, `OwnedMenuDef`), `mergeMenuDefs`, `pickMenu`, `resolveMenu`, `resolveSchemaMenu`, `createMenuHost`, and the types `MenuHost`, `MenuOpenRequest`, `OpenMenu`, `MenuSources`, `MenuCustomAt`, and `MenuAccess`. The `menuHost` dep is declared on its `DepSchema`. | An optional peer; none of these needs it. |
+| `@weasel-js/routing` | The definition types (`MenuDef`, `MenuWhen`, `MenuHit`, `OwnedMenuDef`, `MergedMenuDef`), `mergeMenuDefs`, `mergedMenuSchema`, `pickMenu`, `resolveMenu`, `resolveSchemaMenu`, `createMenuHost`, and the types `MenuHost`, `MenuOpenRequest`, `OpenMenu`, `MenuSources`, `MenuCustomAt`, and `MenuAccess`. The `menuHost` dep is declared on its `DepSchema`. | An optional peer; none of these needs it. |
 | `@weasel-js/routing/react` | `useMenuHost` and `useMenus`. | Yes. |
 | `@weasel-js/gestures` | `ContextMenuSpec` and `ContextMenuEvent`. | No. |
 | `@weasel-js/core` | `contextMenuAction` and `openContextMenu`, and, re-exported, `useMenuHost`, `useMenus`, `resolveSchemaMenu`, and the types `MenuDef`, `MenuHit`, `MenuHost`, `MenuOpenRequest`, `MenuSources`, `MenuCustomAt`, `MenuAccess`, and `OpenMenu`. | A required peer. The action needs none; the hooks and `<SceneCanvas>` do. |
@@ -121,6 +121,7 @@ The action is not registered by `<SceneCanvas>` on its own. It comes in with the
 | `MenuWhen` | `{ bodyTarget?: BodyTarget | readonly BodyTarget[]; bodyKind?: string | readonly string[] }` | Every field given must match; an array matches any of its values. An empty `when` matches every hit. |
 | `MenuHit` | `{ bodyTarget?: BodyTarget; bodyKind?: string }` | What a request landed on. `BodyTarget` is `'empty'`, `'selected-body'`, or `'unselected-body'`. |
 | `OwnedMenuDef` | `{ def: MenuDef; owner: string | null }` | A def with its owner: a tool id, or `null` for ambient. |
+| `MergedMenuDef` | `{ id; when?; name; parts: readonly PrefGroup[] }` | One menu made from every live def of an id; each part is one def's schema. |
 
 A def is declared four ways. Each returns or holds a release; a def is live only while declared.
 
@@ -135,11 +136,14 @@ A def is declared four ways. Each returns or holds a release; a def is live only
 
 | Name | Signature | Rule |
 |---|---|---|
-| `mergeMenuDefs(defs, activeTool)` | `(readonly OwnedMenuDef[], string | null) => MenuDef[]` | The menus live now: ambient defs, then the active tool's, with defs that share an id merged into one. |
+| `mergeMenuDefs(defs, activeTool)` | `(readonly OwnedMenuDef[], string | null) => MergedMenuDef[]` | The menus live now: ambient defs, then the active tool's, with defs that share an id merged into one. |
+| `mergedMenuSchema(merged)` | `(MergedMenuDef) => PrefGroup` | Every part's children as one schema, to list or edit. One made of several parts carries none of their root conditions. |
 | `pickMenu(defs, hit)` | `(readonly MenuDef[], MenuHit) => MenuDef | undefined` | The first def that has a `when` and whose `when` matches `hit`. |
 
 - **Defs that share an id become one menu.** Each contribution's children follow the last, at their own keys,
   with a separator between contributions under a key no contribution authors.
+- **A contribution's root conditions hold for its own rows alone.** One whose `showIf` fails takes no other
+  contribution's rows with it, and one whose `enableIf` fails disables only its own.
 - **A key two contributions both declare throws**, naming both owners, since a row's key is the path its value is
   read and written at.
 - **One def object counts once**, however many times it is declared, at the first place it is live. Canvases
@@ -155,13 +159,13 @@ A def is declared four ways. Each returns or holds a release; a def is live only
 | Name | Signature | Returns |
 |---|---|---|
 | `resolveSchemaMenu(schema, src, at?, params?)` | `(PrefGroup, MenuSources, Point, Record<string, unknown>) => MenuEntry[]` | `schema` drawn as menu entries. `at` is the world point the menu opened at; `params` go to every action, under its own. |
-| `resolveMenu(def, src, at?, params?)` | `(MenuDef, MenuSources, Point, Record<string, unknown>) => MenuEntry[]` | `resolveSchemaMenu(def.menu, ...)`. |
+| `resolveMenu(def, src, at?, params?)` | `(MenuDef | MergedMenuDef, MenuSources, Point, Record<string, unknown>) => MenuEntry[]` | `resolveSchemaMenu(def.menu, ...)`, or each part of a merged menu under its own root conditions. |
 
 Each node of the schema becomes rows by its kind:
 
 | Node | Rows |
 |---|---|
-| `action` leaf | An item from the registry, one per variant for a parametric action (keys `<key>/<variant>`). `action` may name `id:variant` to pick one. The label is the leaf's `label`, else its `name`, else the action's; the leaf's `access`, `shortcut`, `icon`, and `activeIf` win over the action's own. An action carrying `settings` is a submenu of its settings form. |
+| `action` leaf | An item from the registry, one per variant for a parametric action (keys `<key>/<variant>`). `action` may name `id:variant` to pick one. The label is the leaf's `label`, else its `name`, else the action's; the leaf's `access`, `shortcut`, `icon`, `grade`, and `activeIf` win over the action's own, except that the row of each variant keeps its own label, icon, and shortcut. An action carrying `settings` is a submenu of its settings form. |
 | `action` leaf with only `run` | A disabled row with a development warning: a menu holds no code, so it can be saved as data. Nothing at all without a label. |
 | `actions` leaf | One item per action in the registry group `group`, in registry order, except that the keys `order` names lead. |
 | `boolean` | A checked item that toggles the value. |
@@ -205,6 +209,7 @@ Leading, trailing, and doubled separators are dropped. A row disabled by a leaf'
 | `begin?(id, params?)` | `(string, Record<string, unknown>) => UiOngoingControl | null` | Opens an ongoing action, for a settings change. |
 | `values?(path)` | `(string) => unknown` | The value at a leaf's dotted path. Without it, every value row is left out and `showIf`, `enableIf`, and `activeIf` are not checked (every condition holds). |
 | `onChange?(path, value)` | `(string, unknown) => void` | Writes one. Booleans, enums, and numbers are left out without both this and `values`; colors and strings show read-only. |
+| `valuesChanged?()` | `() => void` | Told after a change in an action's settings submenu, which runs the action rather than `onChange`. A menu host redraws its open menu after either. |
 | `over?` | `PrefGroup | PrefSection` | The schema an `alias` leaf's `of` is read in. Default: the menu's own. |
 | `customRows?(leaf, at)` | `(PrefLeaf, MenuCustomAt) => readonly MenuEntry[]` | Rows for an app-defined leaf. |
 
@@ -270,7 +275,7 @@ renderer remounts for a new menu and hands new entries to the same one on a redr
 | Name | Signature | Rule |
 |---|---|---|
 | `ContextMenuHost` | A component with no props. | Draws the menu the host in scope has open, in a portal (the overlay portal host, else `document.body`). Mount one per app. |
-| `useContextMenu(menu, opts?)` | `(string, { params? }) => (e: MouseEvent) => void` | An `onContextMenu` handler for a DOM element: opens the def with id `menu` at the pointer, with `params` passed to every item. Memoize `params`: the handler changes identity with it. |
+| `useContextMenu(menu, opts?)` | `(string, { params? }) => { ref, onContextMenu }` | Attach `ref` to the trigger or an ancestor in its window and use the returned handler on the trigger. The handler opens the def with id `menu` at the pointer, with `params` passed to every item. Memoize `params`: the handler changes identity with it. |
 
 - **Remounts per menu.** The panels are keyed by `seq`; a redraw of the same menu hands the controller its new
   entries, so the highlight and any field being typed in carry over.

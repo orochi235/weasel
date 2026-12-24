@@ -108,9 +108,15 @@ export const PREF_NO_MEMBER: unique symbol = Symbol('no member');
  */
 export function prefScopeMember(scope: PrefScope, option: string | undefined, overridesOf?: PrefOverridesLookup): unknown {
   if (option === undefined || shares(scope, option, overridesOf)) return restOr(scope, PREF_NO_MEMBER);
+  const own = ownOrProposed(scope, option, overridesOf);
+  return own === PREF_NO_MEMBER ? restOr(scope, PREF_NO_MEMBER) : own;
+}
+
+/** The option's own value, else the one a closed list proposes for it, else {@link PREF_NO_MEMBER}: never the shared value. */
+function ownOrProposed(scope: PrefScope, option: string, overridesOf: PrefOverridesLookup | undefined): unknown {
   if (Object.hasOwn(scope.$in, option)) return scope.$in[option];
   const overrides = overridesOf?.(scope.$by);
-  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : restOr(scope, PREF_NO_MEMBER);
+  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : PREF_NO_MEMBER;
 }
 
 /**
@@ -157,6 +163,9 @@ export function weighScope(
   return values.map((value, i) => ({ value, weight: weightAt(i) }));
 }
 
+/** The greatest of `of`. `Math.max(...of)` throws past the engine's argument limit, which nested selectors reach. */
+const greatest = (of: readonly number[]): number => of.reduce((most, each) => Math.max(most, each), -Infinity);
+
 /**
  * Each alternative's weight scaled to the heaviest: its product divided by the heaviest's, or, where a product
  * overflowed or underflowed, from its log. An infinite weight stays infinite, and the finite ones beside it weigh
@@ -164,10 +173,10 @@ export function weighScope(
  */
 function scaled(products: readonly number[], logs: readonly number[]): (i: number) => number {
   if (products.every((p) => p > 0 && p < Infinity)) {
-    const most = Math.max(...products);
+    const most = greatest(products);
     return (i) => products[i]! / most;
   }
-  const most = Math.max(...logs);
+  const most = greatest(logs);
   return (i) => (most === Infinity ? (logs[i] === Infinity ? Infinity : 0) : Math.exp(logs[i]! - most));
 }
 
@@ -205,7 +214,9 @@ export function dropUnlisted(stored: unknown, overridesOf: PrefOverridesLookup |
  * `now`, the selection the reader sees. An option a closed list proposes a
  * value for keeps that shared value as its own. An option's own value is plain, and
  * a write replaces it whole, unless it is split already by the next selector
- * in, as a nested default holds it: then the write goes on into that.
+ * in, as a nested default or the value a closed list proposes holds it: then
+ * the write goes on into that. Clearing an option with no value of its own
+ * (`next` undefined) leaves it reading what is proposed.
  */
 export function writeDeclared(
   stored: unknown, selectors: readonly string[], under: PrefSelection, now: PrefSelection, next: unknown, absent: unknown,
@@ -223,7 +234,7 @@ export function writeDeclared(
   if (option === undefined || shares(scope, option, overridesOf)) {
     return withRest(scope, writeDeclared(scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasRest(scope)));
   }
-  const own = getOwn(scope.$in, option);
+  const own = next === undefined ? getOwn(scope.$in, option) : ownOrProposed(scope, option, overridesOf);
   const kept = isPrefScope(own) && own.$by === inner[0] ? writeDeclared(own, inner, under, now, next, absent, overridesOf) : next;
   return { ...scope, $in: { ...scope.$in, [option]: kept } };
 }

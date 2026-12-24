@@ -118,12 +118,12 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
     return i !== null && i >= 1 ? i : null;
   };
   return {
-    onMove(state, model) {
+    onMove(state, model, _, ctx) {
       const i = at(state);
       if (i === null) return dropped(state);
       // Back at the press is back at the start, which mapping the point to the segment's fractions can miss.
       if (model.x === press.x && model.y === press.y) return { ...state, drag: pressed.drag };
-      return withHandleAt(state, i, handle, model);
+      return withHandleAt(state, i, handle, model, ctx.modelRange);
     },
     onCommit(state) { return settleDrag(state, at(state)); },
   };
@@ -136,6 +136,40 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
  * keys move whichever one has focus.
  */
 export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<KeyframeLayerState> {
+  return buildKeyframeLayer(cfg);
+}
+
+/** Drag key `index` of `pressed` with the pointer, from where `press` caught it. */
+function keyGesture(
+  pressed: KeyframeLayerState, index: number, press: ModelPoint, live: () => KeyframeLayerOptions,
+): LayerGesture<KeyframeLayerState> {
+  const track = keyTracker(pressed, index);
+  const start = keyPoint(pressed.keys[index]);
+  return {
+    onMove(state, pointer, e, ctx) {
+      const i = track(state);
+      if (i === null) return dropped(state);
+      const model = draggedTo(start, press, pointer);
+      const { xMin, xMax, yMin, yMax } = ctx.modelRange;
+      const { xClamp, yClamp, snapX, snapRadiusPx: radius } = live();
+      let t = clampTo(model.x, xClamp);
+      if (snapX && !e.altKey) {
+        const perPx = (xMax - xMin) / ctx.plotSize.width;
+        t = snappedTime(model.x, snapX, Math.abs(perPx) * (radius ?? kitSnapRadiusPx(ctx.kitSettings)), xClamp);
+      }
+      // Along an axis with no span the pointer says nothing, so the key stays where the drag last had it.
+      const held = state.drag?.kind === 'key' ? state.drag : { t: start.x, value: start.y };
+      if (xMax === xMin) t = held.t;
+      const value = yMax === yMin ? held.value : clampTo(model.y, yClamp);
+      return { ...state, drag: { kind: 'key', index: i, t, value } };
+    },
+    onCommit(state) { return settleDrag(state, track(state)); },
+  };
+}
+
+export function buildKeyframeLayer(
+  cfg: KeyframeLayerOptions, live: () => KeyframeLayerOptions = () => cfg,
+): CurveLayer<KeyframeLayerState> {
   const id = cfg.id ?? 'keyframes';
   const { clip = false } = cfg;
   const looks: KeyframeLooks = {
@@ -145,30 +179,9 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
     played: cfg.played,
     clip,
   };
-  const snapRadiusPx = (ctx: LayerCtx): number => cfg.snapRadiusPx ?? kitSnapRadiusPx(ctx.kitSettings);
 
   function render(state: KeyframeLayerState, ctx: LayerRenderCtx): ReactNode {
     return keyframeMarks(state, ctx, looks);
-  }
-
-  /** Drag key `index` of `pressed` with the pointer, from where `press` caught it. */
-  function keyGesture(pressed: KeyframeLayerState, index: number, press: ModelPoint): LayerGesture<KeyframeLayerState> {
-    const track = keyTracker(pressed, index);
-    const start = keyPoint(pressed.keys[index]);
-    return {
-      onMove(state, pointer, e, ctx) {
-        const i = track(state);
-        if (i === null) return dropped(state);
-        const model = draggedTo(start, press, pointer);
-        let t = clampTo(model.x, cfg.xClamp);
-        if (cfg.snapX && !e.altKey) {
-          const perPx = (ctx.modelRange.xMax - ctx.modelRange.xMin) / ctx.plotSize.width;
-          t = snappedTime(model.x, cfg.snapX, Math.abs(perPx) * snapRadiusPx(ctx), cfg.xClamp);
-        }
-        return { ...state, drag: { kind: 'key', index: i, t, value: clampTo(model.y, cfg.yClamp) } };
-      },
-      onCommit(state) { return settleDrag(state, track(state)); },
-    };
   }
 
   function onPointerDown(
@@ -193,7 +206,7 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
       const k = state.keys[index];
       const next = { ...state, selectedKey: index, drag: { kind: 'key' as const, index, t: k.t, value: k.value } };
       extra.commit(next);
-      return keyGesture(next, index, extra.model);
+      return keyGesture(next, index, extra.model, live);
     }
     if (hit.kind === 'segment') {
       const { segment } = hit.payload as { segment: number };

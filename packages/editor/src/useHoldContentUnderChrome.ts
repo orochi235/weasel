@@ -8,6 +8,12 @@ function layoutHeight(el: HTMLElement): number {
   return el.offsetWidth > 0 && rect.width > 0 ? rect.height * (el.offsetWidth / rect.width) : rect.height;
 }
 
+function observeChrome(element: HTMLElement, onResize: () => void): ResizeObserver {
+  const observer = new ResizeObserver(onResize);
+  observer.observe(element);
+  return observer;
+}
+
 /**
  * Keep what the canvas shows still on screen while a strip of chrome above the workspace grows or
  * collapses, by panning the view as far as the strip's height changed. `rows` names what the strip
@@ -21,23 +27,35 @@ export function useHoldContentUnderChrome(
   setView: Dispatch<SetStateAction<View>>,
   rows: string,
 ): void {
-  const height = useRef<number | null>(null);
+  const previous = useRef<{ element: HTMLElement | null; rows: string; height: number } | null>(null);
+  const observation = useRef<{ element: HTMLElement; observer: ResizeObserver } | null>(null);
+
   useLayoutEffect(() => {
-    const el = chromeRef.current;
-    if (!el) return;
-    const next = layoutHeight(el);
-    const prev = height.current;
-    height.current = next;
-    if (prev === null || next === prev) return;
-    const dy = next - prev;
-    setView((v) => ({ ...v, y: v.y + dy / v.scale.y }));
-  }, [chromeRef, setView, rows]);
-  useLayoutEffect(() => {
-    const el = chromeRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    // Delivered after the commit's layout effect above, so a row change has already panned by then.
-    const observer = new ResizeObserver(() => { height.current = layoutHeight(el); });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [chromeRef]);
+    const element = chromeRef.current;
+    const prev = previous.current;
+    if (!prev || prev.element !== element || prev.rows !== rows) {
+      const height = element ? layoutHeight(element) : 0;
+      previous.current = { element, rows, height };
+      if (prev && height !== prev.height) {
+        const dy = height - prev.height;
+        setView((v) => ({ ...v, y: v.y + dy / v.scale.y }));
+      }
+    }
+
+    if (observation.current?.element === element) return;
+    observation.current?.observer.disconnect();
+    observation.current = null;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = observeChrome(element, () => {
+      if (observation.current?.observer === observer && previous.current) {
+        previous.current.height = layoutHeight(element);
+      }
+    });
+    observation.current = { element, observer };
+  });
+
+  useLayoutEffect(() => () => {
+    observation.current?.observer.disconnect();
+    observation.current = null;
+  }, []);
 }

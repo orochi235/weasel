@@ -28,6 +28,10 @@ export interface MenuControllerOptions {
   /** Enter or Space on an enabled value row of `level`, with no typeahead search taking the key: open its field or
    *  picker. */
   onEdit?(level: number, index: number): void;
+  /** The entries are being redrawn, heard before any subscriber: `carried` maps each old row still in the menu to the
+   *  row it is now, as {@link MenuController.setEntries} pairs them, submenus' rows included. What a host keeps about
+   *  a row moves through it; a row it does not name is gone. */
+  onCarry?(carried: ReadonlyMap<MenuEntry, MenuEntry>): void;
   /** Clock and timer, injected so tests and headless hosts control time. */
   scheduler?: Scheduler;
 }
@@ -107,12 +111,12 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
   const { carry: carryHeld, ...held } = createHeldValues(notify, () => closed);
   /** `changed` is the first level whose row changed: every panel past it hangs from a row it no longer shows, and a
    *  search typed into the old top level is not one in the new. */
-  const set = (next: MenuStack, changed = firstChange(stack, next)) => {
+  const move = (next: MenuStack, changed = firstChange(stack, next)) => {
     if (next.length !== stack.length || changed < next.length - 1) typed = EMPTY_TYPEAHEAD;
     stack = next;
     for (const level of [...panels.keys()]) if (level >= next.length || level > changed) panels.delete(level);
-    notify();
   };
+  const set = (next: MenuStack) => { move(next); notify(); };
   const pending = createPending(sched, () => closed);
   const { cancel } = pending;
   const entryAt = (level: number, index: number) => entriesAt(root, stack, level)[index];
@@ -140,7 +144,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     const base = [...stack.slice(0, level), index];
     set(e?.kind === 'submenu' && !e.disabled ? [...base, null] : base);
   };
-  const pointer = createHover({ stack: () => stack, entryAt, set: (next) => set(next), openAt, panels, pending });
+  const pointer = createHover({ stack: () => stack, entryAt, set, openAt, panels, pending });
 
   return {
     stack: () => stack,
@@ -186,7 +190,9 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       const next = carryStack(root, entries, stack);
       root = entries;
       // Carried rows are the rows they were, so their panels stand until the renderer places them again.
-      set(next, next.length);
+      move(next, next.length);
+      opts.onCarry?.(moved);
+      notify();
     },
     ...numbers,
     ...held,

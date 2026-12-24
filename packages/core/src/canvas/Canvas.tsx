@@ -107,21 +107,23 @@ function CanvasInner<TPose>(
   // One view's overlay-aware state. A hook, so N views are N components each
   // calling it once — not a loop in this body.
   const { stack: layers, slots } = useSlotLayers(props.layers, tools, props.backgroundFill, props.decorationLayer);
-  const { extrasRef, extrasVersion, registerLayer, paintedExtras, hitTestExtrasIn } = useExtraLayers(gateRef, useLatest(slots));
+  const { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn } = useExtraLayers(gateRef, useLatest(slots));
+  const layerGate = useViewLayerGate(layerVisibility, layerOrder, () => layers);
   const { helpers: viewHelpers } = useViewHelpers<TPose>({
     adapter: props.adapter, geometry, boundsOf: props.boundsOf, boundsOfPose: props.boundsOfPose,
     nodes: props.nodes, gestureSource: props.gestureSource, previewPoseExtra: props.previewPoseExtra,
     getScale: () => viewRef.current.scale,
     selection: () => props.selection?.current ?? NO_SELECTION,
     getIsVisible: () => gateRef.current.getIsVisible?.() ?? alwaysVisible,
-    layerIsPainted: useViewLayerGate(layerVisibility, layerOrder, () => layers),
+    layerIsPainted: layerGate?.layerIsPainted,
+    layerRank: layerGate?.layerRank,
     drawnNow: props.drawnNow && (() => props.drawnNow!(null)),
     chromeColor: chrome.color,
   });
   const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, viewId: null };
 
   useViewRegistrySurface(viewRegistry, layers, frame, {
-    requestRedraw, hitTestExtrasIn, paintedExtras, clientToWorld: toWorld, setView: viewState.setViewFromInput,
+    requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld: toWorld, setView: viewState.setViewFromInput,
   });
   const layersWithDebug = useComposedLayers(layers, {
     viewRegistry, debugOverlay, extrasRef, extrasVersion, cursorLayer: paintedCursorLayer,

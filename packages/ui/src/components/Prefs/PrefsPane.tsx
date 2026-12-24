@@ -11,10 +11,12 @@ import { PrefRow, prefRenderContext, renderPrefControl, shownLeaf, type WalkCtx 
 import { HiddenBadge, hiddenAttrs, marksHidden } from './hidden';
 import { aliasOfNothing } from './PrefWords';
 import { fragmentMarkAttrs, pathWithin, selectionAttrs, tabAttrs, useHeldTab } from './selection';
+import { groupReset } from './reset';
 import { markScrollbar } from './scrollbar';
 import { useAttachRef } from '../../useAttachRef';
 import { splitMarks } from './SplitRow';
 import { trackStuckHeading } from './stuckHeading';
+import { groupChildren, tabRunKey } from './tabRun';
 import s from './Prefs.module.css';
 import f from './fragment.module.css';
 
@@ -130,10 +132,16 @@ export function paneChildren(
   box?: (key: string, group: PrefGroup, path: string) => ReactNode, marking = false,
 ): ReactNode[] {
   const out: ReactNode[] = [];
+  const strips = new Set<string>();
   for (const step of prefTabRuns(entries, ([, c]) => !isPrefLeaf(c) && c.as === 'tab', ([, c]) => isPrefLeaf(c) || paneDraws(ctx, c))) {
     if (step.tabs) {
       const tabs = step.tabs.map(([k, c]): [string, PrefGroup] => [join(path, k), c as PrefGroup]);
-      out.push(<PaneTabs key={step.tabs[0]![0]} ctx={ctx} tabs={tabs} depth={depth} box={box} />);
+      const run = tabRunKey(groupChildren(ctx.unconditioned, path), step.first[0]);
+      // A drop can part one run in two.
+      let strip = run;
+      for (let n = 2; strips.has(strip); n++) strip = `${run} (${n})`;
+      strips.add(strip);
+      out.push(<PaneTabs key={strip} ctx={ctx} tabs={tabs} depth={depth} box={box} />);
       continue;
     }
     const [key, child] = step.item;
@@ -210,16 +218,19 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
 }) {
   // The leaf an alias shows stands in its place, so the bar names its cell and its popover for that leaf.
   const shown = (node: BarLeafNode): BarLeafNode => {
-    const drawn = shownLeaf(ctx, node.leaf);
+    const drawn = shownLeaf(ctx, node.leaf, node.path);
     return drawn?.at === undefined ? node : { path: node.path, at: drawn.at, leaf: drawn.pref };
   };
+  // A menu has no mixed check, so a mixed path reads as holding nothing, as `PrefsBar`'s does.
+  const menu = { values: (at: string) => (ctx.mixed?.has(at) ? undefined : prefValueAt(ctx.values, at)), onChange: ctx.onChange, over: ctx.source.over };
   const nodes = shownBarNodes(groupBarNodes(group, path, (inner, at) => (
         <div className={s.rows}>{paneChildren(ctx, Object.entries(inner.children), at, depth + 1)}</div>
-      ), { values: (at: string) => prefValueAt(ctx.values, at), onChange: ctx.onChange }), shown);
+      ), menu,
+      (_, node) => !isPrefLeaf(node) || node.hidden !== true || ctx.showHidden === true), shown);
   const cells = (leaves: readonly BarLeafNode[]): BarCell[] => ctx.leaves ? ctx.leaves.cells(leaves) :
         leaves.flatMap(({ path: own, leaf, at }): Array<{ path: string; content: ReactNode }> => {
           // An alias still here shows nothing, or is a renderer's to draw.
-          const drawn = at === undefined ? shownLeaf(ctx, leaf) : { pref: leaf, at };
+          const drawn = at === undefined ? shownLeaf(ctx, leaf, own) : { pref: leaf, at };
           // A wiring fault, shown where it sits as a row shows it.
           if (!drawn) return [{ path: own, content: <span className={s.unrenderable}>{aliasOfNothing(leaf as PrefAlias)}</span> }];
           const { renderCtx } = prefRenderContext(ctx, own, drawn.pref, drawn.at);
@@ -239,7 +250,7 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
       rootAttrs={{ ...selectionAttrs(path, ctx), 'data-pref-bar': '' }}
       label={group.name === '' ? undefined : group.name}
     >
-      {barNodeChildren(nodes, { cells, attrs: (at, leaf) => selectionAttrs(at, ctx, leaf) })}
+      {barNodeChildren(nodes, { cells, attrs: (at, leaf) => selectionAttrs(at, ctx, leaf), disabledAt: (at) => ctx.heldOff?.has(at) === true })}
     </Bar>
   );
 }
@@ -273,6 +284,12 @@ function PanePanel({ ctx, group, path, depth }: {
   );
 }
 
+/** The reset of a `resettable` tab, over its rows. */
+function tabReset(ctx: WalkCtx, group: PrefGroup, path: string): ReactNode {
+  const reset = groupReset(ctx, group, path);
+  return reset && <div className={s.tabReset}>{reset}</div>;
+}
+
 /** Neighboring `tab` groups: one strip of their names, and the rows of the one picked. */
 function PaneTabs({ ctx, tabs, depth, box }: {
   ctx: WalkCtx;
@@ -297,6 +314,7 @@ function PaneTabs({ ctx, tabs, depth, box }: {
           <>
             {marksHidden(ctx.hidden, p) && <HiddenBadge lead />}
             {g.description && <p className={s.paneDesc}>{g.description}</p>}
+            {tabReset(ctx, g, p)}
             <div className={s.rows}>{paneChildren(ctx, Object.entries(g.children), p, depth + 1, box)}</div>
           </>
         ),

@@ -25,12 +25,11 @@ const bodies = () => q('[data-band-index]');
 const edges = () => q('[data-range-edge]');
 
 /** The editor held, its targets narrowed to one role: the bands are buttons, which take no `aria-readonly`. */
-const subject = (targets: () => HTMLElement[], described: () => HTMLElement[]): HoldSubject => (mount, own) => {
+const subject = (targets: () => HTMLElement[]): HoldSubject => (mount, own) => {
   const calls = { onInput: vi.fn(), onChange: vi.fn(), onRangeChange: vi.fn(), onRangeInput: vi.fn() };
   mount(<BandEditor value={BANDS} min={0} max={100} scale="linear" selectedIndex={1} label="Bands" {...calls} {...own} />);
   return {
     targets,
-    described,
     paths: {
       'seam drag': () => drag(seams()[0]!, 80, 120),
       'seam arrow key': () => fireEvent.keyDown(seams()[0]!, { key: 'ArrowRight' }),
@@ -47,9 +46,9 @@ const subject = (targets: () => HTMLElement[], described: () => HTMLElement[]): 
   };
 };
 
-// The seams are the strip's slider; the editor tells its reason once, for all of it, so they take no description.
-describeHold('BandEditor sliders', subject(() => [...edges(), ...seams()], edges));
-describeHold('BandEditor bands', subject(bodies, bodies), { readonlyRole: false });
+// The seams are the strip's own slider, described by the one reason the editor tells.
+describeHold('BandEditor sliders', subject(() => [...edges(), ...seams()]));
+describeHold('BandEditor bands', subject(bodies), { readonlyRole: false });
 
 it('read-only, a band still selects; disabled, it does not', () => {
   const onSelectionChange = vi.fn();

@@ -36,9 +36,9 @@ export interface PenAnchor {
  * Cubic-segment control points become the outHandle of the previous anchor
  * and the inHandle of the next anchor. A closed subpath whose last curve ends
  * exactly on its first point holds that point twice; the two are one anchor,
- * and the curve's second control is that anchor's inHandle, unless both of the
- * curve's controls sit on its ends: that is a straight closing edge written out,
- * as `anchorsToPath` writes one after a last anchor on the first. Quadratic segments are
+ * and the curve's second control is that anchor's inHandle. The exception is a curve
+ * that starts there too, both controls on its ends: that is the straight closing edge
+ * `anchorsToPath` writes out after a last anchor on the first, and gives no handles. Quadratic segments are
  * degree-elevated to the cubic that traces the same curve (each handle two thirds of the way
  * from its end to the control point), so re-encoding the anchors loses no geometry. Linear
  * segments produce anchors with no handles.
@@ -139,8 +139,8 @@ function foldClosingCurve(sub: PenAnchor[]): void {
   if (!last.inHandle || last.x !== first.x || last.y !== first.y) return;
   sub.pop();
   const prev = sub[sub.length - 1];
-  // Controls on both ends: a straight closing edge, written out so the last anchor holds its own index.
-  if (onPoint(prev.outHandle, prev) && onPoint(last.inHandle, last)) {
+  // No length and controls on both ends: a closing edge written out so the last anchor, on the first, holds its own index.
+  if (onPoint(first, prev) && onPoint(prev.outHandle, prev) && onPoint(last.inHandle, last)) {
     delete prev.outHandle;
     return;
   }

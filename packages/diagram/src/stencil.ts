@@ -65,6 +65,8 @@ function placedBounds(stencil: DiagramStencil, b: Rect): Rect {
  * text node per text row. Applied as one batch, they are one undo entry.
  * `style` colors the body and its text; default `diagramScene`'s node style.
  * `font` is the face its text rows fall back on; default 12px sans-serif.
+ * `themeFontSize` is the font size of the theme the scene is in, which a theme change moves the text from;
+ * default the default font's, or with a `font` given, the scene's theme's.
  * `parent` is the container the body goes in; default the top level.
  * `composition` is how the scene stores a row under its body: pass the
  * scene's; default `RIGID_POSE_COMPOSITION`, `diagramScene`'s default.
@@ -74,7 +76,7 @@ export function stencilInsertOps<TLayer extends string>(
   bounds: Rect,
   opts: {
     layer: TLayer; newId: () => string; measure?: MeasureRowText; style?: NodeStyle;
-    font?: { fontFamily: string; fontSize: number }; parent?: string | null; composition?: PoseComposition<RectPose>;
+    font?: { fontFamily: string; fontSize: number }; themeFontSize?: number; parent?: string | null; composition?: PoseComposition<RectPose>;
   },
 ): { id: string; ops: Op[] } {
   const id = opts.newId();
@@ -87,6 +89,8 @@ export function stencilInsertOps<TLayer extends string>(
     ...(stencil.verticalAlign !== undefined ? { verticalAlign: stencil.verticalAlign } : {}),
   };
   const font = opts.font ?? DEFAULT_FONT;
+  const themeFontSize = opts.themeFontSize ?? (opts.font === undefined ? DEFAULT_FONT.fontSize : undefined);
+  const sized = themeFontSize !== undefined ? { themeFontSize } : {};
   // Measured in the face each row is stored in, as a relayout of the body measures it.
   const measure = filledMeasure(font, opts.measure);
   const built = buildBody<DiagramSceneData, TLayer, RectPose>(
@@ -106,13 +110,14 @@ export function stencilInsertOps<TLayer extends string>(
         ? {
             text,
             style: rowTextStyle(box.row, font),
+            ...sized,
             fill: { paint: { color: rowTextColor(box.row, style) } },
             bodyRow: box.index,
             ...(box.row.kind === 'field' ? { bodyField: box.row.label } : {}),
           }
         : null,
       aside: (text, box) => ({
-        text, style: asideFace(rowTextStyle(box.row, font)), fill: asideFillOf(style), bodyRow: box.index, bodyAside: true,
+        text, style: asideFace(rowTextStyle(box.row, font)), ...sized, fill: asideFillOf(style), bodyRow: box.index, bodyAside: true,
       }),
     },
   );

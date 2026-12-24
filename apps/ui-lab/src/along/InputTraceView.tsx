@@ -19,19 +19,30 @@ export interface InputTraceConfig {
 
 const STOPS = [0, 25, 50, 75, 100].map((v) => ({ value: v, label: String(v) }));
 
-/** The Tab order inside `root` as names, and which of them has focus, read again whenever the log moves. */
-function useTabOrder(root: React.RefObject<HTMLElement | null>, tick: unknown): { names: string[]; focused: number } {
+/** The Tab order inside `root` as names, and which of them has focus. */
+function useTabOrder(root: React.RefObject<HTMLElement | null>): { names: string[]; focused: number } {
   const [order, setOrder] = useState<{ names: string[]; focused: number }>({ names: [], focused: -1 });
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    const update = (): void => {
+    const update = (active: EventTarget | null = el.ownerDocument.activeElement): void => {
       const els = tabOrder(el);
-      const next = { names: els.map(describe), focused: els.indexOf(document.activeElement as HTMLElement) };
+      const next = { names: els.map(describe), focused: els.indexOf(active as HTMLElement) };
       setOrder((prev) => (deepEqual(prev, next) ? prev : next));
     };
     update();
-  }, [root, tick]);
+    const enter = (event: FocusEvent) => update(event.target);
+    const leave = (event: FocusEvent) => update(event.relatedTarget);
+    el.addEventListener('focusin', enter);
+    el.addEventListener('focusout', leave);
+    const observer = new MutationObserver(() => update());
+    observer.observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('focusin', enter);
+      el.removeEventListener('focusout', leave);
+    };
+  }, [root]);
   return order;
 }
 
@@ -44,7 +55,7 @@ export function InputTraceView({ config }: { config: InputTraceConfig }): ReactE
   const root = useRef<HTMLDivElement>(null);
   const groups = (Object.keys(config.log) as LogGroup[]).filter((g) => config.log[g]);
   const { log, clear } = useEventLog(root, groups);
-  const order = useTabOrder(root, log);
+  const order = useTabOrder(root);
   const [thumbs, setThumbs] = useState<Thumb[]>([{ value: 25 }]);
 
   return (

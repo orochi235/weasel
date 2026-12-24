@@ -109,6 +109,6 @@
 }
 
 .fit .frame input {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   width: var(--wzl-number-field-width, 9ch);
 }

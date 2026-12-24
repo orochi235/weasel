@@ -1,11 +1,11 @@
 # routing.interactions.actions.bindings: saturation
 
-Repeated blind reviews of the area `routing.interactions.actions.bindings` (21 files, 2134 lines) at the frozen commit
+Repeated blind reviews of the area `routing.interactions.actions.bindings` (22 files, 2134 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.17. `skulkr scour report routing.interactions.actions.bindings` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.50. `skulkr scour report routing.interactions.actions.bindings` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -17,10 +17,15 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        2 |   0 |        2 |   2 |   0 |          – |      – |        – | $0.24 |    $0.12 |     0.3 |
 |   2 | codex  |        1 |   1 |        3 |   3 |   0 |        4.5 |    1.5 |    50.0% | $0.24 |    $0.16 |     0.1 |
-|   3 | codex  |        9 |   8 |       11 |  10 |   1 |       26.0 |   15.0 |    75.8% | $0.51 |    $0.09 |     5.4 |
-|   4 | codex  |       10 |   5 |       16 |  11 |   4 |       27.3 |   11.3 |    40.2% | $0.51 |    $0.09 |     2.4 |
-|   5 | codex  |       11 |   3 |       19 |  10 |   5 |       27.0 |    8.0 |    24.2% | $0.61 |    $0.11 |     3.4 |
-|   6 | codex  |       12 |   2 |       21 |  10 |   3 |       34.9 |   13.9 |    19.8% | $0.58 |    $0.13 |     3.7 |
+|   3 | codex  |        9 |   8 |       10 |   9 |   1 |       22.0 |   12.0 |    73.6% | $0.51 |    $0.10 |     5.4 |
+|   4 | codex  |       10 |   5 |       15 |  11 |   3 |       30.1 |   15.1 |    46.5% | $0.51 |    $0.10 |     2.4 |
+|   5 | codex  |       11 |   3 |       18 |  10 |   5 |       26.0 |    8.0 |    26.7% | $0.61 |    $0.12 |     3.4 |
+|   6 | codex  |       12 |   2 |       20 |  10 |   3 |       33.9 |   13.9 |    21.8% | $0.58 |    $0.13 |     3.7 |
+|   7 | codex  |        9 |   8 |       28 |  18 |   3 |       74.3 |   46.3 |    34.8% | $0.47 |    $0.11 |     2.1 |
+|   8 | codex  |        5 |   3 |       31 |  19 |   5 |       62.6 |   31.6 |    32.7% | $0.39 |    $0.11 |     1.6 |
+|   9 | codex  |        4 |   1 |       32 |  18 |   6 |       56.0 |   24.0 |    28.6% | $0.40 |    $0.12 |     1.5 |
+|  10 | codex  |        4 |   0 |       32 |  18 |   3 |       80.6 |   48.6 |    28.0% | $0.38 |    $0.14 |     1.5 |
+|  11 | codex  |        4 |   0 |       32 |  17 |   4 |       64.8 |   32.8 |    24.6% | $0.34 |    $0.15 |     1.1 |
 
 ## Estimates
 
@@ -29,7 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        21 |       35 |        6.0 |   47.6 |    26.1% |       – |
+| codex       | Chao2     |         5 |       12 |       20.4 |    8.4 |    26.1% |       – |
+| all sources | Chao2     |        26 |       46 |       11.0 |   70.1 |    27.7% |       – |
 
 ## Defects
 
@@ -48,7 +54,7 @@ Each source's column counts the occasions that found the defect.
 | D9  | Held-key commit drops the view id that enabled the action                                                                                       | packages/routing/src/interactions/actions/holdPreview.ts:72 (holding, onEnd)                                                                                |     3 |     4 | medium   |
 | D10 | bindAction accepts params that are valid for only one of the ids it may bind                                                                    | packages/routing/src/interactions/actions/binding.ts:36 (bindAction)                                                                                        |     3 |     3 | medium   |
 | D11 | Scope activation publishes the new actions before switching deps and tools, exposing an inconsistent state                                      | packages/routing/src/interactions/actions/ActionsProvider.tsx:235 (ActionsNode.activate)                                                                    |     3 |     1 | medium   |
-| D12 | A standalone action and a variant can produce the same item key                                                                                 | packages/routing/src/interactions/actions/actionItems.ts:41 (actionItems)                                                                                   |     3 |     4 | medium   |
+| D12 | A standalone action and a variant can produce the same item key                                                                                 | packages/routing/src/interactions/actions/actionItems.ts:41 (actionItems)                                                                                   |     3 |     5 | medium   |
 | D13 | Localized variant titles match fragments of words as if they were whole words                                                                   | packages/routing/src/interactions/actions/actionItems.ts:68 (actionItemTitle)                                                                               |     4 |     2 | medium   |
 | D14 | The set that stops duplicate warnings keeps action ids forever, even after those actions are gone                                               | packages/routing/src/interactions/actions/actionEnabled.ts:19 (warnThrew, checkEnabled)                                                                     |     4 |     2 | low      |
 | D15 | Binding docs say to put params in a place the dispatcher never reads                                                                            | packages/routing/src/interactions/actions/binding.ts:54 (BoundGesture)                                                                                      |     4 |     1 | low      |
@@ -72,3 +78,15 @@ Each source's column counts the occasions that found the defect.
 | D33 | holdPreview of a legacy-bag action with an `eligible` rule passes only `ruleCtx`, losing every other dep                                        | packages/routing/src/interactions/actions/holdPreview.ts:52 (holding)                                                                                       |     – |     0 | medium   |
 | D34 | A yoke member mounted under another `<ActionsProvider>` takes that provider's menu host instead of its yoke tree's                              | packages/routing/src/interactions/actions/inputScope.tsx:68 (Provide)                                                                                       |     – |     0 | low      |
 | D35 | A hotkey hold pushed through a descending tool node is released against whichever scope is active at release time, so it can leak               | packages/routing/src/interactions/actions/activeToolContext.tsx:100 (ToolNode.snapshot → pushHotkey)                                                        |     – |     0 | medium   |
+| D36 | A second UI edit starts with a deps bag captured before the first edit commits, so it runs on stale dependencies                                | packages/routing/src/interactions/actions/ActionsProvider.tsx:279 (registry.begin)                                                                          |     7 |     4 | medium   |
+| D37 | Committing the prior UI edit can remove the action that the next edit then still starts                                                         | packages/routing/src/interactions/actions/ActionsProvider.tsx:282 (registry.begin)                                                                          |     7 |     1 | medium   |
+| D38 | A hold whose action was replaced runs the replacement with the original action's dependency bag                                                 | packages/routing/src/interactions/actions/holdPreview.ts:75 (holding)                                                                                       |     7 |     5 | medium   |
+| D39 | A held action checks eligibility against a stale dep even when its descriptor stays registered                                                  | packages/routing/src/interactions/actions/holdPreview.ts:79 (holding)                                                                                       |     7 |     1 | medium   |
+| D40 | The ActionPresentation type lets an action declare both forms of presentation although they are meant to exclude each other                     | packages/routing/src/interactions/actions/action.ts:84 (ActionPresentation)                                                                                 |     7 |     2 | low      |
+| D41 | Shortcut lists drop distinct non-ASCII letter alternatives                                                                                      | packages/routing/src/interactions/actions/actionShortcuts.ts:47 (keySpecShortcuts)                                                                          |     7 |     4 | low      |
+| D42 | Held-action previews omit the view parameter that the final run is given                                                                        | packages/routing/src/interactions/actions/holdPreview.ts:67 (holding)                                                                                       |     7 |     3 | medium   |
+| D43 | Shortcut chips omit an additional physical key that the binding accepts                                                                         | packages/routing/src/interactions/actions/actionShortcuts.ts:45 (keySpecShortcuts)                                                                          |     7 |     1 | low      |
+| D44 | During scope activation a dep subscriber can invoke an action on the previous canvas, because deps and actions are not switched together        | packages/routing/src/interactions/actions/ActionsProvider.tsx:227 (ActionsNode.activate)                                                                    |     8 |     1 | medium   |
+| D45 | A held shortcut drops the routed view when it rechecks eligibility on release                                                                   | packages/routing/src/interactions/actions/holdPreview.ts:79 (holding)                                                                                       |     8 |     1 | medium   |
+| D46 | Imperative actions ignore the requested view in their eligibility gate                                                                          | packages/routing/src/interactions/actions/ActionsProvider.tsx:181 (ActionsNode.eligibleNow)                                                                 |     8 |     1 | medium   |
+| D47 | Distinct variants can generate the same registry item key                                                                                       | packages/routing/src/interactions/actions/actionItems.ts:46 (actionItems)                                                                                   |     9 |     1 | low      |

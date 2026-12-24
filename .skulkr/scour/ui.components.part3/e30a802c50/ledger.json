@@ -2,13 +2,9 @@
  "area": "ui.components.part3",
  "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
  "files": [
-  "packages/ui/src/components/Disabled/Disabled.tsx",
-  "packages/ui/src/components/Disabled/HoldReason.tsx",
-  "packages/ui/src/components/Disabled/controlHold.tsx",
-  "packages/ui/src/components/Disabled/index.ts",
-  "packages/ui/src/components/Disabled/nativeHold.ts",
-  "packages/ui/src/components/Disabled/racHold.ts",
-  "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx",
+  "packages/ui/src/components/Dialog/Dialog.stories.tsx",
+  "packages/ui/src/components/Dialog/Dialog.tsx",
+  "packages/ui/src/components/Dialog/index.ts",
   "packages/ui/src/components/Disclosure/Disclosure.module.css",
   "packages/ui/src/components/Disclosure/Disclosure.stories.module.css",
   "packages/ui/src/components/Disclosure/Disclosure.stories.tsx",
@@ -47,7 +43,11 @@
   "packages/ui/src/components/FloatingPanel/FloatingPanel.stories.module.css",
   "packages/ui/src/components/FloatingPanel/FloatingPanel.stories.tsx",
   "packages/ui/src/components/FloatingPanel/FloatingPanel.tsx",
-  "packages/ui/src/components/FloatingPanel/dragPlacement.ts"
+  "packages/ui/src/components/FloatingPanel/dragPlacement.ts",
+  "packages/ui/src/components/FloatingPanel/floatingBoxes.ts",
+  "packages/ui/src/components/FloatingPanel/index.ts",
+  "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts",
+  "packages/ui/src/components/FontOptions/fontOptions.ts"
  ],
  "occasions": [
   {
@@ -137,6 +137,61 @@
    "at": "2026-12-05T16:13:52.245Z",
    "matcher": "claude-opus-5-5",
    "findings": 21
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4156944,
+   "minutes": 1.61025,
+   "at": "2026-12-22T15:08:53.117Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5058524999999999,
+   "minutes": 2.575416666666667,
+   "at": "2026-12-22T15:11:31.481Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5469712,
+   "minutes": 3.03165,
+   "at": "2026-12-22T15:14:37.251Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4468592,
+   "minutes": 1.974,
+   "at": "2026-12-22T15:16:37.544Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.43909549999999997,
+   "minutes": 1.7818833333333333,
+   "at": "2026-12-22T15:18:28.299Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -253,6 +308,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Disabled",
+    "id": "D1"
    }
   },
   {
@@ -501,6 +560,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Disabled",
+    "id": "D2"
    }
   },
   {
@@ -686,6 +749,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Disabled",
+    "id": "D3"
    }
   },
   {
@@ -705,6 +772,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Disabled",
+    "id": "D4"
    }
   },
   {
@@ -858,6 +929,10 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.Disabled",
+    "id": "D5"
    }
   },
   {
@@ -939,6 +1014,935 @@
      11
     ]
    }
+  },
+  {
+   "id": "D38",
+   "claim": "A controlled floating panel can indefinitely display a dropped position its owner declined.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:101, 184–188",
+   "severity": "low",
+   "scenario": "The owner declines the drop and keeps its saved placement object. The panel continues displaying the dropped position indefinitely.",
+   "cause": "The post-release preview persists until the owner supplies a different placement object.",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Ending a floating panel drag discards the pointer release coordinates.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:184 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Press at x=100 and release at x=160 without a delivered pointermove → startThresholdDrag activates on pointerup but the hook sees moved=false and drops the drag. If a move was delivered at x=130, the hook commits that older position. The actual pointerup should determine the drop in both cases.",
+   "size": "function",
+   "cause": "end handler ignores the terminating event",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A replacement floating panel can inherit the previous panel's active drag.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:113 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Keep the hook mounted but replace its keyed panel after a pointerdown and before threshold capture → the old session's document listeners can still turn the next move and release into a drag of the replacement panel and call its latest callback. Replacing or removing the drag origin should cancel that session.",
+   "size": "function",
+   "cause": "drag lifetime tied to hook unmount instead of drag origin",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D3",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Border or padding changes can leave the floating panel misaligned.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:128 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Increase the right border of a right-snapped panel with a fixed content width → its border box grows but the default content-box observer has no change to report, and the panel overhangs its intended inset. The same issue affects a fixed-content container whose padding changes, because the observed content box stays constant while the placement area changes.",
+   "size": "function",
+   "cause": "observed box differs from the box used for layout",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Observer measurements swap the panel's width and height in vertical writing modes.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:53 (borderBoxOf)",
+   "severity": "low",
+   "scenario": "Place a physical 80-by-160 panel with writing-mode: vertical-rl in the bottom-right corner → the initial offsets are correct, then the first resize report treats it as 160-by-80 and moves it left and down. Physical positioning needs the physical border-box width and height.",
+   "size": "function",
+   "cause": "logical sizes used as physical dimensions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A floating panel moves at the wrong speed when dragged inside a scaled container.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:180 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Drag a panel away from edges inside a container with transform: scale(0.5) → moving the pointer 100 viewport pixels adds 100 local pixels to the position, moving the panel only 50 viewport pixels. The panel should track the pointer in the container's coordinate space.",
+   "size": "design",
+   "cause": "viewport deltas applied to local layout coordinates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D6",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Clicking a portaled control can start a floating panel drag.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:158 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Render a menu as a React portal from inside the panel and press on one of its buttons → React bubbles pointerdown to the panel, but the physical containment check cannot find the panel above the button. The hook opens a panel drag and can take capture if the pointer moves. Presses outside the panel's DOM subtree should leave its drag untouched.",
+   "size": "function",
+   "cause": "React event ancestry mistaken for DOM containment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D7",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The floating panel can ignore the drag opt-out on content inside a shadow root.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:69 (isInteractive)",
+   "severity": "low",
+   "scenario": "A web component inside the panel has a drag surface marked data-no-drag inside its open shadow root → pointerdown is retargeted to the shadow host, so closest() misses the marker and the panel can take over the drag. The opt-out should be read from the composed press path.",
+   "size": "function",
+   "cause": "drag opt-out uses retargeted event target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D8",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The font picker can hide that a registered font family has been substituted.",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:55 (fontFamilyOptions)",
+   "severity": "medium",
+   "scenario": "Register a normal 400 outline for family A and a usable default family B, then request A at 700 italic → outline lookup requires an exact variant, so the resolver can substitute B. Since A is present in the family list, the picker labels it simply A and skips the supplied weight and style. The current entry should identify B when B is what paints.",
+   "size": "function",
+   "cause": "family membership used as a proxy for variant resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D9",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Rendering font options can evict a font face and notify subscribers during render.",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:33 (unregisteredLabel)",
+   "severity": "medium",
+   "scenario": "Render a picker for a new, unregistered font while the canvas fallback policy is active and the dynamic face cache is full → the label lookup creates a face and evicts an existing one. Eviction synchronously calls notifyGlyphReady, which can schedule updates on other mounted pickers while React is rendering this picker. A label read should leave the face cache and other subscribers undisturbed.",
+   "fix": [
+    "packages/font/src/resolveFontVariant.ts"
+   ],
+   "size": "design",
+   "cause": "render-time label lookup invokes the mutating paint resolver",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D10",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A replacement panel can be placed using the previous element's measurements.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:113 (useFloatingPlacement)",
+   "severity": "low",
+   "scenario": "A hook host closes its measured panel, then opens a replacement whose offsetWidth is initially zero. The hook retains the old panel dimensions across both commits and reports a rect and placed=true before measuring the new panel. Placement should be withheld until the current boxes are measured.",
+   "size": "function",
+   "cause": "measurements survive a change of observed elements",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D12",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Moving an auto-width panel to the right can shrink its contents.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:195 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Drag a panel containing wrappable text quickly toward the right edge. Its absolute left moves right while its width and right remain auto. CSS shrink-to-fit can narrow the panel as the remaining space drops below its preferred width. The resize observer then feeds that narrower footprint back into the corner layout, so the panel can stay narrower after the drop. Moving a panel should preserve its width when the container and contents stay the same.",
+   "fix": [
+    "packages/ui/src/components/FloatingPanel/FloatingPanel.module.css"
+   ],
+   "size": "function",
+   "cause": "absolute position participates in auto-width sizing",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D13",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Removing the panel before drag activation leaves the old press active.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:154 (useFloatingPlacement)",
+   "severity": "low",
+   "scenario": "Press an open panel, then hide it through the host while the pointer is still down, leaving the hook mounted. Before threshold there is no requested capture to lose. A later mouse move can activate the old press through the document listener, and pointerup can commit a placement for a panel that has already been removed.",
+   "size": "function",
+   "cause": "drag teardown follows hook unmount rather than the panel element",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D14",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Mounted font pickers can keep stale family options after canvas auto-enrollment.",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:100 (useFaceGeneration)",
+   "severity": "medium",
+   "scenario": "Mount a font picker, then render text in another family for the first time under the canvas fallback policy. Resolving the text adds that family to listCanvasFonts, but auto-enrollment does not advance faceGeneration or notify the picker. Even a glyph-bake notification leaves its snapshot unchanged. The new family should appear without an unrelated rerender.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicAtlas.ts",
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "function",
+   "cause": "catalog changes are missing from the subscription signal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D15",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "An explicit container can be measured in a different coordinate space from the panel.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:111 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Pass containerRef for a 400px-wide static wrapper that begins 100px from the left of a positioned ancestor. The hook measures the wrapper but applies left and top relative to the positioned ancestor. A top-left panel with a 12px inset paints at x=12 instead of x=112 relative to that ancestor.",
+   "size": "design",
+   "cause": "measured container origin is assumed to equal the CSS containing block origin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D17",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A drag is discarded when the pointer first crosses the activation threshold on release.",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:184 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "Press the panel, then release 30 pixels away before any pointermove is delivered → startThresholdDrag activates from the pointerup and calls onEnd, but moved is false, so the panel stays put and no change is reported. The release should complete the drag at the release point.",
+   "size": "function",
+   "cause": "release handler requires a prior move",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D18",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "EasingPicker loses a property row's accessible label when the label contains markup",
+   "where": "packages/ui/src/components/EasingPicker/EasingPicker.tsx:47 (EasingPicker)",
+   "severity": "medium",
+   "scenario": "Put the picker in a group PropertyRow with label={<span>Fade ease</span>}. The picker hides its own label and names its select “Easing”, although the row renders “Fade ease” and the picker documents that the row supplies its name.",
+   "size": "function",
+   "cause": "string-only row label lookup",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/EasingPicker/EasingPicker.tsx"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "Renaming a generic EffectList item can violate its caller's item type",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:128 (patch)",
+   "severity": "medium",
+   "scenario": "An EffectList accepts items of a discriminated union where one kind has a fixed name, such as {kind: 'source', name: 'Source'}, and onChange stores the returned items as that union. Typing into the default rename field emits an item of kind source with an arbitrary name. The declared T[] result must preserve the caller's item invariants.",
+   "size": "design",
+   "cause": "merging base-type patches into arbitrary subtypes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "The None button stays enabled when the swatch is read-only",
+   "where": "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx:165 (FillStrokeSwatch)",
+   "severity": "low",
+   "scenario": "Render a read-only swatch with all three action callbacks. Swap and Default are disabled, but None is presented as an actionable toggle and accepts keyboard activation even though its gated callback ignores the action.",
+   "size": "line",
+   "cause": "omitted read-only button attributes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "FitLabel keeps the old fit when a same-depth JSX label changes",
+   "where": "packages/ui/src/components/FitLabel/FitLabel.tsx:224 (FitLabel)",
+   "severity": "medium",
+   "scenario": "A constrained status line shows the abbreviated form of a label whose full and short forms are spans. Change the full span's text to a shorter string that fits in the same room. With the same form count and box size the label keeps showing the abbreviation because the new full form is never tried.",
+   "size": "design",
+   "cause": "JSX label registrations keyed only by form count",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/FitLabel/FitLabel.tsx"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "A scale stage loses its scale when the scope host element is replaced",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:224 (useScaleStage)",
+   "severity": "medium",
+   "scenario": "Keep useFitScope mounted with the same scale options while switching its ref from one host element to another. If the cells still need the same 0.75 scale, the new host has no shared custom property and its cells render at their fallback scale. The stage stays attached and its equal-scale check skips writing the replacement host.",
+   "size": "function",
+   "cause": "cached scale is independent of publication host",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/FitLabel/fitScale.ts"
+   ]
+  },
+  {
+   "id": "D59",
+   "claim": "Fit rooms stay marked spent after overflow stops at the same width",
+   "where": "packages/ui/src/components/FitLabel/fitRoom.ts:65 (settleSpent)",
+   "severity": "medium",
+   "scenario": "A fixed-width scope with a single label reaches its last form, while a sibling icon group inside the room contributes to overflow. Hide the icon group on a scope rerender and the remaining content fits. Even if the room is rechecked, the spent attribute persists because the client width did not increase.",
+   "size": "function",
+   "cause": "spent invalidation checks width alone",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     13
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/FitLabel/fitRoom.ts",
+    "packages/ui/src/components/FitLabel/FitLabel.tsx"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Drag travel uses the wrong scale when a custom container is transformed separately",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:114 (begin)",
+   "severity": "medium",
+   "scenario": "Render a panel and a separately scaled 2× workspace as siblings inside a positioned wrapper. Pass the workspace as containerRef. The panel's left and top are in the wrapper's unscaled coordinate system, but dragging 40 client pixels moves it 20 CSS pixels. Away from snaps and edges the panel should follow all 40 client pixels.",
+   "size": "function",
+   "cause": "drag delta converted in the container's coordinate space",
+   "confidence": "sure",
+   "recurs": "D43",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A changed containing block leaves an explicit container's origin stale",
+   "where": "packages/ui/src/components/FloatingPanel/floatingBoxes.ts:103 (useFloatingBoxes)",
+   "severity": "medium",
+   "scenario": "Use containerRef and change a static wrapper around the panel to position: relative during a React render. The panel and explicit container keep their identities and sizes. The new offset parent shifts the origin of left and top, but the layout effect skips measuring it and neither ResizeObserver has a size change to report, so the panel jumps away from its anchor.",
+   "size": "design",
+   "cause": "measurement identity omits the containing block",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/FloatingPanel/floatingBoxes.ts"
+   ]
+  },
+  {
+   "id": "D62",
+   "claim": "An explicit hidden easing label is overridden, so the picker takes its accessible name from the property row",
+   "where": "packages/ui/src/components/EasingPicker/EasingPicker.tsx:47 (EasingPicker)",
+   "severity": "low",
+   "scenario": "Set label={false} on a picker inside the story's Fade ease row. The menu is named Fade ease, though explicit false documents the accessible name Easing and the row-derived name is documented as the contextual default.",
+   "size": "line",
+   "cause": "explicit false and contextual default share a branch",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/EasingPicker/EasingPicker.tsx"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "The DragGhost story leaves its pointer session active after the chip unmounts",
+   "where": "packages/ui/src/components/DragGhost/DragGhost.stories.tsx:27 (Chip)",
+   "severity": "low",
+   "scenario": "Start a drag and switch stories before releasing the pointer. The chip discards the handle returned by startThresholdDrag, leaving the session's document listeners and Escape registration active until a later terminal event. The story should cancel its session when the chip unmounts.",
+   "size": "function",
+   "cause": "discarded cancellation handle",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Changing a fit scope's overflow predicate does not refit, leaving fitting results stale",
+   "where": "packages/ui/src/components/FitLabel/FitLabel.tsx:190 (useFitScope)",
+   "severity": "medium",
+   "scenario": "Supply the documented custom overflows predicate for a curved strip, then change the curve to create less room without changing the measured element or the labels. useLatest updates the predicate but its ref stays stable, so the fitting layout effect does not rerun and the labels can continue overflowing at their old forms.",
+   "size": "design",
+   "cause": "overflow changes omitted from fit invalidation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/FitLabel/FitLabel.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ]
+  },
+  {
+   "id": "D65",
+   "claim": "A nested fit scope retains its old full-width floor after a label change",
+   "where": "packages/ui/src/components/FitLabel/fitRoom.ts:58 (forgetRoom)",
+   "severity": "low",
+   "scenario": "In a scope with the documented min-inline-size expression, change the label set while an outer scope still forces a short form. The inner scope forgets its measurement but retains --fit-natural from the old full forms. prepareRoom refuses a new measurement until the outer step reaches zero, leaving the new short content boxed out by the old floor throughout that interval.",
+   "size": "line",
+   "cause": "invalidated width stays installed",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A floating panel rendered in an iframe ignores the no-drag marker on its content",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:52 (isInteractive)",
+   "severity": "low",
+   "scenario": "Portal the panel into a same-origin iframe and drag on an ordinary text span marked data-no-drag. The span's Element constructor comes from the iframe, so the composed path check misses it and starts a drag while the user tries to select text.",
+   "size": "line",
+   "cause": "realm-specific Element check",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A reflected host makes the drag ghost drop its supplied width",
+   "where": "packages/ui/src/components/DragGhost/DragGhost.tsx:33 (DragGhost)",
+   "severity": "medium",
+   "scenario": "Drag an item with an 80px ghost width inside a themed fixed containing block with transform: scaleX(-1). fixedSeat returns a negative x scale to represent reflection. Dividing 80px by it emits width: -80px, which CSS rejects, leaving the width to the ghost's content.",
+   "size": "function",
+   "cause": "signed position scale used for a dimension",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DragGhost/DragGhost.tsx"
+   ]
+  },
+  {
+   "id": "D68",
+   "claim": "Alt+Arrow pressed in an editor portalled from an effect card can reorder that card",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:120 (EffectList)",
+   "severity": "medium",
+   "scenario": "Render a fill/stroke editor in the open effect card and open its portalled paint editor. Press Alt+Down on a focusable part of that editor that does not handle the chord. React bubbles the key to the card despite the focus being outside its DOM, and the card moves down one. The card's reorder shortcut should apply when focus is within the card.",
+   "size": "line",
+   "cause": "no containment check on bubbled keyboard events",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/EffectList/EffectList.tsx"
+   ]
+  },
+  {
+   "id": "D69",
+   "claim": "Shift-activating an already open paint chip leaves its editor open",
+   "where": "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx:97 (Chip)",
+   "severity": "low",
+   "scenario": "Open the fill editor, then Shift-click its trigger while the editor is open. The shift branch toggles None and returns without setting open false. A trigger activation routed to this branch while open can leave the editor showing over a changed paint, despite the branch's documented closed result.",
+   "fix": [
+    "packages/ui/src/components/FillStrokeSwatch/FillStrokeSwatch.tsx"
+   ],
+   "size": "line",
+   "cause": "toggle branch never closes the controlled popover",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Two scale members on one element do not both update on resize",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:127 (ScaleStage.join)",
+   "severity": "medium",
+   "scenario": "Register two pieces of text under separate member IDs sharing one cell element as their room. The last ID overwrites the first in the reverse index, so only one fit is refreshed on resize. Leaving either member also unobserves the still-live member's element. Both registrations should continue measuring as their common room changes.",
+   "fix": [
+    "packages/ui/src/components/FitLabel/fitScale.ts"
+   ],
+   "size": "function",
+   "cause": "reverse index and observer ownership assume one ID per element",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A drag inside a mirrored container moves the panel opposite to the pointer",
+   "where": "packages/ui/src/components/FloatingPanel/floatingBoxes.ts:36 (scaleOf)",
+   "severity": "medium",
+   "scenario": "Apply scaleX(-1) to the positioned host and drag the panel right. The bounding rectangle still has a positive width, so scaleOf reports a positive factor and the hook adds rightward travel as a positive local coordinate. The mirror displays that as leftward travel. The box should follow the pointer in screen space.",
+   "fix": [
+    "packages/ui/src/components/FloatingPanel/floatingBoxes.ts",
+    "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+   ],
+   "size": "design",
+   "cause": "unsigned bounding dimensions used for the coordinate transform",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A second drag can jump back to a controlled panel's old placement",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:112 (useFloatingPlacement)",
+   "severity": "medium",
+   "scenario": "A controlled owner persists positions asynchronously. Drop the panel far from its prop placement and immediately drag again while the drop position is still displayed. begin clears the displayed position and computes its base from the old prop, so the panel jumps and the second result uses the wrong origin.",
+   "fix": [
+    "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+   ],
+   "size": "function",
+   "cause": "new drag seeded from controlled prop instead of visible placement",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A pending registered font is shown as though its face were already available",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:41 (listedLabel)",
+   "severity": "low",
+   "scenario": "Open the family picker for the current family while its newly registered outline is still loading. The family enters the list because only failed outlines are filtered. resolveFontVariant returns no face and no substitution while pending, and listedLabel uses the bare name. The current option should indicate the face is still loading, just as the family picker distinguishes a missing face from one that paints.",
+   "fix": [
+    "packages/ui/src/components/FontOptions/fontOptions.ts"
+   ],
+   "size": "function",
+   "cause": "listed name only checks substitution and ignores unresolved faces",
+   "confidence": "sure",
+   "recurs": "D46",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Vertical fit scopes measure overflow on the wrong axis",
+   "where": "packages/ui/src/components/FitLabel/FitLabel.tsx:55 (overflowsBox)",
+   "severity": "medium",
+   "scenario": "Use a fit scope with vertical-rl writing mode and a capped inline size for a vertical label strip. A full label overflowing down the strip raises scrollHeight while scrollWidth can still equal clientWidth. The default overflow test leaves the full form showing and never marks the strip spent. The natural inline size calculation and growth check also use physical width.",
+   "fix": [
+    "packages/ui/src/components/FitLabel/fitRoom.ts"
+   ],
+   "size": "design",
+   "cause": "inline fitting is hard-coded to physical width",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A held easing select still has a native activation path on touch, so its menu can open",
+   "where": "packages/ui/src/components/EasingPicker/EasingPicker.tsx:75 (EasingPicker)",
+   "severity": "low",
+   "scenario": "Tap a read-only easing menu on a mobile browser that opens the native picker on touch activation → the control only cancels mouse down and keyboard events, so the native picker can open even though the callback refuses the resulting choice. The held menu should stay shut.",
+   "size": "function",
+   "cause": "hold intercepts mouse and keyboard input only",
+   "confidence": "likely",
+   "recurs": "D12",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Reusing a facet tree story creates duplicate control targets",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.stories.tsx:56 (FacetTree)",
+   "severity": "low",
+   "scenario": "Render two FacetTree examples in one document → both Brackets buttons reference the same ID and both Brackets panels declare it. The second button's aria-controls can resolve to the first tree's panel.",
+   "size": "function",
+   "cause": "panel IDs lack an instance prefix",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Closing an effect's settings can leave focus on the document",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:180 (EffectList)",
+   "severity": "medium",
+   "scenario": "Focus the Strength field in the open story card, then have the owner clear or change selected (for example through a keyboard shortcut) → the field is removed and focus falls back to the page. The card stays in the list, so the removed-row focus keeper finds neither a removed row nor a replacement element. Focus should fall back to the closing card's number when nothing else took it.",
+   "size": "function",
+   "cause": "focus recovery tracks row removal but misses body removal",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A scale scope leaves its custom property behind on the old host when its host is replaced",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:114 (ScaleStage.detach)",
+   "severity": "medium",
+   "scenario": "Keep a useFitScope mounted while replacing the host under its ref, with the same scale options and equivalent members → the stage stays attached and the previous host retains its custom property. The new host can receive no property because resolve returns early when the numeric scale matches. The property should move with the host.",
+   "size": "function",
+   "cause": "stage tracks scale value but does not track the host it wrote to",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": null,
@@ -963,7 +1967,7 @@
    "changed": true
   }
  ],
- "reviewAt": "78b8f43a381e3e13b49f3655de25cb4a9cf2e3b8",
+ "reviewAt": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
  "fixMoves": [
   {
    "run": 536,
@@ -978,6 +1982,30 @@
    "from": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
    "to": "78b8f43a381e3e13b49f3655de25cb4a9cf2e3b8",
    "changed": false
+  },
+  {
+   "run": 595,
+   "after": 8,
+   "from": "78b8f43a381e3e13b49f3655de25cb4a9cf2e3b8",
+   "to": "a38f8454c43cae2b3d25e4681a2eff613d01c5d7",
+   "changed": false
+  },
+  {
+   "run": 949,
+   "after": 13,
+   "from": "3c597d2cad1cc600437634b0ce34a95a686c564a",
+   "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "a38f8454c43cae2b3d25e4681a2eff613d01c5d7",
+   "to": "3c597d2cad1cc600437634b0ce34a95a686c564a",
+   "kept": 0.964,
+   "gained": 7,
+   "lost": 7
   }
  ]
 }

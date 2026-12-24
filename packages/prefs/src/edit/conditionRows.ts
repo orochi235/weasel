@@ -1,4 +1,4 @@
-import type { PrefEnum, PrefLeaf, PrefTest } from '../index';
+import { prefLeafLacks, type PrefEnum, type PrefLeaf, type PrefTest } from '../index';
 import type { TestRow } from './conditionGroups';
 import type { ConditionLeaf } from './conditionLeaves';
 
@@ -90,7 +90,7 @@ export function clauseChoices(leaf: PrefLeaf, clauses: readonly Comparison[], at
   return comparisonsFor(leaf).filter((c) => c === own || (c !== 'notIn' && !(leaf.kind === 'number' && c === 'is') && !taken.includes(c)));
 }
 
-const optionsOf = (leaf: PrefLeaf): readonly string[] => (leaf.kind === 'enum' ? (leaf as PrefEnum).options.map((o) => o.value) : []);
+const optionsOf = (leaf: PrefLeaf): readonly string[] => (leaf.kind === 'enum' && prefLeafLacks(leaf) === undefined ? (leaf as PrefEnum).options.map((o) => o.value) : []);
 
 /** What `test` reads, with no comparison: its path, and where the path is read from. */
 export const readOf = ({ path, from }: Pick<PrefTest, 'path' | 'from'>): PrefTest => (from === undefined ? { path } : { from, path });

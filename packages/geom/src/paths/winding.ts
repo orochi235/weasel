@@ -83,7 +83,7 @@ export function pathSignedArea(path: Path): number {
       twice += GL_W[k] * (x * dy - y * dx);
     }
     endX = x3; endY = y3;
-  });
+  }, { x: 0, y: 0 });
   close(false);
   return total / 2;
 }
@@ -94,14 +94,24 @@ interface Segment {
   args: number[];
   fromX: number;
   fromY: number;
-  /** The anchor command the segment starts from, or -1 for an implicit start. */
+  /** The anchor commands the segment starts from, -1 for an implicit start, and ends on. */
   from: number;
+  to: number;
+}
+
+/** Whether `s` is a curve with every point in one place: at the end of a closed contour, the straight closing edge
+ *  `anchorsToPath` writes out to keep a last anchor that sits on the first apart from it. */
+function isPointCurve({ cmd, args, fromX, fromY }: Segment): boolean {
+  return cmd !== PATH_L && args.every((v, i) => v === (i % 2 === 0 ? fromX : fromY));
 }
 
 /**
  * `path` with every contour traversed backwards: same region, same curves,
  * opposite winding. A closed contour keeps its starting point; an open one
- * starts from where it used to end. Corner specs stay on their anchors.
+ * starts from where it used to end. Corner specs stay on their anchors, and
+ * the anchors `pathToAnchors` reads stay as many: a last anchor that sits on
+ * the first, separate because a line closes onto it, stays separate where the
+ * reversed contour closes with a curve.
  */
 export function reversePath(path: PolygonPath): PolygonPath {
   const cmds: number[] = [];
@@ -114,27 +124,39 @@ export function reversePath(path: PolygonPath): PolygonPath {
 
   const flush = (closed: boolean) => {
     if (!started) return;
-    const last = segs[segs.length - 1];
+    let last = segs[segs.length - 1];
+    const written = closed && segs.length > 1 && last.fromX === sx && last.fromY === sy && isPointCurve(last);
+    if (written) {
+      segs.pop();
+      last = segs[segs.length - 1];
+    }
     const ex = last ? last.args[last.args.length - 2] : sx;
     const ey = last ? last.args[last.args.length - 1] : sy;
+    const lastAnchor = last ? last.to : start;
     // An implicit closing edge turns explicit, and a straight first segment becomes the implicit one in its place.
     const implicit = closed && (ex !== sx || ey !== sy);
+    // Whether the last anchor sits on the first without being it, as after a closing line.
+    const separate = closed && !implicit && last !== undefined && (written || last.cmd === PATH_L);
     if (closed) {
       cmds.push(PATH_M); out.push(sx, sy); sources.push(start);
-      if (implicit) { cmds.push(PATH_L); out.push(ex, ey); sources.push(last ? anchor : start); }
+      if (implicit) { cmds.push(PATH_L); out.push(ex, ey); sources.push(lastAnchor); }
     } else {
-      cmds.push(PATH_M); out.push(ex, ey); sources.push(last ? anchor : start);
+      cmds.push(PATH_M); out.push(ex, ey); sources.push(lastAnchor);
     }
-    const end = implicit && segs[0]?.cmd === PATH_L ? 1 : 0;
+    const end = closed && !separate && segs[0]?.cmd === PATH_L ? 1 : 0;
     for (let i = segs.length - 1; i >= end; i--) {
       const s = segs[i];
       cmds.push(s.cmd);
       if (s.cmd === PATH_C) out.push(s.args[2], s.args[3], s.args[0], s.args[1]);
       else if (s.cmd === PATH_Q) out.push(s.args[0], s.args[1]);
       out.push(s.fromX, s.fromY);
-      // A contour closed by a segment of its own back onto its start ends reversed on that
-      // segment's end anchor, the start's twin, which keeps its own spec.
-      sources.push(i === 0 && closed && !implicit ? anchor : s.from);
+      // The separate last anchor ends the reversed contour too, and keeps its own spec.
+      sources.push(i === 0 && separate ? lastAnchor : s.from);
+    }
+    const final = segs[end];
+    // A curve ending on the start folds into it, unless the straight close is written out after it.
+    if ((separate || end === 1) && final && final.cmd !== PATH_L && final.fromX === sx && final.fromY === sy) {
+      cmds.push(PATH_C); out.push(sx, sy, sx, sy, sx, sy); sources.push(-1);
     }
     if (closed) cmds.push(PATH_Z);
     segs = [];
@@ -154,9 +176,8 @@ export function reversePath(path: PolygonPath): PolygonPath {
     if (!started) { sx = px; sy = py; start = -1; started = true; }
     const n = cmd === PATH_C ? 6 : cmd === PATH_Q ? 4 : 2;
     const from = segs.length > 0 ? anchor : start;
-    segs.push({ cmd, args: Array.from(coords.subarray(ci, ci + n)), fromX: px, fromY: py, from });
-    anchor++;
-  });
+    segs.push({ cmd, args: Array.from(coords.subarray(ci, ci + n)), fromX: px, fromY: py, from, to: ++anchor });
+  }, { x: 0, y: 0 });
   flush(false);
 
   const reversed = { ...path, commands: new Uint8Array(cmds), coords: new Float32Array(out) };

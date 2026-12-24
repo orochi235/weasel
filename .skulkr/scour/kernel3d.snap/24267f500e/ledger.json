@@ -10,7 +10,9 @@
   "packages/kernel3d/src/snap/landing.ts",
   "packages/kernel3d/src/snap/marks.ts",
   "packages/kernel3d/src/snap/plane.ts",
-  "packages/kernel3d/src/snap/probes3d.ts"
+  "packages/kernel3d/src/snap/probes3d.ts",
+  "packages/kernel3d/src/snap/reach.fixture.ts",
+  "packages/kernel3d/src/snap/reach3d.ts"
  ],
  "occasions": [
   {
@@ -101,6 +103,61 @@
    "at": "2026-12-05T14:54:22.322Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3956129,
+   "minutes": 2.0549833333333334,
+   "at": "2026-12-22T21:39:08.147Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3664811,
+   "minutes": 1.6417666666666666,
+   "at": "2026-12-22T21:40:49.784Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.421975,
+   "minutes": 2.1870333333333334,
+   "at": "2026-12-22T21:43:02.717Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4047988,
+   "minutes": 1.8880166666666667,
+   "at": "2026-12-22T21:45:01.624Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.43243349999999997,
+   "minutes": 2.2792666666666666,
+   "at": "2026-12-22T21:47:26.041Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -380,6 +437,340 @@
      7
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A right-angle rotation can prevent a collapsed (zero-scale) axis from growing in withAabb",
+   "where": "packages/kernel3d/src/pose3.ts:113 (withAabb)",
+   "severity": "medium",
+   "scenario": "Rotate a unit primitive a quarter turn about Z and set its local X scale to zero. Its collapsed world Y extent contains a tiny contribution from local Y due to rounding in the rotation matrix. At the origin, ask withAabb for a box with the same X and Z sizes and a world Y size of 1. The residual Y extent is treated as a nonzero starting size, so the code calculates a huge ratio and leaves local X at zero. The rotated solid should regain its Y extent via local X, as the same resize does for an unrotated collapsed axis.",
+   "fix": [
+    "packages/kernel3d/src/pose3.ts"
+   ],
+   "size": "function",
+   "cause": "Exact zero test on a rotated extent",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Translating a perspective screen box overshoots the requested rectangle",
+   "where": "packages/kernel3d/src/screenPose.ts:111 (remappedPose)",
+   "severity": "medium",
+   "scenario": "View a centered cube straight on at depth 10, with its nearest face at depth 8. Pass its projected rectangle as src and shift dst 40 CSS pixels right without resizing. Casting at the center depth moves the pose by 40 pixels' worth of world units at depth 10, but for this small move both horizontal edges of the projected box are still set by the near face at depth 8. The resulting screen box moves 50 pixels instead of the requested 40.",
+   "fix": [
+    "packages/kernel3d/src/deps.ts",
+    "packages/kernel3d/src/screenPose.ts"
+   ],
+   "size": "function",
+   "cause": "The projected box center is treated as a point at the world box center's depth",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Tall geometry can make level dragging stop before the gesture starts",
+   "where": "packages/kernel3d/src/screenPose.ts:69 (draggedOnLevel)",
+   "severity": "medium",
+   "scenario": "With a level camera at (0, 1, 10), drag a visible model whose origin is at ground level and whose local bounds run from y=0 to y=6 with symmetric depth about z=0. The middle of its projected rectangle is above the horizon, so the ray used for before points up and never meets y=0 in front of the camera. Even a horizontal drag returns the original pose. The ray through the model's visible origin can move it along the level plane.",
+   "fix": [
+    "packages/kernel3d/src/screenPose.ts",
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "size": "function",
+   "cause": "Drag origin assumes the screen box center can see the pose's level plane",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A settled snap index can serve boxes from a replaced scene",
+   "where": "packages/kernel3d/src/snap/boxIndex.ts:51 (current)",
+   "severity": "medium",
+   "scenario": "Keep a World3d and its snap source, query twice to settle the index, then assign world.scene to a different scene at the same version, such as switching between two documents with the same edit count. With the same bounds function the key still hits, so the new document can snap to the old document's boxes.",
+   "fix": [
+    "packages/kernel3d/src/snap/boxIndex.ts"
+   ],
+   "size": "line",
+   "cause": "Cache key omits scene identity",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Reusing a mutable exclusion array keeps its old snap exclusions",
+   "where": "packages/kernel3d/src/snap/boxIndex.ts:62 (excludedOf)",
+   "severity": "medium",
+   "scenario": "A host reuses its string array of excluded IDs when it starts a new snap gesture, replacing A with B while the scene version stays fixed. The new gesture receives the same array reference, so snapBoxes still excludes A and its descendants and offers B as a target for its own move.",
+   "fix": [
+    "packages/kernel3d/src/snap/boxIndex.ts"
+   ],
+   "size": "function",
+   "cause": "Exclusion cache tracks array identity without tracking its contents",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Resizing an off-origin primitive changes the pose's camera depth",
+   "where": "packages/kernel3d/src/screenPose.ts:120 (remappedPose)",
+   "severity": "medium",
+   "scenario": "Use a custom primitive whose world box center is two world units deeper than its pose, and double both screen extents. The before/after cast delta lies in the camera-facing plane, but the drift correction subtracts two units along the viewing direction from the pose. The kernel README promises that remapBounds keeps the supplied pose's depth.",
+   "fix": [
+    "packages/kernel3d/src/screenPose.ts"
+   ],
+   "size": "design",
+   "cause": "Full 3D center compensation conflicts with the fixed pose depth",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Geometry beyond the far clip plane can win a snap with no visible guide",
+   "where": "packages/kernel3d/src/snap/reach3d.ts:82 (coneAt)",
+   "severity": "medium",
+   "scenario": "With no LOD filter and a camera far plane at depth 10, drag a ground-plane probe at depth 9.9 close to the projected position of a target box center at depth 10.1. The reach envelope can include the center, the box source can offer its point locus, and the session uses projectThrough, which still scores that landing. The guide projector drops the winning mark at the far plane, and the probe can jump to geometry the camera never drew.",
+   "fix": [
+    "packages/kernel3d/src/snap/reach3d.ts",
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "size": "design",
+   "cause": "Snap reach and scoring omit the far clip plane used to draw guides",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Perspective bounds conversion makes a centered box larger than the requested rectangle",
+   "where": "packages/kernel3d/src/screenPose.ts:202 (poseFromBounds)",
+   "severity": "medium",
+   "scenario": "With the default camera looking down −z from z=10, convert a centered screen square spanning 4 world units at the template's depth. The result is a cube of side 4 centered at z=0. Its front face is at z=2, so projecting the result yields a square 10/8 times as wide and tall as requested. Even an axis-aligned, centered view fails the bounds round trip because the extents are fitted in the center plane while projection measures the nearer corners.",
+   "fix": [
+    "packages/kernel3d/src/screenPose.ts"
+   ],
+   "size": "design",
+   "cause": "view-plane extents omit perspective depth of the box",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The world landing drops the fixed offset of an angle constraint",
+   "where": "packages/kernel3d/src/snap/landing.ts:61 (landingOf)",
+   "severity": "medium",
+   "scenario": "Start a level move with an angle step of π/2 and a supplied snap origin that casts 2 units along +z from the anchor. Hold constrain and drag so the chosen direction is +x. The resolved delta lies on the x-parallel line at z=2, and the reported screen point reflects that offset. Landing restores the starting z because no input direction varies z, so a pose consumer applying the landing moves along the wrong parallel line. The same disagreement occurs with snapping suspended.",
+   "fix": [
+    "packages/kernel3d/src/snap/landing.ts",
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "size": "function",
+   "cause": "fixed axis of an affine constraint is assumed to have zero displacement",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Uniform screen resize overshoots the requested rectangle even for a centered cube",
+   "where": "packages/kernel3d/src/screenPose.ts:124 (remappedPose)",
+   "severity": "medium",
+   "scenario": "Look straight at a centered 2-unit cube from 5 units away and ask to double its centered screen bounds. The code doubles all three extents at the same center depth. The front face moves from depth 4 to depth 3, so its projected width and height grow by 8/3 rather than 2. Both requested screen ratios agree in this case and a uniform resize at fixed center depth can satisfy them.",
+   "size": "function",
+   "cause": "scale computed without the change in projected depth",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A positive fractional pane height changes the horizontal projection scale",
+   "where": "packages/kernel3d/src/project.ts:51 (viewProjectionOf)",
+   "severity": "low",
+   "scenario": "A host supplies a 100×0.5 CSS-pixel viewport during a layout transition and renders with `cameraFrame(camera, width / height)`. Projection and picking use aspect 100 while rendering uses 200. A world point offset from the view axis projects twice as far horizontally in the kernel as it does in the host, and a pointer position through the visible point casts a different ray.",
+   "size": "line",
+   "cause": "aspect denominator clamps positive fractional sizes to one",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A zero-width rectangle produces a box shorter than the available view-plane height",
+   "where": "packages/kernel3d/src/screenPose.ts:163 (extentsCovering)",
+   "severity": "low",
+   "scenario": "Convert a centered vertical screen line with width 0 and nonzero height at yaw 0 and pitch 30 degrees. The depth axis is z, and a y-only world box can match the full view-plane height using extent height / cos(30 degrees). The fallback evaluates 0 / 0 for the horizontal constraint and defaults the entire fit factor to 1. Its view-plane height is only about 87 percent of the requested height.",
+   "size": "function",
+   "cause": "a satisfied zero-span constraint poisons the fit ratio",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Unlimited reach admits snap targets behind the camera",
+   "where": "packages/kernel3d/src/snap/reach3d.ts:97 (reachedFrom)",
+   "severity": "low",
+   "scenario": "With the default camera at z=10, a visible probe at the origin, and a gesture free to move in the x-z plane, ask inReach about (0, 0, 11) using Infinity reach. The unbounded x-z box and empty side list return true, even though that point has negative clip w and cannot draw or be a valid snap landing. Sources can offer invisible targets arbitrarily far behind the camera when they use this reach.",
+   "size": "function",
+   "cause": "unlimited pixel reach removes the camera-facing condition",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Exact snap coordinates can move a node off its tilted level plane",
+   "where": "packages/kernel3d/src/snap/landing.ts:68 (landingOf)",
+   "severity": "low",
+   "scenario": "In a world with up proportional to (1, 1, 0), move a point probe from the origin on the level plane x + y = 0 and snap it to a box center at (0.5, -0.4999995, 0). The target is within the resolver's 1e-6 world-space tolerance. The resolver returns a delta on the input plane, but landingOf copies both target coordinates over that delta because neither axis is individually fixed. Translate consumes the resulting landing directly, raising the node off its level plane and leaving the world landing different from the screen outcome.",
+   "size": "design",
+   "cause": "independent coordinate corrections ignore the coupled input constraint",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -398,8 +789,39 @@
     "at": "2026-11-26T05:08:07.816Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4364
  },
  "lines": 826,
- "firstArea": "kernel3d_4"
+ "firstArea": "kernel3d_4",
+ "reviewAt": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
+ "fixMoves": [
+  {
+   "run": 730,
+   "after": 8,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "211d5b97612720fbb70d972dbeea559c767bcd7f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "211d5b97612720fbb70d972dbeea559c767bcd7f",
+   "to": "d26a62b98533060e9ef41ed8d670bb222c0c9a36",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "d26a62b98533060e9ef41ed8d670bb222c0c9a36",
+   "to": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
+   "kept": 0.818,
+   "gained": 2
+  }
+ ]
 }

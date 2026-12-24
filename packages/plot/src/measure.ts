@@ -11,3 +11,16 @@ export const textMeasure: PlotMeasure = (text, font) => {
   });
   return { width: Math.ceil(width), height: Math.ceil(Math.max(height, text.split(/\r?\n/).length * font.fontSize * 1.2)) };
 };
+
+/** `font` at `scale` times its size, and a measure of text set in it: that of the full size scaled, so what fits at one
+ *  scale fits at every other. */
+export function scaledText(font: PlotFont, measure: PlotMeasure, scale: number): { font: PlotFont; measure: PlotMeasure } {
+  if (scale === 1) return { font, measure };
+  return {
+    font: { ...font, fontSize: font.fontSize * scale },
+    measure: (text, style) => {
+      const bounds = measure(text, { ...style, fontSize: font.fontSize });
+      return { width: bounds.width * scale, height: bounds.height * scale };
+    },
+  };
+}

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Disclosure, DisclosureRow } from '@weasel-js/ui/components/Disclosure';
 import s from './Disclosure.stories.module.css';
@@ -44,6 +44,7 @@ const FACETS: ReadonlyArray<readonly [string, string[]]> = [
  */
 export const FacetTree: Story = {
   render: () => {
+    const id = useId();
     const [open, setOpen] = useState<Record<string, boolean>>({ Brackets: true });
     const [checked, setChecked] = useState<Record<string, boolean>>({});
     return (
@@ -54,7 +55,7 @@ export const FacetTree: Story = {
               open={!!open[family]}
               onOpenChange={(next) => setOpen((o) => ({ ...o, [family]: next }))}
               label={`${family} categories`}
-              aria-controls={`facet-${family}`}
+              aria-controls={`${id}-facet-${family}`}
             >
               <Checkbox
                 isSelected={!!checked[family]}
@@ -64,7 +65,7 @@ export const FacetTree: Story = {
               </Checkbox>
             </DisclosureRow>
             {/* Hidden rather than unmounted, so the twisty's aria-controls still names its panel while shut. */}
-            <div id={`facet-${family}`} className={s.members} hidden={!open[family]}>
+            <div id={`${id}-facet-${family}`} className={s.members} hidden={!open[family]}>
               {members.map((m) => (
                 <div key={m}>{m}</div>
               ))}

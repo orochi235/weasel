@@ -13,6 +13,7 @@
   "packages/d3/src/transitionHandle.ts",
   "packages/d3/src/transitionProgress.ts",
   "packages/d3/src/transitionRemoval.ts",
+  "packages/d3/src/transitionRig.fixture.ts",
   "packages/d3/src/transitionRuns.ts",
   "packages/d3/src/transitionTweens.ts",
   "packages/d3/src/types.ts"
@@ -116,6 +117,61 @@
    "at": "2026-12-05T19:09:03.096Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3577814,
+   "minutes": 1.6887333333333334,
+   "at": "2026-12-22T15:20:31.915Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3400362,
+   "minutes": 1.6085333333333331,
+   "at": "2026-12-22T15:22:11.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3165079,
+   "minutes": 1.4954833333333335,
+   "at": "2026-12-22T15:23:45.376Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3290578,
+   "minutes": 1.6472333333333333,
+   "at": "2026-12-22T15:25:27.373Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3581813,
+   "minutes": 2.2284333333333333,
+   "at": "2026-12-22T15:27:45.375Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -227,7 +283,8 @@
     5,
     6,
     7,
-    9
+    9,
+    13
    ],
    "sources": {
     "claude": [
@@ -239,7 +296,8 @@
      7
     ],
     "codex": [
-     9
+     9,
+     13
     ]
    }
   },
@@ -323,18 +381,17 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    6,
-    9
+    6
    ],
    "sources": {
     "claude": [
      3,
      6
-    ],
-    "codex": [
-     9
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D9",
@@ -636,6 +693,541 @@
      9
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "A join cancels exit transitions that its own scene subscribers started during the join",
+   "where": "packages/d3/src/bind.ts:94 (d3Bind.join)",
+   "severity": "medium",
+   "scenario": "A scene subscriber responds to a join update by starting a transition with .remove() on the updated mark. The outer join cancels the newly registered removal after its batch returns, even though it only needs to cancel removals pending before this join.",
+   "fix": [
+    "packages/d3/src/pendingRemovals.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation enumerates subscriptions after batch notifications",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An exit callback can receive ids that no longer exist, which makes join throw",
+   "where": "packages/d3/src/bind.ts:224 (exitSelection)",
+   "severity": "medium",
+   "scenario": "A join updates A and retains exiting B for its exit callback. A scene subscriber reacting to the update removes B before the batch returns. exitSelection dereferences B's missing node after the join has already committed. The callback should only receive surviving exit marks from that join.",
+   "fix": [
+    "packages/d3/src/bind.ts"
+   ],
+   "size": "function",
+   "cause": "stale exit ids across synchronous scene notifications",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A join selection can adopt a replacement node created by a scene subscriber",
+   "where": "packages/d3/src/bind.ts:96 (d3Bind.join)",
+   "severity": "medium",
+   "scenario": "A scene subscriber replaces an updated mark under the same id as the join batch publishes. The selection records the replacement's incarnation alongside the original mark's prior pose. Starting a transition on that selection rewinds and animates the replacement, which the join never bound.",
+   "fix": [
+    "packages/d3/src/bind.ts"
+   ],
+   "size": "function",
+   "cause": "incarnation captured after scene notification",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Rolling back an outer scene batch around a join leaves a pending exit canceled",
+   "where": "packages/d3/src/bind.ts:94 (d3Bind.join)",
+   "severity": "medium",
+   "scenario": "While B runs an exit transition with .remove(), a caller opens scene.batch, rejoins B inside it, then throws to roll back the edit. The scene rolls back the rejoin, but the inner join already canceled B's exit irreversibly. B stays behind when the original exit would have removed it.",
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts",
+    "packages/d3/src/pendingRemovals.ts"
+   ],
+   "size": "design",
+   "cause": "pending removal canceled before the outer batch commits",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A canceled lazy removal registers live entries that are never cleared when it is started",
+   "where": "packages/d3/src/transition.ts:299 (makeStage.schedule)",
+   "severity": "medium",
+   "scenario": "Create an exit transition with .remove() and retain its handle. Rejoin the mark before calling end(), which drops the item and settles the stage. Calling end() afterward tracks the already-done item, then runItem skips it. Even a later selection interrupt cannot remove the live entry because progress.drop returns false. Repeating this sequence retains transitions under the live animator.",
+   "fix": [
+    "packages/d3/src/transition.ts"
+   ],
+   "size": "function",
+   "cause": "scheduling registers items that already settled",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A canceled lazy transition can still consume and rewind a joined pose when it is scheduled",
+   "where": "packages/d3/src/transition.ts:292 (makeStage.schedule)",
+   "severity": "medium",
+   "scenario": "Join A from x=0 to x=100. Arm a lazy removal on the selection, then rejoin A to x=200 before starting that removal. The rejoin drops the old removal. Calling end() on the old handle still seeds A back to x=0, then skips the dropped item, leaving the mark there.",
+   "fix": [
+    "packages/d3/src/transition.ts"
+   ],
+   "size": "function",
+   "cause": "pose seeding checks incarnation but ignores dropped progress",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A transition can spawn tweens after its interrupt teardown has finished",
+   "where": "packages/d3/src/transitionRuns.ts:58 (createItemRuns.launch)",
+   "severity": "medium",
+   "scenario": "Start A, then start B with the same name on the same mark. A's interrupt listener calls B.interrupt(). B resolves and tears down while interruptNode is stopping A, then launch allocates B's handles and starts its jobs anyway. A canceled B can still write to the mark.",
+   "fix": [
+    "packages/d3/src/transitionRuns.ts",
+    "packages/d3/src/liveTransitions.ts"
+   ],
+   "size": "function",
+   "cause": "missing cancellation check after interrupt callbacks",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A disposed animator leaves delayed transitions waiting because their timers sit outside its teardown",
+   "where": "packages/d3/src/transitionRuns.ts:42 (createItemRuns.wait)",
+   "severity": "medium",
+   "scenario": "Start a staggered transition and dispose its hosted animator before a delayed item starts. The animator has no job to cancel for that item, so its timer survives disposal and eventually calls the transition's start listener even though the animator is gone. With the documented infinite delay the item stays registered and end() never settles through animator teardown.",
+   "fix": [
+    "packages/d3/src/transition.ts",
+    "packages/animator/src/types.ts",
+    "packages/animator/src/createHostedAnimator.ts"
+   ],
+   "size": "design",
+   "cause": "pending delays live outside animator lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A start listener that changes the pose does so after the tween has already sampled it, so the tween starts from a stale pose",
+   "where": "packages/d3/src/transition.ts:232 (createItemRunner)",
+   "severity": "medium",
+   "scenario": "A transition start listener places the mark at x=30 before animating to x=100. The jobs already captured the prior x=0, so the first tick jumps back to x=0. The transition should sample after the start listener, as d3 does before initializing tweens.",
+   "fix": [
+    "packages/d3/src/transition.ts"
+   ],
+   "size": "function",
+   "cause": "jobs prepared before start notification",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A lazy transition reads its default target from a later scene edit instead of the joined pose",
+   "where": "packages/d3/src/transition.ts:83 (seedFromPoses)",
+   "severity": "medium",
+   "scenario": "Join A from x=0 to x=100, prepare a transition without an explicit pose, and edit A to x=150 before calling end(). The transition runs from x=0 to x=150 because it samples the target at schedule time. The documented default target is the pose its join set, x=100.",
+   "fix": [
+    "packages/d3/src/bind.ts",
+    "packages/d3/src/selection.ts"
+   ],
+   "size": "function",
+   "cause": "joined pose sampled at scheduling",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The transition test rig's play advances the clock past the requested time",
+   "where": "packages/d3/src/transitionRig.fixture.ts:56 (createTransitionRig.play)",
+   "severity": "low",
+   "scenario": "play(75, 50) advances the clock by 100 ms. A test sampling before a 90 ms tween ends can instead see its final value. The last step should advance the remaining 25 ms.",
+   "fix": [
+    "packages/d3/src/transitionRig.fixture.ts"
+   ],
+   "size": "line",
+   "cause": "final step is not clamped to remaining time",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A running tween can overwrite the pose committed by a later plain join",
+   "where": "packages/d3/src/bind.ts:94 (d3Bind.join)",
+   "severity": "medium",
+   "scenario": "Animate a mark from x=0 to x=100. Halfway through, join fresh data for the same key with x=200 and no transition, such as when switching to a view that snaps to the latest values. The join writes 200, but the next old animation frame overwrites it and the mark finishes at 100. The latest join's pose should persist.",
+   "fix": [
+    "packages/d3/src/liveTransitions.ts",
+    "packages/d3/src/transition.ts"
+   ],
+   "size": "design",
+   "cause": "joins revoke pending removals without invalidating older pose writers",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "interrupt on a replacement node's selection cancels transitions belonging to the old node that had the same id",
+   "where": "packages/d3/src/selection.ts:67 (createSelection.interrupt)",
+   "severity": "low",
+   "scenario": "Start a delayed transition on A, replace A under the same ID, then call interrupt on the replacement's freshly joined selection → the old transition fires its interrupt listener even though the replacement had no transition. This is observable before the old delay would have detected the lost node.",
+   "fix": [
+    "packages/d3/src/liveTransitions.ts",
+    "packages/d3/src/transitionRuns.ts",
+    "packages/d3/src/transition.ts"
+   ],
+   "size": "design",
+   "cause": "the live-item lookup checks the selection's incarnation but does not distinguish the registered items' incarnations",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Interrupting a selection from its seed-pose scene notification misses the transition being started, which then runs anyway",
+   "where": "packages/d3/src/transition.ts:292 (makeStage.schedule)",
+   "severity": "medium",
+   "scenario": "Rejoin a moved mark and start a transition, with a scene subscriber that interrupts the selection when the seed write restores the old pose → the subscriber runs before the item is registered in the live table, so the transition continues animating the mark. An interrupt during this already-scheduled transition should stop it.",
+   "size": "function",
+   "cause": "seed writes notify subscribers before live tracking is installed",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A start listener that starts a replacement transition lets the older transition carry on and interrupt that replacement",
+   "where": "packages/d3/src/transition.ts:233 (createItemRunner)",
+   "severity": "low",
+   "scenario": "Start A with a start listener that immediately creates and starts same-name B on its node → A is still marked waiting during its start event. B drops A if A was created first, but if B was built first as a reusable handle and its start is triggered by A's listener, B treats A as a newer waiting item and leaves it active. A then resumes and interrupts B, despite A already having emitted its own start before B began.",
+   "fix": [
+    "packages/d3/src/transitionRuns.ts",
+    "packages/d3/src/liveTransitions.ts"
+   ],
+   "size": "function",
+   "cause": "public start event precedes marking the item running",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A transition started from an earlier join's selection seeds stale poses and undoes a later join's pose update",
+   "where": "packages/d3/src/transition.ts:80 (seedFromPoses)",
+   "severity": "medium",
+   "scenario": "Join a mark at x=10 and retain that selection. Join it again at x=20, then start the first selection's transition. Its incarnation still matches, so its stale prior pose rewinds the mark to x=10, even though that selection had no pose change and the newer join already placed it at x=20.",
+   "fix": [
+    "packages/d3/src/bind.ts",
+    "packages/d3/src/selection.ts"
+   ],
+   "size": "design",
+   "cause": "prior pose ownership survives a subsequent join",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Interrupting a completed stage is not remembered, so children chained from it afterwards are not canceled",
+   "where": "packages/d3/src/transitionProgress.ts:111 (createTransitionProgress.cancel)",
+   "severity": "low",
+   "scenario": "Await a transition, call its interrupt(), then create and await a child with a pose target. The child still runs because cancel ignores the ended parent and chain checks only canceled. A child that already existed at the time of the same interrupt is stopped.",
+   "fix": [
+    "packages/d3/src/transition.ts"
+   ],
+   "size": "function",
+   "cause": "child cancellation depends on creation order",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Custom scene geometry silently falls back to rectangle interpolation in a selection's transition",
+   "where": "packages/d3/src/selection.ts:49 (createSelection.transition)",
+   "severity": "medium",
+   "scenario": "Bind marks to a scene configured with a non-rect pose descriptor and start a pose transition using the animator option. Omitting the separately optional descriptor makes the transition use rectangle interpolation for a non-rect pose. The binding should use the scene's geometry or require an explicit override for that pose type.",
+   "fix": [
+    "packages/d3/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "unconditional rectangle fallback for generic poses",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Removing a mark during a tween factory can still report start and interrupt another run",
+   "where": "packages/d3/src/transition.ts:232 (createItemRunner.prepare)",
+   "severity": "medium",
+   "scenario": "A custom tween's from callback replaces its mark while preparing values. Preparation succeeds and emits start even though the selection's incarnation is gone. Launch then claims the namespace identified only by scene, name, and node ID and can interrupt an animation started for the replacement by a scene subscriber. The lost item should be dropped before it claims the namespace or reports start.",
+   "fix": [
+    "packages/d3/src/transitionRuns.ts"
+   ],
+   "size": "function",
+   "cause": "incarnation checked before user callbacks only",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A transition can remove a node after its handle has been interrupted",
+   "where": "packages/d3/src/transitionProgress.ts:70 (createTransitionProgress.finish)",
+   "severity": "medium",
+   "scenario": "Start a two-mark parent transition and chain a child. Arm parent.remove() after the child has queued behind the parent. When the first mark finishes, the child starts and its start listener interrupts the parent. Parent teardown clears the waiter map and releases registered removals, but finish still walks its captured list and invokes the first mark's removal. A canceled stage should stop dispatching queued work.",
+   "fix": [
+    "packages/d3/src/transitionRemoval.ts"
+   ],
+   "size": "function",
+   "cause": "finish dispatches a detached waiter list after cancellation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Empty typed scene layer names are rejected as absent",
+   "where": "packages/d3/src/bind.ts:80 (d3Bind.join)",
+   "severity": "low",
+   "scenario": "Supply a scene with an empty-string layer ID through systemLayers and bind to it explicitly. The truthiness guard produces the no-layers error even though the option names an existing layer.",
+   "size": "line",
+   "cause": "truthiness check on a string identifier",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Interrupting a transition from a pose callback can emit start after interrupt",
+   "where": "packages/d3/src/transition.ts:233 (createItemRunner.prepare)",
+   "severity": "medium",
+   "scenario": "Configure a pose callback that calls its own transition's interrupt() when an application condition changes during the delay, then returns a valid pose. The interrupt event fires and end resolves, but preparing the jobs still calls progress.start(), so a start listener runs after teardown. A canceled item should not produce a start notification.",
+   "fix": [
+    "packages/d3/src/transitionProgress.ts"
+   ],
+   "size": "line",
+   "cause": "start notification lacks a post-callback cancellation check",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "lines": 1318,
@@ -666,5 +1258,23 @@
    "changed": true
   }
  ],
- "reviewAt": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7"
+ "reviewAt": "6272faa5350f20d0b81b6537433665d444a6d116",
+ "fixMoves": [
+  {
+   "run": 747,
+   "after": 9,
+   "from": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+   "to": "afc16b7852ac57a5e7a2099d8ff3feb92da76637",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "afc16b7852ac57a5e7a2099d8ff3feb92da76637",
+   "to": "6272faa5350f20d0b81b6537433665d444a6d116",
+   "kept": 0.993,
+   "gained": 1
+  }
+ ]
 }

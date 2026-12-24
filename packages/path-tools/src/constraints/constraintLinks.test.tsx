@@ -7,6 +7,7 @@ import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import { IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, effectivePose, findNodeShape, type EditAnchorsDep, type NodeId, type Op, type PathEditMark, type SelectionApi, type TransformFollower, type AnyScene } from '@weasel-js/core';
 import { pathEditPreset } from '../pathsPreset';
 import { deleteAnchorsAction } from '../pathEdit/anchorEditing';
+import { insertPathAnchorAction } from '../pathEdit/insertPathAnchor';
 import { editAnchorsAction } from '../pathEdit/editAnchors/editAnchors';
 import {
   useEditAnchorsDepSourceForTests as useEditAnchorsDepSource, type EditAnchorsStateRef,
@@ -46,6 +47,7 @@ function setup(parallax = false) {
   const extensions = [createConstraintsExtension()];
   const state: EditAnchorsStateRef = {
     getEditingId: () => editing,
+    getStoredId: () => editing,
     setEditingId: (id) => { editing = id ?? ''; },
     getSelectedAnchors: () => selected,
     setSelectedAnchors: (next) => { selected = next; },
@@ -102,7 +104,7 @@ function setup(parallax = false) {
     selected = new Set(flat);
     rerender();
   };
-  const run = (action: { invoker?: unknown }) => (action.invoker as ImmediateInvoker).run(deps(), undefined);
+  const run = (action: { invoker?: unknown }, params?: Record<string, unknown>) => (action.invoker as ImmediateInvoker).run(deps(), params);
   /** Move node `id` whole by `(dx, dy)`, as a transform action commits it. */
   const move = (id: NodeId, dx: number, dy: number) => {
     const from = scene.get(id)!.pose as PolygonPath;
@@ -160,7 +162,7 @@ function setup(parallax = false) {
   });
   const dropEditOps = () => { noEditOps = true; };
   const pan = (x: number) => { camera = { ...camera, x }; };
-  return { scene, square, triangle, link, pan, drag, points, select, run, move, bend, linkDrag, links, moveDrag, dropEditOps };
+  return { scene, deps, square, triangle, link, pan, drag, points, select, run, move, bend, linkDrag, links, moveDrag, dropEditOps };
 }
 
 describe('constraint links', () => {
@@ -224,6 +226,31 @@ describe('constraint links', () => {
     expect(t.scene.get(t.link)).toBeUndefined();
     t.scene.undo();
     expect(t.scene.get(t.link)).toBeDefined();
+  });
+
+  it.each([
+    ['the link', (t: ReturnType<typeof setup>) => t.scene.setLocked(t.link, true)],
+    ['its layer', (t: ReturnType<typeof setup>) => t.scene.setLayerLocked('notes', true)],
+  ])('refuses an edit that would renumber or drop it with %s locked, and lets any other through', (_, lock) => {
+    const t = setup();
+    lock(t);
+    const held = constraintLinkOf(t.scene.get(t.link)?.data);
+    t.select(t.triangle, 2);
+    expect(deleteAnchorsAction.enabled!(t.deps())).not.toBe(true);
+    t.run(deleteAnchorsAction);
+    t.select(t.square, 0);
+    t.run(deleteAnchorsAction);
+    t.select(t.triangle);
+    t.run(insertPathAnchorAction, { world: { x: 25, y: -50 } });
+    expect(t.points(t.triangle)).toHaveLength(3);
+    expect(t.points(t.square)).toHaveLength(4);
+    // Past the edge the link names, so it still names it by the same numbers.
+    t.select(t.square);
+    t.run(insertPathAnchorAction, { world: { x: 50, y: 100 } });
+    expect(t.points(t.square)).toHaveLength(5);
+    t.drag(t.triangle, 0, 15, 0);
+    expect(t.points(t.triangle)[0].x).toBeCloseTo(55, 1);
+    expect(constraintLinkOf(t.scene.get(t.link)?.data)).toEqual(held);
   });
 
   it('goes with a node it ties, and draws nothing', () => {

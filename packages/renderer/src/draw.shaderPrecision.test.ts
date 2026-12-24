@@ -33,7 +33,10 @@ beforeEach(() => _resetProgramRegistryForTests());
 afterEach(() => _resetProgramRegistryForTests());
 
 function frame(px: number, worldX = WORLD_X) {
-  rec = createGLRecorder();
+  rec = createGLRecorder({ activeUniforms: [
+    { name: 'u_screenToLocal', type: 35675, size: 1 },
+    { name: 'u_worldOrigin', type: 35664, size: 1 },
+  ] });
   const r = new WeaselRenderer({ gl: rec.gl, width: 800, height: 600, dpr: 1 });
   const program = registerProgram('far-shader', { glsl: { frag: FRAG } });
   const view = viewToMat3({ x: worldX - px / ZOOM, y: 0, scale: { x: ZOOM, y: ZOOM } });

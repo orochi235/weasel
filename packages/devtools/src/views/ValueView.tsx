@@ -15,6 +15,12 @@ type Row = [id: string, name: string, value: SerializedValue];
 /** The row that stands for entries cut past the item limit; its id is the serializer's own key, which no real key escapes to. */
 const moreRow = (count: SerializedValue): Row => ['$more', '…', { $type: 'more', count }];
 
+/** A row per symbol key, named by its symbol; ids as {@link moreRow}'s, since two symbols can read the same. */
+const symbolRows = (pairs: SerializedValue): Row[] => (Array.isArray(pairs) ? pairs : []).map((pair, i) => {
+  const [key, value] = Array.isArray(pair) ? pair : [undefined, pair];
+  return [`$symbols:${i}`, isObj(key) ? String(key.value) : '…', value];
+});
+
 /** An array's rows, a `more` tag at its end named `…` rather than by index. */
 const listed = (items: readonly SerializedValue[]): Row[] =>
   items.map((x, i) => [String(i), tagOf(x) === 'more' ? '…' : String(i), x]);
@@ -31,6 +37,7 @@ function entriesOf(v: SerializedValue): Row[] | null {
     const name = unescapeKey(key);
     if (name !== null) rows.push([key, name, value]);
   }
+  rows.push(...symbolRows(v.$symbols));
   if (v.$more !== undefined) rows.push(moreRow(v.$more));
   return rows;
 }
@@ -39,8 +46,8 @@ function entriesOf(v: SerializedValue): Row[] | null {
 function summaryOf(v: SerializedValue): string {
   if (Array.isArray(v)) {
     const last = v.at(-1);
-    const cut = last !== undefined && isObj(last) && tagOf(last) === 'more' ? Number(last.count) : 0;
-    return `Array(${cut > 0 ? v.length - 1 + cut : v.length})`;
+    if (last === undefined || !isObj(last) || tagOf(last) !== 'more') return `Array(${v.length})`;
+    return last.count === undefined ? `Array(${v.length - 1}+)` : `Array(${v.length - 1 + Number(last.count)})`;
   }
   if (!isObj(v)) return '';
   if (v.$type === 'Map' || v.$type === 'Set') return `${v.$type}(${String(v.size)})`;
@@ -58,7 +65,8 @@ function taggedScalar(v: Obj, tag: string): ReactNode {
     case 'cycle': return <span className={s.muted}>[cycle]</span>;
     case 'threw': return <span className={s.muted}>[threw: {String(v.value)}]</span>;
     case 'depth': return <span className={s.muted}>…</span>;
-    case 'more': return <span className={s.muted}>… {String(v.count)} more</span>;
+    case 'cut': return <span className={s.muted}>[cut for size]</span>;
+    case 'more': return <span className={s.muted}>{v.count === undefined ? '… more' : `… ${String(v.count)} more`}</span>;
     case 'Date': return <span className={s.tag}>Date {String(v.value)}</span>;
     case 'Map':
     case 'Set': return null;
@@ -110,13 +118,17 @@ export interface ValueViewProps {
   label: string;
 }
 
-/** `value` as nested rows, its containers folding; the top level lists its entries directly. */
+/** `value` as nested rows, its containers folding; the top level lists its entries directly under a type summary when applicable. */
 export function ValueView({ value, label }: ValueViewProps): ReactElement {
   const entries = entriesOf(value);
+  const named = Array.isArray(value) || tagOf(value) !== null || (isObj(value) && typeof value.$class === 'string');
   return (
     <div className={s.value} role="group" aria-label={label}>
       {entries && entries.length > 0
-        ? entries.map(([id, k, v]) => <Entry key={id} name={k} value={v} depth={1} />)
+        ? <>
+          {named && <div className={s.muted}>{summaryOf(value)}</div>}
+          {entries.map(([id, k, v]) => <Entry key={id} name={k} value={v} depth={1} />)}
+        </>
         : <Scalar value={value} />}
     </div>
   );

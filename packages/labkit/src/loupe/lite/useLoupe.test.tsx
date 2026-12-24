@@ -14,6 +14,7 @@ interface HarnessProps {
   enabled?: boolean;
   peekKey?: string | null;
   sample?: (p: { x: number; y: number }) => string | null;
+  subscribeResample?: (fn: () => void) => () => void;
   minFactor?: number;
   maxFactor?: number;
   mode?: LoupeOptions['mode'];
@@ -38,6 +39,7 @@ function Harness({
   enabled = true,
   seen,
   sample,
+  subscribeResample,
   hostWheel,
   dropping,
   onPick,
@@ -49,6 +51,7 @@ function Harness({
     hostRef: hostRef as RefObject<HTMLElement | null>,
     enabled,
     sample,
+    subscribeResample,
     options,
     dropping,
     onPick,
@@ -349,6 +352,55 @@ describe('useLoupe', () => {
     expect(read('color')).toBe('#00ff00');
   });
 
+  it('renders a color that changes under a still aim, from its subscription or `resample`', () => {
+    let color = '#ff0000';
+    let changed = () => {};
+    let loupe!: LoupeState;
+    const sample = () => color;
+    const subscribeResample = (fn: () => void) => {
+      changed = fn;
+      return () => {};
+    };
+    render(
+      <Harness
+        sample={sample}
+        subscribeResample={subscribeResample}
+        seen={(l) => {
+          loupe = l;
+        }}
+      />,
+    );
+    move(40, 25);
+    expect(read('color')).toBe('#ff0000');
+    color = '#0000ff';
+    act(() => changed());
+    expect(read('color')).toBe('#0000ff');
+    color = '#00ff00';
+    act(() => loupe.resample());
+    expect(read('color')).toBe('#00ff00');
+  });
+
+  it('forgets the color as the lens goes down, and reports it afresh when it comes back', () => {
+    const onColorChange = vi.fn();
+    const sample = () => '#ff0000';
+    const { rerender } = render(<Harness sample={sample} onColorChange={onColorChange} />);
+    move(40, 25);
+    fireEvent.pointerLeave(screen.getByTestId('host'));
+    expect(onColorChange.mock.calls).toEqual([['#ff0000'], [null]]);
+    expect(read('color')).toBe('null');
+    move(40, 25);
+    expect(onColorChange).toHaveBeenLastCalledWith('#ff0000');
+    rerender(<Harness enabled={false} sample={sample} onColorChange={onColorChange} />);
+    expect(onColorChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('samples a still aim again through a replaced sampler', () => {
+    const { rerender } = render(<Harness sample={() => '#ff0000'} />);
+    move(40, 25);
+    rerender(<Harness sample={() => '#0000ff'} />);
+    expect(read('color')).toBe('#0000ff');
+  });
+
   it('picks what the lens shows at a point inside it', () => {
     const seen: LoupeState[] = [];
     render(<Harness sample={(p) => `#${Math.round(p.x)}`} seen={(l) => seen.push(l)} />);
@@ -358,6 +410,25 @@ describe('useLoupe', () => {
     // right of the aim.
     const hex = loupe.pick({ x: 100 + 100, y: 100 });
     expect(hex).toBe(`#${Math.round(100 + 100 / 6)}`);
+  });
+
+  it('picks nothing at a point its shape clips out of the lens', () => {
+    const onPick = vi.fn();
+    let loupe!: LoupeState;
+    render(
+      <Harness
+        sample={() => '#ff0000'}
+        onPick={onPick}
+        seen={(l) => {
+          loupe = l;
+        }}
+      />,
+    );
+    move(100, 100);
+    expect(loupe.pick({ x: 10, y: 10 })).toBeNull();
+    expect(onPick).not.toHaveBeenCalled();
+    expect(loupe.pick({ x: 40, y: 40 })).toBe('#ff0000');
+    expect(loupe.pick()).toBe('#ff0000');
   });
 
   it('still aims after a mount / unmount / remount', () => {

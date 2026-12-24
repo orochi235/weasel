@@ -5,6 +5,8 @@ import { Bar } from '../Bar/Bar';
 import { barNodeChildren, type BarNode } from '../PrefsBar/barNodes';
 import type { ControlForm } from '../ActionButton/controlForm';
 import { GroupTabs, type GroupTab } from './GroupTabs';
+import { tabRunKey } from './tabRun';
+import type { DataAttrs } from './hidden';
 
 /** Where a section sits when a surface is asked to frame it. */
 export interface ObjectSectionAt {
@@ -30,6 +32,9 @@ export interface ObjectTab extends GroupTab {
 export interface ObjectLeafParts<Cell> {
   /** The object leaf's own path, which a field's and a section's are under. */
   path: string;
+  /** The leaf's children before a condition hid any, asked for only to key a strip of tabs by its run in them
+   *  (`tabRunKey`). Default: the children drawn. */
+  before?(): PrefObject['children'] | undefined;
   /** One field, for a row or for a bar. */
   cell(key: string, leaf: PrefLeaf, surface: ControlForm): Cell;
   /** The rows of a run of neighboring fields. */
@@ -43,7 +48,7 @@ export interface ObjectLeafParts<Cell> {
   /** Whether the section named `path` (`prefSectionPath`) is disabled, which dims its tab's or its bar's name. Default: never. */
   off?(path: string): boolean;
   /** Attributes for the element a bar draws for the field at `path`. Default: none. */
-  barAttrs?(path: string, leaf: boolean): Record<string, string | undefined>;
+  barAttrs?(path: string, leaf: boolean): DataAttrs;
   /**
    * The control of field `key`, which `section` marks `heading` (`prefHeadingKey`), to draw in the section's heading
    * and not among its rows; undefined keeps it a row, as where the surface has its own renderer for it. Default: a row.
@@ -53,39 +58,51 @@ export interface ObjectLeafParts<Cell> {
   frame(key: string, section: PrefSection, inner: ReactNode[], at: ObjectSectionAt): ReactNode[];
 }
 
-/** One child of an object leaf with something to draw, before it is placed among its neighbors. */
+type Before = () => PrefObject['children'] | undefined;
+
+/** The members of the section `key` among `children`. */
+function membersOf(children: PrefObject['children'] | undefined, key: string): PrefObject['children'] | undefined {
+  const section = getOwn(children, key);
+  return section === undefined || isPrefLeaf(section) ? undefined : section.members;
+}
+
+/** One child of an object leaf, before it is placed among its neighbors: `none` is a section with nothing to draw. */
+type Placed<Cell> = Drawn<Cell> | { kind: 'none'; key: string; tab: boolean };
+
 type Drawn<Cell> =
-  | { kind: 'cell'; cell: Cell }
+  | { kind: 'cell'; key: string; cell: Cell }
   | { kind: 'bar'; key: string; section: PrefSection; nodes: BarNode[]; off: boolean }
-  | { kind: 'tab'; tab: ObjectTab }
+  | { kind: 'tab'; key: string; tab: ObjectTab }
   | { kind: 'frame'; key: string; section: PrefSection; inner: ReactNode[]; labeled: boolean; path: string; control?: ReactNode };
 
-/** The children in order, each as it is drawn, and a section with nothing to draw as `undefined`. `within` is the
- *  path a section among them is named under. */
-function drawnChildren<Cell>(children: PrefObject['children'], parts: ObjectLeafParts<Cell>, within: string): Array<Drawn<Cell> | undefined> {
-  const out: Array<Drawn<Cell> | undefined> = [];
+/** The children in order, each as it is drawn. `within` is the path a section among them is named under, and `before`
+ *  answers the children before a condition hid any. */
+function drawnChildren<Cell>(children: PrefObject['children'], parts: ObjectLeafParts<Cell>, within: string, before: Before): Array<Placed<Cell>> {
+  const out: Array<Placed<Cell>> = [];
   for (const [key, child] of Object.entries(children)) {
     if (isPrefLeaf(child)) {
-      out.push({ kind: 'cell', cell: parts.cell(key, child, 'row') });
+      out.push({ kind: 'cell', key, cell: parts.cell(key, child, 'row') });
       continue;
     }
     const path = prefSectionPath(within, key);
+    const inside: Before = () => membersOf(before(), key);
+    const none = { kind: 'none', key, tab: child.as === 'tab' } as const;
     const off = parts.off?.(path) === true;
     if (child.as === 'bar') {
       const nodes = barNodes(child.members, parts, path);
-      out.push(nodes.length > 0 ? { kind: 'bar', key, section: child, nodes, off } : undefined);
+      out.push(nodes.length > 0 ? { kind: 'bar', key, section: child, nodes, off } : none);
       continue;
     }
     const labeled = child.name !== '' && child.as !== 'fragment';
     if (child.as === 'tab') {
-      const inner = objectRows(child.members, parts, false, path);
+      const inner = objectRows(child.members, parts, false, path, inside);
       const content = [...(parts.lead?.(key, child) ?? []), ...inner];
-      out.push(inner.length === 0 ? undefined : { kind: 'tab', tab: { id: key, name: child.name, section: child, content, disabled: off } });
+      out.push(inner.length === 0 ? none : { kind: 'tab', key, tab: { id: key, name: child.name, section: child, content, disabled: off } });
       continue;
     }
     const { members, control } = lifted(child, labeled, parts);
-    const inner = objectRows(members, parts, labeled, path);
-    out.push(inner.length === 0 && control == null ? undefined : { kind: 'frame', key, section: child, inner, labeled, path, ...(control == null ? {} : { control }) });
+    const inner = objectRows(members, parts, labeled, path, inside);
+    out.push(inner.length === 0 && control == null ? none : { kind: 'frame', key, section: child, inner, labeled, path, ...(control == null ? {} : { control }) });
   }
   return out;
 }
@@ -104,20 +121,22 @@ function lifted<Cell>(section: PrefSection, labeled: boolean, parts: ObjectLeafP
  * An object leaf's children as rows, the one walk every params surface makes: fields in runs, a `bar` section as
  * one line, neighboring `tab` sections as one set of tabs, and any other section framed by the surface. A section
  * with nothing to draw is left out as `prefTabRuns` leaves it out. `within` is the path a section among them is named under: the
- * object leaf's own, or the section's that holds them.
+ * object leaf's own, or the section's that holds them; `before` answers the children as they were before a condition
+ * hid any.
  */
-export function objectRows<Cell>(children: PrefObject['children'], parts: ObjectLeafParts<Cell>, indent = true, within = parts.path): ReactNode[] {
+export function objectRows<Cell>(children: PrefObject['children'], parts: ObjectLeafParts<Cell>, indent = true, within = parts.path, before: Before = () => parts.before?.()): ReactNode[] {
   const out: ReactNode[] = [];
   let pending: Cell[] = [];
   const flush = (): void => {
     if (pending.length > 0) out.push(...parts.rows(pending));
     pending = [];
   };
-  const draws = (drawn: Drawn<Cell> | undefined): drawn is Drawn<Cell> => drawn !== undefined;
-  for (const step of prefTabRuns(drawnChildren(children, parts, within), (drawn) => drawn.kind === 'tab', draws)) {
+  const draws = (child: Placed<Cell>): child is Drawn<Cell> => child.kind !== 'none';
+  const isTab = (child: Placed<Cell>): boolean => child.kind === 'tab' || (child.kind === 'none' && child.tab);
+  for (const step of prefTabRuns(drawnChildren(children, parts, within, before), isTab, draws)) {
     if (step.tabs) {
       const tabs = step.tabs.map((drawn) => (drawn as Extract<Drawn<Cell>, { kind: 'tab' }>).tab);
-      const key = `tabs:${tabs[0]!.id}`;
+      const key = `tabs:${tabRunKey(before(), step.first.key)}`;
       flush();
       out.push(parts.tabs ? <Fragment key={key}>{parts.tabs(tabs)}</Fragment> : <GroupTabs key={key} tabs={tabs} />);
       continue;

@@ -5,6 +5,53 @@ import { withInfinity, unit } from '@weasel-js/quantity';
 import { stubRect } from './testing/stubRect';
 import { logScale } from '@weasel-js/scale';
 
+describe('a drag at an endless end the step grid misses', () => {
+  // -10..107 across 234px: the range is 0..97 on a step of 10, with a stop for infinity a step past each end.
+  const px = (v: number) => (v + 10) * 2;
+  function dragged(kind: 'thumb' | 'all' | 'region', from: number[], by: number): number[] {
+    const onInput = vi.fn();
+    const { container, unmount } = render(
+      <Slider min={0} max={97} step={10} endless="both" allowShiftAll regionDrag renderRegion={() => null} thumbs={from.map((value) => ({ value }))} onInput={onInput} />,
+    );
+    stubRect(container.querySelector('[data-slider-rail]')!, { left: 0, width: 234 });
+    const low = by < 0;
+    const [target, at] = kind === 'region'
+      ? [container.querySelector('[data-slider-region="1"]')!, px(35)] as const
+      : [container.querySelectorAll('[role="slider"]')[low ? 0 : 1]!, px(from[low ? 0 : 1]!)] as const;
+    fireEvent.pointerDown(target, { clientX: at, clientY: 12, button: 0, shiftKey: kind === 'all' });
+    fireEvent.pointerMove(document, { clientX: at + by * 2, clientY: 12, shiftKey: kind === 'all' });
+    fireEvent.pointerUp(document, { clientX: at + by * 2, clientY: 12 });
+    const values = onInput.mock.calls.at(-1)![0].map((t: { value: number }) => Math.round(t.value * 1e6) / 1e6);
+    unmount();
+    return values;
+  }
+  // Just inside the end, on it, past it but nearer it than the stop, and nearer the stop.
+  const HIGH = { from: [40, 90], by: [6, 7, 9, 13] };
+  const LOW = { from: [10, 60], by: [-9, -10, -13, -16] };
+
+  it.each([
+    ['thumb', 'high', HIGH, [[40, 97], [40, 97], [40, 97], [40, Infinity]]],
+    ['thumb', 'low', LOW, [[0, 60], [0, 60], [0, 60], [-Infinity, 60]]],
+    ['all', 'high', HIGH, [[50, 97], [50, 97], [50, 97], [50, Infinity]]],
+    ['all', 'low', LOW, [[0, 50], [0, 50], [0, 50], [-Infinity, 40]]],
+    ['region', 'high', HIGH, [[47, 97], [47, 97], [47, 97], [57, Infinity]]],
+    ['region', 'low', LOW, [[0, 50], [0, 50], [0, 50], [-Infinity, 40]]],
+  ] as const)('lands on the end until it is nearer the infinity stop: %s, %s end', (kind, _, { from, by }, expected) => {
+    expect(by.map((d) => dragged(kind, from, d))).toEqual(expected);
+  });
+
+  it('pulls no region thumb inside the range onto the infinity stop', () => {
+    const onInput = vi.fn();
+    const { container } = render(
+      <Slider min={0} max={100} endless="max" stops={[0]} regionDrag renderRegion={() => null} thumbs={[{ value: 20 }, { value: 50 }]} onInput={onInput} />,
+    );
+    stubRect(container.querySelector('[data-slider-rail]')!, { left: 0, width: 105 });
+    fireEvent.pointerDown(container.querySelector('[data-slider-region="1"]')!, { clientX: 35, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 84, clientY: 12 });
+    expect(onInput.mock.calls.at(-1)![0][1].value).toBeCloseTo(99, 6);
+  });
+});
+
 describe('Slider endless', () => {
   it('sits a thumb given Infinity at a stop one step past the range, and reads the display’s word', () => {
     const { getByRole, container } = render(
@@ -56,6 +103,21 @@ describe('Slider endless', () => {
     expect(labels).toContain('never');
     fireEvent.keyDown(getByRole('slider'), { key: 'End' });
     expect(onChange).toHaveBeenLastCalledWith([{ value: Infinity }]);
+  });
+
+  it.each(['min', 'max', 'both'] as const)('keeps the whole range linear under even spacing with one stop of its own, endless at %s', (endless) => {
+    const onInput = vi.fn();
+    const { getAllByRole, container } = render(
+      <Slider min={0} max={100} step={10} stops={[30]} spacing="even" endless={endless} thumbs={[{ value: 0 }, { value: 50 }, { value: 100 }]} onInput={onInput} />,
+    );
+    const lefts = getAllByRole('slider').map((el) => parseFloat(el.style.left));
+    expect(lefts[1]! - lefts[0]!).toBeGreaterThan(40);
+    expect(lefts[2]! - lefts[1]!).toBeCloseTo(lefts[1]! - lefts[0]!, 2);
+    expect(container.querySelectorAll('[data-slider-stop-label]')).toHaveLength(0);
+    stubRect(container.querySelector('[data-slider-rail]')!, { left: 0, width: 1000 });
+    fireEvent.pointerDown(getAllByRole('slider')[0]!, { clientX: lefts[0]! * 10, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: (lefts[0]! + (lefts[1]! - lefts[0]!) / 5) * 10, clientY: 12 });
+    expect(onInput.mock.calls.at(-1)![0][0].value).toBeCloseTo(10, 6);
   });
 
   it('steps a stepless thumb off the infinity stop and back onto it with the arrow keys', () => {

@@ -27,6 +27,12 @@ function isBezier(spec: EasingSpec): spec is BezierEasing {
   return typeof spec === 'object' && spec !== null && 'bezier' in spec;
 }
 
+/** The control points `spec` plays: `x1`/`x2` clamped to [0,1] as CSS requires, and `y1`/`y2` left free,
+ *  since an overshoot needs them outside 0..1. */
+function controlPointsOf({ bezier: [x1, y1, x2, y2] }: BezierEasing): BezierEasing['bezier'] {
+  return [clamp(x1, 0, 1), y1, clamp(x2, 0, 1), y2];
+}
+
 /** Resolve a spec to the function that shapes progress. `undefined` is linear. A name resolves to blits'
  *  curve of that name; control points to blits' cubic-bezier, with `x1`/`x2` clamped to [0,1] as CSS
  *  requires and `y1`/`y2` left free, since an overshoot needs them outside 0..1. */
@@ -39,11 +45,11 @@ export function resolveEasing(spec?: EasingSpec): EasingFn {
     return fn;
   }
   if (isBezier(spec)) {
-    const [x1, y1, x2, y2] = spec.bezier;
-    const key = `${x1},${y1},${x2},${y2}`;
+    const points = controlPointsOf(spec);
+    const key = points.join(',');
     let fn = bezierCache.get(key);
     if (!fn) {
-      fn = curve({ bezier: [clamp(x1, 0, 1), y1, clamp(x2, 0, 1), y2] });
+      fn = curve({ bezier: points });
       // A handle being dragged resolves a new curve every pointer move.
       if (bezierCache.size >= BEZIER_CACHE_LIMIT) bezierCache.delete(bezierCache.keys().next().value!);
       bezierCache.set(key, fn);
@@ -53,21 +59,20 @@ export function resolveEasing(spec?: EasingSpec): EasingFn {
   throw new Error('resolveEasing: unrecognized easing spec');
 }
 
-/** A spec's control points, for an editor's draggable handles; `null` for a spec that has none. */
+/** The control points a spec plays, `x1`/`x2` clamped to [0,1], for writing out or an editor's draggable
+ *  handles; `null` for a spec that has none. */
 export function easingBezier(spec?: EasingSpec): readonly [number, number, number, number] | null {
-  return spec !== undefined && isBezier(spec) ? spec.bezier : null;
+  return spec !== undefined && isBezier(spec) ? controlPointsOf(spec) : null;
 }
-
-const LINEAR_DATA: EasingData = { bezier: [0, 0, 1, 1] };
 
 /** The data a named curve is stored as in blits, for writing it out as CSS, SMIL or Lottie or converting it to
  *  control points: a cubic-bezier within 0.003 of Penner's function where one fits, otherwise `linear()` points
  *  within 0.001. `linear` is the straight bezier. */
 export function easingDataOf(name: EasingName): EasingData {
-  if (name === 'linear') return LINEAR_DATA;
+  if (name === 'linear') return { bezier: [0, 0, 1, 1] };
   const data = getOwn(penner, name);
   if (!data) throw new Error(`easingDataOf: unknown easing name "${name}"`);
-  return data;
+  return structuredClone(data);
 }
 
 /** What an editor shows for a spec.
@@ -79,7 +84,7 @@ export function easingDataOf(name: EasingName): EasingData {
 export function easingLabel(spec?: EasingSpec): string {
   if (spec === undefined) return 'linear';
   if (typeof spec === 'string') return spec;
-  if (isBezier(spec)) return `cubic-bezier(${spec.bezier.join(', ')})`;
+  if (isBezier(spec)) return `cubic-bezier(${controlPointsOf(spec).join(', ')})`;
   for (const [name, fn] of Object.entries(EASINGS)) {
     if (fn === spec) return name;
   }

@@ -1,5 +1,7 @@
+import { createRef } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, render, fireEvent, screen } from '@testing-library/react';
+import { unit } from '@weasel-js/quantity';
 import { UnitField } from './UnitField';
 
 const CM = { mm: 0.1, cm: 1 };
@@ -52,5 +54,32 @@ describe('UnitField offsets', () => {
     expect(screen.getByRole('button', { name: /^Decrease/ })).not.toBeDisabled();
     fireEvent.keyDown(field, { key: 'Home' });
     expect(onChange).toHaveBeenCalledWith(0);
+  });
+
+  it('applies an offset once when its host settles the field and blurs it in one event', () => {
+    const onOffset = vi.fn();
+    const settle = createRef<() => void>();
+    render(<UnitField value={5} onChange={() => {}} onOffset={onOffset} settleRef={settle} aria-label="X" />);
+    const field = screen.getByRole('spinbutton', { name: 'X' });
+    field.focus();
+    fireEvent.change(field, { target: { value: '+=2' } });
+    act(() => {
+      settle.current?.();
+      field.blur();
+    });
+    expect(onOffset.mock.calls).toEqual([[2]]);
+  });
+
+  it.each<[string, Partial<Parameters<typeof UnitField>[0]>]>([
+    ['its own units', { accepts: { K: 1, degC: { factor: 1, offset: 273.15 } } }],
+    ["its display's units", { accepts: undefined, display: unit('K', { accepts: { degC: { factor: 1, offset: 273.15 } } }) }],
+  ])('reads an offset as a difference in %s, without the unit\'s zero point', (_, props) => {
+    const onOffset = vi.fn();
+    type('+=2degC', { ...props, onOffset });
+    expect(onOffset).toHaveBeenCalledWith(2);
+    cleanup();
+    expect(type('-=2degC', props).onChange).toHaveBeenCalledWith(3);
+    cleanup();
+    expect(type('2degC', props).onChange).toHaveBeenCalledWith(275.15);
   });
 });

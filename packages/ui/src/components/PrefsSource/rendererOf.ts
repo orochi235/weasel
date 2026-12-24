@@ -9,3 +9,15 @@ export function rendererOf<R>(renderers: Readonly<Record<string, R | undefined>>
   }
   return undefined;
 }
+
+/** The paths a leaf can be named by: where its value lives, and for one an alias shows, the alias's own path. */
+export interface LeafPlace {
+  path: string;
+  rowPath?: string;
+}
+
+/** What `renderers` draws the leaf of `kind` at `place` with: by the path of the alias showing it, then by its own
+ *  path, then by its kind. */
+export function leafRendererOf<R>(renderers: Readonly<Record<string, R | undefined>> | undefined, { path, rowPath }: LeafPlace, kind: string): R | undefined {
+  return rowPath === undefined ? rendererOf(renderers, path, kind) : rendererOf(renderers, rowPath, path, kind);
+}

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, render, renderHook } from '@testing-library/react';
+import { useEffect } from 'react';
+import { Hideable } from './testing/hideable';
 import { useElapsed, useElapsedRaf } from './useElapsed';
 
 let hidden = false;
@@ -63,6 +65,27 @@ describe('useElapsed', () => {
     expect(result.current).toBe(150);
   });
 
+  it('goes on counting after a Suspense boundary hides and shows it, without the time between', () => {
+    const clock = makeClock();
+    let elapsed = -1;
+    const Clock = () => {
+      const ms = useElapsed(clock);
+      useEffect(() => { elapsed = ms; });
+      return null;
+    };
+    const tree = (hide: boolean) => <Hideable hidden={hide}><Clock /></Hideable>;
+    const { rerender } = render(tree(false));
+    act(() => { clock.flush(); });
+    act(() => { clock.flush(100); });
+    expect(elapsed).toBe(100);
+    rerender(tree(true));
+    act(() => { clock.flush(60 * 60 * 1000); });
+    rerender(tree(false));
+    act(() => { clock.flush(16); });
+    act(() => { clock.flush(50); });
+    expect(elapsed).toBe(150);
+  });
+
   it('counts only frame intervals across a swap to a clock with another origin', () => {
     const first = makeClock(100);
     const second = makeClock(100_000);
@@ -92,4 +115,36 @@ describe('useElapsedRaf', () => {
     act(() => { clock.flush(1000); });
     expect(seen).toEqual([0, 40, 40]);
   });
+});
+
+it('keeps elapsed time across a move to another window’s default clock', () => {
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const first = makeClock(100);
+  const second = makeClock(100_000);
+  vi.stubGlobal('requestAnimationFrame', first.requestFrame);
+  vi.stubGlobal('cancelAnimationFrame', first.cancelFrame);
+  const doc = iframe.contentDocument!;
+  const view = iframe.contentWindow!;
+  view.requestAnimationFrame = second.requestFrame;
+  view.cancelAnimationFrame = second.cancelFrame;
+  Object.defineProperty(doc, 'hidden', { value: false });
+  const local = document.body.appendChild(document.createElement('div'));
+  const remote = doc.body.appendChild(doc.createElement('div'));
+  const { result, rerender, unmount } = renderHook(({ target }) => useElapsed({ target: () => target }), {
+    initialProps: { target: local },
+  });
+  try {
+    act(() => first.flush());
+    act(() => first.flush(40));
+    expect(result.current).toBe(40);
+    rerender({ target: remote });
+    act(() => second.flush());
+    expect(result.current).toBe(40);
+    act(() => second.flush(20));
+    expect(result.current).toBe(60);
+  } finally {
+    unmount();
+    local.remove();
+    iframe.remove();
+  }
 });

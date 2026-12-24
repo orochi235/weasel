@@ -49,6 +49,19 @@ describe('rotatePathAbout', () => {
     expect(out.coords[0]).toBeCloseTo(10);
     expect(out.coords[1]).toBeCloseTo(0);
   });
+
+  it('starts a half-turned rect at the corner its (x, y) went to, as the same polygon does', () => {
+    const square: PolygonPath = {
+      kind: 'polygon',
+      commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]),
+      coords: new Float32Array([0, 0, 10, 0, 10, 6, 0, 6]),
+      fillRule: 'nonzero',
+    };
+    const rect = rotatePathAbout({ kind: 'rect', x: 0, y: 0, width: 10, height: 6 }, 5, 3, Math.PI);
+    const poly = rotatePathAbout(square, 5, 3, Math.PI);
+    expect(Array.from(rect.coords.slice(0, 2))).toEqual([10, 6]);
+    rect.coords.forEach((v, i) => expect(v).toBeCloseTo(poly.coords[i]!, 6));
+  });
 });
 
 describe('rotatePathAbout far from 0', () => {
@@ -64,6 +77,11 @@ describe('rotatePathAbout far from 0', () => {
     const [x, y] = at(out, 0);
     expect(Math.abs(x - ex)).toBeLessThan(1e-4);
     expect(Math.abs(y - ey)).toBeLessThan(1e-4);
+  });
+
+  it('moves a rect turned slightly about a far pivot as far as the turn does', () => {
+    const out = rotatePathAbout({ kind: 'rect', x: 0, y: 1e8, width: 10, height: 10 }, 0, 0, 5e-10);
+    for (const [i, x] of [0, 10, 10, 0].entries()) expect(at(out, i)[0]).toBeCloseTo(x - 0.05, 6);
   });
 
   it('keeps a narrow rect its width when its corners would round together before the turn', () => {

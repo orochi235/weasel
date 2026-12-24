@@ -17,6 +17,7 @@ export function createVersionClock() {
   let anchorVersion = -1;
   const changed = createEmitter();
   const stepped = createEmitter<[HistoryStep]>();
+  const pending: (HistoryStep | undefined)[] = [];
   return {
     current: () => version,
     /** Whether anything observes steps, so a caller can skip building one. */
@@ -26,8 +27,16 @@ export function createVersionClock() {
     bump(step?: HistoryStep, anchor = false): void {
       version++;
       if (anchor) anchorVersion = version;
-      if (step && stepped.size > 0) stepped.emit(step);
-      changed.emit();
+      pending.push(step);
+      if (pending.length > 1) return;
+      try {
+        for (const queued of pending) {
+          if (queued) stepped.emit(queued);
+          changed.emit();
+        }
+      } finally {
+        pending.length = 0;
+      }
     },
     seal(): void {
       anchorVersion = -1;

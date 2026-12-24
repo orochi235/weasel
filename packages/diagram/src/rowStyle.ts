@@ -6,6 +6,9 @@ export type DiagramTextStyle = {
   fontFamily: string; fontSize: number; fontWeight?: number; fontStyle?: 'italic'; letterSpacing?: number; align?: 'center' | 'left' | 'right';
 };
 
+/** The smallest size text derived from a theme's is set at. */
+export const MIN_FONT_SIZE = 1;
+
 /** The face `s` names, `font` filling in what it leaves out. */
 export const textFace = (s: RowTextStyle | undefined, font: { fontFamily: string; fontSize: number }): DiagramTextStyle => {
   const fontSize = s?.fontSize ?? font.fontSize;

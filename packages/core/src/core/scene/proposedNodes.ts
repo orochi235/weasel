@@ -5,6 +5,7 @@
 import { createPart } from '@weasel-js/registry';
 import type { ProposedNode } from '@weasel-js/routing';
 import type { Node, NodeId, Scene } from './types';
+import { slotIndex } from './treeOrder';
 
 /** Proposed nodes over a scene's tree. */
 export interface ProposedTree<TNode> {
@@ -60,7 +61,7 @@ export function proposedTree<TData, TLayer extends string, TPose>(
       let list = lists.get(parent);
       if (list === undefined) {
         const merged = [...own];
-        for (const p of adds) merged.splice(p.index ?? merged.length, 0, p.id);
+        for (const p of adds) merged.splice(slotIndex(p.index ?? Infinity, merged.length), 0, p.id);
         lists.set(parent, list = merged);
       }
       return list;

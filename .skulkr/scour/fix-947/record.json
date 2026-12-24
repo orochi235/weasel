@@ -1,0 +1,210 @@
+{
+ "run": 947,
+ "areas": [
+  {
+   "area": "ui.components.CurveEditor.views",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "32f22c4e6650c92afb9eeb33b6edc1acbea10d83",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/CurveEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/CurveEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/CurveEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.stories.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/pointsPart.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/FunctionLayer.tsx",
+        "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx",
+        "packages/ui/src/components/CurveEditor/useLayerGesture.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/useLayerHistory.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/layerDispatch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Keyboard menus in iframe portals (scour) — fixed `c3db21e36c`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Disabling a read-only editor leaves its drag active (scour) — fixed `fc601a9de0`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Space can scroll the page during a keyframe drag (scour) — fixed `d4cc775e34`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A child-handled context menu can delete an anchor (scour) — fixed `b297804a8f`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Function mode keeps vertical segments (scour) — fixed `610c5da2be`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Undo can restore unordered points in function mode (scour) — fixed `610c5da2be`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Function mode leaves the overridden interpolation control enabled (scour) — fixed `eb35e18301`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] The derivative story draws a nonzero slope at its stationary peak (scour) — fixed `59e507224d`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] The bevel slider offers unreachable initial widths (scour) — fixed `8362a74cda`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] A held anchor hides owner updates to other points (scour) — fixed `4084aad430`, `f2ae82bf75`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] An active drag uses outdated interaction rules (scour) — fixed `8c4be50fb1`. Recorded that each move uses the current layer options in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Empty plot history consumes the host’s undo shortcut (scour) — fixed `e1409e45ed`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Keyboard menus hit the upper layer instead of the focused anchor (scour) — fixed `c3db21e36c`. Recorded focused-mark routing in `docs/unruled.md`.",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour947-ui.components.CurveEditor.views-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 852,
+       "total": 852
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3027484,
+     "minutes": 15.742716666666666
+    }
+   ]
+  }
+ ],
+ "commit": "32f22c4e6650c92afb9eeb33b6edc1acbea10d83",
+ "on": "main",
+ "started": "2026-12-22T18:57:18.906Z"
+}

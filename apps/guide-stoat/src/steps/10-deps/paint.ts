@@ -23,9 +23,9 @@ type PaintedScene = Scene<StoatData, string, unknown>;
 // --8<-- [end:painted-scene]
 
 // --8<-- [start:boxes-in]
-/** The boxes among `ids`: what Paint fills. */
+/** The unlocked boxes among `ids`: what Paint fills. */
 function boxesIn(scene: PaintedScene, ids: readonly NodeId[]): NodeId[] {
-  return ids.filter((id) => scene.get(id)?.data.role === 'box');
+  return ids.filter((id) => scene.get(id)?.data.role === 'box' && !scene.isLocked(id));
 }
 
 /** Fills the boxes among the operands with the app's current color, as one undo entry. It holds no state of its
@@ -54,6 +54,7 @@ export const paintAction = defineAction({
         const data = scene.get(id)!.data;
         return data.role === 'box' ? [ops.setData({ id, from: data, to: { ...data, fill: { paint: { color } } } })] : [];
       });
+      if (changes.length === 0) return;
       scene.applyBatch(changes, 'Paint', defaultCommitAdapter(scene));
     },
     // --8<-- [end:paint-run]

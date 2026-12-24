@@ -17,6 +17,9 @@ export interface DataLens<TData, T> {
 export interface DataTargetScene<TData> {
   readonly overrides: PoseOverrides<unknown, TData>;
   get(id: NodeId): { data: TData } | undefined;
+  /** Optional, as `Scene.incarnation`: with it, a node that takes over the id of one still moving
+   *  is not moved. */
+  incarnation?(id: NodeId): number | undefined;
   update(id: NodeId, patch: { data: TData }): void;
   untracked<T>(fn: () => T): T;
 }
@@ -27,8 +30,16 @@ interface NodeFields {
   readonly ply: PoseOverride<unknown, unknown>;
 }
 
+/** One field's target, and the node it moves, by {@link DataTargetScene.incarnation}. */
+interface FieldTarget {
+  readonly target: Target<unknown>;
+  readonly born: number | undefined;
+  /** Stops what moves it, leaving the stored field as it stands, and shows it no more. */
+  drop(): void;
+}
+
 interface Table {
-  readonly targets: Map<string, Target<unknown>>;
+  readonly targets: Map<string, FieldTarget>;
   readonly nodes: Map<string, NodeFields>;
 }
 
@@ -77,6 +88,9 @@ export function restDataField(scene: Pick<DataTargetScene<unknown>, 'overrides'>
  * through the scene's overrides, one ply per node however many of its fields move, cleared when
  * they come to rest.
  *
+ * A target moves the node it was made for: once another node has the id, as after `loadState`, what
+ * was moving the first stops and the second has a target of its own.
+ *
  * Undefined for a node not in the scene. Throws, as `createTarget` does, for a field with no
  * axes unless `axes` maps it. Nothing here reads a pose, so a scene of any pose takes it.
  */
@@ -89,28 +103,45 @@ export function sceneDataTarget<TData, T>(
   const table = tables(scene.overrides);
   const nid = id as NodeId;
   const name = `${id}\u0000${lens.key}`;
-  const held = table.targets.get(name) as Target<T> | undefined;
+  const held = table.targets.get(name);
   if (!scene.get(nid)) {
-    if (!held?.active) table.targets.delete(name);
+    if (!held?.target.active) table.targets.delete(name);
     return undefined;
   }
-  if (held) return held;
+  const born = scene.incarnation?.(nid);
+  if (held && held.born === born) return held.target as Target<T>;
+  held?.drop();
+  /** Whether another node has the id now. */
+  const replaced = (): boolean => scene.get(nid) !== undefined && scene.incarnation?.(nid) !== born;
+  const own = (): { data: TData } | undefined => (replaced() ? undefined : scene.get(nid));
+  let dropped = false;
   let last = lens.get(scene.get(nid)!.data);
   const rest = (): void => {
-    if (restDataField(scene, id, lens.key) && !scene.get(nid)) table.targets.delete(name);
+    if (restDataField(scene, id, lens.key) && !scene.get(nid) && table.targets.get(name)?.target === target) table.targets.delete(name);
+  };
+  const drop = (): void => {
+    if (dropped) return;
+    dropped = true;
+    target.stop({ commit: false });
+    rest();
   };
   const target: Target<T> = createTarget<T>({
     get() {
-      const n = scene.get(nid);
+      const n = own();
       if (n) last = lens.get(n.data);
       return last;
     },
     set(value) {
-      const n = scene.get(nid);
+      const n = own();
       if (n) scene.untracked(() => scene.update(nid, { data: lens.with(n.data, value) }));
     },
     axes,
     show(value) {
+      if (dropped) return;
+      if (replaced()) {
+        drop();
+        return;
+      }
       if (!target.active) {
         rest();
         return;
@@ -119,6 +150,6 @@ export function sceneDataTarget<TData, T>(
     },
     publish: publisherOf(scene.overrides),
   });
-  table.targets.set(name, target as Target<unknown>);
+  table.targets.set(name, { target: target as Target<unknown>, born, drop });
   return target;
 }

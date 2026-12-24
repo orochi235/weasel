@@ -38,7 +38,7 @@ export interface AttributesPaneProps {
   /** The nodes to edit together; none is the root. */
   paths: readonly string[];
   /** Put the node at `path` under `key`. The host does it, since what else names the node has to follow. */
-  onRename(path: string, key: string): void;
+  onRename?(path: string, key: string): void;
   /** The one node selected is not in the baseline, so nothing is stored under its key yet. */
   added?: boolean;
   /** The one selected node's attributes that differ from the baseline's, by name; `$key` for its key. Their rows are marked. */
@@ -113,7 +113,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
   const choices = nodes.map((n) => (isPrefLeaf(n) ? choiceOf(n) : null));
   const choice = choices.every((c) => c === choices[0]) ? choices[0]! : null;
   const commitKey = () => {
-    if (path === null) return;
+    if (path === null || !onRename) return;
     // The key it already has is no rename, and nothing wrong with it.
     if (keyDraft.key === keyOf(path)) { keyDraft.setError(null); return; }
     const problem = keyProblemFor(schema, path, node, keyDraft.key);
@@ -122,7 +122,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
   };
   // Only a node added since the baseline follows its name: values may be stored under any other's key.
   const followName = () => {
-    if (path === null || !keyed || !added) return;
+    if (!onRename || path === null || !keyed || !added) return;
     const next = followedKeyFor(schema, path, node);
     if (next !== null) onRename(path, next);
   };
@@ -160,7 +160,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
       <PaneHeader title={several ? `${targets.length} selected` : 'Attributes'} />
       <Lockable locked={locked}>
       <IdentityForm icon={several ? null : nodeIcon(node, path !== null && parentPath(path) === null, actions)}
-        schema={{ name: 'Attributes', children: formRowsFor(agg.schema, { keyed, leaf, entry: item !== undefined, kind: agg.kind }) }}
+        schema={{ name: 'Attributes', children: formRowsFor(agg.schema, { keyed, renameable: onRename !== undefined, leaf, entry: item !== undefined, kind: agg.kind }) }}
         layout="list" fields={fields}
         changed={markedRowsFor(changed, agg.schema)}
         values={{ ...held, [OWN]: held, [ENTRY]: item, [AUTO]: noAutoValue ? { ...autoHeld, value: held.default } : autoHeld }}

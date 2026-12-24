@@ -4,8 +4,8 @@ Repeated blind reviews of the area `devtools` (18 files, 911 lines) at the froze
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.23. `skulkr scour report devtools` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+Stopped: the next defect would cost about $0.31, over the limit of $0.26 (4× the $0.07 going rate). The next defect should cost about $0.31. `skulkr scour report devtools` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,6 +30,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  13 | codex  |       11 |   7 |       21 |  11 |   5 |       32.2 |   11.2 |    22.2% | $0.24 |    $0.35 |     2.0 |
 |  14 | codex  |       10 |   1 |       22 |   6 |   9 |       23.9 |    1.9 |     8.6% | $0.21 |    $0.34 |     1.3 |
 |  15 | codex  |        9 |   3 |       25 |   9 |   4 |       34.5 |    9.5 |    12.8% | $0.33 |    $0.32 |     2.2 |
+|  16 | codex  |        6 |   6 |       31 |  15 |   4 |       57.4 |   26.4 |    20.1% | $0.40 |    $0.27 |     1.8 |
+|  17 | codex  |        5 |   3 |       34 |  16 |   6 |       54.1 |   20.1 |    19.8% | $0.30 |    $0.25 |     1.3 |
+|  18 | codex  |        5 |   1 |       35 |  15 |   7 |       50.2 |   15.2 |    17.6% | $0.33 |    $0.26 |     1.3 |
+|  19 | codex  |        3 |   0 |       35 |  14 |   7 |       48.3 |   13.3 |    16.0% | $0.30 |    $0.26 |     1.0 |
+|  20 | codex  |        5 |   1 |       36 |  14 |   7 |       49.3 |   13.3 |    15.1% | $0.31 |    $0.27 |     1.3 |
 
 ## Estimates
 
@@ -38,8 +43,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        15 |       25 |       15.0 |   15.2 |    37.8% |       – |
-| codex × claude | Chapman   |         – |       25 |       40.2 |   15.2 |        – |       5 |
+| codex          | Chao2     |         5 |       11 |       14.3 |    3.3 |    17.5% |       – |
+| all sources    | Chao2     |        20 |       36 |       20.0 |   28.0 |    43.8% |       – |
+| codex × claude | Chapman   |         – |       36 |       64.0 |   28.0 |        – |       5 |
 
 ## Defects
 
@@ -72,3 +78,14 @@ Each source's column counts the occasions that found the defect.
 | D23 | Requests remain pending indefinitely when the handshake receives no response.                                                                   | packages/devtools/src/client.ts:154 (createDevtoolsClient.request)                     |    15 |     1 |      0 | medium   |
 | D24 | Importing the protocol entry loads core at runtime.                                                                                             | packages/devtools/src/protocol.ts:10 (protocol barrel)                                 |    15 |     1 |      0 | medium   |
 | D25 | The WebGL test stub shares one device and context-loss target across separate canvases.                                                         | packages/devtools/src/testing/mountCanvas.tsx:17 (stubWebGL)                           |    15 |     1 |      0 | low      |
+| D26 | The panel promises history navigation but only displays history                                                                                 | packages/devtools/src/DevtoolsPanel.tsx:23 (DevtoolsPanel)                             |    16 |     1 |      0 | low      |
+| D27 | The client discards extension-generated errors and canvas removals                                                                              | packages/devtools/src/client.ts:132 (createDevtoolsClient.receive)                     |    16 |     4 |      0 | high     |
+| D28 | A late greeting revives a timed-out client without reopening it                                                                                 | packages/devtools/src/client.ts:138 (createDevtoolsClient.receive)                     |    16 |     4 |      0 | medium   |
+| D29 | A greeting can reject a request made by a newly reopened connection                                                                             | packages/devtools/src/client.ts:141 (createDevtoolsClient.receive)                     |    16 |     2 |      0 | low      |
+| D30 | An outgoing request can be answered by the panel session that replaced its sender                                                               | packages/devtools/src/client.ts:181 (createDevtoolsClient.request)                     |    16 |     3 |      0 | medium   |
+| D31 | An untagged in-page panel can close the tagged panel that replaced it                                                                           | packages/devtools/src/inPageTransport.ts:29 (createInPagePanelTransport.send)          |    16 |     2 |      0 | low      |
+| D32 | Handling a root removal can reject requests issued after a subscriber reconnects during the notification                                        | packages/devtools/src/client.ts:146 (createDevtoolsClient.receive)                     |    17 |     2 |      0 | low      |
+| D33 | Toggling history entries also changes reads that are already queued                                                                             | packages/devtools/src/history.ts:23 (followHistory)                                    |    17 |     1 |      0 | low      |
+| D34 | Enabling coordinate records changes trace reads that are already queued                                                                         | packages/devtools/src/trace.ts:32 (followTrace)                                        |    17 |     1 |      0 | low      |
+| D35 | Changing the number of query dependencies can clear the answer without reading again                                                            | packages/devtools/src/hooks.ts:68 (useRootQuery)                                       |    18 |     1 |      0 | low      |
+| D36 | The connection error message is cut off when the panel is short                                                                                 | packages/devtools/src/DevtoolsPanel.module.css:9 (.panel)                              |    20 |     1 |      0 | low      |

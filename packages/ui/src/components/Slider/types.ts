@@ -16,15 +16,18 @@ export type ThumbRenderCtx = {
   active: boolean;
 };
 
+/** The box a thumb draws: a `tab` spanning the track, a `dot` centered on it, or a `notched` pentagon. */
+export type ThumbBox = 'tab' | 'dot' | 'notched';
+
 /**
- * A thumb's appearance: a `tab` spanning the track (the default), a `dot`
- * centered on it, a `notched` pentagon, or a custom renderer.
+ * A thumb's appearance: one of the boxes, `tab` by default, with the thumb's
+ * `label` in it, or a custom renderer for what goes in the box instead. `box`
+ * says which box that is, `tab` by default.
  */
-export type ThumbShape =
-  | 'tab'
-  | 'dot'
-  | 'notched'
-  | { render: (ctx: ThumbRenderCtx) => ReactNode };
+export type ThumbShape = ThumbBox | { render: (ctx: ThumbRenderCtx) => ReactNode; box?: ThumbBox };
+
+/** The box a thumb of `shape` draws. */
+export const thumbBoxOf = (shape: ThumbShape | undefined): ThumbBox => (typeof shape === 'object' ? shape.box : shape) ?? 'tab';
 
 /**
  * One handle on a {@link Slider}. `bounds` narrows the range this particular
@@ -63,9 +66,9 @@ export type BoundsCtx = {
 
 /**
  * Passed to `renderTrack`: the track's width in CSS px, a mapping from a
- * slider value to its 0..1 position along the value span, and the CSS
- * position (a `calc()` against the painted box's width) of a 0..1 fraction of
- * that span. A painter places everything that must line up with the thumbs
+ * slider value to its 0..1 position along the value span, and the CSS `left`
+ * (a `calc()` against the painted box's width) of a 0..1 fraction of that
+ * span, from the box's left edge under `direction: rtl` as well. A painter places everything that must line up with the thumbs
  * through `fractionToPosition`: under `thumbFit: 'inside'` the span stops half
  * a thumb short of each end of the track.
  *
@@ -112,8 +115,9 @@ export type SliderStop = Stop<ReactNode>;
  * A stop given as a {@link SliderStop} with a `label` gets that label drawn
  * under it; `stopLabels` narrows the row to the two ends or turns it off.
  *
- * `snap: 'strict'` makes every stop a detent the thumb must rest on: drags and
- * track presses land on the nearest one, and `step` no longer applies.
+ * `snap: 'strict'` makes every stop a detent the thumb must rest on: drags,
+ * track presses and keys land only on one inside its bounds, and `step` no
+ * longer applies, so an ordered thumb reaches any stop short of its neighbor's.
  * `spacing: 'even'` places the stops at equal intervals, runs the track from
  * the first stop to the last, and maps values linearly within each gap. Both
  * need stops; with fewer than two, `'even'` falls back to linear.
@@ -152,6 +156,8 @@ export type SliderStop = Stop<ReactNode>;
  * `@weasel-js/scale` gives even ratios even steps. The arrow keys still
  * step by value; pass `keyStep` to step along the track instead.
  *
+ * With neither `onInput` nor `onChange` it only displays: every press and key is left to the page.
+ *
  * `disabled` and `readOnly`, from its own props or a `Disabled` or `ReadOnly` scope, refuse every drag, key step,
  * and press. Held for a reason, or read-only, its thumbs stay focusable and describe why; disabled with no reason
  * anywhere, they leave the tab order.
@@ -170,7 +176,8 @@ export type SliderProps<T extends Thumb<Quantity> = Thumb> = HoldProps & {
   step?: number;
   /** The value `steps` key presses from `thumb`: 1 or -1 for an arrow key, 10
    *  or -10 with shift or for a Page key. The result is still held to the
-   *  track, the thumb's bounds, and `constraint`. */
+   *  track, the thumb's bounds, and `constraint`, and under `snap: 'strict'`
+   *  lands on the nearest stop within them. */
   keyStep?: (thumb: T, steps: number, index: number) => number;
   stops?: readonly (number | SliderStop)[];
   showStops?: boolean;
@@ -194,6 +201,9 @@ export type SliderProps<T extends Thumb<Quantity> = Thumb> = HoldProps & {
   /** A drag ended with nothing to keep: Escape, a canceled pointer, a lost origin, an unmount, the thumb removed or the
    *  slider held under it, or a release where it began. */
   onCancel?: () => void;
+  /** Called alone where a cancel would send `onInput` the start and then `onCancel`, for a caller that puts the start back
+   *  itself and tells that from a move back to it. {@link useDetents} does. */
+  onRollback?: () => void;
   thumbFit?: 'inside' | 'overhang';
   /** The track's height: a number in px, or a CSS length such as `var(--wzl-slider-track-h)`. On a curve it defaults to
    *  half the stop ticks' length, which `--rp-tick-length` sets (14px). */

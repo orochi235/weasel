@@ -26,12 +26,12 @@ import { headingActions, liftedControl, sectionFrame, sectionKey } from './panel
 import {
   mergedResets,
   nodeRow,
+  openGroup,
   type PanelDraw,
   type PanelScope,
   pairedRow,
-  underOwnHeading,
 } from './panelNode';
-import { drawsAnyAt, loosePathsIn, pairableAt, tabRunKey } from './panelPaths';
+import { drawsAnyAt, loosePathsIn, pairableAt } from './panelPaths';
 
 /** What a heading's fold takes: the grid its rows pack into, and how it opens. */
 export interface FoldProps {
@@ -50,6 +50,8 @@ export interface PanelRowsSource<TC extends Record<string, unknown>> {
   /** `config` with every auto path resolved. */
   shown: TC;
   setConfig: (path: string, value: unknown) => void;
+  /** The writer an action's run is told. */
+  actionConfig: (path: string, value: unknown) => void;
   draftConfig: ((path: string, value: unknown) => void) | undefined;
   /** Puts back what an edit's drafts at a path wrote over, run when the edit ends in a cancel. */
   cancelDraft?: (path: string) => void;
@@ -100,10 +102,6 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
 
   const drawsAny = (path: string): boolean => drawsAnyAt(resolved, visible, path);
   const pairable = (path: string) => pairableAt(resolved, renderers, visible, path);
-  const isTabAt = (path: string): boolean => {
-    const found = schemaNodeAt(resolved.group, path);
-    return found !== undefined && !isPrefLeaf(found) && found.as === 'tab';
-  };
 
   const draw: PanelDraw = {
     list: (rows, children) => (
@@ -122,17 +120,18 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
   const rowsFor = (paths: readonly string[], rows: Rows): ReactNode[] => {
     const runs = pairRuns(paths, pairable);
     // A run of groups drawn as tabs shares one strip. A group is never paired, so each is a run of its own.
-    const tabGroup = ({ items: [only], pair }: (typeof runs)[number]): boolean =>
-      !pair && only !== undefined && isTabAt(only);
+    const tabGroup = ({ items: [only] }: (typeof runs)[number]): boolean => {
+      const found = only === undefined ? undefined : schemaNodeAt(resolved.group, only);
+      return found !== undefined && !isPrefLeaf(found) && found.as === 'tab';
+    };
     const out: ReactNode[] = [];
     for (const step of prefTabRuns(runs, tabGroup, ({ items }) => items.some(drawsAny))) {
       if (step.tabs) {
         const tabs = step.tabs.flatMap((run) => run.items);
         const group = (path: string) => schemaNodeAt(resolved.group, path) as PrefGroup;
         const content = (found: PrefGroup, path: string) =>
-          draw.list(rows, body(found, path, underOwnHeading(rows)));
-        const key = tabs[0] === undefined ? undefined : tabRunKey(paths, tabs[0], isTabAt);
-        out.push(controlTabs(key, tabs, { group, enabled, content }));
+          openGroup(scope, draw, drawsAny, found, path, rows);
+        out.push(controlTabs(step.first.items[0], tabs, { group, enabled, content }));
         continue;
       }
       const { items, pair } = step.item;
@@ -163,7 +162,7 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
               key={sectionKey(section)}
               {...sectionFrame(section, source.motif)}
               span
-              actions={headingActions(heading.control, resets.length > 0 ? resets : undefined)}
+              actions={headingActions(heading.control, resets)}
               {...fold(sectionKey(section), section.collapsed, inner.grid)}
             >
               {rowsFor(paths, inner)}
@@ -174,7 +173,15 @@ export function panelRows<TC extends Record<string, unknown>>(source: PanelRowsS
     );
   };
 
-  return { body, lift: draw.lift, loosePaths: draw.loosePaths };
+  /** What the panel's own title row carries beside its lifted control: the resets of the groups at the root that
+   *  merge into its rows. */
+  const rootActions = (control: ReactNode, rows: Rows): ReactNode =>
+    headingActions(
+      control,
+      mergedResets(scope, draw, drawsAny, draw.loosePaths(resolved.group, ''), rows),
+    );
+
+  return { body, lift: draw.lift, loosePaths: draw.loosePaths, rootActions };
 }
 
 /** A run of groups drawn as tabs: one strip of their names, each dimmed while its group is disabled. */

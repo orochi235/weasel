@@ -133,6 +133,10 @@ describe('applyConfigWrite', () => {
   it(
     'unpins a path written auto and pins one written a value, writing nothing for auto',
     async () => {
+      const schema = resolveConfigSchema(
+        f.schema({ a: f.number(0), b: f.number(0), g: f.group({ c: f.number(0) }) }),
+        [],
+      );
       const writes = fc.array(
         fc.tuple(
           fc.constantFrom('a', 'b', 'g.c'),
@@ -151,7 +155,7 @@ describe('applyConfigWrite', () => {
           ]);
           const unpinned = new Set<string>();
           for (const [path, value] of list) {
-            ({ config, autoPaths } = applyConfigWrite(config, autoPaths, path, value));
+            ({ config, autoPaths } = applyConfigWrite(schema, config, autoPaths, path, value));
             if (value === AUTO) unpinned.add(path);
             else {
               unpinned.delete(path);

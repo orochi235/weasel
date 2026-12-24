@@ -182,3 +182,26 @@ describe('ToastRegion given a container', () => {
     expect(document.activeElement).toBe(origin);
   });
 });
+
+it('consumes a toast action while its dismissal transition is pending', () => {
+  const queue = createToastQueue();
+  const onPress = vi.fn();
+  renderWithIcons(<ToastRegion queue={queue} />);
+  act(() => queue.add('info', 'Moved', { ttlMs: null, action: { label: 'Undo', onPress } }));
+  const updates: Array<() => void> = [];
+  const transition = vi.fn((update: () => void) => {
+    updates.push(update);
+    return { ready: Promise.resolve(), finished: Promise.resolve() };
+  });
+  Object.defineProperty(document, 'startViewTransition', { configurable: true, value: transition });
+  try {
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    fireEvent.click(undo);
+    fireEvent.click(undo);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(updates).toHaveLength(1);
+  } finally {
+    Reflect.deleteProperty(document, 'startViewTransition');
+    act(() => { for (const update of updates) update(); });
+  }
+});

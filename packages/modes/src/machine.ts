@@ -1,4 +1,4 @@
-import { createModeRegistry, type ModeRegistry } from './registry';
+import { createModeRegistry, type ReadonlyModeRegistry } from './registry';
 import { modeLabel, type ModeDefinition } from './modeDefinition';
 import type { History, Journal } from '@weasel-js/history';
 import { beginHistorySession, type HistorySession } from './historySession';
@@ -31,7 +31,8 @@ export interface EnterModeArgs {
 
 /** Enters, leaves, commits, and cancels an app's modes. A strict mode's edits, and a journaled soft mode's, land on the history as one undo step; a soft mode left unjournaled (`journalSoftModes()` false) records each edit as its own. */
 export interface ModeMachine {
-  readonly registry: ModeRegistry;
+  /** The machine's modes, to read: only entering and leaving a mode changes which is active. */
+  readonly registry: ReadonlyModeRegistry;
   /** The open mode's journal, or null — also null in a soft mode that records to `history`. */
   getActiveJournal(): Journal | null;
   getActiveTargetId(): string | null;
@@ -49,102 +50,115 @@ export interface ModeMachine {
   detach(): void;
 }
 
+/** What becomes of a mode's edits as it closes. */
+type Outcome = 'keep' | 'take back';
+
+/** The mode a machine is in, and what it is on. */
+interface OpenMode {
+  readonly def: ModeDefinition;
+  readonly targetId: string | null;
+}
+
 /** A mode machine over `opts.modes`, recording to `opts.history`, open in `opts.initial` or normal. */
 export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   const { history } = opts;
-  const registry = createModeRegistry({
+  const { setMode, ...registry } = createModeRegistry({
     modes: opts.modes,
     initial: 'normal',
   });
 
-  let active = false;
+  let open: OpenMode | null = null;
   let activeJournal: Journal | null = null;
-  let activeTargetId: string | null = null;
   let session: HistorySession | null = null;
   let attached = !opts.detached;
 
-  /** Start recording the open mode `def`'s edits on `tid`. */
-  function record(def: ModeDefinition, tid: string | null): void {
+  /** Start recording `mode`'s edits. */
+  function record({ def, targetId }: OpenMode): void {
     if (def.kind === 'soft' && opts.journalSoftModes?.() === false) session = beginHistorySession(history);
-    else activeJournal = history.beginJournal({ targetId: tid ?? undefined, label: def.id });
+    else activeJournal = history.beginJournal({ targetId: targetId ?? undefined, label: def.id });
   }
 
-  /** Stop recording, the open journal's edits landing on `history` as one entry. */
-  function settle(): void {
-    activeJournal?.commit(modeLabel(registry.current()));
-    session?.stop();
-    activeJournal = null;
-    session = null;
+  /** Stop recording, with the mode's edits kept or taken back. A journal's listeners hear it close and find none
+   *  open; one that refuses to close stays the open one. */
+  function settle(outcome: Outcome): void {
+    if (activeJournal) {
+      const journal = activeJournal;
+      activeJournal = null;
+      try {
+        if (outcome === 'keep') journal.commit(modeLabel(registry.current()));
+        else journal.cancel();
+      } catch (err) {
+        activeJournal = journal;
+        throw err;
+      }
+      return;
+    }
+    const ending = session;
+    if (outcome === 'take back') ending?.discard();
+    ending?.stop();
+    if (session === ending) session = null;
   }
 
   function enterMode(id: string, args: EnterModeArgs): void {
     if (id === 'normal') return;
-    if (active) {
+    if (open) {
       throw new Error(
-        `Cannot enter mode "${id}" while mode "${registry.current().id}" is active`,
+        `Cannot enter mode "${id}" while mode "${open.def.id}" is active`,
       );
     }
-    const def = registry.byId(id);
-    const tid = args.targetId ?? null;
-    if (attached) record(def, tid);
-    active = true;
-    activeTargetId = tid;
-    registry.setMode(id);
+    const mode: OpenMode = { def: registry.byId(id), targetId: args.targetId ?? null };
+    if (attached) record(mode);
+    open = mode;
+    setMode(id);
   }
 
-  function reset(): void {
-    session?.stop();
-    session = null;
-    active = false;
-    activeJournal = null;
-    activeTargetId = null;
-    registry.setMode('normal');
-  }
-
-  /** Close the mode, its journal's edits landing on `history` as one entry. */
-  function close(): void {
-    settle();
-    reset();
+  function close(outcome: Outcome): void {
+    const closing = open;
+    settle(outcome);
+    // A listener told of the journal closing may have closed the mode itself, and opened another.
+    if (open !== closing) return;
+    open = null;
+    setMode('normal');
   }
 
   if (opts.initial !== undefined) enterMode(opts.initial, { targetId: opts.initialTargetId ?? null });
 
-  const isSoft = (): boolean => active && registry.current().kind === 'soft';
+  const isOpen = (kind: ModeDefinition['kind']): boolean => open?.def.kind === kind;
 
   return {
     registry,
     getActiveJournal: () => activeJournal,
-    getActiveTargetId: () => activeTargetId,
+    getActiveTargetId: () => open?.targetId ?? null,
     enterMode,
     exitMode() {
-      if (isSoft()) close();
+      if (isOpen('soft')) close('keep');
     },
     commitMode() {
-      if (active && registry.current().kind === 'strict') close();
+      if (isOpen('strict')) close('keep');
     },
     cancelMode() {
-      if (!active || registry.current().kind !== 'strict') return;
-      activeJournal?.cancel();
-      reset();
+      if (isOpen('strict')) close('take back');
     },
     leaveMode() {
-      if (active) close();
+      if (open) close('keep');
     },
     discardMode() {
-      if (!isSoft()) return;
-      if (activeJournal) activeJournal.cancel();
-      else session?.discard();
-      reset();
+      if (isOpen('soft')) close('take back');
     },
     attach() {
       if (attached) return;
+      if (open) record(open);
       attached = true;
-      if (active) record(registry.current(), activeTargetId);
     },
     detach() {
       if (!attached) return;
       attached = false;
-      settle();
+      try {
+        settle('keep');
+      } catch (err) {
+        attached = true;
+        throw err;
+      }
     },
   };
 }

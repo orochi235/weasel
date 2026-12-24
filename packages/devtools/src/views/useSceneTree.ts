@@ -1,80 +1,35 @@
-/** A root's scene tree, loaded a level at a time as branches open, and reloaded where it is open when the scene changes. */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DevtoolsNodeSummary } from '../protocol';
-import { useLatest } from '@weasel-js/react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { DevtoolsClient } from '../client';
+import { createSceneTreeReader, TOP, type SceneTreeReader, type SceneTreeState } from './sceneTreeReader';
 
-/** The key the top level is held under. */
-const TOP = '';
-
-export interface SceneTree {
-  /** Each loaded level, by parent id; the top level under `''`. */
-  levels: ReadonlyMap<string, readonly DevtoolsNodeSummary[]>;
-  expanded: ReadonlySet<string>;
-  setExpanded(ids: Set<string>): void;
+export interface SceneTree extends Pick<SceneTreeState, 'levels' | 'expanded'>, Pick<SceneTreeReader, 'setExpanded' | 'retry'> {
   /** Why the top level could not be read, such as a scene not mounted yet. */
   error: string | null;
+  /** Why open branches could not be read again, each reason once; they keep the rows last read. */
+  branchErrors: readonly string[];
+  /** Whether any level's last read failed, which no notice will prompt another for: `retry` does. */
+  failing: boolean;
 }
 
+/**
+ * A root's scene tree, loaded a level at a time as branches open, and reloaded where it is in view when the scene
+ * changes. `expanded` is the user's choice alone: a branch under a folded ancestor keeps it and is not read until the
+ * ancestor reopens. Only the page saying a branch's node is gone closes it. A read that fails any other way says
+ * nothing about the node, so its branch stays open with its last rows.
+ */
 export function useSceneTree(client: DevtoolsClient, rootId: string): SceneTree {
-  const [levels, setLevels] = useState<ReadonlyMap<string, readonly DevtoolsNodeSummary[]>>(new Map());
-  const [expanded, setExpandedState] = useState<ReadonlySet<string>>(new Set());
-  const [error, setError] = useState<string | null>(null);
-  const expandedRef = useLatest(expanded);
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => { alive.current = false; };
-  }, []);
-
-  // The newest read of each parent; an older one that settles after it is dropped.
-  const latest = useRef(new Map<string, number>());
-  const load = useCallback((parent: string): void => {
-    const body = parent === TOP ? { type: 'get-children' as const } : { type: 'get-children' as const, nodeId: parent };
-    const ask = (latest.current.get(parent) ?? 0) + 1;
-    latest.current.set(parent, ask);
-    const current = (): boolean => alive.current && latest.current.get(parent) === ask;
-    client.request(rootId, body).then(
-      (rows) => {
-        if (!current()) return;
-        setLevels((prev) => new Map(prev).set(parent, rows));
-        if (parent === TOP) setError(null);
-      },
-      (err: Error) => {
-        if (!current()) return;
-        if (parent === TOP) setError(err.message);
-        else {
-          setExpandedState((prev) => {
-            if (!prev.has(parent)) return prev;
-            const next = new Set(prev);
-            next.delete(parent);
-            return next;
-          });
-        }
-        setLevels((prev) => {
-          const next = new Map(prev);
-          next.delete(parent);
-          return next;
-        });
-      },
-    );
-  }, [client, rootId]);
-
-  useEffect(() => {
-    load(TOP);
-    return client.onChanged((id, areas) => {
-      if (id !== rootId || !areas.includes('scene')) return;
-      const open = expandedRef.current;
-      setLevels((prev) => new Map([...prev].filter(([parent]) => parent === TOP || open.has(parent))));
-      load(TOP);
-      for (const id of open) load(id);
-    });
-  }, [client, rootId, load, expandedRef]);
-
-  const setExpanded = useCallback((ids: Set<string>): void => {
-    for (const id of ids) if (!expandedRef.current.has(id)) load(id);
-    setExpandedState(ids);
-  }, [load, expandedRef]);
-
-  return { levels, expanded, setExpanded, error };
+  const reader = useMemo(() => createSceneTreeReader(client, rootId), [client, rootId]);
+  useEffect(() => reader.start(), [reader]);
+  const { levels, expanded, errors } = useSyncExternalStore(reader.subscribe, reader.state, reader.state);
+  const branchErrors = useMemo(
+    () => [...new Set([...errors].filter(([parent]) => parent !== TOP).map(([, message]) => message))],
+    [errors],
+  );
+  return {
+    levels, expanded, branchErrors,
+    error: errors.get(TOP) ?? null,
+    failing: errors.size > 0,
+    setExpanded: reader.setExpanded,
+    retry: reader.retry,
+  };
 }

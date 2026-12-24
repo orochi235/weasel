@@ -1,11 +1,11 @@
 # geom.constraints: saturation
 
-Repeated blind reviews of the area `geom.constraints` (10 files, 1448 lines) at the frozen commit
+Repeated blind reviews of the area `geom.constraints` (13 files, 1448 lines) at the frozen commit
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D28 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr scour report geom.constraints` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.15. `skulkr scour report geom.constraints` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,17 +25,22 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | claude |        5 |   1 |       13 |   7 |   3 |       20.1 |    7.1 |    20.8% | $1.07 |    $0.52 |     4.1 |
 |   9 | claude |        3 |   0 |       13 |   7 |   2 |       23.9 |   10.9 |    19.8% | $0.90 |    $0.59 |     3.6 |
 |  10 | claude |        1 |   0 |       13 |   7 |   2 |       24.0 |   11.0 |    19.4% | $1.25 |    $0.69 |     3.8 |
-|  11 | claude |        3 |   2 |       15 |   8 |   3 |       24.7 |    9.7 |    20.1% | $1.50 |    $0.70 |     5.2 |
-|  12 | claude |        3 |   2 |       17 |  10 |   2 |       39.9 |   22.9 |    24.1% | $1.27 |    $0.69 |     5.2 |
-|  13 | claude |        3 |   3 |       20 |  13 |   2 |       59.0 |   39.0 |    29.5% | $1.12 |    $0.64 |     4.9 |
-|  14 | claude |        2 |   0 |       20 |  12 |   3 |       42.3 |   22.3 |    25.7% | $1.21 |    $0.70 |     5.0 |
-|  15 | claude |        3 |   1 |       21 |  12 |   4 |       37.8 |   16.8 |    23.9% | $1.43 |    $0.74 |     5.5 |
-|  16 | codex  |        1 |   1 |       22 |  13 |   4 |       41.8 |   19.8 |    25.0% | $0.01 |    $0.71 |     0.2 |
-|  17 | codex  |       13 |  12 |       34 |  24 |   5 |       88.2 |   54.2 |    37.1% | $0.34 |    $0.47 |     2.9 |
-|  18 | codex  |       11 |   2 |       36 |  18 |  13 |       47.8 |   11.8 |    22.4% | $0.25 |    $0.45 |     2.4 |
-|  19 | codex  |       12 |   2 |       38 |  18 |   7 |       59.9 |   21.9 |    20.1% | $0.27 |    $0.43 |     2.5 |
-|  20 | codex  |       14 |   2 |       40 |  17 |   8 |       57.2 |   17.2 |    16.2% | $0.24 |    $0.42 |     2.3 |
-|  21 | codex  |       10 |   1 |       41 |  17 |   8 |       58.2 |   17.2 |    14.8% | $0.23 |    $0.41 |     2.0 |
+|  11 | claude |        3 |   2 |       15 |   9 |   2 |       33.4 |   18.4 |    23.9% | $1.50 |    $0.70 |     5.2 |
+|  12 | claude |        3 |   2 |       17 |  11 |   2 |       44.7 |   27.7 |    28.0% | $1.27 |    $0.69 |     5.2 |
+|  13 | claude |        3 |   3 |       20 |  14 |   2 |       65.2 |   45.2 |    33.4% | $1.12 |    $0.64 |     4.9 |
+|  14 | claude |        2 |   0 |       20 |  13 |   3 |       46.2 |   26.2 |    29.9% | $1.21 |    $0.70 |     5.0 |
+|  15 | claude |        3 |   1 |       21 |  13 |   4 |       40.7 |   19.7 |    28.3% | $1.43 |    $0.74 |     5.5 |
+|  16 | codex  |        1 |   1 |       21 |  13 |   4 |       40.8 |   19.8 |    28.4% | $0.01 |    $0.74 |     0.2 |
+|  17 | codex  |       13 |  12 |       33 |  25 |   4 |      106.5 |   73.5 |    43.8% | $0.34 |    $0.48 |     2.9 |
+|  18 | codex  |       11 |   2 |       35 |  19 |  12 |       49.2 |   14.2 |    26.8% | $0.25 |    $0.46 |     2.4 |
+|  19 | codex  |       12 |   2 |       37 |  19 |   7 |       61.4 |   24.4 |    23.7% | $0.27 |    $0.44 |     2.5 |
+|  20 | codex  |       14 |   2 |       39 |  18 |   8 |       58.2 |   19.2 |    19.1% | $0.24 |    $0.43 |     2.3 |
+|  21 | codex  |       10 |   1 |       40 |  18 |   8 |       59.3 |   19.3 |    17.2% | $0.23 |    $0.42 |     2.0 |
+|  22 | codex  |        6 |   5 |       45 |  23 |   8 |       76.6 |   31.6 |    21.2% | $0.36 |    $0.38 |     1.7 |
+|  23 | codex  |        4 |   1 |       46 |  21 |  11 |       65.2 |   19.2 |    18.4% | $0.31 |    $0.38 |     1.1 |
+|  24 | codex  |        8 |   3 |       49 |  22 |  10 |       72.2 |   23.2 |    18.1% | $0.30 |    $0.36 |     1.1 |
+|  25 | codex  |        6 |   1 |       50 |  22 |  10 |       73.2 |   23.2 |    17.2% | $0.38 |    $0.36 |     1.8 |
+|  26 | codex  |        6 |   3 |       53 |  24 |  11 |       78.2 |   25.2 |    17.9% | $0.34 |    $0.35 |     1.4 |
 
 ## Estimates
 
@@ -44,8 +49,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        21 |       41 |       21.0 |   67.2 |    62.1% |       – |
-| codex × claude | Chapman   |         – |       41 |      108.2 |   67.2 |        – |       4 |
+| all sources    | Chao2     |        26 |       53 |       26.0 |  140.3 |    72.6% |       – |
+| codex × claude | Chapman   |         – |       53 |      193.3 |  140.3 |        – |       3 |
 
 ## Defects
 
@@ -57,8 +62,8 @@ Each source's column counts the occasions that found the defect.
 | D2  | A one-shot skip iterable is consumed while building the system, so the final convergence check sees it exhausted and reports skipped constraints as unsatisfied                                             | packages/geom/src/constraints/solve.ts:267                                                                                                      |     1 |     1 |      7 | medium   |
 | D3  | A non-finite (NaN) residual from overflowing coordinate subtraction is accepted by unsatisfiedConstraints, which returns no defects for a violated constraint                                               | packages/geom/src/constraints/check.ts:105 (unsatisfiedConstraints)                                                                             |     1 |     1 |      1 | low      |
 | D4  | The solver judges its result against a fixed tolerance rather than the caller's, so a solve given a looser tolerance always reports non-convergence                                                         | packages/geom/src/constraints/solve.ts:262 (solveWith)                                                                                          |     2 |     0 |      7 | medium   |
-| D5  | Constraints solved far from the origin lose precision in the Float32 path round-trip, exceed CONSTRAINT_TOLERANCE, read as broken, and are skipped by every later edit                                      | packages/geom/src/constraints/pathsEdit.ts:162 (constrainPathsEdit, `broken`); packages/geom/src/constraints/check.ts:11 (CONSTRAINT_TOLERANCE) |     2 |     2 |      5 | medium   |
-| D6  | A constraint naming an anchor its path lacks is silently dropped from the output instead of being reported                                                                                                  | packages/geom/src/constraints/pathsEdit.ts:137 (constrainPathsEdit)                                                                             |     3 |     0 |      5 | low      |
+| D5  | Constraints solved far from the origin lose precision in the Float32 path round-trip, exceed CONSTRAINT_TOLERANCE, read as broken, and are skipped by every later edit                                      | packages/geom/src/constraints/pathsEdit.ts:162 (constrainPathsEdit, `broken`); packages/geom/src/constraints/check.ts:11 (CONSTRAINT_TOLERANCE) |     2 |     0 |      5 | medium   |
+| D6  | A constraint naming an anchor its path lacks is silently dropped from the output instead of being reported                                                                                                  | packages/geom/src/constraints/pathsEdit.ts:137 (constrainPathsEdit)                                                                             |     3 |     0 |      1 | low      |
 | D7  | An untouched path's anchor is no longer held when its already-broken onPath constraint is skipped                                                                                                           | packages/geom/src/constraints/pathsEdit.ts:177 (constrainPathsEdit, `sliding`)                                                                  |     3 |     0 |      2 | low      |
 | D8  | withAnchorPoints treats float round-off in the handle round trip as a move, so an untouched path comes back as a new object                                                                                 | packages/geom/src/constraints/pathConstraints.ts:27 (moved / samePoint, used by withAnchorPoints)                                               |     4 |     0 |      1 | medium   |
 | D9  | A NaN max residual fails the solve loop's convergence comparison and ends the whole solve silently                                                                                                          | packages/geom/src/constraints/solve.ts:118, :245 (maxAbs, solveWith loop)                                                                       |     7 |     0 |      1 | low      |
@@ -74,7 +79,7 @@ Each source's column counts the occasions that found the defect.
 | D19 | The solve inside constrainPathsEdit judges float32-stored points at float64 precision, so far from the origin the held-still pass fails, the fallback moves held anchors, and unchanged paths are rewritten | packages/geom/src/constraints/solve.ts:314 (judge); packages/geom/src/constraints/pathsEdit.ts:191 (constrainPathsEdit)                         |    13 |     0 |      1 | low      |
 | D20 | In the fallback pass an untouched path's anchors give way exactly as much as the dragged ones, so a link between them meets halfway instead of favoring the untouched path                                  | packages/geom/src/constraints/pathsEdit.ts:181 (constrainPathsEdit still/held); packages/geom/src/constraints/solve.ts:244 (solveConstraints)   |    13 |     0 |      2 | low      |
 | D21 | remapConstraints ties a constraint to the wrong copy of an anchor when an edit duplicates that anchor                                                                                                       | packages/geom/src/constraints/pathConstraints.ts:105 (remapConstraints)                                                                         |    15 |     0 |      1 | medium   |
-| D22 | solvePathConstraints can report convergence even when rounding the solved coordinates to Float32 leaves the returned path in violation of a constraint.                                                     | packages/geom/src/constraints/pathConstraints.ts (solvePathConstraints)                                                                         |    16 |     4 |      0 | medium   |
+| D22 | solvePathConstraints can report convergence even when rounding the solved coordinates to Float32 leaves the returned path in violation of a constraint.                                                     | packages/geom/src/constraints/pathConstraints.ts (solvePathConstraints)                                                                         |    16 |     5 |      0 | medium   |
 | D23 | Reversing a closed two-anchor curve can attach an onPath constraint to the other arc.                                                                                                                       | packages/geom/src/constraints/pathsEdit.ts:164 (constrainPathsEdit)                                                                             |    17 |     3 |      0 | medium   |
 | D24 | A cubic loop is treated as having no segment.                                                                                                                                                               | packages/geom/src/constraints/pathConstraints.ts:131 (segmentBetween)                                                                           |    17 |     5 |      0 | medium   |
 | D25 | Writing a coincident closing curve can invalidate subsequent anchor indices.                                                                                                                                | packages/geom/src/constraints/pathConstraints.ts:63 (withAnchorPoints)                                                                          |    17 |     5 |      0 | medium   |
@@ -94,3 +99,16 @@ Each source's column counts the occasions that found the defect.
 | D39 | A conflict in one constraint group releases held anchors in independent groups.                                                                                                                             | packages/geom/src/constraints/solve.ts:214 (solveConstraints)                                                                                   |    20 |     1 |      0 | medium   |
 | D40 | Already-satisfied constraints sharing a movable anchor can exhaust memory.                                                                                                                                  | packages/geom/src/constraints/sparse.ts:66 (NormalSystem constructor)                                                                           |    20 |     1 |      0 | low      |
 | D41 | Contradictory axis constraints can collapse a small segment and still be reported as satisfied.                                                                                                             | packages/geom/src/constraints/check.ts:68 (collapsedBy)                                                                                         |    21 |     1 |      0 | medium   |
+| D42 | Opening a closed path can remap a two-segment constraint onto a nonexistent segment                                                                                                                         | packages/geom/src/constraints/pathConstraints.ts:140 (remapConstraintsJoining)                                                                  |    22 |     3 |      0 | medium   |
+| D43 | A link listing one path twice loses the second reference transform                                                                                                                                          | packages/geom/src/constraints/pathsEdit.ts:159 (projectionsOf)                                                                                  |    22 |     5 |      0 | medium   |
+| D44 | Opening a one-anchor curve loop drops a constraint on its surviving curve                                                                                                                                   | packages/geom/src/constraints/pathConstraints.ts:141 (remapConstraintsJoining)                                                                  |    22 |     1 |      0 | medium   |
+| D45 | An identity reference transform makes an intentional coincidence fail collapse detection                                                                                                                    | packages/geom/src/constraints/check.ts:59 (collapsedBy)                                                                                         |    22 |     4 |      0 | medium   |
+| D46 | A stationary path moves even when the dragged anchor alone can satisfy its link                                                                                                                             | packages/geom/src/constraints/solve.ts:103 (solveConstraints)                                                                                   |    22 |     5 |      0 | medium   |
+| D47 | Perpendicular equal-size edges can stall the solve when both lengths are constrained                                                                                                                        | packages/geom/src/constraints/solve.ts:138 (solveWith)                                                                                          |    23 |     2 |      0 | medium   |
+| D48 | Remapping can reverse an on-path constraint's curve                                                                                                                                                         | packages/geom/src/constraints/pathConstraints.ts:103 (remapConstraints)                                                                         |    24 |     1 |      0 | medium   |
+| D49 | Link reference frames are ignored for axis and segment comparisons                                                                                                                                          | packages/geom/src/constraints/residuals.ts:251 (writeResiduals)                                                                                 |    24 |     2 |      0 | medium   |
+| D50 | A held point shared by multiple on-path constraints is pre-snapped to the last curve                                                                                                                        | packages/geom/src/constraints/system.ts:201 (settle)                                                                                            |    24 |     2 |      0 | medium   |
+| D51 | An edit can pass using the old origin's rounding allowance                                                                                                                                                  | packages/geom/src/constraints/pathsEdit.ts:244 (constrainPathsEdit)                                                                             |    25 |     1 |      0 | medium   |
+| D52 | Opening a closed subpath can turn an on-path constraint into a tautology                                                                                                                                    | packages/geom/src/constraints/pathConstraints.ts:138 (remapConstraintsJoining)                                                                  |    26 |     1 |      0 | low      |
+| D53 | Opening a two-anchor loop can move an on-path attachment to the opposite curve                                                                                                                              | packages/geom/src/constraints/pathConstraints.ts:138 (remapConstraintsJoining)                                                                  |    26 |     1 |      0 | medium   |
+| D54 | An unrelated failure discards a successful collapse retry                                                                                                                                                   | packages/geom/src/constraints/solve.ts:142 (solveWith)                                                                                          |    26 |     1 |      0 | medium   |

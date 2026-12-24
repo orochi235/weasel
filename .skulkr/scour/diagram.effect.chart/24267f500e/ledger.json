@@ -20,6 +20,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4040363,
+   "minutes": 1.2975666666666665,
+   "at": "2026-12-20T04:10:27.934Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.48058710000000004,
+   "minutes": 1.7877833333333333,
+   "at": "2026-12-20T04:12:16.123Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
   }
  ],
  "defects": [
@@ -181,6 +203,315 @@
     "id": "D19",
     "sightings": [
      12
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Lane and rack charts throw before reserved IDs are reported",
+   "where": "packages/diagram/src/effect/EffectChart.tsx:100 (EffectChart)",
+   "severity": "medium",
+   "scenario": "Open an imported pipeline with a stage named `~source` in the lanes look and pass `onProblems` to show validation errors. The validator finds the reserved ID, but the look throws during render before the callback effect runs. The caller should receive the diagnostic even when the chosen look cannot draw the pipeline.",
+   "size": "function",
+   "cause": "diagnostics depend on successful scene construction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Adding a stage can give it the ID just assigned to an existing wire",
+   "where": "packages/diagram/src/effect/EffectEditor.tsx:148 (EffectEditor.addStage)",
+   "severity": "medium",
+   "scenario": "With an ID-less wire and no existing `w1` ID, add a custom stage type whose key is `w1`. The editor chooses `w1` for the stage, then normalizes the existing wire to `w1` too. The emitted document should have distinct scene IDs.",
+   "size": "line",
+   "cause": "stage ID chosen before wire normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Moving the tail to the front can reject a compatible port pair",
+   "where": "packages/diagram/src/effect/chainEdit.ts:91 (moveRunInChain)",
+   "severity": "medium",
+   "scenario": "Start with A feeding B over a data wire. A's free input is audio, and B has meter then audio outputs. Move B before A. Neither B's outgoing nor A's incoming port is fixed by the original chain. The code chooses B's meter port first and rejects the move when it finds no meter input on A, although B's audio output can feed A and produce the requested chain.",
+   "size": "function",
+   "cause": "choosing a fallback port before checking compatible pairs",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/chainEdit.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Moving a stale stage selection creates an invalid group member",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:142 (moveToCluster)",
+   "severity": "medium",
+   "scenario": "A caller keeps a selection of A and B, deletes B, then moves the selection into existing group G. The function appends both IDs and leaves a missing-member diagnostic for B. The move should use the surviving stage A.",
+   "size": "line",
+   "cause": "move accepts member IDs without checking that they still exist",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/clusterEdit.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Removing a group by a stage ID can delete the stage's parent group",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:113 (removeClusters)",
+   "severity": "low",
+   "scenario": "Pass a selected stage A to a remove-groups command when A is the sole member of G. A remains in the pipeline, but G and its box disappear because the pruning pass interprets A as a removed member. The group-only operation should leave G and its membership intact.",
+   "size": "line",
+   "cause": "requested removal IDs are not filtered to cluster IDs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Validation misses collisions between explicit and generated wire IDs",
+   "where": "packages/diagram/src/effect/check.ts:94 (checkPipeline)",
+   "severity": "medium",
+   "scenario": "A caller saves the diagram-generated ID for an existing A.out to B.in wire as its explicit ID, then rewires that wire to C.in while retaining its ID. A later connection from A.out to B.in is supplied without an ID. Validation reports no ID collision, but the default drawing generates the original ID for the new connection and diagramScene throws because the two edges have different endpoints. Validation should detect the collision, or drawing should allocate a distinct fallback ID.",
+   "fix": [
+    "packages/diagram/src/effect/draw.ts",
+    "packages/diagram/src/edgeId.ts",
+    "packages/diagram/src/effect/check.ts"
+   ],
+   "size": "function",
+   "cause": "validation considers explicit IDs only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Moving a cluster member to its current parent changes the member order",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:145 (moveToCluster)",
+   "severity": "low",
+   "scenario": "Group G holds [a, b, c]. Move a to G, as a nodeGraph drag reporting G as the destination can do. The edit strips a and appends it, yielding [b, c, a] even though its membership has not changed. The order is observable through clusterMembers.",
+   "fix": [
+    "packages/diagram/src/effect/clusterEdit.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional remove and append for existing members",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Grouping siblings in a repaired drawing can leave an earlier group still claiming them",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:90 (clusterStages)",
+   "severity": "medium",
+   "scenario": "In an imported pipeline G names a and b, and H also names a. The drawing shows both stages in G. Group a and b there. The shared-parent branch edits only G and adds the new cluster at the end. H now claims a before the new cluster is read, so the new group shows only b.",
+   "fix": [
+    "packages/diagram/src/effect/clusterEdit.ts"
+   ],
+   "size": "function",
+   "cause": "selected IDs removed only from the displayed parent",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Dissolving a displayed root in a cyclic document recreates a reference to the deleted group",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:105 (dissolveCluster)",
+   "severity": "medium",
+   "scenario": "An imported A holds [B, a] and B holds [A, b]. The drawing accepts A as B's parent and ignores B's back-reference. Dissolve the displayed root A. The edit expands B's ignored A reference into [B, a], leaving B holding itself and taking a, which should go to top level.",
+   "fix": [
+    "packages/diagram/src/effect/clusterEdit.ts"
+   ],
+   "size": "function",
+   "cause": "dissolve follows raw membership instead of drawn ownership",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A missing cluster member can be mistaken for a drawn stage",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:157 (clusterContents)",
+   "severity": "low",
+   "scenario": "A loaded group contains a surviving stage and the ID of a stage deleted by an external edit. The drawing ignores the missing ID, but clusterContents returns it in stages. The delete handler then treats it as a drawn descendant, and moveCluster will translate any stale placement under that ID.",
+   "fix": [
+    "packages/diagram/src/effect/clusterEdit.ts"
+   ],
+   "size": "function",
+   "cause": "claimsOf treats every non-group ID as a stage",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The checker accepts a wire that connects a stage to itself",
+   "where": "packages/diagram/src/effect/check.ts:114 (checkPipeline)",
+   "severity": "medium",
+   "scenario": "Import or construct a stage with a same-type input and output named in and out, and connect its out to its own in. The checker reports nothing for that wire, even though EffectWire describes connections between stages and canWire rejects that exact pair.",
+   "fix": [
+    "packages/diagram/src/effect/check.ts"
+   ],
+   "size": "line",
+   "cause": "endpoint validation omits the distinct-stage rule",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The chart drops the page layer supplied by a custom look",
+   "where": "packages/diagram/src/effect/EffectChart.tsx:105 (EffectChart)",
+   "severity": "low",
+   "scenario": "A custom look returns DiagramData with two pages and nodes on those pages. The chart builds specs using that page layout but discards the page data before calling DiagramView. The page backgrounds are absent and fit uses the content bounds without the page bounds. The editor passes DiagramView the placed pages from its drawing.",
+   "fix": [
+    "packages/diagram/src/effect/EffectChart.tsx"
+   ],
+   "size": "function",
+   "cause": "memoized drawing retains only specs, color and exits",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Grouping can mint a cluster whose title ID collides with a stage",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:69 (nextClusterId)",
+   "severity": "medium",
+   "scenario": "A nodeGraph editor document has a stage named cluster/title and no scene entity named cluster. Group that stage. The edit mints cluster, and the next drawing builds its title as cluster/title, sharing the stage's scene ID. diagramScene throws instead of drawing the group.",
+   "fix": [
+    "packages/diagram/src/effect/clusterEdit.ts",
+    "packages/diagram/src/effect/check.ts"
+   ],
+   "size": "function",
+   "cause": "ID allocation ignores generated scene children",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A wire can claim the ID of a generated lane without being reported as reserved",
+   "where": "packages/diagram/src/effect/check.ts:44 (assertNoReservedIds)",
+   "severity": "medium",
+   "scenario": "Give a valid audio wire the explicit ID ~lane:audio and draw the pipeline with the lanes look. The reserved-ID check accepts it because it checks stages, ports and groups only. The audio lane has the same ID, and diagramScene throws on the duplicate scene ID. The wire should be caught by the reserved-ID guard and reported by checkPipeline.",
+   "fix": [
+    "packages/diagram/src/effect/check.ts"
+   ],
+   "size": "function",
+   "cause": "reserved namespace checks omit explicit wire IDs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
     ]
    }
   }
@@ -382,8 +713,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3497
  },
  "lines": 875,
- "firstArea": "diagram.effect.part1_1"
+ "firstArea": "diagram.effect.part1_1",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 492,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.999
+  }
+ ]
 }

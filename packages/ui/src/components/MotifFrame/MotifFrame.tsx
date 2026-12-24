@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext, useId } from 'react';
-import { useAppearance, type Emphasis } from '../appearance';
+import { useAppearance } from '../appearance';
 import { Disabled } from '../Disabled';
 import s from './MotifFrame.module.css';
 import { divider } from './motifs/divider';
@@ -16,7 +16,6 @@ const MotifContext = createContext<Readonly<Partial<Record<FrameKind, Motif>>>>(
 
 /** The motifs a `<DefaultMotif named>` above defines, for a frame asked for one by name. */
 const NamedMotifContext = createContext<Readonly<Record<string, Motif>>>({});
-const FrameEmphasis = createContext<Emphasis | undefined>(undefined);
 
 /** Props for `<DefaultMotif>`: the motif for each kind of frame, where it changes. */
 export type DefaultMotifProps = Partial<Record<FrameKind, Motif>> & {
@@ -93,8 +92,6 @@ export function MotifFrame({
   const appearance = useAppearance({ stance, grade, emphasis, tint });
   const inherited = useContext(MotifContext);
   const named = useContext(NamedMotifContext);
-  const inheritedEmphasis = useContext(FrameEmphasis);
-  const effectiveEmphasis = emphasis ?? inheritedEmphasis;
   if (hidden) return null;
   const asked = typeof motif === 'string' ? getOwn(named, motif) : motif;
   const chosen = asked ?? inherited[kind] ?? fallback ?? BUILT_IN[kind];
@@ -104,16 +101,11 @@ export function MotifFrame({
     className: [s.frame, className].filter(Boolean).join(' '),
     ...(drawn(title) ? { role, 'aria-labelledby': titleId } : {}),
     ...(disabled ? { 'data-disabled': '' } : {}),
-    'data-inherited-emphasis': inheritedEmphasis,
     'data-motif': chosen.id,
     ...(onContextMenu ? { onContextMenu } : {}),
   };
   const shownTitle = disabled && drawn(title) ? <span className={s.titleDisabled}>{title}</span> : title;
   // A scope, not `inert` on the root, so the heading's controls stay live: one of them may turn the frame back on.
   const body = <Disabled when={disabled === true}>{children}</Disabled>;
-  return (
-    <FrameEmphasis.Provider value={effectiveEmphasis}>
-      {chosen.render({ heading: { title: shownTitle, titleId, inline, note, level, twisty, twistyAt, leading, actions }, body, root })}
-    </FrameEmphasis.Provider>
-  );
+  return chosen.render({ heading: { title: shownTitle, titleId, inline, note, level, twisty, twistyAt, leading, actions }, body, root });
 }

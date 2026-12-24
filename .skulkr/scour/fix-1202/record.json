@@ -1,0 +1,308 @@
+{
+ "run": 1202,
+ "areas": [
+  {
+   "area": "diagram.theme",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeLabel.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeLabel.ts",
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeLabel.ts",
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/applyTheme.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/applyTheme.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/theme/applyTheme.ts",
+        "packages/diagram/src/offPage/tag.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeFile.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeFile.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/bodyRelayout.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/fromTokens.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/resolve.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] a connector label's box keeps its old size after a font edit (scour): fixed f0ad2cc582",
+       "sha": "f0ad2cc582"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] an unlocked body keeps a stale size after a theme switch (scour): fixed 3aafd35b97 (same limit as D9)",
+       "sha": "3aafd35b97"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] locked text permanently misses theme size changes (scour): fixed 3aafd35b97 (call recorded in `docs/unruled.md`). Text a host builds in its own `font` or `style`, without a theme or `themeFontSize`, has no recorded size until a theme is first applied. If it is locked through that first apply, it still misses that step.",
+       "sha": "3aafd35b97"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] a label font of 2 or less sizes fresh and existing labels differently (scour): fixed 0b3087df44",
+       "sha": "0b3087df44"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] a small theme font gives new labels a 0px size (scour): fixed 0b3087df44",
+       "sha": "0b3087df44"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] applying a theme fills lanes built without a fill (scour): fixed 04392da4cd (call recorded in `docs/unruled.md`)",
+       "sha": "04392da4cd"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] choosing a connector role resets an off-page tag's look (scour): fixed 4c2733b6cc",
+       "sha": "4c2733b6cc"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] editing a connector label throws when a follower has null data (scour): fixed 0307998c50",
+       "sha": "0307998c50"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] a shape's fill overwrites its own header text color (scour): fixed 73664fb7ba",
+       "sha": "73664fb7ba"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] an off-page tag's box keeps its old size after a theme's font change (scour): fixed f0ad2cc582",
+       "sha": "f0ad2cc582"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] theme files accept bad marker sizes (scour): fixed 7df1a92f17 (core now exports `isPaint`, with its own changeset)",
+       "sha": "7df1a92f17"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] theme import accepts a null marker drawing (scour): fixed 7df1a92f17",
+       "sha": "7df1a92f17"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] growing an unlocked row overlaps text in a partly locked body (scour): fixed 422884a829 (call recorded in `docs/unruled.md`, and the 2026-11-20 line there narrowed)",
+       "sha": "422884a829"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] relative CSS font sizes become tiny (scour): fixed d1eacc32bb (adds the `rootFontSize` option; call recorded in `docs/unruled.md`)",
+       "sha": "d1eacc32bb"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] theme validation stays stale after an in-place correction (scour): fixed 612fa93cae",
+       "sha": "612fa93cae"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] changing one shipped theme's font changes others (scour): fixed dfe47dee91 (call recorded in `docs/unruled.md`)",
+       "sha": "dfe47dee91"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1202-diagram.theme-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 513,
+       "total": 513
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.5561692000000003,
+     "minutes": 12.1878
+    },
+    {
+     "n": 2,
+     "on": "ba6696a71279cd61eff3e5fb3ed88575db8b02fe",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/dataColors.ts",
+        "packages/diagram/src/types.ts",
+        "packages/diagram/src/dataEdges.ts",
+        "packages/diagram/src/fromData.ts",
+        "packages/diagram/src/theme/styleField.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/regionSpecs.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- `[D6]` theme change treats explicit connector ends as defaults when their values match (scour): fixed a818e1beb4. `ownLine` now also lists `markerStart`, `markerEnd`, and `trim` when an edge's `colors` set them, `null` included, and a theme change leaves those alone. Ends with no recorded owner (a diagram type's, or an older document's) still move only where they match the old theme's. The 2026-12-09 line in `docs/unruled.md` is replaced with this call.",
+       "sha": "a818e1beb4"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` theme switch changes the size of fixed-size region titles (scour): fixed 59897f2fce. Container, pool, and lane titles stay 13px and no longer record `themeFontSize`; color and family still follow the theme, and cluster headings still step. `ContainerBuildOptions.themeFontSize`, which only a pending changeset had announced, is removed, and that changeset is corrected.",
+       "sha": "59897f2fce"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1202-diagram.theme-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 513,
+       "total": 513
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.3241018000000002,
+     "minutes": 4.175866666666667
+    }
+   ]
+  }
+ ],
+ "commit": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+ "on": "main",
+ "started": "2026-12-23T20:31:24.800Z",
+ "ready": "scour1202-diagram.theme-b2-v",
+ "finished": "2026-12-23T21:05:30.428Z",
+ "landing": "main merged 466f1170ca by hand",
+ "landedAt": "2026-12-23T21:13:39.000Z"
+}

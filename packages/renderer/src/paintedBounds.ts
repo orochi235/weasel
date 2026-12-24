@@ -1,6 +1,7 @@
-import { type Path, mat3, type GlMat3, type Rect } from '@weasel-js/geom';
-import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
-import { markerReach, widestStrokeWidth } from '@weasel-js/stroke';
+import { stripComments } from './shaders/glslSource';
+import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
+import { DEFAULT_MITER_LIMIT, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
+import { markerGeneration, markerOf, markerReach, widestStrokeWidth } from '@weasel-js/stroke';
 import {
   SPRITE_STRIDE, type DrawCommand, type ImageDrawCommand, type PathDrawCommand, type ShaderDrawCommand,
   type SpritesDrawCommand,
@@ -9,22 +10,27 @@ import {
 import { isOwnComposite, leavesUncovered } from './effects/compositeOp';
 import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
-import { stripWgslComments } from './gpu/webgpu/wgslLexical';
-import { getProgramSource, programSourceRegistry, type ShaderSource } from './shaders/registerProgram';
-import { textBox, textLayerBox } from './textBounds';
+import { fragmentHasPositionInput } from './gpu/webgpu/wgslEntries';
+import { wgslReaderSource } from './gpu/webgpu/wgslLexical';
+import { getProgramSource, programSourceRegistry, type ProgramSource, type ShaderSource } from './shaders/registerProgram';
+import { latestTextRefillIn, textBox, textLayerBox } from './textBounds';
+import { paintDrawKindRegistry } from './paintKinds';
 import { scaleXOf, scaleYOf, type DeviceScale } from './deviceScale';
 
 /** An axis-aligned box in screen space, CSS pixels. */
 export interface ScreenBox { minX: number; minY: number; maxX: number; maxY: number }
 
+/** Finds the source to bound a shader draw by, given its program id; `getProgramSource` unless a caller passes its own. */
+export type ProgramLookup = typeof getProgramSource;
+
 const EMPTY: ScreenBox = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
 const ANYWHERE: ScreenBox = { minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity };
 
 /** `scale` is device pixels to the unit of the space `m` maps into, which an effect's reach is measured in. */
-export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceScale): ScreenBox {
+export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceScale, lookup: ProgramLookup = getProgramSource): ScreenBox {
   let acc = EMPTY;
   for (const cmd of cmds) {
-    acc = union(acc, commandBox(cmd, m, scale));
+    acc = union(acc, commandBox(cmd, m, scale, lookup));
     if (acc === ANYWHERE) break;
   }
   return acc;
@@ -32,7 +38,8 @@ export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceSc
 
 /**
  * The box everything `cmds` can paint fits in, in the space they are drawn in, or null where they paint
- * nothing or nothing bounds them, as under a custom vertex shader. A `{ px }` length is read at scale 1.
+ * nothing or nothing bounds them, as under a custom vertex shader. A `{ px }` length is read at scale 1. No renderer is
+ * asked, so a custom shader is bounded by its registered source, even where one still draws the source before it.
  */
 export function commandsBox(cmds: readonly DrawCommand[]): Rect | null {
   const b = listBox(cmds, mat3.identity(), 1);
@@ -40,13 +47,13 @@ export function commandsBox(cmds: readonly DrawCommand[]): Rect | null {
   return Object.values(box).every(Number.isFinite) ? box : null;
 }
 
-export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale): ScreenBox {
+export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale, lookup: ProgramLookup = getProgramSource): ScreenBox {
   switch (cmd.kind) {
     case 'group': {
       const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
       let box = cmd.composite !== undefined && isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite)
         ? ANYWHERE
-        : listBox(cmd.children, inner, scale);
+        : listBox(cmd.children, inner, scale, lookup);
       if (cmd.effects && cmd.effects.length > 0) {
         const reach = effectsReach(cmd.effects);
         box = grown(box, reach / scaleXOf(scale), reach / scaleYOf(scale));
@@ -63,7 +70,7 @@ export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale): Scr
     case 'text-layer':
       return textLayerBox(cmd, m) ?? EMPTY;
     case 'shader':
-      return shaderBox(cmd) ?? ANYWHERE;
+      return shaderBox(cmd, lookup) ?? ANYWHERE;
   }
 }
 
@@ -75,8 +82,8 @@ export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale): Scr
  * the wrong pixel in a surface that does not start at the drawing buffer's
  * corner. Both languages answer, since either backend may draw it.
  */
-function shaderBox(cmd: ShaderDrawCommand): ScreenBox | null {
-  const src = getProgramSource(cmd.program.id);
+function shaderBox(cmd: ShaderDrawCommand, lookup: ProgramLookup): ScreenBox | null {
+  const src = lookup(cmd.program.id);
   if (!src || !glslBounded(src.glsl) || !wgslBounded(src.wgsl)) return null;
   const { x, y, width: w, height: h } = cmd.bounds;
   return { minX: Math.min(x, x + w), minY: Math.min(y, y + h), maxX: Math.max(x, x + w), maxY: Math.max(y, y + h) };
@@ -90,35 +97,123 @@ function wgslBounded(wgsl: ShaderSource | undefined): boolean {
   return !wgsl || (wgsl.vert === undefined && !declaresEntryPoints(wgsl.frag) && !wgslRawFragPosition(wgsl));
 }
 
+/** An unrecognized read must stay in the original buffer's coordinate system. */
+function readsRawPosition(code: string, position: RegExp, correction: RegExp): boolean {
+  const member = /^\s*\.\s*([a-zA-Z_][\w]*)/;
+  for (const read of code.matchAll(position)) {
+    if (!/^\w/.test(read[0])) return true;
+    const tail = code.slice(read.index + read[0].length);
+    const swizzle = member.exec(tail);
+    const axes = swizzle?.[1] ?? '';
+    if (/^(?:[zw]+|[ba]+|[pq]+)$/.test(axes)) continue;
+    if (!/^(?:xy|x|y)$/.test(axes)) return true;
+    const offset = correction.exec(tail.slice(swizzle![0].length));
+    if (!offset || (axes === 'xy' ? offset[3] !== undefined : offset[3] !== axes)) return true;
+    const before = code.slice(0, read.index).trimEnd();
+    if (!plainPositionOperand(before, offset[1])) return true;
+    const opened = parenCount(offset[2]);
+    if (opened > parenCount(offset[4])) return true;
+    const rest = tail.slice(swizzle![0].length + offset[0].length);
+    if (opened === parenCount(offset[4]) && /^\s*[.\[*/%]/.test(rest)) return true;
+  }
+  return false;
+}
+
+function parenCount(text: string): number {
+  return text.replace(/\s/g, '').length;
+}
+
+function plainPositionOperand(before: string, closing: string): boolean {
+  let prefix = before;
+  for (let i = parenCount(closing); i > 0; i--) {
+    if (!prefix.endsWith('(')) return false;
+    prefix = prefix.slice(0, -1).trimEnd();
+    if (/[\w.)\]]$/.test(prefix) && !/\breturn$/.test(prefix)) return false;
+  }
+  return !/[*/%+!~.\-]$/.test(prefix);
+}
+
+const glslCorrection = /^\s*((?:\)\s*)*)-\s*((?:\(\s*)*)u_fragOrigin\b(?:\s*\.\s*([xy])\b)?\s*((?:\)\s*)*)/;
+const wgslCorrection = /^\s*((?:\)\s*)*)-\s*((?:\(\s*)*)kit\s*\.\s*fragOrigin\b(?:\s*\.\s*([xy])\b)?\s*((?:\)\s*)*)/;
+
 function glslRawFragPosition(glsl: ShaderSource): boolean {
-  return /\bgl_FragCoord\b/.test(glsl.frag) && !/\bu_fragOrigin\b/.test(glsl.frag);
+  const frag = stripComments(glsl.frag);
+  const code = frag.replace(/\buniform\b[^;]*;/g, ' ');
+  return readsRawPosition(code, /\bgl_FragCoord\b/g, glslCorrection);
 }
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
 function wgslRawFragPosition(wgsl: ShaderSource): boolean {
-  const frag = stripWgslComments(wgsl.frag);
-  return /\.position\b/.test(frag) && !/\bfragOrigin\b/.test(frag);
+  const frag = wgslReaderSource(wgsl.frag);
+  if (declaresEntryPoints(frag)) return fragmentHasPositionInput(frag);
+  return readsRawPosition(frag, /(?:\b\w+|[)\]])\s*\.\s*position\b/g, wgslCorrection);
+}
+
+function programReadsRawPosition(src: ProgramSource | null, language?: 'glsl' | 'wgsl'): boolean {
+  return !!src && ((language !== 'wgsl' && !!src.glsl && glslRawFragPosition(src.glsl))
+    || (language !== 'glsl' && !!src.wgsl && wgslRawFragPosition(src.wgsl)));
+}
+
+export function paintReadsRawPosition(paint: Paint | undefined, language?: 'glsl' | 'wgsl'): boolean {
+  if (!paint?.kind) return false;
+  const programs = paintDrawKindRegistry.get(paint.kind)?.programs;
+  return !!programs && Object.values(programs).some((src) => programReadsRawPosition(src, language));
+}
+
+function markerReadsRawPosition(stroke: CommandStroke | undefined): boolean {
+  const raw = (paint: Paint | string | undefined): boolean =>
+    typeof paint !== 'string' && paintReadsRawPosition(paint);
+  return [stroke?.markerStart, stroke?.markerMid, stroke?.markerEnd].some((ref) => {
+    const marker = markerOf(ref);
+    return raw(marker?.fill) || (!!marker?.outline && raw(marker.outline.paint));
+  });
+}
+
+function commandPaintReadsRawPosition(cmd: DrawCommand): boolean {
+  switch (cmd.kind) {
+    case 'path':
+      return paintReadsRawPosition(cmd.fill?.paint) || paintReadsRawPosition(cmd.stroke?.paint)
+        || markerReadsRawPosition(cmd.stroke);
+    case 'text':
+      return cmd.runs.some((run) => paintReadsRawPosition(run.fill?.paint) || paintReadsRawPosition(run.stroke?.paint));
+    case 'text-layer':
+      return cmd.texts.some(commandPaintReadsRawPosition);
+    default:
+      return false;
+  }
 }
 
 /** Program sources' verdicts, by children array, with the registry version they were reached under. */
-const rawFragMemo = new WeakMap<readonly DrawCommand[], { holds: boolean; version: number }>();
+interface FragmentMemo { holds: boolean; version: number; epoch: number; kinds: number; markers: number; refill: number }
+
+const rawFragMemos = new WeakMap<ProgramLookup, WeakMap<readonly DrawCommand[], FragmentMemo>>();
 
 /**
  * Whether a custom shader in `cmds`, at any depth, reads its fragment's position without the frag origin, in either
  * language: it counts from the corner of the buffer it lands in, so it draws right only in a buffer that starts at the
  * drawing buffer's corner and holds it whole.
  */
-export function holdsRawFragShader(cmds: readonly DrawCommand[]): boolean {
+export function holdsRawFragShader(
+  cmds: readonly DrawCommand[], lookup: ProgramLookup = getProgramSource, epoch = 0,
+): boolean {
+  let rawFragMemo = rawFragMemos.get(lookup);
+  if (!rawFragMemo) {
+    rawFragMemo = new WeakMap();
+    rawFragMemos.set(lookup, rawFragMemo);
+  }
   const version = programSourceRegistry.getVersion();
+  const kinds = paintDrawKindRegistry.getVersion();
+  const markers = markerGeneration();
+  const refill = latestTextRefillIn(cmds);
   const known = rawFragMemo.get(cmds);
-  if (known?.version === version) return known.holds;
+  if (known?.version === version && known.epoch === epoch && known.kinds === kinds
+      && known.markers === markers && known.refill === refill) return known.holds;
   const holds = cmds.some((cmd) => {
-    if (cmd.kind === 'group') return holdsRawFragShader(cmd.children);
-    if (cmd.kind !== 'shader') return false;
-    const src = getProgramSource(cmd.program.id);
-    return !!src && ((!!src.glsl && glslRawFragPosition(src.glsl)) || (!!src.wgsl && wgslRawFragPosition(src.wgsl)));
+    if (cmd.kind === 'group') return holdsRawFragShader(cmd.children, lookup, epoch);
+    if (cmd.kind === 'shader') return programReadsRawPosition(lookup(cmd.program.id));
+    return commandPaintReadsRawPosition(cmd);
   });
-  rawFragMemo.set(cmds, { holds, version });
+  rawFragMemo.set(cmds, { holds, version, epoch, kinds, markers, refill });
   return holds;
 }
 
@@ -174,16 +269,18 @@ export function pathBox(path: Path, stroke: Stroke | undefined, m: GlMat3): Scre
     minY = Math.min(path.y, path.y + path.height);
     maxY = Math.max(path.y, path.y + path.height);
   } else if (path.kind === 'polygon') {
-    const c = path.coords;
+    const resolved = resolveCorners(path);
+    const c = resolved.coords;
     if (c.length < 2) return EMPTY;
-    minX = maxX = c[0];
-    minY = maxY = c[1];
-    for (let i = 2; i + 1 < c.length; i += 2) {
+    const explicitStart = resolved.commands[0] === PATH_M;
+    minX = maxX = explicitStart ? c[0] : 0;
+    minY = maxY = explicitStart ? c[1] : 0;
+    for (let i = explicitStart ? 2 : 0; i + 1 < c.length; i += 2) {
       const x = c[i], y = c[i + 1];
       if (x < minX) minX = x; else if (x > maxX) maxX = x;
       if (y < minY) minY = y; else if (y > maxY) maxY = y;
     }
-    const o = path.origin;
+    const o = resolved.origin;
     if (o) {
       minX += o.x; maxX += o.x;
       minY += o.y; maxY += o.y;

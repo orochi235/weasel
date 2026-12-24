@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
 import { registerProgram, type DrawCommand } from '@weasel-js/renderer';
-import { reportCommandLosses, type RenderDiagnostic } from './renderDiagnostics';
+import { reportCommandLosses, settleReporting, type RenderDiagnostic } from './renderDiagnostics';
 
 const INK = { kind: 'solid', color: '#000' } as const;
 
@@ -25,5 +25,19 @@ describe('reportCommandLosses', () => {
     const found: RenderDiagnostic[] = [];
     reportCommandLosses(commands, [], (d) => found.push(d));
     expect(found).toEqual([expect.objectContaining({ kind: 'shader', subject: blur.id })]);
+  });
+});
+
+describe('settleReporting', () => {
+  it('reports a load that throws before it returns a promise, and still starts the ones after it', async () => {
+    const started: string[] = [];
+    const found: RenderDiagnostic[] = [];
+    await settleReporting(['bad', 'good'], (item) => {
+      started.push(item);
+      if (item === 'bad') throw new Error('no loader');
+      return Promise.resolve();
+    }, (item, err) => ({ kind: 'font', subject: item, message: String(err) }), (d) => found.push(d));
+    expect(started).toEqual(['bad', 'good']);
+    expect(found).toEqual([{ kind: 'font', subject: 'bad', message: 'Error: no loader' }]);
   });
 });

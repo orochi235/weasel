@@ -142,21 +142,23 @@ interface DevtoolsTransport<Out, In> {
   send(message: Out): void;
   onMessage(listener: (message: In) => void): () => void;
 }
-type PageTransport = DevtoolsTransport<PageMessage, PanelMessage>;
-type PanelTransport = DevtoolsTransport<PanelMessage, PageMessage>;
+type PageTransport = DevtoolsTransport<PageMessage, unknown>;
+type PanelTransport = DevtoolsTransport<PanelMessage, unknown>;
 ```
 
 | Function | From | Carries |
 |---|---|---|
-| `createInPagePanelTransport(hook?)` | `@weasel-js/devtools` | A panel's end to this page's own hook, which it installs when there is none. Each `yo` opens a fresh session and each `bye` ends it, so a remounted panel reconnects. Two clients sharing one transport get one session, the later `yo`'s; the earlier hears itself replaced. With no hook, a `yo` throws. |
+| `createInPagePanelTransport(hook?)` | `@weasel-js/devtools` | A panel's end to this page's own hook, which it installs when there is none. Each `yo` opens a fresh session and a matching `bye` ends it, so a remounted panel reconnects. Two clients sharing one transport get one session, the later `yo`'s; the earlier hears itself replaced. With no hook, a `yo` throws. |
 | `createInPageTransports()` | `/protocol` | Both ends within one page, `{ page, panel }`. Delivery is a direct, synchronous call. |
-| `createWindowPageTransport(target?)` | `/protocol` | The page's end over `target.postMessage`; `target` defaults to `window`. |
-| `createWindowPanelTransport(target?)` | `/protocol` | The panel's end over `postMessage`, what a content script uses to reach the page. |
+| `createWindowPageTransport()` | `/protocol` | The page's end over `window.postMessage`. |
+| `createWindowPanelTransport()` | `/protocol` | The panel's end over `window.postMessage`, what a content script uses to reach the page. |
 
 A window transport wraps each message in a `DevtoolsEnvelope`, `{ source: DEVTOOLS_ENVELOPE, side, message }`, with
 `DEVTOOLS_ENVELOPE` `'weasel-devtools'` and `side` `'page'` or `'panel'`. Each end hears only the other side's
-envelopes, and only those posted by `target` itself, never another frame. `isDevtoolsEnvelope(data)` tests a posted
-`data`; `isPanelMessage` and `isPageMessage` test a message's shape before a field is read.
+envelopes, and only those posted from its own window, never another frame, so a panel for an iframe runs its
+transport inside that frame. `isDevtoolsEnvelope(data)` tests a posted
+`data`; a transport hands its listener the message unchecked, and `isPanelMessage` and `isPageMessage` test its shape before a
+field is read.
 
 **One panel per window.** An installed hook serves a single window-transport panel. A `yo` posted to the window
 opens it, and the panel before it hears "another devtools panel connected to this page in place of this one",
@@ -177,7 +179,7 @@ The panel tab appears once any frame has a hook. Roots of frames other than the 
 |---|---|
 | `{ type: 'yo', protocol, session? }` | Opens a session. A second `yo` is a new panel instance: what the last one laid over the canvases goes. |
 | `{ type: 'bye', protocol, session? }` | The panel is closing: drop its overlays and highlight and stop tracing for it. A `bye` naming another session closes nothing. |
-| a `DevtoolsRequest` | `{ protocol, requestId, rootId }` plus one of the requests below. |
+| a `DevtoolsRequest` | `{ protocol, requestId, rootId, session? }` plus one of the requests below. A request naming another session is ignored. Untagged requests remain supported for older panels. |
 
 | `PageMessage` | Meaning |
 |---|---|
@@ -185,7 +187,7 @@ The panel tab appears once any frame has a hook. Roots of frames other than the 
 | `root-added`, `root-removed` | A root came or went; `root-added` is sent again when a root's label or dimension changes. |
 | `changed` | `areas`, each changed `DevtoolsArea` with its new version. At most one per root per flush. |
 | `result` | A request's answer, by `requestId`. |
-| `error` | A refusal. `requestId` is `null` for a message that was no request, such as a protocol mismatch. |
+| `error` | A refusal. `requestId` is `null` for a message that was no request, such as a protocol mismatch. `code`, when given, names a refusal a panel acts on: `NO_NODE` (`'no-node'`) for a node the scene does not hold. |
 
 Every page message carries the `session` the panel's `yo` named, so a panel sharing a channel ignores another's
 traffic. `DevtoolsArea` is `'scene'`, `'selection'`, `'view'`, `'tool'`, `'trace'`, `'registry'`, or `'history'`.
@@ -221,17 +223,20 @@ function serialize(value: unknown, limits?: SerializeLimits): SerializedValue;
 A node's `data` is the app's own type, so nothing assumes it is JSON-safe. Strings, finite numbers, booleans, `null`,
 and `undefined` arrive as themselves. Functions, non-finite numbers, bigints, symbols, dates, maps, sets, typed
 arrays, cycles, getters that threw, and nesting past the limit arrive as objects tagged by `$type`
-(`SerializedTag`). Any other object keeps its own keys, with `$class` naming its class. A plain object's own key
-starting with `$` gains one more `$` (`escapeKey`; `unescapeKey` undoes it and answers null for the serializer's own
+(`SerializedTag`). Any other object keeps its own keys, with `$class` naming its class, and a built-in adds the state
+it keeps elsewhere: a boxed primitive's `value`, the `entries` of a `URLSearchParams`, `Headers`, or `FormData`, and
+the fields of an error, a regular expression, a buffer, a `URL`, a `Blob`, a `File`, or a DOM geometry object. A plain
+object's own key starting with `$` gains one more `$` (`escapeKey`; `unescapeKey` undoes it and answers null for the serializer's own
 keys). `serializedNumber` reads a number or a tagged non-finite one back.
 
 | `SerializeLimits` | Default | Past it |
 |---|---|---|
 | `depth` | 6 | A `depth` tag. |
-| `items` | 100 | Entries cut, with a `more` tag or `$more` count. |
-| `chars` | 1000 | The string cut, ending in `…`, never inside a surrogate pair. |
+| `items` | 100 | Entries cut, with a `more` tag or `$more` count. A `more` tag has no `count` when only reading every entry would tell. |
+| `chars` | 1000 | The string cut, ending in `…`, never inside a surrogate pair. Keys, class and function names, symbol descriptions, and a bigint's digits count; keys that read the same once cut are numbered, `long…` and `long… (2)`. |
+| `values` | 10,000 | Across the whole call, each further array, map, set, or object written as a `cut` tag. |
 
-Trace records and frame stats are served at depth 12 with no item limit. A history op's args are summarized at depth
+Trace records and frame stats are served at depth 12 with no limit on items or values. A history op's args are summarized at depth
 4, 20 items, and 200 characters, and a history record keeps at most 50 entries and 50 ops per entry
 (`entryCount` and `opCount` give the full numbers).
 
@@ -247,7 +252,7 @@ function connectDevtools(transport: PanelTransport): DevtoolsClient; // created 
 | `state()` | `DevtoolsClientState`: `status` (`'connecting'`, `'connected'`, `'error'`, or `'closed'`), `kitVersion`, `roots`, `error`. |
 | `subscribe(listener)` | Hears each change to `state()`. |
 | `onChanged(listener)` | Hears `changed` notices as `(rootId, areas)`. |
-| `request(rootId, body)` | Sends a `DevtoolsRequestBody`; the client adds protocol, request id, and root. Resolves to `DevtoolsResultMap[type]`; rejects with the page's message. |
+| `request(rootId, body)` | Sends a `DevtoolsRequestBody`; the client adds protocol, request id, root, and session. Resolves to `DevtoolsResultMap[type]`; rejects with a `DevtoolsRequestError`, the page's `message` and its `code` if it gave one. |
 | `open()` | Says `yo` with a fresh session and listens. No `sup` within 5 seconds leaves it in `'error'`, rejecting what is pending. Callable again after `close()`. |
 | `close()` | Says `bye` and stops listening; pending requests reject. It closes even when sending the `bye` throws. |
 
@@ -281,9 +286,9 @@ Picking another root starts every view fresh. With no root, the body says "No ca
 
 | Tab (`DevtoolsTabId`) | Reads | Refreshes | Steers |
 |---|---|---|---|
-| Scene (`scene`) | `get-children` a level at a time; `get-node` for the node picked | On `scene` notices | `select` the picked node; hovering a row sends `highlight` |
+| Scene (`scene`) | `get-children` a level at a time; `get-node` for the node picked | On `scene` notices, for the open branches in view; every 500 ms while a read is failing | `select` the picked node; hovering a row sends `highlight` |
 | State (`state`) | `get-state` | On `selection`, `view`, and `tool` notices, and every 500 ms, since flags and probes announce nothing | `set-tool`; `set-overlays` for each flag |
-| Registry (`registry`) | `get-registry`, filtered by name beside the entry picked | On `registry`, `selection`, and `scene` notices, since an action's `enabled` and `active` move with them | |
+| Registry (`registry`) | `get-registry`, filtered by name beside the entry picked | On `registry`, `selection`, `scene`, and `tool` notices, and every 500 ms, since an action's `enabled` and `active` can change with no notice | |
 | Dispatch (`dispatch`) | `get-trace` through `followTrace`; coordinate records behind a toggle | On `trace` notices and every 250 ms, since the live prediction moves with the pointer; keeps the last 200 of each | |
 | History (`history`) | `get-history` through `followHistory`; every stack entry behind a toggle | On `history` notices; keeps the last 200 steps | |
 | Frame (`frame`) | `get-state` for the `fps` flag; `get-frame` | Every 500 ms, the frame only while `fps` is on | `set-overlays { fps }` |
@@ -305,12 +310,14 @@ the selection's move, resize, and rotate, in the `contribution` slot.
 | `ActionTable` | `actions` | Each registered action: bindings, required deps, and whether it is enabled now. |
 | `RouteTable` | `routes`, `slots` | Every route those bind, with owner, slot, modifiers, and specificity. |
 | `ConflictTable` | `conflicts` | Routes more than one binding claims, as a tie or a shadow. |
-| `ResolutionView` | `tools`, `actions`, `activeToolId`, `hotkeyStack?`, `apple?`, `bindingOverrides?` | Every binding a picked input matches, in dispatch order, the winner marked and each loser's reason. |
+| `ResolutionView` | `tools`, `actions`, `activeToolId`, `hotkeyStack?`, `apple?`, `bindingOverrides?`, `resolve?` | Every binding a picked input matches, in dispatch order, the winner marked and each loser's reason. |
 | `RegistryBrowser` | `categories`, `selected`, `onSelectionChange`, `detail`, `defaultOpen?`, `filter?`, `onFilterChange?` | A filterable list of categories beside a detail pane; the Registry tab is built on it. |
 | `GestureRoute` | `route` | A dispatcher route drawn as a chain of badges; `gestureRouteSegments(route)` gives the segments. |
 
-`ResolutionView` resolves a synthesized input against a stub dep registry, so a row whose target is a predicate, or
-whose verdict is a `disabled` reason, carries a `?`: the live canvas may differ. `slottedTools` and
+Pass `resolve` to evaluate the synthesized input against a live canvas, for example with
+`input => canvas.resolveAll(input, { evaluateShadowed: true })`. The view still marks predicates that
+may need more than the synthesized hit provides. The standalone view uses a stub dep registry and also
+marks disabled reasons that may differ on a live canvas. `slottedTools` and
 `toolSetSignature` are the helpers `useToolReflection` is built on.
 
 ## In production

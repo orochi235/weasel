@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
 import { DepRegistryProvider, useDepRegistry, useDepSource, type DepRegistry } from '../actions/depRegistry';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
@@ -16,7 +17,7 @@ const CHANNELS = { contextMenu: false, ingest: false } as const;
 function AppKeys({ run, yieldKeys }: { run: (by: string) => void; yieldKeys: boolean }) {
   const registry = useActionsRegistry() as ActionsRegistry;
   useEffect(() => registry.register({
-    id: 'test.q', label: 'Q', requires: ['by' as never], defaultBinding: { kind: 'key', key: 'q' },
+    id: 'test.q', label: 'Q', requires: ['by' as never], defaultBinding: [{ kind: 'key', key: 'q' }, { kind: 'key', key: '[', mods: { alt: true, ctrl: true } }],
     invoker: { timing: 'immediate' as const, run: (deps: ActionDeps) => run(deps.by === 'canvas' ? 'canvas' : 'app') },
   }), [registry, run]);
   useGestureDispatcher({
@@ -124,6 +125,26 @@ describe('useGestureDispatcher — yieldKeys', () => {
     expect(run.mock.calls).toEqual([['app']]);
   });
 
+  it('yields AltGr text to the canvas keymap', () => {
+    const run = vi.fn();
+    openKeymap(run);
+    const event = new KeyboardEvent('keydown', { key: '[', code: 'Digit8', ctrlKey: true, altKey: true, cancelable: true });
+    Object.defineProperty(event, 'getModifierState', { value: (key: string) => key === 'AltGraph' });
+    act(() => { window.dispatchEvent(event); });
+    expect(run).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('yields repeats of a keystroke that closed the canvas keymap', () => {
+    const run = vi.fn();
+    openKeymap(run, true);
+    press();
+    const repeat = new KeyboardEvent('keydown', { key: 'q', repeat: true, cancelable: true });
+    act(() => { window.dispatchEvent(repeat); });
+    expect(run.mock.calls).toEqual([['keymap']]);
+    expect(repeat.defaultPrevented).toBe(true);
+  });
+
   it('leaves a key to the open keymap of a canvas in a scope below that holds the keys', () => {
     const run = vi.fn();
     let deps: DepRegistry | undefined;
@@ -142,17 +163,95 @@ describe('useGestureDispatcher — yieldKeys', () => {
   });
 });
 
-const ARRANGE: Contribution = { id: 'arrange', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'key', key: 'q' }, actionId: 'test.inside' }] };
+describe('useGestureDispatcher — yieldKeys and a keymap binding its gates bar', () => {
+  /** The app's Ctrl+Alt+[ and a canvas keymap that binds the chord held, on an action `enabled` or not. */
+  function pressChord(enabled: boolean) {
+    const run = vi.fn();
+    openKeymap(run, false, enabled);
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '[', ctrlKey: true, altKey: true, cancelable: true })); });
+    return run.mock.calls;
+  }
+
+  it('runs the app shortcut when the held binding of the chord is disabled', () => {
+    expect(pressChord(false)).toEqual([['app']]);
+  });
+
+  it('leaves the chord to the held binding when it is enabled', () => {
+    expect(pressChord(true)).toEqual([['held']]);
+  });
+});
+
+describe('useGestureDispatcher — yieldKeys with the canvas in an iframe', () => {
+  /** The app on this window, and in an iframe a canvas holding the keys. */
+  function mountFramed(canvas: ReactNode, run: (by: string) => void) {
+    const doc = document.body.appendChild(document.createElement('iframe')).contentDocument!;
+    const container = doc.body.appendChild(doc.createElement('div'));
+    render(
+      <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider>
+        <AppKeys run={run} yieldKeys />
+        {createPortal(canvas, container)}
+      </ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>,
+    );
+  }
+
+  it('keeps a key pressed in this window, which a keymap open in the iframe cannot take', () => {
+    const run = vi.fn();
+    let deps: DepRegistry | undefined;
+    mountFramed(
+      <DepRegistryProvider><ActionsProvider>
+        <KeymapCanvas run={run} reach={(d) => { deps = d; }} />
+      </ActionsProvider></DepRegistryProvider>, run,
+    );
+    act(() => { deps!.get('keymaps')!.push('arrange', 'Arrange'); });
+    press();
+    expect(run.mock.calls).toEqual([['app']]);
+  });
+
+  it('keeps a key pressed in this window though a canvas on its own registry holds the keys in the iframe', () => {
+    const run = vi.fn();
+    mountFramed(<Canvas claim />, run);
+    press();
+    expect(run.mock.calls).toEqual([['app']]);
+  });
+});
+
+function openKeymap(run: (by: string) => void, close = false, held = true) {
+  let deps: DepRegistry | undefined;
+  render(
+    <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider>
+      <AppKeys run={run} yieldKeys />
+      <DepRegistryProvider><ActionsProvider>
+        <KeymapCanvas run={run} reach={(d) => { deps = d; }} close={close} held={held} />
+      </ActionsProvider></DepRegistryProvider>
+    </ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>,
+  );
+  act(() => { deps?.get('keymaps')?.push('arrange', 'Arrange'); });
+}
+
+const ARRANGE: Contribution = { id: 'arrange', eligibility: { keymap: true }, bindings: [
+  { spec: { kind: 'key', key: 'q' }, actionId: 'test.inside' },
+  { spec: { kind: 'keyHeld', key: '[', mods: { alt: true, ctrl: true } }, actionId: 'test.held' },
+] };
 const KEYMAP_ENTRIES = new Map([[ARRANGE.id, ARRANGE]]);
 
 /** A canvas in its own scope that claims the keys, with a keymap binding the app's key to an action of its own. */
-function KeymapCanvas({ run, reach }: { run: (by: string) => void; reach: (deps: DepRegistry) => void }) {
+function KeymapCanvas({ run, reach, close = false, held = true }: {
+  run: (by: string) => void; reach: (deps: DepRegistry) => void; close?: boolean; held?: boolean;
+}) {
   const registry = useActionsRegistry() as ActionsRegistry;
   const ref = useRef<HTMLDivElement>(null);
-  reach(useDepRegistry());
+  const deps = useDepRegistry();
+  reach(deps);
   useEffect(() => registry.register({
-    id: 'test.inside', label: 'Inside', invoker: { timing: 'immediate' as const, run: () => run('keymap') },
-  }), [registry, run]);
+    id: 'test.inside', label: 'Inside', invoker: { timing: 'immediate' as const, run: () => {
+      run('keymap');
+      if (close) deps.get('keymaps')?.closeInnermost();
+    } },
+  }), [registry, run, deps, close]);
+  useEffect(() => registry.register({
+    id: 'test.held', label: 'Held', enabled: () => held || 'off',
+    invoker: { timing: 'ongoing' as const, start: () => { run('held'); return { onEnd: () => {} }; } },
+  }), [registry, run, held]);
   useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: KEYMAP_ENTRIES, channels: CHANNELS, claimKeys: true });
   return <div ref={ref} />;
 }

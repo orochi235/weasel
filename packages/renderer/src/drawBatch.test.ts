@@ -10,6 +10,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import { createRecorderCtx, stagedVertices } from './testing/recorderCtx';
 import { createGLRecorder, type GLCall } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import { registerTexture } from './textures/registerTexture';
@@ -1028,4 +1029,27 @@ describe('renderer — text in the batch', () => {
     r.render([rect(0), label('A', { underline: true })]);
     expect(draws()).toEqual([18]); // rect + glyph + rule
   });
+});
+
+it('keeps batch uploads pending across a draw from another buffer', () => {
+  const { ctx, gl } = createRecorderCtx();
+  const vertices = new Float32Array([1, 2, 3, 4, 5, 6]);
+  const batch = gl.createVertexArray();
+  gl.bindVertexArray(batch);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
+
+  gl.bindVertexArray(gl.createVertexArray());
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.useProgram(glProgramHandle(ctx.pathFill));
+  gl.enableVertexAttribArray(0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.bindVertexArray(batch);
+  gl.useProgram(glProgramHandle(ctx.batchFill));
+  gl.enableVertexAttribArray(0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  expect(stagedVertices(ctx)).toEqual(vertices);
 });

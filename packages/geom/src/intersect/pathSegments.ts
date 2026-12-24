@@ -8,7 +8,7 @@ import type { Point } from '../paths/cubicMath';
 export interface PathSegment {
   /** Control points: 2 for a line, 3 for a quadratic, 4 for a cubic. */
   pts: Point[];
-  /** Index of its subpath among the path's subpaths. */
+  /** Index of its subpath among all the path's subpaths, as `splitSubpaths` counts them. */
   sub: number;
   /** Index within its subpath. */
   index: number;
@@ -24,7 +24,7 @@ export interface PathSegment {
  *  an open one does not, and a zero-length line is left out. */
 export function pathSegments(path: Path): PathSegment[] {
   const out: PathSegment[] = [];
-  parseSubpaths(path, false).forEach(({ segs, closed }, sub) => {
+  parseSubpaths(path, false).forEach(({ segs, closed, index: sub }) => {
     segs.forEach((pts, index) => {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const p of pts) {

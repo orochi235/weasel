@@ -47,6 +47,10 @@ function kindOf(index: number): MeshHandleKind {
 
 /** How far apart two points may sit and still be copies of one: a billionth of the mesh's extent, so the
  *  test means the same wherever the mesh sits and at whatever scale. */
+function pointsMatch(a: MeshPoint, b: MeshPoint, tolerance: number): boolean {
+  return Math.abs(a.x - b.x) <= tolerance && Math.abs(a.y - b.y) <= tolerance;
+}
+
 function toleranceOf(patches: readonly MeshPatch[]): number {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const patch of patches) {
@@ -58,11 +62,11 @@ function toleranceOf(patches: readonly MeshPatch[]): number {
   return patches.length > 0 ? 1e-9 * Math.max(maxX - minX, maxY - minY) : 0;
 }
 
-/** An edge control's corners: the one beside it, then the far end of its edge. */
-function endsOf(points: readonly MeshPoint[], index: number): [MeshPoint, MeshPoint] {
+/** The rest of the cubic, ordered from the corner beside this control. */
+function restOfEdge(points: readonly MeshPoint[], index: number): [MeshPoint, MeshPoint, MeshPoint] {
   const start = index - (index % 3);
   const end = points[(start + 3) % 12];
-  return index % 3 === 1 ? [points[start], end] : [end, points[start]];
+  return index % 3 === 1 ? [points[start], points[index + 1], end] : [end, points[index - 1], points[start]];
 }
 
 interface Gathered {
@@ -70,34 +74,30 @@ interface Gathered {
   kind: MeshHandleKind;
   at: MeshPoint;
   refs: MeshPointRef[];
-  /** An edge control's `endsOf`, which a copy of it in another patch shares. */
-  ends?: [MeshPoint, MeshPoint];
+  edge?: [MeshPoint, MeshPoint, MeshPoint];
 }
 
 /**
  * Every draggable point of `mesh`, in walk order: each patch's corners and
- * edge controls, then a tensor patch's interior. Coincident points of one
- * kind from different patches merge into one handle; two of one patch stay
- * two. An edge control merges only with the control of another patch's
- * copy of its edge that sits beside the same corner, so a seam two patches
- * walk in opposite directions pairs its controls end to end. A patch that
- * cannot be evaluated has none.
+ * edge controls, then a tensor patch's interior. Coincident corners and matching cubic edges
+ * share handles across patches. Interior points belong to their own patch.
+ * A patch that cannot be evaluated has no handles.
  */
 export function meshHandles(mesh: MeshGradientPaint): MeshHandle[] {
   const valid = patchesOf(mesh).filter(isValidPatch);
   const tol = toleranceOf(valid);
-  const same = (a: MeshPoint, b: MeshPoint): boolean => Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol;
+  const same = (a: MeshPoint, b: MeshPoint): boolean => pointsMatch(a, b, tol);
   const handles: Gathered[] = [];
   patchesOf(mesh).forEach((patch, p) => {
     if (!isValidPatch(patch)) return;
     patch.points.forEach((at, index) => {
       const kind = kindOf(index);
-      const ends = kind === 'control' ? endsOf(patch.points, index) : undefined;
+      const edge = kind === 'control' ? restOfEdge(patch.points, index) : undefined;
       // Two points of one patch are never copies of each other, however close they sit.
-      const twin = handles.find((h) => h.kind === kind && same(h.at, at) && !h.refs.some((r) => r.patch === p)
-        && (!ends || (!!h.ends && same(h.ends[0], ends[0]) && same(h.ends[1], ends[1]))));
+      const twin = kind === 'interior' ? undefined : handles.find((h) => h.kind === kind && same(h.at, at) && !h.refs.some((r) => r.patch === p)
+        && (!edge || (!!h.edge && same(h.edge[0], edge[0]) && same(h.edge[1], edge[1]) && same(h.edge[2], edge[2]))));
       if (twin) twin.refs.push({ patch: p, index });
-      else handles.push({ id: `${p}:${index}`, kind, at, refs: [{ patch: p, index }], ends });
+      else handles.push({ id: `${p}:${index}`, kind, at, refs: [{ patch: p, index }], edge });
     });
   });
   return handles.map(({ id, kind, at, refs }) => ({ id, kind, at, refs }));
@@ -112,6 +112,12 @@ function carriedBy(patch: MeshPatch, corner: number): number[] {
   return carried;
 }
 
+function cornerOf(patches: readonly MeshPatch[], { patch, index }: MeshPointRef) {
+  const current = patches[patch];
+  if (!current || !isValidPatch(current) || kindOf(index) !== 'corner' || !current.points[index]) return undefined;
+  return { points: current.points, carried: carriedBy(current, index) };
+}
+
 /**
  * Every stored point moving `handle` writes: its own copies, then the edge controls and interior neighbor each corner
  * copy carries. A patch `mesh` does not have contributes only the handle's own refs.
@@ -120,8 +126,7 @@ export function meshHandlePoints(mesh: MeshGradientPaint, handle: MeshHandle): M
   if (handle.kind !== 'corner') return [...handle.refs];
   const patches = patchesOf(mesh);
   return [...handle.refs, ...handle.refs.flatMap(({ patch, index }) => {
-    const at = patches[patch];
-    return at ? carriedBy(at, index).map((carried) => ({ patch, index: carried })) : [];
+    return cornerOf(patches, { patch, index })?.carried.map((carried) => ({ patch, index: carried })) ?? [];
   })];
 }
 
@@ -140,15 +145,22 @@ export function moveMeshHandle(
     placed.set(`${patch}:${index}`, to);
   }
   if (handle.kind === 'corner') {
+    const tolerance = toleranceOf(patches.filter(isValidPatch));
+    let first: MeshPoint | undefined;
     for (const { patch, index } of handle.refs) {
       // Measured from the corner as `mesh` has it, not `handle.at`: a handle kept across moves is where it was found.
-      const points = patches[patch].points;
-      const dx = to.x - points[index].x;
-      const dy = to.y - points[index].y;
-      for (const carried of carriedBy(patches[patch], index)) {
-        const key = `${patch}:${carried}`;
+      const corner = cornerOf(patches, { patch, index });
+      if (!corner) continue;
+      const { points, carried } = corner;
+      const current = points[index];
+      first ??= current;
+      const fromCorner = pointsMatch(first, current, tolerance) ? first : current;
+      const dx = to.x - fromCorner.x;
+      const dy = to.y - fromCorner.y;
+      for (const i of carried) {
+        const key = `${patch}:${i}`;
         if (placed.has(key)) continue;
-        const from = points[carried];
+        const from = points[i];
         placed.set(key, { x: from.x + dx, y: from.y + dy });
       }
     }

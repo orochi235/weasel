@@ -1,40 +1,66 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { createStepRepeat, REPEAT_DELAY_MS, REPEAT_EVERY_MS } from '@weasel-js/ui-input';
+import { onPointerEnd } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import type {} from '../../kitSettings';
 
-type StepKey = 'ArrowUp' | 'ArrowDown';
+export type StepKey = 'ArrowUp' | 'ArrowDown';
+
+/** A held stepper, owned by the pointer that pressed it. */
+export interface StepHold {
+  /** Steps `key` and holds it until the pointer of press `down` is released or canceled, or its window loses focus.
+   *  Nothing while another pointer holds a stepper. */
+  start(key: StepKey, down: PointerEvent): void;
+  /** Ends the hold if it is `pointerId`'s. */
+  leave(pointerId: number): void;
+}
 
 /**
  * A held stepper: {@link createStepRepeat} timed by `numberField.repeatDelayMs` and `repeatEveryMs`. `spin`
  * steps and `spent` says a key has nowhere left to go; each is read through its ref at the moment of the step.
- * The hold ends on release, or when the window `start`'s button is in loses focus.
+ * `disabled` are the keys whose buttons are: a hold ends with its button, which may never hear the release.
  */
 export function useStepRepeat(
   spin: RefObject<(key: StepKey) => void>,
   spent: RefObject<(key: StepKey) => boolean>,
-): { start: (key: StepKey, button: Element) => void; stop: () => void } {
+  disabled: Readonly<Record<StepKey, boolean>>,
+): StepHold {
   const delayMs = useLatest(useKitSetting('numberField.repeatDelayMs') ?? REPEAT_DELAY_MS);
   const everyMs = useLatest(useKitSetting('numberField.repeatEveryMs') ?? REPEAT_EVERY_MS);
   const [hold] = useState(() => {
-    const repeat = createStepRepeat<StepKey>((k) => spin.current(k), (k) => spent.current(k), {
+    let held: { key: StepKey; pointerId: number; unlisten: () => void } | null = null;
+    const end = (): void => {
+      held?.unlisten();
+      held = null;
+      repeat.stop();
+    };
+    const repeat = createStepRepeat<StepKey>((k) => spin.current(k), (k) => {
+      const over = spent.current(k);
+      if (over) end();
+      return over;
+    }, {
       get delayMs() { return delayMs.current; },
       get everyMs() { return everyMs.current; },
     });
-    // A release made in another window never reaches the button, so leaving the window ends the hold.
-    let view: Window | null = null;
-    const stop = (): void => {
-      view?.removeEventListener('blur', stop);
-      repeat.stop();
+    return {
+      end,
+      endIf: (off: Readonly<Record<StepKey, boolean>>): void => {
+        if (held !== null && off[held.key]) end();
+      },
+      start: (key: StepKey, down: PointerEvent): void => {
+        const { pointerId } = down;
+        if (held !== null && held.pointerId !== pointerId) return;
+        end();
+        held = { key, pointerId, unlisten: onPointerEnd(down, end) };
+        repeat.start(key);
+      },
+      leave: (pointerId: number): void => {
+        if (held?.pointerId === pointerId) end();
+      },
     };
-    const start = (k: StepKey, button: Element): void => {
-      stop();
-      view = button.ownerDocument.defaultView;
-      view?.addEventListener('blur', stop);
-      repeat.start(k);
-    };
-    return { start, stop };
   });
-  useEffect(() => hold.stop, [hold]);
+  const { ArrowUp, ArrowDown } = disabled;
+  useLayoutEffect(() => hold.endIf({ ArrowUp, ArrowDown }), [hold, ArrowUp, ArrowDown]);
+  useEffect(() => hold.end, [hold]);
   return hold;
 }

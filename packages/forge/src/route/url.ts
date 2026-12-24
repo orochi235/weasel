@@ -1,7 +1,10 @@
+import { isConfigSegment } from '../configSegment';
+import { encodeKnob } from './encodeKnob';
+import { decodeJson, encodeJson } from './knobJson';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { type PrefLeaf, type PrefNumber, type PrefObject, prefClampNumber, prefSectionLeaves } from '@weasel-js/prefs-schema';
-import type { StoryGlobals } from '../protocol/messages';
+import { isCloneBuiltin, type StoryGlobals, taggedClone } from '../protocol/messages';
 import { setOwn, getOwn } from '@weasel-js/registry';
 import { GLOBALS_KEY, isForgePath } from '../shell/globals';
 
@@ -105,28 +108,6 @@ function codecOf(leaf: KnobLeaf): Codec | null {
   return Array.isArray(d) || isPlainObject(d) ? 'json' : null;
 }
 
-/** A value as one param. Undefined for a value no param can carry, such as a function, or a list or object that JSON
- *  cannot write, such as one holding itself or a BigInt. */
-export function encodeKnob(value: unknown): string | undefined {
-  switch (typeof value) {
-    case 'string':
-      return value;
-    case 'number':
-    case 'boolean':
-      return String(value);
-    case 'object':
-      if (value === null) return 'null';
-      if (!Array.isArray(value) && !isPlainObject(value)) return undefined;
-      try {
-        return JSON.stringify(value);
-      } catch {
-        return undefined;
-      }
-    default:
-      return undefined;
-  }
-}
-
 /** Whether `value` is something a leaf of kind `kind` holding `parts` could hold. A leaf of a kind it does not know
  *  holds anything; an object's or a union's field left out is at its default. */
 function holds(kind: unknown, parts: KnobParts, value: unknown): boolean {
@@ -175,6 +156,7 @@ function fits(codec: Codec, value: unknown, leaf: KnobLeaf): boolean {
   if (leaf.kind === 'list' || leaf.kind === 'map' || leaf.kind === 'object' || leaf.kind === 'union') {
     return holds(leaf.kind, leaf.annotations ?? {}, value);
   }
+  if (leaf.kind === 'json') return true;
   const d = leaf.default;
   if (Array.isArray(d)) return Array.isArray(value);
   if (isPlainObject(d)) return isPlainObject(value);
@@ -244,7 +226,7 @@ function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined
     }
     case 'json': {
       try {
-        const value: unknown = JSON.parse(raw);
+        const value: unknown = decodeJson(raw);
         return fits(codec, value, leaf) ? { value } : undefined;
       } catch {
         return undefined;
@@ -268,7 +250,7 @@ export function knobPaths(schema: Pick<ConfigSchema<unknown>, 'nodes'>): KnobPat
   const walk = (shape: ConfigShape, at: string): void => {
     for (const [key, entry] of Object.entries(shape)) {
       // An empty key's path would read as its parent's, so like a dotted one it has no param.
-      if (key === '' || key.includes('.')) continue;
+      if (!isConfigSegment(key)) continue;
       const path = at === '' ? key : `${at}.${key}`;
       if (isConfigBranch(entry)) walk(entry.children, path);
       else if (codecOf(entry) !== null && isKnobParam(path)) out.push({ path, leaf: entry });
@@ -281,13 +263,16 @@ export function knobPaths(schema: Pick<ConfigSchema<unknown>, 'nodes'>): KnobPat
 
 /** Whether two knob values are the same value, compared as data: `NaN` is itself, and `0` is `-0`, which no param tells
  *  apart. An object's `undefined` field is absent, but a list's `undefined` member is held. */
-export function sameKnob(a: unknown, b: unknown): boolean {
+export function sameKnob(a: unknown, b: unknown, keepUndefinedFields = false): boolean {
   // Pairs already being compared hold unless something else differs, so a cycle compares as the tree it unrolls to.
   const open = new Map<object, Set<object>>();
   const same = (x: unknown, y: unknown): boolean => {
     if (x === y || (Number.isNaN(x) && Number.isNaN(y))) return true;
     const array = Array.isArray(x);
-    if (array ? !Array.isArray(y) : !isPlainObject(x) || !isPlainObject(y) || Array.isArray(y)) return false;
+    if (array ? !Array.isArray(y) : !isPlainObject(x) || !isPlainObject(y) || Array.isArray(y)) {
+      return x !== null && y !== null && typeof x === 'object' && typeof y === 'object' &&
+        isCloneBuiltin(x) && isCloneBuiltin(y) && same(taggedClone(x), taggedClone(y));
+    }
     const xo = x as Record<string, unknown>;
     const yo = y as Record<string, unknown>;
     const against = open.get(xo) ?? new Set<object>();
@@ -298,9 +283,9 @@ export function sameKnob(a: unknown, b: unknown): boolean {
       const ys = y as unknown[];
       return xs.length === ys.length && Array.from(xs).every((member, i) => same(member, ys[i]));
     }
-    const keys = Object.keys(xo).filter((key) => xo[key] !== undefined);
-    const others = Object.keys(yo).filter((key) => yo[key] !== undefined);
-    return keys.length === others.length && keys.every((key) => Object.hasOwn(yo, key) && same(xo[key], yo[key]));
+    const keys = Object.keys(xo).filter((key) => keepUndefinedFields || getOwn(xo, key) !== undefined);
+    const others = Object.keys(yo).filter((key) => keepUndefinedFields || getOwn(yo, key) !== undefined);
+    return keys.length === others.length && keys.every((key) => Object.hasOwn(yo, key) && same(getOwn(xo, key), getOwn(yo, key)));
   };
   return same(a, b);
 }
@@ -322,8 +307,9 @@ export function knobsToParams(schema: Pick<ConfigSchema<unknown>, 'nodes'>, conf
       continue;
     }
     const value = configValueAt(config, path);
-    if (value === undefined || sameKnob(value, leaf.default)) continue;
-    const encoded = encodeKnob(value);
+    const json = codecOf(leaf) === 'json';
+    if (value === undefined || sameKnob(value, leaf.default, json)) continue;
+    const encoded = json ? encodeJson(value) : encodeKnob(value);
     if (encoded !== undefined) setOwn(params, path, encoded);
   }
   return params;
@@ -395,3 +381,5 @@ export function paramsToPins(
   }
   return pins;
 }
+
+export { encodeKnob } from './encodeKnob';

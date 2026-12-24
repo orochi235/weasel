@@ -1,0 +1,371 @@
+{
+ "run": 1100,
+ "areas": [
+  {
+   "area": "renderer.testing_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4bce66e830e28b43b92dd29f858c9d8b177d3a15",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/vertexUploads.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/vertexUploads.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/testing/vertexUploads.test.ts",
+        "packages/renderer/src/testing/recorderCtx.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/contextResources.ts",
+        "packages/renderer/src/rendererParts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Scaled trim reference seams (scour) | fixed fea194787d",
+       "sha": "fea194787d"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Unequal trim frame lengths (scour) | fixed 79f5b1db87, d6f7b4373f",
+       "sha": "79f5b1db87"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Curved trim tolerance hides missing interior pixels (scour) | fixed d6f7b4373f, 27aa39ba76",
+       "sha": "d6f7b4373f"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Whole-trim comparisons miss renderer fallback (scour) | fixed b96f396237",
+       "sha": "b96f396237"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Upload stride lost with the VAO unbound (scour) | fixed 751d1d302a",
+       "sha": "751d1d302a"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Packed attributes produce an ambiguous stride (scour) | fixed d456f5518e, b56d51308d",
+       "sha": "d456f5518e"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Deleted buffers stay in the active layout (scour) | fixed e84538259d",
+       "sha": "e84538259d"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Disabled attributes consume pending uploads (scour) | fixed d456f5518e",
+       "sha": "d456f5518e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Recorder contexts bypass instanced text (scour) | fixed c097aef274",
+       "sha": "c097aef274"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1100-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3580,
+       "total": 3580
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.357897915,
+     "minutes": 15.571905000000001
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4bce66e830e28b43b92dd29f858c9d8b177d3a15",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/uniformUpload.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+        "packages/renderer/src/shaders/CustomPrograms.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/types.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/types.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glResources.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Geometry descriptors accept swapped buffer roles (scour) | fixed 631dc3a414",
+       "sha": "631dc3a414"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Uniform writes accept partial elements on one backend (scour) | fixed b094669d5e, ce37eddb7a",
+       "sha": "b094669d5e"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Shader settlement promises synchronous WebGPU diagnostics (scour) | fixed fb8fc88c8a",
+       "sha": "fb8fc88c8a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Target sample count negotiation is undocumented (scour) | fixed 9f991e515c",
+       "sha": "9f991e515c"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Resolve contract omits single-sampled copies (scour) | fixed f0a10abf71",
+       "sha": "f0a10abf71"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] WebGL rejects packed byte views (scour) | fixed 0715ab2146",
+       "sha": "0715ab2146"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1100-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3580,
+       "total": 3580
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.23859861000000002,
+     "minutes": 10.38127
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu.webgpu.resources",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4bce66e830e28b43b92dd29f858c9d8b177d3a15",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLTextureCache.ts",
+        "packages/renderer/src/draw/uploadTexture.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/registerProgram.ts",
+        "packages/renderer/src/shaders/CustomPrograms.ts",
+        "packages/renderer/src/gpu/webgpu/wgsl/paintPrelude.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Self-resolve can invalidate a submission (scour) | fixed b3a38f5fc7, 416d681521, 5f331dd39a",
+       "sha": "b3a38f5fc7"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Zero-sized readback exposes backing texels (scour) | fixed 531e8f79a9, 7fb2fce02b",
+       "sha": "531e8f79a9"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Oversized uploads cache invalid textures (scour) | fixed b6f1bd4b5e, 97191e4958",
+       "sha": "b6f1bd4b5e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Oversized replacements discard valid textures (scour) | fixed b6f1bd4b5e, 97191e4958",
+       "sha": "b6f1bd4b5e"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Whole WGSL modules silently drop vertex overrides (scour) | fixed 22b7998b98, 193e3b5cee",
+       "sha": "22b7998b98"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1100-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3580,
+       "total": 3580
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.198832175,
+     "minutes": 8.651058333333333
+    }
+   ]
+  }
+ ],
+ "commit": "4bce66e830e28b43b92dd29f858c9d8b177d3a15",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T02:35:35.006Z"
+}

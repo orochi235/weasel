@@ -1,8 +1,8 @@
 import { act, cleanup, render } from '@testing-library/react';
-import { useRef } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useNearViewport } from './useNearViewport';
 
 // jsdom has no layout; the browser test covers real clipping and scrolling.
@@ -33,7 +33,12 @@ function Probe({ initial }: { initial?: boolean }) {
 
 const near = () => document.querySelector('[data-near]')?.getAttribute('data-near');
 
+beforeEach(() => {
+  vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue({ length: 1 } as DOMRectList);
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -163,6 +168,11 @@ test('observes an element that mounts after the hook, and the one that replaces 
   view.rerender(<Late show="b" />);
   expect(observed.at(-1)).not.toBe(a);
   expect(observed.at(-1)).toBe(document.querySelector('[data-near]'));
+  expect(near()).toBe('false');
+  act(() => report([{ isIntersecting: true, rootBounds: ROOT, boundingClientRect: rect(10, 90) }]));
+  view.rerender(<Late show="none" />);
+  view.rerender(<Late show="a" />);
+  expect(near()).toBe('false');
 });
 
 function Tile() {
@@ -182,4 +192,131 @@ test('hydrates the markup a server rendered with `initial` false, with no mismat
   expect(recovered).toEqual([]);
   act(() => root!.unmount());
   container.remove();
+});
+
+test('follows a replacement committed by a descendant', async () => {
+  stubObserver();
+  function Child({ target }: { target: RefObject<HTMLDivElement | null> }) {
+    const [first, setFirst] = useState(true);
+    return <div key={String(first)} ref={target}><button onClick={() => setFirst(false)}>Swap</button></div>;
+  }
+  function Owner() {
+    const target = useRef<HTMLDivElement>(null);
+    const isNear = useNearViewport(target, '0px', false);
+    return <div data-near={String(isNear)}><Child target={target} /></div>;
+  }
+  const view = render(<Owner />);
+  const initialReport = report;
+  act(() => initialReport([{ isIntersecting: true, rootBounds: ROOT, boundingClientRect: rect(10, 90) }]));
+  expect(near()).toBe('true');
+  await act(async () => { view.getByRole('button').click(); });
+  expect(report).not.toBe(initialReport);
+  expect(near()).toBe('false');
+});
+
+test('reobserves the same host after it is adopted by an iframe document', async () => {
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const host = document.body.appendChild(document.createElement('div'));
+  const nextDoc = iframe.contentDocument!;
+  const roots: unknown[] = [];
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(_callback: IntersectionObserverCallback, options: IntersectionObserverInit) { roots.push(options.root); }
+    observe() {}
+    disconnect() {}
+  });
+  function Owner() {
+    const target = useRef(host);
+    useNearViewport(target, '0px');
+    return null;
+  }
+  const view = render(<Owner />);
+  try {
+    expect(roots).toEqual([document]);
+    await act(async () => { nextDoc.body.append(host); });
+    expect(roots).toEqual([document, nextDoc]);
+  } finally {
+    view.unmount();
+    host.remove();
+    iframe.remove();
+  }
+});
+
+test('takes an intersecting report as near without measuring a box, and a boxless one read against the root as not', () => {
+  stubObserver();
+  vi.mocked(Element.prototype.getClientRects).mockReturnValue({ length: 0 } as unknown as DOMRectList);
+  render(<Probe initial={false} />);
+  act(() => report([{ isIntersecting: true, rootBounds: null, boundingClientRect: rect(0, 0) }]));
+  expect(near()).toBe('true');
+  act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(0, 0) }]));
+  expect(near()).toBe('false');
+});
+
+test('asks again about a clipped element once a document scrollbar narrows the root', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  let width = 800;
+  vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => width);
+  const observe = vi.fn();
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: (entries: Entry[]) => void) { report = cb; }
+    observe = observe;
+    unobserve() {}
+    disconnect() {}
+  });
+  try {
+    const { container } = render(<Probe />);
+    container.firstElementChild!.getBoundingClientRect = () => rect(10, 90) as DOMRect;
+    act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(10, 90) }]));
+    observe.mockClear();
+    vi.advanceTimersByTime(1000);
+    expect(observe).not.toHaveBeenCalled();
+    width = 785;
+    vi.advanceTimersByTime(1000);
+    expect(observe).toHaveBeenCalledOnce();
+  } finally {
+    cleanup();
+    vi.useRealTimers();
+  }
+});
+
+test('hears a scroll inside the shadow tree a clipped element is in', () => {
+  const observe = vi.fn();
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: (entries: Entry[]) => void) { report = cb; }
+    observe = observe;
+    unobserve() {}
+    disconnect() {}
+  });
+  const host = document.body.appendChild(document.createElement('div'));
+  const container = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+  const view = render(<Probe />, { container });
+  act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(2000, 2080) }]));
+  observe.mockClear();
+  container.dispatchEvent(new Event('scroll'));
+  expect(observe).toHaveBeenCalledOnce();
+  view.unmount();
+  container.dispatchEvent(new Event('scroll'));
+  expect(observe).toHaveBeenCalledOnce();
+  host.remove();
+});
+
+test("observes through the target's own window where the hook's has no observer", () => {
+  vi.stubGlobal('IntersectionObserver', undefined);
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  (iframe.contentWindow as unknown as { IntersectionObserver: unknown }).IntersectionObserver = class {
+    constructor(cb: (entries: Entry[]) => void) { report = cb; }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  const doc = iframe.contentDocument!;
+  const container = doc.body.appendChild(doc.createElement('div'));
+  const view = render(<Probe />, { container });
+  const shown = () => container.firstElementChild!.getAttribute('data-near');
+  try {
+    act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(2000, 2080) }]));
+    expect(shown()).toBe('false');
+  } finally {
+    view.unmount();
+    iframe.remove();
+  }
 });

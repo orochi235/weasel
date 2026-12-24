@@ -43,15 +43,15 @@
   padding-block: var(--wzl-space-1);
   padding-inline: var(--wzl-space-1);
   background: var(--_edge);
-  font-family: var(--_s-title-font);
-  font-weight: var(--wzl-font-weight-bold);
-  font-size: var(--_s-title-size);
-  line-height: 1;
   white-space: nowrap;
 }
 
 /* A title longer than the bar clips; a side bar grows to fit it instead, since nothing caps its length. */
 .label {
+  font-family: var(--_s-title-font);
+  font-weight: var(--wzl-font-weight-bold);
+  font-size: var(--_s-title-size);
+  line-height: 1;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;

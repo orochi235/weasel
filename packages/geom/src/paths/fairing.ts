@@ -9,13 +9,11 @@ const MAX_PASSES = 64;
 /** A pass that moves no handle further than this fraction of its length has
  *  settled. */
 const SETTLED = 1e-12;
-/** Handles that end up no further than this fraction of their length from
- *  where they started count as unchanged. */
+/** An anchor whose own fix would change its handles by no more than this
+ *  fraction of their length is fair already. */
 const UNCHANGED = 1e-4;
-/** Nor further than this many single-precision steps at the handle's
- *  coordinates: a stored path comes back that far off the harmony it was
- *  given, and re-solving it lands about 1e-4 away at document scale. */
-const UNCHANGED_STEPS = 64;
+/** The most storing a coordinate in single precision moves it, as a share of its size. */
+const ROUNDING = 2 ** -24;
 
 /**
  * Make each smooth anchor at `flatIndexes` curvature-continuous: the curve
@@ -33,7 +31,9 @@ const UNCHANGED_STEPS = 64;
  * handle, an end of an open subpath, and an anchor the curve bends opposite
  * ways either side of, or straight through on one side.
  *
- * Returns false when nothing changed.
+ * Returns false, changing nothing, when each of the anchors is even already: off
+ * by no more than a ten-thousandth of a handle's length, or by no more than
+ * storing the path in single precision could account for.
  */
 export function fairAnchors(set: AnchorSet, flatIndexes?: Iterable<number>): boolean {
   const targets = flatIndexes
@@ -42,63 +42,77 @@ export function fairAnchors(set: AnchorSet, flatIndexes?: Iterable<number>): boo
   const located = targets
     .map((flat) => locateAnchor(set, flat))
     .filter((loc): loc is { sub: number; idx: number } => loc !== null);
-  const anchors = located.map(({ sub, idx }) => set.anchors[sub][idx]);
-  const before = anchors.map((a) => ({ inHandle: a.inHandle, outHandle: a.outHandle }));
+  if (!located.some(({ sub, idx }) => isUnfair(set, sub, idx))) return false;
   for (let pass = 0; pass < MAX_PASSES; pass++) {
     let moved = 0;
     for (const { sub, idx } of located) moved = Math.max(moved, fairOne(set, sub, idx));
     if (moved <= SETTLED) break;
   }
-  const changed = anchors.some((a, i) =>
-    movedFar(a, before[i].inHandle, a.inHandle, set.origin) || movedFar(a, before[i].outHandle, a.outHandle, set.origin));
-  if (!changed) {
-    anchors.forEach((a, i) => { a.inHandle = before[i].inHandle; a.outHandle = before[i].outHandle; });
-  }
-  return changed;
+  return true;
 }
 
-function movedFar(a: Point, from: Point | undefined, to: Point | undefined, origin?: Point): boolean {
-  if (!from || !to || from === to) return false;
-  const len = Math.hypot(from.x - a.x, from.y - a.y);
-  const ox = origin?.x ?? 0, oy = origin?.y ?? 0;
-  const magnitude = Math.max(Math.abs(from.x - ox), Math.abs(from.y - oy), Math.abs(a.x - ox), Math.abs(a.y - oy));
-  const tolerance = Math.max(UNCHANGED * len, UNCHANGED_STEPS * magnitude * 2 ** -23, 1e-9);
-  return Math.hypot(to.x - from.x, to.y - from.y) > tolerance;
+/** Whether the curvature either side of an anchor differs by more than rounding its stored points could explain. */
+function isUnfair(set: AnchorSet, sub: number, idx: number): boolean {
+  const s = solve(set, sub, idx);
+  return s !== null && s.moved > Math.max(UNCHANGED, roundingShare(s, set.origin));
+}
+
+/** The largest share of its length a handle of a fair anchor can appear to need, from every point the solve reads
+ *  being stored in single precision relative to `origin`. The new lengths go as `√(hIn·hOut)·(dIn/dOut)^±¼`. */
+function roundingShare({ a, sides }: Solve, origin: Point = { x: 0, y: 0 }): number {
+  const off = (p: Point) => ROUNDING * Math.hypot(p.x - origin.x, p.y - origin.y);
+  const share = (error: number, of: number) => (error < of ? error / (of - error) : Infinity);
+  let total = 0;
+  for (const { handle, far, h, d } of sides) {
+    const eh = off(a) + off(handle);
+    // The tangent line passes through the anchor and tilts with the handle's error, more the farther out it is read.
+    const ed = off(a) + off(far) + (eh / h) * Math.hypot(far.x - a.x, far.y - a.y);
+    total += share(eh, h) / 2 + share(ed, Math.abs(d)) / 4;
+  }
+  return total;
+}
+
+/** One side of an anchor: its handle, that handle's length and unit direction of travel, and the far control of the
+ *  segment there with its signed distance off the tangent. */
+interface Side { handle: Point; far: Point; h: number; u: Point; d: number }
+
+/** An anchor's two sides, in then out, the handle lengths that even out its curvature, and the larger change of the
+ *  two as a share of its handle. */
+interface Solve { a: PenAnchor; sides: [Side, Side]; lengths: [number, number]; moved: number }
+
+/** The fix for one anchor, or null where handle lengths alone cannot make one. */
+function solve(set: AnchorSet, sub: number, idx: number): Solve | null {
+  const anchors = set.anchors[sub];
+  const n = anchors.length;
+  if (n < 2 || (!set.closed[sub] && (idx === 0 || idx === n - 1))) return null;
+  const a = anchors[idx];
+  if (!isAnchorSmooth(a)) return null;
+  const prev = anchors[(idx - 1 + n) % n];
+  const next = anchors[(idx + 1) % n];
+  const sideOf = (handle: Point, far: Point, sign: 1 | -1): Side => {
+    const h = Math.hypot(handle.x - a.x, handle.y - a.y);
+    const u = { x: (sign * (handle.x - a.x)) / h, y: (sign * (handle.y - a.y)) / h };
+    return { handle, far, h, u, d: offTangent(a, u, far) };
+  };
+  const into = sideOf(a.inHandle!, prev.outHandle ?? prev, -1);
+  const out = sideOf(a.outHandle!, next.inHandle ?? next, 1);
+  // Curvature at the anchor is 2/3 · d / h².
+  if (into.d === 0 || out.d === 0 || Math.sign(into.d) !== Math.sign(out.d)) return null;
+  const ratio = Math.sqrt(into.d / out.d);
+  const product = into.h * out.h;
+  const lengths: [number, number] = [Math.sqrt(product * ratio), Math.sqrt(product / ratio)];
+  const moved = Math.max(Math.abs(lengths[0] - into.h) / into.h, Math.abs(lengths[1] - out.h) / out.h);
+  return { a, sides: [into, out], lengths, moved };
 }
 
 /** Fair one anchor; returns how far its handles moved, relative to
  *  their lengths. */
 function fairOne(set: AnchorSet, sub: number, idx: number): number {
-  const anchors = set.anchors[sub];
-  const closed = set.closed[sub];
-  const n = anchors.length;
-  if (!closed && (idx === 0 || idx === n - 1)) return 0;
-  if (n < 2) return 0;
-  const a = anchors[idx];
-  if (!isAnchorSmooth(a)) return 0;
-  const prev = anchors[(idx - 1 + n) % n];
-  const next = anchors[(idx + 1) % n];
-
-  const hIn = Math.hypot(a.inHandle!.x - a.x, a.inHandle!.y - a.y);
-  const hOut = Math.hypot(a.outHandle!.x - a.x, a.outHandle!.y - a.y);
-  const incoming = { x: (a.x - a.inHandle!.x) / hIn, y: (a.y - a.inHandle!.y) / hIn };
-  const outgoing = { x: (a.outHandle!.x - a.x) / hOut, y: (a.outHandle!.y - a.y) / hOut };
-
-  // Curvature at the anchor is 2/3 · d / h², where h is the handle's length
-  // and d how far the far control of that segment sits off the tangent line.
-  const dIn = offTangent(a, incoming, prev.outHandle ?? prev);
-  const dOut = offTangent(a, outgoing, next.inHandle ?? next);
-  if (dIn === 0 || dOut === 0 || Math.sign(dIn) !== Math.sign(dOut)) return 0;
-
-  const ratio = Math.sqrt(dIn / dOut);
-  const product = hIn * hOut;
-  const nextIn = Math.sqrt(product * ratio);
-  const nextOut = Math.sqrt(product / ratio);
-  const moved = Math.max(Math.abs(nextIn - hIn) / hIn, Math.abs(nextOut - hOut) / hOut);
-  if (moved <= SETTLED) return 0;
-  a.inHandle = along(a, incoming, -nextIn);
-  a.outHandle = along(a, outgoing, nextOut);
-  return moved;
+  const s = solve(set, sub, idx);
+  if (!s || s.moved <= SETTLED) return 0;
+  s.a.inHandle = along(s.a, s.sides[0].u, -s.lengths[0]);
+  s.a.outHandle = along(s.a, s.sides[1].u, s.lengths[1]);
+  return s.moved;
 }
 
 /** Signed distance of `p` from the line through `a` along unit `u`. */

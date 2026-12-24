@@ -2,7 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { LensCapture, LensSource, LensSourceRequest } from '../sources/lensSource';
 import { LensSlot } from './LensSlot';
-import { LENS_DEFAULTS, type LensIds } from './lensTypes';
+import { LENS_DEFAULTS, LENS_REST_MS, type LensIds } from './lensTypes';
 
 const painted = vi.hoisted(
   () => [] as { base: FakeBitmap; compared: FakeBitmap; open: boolean[] }[],
@@ -80,6 +80,7 @@ it('says so, and shows no earlier diff, when the captures could not be drawn', a
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
@@ -113,6 +114,7 @@ it('drops a capture error once Pixels goes unavailable, rather than showing it a
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
@@ -167,6 +169,7 @@ it('paints Difference from its own copies, though the source closes a capture wh
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
@@ -217,6 +220,7 @@ it('closes the base capture copy when the compared capture throws before returni
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
@@ -228,14 +232,14 @@ it('closes the base capture copy when the compared capture throws before returni
 });
 
 it('says why Difference is blank when its Pixels source answers but has no capture', () => {
-  const pixels: LensSource<string> = {
+  const pixels = {
     kind: 'pixels',
     produces: 'pixels',
     label: () => 'Pixels',
     status: () => true,
     subscribe: () => () => {},
     attach: () => ({ update() {}, detach() {} }),
-  };
+  } as unknown as LensSource<string>;
   const view = render(
     <LensSlot
       lens={{ lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:leader' } as LensIds}
@@ -243,10 +247,53 @@ it('says why Difference is blank when its Pixels source answers but has no captu
       sources={{ pixels }}
       reticle={{ x: 10, y: 20 }}
       size={{ width: 40, height: 40 }}
+      slotScale={{ x: 1, y: 1 }}
       describe={(c) => `vs ${c}`}
     />,
   );
   expect(view.container.querySelector('.lk-lens-reason')?.textContent).toBe(
     'Pixels unavailable: the source has no capture',
   );
+});
+
+it('keeps drawing Difference over a source that publishes every frame, letting a slow capture land', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('createImageBitmap', async (from: FakeBitmap) => bitmap(`copy of ${from.name}`));
+  const listeners = new Set<() => void>();
+  const pixels: LensSource<string> = {
+    kind: 'pixels',
+    produces: 'pixels',
+    label: () => 'Pixels',
+    status: () => true,
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    attach: () => ({ update() {}, detach() {} }),
+    capture: (r) =>
+      new Promise((resolve) =>
+        setTimeout(() => resolve(captured(r.conditions === null ? 'base' : 'compared')), 40),
+      ),
+  };
+  try {
+    render(
+      <LensSlot
+        lens={LENS}
+        settings={SETTINGS}
+        sources={{ pixels }}
+        reticle={{ x: 10, y: 20 }}
+        size={{ width: 40, height: 40 }}
+        slotScale={{ x: 1, y: 1 }}
+        describe={(c) => `vs ${c}`}
+      />,
+    );
+    for (let t = 0; t < 3 * (LENS_REST_MS + 40); t += 16)
+      await act(async () => {
+        for (const fn of listeners) fn();
+        await vi.advanceTimersByTimeAsync(16);
+      });
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(painted.length).toBeGreaterThanOrEqual(3);
 });

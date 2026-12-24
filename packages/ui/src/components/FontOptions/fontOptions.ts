@@ -27,20 +27,13 @@ export interface FontWeightOptionsArgs {
   value?: number;
 }
 
-/** Label for a value no list offers: bare when it paints in its own face (the `'canvas'` policy serves it),
- *  naming the substitute when the fallback chain found one, otherwise saying only what is known. */
-function unregisteredLabel(family: string, weight: number, style: 'normal' | 'italic'): string {
-  const result = resolveFontVariant(family, weight, style);
-  if (result.substituted) return `${family} — not loaded, showing ${result.substituted.resolved}`;
-  const paints = result.entry != null || result.dynamicFace !== undefined || result.outlineFace !== undefined;
-  return paints ? family : `${family} — not loaded`;
-}
-
-/** Label for the current value where the list offers it: bare, unless the family has no face for the variant the
- *  text renders at and another family paints in its place. */
-function listedLabel(family: string, weight: number, style: 'normal' | 'italic'): string {
-  const { substituted } = resolveFontVariant(family, weight, style);
-  return substituted ? `${family} — no ${fontWeightLabel(weight)}${style === 'italic' ? ' italic' : ''} face, showing ${substituted.resolved}` : family;
+function currentLabel(family: string, weight: number, style: 'normal' | 'italic', listed: boolean): string {
+  const { substituted, entry, dynamicFace, outlineFace } = resolveFontVariant(family, weight, style);
+  if (substituted) {
+    const reason = listed ? `no ${fontWeightLabel(weight)}${style === 'italic' ? ' italic' : ''} face` : 'not loaded';
+    return `${family} — ${reason}, showing ${substituted.resolved}`;
+  }
+  return entry != null || dynamicFace !== undefined || outlineFace !== undefined ? family : `${family} — not loaded`;
 }
 
 /**
@@ -62,10 +55,10 @@ export function fontFamilyOptions(args: FontFamilyOptionsArgs = {}): ListOption<
   ])];
   const options: ListOption<string>[] = available.map((family) => ({
     value: family,
-    label: family === value ? listedLabel(family, weight, fontStyle) : family,
+    label: family === value ? currentLabel(family, weight, fontStyle, true) : family,
   }));
   if (value !== undefined && !available.includes(value)) {
-    options.push({ value, label: unregisteredLabel(value, weight, fontStyle) });
+    options.push({ value, label: currentLabel(value, weight, fontStyle, false) });
   }
   return options;
 }

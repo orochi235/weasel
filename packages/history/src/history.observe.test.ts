@@ -119,10 +119,46 @@ describe('History.observe', () => {
     expect(steps[1]!.entries[0]!.ops).toEqual([first, second]);
   });
 
+  it('reports a coalesced entry\'s base ops beside its forward ones', () => {
+    let now = 0;
+    const history = createHistory({ v: 0 }, { coalesceWindowMs: 100, now: () => now });
+    const steps: HistoryStep[] = [];
+    history.observe((s) => steps.push(s));
+    const first = setOp(0, 1), second = setOp(1, 2);
+    history.applyOps([first], 'Nudge');
+    now = 10;
+    history.applyOps([second], 'Nudge');
+    history.undo();
+    expect(steps.map((s) => [s.entries[0]!.ops, s.entries[0]!.baseOps])).toEqual([
+      [[first], [first]], [[second], [first]], [[second], [first]],
+    ]);
+  });
+
+  it('reports the redo entries a push retired, kept as a branch or not', () => {
+    for (const branching of [false, true]) {
+      const t = open({ branching });
+      t.history.applyOps([setOp(0, 1)], 'a');
+      t.history.applyOps([setOp(1, 2)], 'b');
+      t.history.goto(0);
+      t.history.applyOps([setOp(0, 3)], 'c');
+      t.history.applyOps([setOp(3, 4)], 'd');
+      expect(t.steps.map((s) => s.retired?.map((e) => e.label))).toEqual([undefined, undefined, undefined, ['a', 'b'], undefined]);
+    }
+  });
+
   it('stops reporting once released', () => {
     const t = open();
     t.off();
     t.history.applyOps([setOp(0, 1)], 'a');
     expect(t.steps).toEqual([]);
   });
+});
+
+it('delivers a reentrant undo after the push to every observer', () => {
+  const history = createHistory({ v: 0 });
+  const kinds: string[] = [];
+  history.observe((step) => { if (step.kind === 'push') history.undo(); });
+  history.observe((step) => kinds.push(step.kind));
+  history.applyOps([setOp(0, 1)], 'set');
+  expect(kinds).toEqual(['push', 'undo']);
 });

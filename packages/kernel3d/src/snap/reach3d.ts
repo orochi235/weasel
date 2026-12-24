@@ -1,11 +1,11 @@
 /** A snap source's reach in a 3D scene: where a gesture can carry a probe without moving it more than the reach on
- *  screen. Seen from the camera that is a cone about the probe's ray, or a cylinder under a parallel projection, and
+ *  screen, between the camera's near and far planes. Seen from the camera that is a cone about the probe's ray, or a cylinder under a parallel projection, and
  *  a gesture held to a plane or a line carries the probe only to where that meets it. No distance in world units
  *  bounds it: at a grazing angle a pixel of reach runs many units into the view. */
 
 import type { SnapExtent, SnapProbeAt, SnapReach } from '@weasel-js/core/engine';
 import { add, dot, scale, sub, transformPoint4, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
-import type { ScreenRect } from '../screen';
+import { inDepth, type ScreenRect } from '../screen';
 
 /** The camera a reach is measured through. */
 export interface Lens3d {
@@ -23,9 +23,11 @@ interface Cone {
   y: Vec3;
   w: Vec3;
   w0: number;
+  /** Where the camera draws at all: in front of its near plane and not past its far one. */
+  depth: readonly [Side, Side];
 }
 
-/** A side of the cone: `e` is inside when `normal · e + offset ≥ 0`. */
+/** A flat side of a reach: `e` is inside when `normal · e + offset ≥ 0`. */
 interface Side {
   normal: Vec3;
   offset: number;
@@ -75,29 +77,34 @@ export function createSnapReach3d(lens: Lens3d, dirs: readonly Vec3[], reachPx: 
   };
 }
 
-/** The cone about `at`, or null where it draws nowhere, as `projectPoint` has it. */
+/** The cone about `at`, or null where the camera draws nothing, as `projectDrawn` has it. */
 function coneAt({ viewProjection: m, rect }: Lens3d, at: Vec3): Cone | null {
   if (!(rect.width > 0 && rect.height > 0)) return null;
-  const [cx, cy, cz, cw] = transformPoint4(m, at);
-  if (!(cz >= -cw && cw > 0)) return null;
+  const clip = transformPoint4(m, at);
+  const [cx, cy, cz, cw] = clip;
+  if (!(inDepth(clip) && cw > 0)) return null;
   const row = (r: number): Vec3 => ({ x: m[r]!, y: m[4 + r]!, z: m[8 + r]! });
+  const z = row(2);
   const w = row(3);
   return {
     x: scale(sub(row(0), scale(w, cx / cw)), rect.width / 2),
     y: scale(sub(row(1), scale(w, cy / cw)), rect.height / 2),
     w,
     w0: cw,
+    depth: [{ normal: add(w, z), offset: cw + cz }, { normal: sub(w, z), offset: cw - cz }],
   };
 }
 
 function reachedFrom(cone: Cone | null, at: Vec3, dirs: readonly Vec3[], px: number): Reached {
   if (!cone) return { at, bounds: NOWHERE, sides: null };
   const pad = OFF_PLANE + EPS * (1 + Math.max(Math.abs(at.x), Math.abs(at.y), Math.abs(at.z)));
-  // With no limit on screen the cone is everything in front of the camera.
-  const sides = px === Infinity ? [] : FACINGS.map(([c, s]): Side => {
-    const normal = sub(scale(cone.w, px), add(scale(cone.x, c), scale(cone.y, s)));
-    return { normal, offset: px * cone.w0 + pad * (Math.abs(normal.x) + Math.abs(normal.y) + Math.abs(normal.z)) };
-  });
+  // With no limit on screen the cone is everything the camera draws the depth of.
+  const around = px === Infinity ? [] : FACINGS.map(([c, s]): Side => ({
+    normal: sub(scale(cone.w, px), add(scale(cone.x, c), scale(cone.y, s))), offset: px * cone.w0,
+  }));
+  const sides = [...cone.depth, ...around].map(({ normal, offset }): Side => (
+    { normal, offset: offset + pad * (Math.abs(normal.x) + Math.abs(normal.y) + Math.abs(normal.z)) }
+  ));
   return { at, bounds: boundsOn(cone, at, dirs, px, pad), sides };
 }
 

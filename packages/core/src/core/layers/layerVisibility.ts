@@ -1,4 +1,5 @@
 /** Which of a canvas's layers reach the screen, and in what order. */
+import { getOwn } from '@weasel-js/registry';
 import type { RenderLayer } from './render';
 
 /**
@@ -10,8 +11,7 @@ export function isLayerVisible<TData>(
   visibility: Record<string, boolean>,
 ): boolean {
   if (layer.alwaysOn) return true;
-  if (Object.hasOwn(visibility, layer.id)) return visibility[layer.id]!;
-  return layer.defaultVisible ?? true;
+  return getOwn(visibility, layer.id) ?? layer.defaultVisible ?? true;
 }
 
 /**

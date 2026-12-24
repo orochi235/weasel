@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   AUTO_POSE_DESCRIPTOR, createScene, documentDepOf, effectivePose,
   type ActionDeps, type InvocationCtx, type OngoingHandle, type Scene,
@@ -8,7 +8,7 @@ import { EDGE_DERIVE_PATH } from './edge';
 import { edgeLabelSpec, createEditEdgeLabelAction } from './edgeLabel';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';
 import { labelCenter, labelSpotAt } from './labels/station';
-import { createMoveLabelAction } from './moveLabelAction';
+import { createMoveLabelAction, type MoveLabelOptions } from './moveLabelAction';
 import { LABEL_DRAG_AFFORDANCE_KIND, labelUnder, type LabelScratch } from './labelDragLayer';
 
 interface Rect { x: number; y: number; width: number; height: number }
@@ -37,7 +37,7 @@ const boxOf = (scene: Sc, id: string) => AUTO_POSE_DESCRIPTOR.getBounds(effectiv
 const centerOf = (b: Rect): Vec2 => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 const labelOf = (scene: Sc) => diagramLabelOf(scene.get(LABEL as never)!)!;
 
-function drag(scene: Sc, press: Vec2) {
+function drag(scene: Sc, press: Vec2, opts?: MoveLabelOptions) {
   const deps = { scene } as unknown as ActionDeps;
   const ctxAt = (p: Vec2) => ({
     world: p, screen: p, modifiers: KEYS, deps,
@@ -46,7 +46,7 @@ function drag(scene: Sc, press: Vec2) {
       affordance: { kind: LABEL_DRAG_AFFORDANCE_KIND, payload: { targetId: LABEL, labelId: LABEL, edgeId: 'ab' } satisfies LabelScratch },
     },
   }) as unknown as InvocationCtx;
-  const invoker = createMoveLabelAction().invoker!;
+  const invoker = createMoveLabelAction(opts).invoker!;
   if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
   const handle = invoker.start(ctxAt(press), undefined) as OngoingHandle;
   return { handle, ctxAt };
@@ -67,6 +67,50 @@ describe('createMoveLabelAction', () => {
     handle.onEnd!(ctxAt(to), 'commit');
     expect(labelOf(scene)).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false });
     expect(labelOf(scene)).not.toHaveProperty('placed');
+  });
+
+  it.each(['node', 'layer', 'deleted'])('drops a label edit when its edge becomes unavailable through its %s', (change) => {
+    const scene = load();
+    const press = centerOf(boxOf(scene, LABEL));
+    const to = { x: press.x, y: press.y + 40 };
+    const commit = vi.fn();
+    const { handle, ctxAt } = drag(scene, press, { commit });
+    handle.onMove!(ctxAt(to));
+    if (change === 'node') scene.setLocked('ab' as never, true);
+    else if (change === 'layer') scene.setLayerLocked('main', true);
+    else scene.remove('ab' as never);
+    expect(handle.previewIds!()).toBeNull();
+    handle.onEnd!(ctxAt(to), 'commit');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it.each(['locked', 'hidden'])('drops a label edit when the label becomes %s', (change) => {
+    const scene = load();
+    const press = centerOf(boxOf(scene, LABEL));
+    const to = { x: press.x, y: press.y + 40 };
+    const commit = vi.fn();
+    const { handle, ctxAt } = drag(scene, press, { commit });
+    handle.onMove!(ctxAt(to));
+    if (change === 'locked') scene.setLocked(LABEL as never, true);
+    else scene.setHidden(LABEL as never, true);
+    expect(handle.previewIds!()).toBeNull();
+    handle.onEnd!(ctxAt(to), 'commit');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('previews and commits against the route the edge takes after an end moves mid-drag', () => {
+    const scene = load();
+    const size = boxOf(scene, LABEL);
+    const press = centerOf(size);
+    const to = { x: press.x + 20, y: press.y + 30 };
+    const { handle, ctxAt } = drag(scene, press);
+    handle.onMove!(ctxAt(to));
+    scene.setPose('b' as never, { x: 300, y: 200, width: 100, height: 40 });
+    const previewed = (handle.previewData!(LABEL) as { diagram: { label: DiagramLabel } }).diagram.label;
+    expect(previewed).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false });
+    expect(centerOf(handle.previewPose!(LABEL) as Rect)).toEqual(labelCenter(pathOf(scene), previewed, size));
+    handle.onEnd!(ctxAt(to), 'commit');
+    expect(labelOf(scene)).toEqual(previewed);
   });
 
   it('keeps the grab offset when pressed off center, across the line too', () => {

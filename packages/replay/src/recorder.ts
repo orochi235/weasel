@@ -3,25 +3,24 @@
  *  phase so we see them before any app handler can stopPropagation, a drag's Escape among them.
  *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
  */
-import { fieldChord, focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
+import { eventTaken, fieldChord, focusedControlOwnsKey, isEditableTarget, isNode, menuOwnsKeys } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
-import { keyRecordOf, physicalKeyOf, wheelRecordOf, type Target } from './eventRecords';
+import { keyRecordOf, keyReleases, menuRecordOf, physicalKeyOf, wheelRecordOf, type RecordedKey, type Target } from './eventRecords';
 import { PointerLog } from './pointerLog';
-import type { InputRecorder, RecordedEvent, Recording, RecordingBaseline, RecordingProfile } from './recording';
+import { KEY_TYPES, POINTER_TYPES, type PointerType, type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile } from './recording';
 
 export {
   decodeModifiers, MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
-  type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile,
+  type InputRecorder, type RecordedEvent, type RecordedEventFields, type RecordedPointer, type Recording,
+  type RecordingBaseline, type RecordingProfile,
 } from './recording';
 
-const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const;
-const KEY_TYPES = ['keydown', 'keyup'] as const;
-const RELEASE_TYPES = ['pointerup', 'pointercancel'] as const;
+const DOCUMENT_TYPES = ['pointermove', 'pointerup', 'pointercancel'] as const;
 
 /** Whom `e` belongs to, by the rules the gesture dispatcher uses to ignore it: what it was typed on (a menu, a control
  *  the key activates, or a text field), the page, or for a chord typed in a text field, a binding if one takes it. */
 function ownerOf(e: KeyboardEvent): 'focus' | 'page' | 'binding' {
-  if (focusedControlOwnsKey(e) || (isElement(e.target) && e.target.closest('[role="menu"]') !== null)) return 'focus';
+  if (focusedControlOwnsKey(e) || menuOwnsKeys(e.target)) return 'focus';
   if (!isEditableTarget(e.target)) return 'page';
   return fieldChord(e) ? 'binding' : 'focus';
 }
@@ -54,26 +53,68 @@ const originOf = (canvas: Element | null): Pick<Recording, 'origin'> => {
   return { origin: { left, top } };
 };
 
-const viewportNow = (): Recording['viewport'] => ({
-  width: typeof window !== 'undefined' ? window.innerWidth : 0,
-  height: typeof window !== 'undefined' ? window.innerHeight : 0,
+function captureOrigin(rec: RecordedEvent, canvas: () => Element | null, previous: Recording['origin']): Recording['origin'] {
+  if (rec.type === 'keydown' || rec.type === 'keyup') return previous;
+  const current = originOf(canvas()).origin;
+  if (!current || (current.left === previous?.left && current.top === previous?.top)) return previous;
+  rec.origin = current;
+  return current;
+}
+
+const viewportNow = (view?: Window | null): Recording['viewport'] => ({
+  width: view?.innerWidth ?? 0,
+  height: view?.innerHeight ?? 0,
 });
 
-/** Chords typed in a text field, recorded before the dispatcher decides on them: each stays once its dispatch has
- *  ended prevented, as a binding taking it leaves it, and is handed to `drop` otherwise, as the field's own. */
-function createFieldChords(drop: (rec: RecordedEvent, e: KeyboardEvent) => void) {
-  const undecided: Array<{ rec: RecordedEvent; e: KeyboardEvent }> = [];
+/** Chords typed in a text field, recorded before the dispatcher decides on them: each stays if a binding handled
+ *  it and is handed to `drop` otherwise. */
+function createFieldChords(drop: (rec: RecordedEvent, addedKey: string | undefined) => void) {
+  const undecided: Array<{ rec: RecordedEvent; e: KeyboardEvent; addedKey: string | undefined }> = [];
   return {
-    add(rec: RecordedEvent, e: KeyboardEvent): void { undecided.push({ rec, e }); },
+    add(rec: RecordedEvent, e: KeyboardEvent, addedKey: string | undefined): void { undecided.push({ rec, e, addedKey }); },
     /** Settles each chord whose dispatch has ended, or with `all` every one. */
     decide(all: boolean): void {
       for (let i = undecided.length - 1; i >= 0; i--) {
-        const { rec, e } = undecided[i];
+        const { rec, e, addedKey } = undecided[i];
         if (!all && e.eventPhase !== Event.NONE) continue;
         undecided.splice(i, 1);
-        if (!e.defaultPrevented) drop(rec, e);
+        if (!eventTaken(e)) drop(rec, addedKey);
       }
     },
+  };
+}
+
+function captureKeys(
+  add: (rec: RecordedEvent) => void,
+  drop: (rec: RecordedEvent) => void,
+  now: () => number,
+  classifyTarget: (target: EventTarget | null) => Target,
+  skipKey?: (e: KeyboardEvent) => boolean,
+) {
+  /** The physical keys whose press was recorded and not yet released: their release is recorded wherever it lands. */
+  const keysDown = new Map<string, RecordedKey>();
+  const chords = createFieldChords((rec, addedKey) => {
+    drop(rec);
+    if (addedKey !== undefined) keysDown.delete(addedKey);
+  });
+  const listenKey = (type: 'keydown' | 'keyup') => (e: Event): void => {
+    chords.decide(false);
+    const ke = e as KeyboardEvent;
+    const physical = physicalKeyOf(ke);
+    const releasing = type === 'keyup' && keysDown.delete(physical);
+    const owner = releasing ? 'page' : skipKey?.(ke) ? null : ownerOf(ke);
+    if (owner === null || owner === 'focus' || (owner === 'binding' && type === 'keyup')) return;
+    const addedKey = type === 'keydown' && !keysDown.has(physical) ? physical : undefined;
+    const rec = keyRecordOf(type, ke, now(), classifyTarget(ke.target));
+    if (addedKey !== undefined) keysDown.set(addedKey, rec);
+    if (owner === 'binding') chords.add(rec, ke, addedKey);
+    add(rec);
+  };
+  return {
+    listenKey,
+    decide: chords.decide,
+    clear: () => keysDown.clear(),
+    releases: () => keyReleases(keysDown.values()),
   };
 }
 
@@ -99,6 +140,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   let profile: RecordingProfile = 'gesture-only';
   let viewport = { width: 0, height: 0 };
   let origin: Pick<Recording, 'origin'> = {};
+  let lastOrigin: Recording['origin'];
   /** The document of the surface recorded, which may be a frame's. */
   let doc: Document = document;
 
@@ -111,45 +153,42 @@ export function createInputRecorder<TView = unknown>(opts: {
   const now = (): number => clock() - startTime;
   const changed = createEmitter();
   const add = (rec: RecordedEvent): void => {
-    chords.decide(false);
+    keys.decide(false);
+    lastOrigin = captureOrigin(rec, opts.canvas, lastOrigin);
     events.push(rec);
     changed.emit();
   };
 
   const pointers = new PointerLog(add);
-  const handlePointer = (type: RecordedEvent['type']) => (e: Event): void => {
+  const handlePointer = (type: PointerType) => (e: Event): void => {
     const pe = e as PointerEvent;
     if (type === 'pointermove') pointers.move(pe, now(), classifyTarget(pe.target));
-    else pointers.press(type, pe, now(), classifyTarget(pe.target));
+    else if (type === 'pointerleave') {
+      if (pe.target === opts.canvas()) pointers.leave(pe, now());
+    } else pointers.press(type, pe, now(), classifyTarget(pe.target));
   };
-  const handleRelease = (type: 'pointerup' | 'pointercancel') => (e: Event): void => {
-    pointers.release(type, e as PointerEvent, now(), classifyTarget(e.target));
+  const handleDocumentPointer = (type: 'pointermove' | 'pointerup' | 'pointercancel') => (e: Event): void => {
+    pointers.documentEvent(type, e as PointerEvent, now(), classifyTarget(e.target));
   };
   const handleBlur = (e: Event): void => {
-    if (e.target === doc.defaultView) pointers.cancelAll(now());
+    if (e.target !== doc.defaultView) return;
+    keys.decide(true);
+    const t = now();
+    const releases = keys.releases();
+    keys.clear();
+    pointers.cancelAll(t);
+    for (const release of releases) {
+      if (!unlisten) break;
+      add({ ...release, t });
+    }
   };
   const handleWheel = (e: Event): void => {
     add(wheelRecordOf(e as WheelEvent, now(), classifyTarget(e.target)));
   };
-  /** The physical keys whose press was recorded and not yet released: their release is recorded wherever it lands. */
-  const keysDown = new Set<string>();
-  const chords = createFieldChords((rec, e) => {
+  const keys = captureKeys(add, (rec) => {
     const at = events.indexOf(rec);
     if (at >= 0) events.splice(at, 1);
-    keysDown.delete(physicalKeyOf(e));
-  });
-  const handleKey = (type: 'keydown' | 'keyup') => (e: Event): void => {
-    chords.decide(false);
-    const ke = e as KeyboardEvent;
-    const physical = physicalKeyOf(ke);
-    const releasing = type === 'keyup' && keysDown.delete(physical);
-    const owner = releasing ? 'page' : opts.skipKey?.(ke) ? null : ownerOf(ke);
-    if (owner === null || owner === 'focus' || (owner === 'binding' && type === 'keyup')) return;
-    if (type === 'keydown') keysDown.add(physical);
-    const rec = keyRecordOf(type, ke, now(), classifyTarget(ke.target));
-    add(rec);
-    if (owner === 'binding') chords.add(rec, ke);
-  };
+  }, now, classifyTarget, opts.skipKey);
 
   return {
     isRecording() {
@@ -161,28 +200,30 @@ export function createInputRecorder<TView = unknown>(opts: {
       profile = startOpts?.profile ?? 'gesture-only';
       pointers.reset(profile, startOpts?.throttleMs ?? 16);
       startedAt = new Date().toISOString();
-      viewport = viewportNow();
       origin = originOf(opts.canvas());
+      lastOrigin = origin.origin;
       scene = startOpts?.snapshotScene?.() ?? null;
       const surface = opts.surface?.() ?? opts.canvas()?.ownerDocument ?? document;
       doc = documentOf(surface);
+      viewport = viewportNow(doc.defaultView);
       startTime = clock();
       unlisten = listen([
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
         { on: surface, type: 'wheel', fn: handleWheel },
-        ...(surface === doc ? [] : RELEASE_TYPES.map((type) => ({ on: doc, type, fn: handleRelease(type) }))),
-        ...KEY_TYPES.map((type) => ({ on: doc.defaultView ?? doc, type, fn: handleKey(type) })),
+        { on: surface, type: 'contextmenu', fn: (e) => add(menuRecordOf(e as MouseEvent, now(), classifyTarget(e.target))) },
+        ...(surface === doc ? [] : DOCUMENT_TYPES.map((type) => ({ on: doc, type, fn: handleDocumentPointer(type) }))),
+        ...KEY_TYPES.map((type) => ({ on: doc.defaultView ?? doc, type, fn: keys.listenKey(type) })),
         ...(doc.defaultView ? [{ on: doc.defaultView, type: 'blur' as const, fn: handleBlur }] : []),
       ]);
       changed.emit();
     },
     stop() {
-      if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(), scene: null, events: [] };
+      if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(doc.defaultView), scene: null, events: [] };
       unlisten();
       unlisten = null;
-      chords.decide(true);
+      keys.decide(true);
       pointers.clear();
-      keysDown.clear();
+      keys.clear();
       const out: Recording<TView> = { version: 1, startedAt, profile, viewport, ...origin, scene, events };
       scene = null;
       events = [];

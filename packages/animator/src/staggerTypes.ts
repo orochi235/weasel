@@ -35,8 +35,8 @@ export type NotCallable<T> = T extends (...args: never[]) => unknown ? never : T
  *  `from`, `to` and `ms` may each vary by item. `cancelKey` and `label` belong
  *  to the stagger as a whole, as in {@link StaggerOptions}. */
 export interface StaggerTweenOptions<T, TItem> extends StaggerOptions {
-  /** Absent: this form hands values to `onTick`. It is not offered where the items are targets,
-   *  which are moved regardless; {@link StaggerTargetTweenOptions} moves targets. */
+  /** Absent: this form hands values to `onTick`. It is not offered where an item may be a
+   *  target, which is moved regardless; {@link StaggerTargetTweenOptions} moves targets. */
   target?: undefined;
   from: StaggerPerItem<T, TItem>;
   to: StaggerPerItem<T, TItem>;
@@ -52,8 +52,8 @@ export interface StaggerTweenOptions<T, TItem> extends StaggerOptions {
  *  `from`, `to` and `velocity` may each vary by item. */
 export interface StaggerSpringOptions<T, TItem> extends StaggerOptions,
   Pick<SpringOptions<T>, 'preset' | 'stiffness' | 'damping' | 'mass' | 'interpolate' | 'restThreshold'> {
-  /** Absent: this form hands values to `onTick`. It is not offered where the items are targets,
-   *  which are moved regardless; {@link StaggerTargetSpringOptions} moves targets. */
+  /** Absent: this form hands values to `onTick`. It is not offered where an item may be a
+   *  target, which is moved regardless; {@link StaggerTargetSpringOptions} moves targets. */
   target?: undefined;
   from: StaggerPerItem<T, TItem>;
   to: StaggerPerItem<T, TItem>;
@@ -93,17 +93,25 @@ export interface StaggerTargetSpringOptions<T, TItem> extends StaggerOnTarget<T,
 
 /** `.tween`'s options where the items are targets, each moved by its own tween. No options
  *  fit where they are not. */
-export type StaggerItemTweenOptions<TItem> = TItem extends Target<infer T> ? StaggerTargetTweenOptions<T, TItem> : never;
+export type StaggerItemTweenOptions<TItem> = [TItem] extends [Target<infer T>]
+  ? [Target<T>] extends [TargetsIn<TItem>] ? StaggerTargetTweenOptions<T, TItem> : never
+  : never;
 
 /** `.spring`'s options where the items are targets, as {@link StaggerItemTweenOptions}. */
-export type StaggerItemSpringOptions<TItem> = TItem extends Target<infer T> ? StaggerTargetSpringOptions<T, TItem> : never;
+export type StaggerItemSpringOptions<TItem> = [TItem] extends [Target<infer T>]
+  ? [Target<T>] extends [TargetsIn<TItem>] ? StaggerTargetSpringOptions<T, TItem> : never
+  : never;
 
 /** The members of `TItem` that are targets: `never` where none is. */
 export type TargetsIn<TItem> = TItem extends Target<infer T> ? Target<T> : never;
 
 /** `O` where no item can be a target, else `never`: a target item is moved by its animation, so
- *  the `onTick` forms that type their values apart from the items' do not apply. */
-export type OffTargets<TItem, O> = [TargetsIn<TItem>] extends [never] ? O : never;
+ *  the `onTick` forms that type their values apart from the items' do not apply. An item type a
+ *  target fits, such as `unknown` or `object`, may hide one. */
+export type OffTargets<TItem, O> = [
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TItem extends Target<any> ? TItem : Target<any> extends TItem ? TItem : never,
+] extends [never] ? O : never;
 
 /** Narrows a builder method's target options to the call that names its `target`. */
 export type Naming = { target: NonNullable<unknown> };
@@ -115,7 +123,8 @@ export type Naming = { target: NonNullable<unknown> };
  * `.tween` and `.spring` each take three shapes of options. Where the items are targets, each
  * item's animation moves the item: `animator.stagger(targets, 80).spring({ to: (t) => ... })`.
  * With a `target`, it moves the target that names for the item. With neither, it hands its
- * values to `onTick`; that form is not offered where the items are targets.
+ * values to `onTick`; that form is not offered where an item's type is a target's or wide enough
+ * to hold one, such as `unknown` or `object`. Name a `target` there, or use `.each`.
  */
 export interface StaggerBuilder<TItem> {
   /** Run an arbitrary per-item factory. */

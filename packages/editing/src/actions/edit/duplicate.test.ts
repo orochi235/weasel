@@ -22,6 +22,7 @@ function makeScene(spec: Array<[string, { parent?: string | null; kind?: 'mark' 
   }
   let minted = 0;
   return {
+    layers: [{ id: 'main' }],
     get: (id: NodeId) => nodes.get(id),
     childrenOf: (id: NodeId) => [...nodes.values()].filter((n) => n.parent === id).map((n) => n.id),
     get roots() { return [...nodes.values()].filter((n) => n.parent == null).map((n) => n.id); },

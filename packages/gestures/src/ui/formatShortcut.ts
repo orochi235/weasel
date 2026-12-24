@@ -11,8 +11,9 @@ export interface ShortcutInput {
   /** `'optional'` matches held or not, and draws as an optional key. */
   shift?: boolean | 'optional';
   /** For a key inside a keymap: the keymaps that lead to it, outermost first,
-   *  each by its label and its leader's shortcut. Drawn `Loupe ▸ 2`. */
-  leader?: readonly { label: string; shortcut: Omit<ShortcutInput, 'leader'> }[];
+   *  each by its label and its leader's shortcut, absent when no key a chip
+   *  can draw opens it. Drawn `Loupe ▸ 2`. */
+  leader?: readonly { label: string; shortcut?: Omit<ShortcutInput, 'leader'> }[];
 }
 
 /** Options for {@link formatShortcut} and {@link formatShortcutParts}. */
@@ -23,7 +24,7 @@ export interface FormatShortcutOptions {
   legend?: LegendStyle;
 }
 
-/** One keymap on the way to a key: its label, and the chips of the leader that opens it. */
+/** One keymap on the way to a key: its label, and the chips of the leader that opens it, empty when no drawable key does. */
 export interface ShortcutLeaderStep {
   label: string;
   keys: readonly KeyLegend[];

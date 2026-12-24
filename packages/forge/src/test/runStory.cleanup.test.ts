@@ -1,3 +1,4 @@
+import { createElement, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { meta, story } from '../story/define';
@@ -75,10 +76,11 @@ describe('runStory faults outside the story', () => {
         release = resolve;
       });
     const stale = runStory(mod, 'Plain', FILE, 'Auto', { setup: { prepare } });
+    const superseded = expect(stale).rejects.toThrow('another story run started');
     await expect(runStory(mod, 'Plain', FILE, 'Auto')).resolves.toBeUndefined();
     vi.mocked(createRoot).mockClear();
     release();
-    await expect(stale).resolves.toBeUndefined();
+    await superseded;
     expect(createRoot).not.toHaveBeenCalled();
     expect(document.body.children).toHaveLength(0);
   });
@@ -93,3 +95,41 @@ describe('runStory faults outside the story', () => {
     expect(document.body.children).toHaveLength(0);
   });
 });
+
+it('rejects a superseded play without running its check', async () => {
+  let finishPlay = () => {};
+  let signalPlaying = () => {};
+  const playing = new Promise<void>((resolve) => { signalPlaying = resolve; });
+  const Paused = story({
+    render: () => null,
+    play: () => new Promise<void>((resolve) => {
+      finishPlay = resolve;
+      signalPlaying();
+    }),
+  });
+  const check = vi.fn();
+  const first = runStory({ ...mod, Paused }, 'Paused', FILE, 'Auto', { check });
+  const stopped = expect(first).rejects.toThrow('another story run started');
+  await playing;
+  await runStory(mod, 'Plain', FILE, 'Auto');
+  finishPlay();
+  await stopped;
+  expect(check).not.toHaveBeenCalled();
+});
+
+it('reports a render fault while play is still pending', async () => {
+  function Breakable() {
+    const [broken, breakRender] = useState(false);
+    if (broken) throw new Error('broken during play');
+    return createElement('button', { onClick: () => breakRender(true) }, 'Break');
+  }
+  const Breaks = story({
+    render: () => createElement(Breakable),
+    play: ({ canvasElement }) => {
+      canvasElement.querySelector('button')?.click();
+      return new Promise<void>(() => {});
+    },
+  });
+  await expect(runStory({ ...mod, Breaks }, 'Breaks', FILE, 'Auto')).rejects.toThrow('render fault: broken during play');
+  expect(document.body.children).toHaveLength(0);
+}, 3000);

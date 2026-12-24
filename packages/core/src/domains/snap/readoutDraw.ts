@@ -14,12 +14,15 @@ const PILL_H = 14;
 const PILL_PAD_X = 4;
 
 /** A straight segment from (x0, y0) to (x1, y1), with a tick of length `t`
- *  across each end. Screen px. */
-export function tickedSegment(x0: number, y0: number, x1: number, y1: number, t: number): PolygonPath {
+ *  across each end. Screen px. `along` is the axis the segment runs on, which
+ *  its ends cannot say where they meet; without it, one of no length is taken
+ *  to run on y. */
+export function tickedSegment(x0: number, y0: number, x1: number, y1: number, t: number, along?: 'x' | 'y'): PolygonPath {
   const h = t / 2;
   const len = Math.hypot(x1 - x0, y1 - y0);
   // Across the segment: the pixel axes when it runs along one, else its normal.
-  const [nx, ny] = x0 === x1 ? [1, 0] : y0 === y1 || len === 0 ? [0, 1] : [-(y1 - y0) / len, (x1 - x0) / len];
+  const runs = len === 0 ? along ?? 'y' : x0 === x1 ? 'y' : y0 === y1 ? 'x' : null;
+  const [nx, ny] = runs === 'y' ? [1, 0] : runs === 'x' ? [0, 1] : [-(y1 - y0) / len, (x1 - x0) / len];
   const ends = t <= 0 ? [] : [
     x0 - nx * h, y0 - ny * h, x0 + nx * h, y0 + ny * h,
     x1 - nx * h, y1 - ny * h, x1 + nx * h, y1 + ny * h,
@@ -49,12 +52,12 @@ export function pillCommands(cx: number, cy: number, text: string, color: string
   ];
 }
 
-/** A ticked segment between two screen points, with `label` on a pill at its middle. */
+/** A ticked segment between two screen points, with `label` on a pill at its middle. `along` as `tickedSegment` takes it. */
 export function measuredSegmentCommands(
   x0: number, y0: number, x1: number, y1: number,
-  ticks: number, stroke: CommandStroke, label: string | null, color: string,
+  ticks: number, stroke: CommandStroke, label: string | null, color: string, along?: 'x' | 'y',
 ): DrawCommand[] {
-  const out: DrawCommand[] = [{ kind: 'path', path: tickedSegment(x0, y0, x1, y1, ticks), stroke }];
+  const out: DrawCommand[] = [{ kind: 'path', path: tickedSegment(x0, y0, x1, y1, ticks, along), stroke }];
   if (label !== null) out.push(...pillCommands((x0 + x1) / 2, (y0 + y1) / 2, label, color));
   return out;
 }

@@ -1,3 +1,4 @@
+import type { CarriedItem, IngestItem } from './ingestItem';
 import type { BodyClassification, BodyKind, BodyTarget, DoubleClickBody } from './bodyClassification';
 
 export type { BodyClassification, BodyKind, BodyTarget, DoubleClickBody };
@@ -119,6 +120,8 @@ export interface PointerDownEvent extends EventModifiers, PointerSampleStylus, P
    *  double click or long-press. Not `button`, which is
    *  the DOM's number, and events are often built by spreading a DOM one. */
   pointerButton?: PointerButton;
+  /** `PointerEvent.pointerType`. Absent on a synthesized press, whose pointer is unknown. */
+  pointerType?: string;
   /**
    * Which of the two dispatches this press produces. A physical pointerdown
    * is dispatched twice:
@@ -129,8 +132,8 @@ export interface PointerDownEvent extends EventModifiers, PointerSampleStylus, P
    *   movement crosses the drag threshold. Matches `drag` specs only, and is what
    *   opens a drag handle.
    *
-   * The split is what keeps one press from firing both a `pointerDown` and a
-   * `drag` binding.
+   * The split does not keep the two apart: an immediate `pointerDown` action
+   * leaves the press to open a drag; an ongoing one owns it (`PointerDownSpec`).
    */
   stage?: 'press';
   target?: unknown;
@@ -337,20 +340,11 @@ export interface MultiTouchTapEvent extends EventModifiers {
   fingers: number;
 }
 
-/**
- * One piece of external content arriving via OS drop, clipboard paste, or a
- * file picker — fully materialized (string contents already read), so it is
- * safe to hold past the originating DOM event. `File` is a lib.dom type;
- * no runtime DOM dependency.
- */
-export type IngestItem =
-  | { kind: 'file'; mime: string; file: File }
-  | { kind: 'string'; mime: string; text: string };
-
-/** External content dropped onto the canvas (OS drag-and-drop). */
+/** External content dropped onto the canvas (OS drag-and-drop). Dispatched, its items are all read; one built to ask
+ *  what a drag in flight would match has them pending. */
 export interface DropEvent extends EventModifiers {
   kind: 'drop';
-  items: readonly IngestItem[];
+  items: readonly CarriedItem[];
   /** World-space drop point (post view transform). */
   x?: number;
   y?: number;

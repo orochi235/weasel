@@ -1,0 +1,92 @@
+{
+ "run": 1151,
+ "areas": [
+  {
+   "area": "text_3",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/delimiterRuns.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/delimiterRuns.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/delimiterRuns.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/delimiterRuns.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] A flag listed twice in a marker canceled itself (scour): fixed 7502d1331e. The grammar check now gives the reader and the writer the same marker list, with each flag listed once, so `['bold','bold']` reads and writes exactly like `['bold']`. A new test covers it, and the choice is recorded in `docs/unruled.md`.",
+       "sha": "7502d1331e"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] A whole run lost its style when one grapheme would do (scour): fixed 97e3b39f27. `fittedMarkdown` now takes the raw run text plus an escape function, and can change flags between grapheme clusters near either end of a run. The middle of a long run stays one weighted stretch, and ties go to fewer changes inside runs, then the shorter string.",
+       "sha": "97e3b39f27"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Escaped delimiters were counted twice when weighing what to drop (scour): fixed 97e3b39f27, the same commit as D21. The loss is now counted in graphemes of the text shown. The new tests cover D20's case, splitting a run, a cluster at the boundary, and a long run against a time limit; all four fail on the old code.",
+       "sha": "97e3b39f27"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] A newline delimiter consumed line breaks meant to stay as text (scour): fixed 58a33c4088. LF, CR, VT, FF, NEL, U+2028 and U+2029 as a delimiter now throw in both `markdownToRuns` and `runsToMarkdown`. A test covers both functions, and `RunMarker.delimiter`'s doc, the guide bullet and `docs/unruled.md` say so.",
+       "sha": "58a33c4088"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour1151-text_3-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4105,
+       "total": 4105
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1917498000000002,
+     "minutes": 17.48885
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T10:51:14.512Z",
+ "landing": "main merged 9bcd66b21b by hand"
+}

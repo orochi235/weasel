@@ -5,8 +5,8 @@
  * (`overlaySmallCaps.ts`).
  */
 
-import { isSolidPaint, paintChipColor, tryParseColor, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
-import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, type StyledRun } from '@weasel-js/text';
+import { isSolidPaint, paintChipColor, resolveFill, tryParseColor, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
+import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, rejoinSplitPairs, resolveRunFace, smallCapsScaleFor, type StyledRun } from '@weasel-js/text';
 import { cssFontFamily } from '@weasel-js/font';
 import { deepEqual } from '@weasel-js/registry';
 import {
@@ -72,15 +72,25 @@ export function domToRuns(parent: HTMLElement): StyledRun[] {
  * the node's style, which a run inheriting small caps is split by.
  */
 export function runsToDom(
-  runs: readonly StyledRun[],
+  authored: readonly StyledRun[],
   parent: HTMLElement,
   base: OverlayRunBase = DEFAULT_TEXT_STYLE,
 ): void {
+  // Runs read back from an open edit's overlay can end in its caret holder.
+  writeRuns(authored, parent, base, endsInHolder(parent, authored.map((r) => r.text).join('')));
+}
+
+/** `runsToDom`, for a writer that knows whether the runs end in a caret holder. One that read them through the
+ *  overlay's `CaretHolder` has none in them, and adds it back with `wrote`. */
+export function writeRuns(
+  authored: readonly StyledRun[], parent: HTMLElement, base: OverlayRunBase, held = false,
+): void {
+  const runs = rejoinSplitPairs(authored);
   parent.replaceChildren();
   let before = '';
   const all = runs.map((r) => r.text).join('');
   // The caret holder follows no CR as the LF of a CRLF: it is written apart, and the text before it ends there.
-  const source = endsInHolder(parent, all) ? all.slice(0, -1) : all;
+  const source = held ? all.slice(0, -1) : all;
   for (const run of runs) {
     const span = docOf(parent).createElement('span');
     span.setAttribute('data-run', '');
@@ -113,7 +123,8 @@ export function runsToDom(
     else if (run.fontScale != null) span.style.fontSize = nodeEms(run.fontScale);
     if (run.fontScale != null) span.setAttribute(FONT_SCALE_ATTR, String(run.fontScale));
     writeFace(span, run, face, base);
-    const color = solidColor(run.fill?.paint);
+    const fill = resolveFill(run.fill);
+    const color = solidColor(fill?.paint);
     if (color != null) span.style.color = color;
     // The CSS color carries the fill only where `domToRuns` reads it back as the very same one: it drops an
     // opacity, respells `#f00` as `rgb(255, 0, 0)`, and refuses a color it cannot parse.
@@ -122,10 +133,10 @@ export function runsToDom(
       span.setAttribute(FILL_ATTR, JSON.stringify(run.fill));
     }
     // Black, as an unfilled node edits in: no CSS color leaves it legible.
-    if (run.fill === null) span.style.color = '#000';
+    if (run.fill !== undefined && fill === null) span.style.color = '#000';
     if (run.stroke !== undefined) span.setAttribute(STROKE_ATTR, JSON.stringify(run.stroke));
     if (run.rotate != null) span.setAttribute(ROTATE_ATTR, String(run.rotate));
-    if (run.lang) span.lang = run.lang;
+    if (run.lang !== undefined) span.lang = run.lang;
     // Decoration goes on the span as an inline style rather than `<u>`/`<s>`
     // wrappers: one representation for `domToRuns` to unwrap, and one element
     // per run so the caret-offset walkers stay flat.
@@ -134,7 +145,7 @@ export function runsToDom(
     if (run.strikethrough) decorations.push('line-through');
     if (run.overline) decorations.push('overline');
     if (decorations.length > 0) span.style.textDecoration = decorations.join(' ');
-    writeRise(span, run, face);
+    writeRise(span, run, face, base.script);
     if (run.baselineShift != null) {
       span.setAttribute('data-baseline-shift', String(run.baselineShift));
     }

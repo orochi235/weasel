@@ -49,5 +49,6 @@ export function trackCtxOf(run: TrackRun | null, track: BoxSize | undefined, lay
   const railW = rail?.width ?? 0;
   const i = (w - railW) / 2;
   const shape = trackRun(lineShape({ x: i, y: h / 2 }, { x: i + railW, y: h / 2 }), 0, 1, { direction });
-  return { shape, trackWidth: track?.width ?? 0, valueToFraction, fractionToPosition, along: false };
+  const position = direction === 'rtl' ? (f: number) => fractionToPosition(1 - f) : fractionToPosition;
+  return { shape, trackWidth: track?.width ?? 0, valueToFraction, fractionToPosition: position, along: false };
 }

@@ -1,0 +1,1015 @@
+{
+ "area": "apps.ui-lab.src",
+ "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+ "files": [
+  "apps/ui-lab/src/App.tsx",
+  "apps/ui-lab/src/app.css",
+  "apps/ui-lab/src/bar/BarArc.stories.module.css",
+  "apps/ui-lab/src/bar/BarArc.stories.tsx",
+  "apps/ui-lab/src/bar/BarArcView.tsx",
+  "apps/ui-lab/src/bar/barArcConfig.ts",
+  "apps/ui-lab/src/bar/useBarMeasure.ts",
+  "apps/ui-lab/src/button/ButtonLab.stories.module.css",
+  "apps/ui-lab/src/button/ButtonLab.stories.tsx",
+  "apps/ui-lab/src/button/ButtonLabView.tsx",
+  "apps/ui-lab/src/button/buttonLabConfig.ts",
+  "apps/ui-lab/src/button/buttonLabExport.ts",
+  "apps/ui-lab/src/common/Presets.tsx",
+  "apps/ui-lab/src/common/Readouts.tsx",
+  "apps/ui-lab/src/common/lab.stories.module.css",
+  "apps/ui-lab/src/common/labActions.tsx",
+  "apps/ui-lab/src/icons.gen.ts",
+  "apps/ui-lab/src/labTestSetup.ts",
+  "apps/ui-lab/src/main.tsx",
+  "apps/ui-lab/src/radio-group/RadioArc.stories.module.css",
+  "apps/ui-lab/src/radio-group/RadioArc.stories.tsx",
+  "apps/ui-lab/src/radio-group/RadioArcView.tsx",
+  "apps/ui-lab/src/segmented/SegmentsArc.stories.module.css",
+  "apps/ui-lab/src/segmented/SegmentsArc.stories.tsx",
+  "apps/ui-lab/src/segmented/SegmentsArcView.tsx",
+  "apps/ui-lab/src/slider/SliderArc.stories.module.css",
+  "apps/ui-lab/src/slider/SliderArc.stories.tsx",
+  "apps/ui-lab/src/slider/SliderArcView.tsx",
+  "apps/ui-lab/src/slider/sliderArcConfig.ts",
+  "apps/ui-lab/src/slider/useTwinMeasure.ts",
+  "apps/ui-lab/src/swatch-strip/SwatchArc.stories.module.css",
+  "apps/ui-lab/src/swatch-strip/SwatchArc.stories.tsx",
+  "apps/ui-lab/src/swatch-strip/SwatchArcView.tsx",
+  "apps/ui-lab/src/swatch-strip/swatchArcConfig.ts",
+  "apps/ui-lab/src/swatch-strip/useRingReading.ts",
+  "apps/ui-lab/src/tabs/TabsArc.stories.module.css",
+  "apps/ui-lab/src/tabs/TabsArc.stories.tsx",
+  "apps/ui-lab/src/tabs/TabsArcView.tsx",
+  "apps/ui-lab/src/toolbar-dock/ToolbarDock.stories.module.css",
+  "apps/ui-lab/src/toolbar-dock/ToolbarDock.stories.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4684633,
+   "minutes": 1.3930500000000001,
+   "at": "2026-12-20T06:12:35.153Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.47217980000000004,
+   "minutes": 1.2789333333333335,
+   "at": "2026-12-20T06:13:52.556Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5403296,
+   "minutes": 1.785,
+   "at": "2026-12-20T06:15:40.741Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Bar-on-an-arc lab treats any overlay on the page that has a placement as the bar's popover, so it can measure the wrong element",
+   "where": "packages/ui/src/components/Bar/lab/useBarMeasure.ts:52 (read)",
+   "severity": "low",
+   "scenario": "a field or More popover is open from the bar while another `[data-weasel-overlay][data-placement]` element is in the document (a tooltip or another popover that opened first). `document.querySelector` returns the first one in document order, so \"popover opened on\" reports that overlay's placement against the open trigger's outward side and can flag a correct placement as bad, or a wrong one as good. It should take the overlay that belongs to the expanded trigger (for example the one `aria-controls` names, or the one labelled by the trigger).",
+   "size": "line",
+   "cause": "global selector instead of the trigger's own overlay",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Bar",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D6",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The ui-lab root never clips overflow, so the page can scroll",
+   "where": "apps/ui-lab/src/app.css:1 (html, body, #root)",
+   "severity": "low",
+   "scenario": "anything positioned outside the lab shell, such as a visually hidden input inside an unpositioned label or a popover placed past the viewport, makes the document taller than the viewport, and `scrollTo(0, 5000)` moves the page. A lab root should fill the viewport exactly and never scroll. The rule sets `height: 100%; margin: 0` but leaves out `overflow: hidden`.",
+   "fix": [
+    "apps/ui-lab/src/app.css"
+   ],
+   "size": "line",
+   "cause": "missing overflow: hidden on root",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.ui-lab.compose",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Segmented lab exports target Button rules",
+   "where": "packages/ui/src/components/Button/lab/buttonLabConfig.ts:103 (exportDeltas)",
+   "severity": "medium",
+   "scenario": "On the default Segmented target, set Height to 40px and Top α to 60%, then export. Applying the output changes Button's md height and top alpha while SegmentedBar continues using its own height and top-alpha fallback. The exported declarations should reproduce the tuned segmented preview.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentedControl.module.css",
+    "packages/ui/src/components/Button/lab/ButtonLabView.tsx"
+   ],
+   "size": "design",
+   "cause": "both targets share Button's export mapping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Button",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D8",
+    "sightings": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Variant and Label controls have no effect on the default lab target",
+   "where": "packages/ui/src/components/Button/lab/ButtonLabView.tsx:21 (Target)",
+   "severity": "low",
+   "scenario": "Open the default Segmented preview and edit Label or select Ghost. The preview keeps the fixed One, Two, and Three labels and the same variant. Both controls remain available and the note only identifies Radius, Pad x, and Weight as button-only.",
+   "fix": [
+    "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx",
+    "packages/ui/src/components/Button/lab/buttonLabConfig.ts"
+   ],
+   "size": "function",
+   "cause": "segmented preview ignores two shared controls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Button",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D9",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The magnified lab preview crops tall buttons within the available settings",
+   "where": "packages/ui/src/components/Button/lab/ButtonLab.stories.module.css:14 (.stage and .zoom)",
+   "severity": "low",
+   "scenario": "Set Height to 64px and Zoom to 6×. The button paints 384px high, while scaling leaves its layout height at 64px and the stage clips it. The preview loses the top and bottom treatments.",
+   "fix": [
+    "packages/ui/src/components/Button/lab/ButtonLabView.tsx"
+   ],
+   "size": "function",
+   "cause": "transformed preview outgrows the clipping stage",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Button",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D11",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The gloss endpoint slider moves the endpoint in the opposite direction",
+   "where": "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx:37 (Lab)",
+   "severity": "low",
+   "scenario": "On a confirm button, increase Specular gloss → Ends at from 50% to 90%. The highlight ends near 10% down the face, since the lab passes 90% straight through as a bottom inset. An endpoint of 90% should extend the highlight toward the bottom.",
+   "fix": [
+    "packages/ui/src/components/Button/lab/buttonLabConfig.ts"
+   ],
+   "size": "line",
+   "cause": "slider presents a bottom inset as an endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Button",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D13",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The Grid backdrop renders horizontal stripes instead of a grid.",
+   "where": "packages/ui/src/components/Button/lab/ButtonLab.stories.module.css:64 (.grid)",
+   "severity": "low",
+   "scenario": "Choose Grid in the lab. Its fully opaque horizontal gradient is painted over the vertical gradient, so the vertical stripes never show and the grid cannot be previewed.",
+   "size": "line",
+   "cause": "opaque background layer covers the second axis",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Button",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D23",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Exported Button Lab shape changes can make drawn button dimensions differ from measured dimensions.",
+   "where": "packages/ui/src/components/Button/lab/buttonLabConfig.ts:95 (SHIPS_AS)",
+   "severity": "medium",
+   "scenario": "Tune a medium Button's Height to 40px and ship the generated replacement for the .size_md declaration. An unoverridden DOM button becomes 40px tall, but domButton.measure still resolves the default control-height token at 28px because it cannot read the new private CSS fallback. Pad x, Font size and Weight have the same split when their exported private defaults change.",
+   "fix": [
+    "packages/ui/src/components/Button/Button.module.css",
+    "packages/ui-logic/src/button.ts"
+   ],
+   "size": "design",
+   "cause": "export changes private CSS fallbacks independently of the metrics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Button",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D24",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The lab exports glass settings that have no effect on the selected button variant.",
+   "where": "packages/ui/src/components/Button/lab/buttonLabConfig.ts:103 (exportDeltas)",
+   "severity": "low",
+   "scenario": "Select Button → Solid (neutral), change Top α from 45% to 80%, and export. The neutral gradient has a hard-coded first stop and the preview never changes, but the export changes `--btn-top-alpha`, which a confirming button reads. The lab should distinguish settings the selected variant can preview and ship.",
+   "fix": [
+    "packages/ui/src/components/Button/lab/ButtonLab.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "glass knobs and export ignore the selected variant",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Button",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D26",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The arc lab brings back a mixed state after the user resolves it",
+   "where": "packages/ui/src/components/Segmented/lab/SegmentsArcView.tsx:48 (SegmentsArcView)",
+   "severity": "low",
+   "scenario": "Click the mixed Italic segment to turn it on, then click it again to turn it off. Because the story always passes Italic in mixedValues, it goes back to mixed. After the user resolves Italic to on and then off, the lab should show off.",
+   "size": "function",
+   "cause": "mixed values hard-coded across edits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.Segmented",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D8",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The arc lab shows a zero radius for a ring with no swatches to measure",
+   "where": "packages/ui/src/components/SwatchStrip/lab/useRingReading.ts:39 (readRings)",
+   "severity": "low",
+   "scenario": "Set Recent colors to 0 with the default arc. The Recent heading and empty message still occupy the outer ring at radius 244 px. Its readout displays a radius of 0 px because there are no swatch centers. The radius should be unavailable or measured from a ring item that exists.",
+   "fix": [
+    "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx"
+   ],
+   "size": "function",
+   "cause": "empty sample mean presented as a measurement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D6",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The arc story promises arrow navigation across a boundary the strip cannot cross",
+   "where": "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx:59 (SwatchArcView)",
+   "severity": "low",
+   "scenario": "On the default top arc, focus a central recent swatch and press Down toward the adjacent palette ring. Arrow navigation only looks up swatches inside the focused swatch's group, so it cannot take the step into the palette. The story promises movement across to the next ring without stating the group boundary.",
+   "size": "line",
+   "cause": "story omits group-local navigation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D7",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Arc readouts label the full spread as a plus-or-minus distance",
+   "where": "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx:15 (ringRows)",
+   "severity": "low",
+   "scenario": "If adjacent steps measure 20 and 22 px, the row displays 21 ±2 px. The measured steps are 1 px either side of the mean. The readout should name the 2 px spread explicitly or show the actual deviation from the mean. The radius field has the same issue.",
+   "size": "line",
+   "cause": "range formatted as deviation from the mean",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D10",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Ring readouts omit partly visible swatches.",
+   "where": "packages/ui/src/components/SwatchStrip/lab/useRingReading.ts:36 (readRings)",
+   "severity": "low",
+   "scenario": "Scroll an overflowing palette ring until an end swatch is partly visible. The run fades that swatch and leaves it interactive, but the readout already drops it from the count and geometry. The readout should exclude it once the swatch has scrolled entirely off the ring.",
+   "size": "line",
+   "cause": "the filter drops both partial and fully past items",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D12",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The arc lab allows radii that let the palette cover the recent ring’s hit targets.",
+   "where": "packages/ui/src/components/SwatchStrip/lab/SwatchArc.stories.tsx:20 (OnAnArc)",
+   "severity": "medium",
+   "scenario": "Set Box to 200 px and Inset to 80 px with the default swatches and sweep. The outer radius is 20 px, less than the 24 px pitch, so the Basic ring falls back to the Recent ring's path. Bring a recent swatch into view with the keyboard. Basic overflows and its later transparent drag band covers recent swatch centers on that path, taking pointer input meant for the recent swatches. The lab should keep its swatches reachable at selectable settings.",
+   "fix": [
+    "packages/ui/src/components/SwatchStrip/lab/swatchArcConfig.ts",
+    "packages/ui/src/components/SwatchStrip/lab/SwatchArcView.tsx"
+   ],
+   "size": "function",
+   "cause": "box and inset ranges admit an arc too small for both groups",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D13",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The lab displays the wrong reorder shortcut on Windows and Linux.",
+   "where": "packages/ui/src/components/ToolbarDock/lab/ToolbarDock.stories.tsx:68 (DockLab)",
+   "severity": "low",
+   "scenario": "Follow the lab's Cmd-drag instruction on a non-Apple platform. The Arrange bar's reorder handler looks for Ctrl-drag on that platform, so the demonstrated gesture does not reorder anything.",
+   "size": "line",
+   "cause": "platform-specific shortcut hardcoded in demo",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.ToolbarDock",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D25",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The radio arc story restores an old selection when its choices return.",
+   "where": "packages/ui/src/components/RadioGroup/lab/RadioArcView.tsx:42 (RadioArcView)",
+   "severity": "low",
+   "scenario": "Offer four choices and select Huge, reduce the knob to three, then raise it to four. The group visibly moves to Large on removal but jumps to Huge when it comes back without a new selection. The readout and radio show the fallback only while the original choice is absent.",
+   "size": "function",
+   "cause": "fallback selection is only derived for display",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D26",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The arc story reselects a removed section when the tab count grows",
+   "where": "packages/ui/src/components/Tabs/lab/TabsArcView.tsx:39 (TabsArcView)",
+   "severity": "low",
+   "scenario": "Set Tabs to 6 and select Fonts, then reduce Tabs to 4 → Export is shown as the selected fallback, but the stored selection is still Fonts. Clicking Export leaves the stored selection untouched because React Aria already sees Export as selected. Increase Tabs to 6 and the story switches back to Fonts despite the click on Export.",
+   "size": "function",
+   "cause": "the visible fallback never updates the stored selection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D11",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The scroll-offset readout falls back to zero when no item fits",
+   "where": "apps/ui-lab/src/bar/useBarMeasure.ts:68 (offsetOf)",
+   "severity": "medium",
+   "scenario": "Set the arc sweep to 10° with the default action list and scroll along the arc. The run is shorter than one action, so every item stays clipped and the readout reports zero even as the items move.",
+   "size": "function",
+   "cause": "offset inference requires a fully visible item",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Unlinking the sliders can restore a stale straight value",
+   "where": "apps/ui-lab/src/slider/SliderArcView.tsx:23 (useTwinThumbs)",
+   "severity": "medium",
+   "scenario": "Unlink the twins, change the curved value, link them again, then unlink without dragging. The straight twin displays the shared value while linked and then jumps back to its old independent value. Unlinking should let the twins diverge from the values currently on screen.",
+   "size": "function",
+   "cause": "linking synchronizes displayed values without synchronizing stored values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The straight slider becomes shorter than the arc at wide sweeps",
+   "where": "apps/ui-lab/src/slider/SliderArc.stories.module.css:15 (.line)",
+   "severity": "medium",
+   "scenario": "Set Box to 420, Start to 0°, End to 300° and Direction to cw. The arc is about 974 px long, but the straight twin is capped at the width of its containing section, which is sized by the much narrower curved box. The two tracks then have different lengths despite the story presenting them as equal-length comparisons.",
+   "size": "function",
+   "cause": "parent width cap on the explicit run width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/ui-lab/src/slider/SliderArcView.tsx"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Changing knobs leaves old export code visible",
+   "where": "apps/ui-lab/src/button/ButtonLabView.tsx:62 (ButtonLabView)",
+   "severity": "medium",
+   "scenario": "Export a height change for the segmented bar, then switch the target to Button. The displayed code still points at the segmented bar stylesheet with no indication that it describes an earlier preview. The visible export should update or clear when its tuning changes.",
+   "size": "function",
+   "cause": "export snapshot survives changes to its input",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The top segmented bar restores a choice that was removed",
+   "where": "apps/ui-lab/src/segmented/SegmentsArcView.tsx:29 (SegmentsArcView)",
+   "severity": "low",
+   "scenario": "Select Rotate, reduce Top bar segments to one, then increase it to four. Move becomes selected while it is the only segment, but Rotate takes selection back when it reappears. The displayed fallback should persist until the user makes a new choice, as in the radio and tabs arc labs.",
+   "size": "line",
+   "cause": "selection fallback changes presentation only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Intentional differences between unlinked slider twins are flagged as mismatches",
+   "where": "apps/ui-lab/src/slider/SliderArcView.tsx:84 (SliderArcView)",
+   "severity": "low",
+   "scenario": "Load Add and remove and move or remove a thumb from just one twin. The story explicitly unlinks their state, yet the same-values readout uses the mismatch styling reserved for values that disagree with what they should be.",
+   "size": "line",
+   "cause": "agreement verdict ignores link mode",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Changing the Accent knob for a neutral or ghost button has no effect on its preview",
+   "where": "apps/ui-lab/src/button/ButtonLab.stories.tsx:20 (Lab)",
+   "severity": "low",
+   "scenario": "Choose Button and Ghost or Solid, then change Accent. The control remains enabled, but the preview only sets the accent custom property, which these appearances do not use to paint their body or text.",
+   "fix": [
+    "apps/ui-lab/src/button/buttonLabConfig.ts"
+   ],
+   "size": "line",
+   "cause": "accent omitted from variant-specific knob availability",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Exporting a confirm glass adjustment also changes neutral buttons",
+   "where": "apps/ui-lab/src/button/buttonLabExport.ts:43 (buttonDeltas)",
+   "severity": "low",
+   "scenario": "In the confirm preview, increase Blur and export. The generated declaration replaces the shared variable on .button, so neutral solid buttons also pick up the change even though the lab preview and its knob filtering target the selected look.",
+   "size": "function",
+   "cause": "variant-specific preview exports to a shared selector",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Exported font weight discards the theme's medium weight",
+   "where": "apps/ui-lab/src/button/buttonLabExport.ts:10 (SHIPS_AS)",
+   "severity": "low",
+   "scenario": "Tune the button weight to 600 and apply the export in an app whose theme sets the medium-weight token but leaves the button-specific hook unset. The generated CSS and metrics both replace the medium token fallback with 600, so the theme loses control of a value it previously supplied.",
+   "size": "function",
+   "cause": "numeric fallback replaces the theme token chain",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The segmented height export leaves curved and grid row sizing at the old height",
+   "where": "apps/ui-lab/src/button/buttonLabExport.ts:16 (SEGMENTED_SHIPS_AS)",
+   "severity": "medium",
+   "scenario": "Set the segmented button height to 40 and apply the generated CSS. The preview passes height as the component's height prop, setting --tb-h. The export changes only the root height fallback, while the grid row and curved segment min-height rules still fall back to --wzl-control-h.",
+   "size": "line",
+   "cause": "export updates a single consumer of the height default",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The Bar lab calculates positions from the wrong end in RTL",
+   "where": "apps/ui-lab/src/bar/BarArcView.tsx:34 (BarArcView)",
+   "severity": "medium",
+   "scenario": "Run the story under RTL direction and select Too many, scroll. BarAlong uses useRowRun and reverses the run for RTL, but the lab projects the rendered centers onto the LTR run. An item near the reading start reports an along distance near the far end, and the reconstructed scroll offset uses that same wrong distance.",
+   "size": "function",
+   "cause": "hard-coded default run direction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rounded item widths accumulate error in the bar's scroll readout",
+   "where": "apps/ui-lab/src/bar/useBarMeasure.ts:69 (offsetOf)",
+   "severity": "low",
+   "scenario": "Enable the labeled lead and scroll until later items are visible. The curved bar measures fractional layout widths, while the diagnostic sums each preceding item's integer offsetWidth. A lead with fractional text width introduces an offset error even when the rendered positions are correct.",
+   "size": "line",
+   "cause": "mismatched width measurement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Export gives no feedback when the clipboard write fails",
+   "where": "apps/ui-lab/src/button/ButtonLabView.tsx:41 (exportNow)",
+   "severity": "low",
+   "scenario": "Use Export deltas in a browser that denies clipboard permission. copyText resolves false, but the handler discards that result and the display is identical to a successful copy.",
+   "size": "function",
+   "cause": "ignored clipboard result",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The button height and font exports target md even when the sample is drawn at sm",
+   "where": "apps/ui-lab/src/button/ButtonLabView.tsx:29 (Target)",
+   "severity": "low",
+   "scenario": "Render the story inside an sm ControlSize scope. The preview Button inherits sm and its inline height and font hooks still tune it. Export invokes the md-only mappings in buttonLabExport.ts, so applying the export leaves sm buttons unchanged.",
+   "fix": [
+    "apps/ui-lab/src/button/ButtonLabView.tsx"
+   ],
+   "size": "line",
+   "cause": "implicit preview size with a fixed md export",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "ui.components.Bar",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2213156,
+    "minutes": 0.2884333333333333,
+    "at": "2026-11-27T00:22:26.482Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.4719046000000002,
+    "minutes": 2.53715,
+    "at": "2026-11-29T15:41:49.710Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.6943098,
+    "minutes": 1.98755,
+    "at": "2026-11-29T15:43:49.270Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.6624247999999999,
+    "minutes": 1.6359,
+    "at": "2026-11-29T15:45:27.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7642388,
+    "minutes": 2.2512666666666665,
+    "at": "2026-11-29T15:47:42.931Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.8918278,
+    "minutes": 2.9290666666666665,
+    "at": "2026-11-29T15:50:38.883Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.9715508,
+    "minutes": 3.4430166666666664,
+    "at": "2026-11-29T15:54:05.686Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.2380282,
+    "minutes": 3.79515,
+    "at": "2026-11-29T15:57:53.642Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.7091415999999999,
+    "minutes": 2.1738666666666666,
+    "at": "2026-11-29T16:00:04.425Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.6250324,
+    "minutes": 1.6875333333333333,
+    "at": "2026-11-29T16:01:45.934Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.6213782,
+    "minutes": 1.8067833333333332,
+    "at": "2026-11-29T16:03:34.559Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.6460494,
+    "minutes": 2.0424166666666665,
+    "at": "2026-11-29T16:05:37.358Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.8360626,
+    "minutes": 2.7270833333333333,
+    "at": "2026-11-29T16:08:21.260Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.703595,
+    "minutes": 2.1034333333333333,
+    "at": "2026-11-29T16:10:27.647Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.5400837999999999,
+    "minutes": 1.56085,
+    "at": "2026-11-29T16:12:01.525Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.8331572,
+    "minutes": 2.7251166666666666,
+    "at": "2026-11-29T16:14:45.234Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.3702306,
+    "minutes": 2.4299833333333334,
+    "at": "2026-11-29T16:17:11.198Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 1.5474920000000003,
+    "minutes": 2.8711666666666664,
+    "at": "2026-12-02T23:44:45.431Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.8370304000000002,
+    "minutes": 2.8295666666666666,
+    "at": "2026-12-02T23:47:36.665Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ],
+  "after": 19,
+  "lines": 2937
+ },
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  }
+ ],
+ "lines": 2034
+}

@@ -28,13 +28,22 @@ export type Interpolate<T> = (from: T, to: T, t: number) => T;
 export type InterpolatorFactory<T> = (from: T, to: T) => (t: number) => T;
 
 
+/** Options for `AnimationHandle.cancel`. */
+export interface CancelOptions {
+  /** Default true: an animation moving a {@link Target} commits where it was, so the value on screen
+   *  stays. False leaves the committed value as it stands and drops what the animation had left to
+   *  travel; the target's other animations go on. A composite passes it to its children, and an
+   *  animation that hands its values to `onTick` commits nothing either way. */
+  commit?: boolean;
+}
+
 /** A running animation. Cancel it, or bend its time — pausing and time-scaling
  *  act on this animation's own virtual clock, independent of the animator's. */
 export interface AnimationHandle {
   /** Monotonic id assigned by the animator. */
   id: number;
   /** Cancel this animation. Idempotent — no-op once already finished/canceled. */
-  cancel(): void;
+  cancel(opts?: CancelOptions): void;
   /** Freeze this animation's virtual clock. Idempotent. */
   pause(): void;
   /** Resume this animation's virtual clock. Idempotent. */
@@ -179,8 +188,9 @@ export interface Animator {
   /** Holds rows of a target table at values and weights the caller writes into flat arrays: a
    *  hold on each row, as `hold` would put there, with no function asked for any of them. */
   holdRows(opts: HoldRowsOptions): RowsHoldHandle;
-  /** Cancel a specific animation by handle, as `handle.cancel()` does. Pose stays at current value (no jump). */
-  cancel(handle: AnimationHandle): void;
+  /** Cancel a specific animation by handle, as `handle.cancel()` does. Pose stays at current value (no jump),
+   *  unless `commit` is false. */
+  cancel(handle: AnimationHandle, opts?: CancelOptions): void;
   /** Cancel every animation currently active under `key`. */
   cancelKey(key: string): void;
   /** Cancel everything. Useful from a destructor or "reset scene" path. */

@@ -27,6 +27,7 @@ function adapterPickEvery<TNode extends { id: string }, TPose>(
     return pickWalk<TPose>(adapterPickSource(adapter, {
       ...(options.alphaOf ? { alphaOf: options.alphaOf } : {}),
       ...(options.layerIsPainted ? { layerIsPainted: options.layerIsPainted } : {}),
+      ...(options.layerRanks ? { layerRanks: options.layerRanks } : {}),
       ...(planeOf ? { planeOf } : {}),
     }), query(world.x, world.y, tolerance));
   };
@@ -44,6 +45,7 @@ function adapterBetween<TNode extends { id: string }, TPose>(
     return centersBetween<TPose>(adapter, (options.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>, {
       ...(options.alphaOf ? { alphaOf: options.alphaOf } : {}),
       ...(options.layerIsPainted ? { layerIsPainted: options.layerIsPainted } : {}),
+      ...(options.layerRanks ? { layerRanks: options.layerRanks } : {}),
       ...(planeOf ? { planeOf } : {}),
     })(from, to);
   };

@@ -1,20 +1,10 @@
 /** CSS Selectors 4 specificity. */
 
-import { escapeEnd, parenEnd, skipString, splitTopLevel, unescaped } from './cssScan';
+import { splitTopLevel } from './cssScan';
+import { closeOf, cssTokens, isDelim, type CssToken } from './cssTokens';
 
 /** A selector's specificity as (ids, classes, types). */
 export type Specificity = readonly [number, number, number];
-
-/** Read an identifier (with escapes) starting at `i`; returns its end index. */
-function identEnd(s: string, i: number): number {
-  while (i < s.length) {
-    const ch = s[i];
-    if (ch === '\\') i = escapeEnd(s, i);
-    else if (/[\w-]/.test(ch) || ch.charCodeAt(0) > 0x7f) i++;
-    else break;
-  }
-  return i;
-}
 
 const LEGACY_PSEUDO_ELEMENTS = new Set(['before', 'after', 'first-line', 'first-letter']);
 const MAX_ARG_PSEUDOS = new Set(['not', 'is', 'matches', '-webkit-any', 'has']);
@@ -35,9 +25,10 @@ const ANY_VALID: IsValid = () => true;
 function maxSpecificity(list: string, isValid: IsValid, forgiving: boolean): Specificity {
   let best: Specificity = [0, 0, 0];
   for (const sel of splitTopLevel(list, ',')) {
-    if (forgiving && !isValid(sel.trim())) continue;
-    const s = specificityFor(sel, isValid);
-    if (compareSpecificity(s, best) > 0) best = s;
+    const { weight, pseudoElement } = weigh(sel, isValid);
+    // A pseudo-element is valid on its own and never in a forgiving list.
+    if (forgiving && (pseudoElement || !isValid(sel.trim()))) continue;
+    if (compareSpecificity(weight, best) > 0) best = weight;
   }
   return best;
 }
@@ -47,58 +38,70 @@ export function specificity(selector: string): Specificity {
   return specificityFor(selector, ANY_VALID);
 }
 
-/** {@link specificity}, leaving out each branch of a forgiving list (`:is()`) that `isValid` rejects, as its parse drops it. */
+/** {@link specificity}, leaving out each branch of a forgiving list (`:is()`) that `isValid` rejects or that names a
+ *  pseudo-element, as its parse drops it. */
 export function specificityFor(selector: string, isValid: IsValid): Specificity {
+  return weigh(selector, isValid).weight;
+}
+
+/** `selector`'s specificity, and whether it names a pseudo-element outside any argument. */
+function weigh(selector: string, isValid: IsValid): { weight: Specificity; pseudoElement: boolean } {
   let a = 0, b = 0, c = 0;
-  const s = selector;
-  let i = 0;
-  while (i < s.length) {
-    const ch = s[i];
-    if (ch === '#') {
-      a++;
-      i = identEnd(s, i + 1);
-    } else if (ch === '.') {
+  let pseudoElement = false;
+  const after = (at: number): CssToken | null => cssTokens(selector, at).next().value ?? null;
+  const add = (s: Specificity): void => {
+    a += s[0]; b += s[1]; c += s[2];
+  };
+  let t = after(0);
+  while (t) {
+    let end = t.end;
+    if (t.kind === 'hash') a++;
+    else if (isDelim(t, '.')) {
       b++;
-      i = identEnd(s, i + 1);
-    } else if (ch === '[') {
+      end = after(end)?.end ?? end;
+    } else if (isDelim(t, '[')) {
       b++;
-      while (i < s.length && s[i] !== ']') {
-        if (s[i] === '\\') i = escapeEnd(s, i);
-        else i = s[i] === '"' || s[i] === "'" ? skipString(s, i) : i + 1;
-      }
-      i++;
-    } else if (ch === ':') {
-      const element = s[i + 1] === ':';
-      const nameStart = i + (element ? 2 : 1);
-      const nameEnd = identEnd(s, nameStart);
-      const name = unescaped(s.slice(nameStart, nameEnd)).toLowerCase();
-      let arg: string | null = null;
-      i = nameEnd;
-      if (s[i] === '(') {
-        const end = parenEnd(s, i);
-        arg = s.slice(i + 1, end - 1);
-        i = end;
-      }
-      if (element || LEGACY_PSEUDO_ELEMENTS.has(name)) c++;
-      else if (name === 'where') { /* contributes nothing */ }
-      else if (MAX_ARG_PSEUDOS.has(name) && arg != null) {
-        const m = maxSpecificity(arg, isValid, FORGIVING_PSEUDOS.has(name));
-        a += m[0]; b += m[1]; c += m[2];
-      } else {
-        b++;
-        const of = arg != null && NTH_PSEUDOS.has(name) ? /\sof\s([\s\S]*)$/i.exec(arg) : null;
-        if (of) {
-          const m = maxSpecificity(of[1], isValid, false);
-          a += m[0]; b += m[1]; c += m[2];
-        }
-      }
-    } else if (/[a-zA-Z_\\-]/.test(ch) || ch.charCodeAt(0) > 0x7f) {
-      i = identEnd(s, i);
+      end = closeOf(selector, t.start) ?? selector.length;
+    } else if (isDelim(t, ':')) {
+      const second = after(end);
+      const element = isDelim(second, ':');
+      const name = element ? after(second!.end) : second;
+      const pseudo = pseudoAt(selector, name);
+      end = pseudo?.end ?? end;
+      if (element || (pseudo && LEGACY_PSEUDO_ELEMENTS.has(pseudo.name))) {
+        c++;
+        pseudoElement = true;
+      } else if (pseudo) add(pseudoClassSpecificity(pseudo, isValid));
+    } else if (t.kind === 'ident') {
       // A namespace prefix (`svg|rect`) carries no specificity of its own.
-      if (s[i] !== '|' || s[i + 1] === '=') c++;
-    } else {
-      i++;
+      if (!isDelim(after(end), '|')) c++;
     }
+    t = after(end);
   }
-  return [a, b, c];
+  return { weight: [a, b, c], pseudoElement };
+}
+
+/** A pseudo-class or pseudo-element: its lowercased name, and its argument where it is a function. */
+interface Pseudo { readonly name: string; readonly arg: string | null; readonly end: number }
+
+function pseudoAt(selector: string, name: CssToken | null): Pseudo | null {
+  if (name?.kind === 'ident') return { name: name.value.toLowerCase(), arg: null, end: name.end };
+  if (name?.kind !== 'function') return null;
+  const close = closeOf(selector, name.start);
+  const end = close ?? selector.length;
+  return { name: name.value.toLowerCase(), arg: selector.slice(name.end, close === null ? end : end - 1), end };
+}
+
+function pseudoClassSpecificity({ name, arg }: Pseudo, isValid: IsValid): Specificity {
+  if (name === 'where') return [0, 0, 0];
+  if (arg !== null && MAX_ARG_PSEUDOS.has(name)) return maxSpecificity(arg, isValid, FORGIVING_PSEUDOS.has(name));
+  const of = arg !== null && NTH_PSEUDOS.has(name) ? selectorListOf(arg) : null;
+  const [a, b, c] = of === null ? [0, 0, 0] : maxSpecificity(of, isValid, false);
+  return [a, b + 1, c];
+}
+
+/** The selector list after the `of` in an `An+B of S` argument; null without one. */
+function selectorListOf(arg: string): string | null {
+  for (const t of cssTokens(arg)) if (t.kind === 'ident' && t.value.toLowerCase() === 'of') return arg.slice(t.end);
+  return null;
 }

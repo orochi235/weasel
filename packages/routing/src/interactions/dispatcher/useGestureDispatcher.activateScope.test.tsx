@@ -4,21 +4,27 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useGestureDispatcher } from './useGestureDispatcher';
 import type { UseGestureDispatcherOptions } from './gestureDispatcherOptions';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
 import type { ActionsRegistry } from '../actions/registry';
+import type { Action } from '../actions/action';
 
 afterEach(cleanup);
 
-type Opts = Pick<UseGestureDispatcherOptions, 'keyboard' | 'channels'>;
+type Opts = Pick<UseGestureDispatcherOptions, 'keyboard' | 'channels' | 'wheelFirst'> & { scrolls?: boolean };
 
-function On({ surface, opts, seen }: { surface: RefObject<HTMLElement | null>; opts: Opts; seen: (r: ActionsRegistry) => void }): null {
+const SCROLL: Action = {
+  id: 'scroll', label: 'Scroll', defaultBinding: { kind: 'wheel' }, invoker: { timing: 'immediate', run: () => {} },
+};
+
+function On({ surface, opts: { scrolls = false, ...opts }, seen }: { surface: RefObject<HTMLElement | null>; opts: Opts; seen: (r: ActionsRegistry) => void }): null {
   const registry = useActionsRegistry()!;
   seen(registry);
+  useEffect(() => (scrolls ? registry.register(SCROLL) : undefined), [registry, scrolls]);
   useGestureDispatcher({ canvasRef: surface, actions: registry, entriesById: new Map(), ...opts });
   return null;
 }
@@ -33,23 +39,28 @@ function Scope({ children }: { children: ReactNode }): ReactNode {
   );
 }
 
-/** Two dispatchers: `a` on the outer div, `b` on the inner canvas, or both on the canvas with `shared`. */
-function mount(a: Opts, b: Opts, shared = false) {
-  const registries: Partial<Record<'a' | 'b', ActionsRegistry>> = {};
+/** Two dispatchers: `a` on the outer div, `b` on the inner canvas, or both on the canvas with `shared`; and `other`, a
+ *  canvas apart that holds the keys to begin with. `peer` attaches a third to the outer div, after `a`. */
+function mount(a: Opts, b: Opts, shared = false, peer?: Opts) {
+  const registries: Partial<Record<'a' | 'b' | 'other' | 'peer', ActionsRegistry>> = {};
   function Mount(): ReactNode {
     const outerRef = useRef<HTMLDivElement | null>(null);
     const innerRef = useRef<HTMLCanvasElement | null>(null);
+    const otherRef = useRef<HTMLElement | null>(null);
     return (
-      <div ref={outerRef}>
+      <><div ref={outerRef}>
         <Scope><On surface={shared ? innerRef : outerRef} opts={a} seen={(r) => { registries.a = r; }} /></Scope>
         <Scope><On surface={innerRef} opts={b} seen={(r) => { registries.b = r; }} /></Scope>
+        {peer && <Scope><On surface={outerRef} opts={peer} seen={(r) => { registries.peer = r; }} /></Scope>}
         <canvas ref={innerRef} />
       </div>
+      <section ref={otherRef}><Scope><On surface={otherRef} opts={{}} seen={(r) => { registries.other = r; }} /></Scope></section></>
     );
   }
   render(<Mount />);
   const fire = (e: Event): void => { act(() => { document.querySelector('canvas')!.dispatchEvent(e); }); };
-  return { a: registries.a!, b: registries.b!, fire };
+  act(() => { registries.other!.activate(); });
+  return { a: registries.a!, b: registries.b!, other: registries.other!, peer: registries.peer, fire };
 }
 
 const press = () => new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, button: 0, buttons: 1 });
@@ -85,5 +96,42 @@ describe('the scope an event activates', () => {
     const { b, fire } = mount({}, {});
     fire(press());
     expect(b.holdsKeys()).toBe(true);
+  });
+});
+
+describe('the scope a wheel in a nested surface activates', () => {
+  it.each<[string, Opts, Opts]>([
+    ['takes it first', { wheelFirst: () => true, scrolls: true }, { scrolls: true }],
+    ['handles it once the nested one, its keyboard off, left it', { scrolls: true }, { keyboard: false }],
+    ['handles it once the nested one left it', { scrolls: true }, {}],
+  ])("is the outer surface's when that one %s", (_name, outer, inner) => {
+    const { a, fire } = mount(outer, inner);
+    fire(wheel());
+    expect(a.holdsKeys()).toBe(true);
+  });
+
+  it.each<[string, Opts, Opts]>([
+    ['the outer one asked first and left it', { wheelFirst: () => true }, { scrolls: true }],
+    ['the nested one handled it', { scrolls: true }, { scrolls: true }],
+    ['neither handled it', {}, {}],
+  ])("is the nested surface's when %s", (_name, outer, inner) => {
+    const { b, fire } = mount(outer, inner);
+    fire(wheel());
+    expect(b.holdsKeys()).toBe(true);
+  });
+
+  it('leaves the keys where they are when no dispatcher on the surface that handled it takes keys', () => {
+    const { other, fire } = mount({ scrolls: true, keyboard: false }, { keyboard: false });
+    fire(wheel());
+    expect(other.holdsKeys()).toBe(true);
+  });
+
+  it.each<[string, Opts]>([
+    ['with its keyboard off', { scrolls: true, keyboard: false }],
+    ['attached after it', { scrolls: true }],
+  ])('gives the keys to the first dispatcher on the handling surface that takes them, though one %s handled it', (_name, handler) => {
+    const { a, fire } = mount({}, { keyboard: false }, false, handler);
+    fire(wheel());
+    expect(a.holdsKeys()).toBe(true);
   });
 });

@@ -11,10 +11,11 @@ import { redrawnMarks } from './redrawn';
 
 /** Root `id`'s trait and the size `pose` gives it, when it is a plot root whose size `pose` changes; else null. The
  *  trait is the one `data` holds when given, which an earlier writer may have changed. */
-function resized(scene: AnyScene, id: string, pose: unknown, data?: unknown): { trait: PlotRootTrait; size: { width: number; height: number } } | null {
+function resized(scene: AnyScene, id: string, pose: unknown, data: unknown): { trait: PlotRootTrait; size: { width: number; height: number } } | null {
   const node = scene.get(id as NodeId);
-  const trait = plotRootOf(data === undefined ? node : { data }) ?? plotRootOf(node);
-  if (node === undefined || trait === null) return null;
+  if (node === undefined || plotRootOf(node) === null) return null;
+  const trait = plotRootOf({ data });
+  if (trait === null) return null;
   const was = plotSizeOf(node);
   const size = plotSizeOf({ pose });
   return size.width === was.width && size.height === was.height ? null : { trait, size };
@@ -33,7 +34,8 @@ export function plotResizeFollower(scene: AnyScene, measure: PlotMeasure = textM
     preview(frame, data) {
       const out: (TransformPreviewNode | ProposedNode)[] = [];
       for (const [id, pose] of frame) {
-        const r = resized(scene, id, pose, data.get(id));
+        const finalData = data.has(id) ? data.get(id) : scene.get(id as NodeId)?.data;
+        const r = resized(scene, id, pose, finalData);
         if (r === null) continue;
         const layer = scene.get(id as NodeId)!.layer;
         const { shown, dropped, added } = redrawnMarks(scene, id, markSpecs(id, layer, marksAt(r.trait, r.size)));

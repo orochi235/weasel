@@ -1,0 +1,285 @@
+{
+ "run": 799,
+ "areas": [
+  {
+   "area": "ui.components.part5_2",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8b4ae040117e08802d04482566b06a0736abee7d",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/PageTabs/PageTabs.module.css"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PageTabs/PageTabs.module.css"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PageTabs/PageTabs.module.css"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/MenuButton/MenuButton.tsx",
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MeshEditor/MeshEditor.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MeshEditor/MeshEditor.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/OpacityRange/OpacityRange.module.css"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/OpacityRange/OpacityRange.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/PageTabs/PageTabs.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] scour · Appending a patch leaves shared corners outside the drag | fixed 911d969401",
+       "sha": "911d969401"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] scour · Completed drags retain frozen handle groups | fixed 2b2edb7dd1",
+       "sha": "2b2edb7dd1"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] scour · Removing a patch can redirect its drag | fixed 911d969401",
+       "sha": "911d969401"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] scour · Returning a merged handle to its start can change the mesh | fixed 6ddf55f90f",
+       "sha": "6ddf55f90f"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] scour · The scrollport clips the selected page marker | fixed bef7768c92",
+       "sha": "bef7768c92"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] scour · The page drop marker replaces the focus ring | fixed 1acda1553d",
+       "sha": "1acda1553d"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] scour · The page drop marker disappears in forced colors | fixed 1acda1553d",
+       "sha": "1acda1553d"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] scour · An open menu can invoke a newly disabled row | fixed 751f139a4d",
+       "sha": "751f139a4d"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] scour · A held menu trigger evaluates its entries factory | fixed 7afed7600a",
+       "sha": "7afed7600a"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] scour · Appending a patch can strand a corner color preview | fixed d68a23ff25",
+       "sha": "d68a23ff25"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] scour · A missing patch list crashes the mesh color editor | fixed 004e1a3aee",
+       "sha": "004e1a3aee"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] scour · Switching to a tensor patch mid-drag leaves its interior control behind | fixed 911d969401",
+       "sha": "911d969401"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] scour · Changing patch type mid-drag can overwrite the wrong control | fixed 911d969401",
+       "sha": "911d969401"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] scour · A read-only opacity slider looks editable | fixed 27d834fec9",
+       "sha": "27d834fec9"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] scour · An opacity draft masks an owner update in the same percent bucket | fixed e036d93cad",
+       "sha": "e036d93cad"
+      },
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] scour · Straight page tabs reorder backward in RTL | not a defect (no longer applies). The midpoint search handles descending coordinates, and the intermediate-gap drag passed on the frozen tree. The attempted RTL change was reverted.",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour799-ui.components.part5_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1372,
+       "total": 1372
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7380426000000001,
+     "minutes": 7.4762
+    },
+    {
+     "n": 2,
+     "on": "8815982e2904b52bb5c2a4d93f6611d554095904",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/useReorderDragList.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Curved tab drop preview goes stale during scrolling (scour) | fixed b2cccc9dd7",
+       "sha": "b2cccc9dd7"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour799-ui.components.part5_2-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1372,
+       "total": 1372
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.48122560000000003,
+     "minutes": 2.6085333333333334
+    }
+   ]
+  }
+ ],
+ "commit": "8b4ae040117e08802d04482566b06a0736abee7d",
+ "on": "main",
+ "started": "2026-12-22T05:28:06.332Z"
+}

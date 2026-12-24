@@ -1,11 +1,11 @@
 # routing: saturation
 
-Repeated blind reviews of the area `routing` (35 files, 3449 lines) at the frozen commit
+Repeated blind reviews of the area `routing` (27 files, 3449 lines) at the frozen commit
 `0269be874a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report routing` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.10. `skulkr scour report routing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -36,6 +36,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  19 | codex  |       13 |   2 |       44 |  20 |  13 |       58.6 |   14.6 |    21.4% | $0.65 |    $0.40 |     3.7 |
 |  20 | codex  |       17 |   4 |       48 |  21 |  10 |       68.9 |   20.9 |    19.2% | $0.79 |    $0.38 |     3.8 |
 |  21 | codex  |       16 |   3 |       51 |  23 |   7 |       87.0 |   36.0 |    18.6% | $0.65 |    $0.37 |     2.4 |
+|  22 | codex  |       10 |   9 |       60 |  32 |   7 |      129.8 |   69.8 |    24.1% | $0.45 |    $0.32 |     1.8 |
+|  23 | codex  |        8 |   5 |       65 |  34 |  10 |      120.3 |   55.3 |    23.8% | $0.37 |    $0.30 |     1.2 |
 
 ## Estimates
 
@@ -44,8 +46,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        21 |       51 |       21.0 |  240.5 |    82.5% |       – |
-| codex × claude | Chapman   |         – |       51 |      291.5 |  240.5 |        – |       1 |
+| codex          | Chao2     |         2 |       15 |       22.6 |    7.6 |    33.5% |       – |
+| all sources    | Chao2     |        23 |       65 |       23.0 |  204.0 |    75.8% |       – |
+| codex × claude | Chapman   |         – |       65 |      269.0 |  204.0 |        – |       2 |
 
 ## Defects
 
@@ -64,7 +67,7 @@ Each source's column counts the occasions that found the defect.
 | D9  | Changing beforePaint or the ref object renders the caller at 0 × 0 before it measures again                                                      | packages/routing/src/viewport/useElementSize.ts:77 (useElementSize)                                                                |     5 |     0 |      2 | low      |
 | D10 | useElementSize renders 0 × 0 on first mount even when beforePaint is set, before the first measurement lands                                     | packages/routing/src/viewport/useElementSize.ts:71 (useElementSize / elementSizeStore)                                             |     6 |     0 |      1 | low      |
 | D11 | Releasing a menu def leaves its open menu on screen showing stale rows                                                                           | packages/routing/src/menus/menuHost.ts:96 (hostOver → define / release)                                                            |     6 |     0 |      3 | low      |
-| D12 | A multi-variant action leaf and an `actions` leaf drop the leaf's `access` from the rows they build                                              | packages/routing/src/menus/resolveMenu.ts:156 (actionRows), packages/routing/src/menus/resolveMenu.ts:169 (rowsOf, `actions` case) |     7 |     0 |      3 | low      |
+| D12 | A multi-variant action leaf and an `actions` leaf drop the leaf's `access` from the rows they build                                              | packages/routing/src/menus/resolveMenu.ts:156 (actionRows), packages/routing/src/menus/resolveMenu.ts:169 (rowsOf, `actions` case) |     7 |     2 |      3 | medium   |
 | D13 | A list row reads the stored list raw and ignores the read rules of `minItems`/`maxItems`                                                         | packages/routing/src/menus/compoundRows.ts:91 (listRows, `held`)                                                                   |     7 |     0 |      1 | low      |
 | D14 | A compound leaf's own path reads the raw stored value, but every path below it reads the defaulted held() value, so the two disagree             | packages/routing/src/menus/compoundRows.ts:45 (below → values)                                                                     |     8 |     0 |      2 | low      |
 | D15 | A readout number row still carries a working set, though every other value row withholds writes from a readout                                   | packages/routing/src/menus/valueRows.ts:94 (numberRows)                                                                            |    11 |     0 |      1 | low      |
@@ -104,3 +107,17 @@ Each source's column counts the occasions that found the defect.
 | D49 | A nested section rendered as a submenu can share its parent's row key with a neighboring section                                                 | packages/routing/src/menus/resolveMenu.ts:256 (groupRows)                                                                          |    21 |     1 |      0 | medium   |
 | D50 | Expanded enum menu rows lose their authored access letter                                                                                        | packages/routing/src/menus/valueRows.ts:55 (enumRows)                                                                              |    21 |     1 |      0 | low      |
 | D51 | List menu add/remove operations act on a stale list and can exceed minItems/maxItems after a concurrent edit                                     | packages/routing/src/menus/compoundRows.ts:110 (listRows)                                                                          |    21 |     1 |      0 | medium   |
+| D52 | A compound eligibility rule silently ignores selector fields declared on the same node                                                           | packages/routing/src/eligibility/rule.ts:189 (evaluate)                                                                            |    22 |     2 |      0 | medium   |
+| D53 | Drag previews expose type-only descriptors as fully readable ingest items                                                                        | packages/routing/src/ingestion/ingestItems.ts:117 (itemTypesFromDataTransfer)                                                      |    22 |     1 |      0 | medium   |
+| D54 | Merging contributions to a shared menu loses their root conditions                                                                               | packages/routing/src/menus/pickMenu.ts:36 (mergeMenuDefs)                                                                          |    22 |     2 |      0 | medium   |
+| D55 | Adding a map entry leaves the new entry inaccessible in the open menu                                                                            | packages/routing/src/menus/compoundRows.ts:146 (mapRows)                                                                           |    22 |     1 |      0 | medium   |
+| D56 | A canvas flattened to zero size returns non-finite pointer coordinates                                                                           | packages/routing/src/viewport/clientToCanvas.ts:125 (clientToCanvasRect)                                                           |    22 |     1 |      0 | low      |
+| D57 | Rebuilding the size store while its ref is empty preserves a stale size                                                                          | packages/routing/src/viewport/useElementSize.ts:73 (elementSizeStore.sync)                                                         |    22 |     1 |      0 | low      |
+| D58 | A stale union field edit can switch the union back to an old variant                                                                             | packages/routing/src/menus/compoundRows.ts:181 (unionRows)                                                                         |    22 |     1 |      0 | medium   |
+| D59 | An action settings editor drops the menu row's declared shortcut                                                                                 | packages/routing/src/menus/resolveMenu.ts:146 (settingsOf)                                                                         |    22 |     1 |      0 | low      |
+| D60 | A whitespace-only debug setting overrides the working legacy setting                                                                             | packages/routing/src/dlog.ts:50 (read)                                                                                             |    22 |     2 |      0 | low      |
+| D61 | itemTypesFromDataTransfer can report a file type that disagrees with the MIME type of the file once materialized                                 | packages/routing/src/ingestion/ingestItems.ts:122 (itemTypesFromDataTransfer)                                                      |    23 |     1 |      0 | medium   |
+| D62 | Multi-variant action rows drop the leaf's declared checked state and authored presentation                                                       | packages/routing/src/menus/resolveMenu.ts:193 (actionRows)                                                                         |    23 |     1 |      0 | medium   |
+| D63 | An alias to a compound preference loses the exemption that keeps the target's self-enabling field usable                                         | packages/routing/src/menus/resolveMenu.ts:232 (rowsOf)                                                                             |    23 |     1 |      0 | medium   |
+| D64 | Content-box measurements round a fractional layout size when a transform flattens an axis                                                        | packages/routing/src/viewport/clientToCanvas.ts:24 (layoutBoxOf)                                                                   |    23 |     1 |      0 | low      |
+| D65 | A live menu definition that fails while being defined can leave a registration that can never be released                                        | packages/routing/src/menus/menuHost.ts:126 (hostOver)                                                                              |    23 |     1 |      0 | medium   |

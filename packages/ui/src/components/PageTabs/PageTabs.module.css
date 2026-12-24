@@ -1,15 +1,25 @@
 /* A bar's height, not its content's: a font arriving late must not resize what the strip sits under. */
 .strip {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: stretch;
   height: var(--wzl-tb-height);
   min-width: 0;
   background: var(--wzl-surface);
-  border-top: 1px solid var(--wzl-border);
+}
+
+.strip::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  border-block-start: 1px solid var(--wzl-border);
+  pointer-events: none;
 }
 
 .tabs {
+  position: relative;
   min-width: 0;
 }
 
@@ -32,7 +42,7 @@
 }
 
 .strip .tab[data-selected]::after {
-  top: -1px;
+  top: 0;
   bottom: auto;
 }
 
@@ -48,20 +58,19 @@
 }
 
 /* Where the drop would land: a line on the edge of the tab it would land against. */
-.strip .dropBefore {
-  box-shadow: inset 2px 0 0 var(--wzl-accent);
+.strip .dropBefore::before {
+  border-inline-start: 2px solid var(--wzl-accent);
 }
 
-.strip .dropAfter {
-  box-shadow: inset -2px 0 0 var(--wzl-accent);
+.strip .dropAfter::before {
+  border-inline-end: 2px solid var(--wzl-accent);
 }
 
-.strip:dir(rtl) .dropBefore {
-  box-shadow: inset -2px 0 0 var(--wzl-accent);
-}
-
-.strip:dir(rtl) .dropAfter {
-  box-shadow: inset 2px 0 0 var(--wzl-accent);
+@media (forced-colors: active) {
+  .strip :is(.dropBefore, .dropAfter)::before {
+    forced-color-adjust: none;
+    border-color: Highlight;
+  }
 }
 
 .rename {

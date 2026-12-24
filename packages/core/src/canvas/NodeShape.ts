@@ -23,7 +23,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PickSlop } from 'core/viewport/screenSlop';
 import { derivedPartsOf } from 'core/scene/derivedParts';
 import { DERIVED_PAINTER, partsCover } from './nodeShapes/derivedPainter';
-import { inkCovers, trimmedOutline, type TrimmedOutline } from './nodeShapes/pickOutline';
+import { dashedInkCovers, inkCovers, trimmedOutline, type TrimmedOutline } from './nodeShapes/pickOutline';
 import { IMAGE_PAINTER } from './nodeShapes/imagePainter';
 import { derivesPath } from './nodeShapes/memo';
 import { PATH_PAINTER } from './nodeShapes/pathPainter';
@@ -272,7 +272,12 @@ export function shapeCoversPoint<TData, TPose>(
   const parts = derivedPartsOf(opts.derivedPath);
   if (parts !== undefined) return partsCover(node, parts, pose, x, y, opts);
   const ink = findShapeInk(node, pose, { scale: opts.scale, inherited: opts.inherited, shapes }) ?? DEFAULT_INK;
-  const trim = ink.stroke?.trim;
+  const stroke = ink.stroke;
+  if (stroke?.paint != null && stroke.dash?.length) {
+    const local = localSilhouette(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, shapes });
+    if (local !== null) return dashedInkCovers(local, pose, sil, ink, stroke, x, y, opts);
+  }
+  const trim = stroke?.trim;
   const trimmed = trim === undefined ? undefined : trimmedOutlineOf(node, pose, sil, trim, opts.derivedPath, shapes ?? defaultNodeShapes, opts.scale);
   return inkCovers(sil, ink, trimmed, x, y, opts);
 }

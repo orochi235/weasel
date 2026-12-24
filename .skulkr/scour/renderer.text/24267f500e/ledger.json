@@ -12,6 +12,7 @@
   "packages/renderer/src/textBounds.ts",
   "packages/renderer/src/textCommand.ts",
   "packages/renderer/src/textLayout.ts",
+  "packages/renderer/src/textPaints.ts",
   "packages/renderer/src/textures/registerTexture.ts",
   "packages/renderer/src/warmPrograms.ts",
   "packages/renderer/src/warnOnce.ts"
@@ -71,6 +72,50 @@
    "at": "2026-12-06T01:11:34.525Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4554918,
+   "minutes": 2.2144166666666667,
+   "at": "2026-12-22T16:32:08.205Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4578015,
+   "minutes": 2.121983333333333,
+   "at": "2026-12-22T16:34:20.787Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.44297279999999994,
+   "minutes": 3.32585,
+   "at": "2026-12-22T16:37:43.812Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5480583,
+   "minutes": 2.65505,
+   "at": "2026-12-22T16:40:26.461Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -454,6 +499,220 @@
      7
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Standalone canvas sizing and its viewport can disagree by one pixel",
+   "where": "packages/renderer/src/targetRect.ts:43 (sizeCanvas)",
+   "severity": "medium",
+   "scenario": "A standalone renderer receives a 50 CSS pixel width and a DPR of 1.15. The product is 57.49999999999999, so the backing store is 57 pixels wide while deviceRectFor snaps the near tie to 57.5 and reports 58. The viewport consequently extends past the backing store, clipping its last column. Both paths should produce the same width.",
+   "size": "line",
+   "cause": "different rounding rules for the same edge",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/targetRect.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Resolved stroke commands retain types for fields whose values were replaced",
+   "where": "packages/renderer/src/strokeLengths.ts:38 (resolveStrokeLengths)",
+   "severity": "medium",
+   "scenario": "Pass a path command checked with `satisfies StrokeCommand` whose width is `{ px: 2 }`. Type inference preserves the object's width type in `C`, so reading `result.cmd.stroke.width.px` typechecks as a number. The resolver has replaced width with a number, so that read returns undefined. Pixel-sized marker objects have the same problem for their size field.",
+   "size": "design",
+   "cause": "generic return type preserves rewritten field types",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/strokeLengths.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Text bounds can omit shaped ink outside the advance-cell margins",
+   "where": "packages/renderer/src/textBounds.ts:36 (textBox)",
+   "severity": "low",
+   "scenario": "Register a shaper for an outline face that returns a swash with a 0.5 em advance and a contour extending 1.5 em right of its pen, and draw that glyph at heading size. If the layout has no atlas glyph record, the bound ends at 1 em to the right of the pen, but the outline draw uses the shaped path and paints to 1.5 em. A retained group can crop that ink at its surface edge, and viewport culling can discard the text with only the swash visible.",
+   "size": "design",
+   "cause": "outline extent approximated from the advance and atlas record",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/text/src/layout/paintRuns.ts",
+    "packages/renderer/src/textBounds.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Texture lookup ignores owner-provided entries after revive or touch",
+   "where": "packages/renderer/src/textures/registerTexture.ts:100 (getTexture)",
+   "severity": "low",
+   "scenario": "An owner is migrating an id from a registry entry to a weak entry. Its touched callback removes the registry entry and makes entry return the replacement. The current lookup returns null and skips the draw, although the next lookup finds the replacement. The lookup promises to read the entry after the callback and consult the owner's entry first.",
+   "size": "function",
+   "cause": "post-callback lookup bypasses owner entry",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The exported identity color matrix is mutable and shared, so editing it changes the color of unrelated renderers",
+   "where": "packages/renderer/src/state/GroupState.ts:6 (IDENTITY_COLOR_MATRIX)",
+   "severity": "medium",
+   "scenario": "A consumer takes the public Float32Array identity as a starting matrix and sets its red multiplier to zero before supplying it to one group. That write also changes the root matrix of every GroupState and the matrix used inside isolated groups, so unrelated content loses red. Supplying a color matrix for one group should affect that group alone.",
+   "fix": [
+    "packages/renderer/src/index.ts"
+   ],
+   "size": "design",
+   "cause": "writable public value aliases engine defaults",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Text bounds can clip decoration rules placed by the face's own decoration metrics",
+   "where": "packages/renderer/src/textBounds.ts:50 (textBox)",
+   "severity": "low",
+   "scenario": "Register a decorative outline face with an underline offset of 1 em and thickness of 0.1 em through the custom parser's faceMetrics. Draw underlined text at size 100 in a retained group. The rule reaches 110 px below the baseline while the unrotated unstroked bound stops at 100 px for glyphs within the default margins. The retained surface cuts off the rule even though ordinary drawing stages the whole rectangle.",
+   "fix": [
+    "packages/text/src/index.ts",
+    "packages/text/src/layout/decorationMetrics.ts"
+   ],
+   "size": "function",
+   "cause": "fixed em margins ignore actual rule extents",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Bounds paints use the final pen position as the text extent, so the paint box is wrong when negative tracking makes the pen double back",
+   "where": "packages/renderer/src/textPaints.ts:31 (textPaintBox)",
+   "severity": "low",
+   "scenario": "Make an intrinsically sized text command with the Inter fixture at 32 px, a bounds gradient, and two runs containing A and B. Give only B a letter spacing of -35. B starts about 22 px from the origin but its negative step brings the last pen position back to about 9 px. The gradient stops at the final pen, before B even starts. The paint box should span the laid-out cells even when the pen retreats.",
+   "size": "function",
+   "cause": "line endpoint treated as maximum horizontal extent",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Moving an ordinary text command in place can leave it culled at its old position",
+   "where": "packages/renderer/src/textBounds.ts:157 (settledTextBox)",
+   "severity": "medium",
+   "scenario": "Cull a stroke-free text command spelling “Hello” at x = -500 against a viewport starting at x = 0, then set its mutable x to -12 to slide it in from the left. The anchor is still outside the cull slack, so the culler consults the cached box. That box still includes x = -500 and the visible letters are dropped. This uses a standalone command, outside the documented immutable retained group and text layer contracts.",
+   "fix": [
+    "packages/renderer/src/textBounds.ts"
+   ],
+   "size": "function",
+   "cause": "cached box includes mutable position and layout fields absent from the cache key",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A text command built before its face loads keeps synthesized small caps",
+   "where": "packages/renderer/src/textCommand.ts:50 (textCommandFromRuns)",
+   "severity": "medium",
+   "scenario": "Create a reusable draw command with “Title” and fontVariantCaps set to small-caps while its registered face is still loading. The initial run resolution synthesizes caps by uppercasing and shrinking the lowercase letters. When a face with native small caps and a shaping engine capable of using them becomes available, reusing the command relays out those already uppercased runs with no small-caps feature. A command constructed from the same input after the load instead requests native small caps. The same one-time run resolution affects textCommandFromPose.",
+   "fix": [
+    "packages/renderer/src/textCommand.ts",
+    "packages/renderer/src/textLayout.ts"
+   ],
+   "size": "design",
+   "cause": "face-dependent run resolution happens only during command construction",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -632,11 +891,12 @@
     "at": "2026-11-26T14:48:02.517Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3785
  },
  "lines": 1012,
  "firstArea": "renderer.part2_4",
- "reviewAt": "b41d0593672dee42afbe2e065c350266ce2167ab",
+ "reviewAt": "7d3756de06709090503ae6f14cd9872bab1c93ea",
  "fixMoves": [
   {
    "run": 389,
@@ -644,6 +904,22 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
    "changed": true
+  },
+  {
+   "run": 765,
+   "after": 5,
+   "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "to": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "to": "7d3756de06709090503ae6f14cd9872bab1c93ea",
+   "kept": 0.965,
+   "gained": 1
   }
  ]
 }

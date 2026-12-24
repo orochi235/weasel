@@ -2,8 +2,9 @@ import type { History } from '@weasel-js/core';
 import type { ColorModePreference } from '@weasel-js/theme';
 import type { ClockPosition } from '../clock/trialClock';
 import { applyConfigWrite } from '../config/autoConfig';
+import { ownAt } from '../config/path';
 import { withColorMode, withSectionCollapsed, withSidebarWidth, withTitle } from './trialFields';
-import type { LabStoreState, TrialRecord } from './types';
+import type { InstrumentHooks, LabStoreState, TrialRecord } from './types';
 
 /** The store's actions that add, remove, or write one field of a trial. */
 export interface TrialRecordActions {
@@ -29,9 +30,10 @@ export interface TrialRecordActions {
   setTrialTool: (trialId: string, id: string | null) => void;
 }
 
-/** {@link TrialRecordActions} writing through the store's `set`. */
+/** {@link TrialRecordActions} writing through the store's `set`, by the instruments' `hooks` in force. */
 export function trialRecordActions(
   set: (next: (s: LabStoreState) => Partial<LabStoreState>) => void,
+  hooks: () => InstrumentHooks,
 ): TrialRecordActions {
   return {
     addTrial: (record) => {
@@ -64,9 +66,10 @@ export function trialRecordActions(
         trials: s.trials.map((w) => {
           if (w.id !== id) return w;
           const was = w.auto ?? [];
+          const schema = ownAt(hooks().configSchemas, w.instrumentName);
           // The sentinel is never stored: it becomes membership in `auto`, and
           // the pinned value at the path is left exactly where it is.
-          const next = applyConfigWrite(w.config, was, path, value);
+          const next = applyConfigWrite(schema, w.config, was, path, value);
           if (next.config === w.config && next.autoPaths === was) return w;
           const { auto: _was, ...kept } = w;
           const record: TrialRecord = { ...kept, config: next.config };

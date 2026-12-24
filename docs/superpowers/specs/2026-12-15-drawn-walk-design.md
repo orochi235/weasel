@@ -383,8 +383,8 @@ rule written about ten times, so the next rule is still ten edits. Built first, 
 - **Edit gates.** Actions that write to locked nodes (d-f6e3bf6374) are about lock, not drawing.
 - **SVG stacking across layers.** SVG nests a child in its parent, so a child on a higher layer can stack differently
   from the canvas. Fixing it would break the nesting that lets a file reopen.
-- **Pixel picking over copies.** `pixelPickEvery` sorts what it read by tree order, and one id stands for a node and
-  all its copies, so disagreement 7 stays there.
+- **Pixel picking over copies. Fixed since (2026-12-23).** `pixelPickEvery` orders what it read by which was painted
+  over which at a pixel, so disagreement 7 is gone there too.
 - **A consumer's own `pickEvery`, `boundsOf` or 3D draw loop.** Nothing makes it ask the rules.
 
 ## Migration

@@ -11,6 +11,7 @@
 import type { Action, ActionsRegistry, Tool } from '@weasel-js/routing';
 import { InputScope, useActionsRegistry, useGestureDispatcher } from '@weasel-js/routing/react';
 import { type RefObject, useContext, useEffect, useState } from 'react';
+import { requestCameraPointer } from './cameraPointerDemand';
 import { CameraContext, type CameraContextValue } from './cameraScope';
 
 /** Props for `<HostActions>`. */
@@ -53,9 +54,11 @@ function useRegistered(
 function CameraJoin({
   actions,
   onRegistry,
+  pointer,
   registry,
 }: HostActionsProps & { registry: ActionsRegistry }) {
   useRegistered(registry, actions, onRegistry, true);
+  useEffect(() => (pointer ? requestCameraPointer(registry) : undefined), [pointer, registry]);
   return null;
 }
 
@@ -110,7 +113,8 @@ export function HostActions(props: HostActionsProps) {
   const camera = useContext(CameraContext);
   const onCamera = useOnCameraElement(props.hostRef, camera);
   if (!registry || onCamera === null) return null;
-  if (onCamera) return <CameraJoin {...props} registry={registry} />;
+  // A camera provided without its registry dispatches from the one in scope.
+  if (onCamera) return <CameraJoin {...props} registry={camera?.registry ?? registry} />;
   return (
     <InputScope>
       <OwnDispatch {...props} />

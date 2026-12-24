@@ -34,7 +34,16 @@ export function createGlobalsTarget(root: HTMLElement, scope: string): GlobalsTa
       style = null;
       const ran = undos;
       undos = [];
-      for (const undo of ran) undo();
+      const errors: unknown[] = [];
+      for (const undo of ran.reverse()) {
+        try {
+          undo();
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+      if (errors.length === 1) throw errors[0];
+      if (errors.length > 1) throw new AggregateError(errors, 'Globals disposal failed');
     },
   };
 }

@@ -10,9 +10,9 @@ export function MenuBarTitle(props: {
   register(el: HTMLButtonElement | null): void;
   onFocus(): void;
   /** A primary-button press on the title. */
-  onPress(): void;
+  onPress(pointerId: number): void;
   /** The pointer moving onto the title, with the primary button held or not. */
-  onEnter(held: boolean): void;
+  onEnter(pointerId: number | null): void;
   /** A click no pointer made: assistive technology activating the title. */
   onActivate(): void;
   onKey(e: KeyboardEvent<HTMLButtonElement>): void;
@@ -31,9 +31,9 @@ export function MenuBarTitle(props: {
       onFocus={props.onFocus}
       // The menu takes focus as it opens; the press must not move it back to the title.
       onMouseDown={(e) => e.preventDefault()}
-      onPointerDown={(e) => { if (isPrimaryPress(e)) props.onPress(); }}
+      onPointerDown={(e) => { if (isPrimaryPress(e)) props.onPress(e.pointerId ?? 0); }}
       // A touch or pen tap fires pointerenter just before its press, which then toggles the menu the enter opened.
-      onPointerEnter={(e) => { if (e.pointerType !== 'touch' && e.pointerType !== 'pen') props.onEnter((e.buttons & 1) === 1); }}
+      onPointerEnter={(e) => { if (e.pointerType !== 'touch' && e.pointerType !== 'pen') props.onEnter((e.buttons & 1) === 1 ? e.pointerId ?? 0 : null); }}
       onClick={(e) => { if (e.detail === 0) props.onActivate(); }}
       onKeyDown={props.onKey}
     >

@@ -1,9 +1,9 @@
 import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef } from 'react';
 import { useObjectRef } from 'react-aria';
-import { decimal, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
+import { decimal, entryScale, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
 import f from '../Field/Field.module.css';
 import { fieldRootClass, NativeFieldFoot, type FieldSlotProps } from '../Field/fieldSlots';
-import { shows, useFieldControl, useFieldIds, type FieldControlAttrs } from '../Field/fieldSemantics';
+import { shows, useFieldControl, useFieldIds, useFieldSemantics, type FieldControlAttrs } from '../Field/fieldSemantics';
 import { describedBy } from '../Disabled/HoldReason';
 import { MIXED_HINT } from '../Field/mixedHint';
 import s from './NumberField.module.css';
@@ -12,6 +12,8 @@ import { useNativeHold, type NativeHold } from '../Disabled/nativeHold';
 import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { Steppers } from './Steppers';
+import { useRequiredValue } from './useRequiredValue';
+import { useNativeLabel } from './useNativeLabel';
 import { useUnitTyping } from './useUnitTyping';
 import { useFieldLocale } from '../../useFieldLocale';
 import { WHEEL_LINE_PX, wheelPixels } from '@weasel-js/ui-input';
@@ -115,6 +117,16 @@ export function reader(accepts: Readonly<UnitTable> | undefined, display: Displa
   };
 }
 
+/** `units` for reading a difference, which has no zero point to count from: two degrees Celsius are two kelvins. */
+const differences = (units: Readonly<UnitTable>): UnitTable =>
+  Object.fromEntries(Object.entries(units).map(([name, entry]) => [name, entryScale(entry).factor]));
+
+/** {@link reader}, for an amount to move a value by. */
+function offsetReader(accepts: Readonly<UnitTable> | undefined, display: Display, locale: string): (typed: string) => number {
+  const { accepts: shown } = display as { accepts?: Readonly<UnitTable> };
+  return (typed) => reader(accepts && differences(accepts), shown ? { ...display, accepts: differences(shown) } : display, locale)(typed);
+}
+
 /**
  * A number typed as text, so it can carry a unit: `12mm` in a field showing
  * centimeters commits `1.2`. Commits on blur or Enter, and once typing rests
@@ -129,9 +141,11 @@ export function reader(accepts: Readonly<UnitTable> | undefined, display: Displa
  * description and error of a `Field` around it. `ref` reaches the `<input>`, to move focus to it.
  */
 export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, ref: Ref<HTMLInputElement>) {
-  const { disabled, disabledReason, readOnly, readOnlyReason, label, orientation, description, errorMessage, invalid: invalidProp, required, name, width = 'fill', className, size, ...body } = props;
+  const { disabled, disabledReason, readOnly, readOnlyReason, label, orientation, description, errorMessage, invalid: ownInvalid, required, name, width = 'fill', className, size, ...body } = props;
   const sized = useFieldSizeClass(size, className);
-  const own = useFieldIds({ id: props.id, label: shows(label), description: shows(description), error: !!invalidProp && shows(errorMessage) });
+  const inherited = useFieldSemantics()?.invalid;
+  const invalid = ownInvalid || inherited;
+  const own = useFieldIds({ id: props.id, label: shows(label), description: shows(description), error: !!invalid && shows(errorMessage) });
   const field = useFieldControl({
     id: own.labelId === undefined ? props.id : own.id,
     'aria-label': props['aria-label'],
@@ -139,7 +153,6 @@ export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, re
     'aria-describedby': describedBy(own.describedBy, props['aria-describedby']),
   });
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
-  const invalid = invalidProp || field['aria-invalid'];
   const shown = props.mixed ? Number.NaN : props.value;
   return hold.wrap(
     <div className={fieldRootClass({ orientation, width, fit: s.fit, className: sized })} {...(invalid ? { 'data-invalid': '' } : {})}>
@@ -187,6 +200,7 @@ function UnitFieldBody({
   const typing = useUnitTyping({
     value,
     read: reader(accepts, display, locale.locale),
+    readOffset: offsetReader(accepts, display, locale.locale),
     bounds: { step, min: minValue, max: maxValue, endless },
     disabled,
     mixed,
@@ -194,7 +208,11 @@ function UnitFieldBody({
     callbacks: callbacks({ onChange, onInput, onCancel, onOffset, onClear }),
   });
 
+  useRequiredValue(input, !!required && !mixed && Number.isNaN(value) && !!typing.draft);
   useImperativeHandle(settleRef, () => typing.settle);
+
+  const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = field;
+  const nativeLabel = useNativeLabel(input, !!steppers && !labelledBy && !ariaLabel);
 
   // The latest `spin` and `spent`, for the listeners below, which outlive a render.
   const latestSpin = useRef(typing.spin);
@@ -236,23 +254,20 @@ function UnitFieldBody({
           onFocus?.(e);
         }}
         onBlur={(e) => {
-          typing.leave();
+          typing.blur();
           onBlur?.(e);
         }}
         onKeyDown={typing.key}
+        {...typing.composition}
       />
       {steppers && (
         <Steppers
           spin={latestSpin}
           spent={latestSpent}
           disabled={disabled}
-          atMax={typing.spent('ArrowUp')}
-          atMin={typing.spent('ArrowDown')}
-          naming={{
-            locale: locale.locale,
-            fieldLabel: field['aria-label'] ?? '',
-            labelledBy: field['aria-label'] ? undefined : field['aria-labelledby'],
-          }}
+          atMax={typing.atMax}
+          atMin={typing.atMin}
+          naming={{ locale: locale.locale, ...(labelledBy ? { labelledBy } : { fieldLabel: ariaLabel || nativeLabel }) }}
         />
       )}
     </div>
@@ -282,9 +297,13 @@ function useWheelSteps(
     if (!el) return;
     let travel = 0;
     const onWheel = (e: WheelEvent) => {
-      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el || e.deltaY === 0 || e.ctrlKey) return;
+      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el || e.deltaY === 0) return;
       const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
-      if (spent.current(key, true)) return;
+      if (e.ctrlKey || spent.current(key, true)) {
+        // Travel the page took does not count toward a step.
+        travel = 0;
+        return;
+      }
       e.preventDefault();
       const dy = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight }).y;
       travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;

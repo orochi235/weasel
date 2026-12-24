@@ -1,4 +1,4 @@
-import { sceneToAdapter } from '@weasel-js/core';
+import { ActionsProvider, sceneToAdapter, useActionsRegistry } from '@weasel-js/core';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { defineInstrument, f, Lab } from '@weasel-js/labkit';
 import {
@@ -13,8 +13,10 @@ import {
   type LensSources,
   useFrameSchedule,
 } from '@weasel-js/labkit/loupe';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DetailCanvas, detailInstrument } from '../loupeStories.fixture';
+import { createLensActions } from './lensActionDefs';
+import { createLensApi } from './lensApi';
 import '../loupe.stories.less';
 
 const meta: Meta<typeof LensOverlay> = {
@@ -173,6 +175,10 @@ export const NoLoupe: Story = {
 /** A lens host with no lab around it: `container` is the positioned box the lenses cover, and the overlay paints
  *  into a canvas of its own there. The parked lens shows the plain canvas's pixels at 8×. */
 function Surfaceless() {
+  const registry = useActionsRegistry();
+  const body = useRef<HTMLElement | null>(null);
+  const pointer = useRef<null>(null);
+  const focus = useRef<string | null>('a');
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onFrame = useFrameSchedule();
@@ -190,8 +196,22 @@ function Surfaceless() {
     sceneToAdapter(s).applyOps(ops, 'park');
     return s;
   });
+  const sourcesRef = useRef(sources);
+  const attach = useCallback((element: HTMLDivElement | null) => {
+    body.current = element;
+    setContainer(element);
+  }, []);
+  useEffect(() => {
+    if (!registry) return;
+    const api = createLensApi(scene, { body, pointer, focus, sources: sourcesRef });
+    const release = createLensActions(api, { opposite: () => null }).map(registry.register);
+    return () => {
+      for (const off of release) off();
+      api.dispose();
+    };
+  }, [registry, scene]);
   return (
-    <div ref={setContainer} className="lk-story-loupe-host">
+    <div ref={attach} className="lk-story-loupe-host">
       <DetailCanvas canvasRef={canvasRef} />
       <LensOverlay scene={scene} sources={sources} container={container} />
     </div>
@@ -199,5 +219,9 @@ function Surfaceless() {
 }
 
 export const WithoutALab: Story = {
-  render: () => <Surfaceless />,
+  render: () => (
+    <ActionsProvider>
+      <Surfaceless />
+    </ActionsProvider>
+  ),
 };

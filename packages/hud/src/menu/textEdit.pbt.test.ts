@@ -96,6 +96,7 @@ const cmd = (name: string, live: boolean, run: (m: Model, r: Real) => void): Cmd
 
 const typeKey = fc.tuple(grapheme, fc.boolean()).map(([key, shift]) => cmd(`type ${JSON.stringify(key)}${shift ? ' +shift' : ''}`, true, (m, r) => {
   r.editor.key(key, { shift });
+  if (m.preedit) return;
   hits.hit(cps(key).length > 1 ? 'type cluster' : 'type');
   if (oneCluster(key)) { const [f, t] = sel(m); splice(m, f, t, key); }
 }));
@@ -106,6 +107,7 @@ const modsBy = (b: 'char' | 'word' | 'line', shift = false): EditMods =>
 
 const del = fc.tuple(fc.constantFrom('Backspace', 'Delete'), by).map(([key, b]) => cmd(`${key} by ${b}`, true, (m, r) => {
   r.editor.key(key, modsBy(b));
+  if (m.preedit) return;
   const [f, t] = sel(m);
   if (f !== t) { splice(m, f, t, ''); hits.hit('delete selection'); return; }
   const stops = stopsOf(m.chars);
@@ -124,6 +126,7 @@ const del = fc.tuple(fc.constantFrom('Backspace', 'Delete'), by).map(([key, b]) 
 const moveKey = fc.tuple(fc.constantFrom('ArrowLeft', 'ArrowRight', 'Home', 'End'), by, fc.boolean())
   .map(([key, b, shift]) => cmd(`${key} by ${b}${shift ? ' +shift' : ''}`, true, (m, r) => {
     r.editor.key(key, modsBy(b, shift));
+    if (m.preedit) return;
     const n = m.chars.length;
     const [f, t] = sel(m);
     const stops = stopsOf(m.chars);
@@ -145,6 +148,7 @@ const moveKey = fc.tuple(fc.constantFrom('ArrowLeft', 'ArrowRight', 'Home', 'End
 
 const selectAll = fc.constant(cmd('Mod+A', true, (m, r) => {
   r.editor.key('a', { mod: true });
+  if (m.preedit) return;
   m.anchor = 0;
   m.caret = m.chars.length;
 }));
@@ -171,6 +175,7 @@ const insert = draftText.map((text) => cmd(`insert ${JSON.stringify(text)}`, tru
 
 const place = fc.nat({ max: 40 }).map((at) => cmd(`place ${at}`, true, (m, r) => {
   r.editor.place(entry, () => ({ at }));
+  if (m.preedit) return;
   const stop = Math.max(...stopsOf(m.chars).filter((s) => s <= at));
   if (stop !== Math.min(at, m.chars.length)) hits.hit('place inside a cluster');
   move(m, stop, false);

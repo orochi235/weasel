@@ -1,4 +1,5 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
+import { listenOn } from './releaseListeners';
 
 /**
  * Which pointers are down on an element: pressed on it or inside it, with any
@@ -24,21 +25,6 @@ interface Tracker {
 }
 
 const trackers = new WeakMap<Element, Tracker>();
-
-/** Listen for `handlers` on `doc` and its window, until the returned function is called. */
-function listenOn(doc: Document, handlers: { up: EventListener; move: EventListener; blur: EventListener }): () => void {
-  const win = doc.defaultView;
-  doc.addEventListener('pointerup', handlers.up, true);
-  doc.addEventListener('pointercancel', handlers.up, true);
-  doc.addEventListener('pointermove', handlers.move, true);
-  win?.addEventListener('blur', handlers.blur);
-  return () => {
-    doc.removeEventListener('pointerup', handlers.up, true);
-    doc.removeEventListener('pointercancel', handlers.up, true);
-    doc.removeEventListener('pointermove', handlers.move, true);
-    win?.removeEventListener('blur', handlers.blur);
-  };
-}
 
 function attach(element: Element): Tracker {
   const held = new Map<number, boolean>();
@@ -66,15 +52,19 @@ function attach(element: Element): Tracker {
       changed(was);
     },
   };
-  // The element can move to another document, whose releases bubble only there.
+  // The element can move to another document, whose releases bubble only there. A press taken in the old one has
+  // lost its pointer there, as `openPointerSession` reads an adopted origin, so its hold goes with the move.
   let doc = element.ownerDocument;
   let unlisten = listenOn(doc, handlers);
+  const rehome = (): void => {
+    if (element.ownerDocument === doc) return;
+    unlisten();
+    doc = element.ownerDocument;
+    unlisten = listenOn(doc, handlers);
+    handlers.blur();
+  };
   const down = (e: Event): void => {
-    if (element.ownerDocument !== doc) {
-      unlisten();
-      doc = element.ownerDocument;
-      unlisten = listenOn(doc, handlers);
-    }
+    rehome();
     const p = e as PointerEvent;
     const was = held.size;
     held.set(p.pointerId, !!p.buttons);
@@ -83,12 +73,14 @@ function attach(element: Element): Tracker {
 
   // Capture phase, so nothing that stops propagation can hide a press or its release.
   element.addEventListener('pointerdown', down, true);
+  element.addEventListener('pointermove', rehome, true);
   return {
     readers: 0,
     held,
     changes,
     detach() {
       element.removeEventListener('pointerdown', down, true);
+      element.removeEventListener('pointermove', rehome, true);
       unlisten();
       // Nothing can clear a hold once the listeners go, and a released handle can still be read.
       held.clear();

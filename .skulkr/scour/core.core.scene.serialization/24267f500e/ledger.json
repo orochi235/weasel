@@ -11,6 +11,7 @@
   "packages/core/src/core/scene/sessionHost.ts",
   "packages/core/src/core/scene/snapshotShape.ts",
   "packages/core/src/core/scene/snapshotShapeError.ts",
+  "packages/core/src/core/scene/specShape.ts",
   "packages/core/src/core/scene/stackIndex.ts",
   "packages/core/src/core/scene/staleReplay.ts",
   "packages/core/src/core/scene/statedFields.ts"
@@ -216,6 +217,50 @@
    "at": "2026-12-05T17:24:25.243Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4415192,
+   "minutes": 1.96335,
+   "at": "2026-12-22T15:38:16.637Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4303036,
+   "minutes": 1.8229666666666666,
+   "at": "2026-12-22T15:40:11.352Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4334795,
+   "minutes": 2.0238666666666667,
+   "at": "2026-12-22T15:42:16.409Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.46650460000000005,
+   "minutes": 2.1853833333333332,
+   "at": "2026-12-22T15:44:30.790Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -347,19 +392,18 @@
    "sightings": [
     3,
     9,
-    12,
-    14
+    12
    ],
    "sources": {
     "claude": [
      3,
      9,
      12
-    ],
-    "codex": [
-     14
     ]
-   }
+   },
+   "late": [
+    14
+   ]
   },
   {
    "id": "D7",
@@ -404,8 +448,7 @@
     10,
     11,
     12,
-    13,
-    14
+    13
    ],
    "sources": {
     "claude": [
@@ -414,11 +457,11 @@
      11,
      12,
      13
-    ],
-    "codex": [
-     14
     ]
-   }
+   },
+   "late": [
+    14
+   ]
   },
   {
    "id": "D9",
@@ -889,6 +932,210 @@
      18
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Saving a supported infinite LOD threshold produces a file the loader refuses",
+   "where": "packages/core/src/core/scene/serialization.ts:75 (serializeNode)",
+   "severity": "medium",
+   "scenario": "Save a node using the ladder from packages/svg/src/sceneNodeCoverage.test.ts, whose `none` rung starts at Infinity. The in-memory snapshot preserves it and lodFault explicitly allows it, but JSON.stringify writes null. Loading the parsed snapshot throws SnapshotShapeError instead of preserving the disabled rung.",
+   "fix": [
+    "packages/core/src/core/scene/serializedTypes.ts",
+    "packages/core/src/core/scene/snapshotShape.ts"
+   ],
+   "size": "design",
+   "cause": "nonfinite threshold has no wire representation",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Undoing a field edit can overwrite a replacement node with the same id",
+   "where": "packages/core/src/core/scene/staleReplay.ts:92 (stale)",
+   "severity": "high",
+   "scenario": "Record a pose change to a node, then remove it in an untracked edit and add a different node under its id in another untracked edit. Undo of the pose edit puts the original node's pose on the replacement because the id exists. Replay should skip edits to a different incarnation, as it does when undoing a recorded add.",
+   "fix": [
+    "packages/core/src/core/scene/opMemory.ts",
+    "packages/core/src/core/scene/nodeLineage.ts"
+   ],
+   "size": "design",
+   "cause": "field edits use id presence alone",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Replacing a derive function leaves the node's old derived geometry cached",
+   "where": "packages/core/src/core/scene/specShape.ts:52 (registerSpecShape, place)",
+   "severity": "medium",
+   "scenario": "Read a node's derived pose or path, then reconcile the same spec with a new derivePose or derivePath callback while keeping its authored pose and dependencies unchanged. The next read returns the old cached result. The resolver keys the memo on the authored pose and rechecks dependency values, while place only invalidates other nodes reached from this one. The new callback should run on the next read.",
+   "size": "line",
+   "cause": "own memo slots survive function replacement",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/specShape.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A scroll-capable view drops the adapter's existing child-frame transform",
+   "where": "packages/core/src/core/scene/scrollOffsets.ts:135 (viewPoseAdapter)",
+   "severity": "medium",
+   "scenario": "Wrap a PoseAdapter whose childFrame adds a content inset, with a scene that has a scroll store and scroll composition. Even before any offset is set, composing a child now loses the inset because the replacement callback returns the raw frame. Scrolling should apply to the adapter's child frame, preserving its inset.",
+   "size": "function",
+   "cause": "childFrame is overwritten instead of composed",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     22
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/scrollOffsets.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A scrolled class adapter loses methods still promised by its return type",
+   "where": "packages/core/src/core/scene/scrollOffsets.ts:125 (viewPoseAdapter)",
+   "severity": "medium",
+   "scenario": "Pass a class implementing PoseAdapter that also exposes a prototype method such as getLayer, through the exported viewPoseAdapter with a scroll-capable scene. Type inference preserves that method in A, so calling it on the result typechecks, but the result is a plain object and throws. The return type should expose only what the wrapper preserves, or the wrapper should retain the adapter's methods.",
+   "size": "design",
+   "cause": "wrapper claims to preserve input subtype",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     22
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/scrollOffsets.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Replaying a recorded layer rename can rename an unrelated replacement layer",
+   "where": "packages/core/src/core/scene/staleReplay.ts:78 (stale)",
+   "severity": "medium",
+   "scenario": "Rename a user layer, then remove it and create a different empty user layer under the same id in untracked edits. Undo of the old rename sets the replacement's name to the old layer's original name, because the guard checks only that the id exists. The replacement should keep its own name.",
+   "fix": [
+    "packages/core/src/core/scene/opMemory.ts",
+    "packages/core/src/core/scene/layerOps.ts",
+    "packages/core/src/core/scene/layerStack.ts"
+   ],
+   "size": "design",
+   "cause": "layer replay has no incarnation check",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Undoing a move can reparent a replacement node that has the same ID as the node originally moved",
+   "where": "packages/core/src/core/scene/staleReplay.ts:63 (stale)",
+   "severity": "medium",
+   "scenario": "Record moving a node from group A to group B. In an untracked edit replace that node with a new node under the same ID and put it at the root. Undo moves the replacement into A if the layer and tree checks pass. The recorded move belonged to the removed node.",
+   "fix": [
+    "packages/core/src/core/scene/opMemory.ts"
+   ],
+   "size": "design",
+   "cause": "tree replay checks destination validity without recording the moved node's incarnation",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The exported snapshot guard isSerializedScene accepts objects missing the layer stack",
+   "where": "packages/core/src/core/scene/serialization.ts:30 (isSerializedScene)",
+   "severity": "low",
+   "scenario": "A caller parsing a truncated import with version 3 and nodes [] uses isSerializedScene before calling loadScene. The guard returns true and narrows the result to SavedScene, but loadScene throws SnapshotShapeError because systemLayers is missing. The guard promises a snapshot specsFromSerialized reads and should reject the missing layer stack, along with other shapes that the shared shape check refuses.",
+   "fix": [
+    "packages/core/src/core/scene/serialization.ts"
+   ],
+   "size": "function",
+   "cause": "The type guard checks only version and the presence of a nodes array.",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -907,7 +1154,8 @@
     "at": "2026-11-25T21:14:39.378Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3615
  },
  "lines": 1219,
  "spotFixes": [
@@ -939,6 +1187,24 @@
    "changed": false
   }
  ],
- "reviewAt": "da58827dd9dd5f63113afcb7171eab42bd336488",
- "firstArea": "core.core.scene.part3_2"
+ "reviewAt": "b8144537a3a524127faba6dd6e5e9783319201a4",
+ "firstArea": "core.core.scene.part3_2",
+ "fixMoves": [
+  {
+   "run": 466,
+   "after": 18,
+   "from": "da58827dd9dd5f63113afcb7171eab42bd336488",
+   "to": "8bda861bb81092470f8e0535e12dac55dbeadc89",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 18,
+   "from": "8bda861bb81092470f8e0535e12dac55dbeadc89",
+   "to": "b8144537a3a524127faba6dd6e5e9783319201a4",
+   "kept": 0.934,
+   "gained": 1
+  }
+ ]
 }

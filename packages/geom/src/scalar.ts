@@ -6,6 +6,12 @@
  * stored coords are quantized to Float32 (~7 significant digits).
  */
 
+/** Ray parameter at a slab boundary for a finite origin and finite nonzero direction. */
+export function raySlabParameter(bound: number, origin: number, direction: number): number {
+  const delta = bound - origin;
+  return Number.isFinite(delta) ? delta / direction : ((bound / 2 - origin / 2) / direction) * 2;
+}
+
 /** Base relative epsilon, sized for Float32 storage (~1 part in 1e-6). */
 export const EPS = 1e-6;
 

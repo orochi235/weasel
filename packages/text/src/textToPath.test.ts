@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { registerFont, registerFontOutlines, loadFontOutlines, setDefaultFontFamily, type OutlineFace } from '@weasel-js/font';
+import { registerFont, registerFontOutlines, loadFontOutlines, setDefaultFontFamily, setFontFallbackPolicy, type OutlineFace } from '@weasel-js/font';
 import {
   _resetFontRegistryForTests, _resetFontOutlinesForTests, _resetDynamicFontsForTests, _resetFallbackForTests,
   __setGlyphRasterizerForTests,
@@ -14,6 +14,7 @@ import {
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { layoutTextPose, paintRuns, textPoseLayoutInput, type TextPose } from '@weasel-js/text';
 import { boundsOfPath, pathContainsPoint, pathFromD, PATH_C, PATH_Q, type Path } from '@weasel-js/geom';
+import { textClusters } from './textClusters';
 import {
   textToPath, textToPathsByPaint, loadTextOutlines, TextOutlinesError, type TextOutlineSource,
 } from './textToPath';
@@ -27,7 +28,7 @@ function ttf(): ArrayBuffer {
 }
 
 /** Register Inter's baked atlas under `family`, from the real metrics file. */
-async function registerAtlas(family: string): Promise<void> {
+function registerAtlas(family: string, lazy = false): Promise<void> {
   const metrics = JSON.parse(readFileSync(`${INTER}/inter.json`, 'utf8'));
   global.fetch = vi.fn().mockImplementation((url: string) => (url.endsWith('.json')
     ? Promise.resolve({ ok: true, json: () => Promise.resolve(metrics) })
@@ -35,7 +36,7 @@ async function registerAtlas(family: string): Promise<void> {
   global.createImageBitmap = vi.fn().mockResolvedValue({
     width: 512, height: 512, close: vi.fn(),
   } as unknown as ImageBitmap);
-  await registerFont(family, {}, `/${family}.json`, `/${family}.png`);
+  return registerFont(family, {}, `/${family}.json`, `/${family}.png`, { lazy });
 }
 
 const POSE = { x: 10, y: 20, width: 600, height: 200 };
@@ -426,9 +427,75 @@ describe('textToPathsByPaint', () => {
     expect(unfilled[0]!.path.commands.length).toBe(groups[0]!.path.commands.length);
   });
 
+  it('places a translucent strike in a separate layer above its glyphs', () => {
+    const fill = { paint: { kind: 'solid', color: '#000', opacity: 0.5 } } as const;
+    const src = { ...text('H', { strikethrough: true }), fill };
+    const parts = textToPathsByPaint(src, POSE);
+    expect(parts.map(({ fill, layer }) => ({ fill, layer }))).toEqual([
+      { fill, layer: 'glyphs' }, { fill, layer: 'rules' },
+    ]);
+    expect(parts[0]!.path).toEqual(textToPath({ ...text('H'), fill }, POSE));
+    expect(parts[1]!.path.commands).toHaveLength(5);
+  });
+
   it('leaves out a paint whose runs have no ink', () => {
     const src: TextOutlineSource = { ...text(''), runs: [{ text: 'Hi' }, { text: '  ', fill: { paint: BLUE } }] };
     expect(textToPathsByPaint(src, POSE)).toHaveLength(1);
     expect(textToPathsByPaint(text('   '), POSE)).toEqual([]);
+  });
+});
+
+describe('outline extraction readiness', () => {
+  it('returns empty geometry for undecorated layout whitespace', () => {
+    expect(textToPath(text(' \t\r\n', { fontFamily: 'nowhere' }), POSE).commands).toHaveLength(0);
+  });
+
+  it('skips outline URLs used only by empty runs', async () => {
+    const fetch = vi.spyOn(global, 'fetch').mockRejectedValue(new Error('unexpected outline load'));
+    registerFontOutlines('unused', {}, '/unused.ttf');
+    try {
+      await loadTextOutlines({ ...text('H'), runs: [{ text: 'H' }, { text: '', fontFamily: 'unused' }] });
+      expect(fetch).not.toHaveBeenCalledWith('/unused.ttf');
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
+  it('requires outlines only for the runs that ink the first wrapped line', async () => {
+    await registerAtlas('later');
+    const src = { ...text('Hello world', { wrap: true }), runs: [{ text: 'Hello ' }, { text: 'world', fontFamily: 'later' }] };
+    expect(textClusters(src, { width: 270 }).some((cluster) => cluster.paths.length > 0)).toBe(true);
+    expect(() => textClusters(src, { width: POSE.width })).toThrow(TextOutlinesError);
+  });
+
+  it('reports a pending atlas even when its outlines are ready', async () => {
+    setFontFallbackPolicy('none');
+    registerFontOutlines('pending', {}, ttf());
+    await loadFontOutlines('pending');
+    const atlas = registerAtlas('pending', true);
+    try {
+      expect(() => textToPath(text('H', { fontFamily: 'pending' }), POSE))
+        .toThrow(expect.objectContaining({ reason: 'outlines-loading', message: expect.stringContaining('atlas') }));
+    } finally {
+      await atlas;
+      _resetFallbackForTests();
+    }
+  });
+
+  it('waits for the regular atlas and its outlines when bold is requested', async () => {
+    const atlas = registerAtlas('lazy-regular', true);
+    registerFontOutlines('lazy-regular', {}, ttf());
+    const src = text('H', { fontFamily: 'lazy-regular', fontWeight: 700 });
+    await loadTextOutlines(src);
+    expect(textToPath(src, POSE).commands.length).toBeGreaterThan(0);
+    await atlas;
+  });
+
+  it('settles the preload even if the selected atlas fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const atlas = registerAtlas('lazy-failed', true).catch(() => {});
+    vi.mocked(global.fetch).mockRejectedValue(new Error('atlas unavailable'));
+    await expect(loadTextOutlines(text('H', { fontFamily: 'lazy-failed' }))).resolves.toBeUndefined();
+    await atlas;
   });
 });

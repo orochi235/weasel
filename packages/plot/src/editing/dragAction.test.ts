@@ -269,3 +269,20 @@ describe('a drag on a chart whose axis fits its data', () => {
     expect((drag.previewPose!('g/task:0:0') as RectPose).x).toBeCloseTo(bar.x + bar.width / 2);
   });
 });
+
+it.each(['lock root', 'hide mark', 'resize pose', 'redraw resized', 'redraw theme'])('stops a value drag after %s', (change) => {
+  const { scene, handle, unit, ctx, start } = setup();
+  const drag = start();
+  const at = ctx({ x: handle.at.x, y: handle.at.y - unit });
+  drag.onMove!(at);
+  const root = handle.rootId as NodeId;
+  if (change === 'lock root') scene.setLocked(root, true);
+  if (change === 'hide mark') scene.setHidden(handle.markId as NodeId, true);
+  if (change.includes('resize')) scene.setPose(root, { ...scene.get(root)!.pose, height: 600 });
+  if (change.startsWith('redraw')) replacePlotData(scene, root, DATA, {
+    measure, theme: { ...plotRootOf(scene.get(root))!.theme, text: '#123456' },
+  });
+  expect(drag.previewIds?.()).toBeNull();
+  drag.onEnd!(at, 'commit');
+  expect(plotRootOf(scene.get(root))!.data).toBe(DATA);
+});

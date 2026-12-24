@@ -27,6 +27,14 @@ describe('isEditableTarget', () => {
     expect(isEditableTarget(el('<div contenteditable="TRUE"></div>'))).toBe(true);
   });
 
+  it('reads an SVG element inside an editable region as editable, and one inside a non-editable island as not', () => {
+    const svgIn = (attrs: string) => el(`<div ${attrs}><svg><text tabindex="0">a</text></svg></div>`).querySelector('text');
+    expect(isEditableTarget(svgIn('contenteditable="true"'))).toBe(true);
+    expect(isEditableTarget(svgIn(''))).toBe(false);
+    const island = el('<div contenteditable><span contenteditable="false"><svg><text>a</text></svg></span></div>');
+    expect(isEditableTarget(island.querySelector('text'))).toBe(false);
+  });
+
   it.each(['text', 'search', 'email', 'url', 'tel', 'password', 'number', 'date', 'datetime-local', 'month', 'week', 'time'])(
     'is true for an input of type %s',
     (type) => { expect(isEditableTarget(el(`<input type="${type}">`))).toBe(true); },
@@ -122,6 +130,10 @@ describe('focusedControlOwnsKey', () => {
     expect(focusedControlOwnsKey(keyOn(select(), 'Escape'))).toBe(false);
     expect(focusedControlOwnsKey(keyOn(select(), 'z', { metaKey: true }))).toBe(false);
     expect(focusedControlOwnsKey(keyOn(select(), 'z', { ctrlKey: true }))).toBe(false);
+    expect(focusedControlOwnsKey(keyOn(select(), 'Enter', { ctrlKey: true }))).toBe(false);
+    expect(focusedControlOwnsKey(keyOn(select(), ' ', { metaKey: true }))).toBe(false);
+    expect(focusedControlOwnsKey(keyOn(select(), 'Enter'))).toBe(true);
+    expect(focusedControlOwnsKey(keyOn(select(), ' '))).toBe(true);
   });
 });
 

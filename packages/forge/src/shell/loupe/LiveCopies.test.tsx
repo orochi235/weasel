@@ -4,7 +4,7 @@ import type { LensSourceHandle, LensSourceRequest } from '@weasel-js/labkit/loup
 import { act, fireEvent, renderHook, within } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { describeSchema } from '../../protocol/schema';
 import { meta, story } from '../../story/define';
 import { loadNativeModule } from '../../story/native';
@@ -91,7 +91,7 @@ function request(
   reticle: { x: number; y: number },
   conditions: ForgeComparison | null = DARK_B,
 ): LensSourceRequest<ForgeComparison> {
-  return { lensId: 'a', reticle, factor: 4, size: { width: 160, height: 160 }, conditions, dpr: 1 };
+  return { lensId: 'a', reticle, factor: 4, size: { width: 160, height: 160 }, slotScale: { x: 1, y: 1 }, conditions, dpr: 1 };
 }
 
 /** The Live source attached to `slot`, as a lens slot would attach it. */
@@ -234,17 +234,25 @@ describe('LiveCopies', () => {
   });
 
   it('renders a copy of a component’s index page, under the comparison’s globals', async () => {
+    const swapTrial = vi.fn();
     const bundle: IndexBundle = {
       title: 'Test/Live',
       library: 'test',
       galleries: [],
       labs: [],
+      pages: new Map(),
+      failures: [],
       stories: [],
       descriptions: {},
-      render: ({ globals }) => <output data-testid="index-mode">{String(globals.mode)}</output>,
+      render: ({ globals, open }) => (
+        <>
+          <output data-testid="index-mode">{String(globals.mode)}</output>
+          <button type="button" onClick={() => open('story')}>Open story</button>
+        </>
+      ),
     };
     renderWithIcons(
-      <LabContext.Provider value={{ instruments: [] } as unknown as LabContextValue}>
+      <LabContext.Provider value={{ instruments: [{ name: 'story' }], swapTrial } as unknown as LabContextValue}>
         <LiveLensesContext.Provider value={lenses}>
           <StoryGlobalsContext.Provider value={{ mode: 'light' }}>
             <TrialIdContext.Provider value="t1">
@@ -257,6 +265,8 @@ describe('LiveCopies', () => {
     expect((await main().findByTestId('index-mode')).textContent).toBe('light');
     attach({ x: 100, y: 100 });
     expect((await inSlot().findByTestId('index-mode')).textContent).toBe('dark');
+    fireEvent.click(inSlot().getByRole('button', { name: 'Open story' }));
+    expect(swapTrial).not.toHaveBeenCalled();
     expect(slot.querySelector('[data-fg-host="t1~lens-a~compared"]')?.hasAttribute('data-fg-copy')).toBe(true);
   });
 

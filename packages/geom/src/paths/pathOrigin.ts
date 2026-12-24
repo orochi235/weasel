@@ -125,10 +125,11 @@ export function joinPathsFrom(
     commands.set(p.commands.subarray(skip), ci); ci += p.commands.length - skip;
     coords.set(sameOrigin(p.origin, origin) ? p.coords : coordsFrom(origin, worldCoords(p)), ki); ki += p.coords.length;
   });
-  const corners = joinedCorners(parts, leads);
+  const joined: PolygonPath = { kind: 'polygon', commands, coords, fillRule: 'nonzero' };
+  const corners = joinedCorners(parts, leads, joined);
   const openFill = joinedOpenFill(parts);
   return {
-    kind: 'polygon', commands, coords, fillRule: 'nonzero',
+    ...joined,
     ...(openFill !== undefined ? { openFill } : {}),
     ...(corners ? { corners } : {}),
     ...(origin ? { origin } : {}),
@@ -157,42 +158,52 @@ const sameOrigin = (a: Origin, b: Origin): boolean =>
 function joinedOrigin(parts: readonly PolygonPath[], nk: number): Origin {
   const first = parts[0]?.origin;
   const fx = first?.x ?? 0, fy = first?.y ?? 0;
-  const world = new Float64Array(nk);
-  let at = 0, fits = true;
+  // A part opening with a drawing command starts at its own origin, which the joined path stores in an `M`.
+  const starts = parts.filter(startsAtOrigin);
+  const world = new Float64Array(nk + 2 * starts.length);
+  let at = 0;
   for (const p of parts) {
     const w = worldCoords(p);
     world.set(w, at); at += w.length;
-    for (let i = 0; i + 1 < w.length && fits; i += 2) {
-      if (!(Math.abs(w[i] - fx) < ORIGIN_THRESHOLD && Math.abs(w[i + 1] - fy) < ORIGIN_THRESHOLD)) fits = false;
-    }
   }
-  return fits ? first : originFor(world);
+  for (const p of starts) { world[at++] = p.origin?.x ?? 0; world[at++] = p.origin?.y ?? 0; }
+  for (let i = 0; i + 1 < world.length; i += 2) {
+    if (!(Math.abs(world[i] - fx) < ORIGIN_THRESHOLD && Math.abs(world[i + 1] - fy) < ORIGIN_THRESHOLD)) return originFor(world);
+  }
+  return first;
 }
 
-function joinedCorners(parts: readonly PolygonPath[], leads: readonly Lead[]): (CornerSpec | null)[] | undefined {
+function startsAtOrigin(p: PolygonPath): boolean {
+  for (let i = 0; i < p.commands.length; i++) if (p.commands[i] !== PATH_Z) return p.commands[i] !== PATH_M;
+  return false;
+}
+
+function joinedCorners(parts: readonly PolygonPath[], leads: readonly Lead[], joined: PolygonPath): (CornerSpec | null)[] | undefined {
   if (!parts.some((p) => p.corners)) return undefined;
   const next: (CornerSpec | null)[] = [];
-  let offset = 0;
-  for (const [i, p] of parts.entries()) {
-    // An `M` given to a part numbers its start, an anchor no index numbered alone.
-    if (leads[i].move) offset++;
-    const flat = flatAnchorIndices(p);
-    const specs = p.corners;
-    if (specs) for (let j = 0; j < specs.length; j++) if (specs[j]) next[offset + j] = specs[j];
-    let count = 0;
-    for (let k = 0; k < flat.length; k++) count = Math.max(count, flat[k] + 1);
-    offset += count;
+  const joinedFlat = flatAnchorIndices(joined);
+  let command = 0;
+  for (const [i, part] of parts.entries()) {
+    if (leads[i].move) command++;
+    const sourceFlat = flatAnchorIndices(part);
+    for (const source of sourceFlat) {
+      const target = joinedFlat[command++];
+      const spec = part.corners?.[source];
+      if (!spec || target < 0 || next[target]) continue;
+      while (next.length < target) next.push(null);
+      next[target] = spec;
+    }
   }
   return compactCorners(next);
 }
 
-/** Whether a subpath of `commands` is left without the `Z` that closes it. */
+/** Whether a subpath draws a segment without the `Z` that closes it. */
 function holdsOpenSubpath(commands: Uint8Array): boolean {
   let open = false;
   for (let i = 0; i < commands.length; i++) {
     const c = commands[i];
     if (c === PATH_Z) open = false;
-    else if (c === PATH_M && open) return true;
+    else if (c === PATH_M) { if (open) return true; }
     else open = true;
   }
   return open;
@@ -201,9 +212,10 @@ function holdsOpenSubpath(commands: Uint8Array): boolean {
 function joinedOpenFill(parts: readonly PolygonPath[]): PathOpenFill | undefined {
   const open = parts.filter((p) => holdsOpenSubpath(p.commands));
   if (open.length === 0) return parts.find((p) => p.openFill !== undefined)?.openFill;
-  const rule = open[0].openFill;
   if (open.some((p) => fillsOpenSubpaths(p) !== fillsOpenSubpaths(open[0]))) {
     console.warn('joinPaths: parts disagree on openFill; the joined path takes the first open part\'s');
+    return open[0].openFill;
   }
-  return rule;
+  // They agree today; an explicit rule is a request, so it outlasts a later change of default.
+  return open.find((p) => p.openFill !== undefined)?.openFill;
 }

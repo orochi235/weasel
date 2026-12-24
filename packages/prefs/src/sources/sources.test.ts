@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO } from '../autoReset';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
-import { sourceLeafIsAtReset } from './policy';
+import { sourceLeafIsAtReset, sourceResetPlan } from './policy';
 import { createSelectionSource } from './selectionSource';
 import { createRecordSource, createValuesSource } from './valuesSource';
 
@@ -166,6 +166,13 @@ describe('createSelectionSource', () => {
 describe('createValuesSource over another schema', () => {
   const CODE = { name: 'Layout', children: { grid: { kind: 'alias', name: 'Grid', description: '', default: undefined, of: 'view.grid' } } } as unknown as PrefGroup;
 
+  it('skips held alias paths during a group reset but allows a direct target reset', () => {
+    const values = createValuesSource(CODE, () => ({ view: { grid: false } }), vi.fn(), { over: SCHEMA });
+    const source = { ...values, stateAt: (path: string) => ({ enabled: path !== 'grid', shown: true, active: false }) };
+    expect(sourceResetPlan(source, ['grid', ''])).toEqual([]);
+    expect(sourceResetPlan(source, ['view.grid'])).toMatchObject([{ path: 'view.grid', value: true }]);
+  });
+
   it("resets an alias row's target, found through `over` as a read finds it", () => {
     const onChange = vi.fn();
     const source = createValuesSource(CODE, () => ({ view: { grid: false } }), onChange, { over: SCHEMA });
@@ -183,5 +190,26 @@ describe('createValuesSource over another schema', () => {
     expect(source.autoAt('grid')).toBe(false);
     source.reset(['grid']);
     expect(onChange.mock.calls).toEqual([['grid', true]]);
+  });
+});
+
+describe('record source fields', () => {
+  const number = { kind: 'number', name: 'Size', description: '', default: 8 } as const;
+
+  it('passes the record or its dotted parent to an update', () => {
+    const values = { width: 3, height: 4, 'tools.size': 5, 'tools.depth': 6, 'tools.style.weight': 7 };
+    const source = createRecordSource({ width: number, 'tools.size': number }, values, vi.fn());
+    const edit = vi.fn(() => 9);
+    source.update('width', edit);
+    source.update('tools.size', edit);
+    expect(edit.mock.calls).toEqual([[3, values], [5, { size: 5, depth: 6, style: { weight: 7 } }]]);
+  });
+
+  it('writes the default on reset when an unset field is shown as empty', () => {
+    const write = vi.fn();
+    const source = createRecordSource({ width: number }, {}, write);
+    expect(source.isAtReset?.('width')).toBe(false);
+    source.reset(['width']);
+    expect(write).toHaveBeenCalledExactlyOnceWith('width', 8);
   });
 });

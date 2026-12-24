@@ -17,10 +17,10 @@
  * `INGEST_STRING_MIMES` order: text/plain, text/html, text/uri-list, then
  * the admitted ones in the order they were first admitted.
  */
-import { mimeEssence, UNKNOWN_MIME, type IngestItem } from '@weasel-js/gestures';
+import { mimeEssence, UNKNOWN_MIME, type CarriedItem, type IngestItem, type PendingIngestItem } from '@weasel-js/gestures';
 import { createHolds } from '@weasel-js/registry';
 
-export type { IngestItem };
+export type { CarriedItem, IngestItem, PendingIngestItem };
 
 /** The string flavors the kit always keeps. Any other is dropped at
  *  materialization unless {@link admitIngestMime} has admitted it. */
@@ -59,92 +59,74 @@ export function itemsFromFiles(files: File[]): IngestItem[] {
   return files.map((file) => ({ kind: 'file', mime: normalizeMime(file.type), file }));
 }
 
-/** Materialize a drop's `DataTransfer`. MUST be called during the `drop`
- *  event dispatch (see module doc). */
-export function itemsFromDataTransfer(dt: DataTransfer): Promise<IngestItem[]> {
-  const files: IngestItem[] = [];
-  const strings: IngestItem[] = [];
-  const reads: Promise<void>[] = [];
+/** The files `dt` lets be read now: its items', or its `files` when its items give none. */
+function readableFiles(dt: DataTransfer): File[] {
+  const files = Array.from(dt.items ?? []).flatMap((item) => (item.kind === 'file' ? item.getAsFile() ?? [] : []));
+  return files.length > 0 ? files : Array.from(dt.files ?? []);
+}
 
+/** Capture the readable files and string flavors while the drop event is live. */
+export function captureDrop(dt: DataTransfer): { items: readonly CarriedItem[]; read: () => Promise<IngestItem[]> } {
+  const strings: { mime: string; item: DataTransferItem }[] = [];
   for (const item of Array.from(dt.items ?? [])) {
-    if (item.kind === 'file') {
-      const file = item.getAsFile();
-      if (file) files.push({ kind: 'file', mime: normalizeMime(file.type), file });
-    } else if (item.kind === 'string') {
-      const mime = normalizeMime(item.type);
-      if (keepsString(mime)) {
-        const slot = strings.length;
-        strings.push(null as never);
-        reads.push(
-          new Promise((resolve) => {
-            item.getAsString((text) => {
-              strings[slot] = { kind: 'string', mime, text };
-              resolve();
-            });
-          }),
-        );
-      }
-    }
+    if (item.kind !== 'string') continue;
+    const mime = normalizeMime(item.type);
+    if (keepsString(mime)) strings.push({ mime, item });
   }
 
-  // Some sources list files only in `files`, not `items` (older engines, jsdom).
-  if (files.length === 0) {
-    for (const file of Array.from(dt.files ?? [])) {
-      files.push({ kind: 'file', mime: normalizeMime(file.type), file });
-    }
-  }
-
-  return Promise.all(reads).then(() => [...files, ...strings]);
+  const ready = itemsFromFiles(readableFiles(dt));
+  return {
+    items: [...ready, ...strings.map(({ mime }): PendingIngestItem => ({ pending: 'string', mime }))],
+    read: () => {
+      const reads = strings.map(({ mime, item }) => new Promise<IngestItem>((resolve) => {
+        item.getAsString((text) => { resolve({ kind: 'string', mime, text }); });
+      }));
+      return Promise.all(reads).then((read) => [...ready, ...read]);
+    },
+  };
 }
 
-/** What a drag still in flight says of one item: whether it is a file or a
- *  string, and its MIME. No `file` or `text` until the drop. */
-export interface PendingIngestItem {
-  readonly pending: 'file' | 'string';
-  readonly mime: string;
+/** Materialize a drop's `DataTransfer`. MUST be called during the `drop` event dispatch. */
+export function itemsFromDataTransfer(dt: DataTransfer): Promise<IngestItem[]> {
+  return captureDrop(dt).read();
 }
 
-/** A file's MIME as the browser names it, or `''` for one it does not name yet. */
-function namedMime(type: string | undefined): string {
-  const mime = type ? normalizeMime(type) : '';
+/** A withheld file's MIME as the browser names it, or `''` for one it does not name yet. */
+function namedMime(type: string): string {
+  const mime = mimeEssence(type);
   return mime === 'application/x-moz-file' ? '' : mime;
 }
 
 /**
  * What a drag still in flight says it carries: one item per flavor, kind and
- * MIME only. A browser withholds contents until the drop, so nothing may read
- * `file` or `text` off these; they exist to ask which bindings would match and
- * to preview what the drop would make. Each is typed `IngestItem` so a drop
- * spec can be asked about it; {@link pendingKindOf} tells them apart.
- * A file the browser does not name yet (Firefox reports
- * `application/x-moz-file`, others only a `Files` type) is `UNKNOWN_MIME`
- * while the drag is protected, and its file's own type once the drop makes it readable.
+ * MIME only. A browser withholds contents until the drop; these exist to ask
+ * which bindings would match and to preview what the drop would make.
+ * A file the drag withholds and does not name (Firefox reports
+ * `application/x-moz-file`, others only a `Files` type) is `UNKNOWN_MIME`. A
+ * readable file has the MIME {@link itemsFromFiles} gives it, `application/octet-stream` when it has no type.
  */
-export function itemTypesFromDataTransfer(dt: DataTransfer): readonly IngestItem[] {
+export function itemTypesFromDataTransfer(dt: DataTransfer): readonly PendingIngestItem[] {
   const pending: PendingIngestItem[] = [];
+  const file = (mime: string) => { pending.push({ pending: 'file', mime }); };
+  const readable = itemsFromFiles(readableFiles(dt));
   for (const item of Array.from(dt.items ?? [])) {
     if (item.kind === 'file') {
-      // At the drop the file is readable, and its own type is what the dispatch after it sees.
-      const mime = namedMime(item.type) || namedMime(item.getAsFile()?.type);
-      pending.push({ pending: 'file', mime: mime || UNKNOWN_MIME });
+      // Any file readable, a withheld one is not dropped with it.
+      if (readable.length === 0) file(namedMime(item.type) || UNKNOWN_MIME);
     } else if (item.kind === 'string') {
       const mime = normalizeMime(item.type);
       if (keepsString(mime)) pending.push({ pending: 'string', mime });
     }
   }
-  // As in `itemsFromDataTransfer`: a source listing files only in `files`.
-  const hasFile = () => pending.some((p) => p.pending === 'file');
-  if (!hasFile()) {
-    for (const file of Array.from(dt.files ?? [])) pending.push({ pending: 'file', mime: file.type ? normalizeMime(file.type) : UNKNOWN_MIME });
-  }
-  if (!hasFile() && Array.from(dt.types ?? []).includes('Files')) pending.push({ pending: 'file', mime: UNKNOWN_MIME });
-  return pending as unknown as IngestItem[];
+  for (const { mime } of readable) file(mime);
+  if (!pending.some((p) => p.pending === 'file') && Array.from(dt.types ?? []).includes('Files')) file(UNKNOWN_MIME);
+  return pending;
 }
 
 /** Whether an item from {@link itemTypesFromDataTransfer} is a file or a
  *  string; undefined for a materialized item, which has its `kind`. */
-export function pendingKindOf(item: IngestItem): PendingIngestItem['pending'] | undefined {
-  return (item as unknown as Partial<PendingIngestItem>).pending;
+export function pendingKindOf(item: CarriedItem): PendingIngestItem['pending'] | undefined {
+  return item.kind === undefined ? item.pending : undefined;
 }
 
 /** Each string flavor `cd` offers, by its normalized MIME, as the type it offers it under; the first offered wins.

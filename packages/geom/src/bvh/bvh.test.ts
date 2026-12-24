@@ -288,6 +288,23 @@ describe('createBvh', () => {
     it('coincident boxes inserted one by one', () => check(() => [5, 5, 6, 6]));
   });
 
+  it('finds a bounded ray hit when subtracting finite slab endpoints would overflow', () => {
+    const origin = { x: -1e308, y: 0, z: 0 };
+    const direction = { x: 1e308, y: 0, z: 0 };
+    const min = { x: 1e308, y: -1, z: -1 };
+    const max = { x: 1.1e308, y: 1, z: 1 };
+    const tree = createBvh<string>(3, [['box', [min.x, min.y, min.z, max.x, max.y, max.z]]]);
+    const hits: number[] = [];
+    tree.raycast([origin.x, 0, 0], [direction.x, 0, 0], (_key, t) => { hits.push(t); }, 2);
+    expect(hits).toEqual([2]);
+    expect(intersectRayAabb({ origin, direction }, { min, max })).toBe(2);
+  });
+
+  it('rejects a 2D direction passed to a 3D tree', () => {
+    const tree = createBvh<string>(3, [['box', [1, -1, -1, 2, 1, 1]]]);
+    expect(() => tree.raycast([0, 0, 0], [1, 0], () => {})).toThrow(RangeError);
+  });
+
   it('raycast takes a ray through a box edge that intersectRayAabb takes', () => {
     // Aimed at the edge x = 0.7, z = 1.3; a reciprocal slab test rounds this ray out.
     const origin = { x: 9.125, y: 7.375, z: -5 };
@@ -329,4 +346,12 @@ describe('createBvh', () => {
       expect(out[3]).toBeGreaterThanOrEqual(b[3]!);
     }
   });
+});
+
+it('queryHalfSpaces keeps a box on a plane whose terms cancel past rounding', () => {
+  const at = [1e8, -1e8, -1e-9];
+  const tree = createBvh<string>(3, [['on', [...at, ...at]]]);
+  const planesAt = (offset: number): string[] => collect((v) => tree.queryHalfSpaces([{ normal: [1, 1, 1], offset }], v));
+  expect(planesAt(1e-9)).toEqual(['on']);
+  expect(planesAt(-1e-3)).toEqual([]);
 });

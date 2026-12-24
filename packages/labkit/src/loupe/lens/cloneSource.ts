@@ -1,120 +1,66 @@
-import { clientScaleOf, layoutBoxOf } from '@weasel-js/core';
-import { LENS_COPY_ATTR, probeUnderLens } from '../regions/probeUnderLens';
+import { clientScaleOf, type LayoutBox, layoutBoxOf } from '@weasel-js/core';
+import { elementsBeneath, LENS_COPY_ATTR } from '../regions/probeUnderLens';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
-import { copyFrameDocument, type FramedRoot, framedRootAt, stillLoads } from './frameCopy';
+import {
+  controlMirror,
+  copyCanvases,
+  matching,
+  mirrorState,
+  STATE_EVENTS,
+  stillCopy,
+} from './copyState';
+import { copyFrameDocument, type FramedRoot, framedRootAt } from './frameCopy';
+import { framesTo, frameViewAt } from './intoFrames';
 import type { LoupePoint } from './lensTypes';
+import { TopLayerCopies } from './topLayerCopy';
 import type { Remeasurable } from './useLensRemeasure';
 
 /** Options for {@link createCloneSource}. */
 export interface CloneSourceOptions {
   /** Runs a function on the next visible frame, once however many arrive before then: `useFrameSchedule`'s. */
   onFrame: (run: () => void) => void;
-  /** What a lens copies: the nearest ancestor of the point under its reticle matching this. Default a trial's body. */
+  /** What a lens copies: the nearest ancestor of the point under its reticle matching this, or the whole of an inline
+   *  SVG it matches inside. Default a trial's body. */
   root?: string;
 }
 
 /** A Live source that copies the DOM under each reticle into the lens, and can be told to look again. */
-export interface CloneSource<C> extends LensSource<C>, Remeasurable {}
+export interface CloneSource<C> extends Extract<LensSource<C>, { produces: 'dom' }>, Remeasurable {}
 
 /** What a lens copies: a root, and the frame it lies in when the reticle reaches into one. */
 interface Placement {
-  root: HTMLElement;
+  root: Element;
   framed: FramedRoot | null;
+  selected?: Element;
+}
+
+/** The nearest ancestor of `el` matching `selector`, or, for one inside an inline SVG, that whole SVG: a shape copied
+ *  out of its SVG draws nothing. */
+function matchOver(el: Element, selector: string): Element | null {
+  let found = el.closest(selector);
+  while (found && 'ownerSVGElement' in found && found.ownerSVGElement)
+    found = found.ownerSVGElement as Element;
+  return found;
 }
 
 /** The root under `client`, skipping every lens's copy and any root holding the lens itself, which would copy its own
  *  copy on every frame; found with the lens layer stood down. A frame on top hands over its whole document. */
-function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): Placement | null {
-  const stack = probeUnderLens(
-    slot,
-    'beneath',
-    () => slot.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? [],
-  );
-  for (const el of stack) {
-    if (el.closest(`[${LENS_COPY_ATTR}]`)) continue;
+function rootAt(
+  slot: HTMLElement,
+  client: LoupePoint,
+  selector: string | undefined,
+): Placement | null {
+  for (const el of elementsBeneath(slot, slot.ownerDocument, client)) {
     const framed = framedRootAt(el, client);
-    if (framed) return { root: framed.root, framed };
-    const root = el.closest<HTMLElement>(selector);
+    if (framed) {
+      if (selector === undefined) return { root: framed.root, framed };
+      const selected = matchOver(framed.hit, selector);
+      if (selected) return { root: framed.root, framed, selected };
+    }
+    const root = matchOver(el, selector ?? '.lk-trial__body');
     if (root && !root.contains(slot)) return { root, framed: null };
   }
   return null;
-}
-
-/** Paints each canvas in `copy` with what the canvas at the same place in `root` shows now. */
-function copyCanvases(root: HTMLElement, copy: Element): void {
-  const from = root.querySelectorAll('canvas');
-  const to = copy.querySelectorAll('canvas');
-  from.forEach((source, i) => {
-    const target = to[i];
-    if (!target || source.width === 0 || source.height === 0) return;
-    if (target.width !== source.width) target.width = source.width;
-    if (target.height !== source.height) target.height = source.height;
-    const ctx = target.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, target.width, target.height);
-    ctx.drawImage(source, 0, 0);
-  });
-}
-
-/** Marks a copy of a showing popover, which the stylesheet shows: the copy itself is never showing. */
-const POPOVER_OPEN_ATTR = 'data-lk-popover-open';
-
-function popoverOpen(el: Element): boolean {
-  try {
-    return el.matches(':popover-open');
-  } catch {
-    return false;
-  }
-}
-
-const isInput = (el: Element): el is HTMLInputElement => el.localName === 'input';
-const isTextArea = (el: Element): el is HTMLTextAreaElement => el.localName === 'textarea';
-const isOption = (el: Element): el is HTMLOptionElement => el.localName === 'option';
-
-/** Gives each element in `copy` the scroll offsets, control state and popover state of the element at the same place
- *  in `root`: none of these is in the markup a clone copies, and none of them changes it. */
-function mirrorState(root: Element, copy: Element): void {
-  const from = [root, ...root.querySelectorAll('*')];
-  const to = [copy, ...copy.querySelectorAll('*')];
-  from.forEach((source, i) => {
-    const target = to[i];
-    if (!target) return;
-    if (target.scrollTop !== source.scrollTop) target.scrollTop = source.scrollTop;
-    if (target.scrollLeft !== source.scrollLeft) target.scrollLeft = source.scrollLeft;
-    target.toggleAttribute(
-      POPOVER_OPEN_ATTR,
-      source.hasAttribute('popover') && popoverOpen(source),
-    );
-    // By tag, not `instanceof`: a root in a story's frame holds that frame's window's elements.
-    if (isInput(source) && isInput(target)) {
-      if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
-        target.value = source.value;
-      target.checked = source.checked;
-      target.indeterminate = source.indeterminate;
-    } else if (isTextArea(source) && isTextArea(target)) {
-      if (target.value !== source.value) target.value = source.value;
-    } else if (isOption(source) && isOption(target)) {
-      target.selected = source.selected;
-    }
-  });
-}
-
-/** Events after which a root's scroll offsets, control state or popover state may differ from its copy's. */
-const STATE_EVENTS = ['scroll', 'input', 'change', 'toggle'] as const;
-
-/**
- * Takes the live behavior out of a copy before it is connected: a name would answer the trial's `getElementsByName`
- * and `document[name]` lookups, put a radio in the trial's radio group (unchecking its checked one) and a `<details>`
- * in its accordion, a control naming a form by `form` would be submitted with the trial's, an id would answer the
- * trial's own `getElementById`, `for` and `url(#…)` lookups, and what {@link stillLoads} takes out would load or play
- * a second time.
- */
-function stillCopy(copy: Element): void {
-  for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute('id');
-  for (const el of [copy, ...copy.querySelectorAll('[name]')])
-    if (el.localName !== 'slot') el.removeAttribute('name');
-  for (const control of copy.querySelectorAll('[form]')) control.removeAttribute('form');
-  stillLoads(copy);
 }
 
 /** How a copy lies under the reticle: the reticle in the copy's own px, how much the page scales those, and the size of
@@ -126,31 +72,37 @@ interface CopyView {
   height: number;
 }
 
-/** A root's copy: its layout box, which a zoomed pane draws scaled. */
-function rootView(root: HTMLElement, reticle: LoupePoint): CopyView {
-  const { left, top, scale } = layoutBoxOf(root);
-  const local = { x: (reticle.x - left) / scale.x, y: (reticle.y - top) / scale.y };
-  return { local, scale, width: root.offsetWidth, height: root.offsetHeight };
+/** `root`'s layout box. An SVG reports no layout size, so the element holding it says how much it is scaled. */
+function boxOf(root: Element): LayoutBox {
+  if ('offsetWidth' in root || !root.parentElement) return layoutBoxOf(root);
+  const { left, top, width, height } = root.getBoundingClientRect();
+  const scale = clientScaleOf(root.parentElement);
+  return { left, top, width: width / scale.x, height: height / scale.y, scale };
 }
 
-/** A frame's document's copy: the frame's viewport. */
-function framedView({ frame, at, scale }: FramedRoot): CopyView {
-  return { local: at, scale, width: frame.clientWidth, height: frame.clientHeight };
+/** A root's copy: its layout box, which a zoomed pane draws scaled. */
+function rootView(root: Element, reticle: LoupePoint): CopyView {
+  const { left, top, width, height, scale } = boxOf(root);
+  const local = { x: (reticle.x - left) / scale.x, y: (reticle.y - top) / scale.y };
+  return { local, scale, width, height };
 }
 
 /** One lens cell's copy: which root it copies, the copy itself, and what keeps it current. */
 class CloneCell {
   readonly box: HTMLDivElement;
-  private root: HTMLElement | null = null;
+  private root: Element | null = null;
   /** Where the root lies when it is a frame's document. */
   private framed: FramedRoot | null = null;
+  private selected: Element | undefined;
   private copy: Element | null = null;
+  private controls: (() => void) | null = null;
   private readonly watch =
     typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => this.schedule());
   private readonly sizes =
-    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.position());
+    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.resized());
+  private readonly topLayer = new TopLayerCopies();
   private stale = false;
-  /** Scroll offsets or control state have changed since the copy last mirrored them. */
+  /** Scroll offsets, control state or the top layer have changed since the copy last mirrored them. */
   private drifted = false;
   private readonly onState = () => {
     this.drifted = true;
@@ -160,7 +112,7 @@ class CloneCell {
   constructor(
     private readonly slot: HTMLElement,
     private request: LensSourceRequest<unknown>,
-    private readonly selector: string,
+    private readonly selector: string | undefined,
     /** Asks the source for a frame, on which it calls {@link frame}. */
     private readonly want: () => void,
   ) {
@@ -181,6 +133,12 @@ class CloneCell {
   place(): void {
     const found = rootAt(this.slot, this.request.reticle, this.selector);
     const root = found?.root ?? null;
+    const selected = found?.selected;
+    if (root === this.root && selected !== this.selected) {
+      if (this.selected && this.selected !== root) this.sizes?.unobserve(this.selected);
+      if (selected && selected !== root) this.sizes?.observe(selected);
+    }
+    this.selected = selected;
     if (root !== this.root) {
       this.unwatch();
       this.root = root;
@@ -193,7 +151,10 @@ class CloneCell {
           characterData: true,
         });
         this.sizes?.observe(root);
-        if (this.framed) this.sizes?.observe(this.framed.frame);
+        if (selected && selected !== root) this.sizes?.observe(selected);
+        if (this.framed)
+          for (const frame of framesTo(this.framed.frame, this.slot.ownerDocument))
+            this.sizes?.observe(frame);
         for (const type of STATE_EVENTS)
           this.stateTarget()?.addEventListener(type, this.onState, true);
       }
@@ -207,6 +168,7 @@ class CloneCell {
     this.unwatch();
     this.root = null;
     this.copy = null;
+    this.controls = null;
     this.box.remove();
   }
 
@@ -222,12 +184,32 @@ class CloneCell {
     return this.framed ? (this.root?.ownerDocument ?? null) : this.root;
   }
 
+  /** How the copy lies under the reticle now, or null where nothing under it is copied. */
+  private view(): CopyView | null {
+    const { reticle } = this.request;
+    if (!this.framed) return this.root && rootView(this.root, reticle);
+    const view = frameViewAt(this.framed.frame, reticle, this.slot.ownerDocument);
+    return view && { ...view, local: view.at };
+  }
+
+  /** A frame that resizes can move as it does: one no longer under the reticle hands over to whatever is. */
+  private resized(): void {
+    const view = this.framed && this.view();
+    const inside =
+      view &&
+      view.local.x >= 0 &&
+      view.local.y >= 0 &&
+      view.local.x <= view.width &&
+      view.local.y <= view.height;
+    if (this.framed && !inside) this.place();
+    else this.position();
+  }
+
   private position(): void {
-    const root = this.root;
-    if (!root) return;
-    const { local, scale, width, height } = this.framed
-      ? framedView(this.framed)
-      : rootView(root, this.request.reticle);
+    const view = this.view();
+    if (!view) return;
+    const selected = this.selected?.getBoundingClientRect();
+    const { local, scale, width, height } = view;
     // A scale the slot shares with the root, from an ancestor of both, it already has.
     const within = clientScaleOf(this.slot);
     const { factor, size } = this.request;
@@ -240,23 +222,50 @@ class CloneCell {
     set('--lk-copy-y', size.height / 2 - local.y * ky);
     this.box.style.setProperty('--lk-copy-kx', String(kx));
     this.box.style.setProperty('--lk-copy-ky', String(ky));
+    const clip = selected
+      ? `inset(${selected.top}px ${width - selected.right}px ${height - selected.bottom}px ${selected.left}px)`
+      : '';
+    this.box.style.clipPath = clip;
+    this.positionTopLayer();
+  }
+
+  /** What a root shows in the top layer stays put as the root moves or scrolls beneath it. */
+  private positionTopLayer(): void {
+    // A framed root's copy has a viewport of its own, as the root does.
+    if (!this.root || this.framed) {
+      this.topLayer.position((r) => r);
+      return;
+    }
+    const from = this.root.getBoundingClientRect();
+    const to = this.box.getBoundingClientRect();
+    const { factor } = this.request;
+    this.topLayer.position((r) => ({
+      left: to.left + (r.left - from.left) * factor,
+      top: to.top + (r.top - from.top) * factor,
+      width: r.width * factor,
+      height: r.height * factor,
+    }));
   }
 
   private recopy(): void {
     this.stale = false;
+    this.topLayer.clear();
     const root = this.root;
-    if (root && this.framed) this.copy = copyFrameDocument(this.box, root);
+    if (this.framed) this.copy = copyFrameDocument(this.box, this.framed.root);
     else {
       this.copy = root ? (root.cloneNode(true) as Element) : null;
       if (this.copy) stillCopy(this.copy);
       this.box.replaceChildren(...(this.copy ? [this.copy] : []));
     }
+    this.controls = root && this.copy ? controlMirror(root, this.copy) : null;
     this.drifted = false;
     // Sized first: a scroll offset clamps to the copy's size when it is set.
     this.position();
     if (root && this.copy) {
       copyCanvases(root, this.copy);
-      mirrorState(root, this.copy);
+      mirrorState(root, this.copy, this.topLayer);
+      this.positionTopLayer();
+      this.controls?.();
     }
     this.want();
   }
@@ -271,7 +280,10 @@ class CloneCell {
   wants(): boolean {
     return (
       this.copy !== null &&
-      (this.stale || this.drifted || this.copy.querySelector('canvas') !== null)
+      (this.stale ||
+        this.drifted ||
+        this.controls !== null ||
+        matching(this.copy, 'canvas').length > 0)
     );
   }
 
@@ -279,9 +291,11 @@ class CloneCell {
     if (this.stale) this.recopy();
     else if (this.root && this.copy) {
       copyCanvases(this.root, this.copy);
+      this.controls?.();
       if (this.drifted) {
         this.drifted = false;
-        mirrorState(this.root, this.copy);
+        mirrorState(this.root, this.copy, this.topLayer);
+        this.position();
       }
     }
   }
@@ -293,7 +307,7 @@ class CloneCell {
  * blocky, and a WebGL canvas that does not preserve its drawing buffer copies blank.
  */
 export function createCloneSource<C>(options: CloneSourceOptions): CloneSource<C> {
-  const selector = options.root ?? '.lk-trial__body';
+  const selector = options.root;
   const cells = new Set<CloneCell>();
   const flush = () => {
     for (const cell of cells) if (cell.wants()) cell.frame();

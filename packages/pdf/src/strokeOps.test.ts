@@ -29,6 +29,27 @@ async function render(commands: DrawCommand[]) {
 }
 
 describe('writeStroke', () => {
+  it('outlines a screen-width stroke in the metric of a nonuniform transform', async () => {
+    const c = await content([{
+      kind: 'group', transform: Float64Array.from([4, 0, 0, 0, 1, 0, 0, 0, 1]),
+      children: [{ kind: 'path', path: line, stroke: { paint: ink, width: { px: 2 } } }],
+    }]);
+    expect(c).toMatch(/\nf\n/);
+    expect(c).not.toMatch(/\nS\n/);
+  });
+
+  it('fills a square cap on a point stroke', async () => {
+    const point = { ...line, coords: Float32Array.from([5, 5, 5, 5]) };
+    const c = await content([{ kind: 'path', path: point, stroke: { paint: ink, width: 4, cap: 'square' } }]);
+    expect(c).toMatch(/\nf\n/);
+  });
+
+  it('keeps positive dash intervals when the page precision is too coarse', async () => {
+    const short = { ...line, coords: Float32Array.from([0, 0, 4, 0]) };
+    const c = await content([{ kind: 'path', path: short, stroke: { paint: ink, dash: [0.00004, 0.00006] } }]);
+    expect(c).toContain('[0.00004 0.00006] 0 d');
+  });
+
   it('paints no stroke for a path with no commands', async () => {
     const empty: Path = { kind: 'polygon', commands: new Uint8Array(0), coords: new Float32Array(0), fillRule: 'nonzero' };
     const c = await content([{ kind: 'path', path: empty, stroke: { paint: { color: '#000' }, width: 1 } }]);
@@ -144,19 +165,22 @@ describe('writeStroke', () => {
     expect(await content([inGroup({ px: 12 })])).toBe(await content([inGroup(16)]));
   });
 
-  it('builds a { px } marker round on screen under a group that scales its axes apart', async () => {
+  it.each([
+    ink,
+    { kind: 'linear-gradient' as const, from: { x: 0, y: 0 }, to: { x: 50, y: 0 },
+      stops: [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }] },
+  ])('builds a screen-sized marker with a metric inset under nonuniform scaling', async (paint) => {
     const c = await content([{
       kind: 'group',
       transform: Float64Array.from([3, 0, 0, 0, 1, 0, 0, 0, 1]),
-      children: [{ kind: 'path', path: line, stroke: { paint: ink, width: 1, markerEnd: { key: 'circle', size: { px: 12 } } } }],
+      children: [{ kind: 'path', path: line, stroke: { paint, width: 1, markerEnd: { key: 'circle', size: { px: 12 } } } }],
     }]);
-    const head = c.slice(c.lastIndexOf('\nS\n') + 3);
-    const nums = [...head.matchAll(/^((?:-?[\d.]+ )+)[mlc]$/gm)].flatMap((m) => m[1].trim().split(' ').map(Number));
-    const xs = nums.filter((_, i) => i % 2 === 0);
-    const ys = nums.filter((_, i) => i % 2 === 1);
-    const span = (v: number[]) => Math.max(...v) - Math.min(...v);
-    expect(xs.length).toBeGreaterThan(3);
-    expect((3 * span(xs)) / span(ys)).toBeCloseTo(1, 1);
+    expect(c).not.toMatch(/\nS\n/);
+    const points = [...c.matchAll(/^(-?[\d.]+) (-?[\d.]+) [ml]$/gm)]
+      .map((m) => [Number(m[1]), Number(m[2])] as const);
+    expect(Math.max(...points.map(([x]) => x))).toBeCloseTo(50);
+    expect(Math.max(...points.map(([, y]) => y))).toBeCloseTo(12, 0);
+    expect(Math.min(...points.map(([, y]) => y))).toBeCloseTo(-12, 0);
   });
 
   it('draws a gradient stroke as a shaded outline', async () => {

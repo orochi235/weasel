@@ -6,6 +6,7 @@
   "packages/ui/src/components/IsoTile/IsoTile.stories.module.css",
   "packages/ui/src/components/IsoTile/IsoTile.stories.tsx",
   "packages/ui/src/components/IsoTile/IsoTile.tsx",
+  "packages/ui/src/components/IsoTile/TileOutlines.tsx",
   "packages/ui/src/components/IsoTile/TileShelf.module.css",
   "packages/ui/src/components/IsoTile/TileShelf.stories.tsx",
   "packages/ui/src/components/IsoTile/TileShelf.tsx",
@@ -72,6 +73,61 @@
    "minutes": 1.2063,
    "at": "2026-12-05T17:09:49.062Z",
    "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2551017,
+   "minutes": 1.02045,
+   "at": "2026-12-23T01:54:06.005Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2580442,
+   "minutes": 1.0064333333333333,
+   "at": "2026-12-23T01:55:07.687Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2542006,
+   "minutes": 1.00055,
+   "at": "2026-12-23T01:56:09.826Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2526242,
+   "minutes": 1.1310166666666666,
+   "at": "2026-12-23T01:57:25.228Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2622273,
+   "minutes": 1.1881,
+   "at": "2026-12-23T01:58:40.191Z",
+   "matcher": "claude-opus-5-6",
    "findings": 5
   }
  ],
@@ -318,8 +374,397 @@
      5
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "A tile that stops being pickable while focused leaves its key traced",
+   "where": "packages/ui/src/components/IsoTile/IsoTile.tsx:66 (IsoTile)",
+   "severity": "medium",
+   "scenario": "A user tabs to a pickable tile, then the caller removes its onClick while keeping the tile mounted. React removes the blur handler alongside the button props, so a subsequent move of focus cannot clear the held focus or notify the chart until the tile unmounts.",
+   "size": "function",
+   "cause": "focus cleanup tied to unmount while blur handler is conditional",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A tile activates on keystrokes that come from its interactive descendants",
+   "where": "packages/ui/src/components/IsoTile/IsoTile.tsx:61 (IsoTile)",
+   "severity": "low",
+   "scenario": "A caller supplies a focusable SVG link as a tile marker through children. Enter on the link bubbles to the tile, which prevents the link's default navigation and runs the tile callback. The focused link should activate itself.",
+   "size": "line",
+   "cause": "keyboard activation accepts descendant events",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Trace callbacks fire even when the effective traced key has not changed",
+   "where": "packages/ui/src/components/IsoTile/useTrace.ts:20 (useTrace)",
+   "severity": "low",
+   "scenario": "Hover a tile, tab to that same tile, then move the pointer away. onTrace gets the same key three times even though the traced key only changes once. The same thing happens when moving focus behind a different hovered tile.",
+   "size": "function",
+   "cause": "notification follows input events instead of changes to the resolved key",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Shelf layout changes remount tiles, discarding keyboard focus",
+   "where": "packages/ui/src/components/IsoTile/TileShelf.tsx:61 (TileShelf)",
+   "severity": "medium",
+   "scenario": "Focus a tile in the second group of a pickable shelf, then append an item to the first group. The focused tile's item and group are unchanged, but its x changes, so React replaces the element and the user loses focus and the focus trace.",
+   "size": "design",
+   "cause": "render coordinates in the React key",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Shelf labels can still overlap despite the space reserved for them",
+   "where": "packages/ui/src/components/IsoTile/tileShelfLayout.ts:32 (shelfLayoutFor)",
+   "severity": "medium",
+   "scenario": "Put two adjacent groups with one tile each under long uppercase labels containing mostly wide letters such as W and M. At the default 10px font size, the labels can exceed the 6 units per character plus the 14-unit gap, so their centered text overlaps even though the layout promises space for the full labels.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/TileShelf.tsx",
+    "packages/ui/src/components/IsoTile/TileShelf.module.css"
+   ],
+   "size": "design",
+   "cause": "fixed character advance used as a width bound",
+   "confidence": "likely",
+   "recurs": "D6",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The trailing stack label starts inside the axis when the axis is extended",
+   "where": "packages/ui/src/components/IsoTile/tileStacksLayout.ts:28 (stacksLayoutFor)",
+   "severity": "low",
+   "scenario": "The Passes story supplies seven columns and span 10. Its trailing label begins at x=272, within the axis that runs to x=380, although the trailing prop places it after the last column. The reserved label width also starts there, leaving little space after the axis itself.",
+   "size": "line",
+   "cause": "trailer position uses the supplied data length instead of the axis span",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Explicit ticks can render outside the chart's span and width",
+   "where": "packages/ui/src/components/IsoTile/TileStacks.tsx:63 (TileStacks)",
+   "severity": "low",
+   "scenario": "An application keeps fixed ticks [1, 5, 10] while filtering its columns down to five with no explicit span. The axis stops after column five but tick 10 is still drawn far beyond the SVG width and can overlap adjacent content because overflow is visible. Default ticks already respect the axis span.",
+   "size": "line",
+   "cause": "explicit ticks bypass the axis bounds",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "In the Shared story, leaving a shared chart can erase a trace whose tile still has focus",
+   "where": "packages/ui/src/components/IsoTile/TileStacks.stories.tsx:42 (Shared)",
+   "severity": "medium",
+   "scenario": "Supply onPick to the SharedTrace story so its stacks are keyboard-pickable. Focus a stack tile, hover a different item on the shelf, and move the pointer off the shelf. The shelf sends null to the shared setter and the still-focused stack no longer traces its key. The example's shared state needs to restore the focused tile once hover ends.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/useTrace.ts",
+    "packages/ui/src/components/IsoTile/TileShelf.tsx",
+    "packages/ui/src/components/IsoTile/TileStacks.tsx",
+    "packages/ui/src/components/IsoTile/TileStacks.stories.tsx"
+   ],
+   "size": "design",
+   "cause": "shared state receives resolved keys with no hover or focus ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A removed tile can clear its replacement's focus trace",
+   "where": "packages/ui/src/components/IsoTile/IsoTile.tsx:86 (useHeldUntilUnmount)",
+   "severity": "medium",
+   "scenario": "Remove a focused chart item and move focus to its successor in the parent's layout effect. The successor records its focus first. The removed tile's passive cleanup then calls onBlur, which clears the chart's focus slot even though the successor is still focused.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/TileShelf.tsx",
+    "packages/ui/src/components/IsoTile/TileStacks.tsx",
+    "packages/ui/src/components/IsoTile/useTrace.ts"
+   ],
+   "size": "design",
+   "cause": "deferred cleanup clears focus without checking ownership",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A stack tile loses keyboard focus when another item is inserted below it",
+   "where": "packages/ui/src/components/IsoTile/TileStacks.tsx:70 (TileStacks)",
+   "severity": "medium",
+   "scenario": "Tab to the upper tile in a two-item stack and insert an item at the bottom. The upper item still exists in the same column but its level changes, so React replaces its button and keyboard focus is lost.",
+   "size": "design",
+   "cause": "React identity derived from stack level",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Switching from a controlled to an uncontrolled trace can resurrect an old key",
+   "where": "packages/ui/src/components/IsoTile/useTrace.ts:19 (useTrace)",
+   "severity": "low",
+   "scenario": "Hover A in uncontrolled mode, pass traced=null to take control, then leave A and remove the traced prop. The leave updates the held hover slot but skips updating own, so switching back highlights A when no tile is hovered or focused.",
+   "size": "line",
+   "cause": "uncontrolled state stops tracking input while controlled",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An empty chart loses its SVG drawing area",
+   "where": "packages/ui/src/components/IsoTile/tileStacksLayout.ts:38 (stacksLayoutFor)",
+   "severity": "low",
+   "scenario": "Mount a stack chart with columns=[] and no span or trailing label during the initial load, or mount a shelf with groups=[]. Both render a zero-width viewBox, which disables SVG rendering and collapses the chart's height despite a positive computed drawing height.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/TileStacks.tsx",
+    "packages/ui/src/components/IsoTile/TileShelf.tsx"
+   ],
+   "size": "line",
+   "cause": "zero data width used as the SVG viewport width",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A standalone pickable tile can render as a button with no accessible name",
+   "where": "packages/ui/src/components/IsoTile/IsoTile.tsx:64 (IsoTile)",
+   "severity": "medium",
+   "scenario": "Add onClick to a standalone colored tile with no title or name and no children. The props type accepts it, and the only content is three unlabelled shapes. Keyboard and screen reader users encounter a button with no accessible name.",
+   "size": "design",
+   "cause": "pickable variant does not require a naming prop",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A trace shared between charts can clear while another chart is still hovered",
+   "where": "packages/ui/src/components/IsoTile/useTrace.ts:20 (useTrace)",
+   "severity": "medium",
+   "scenario": "Wire the shelf and stacks to one traced state and setter as in SharedTrace, with picking enabled in the stacks. Tab to a stack tile, hover a shelf tile, then Tab out of the stacks while keeping the pointer on the shelf → stacks publishes null on blur and clears the shelf highlight. The hovered shelf tile should stay traced.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/TileShelf.tsx",
+    "packages/ui/src/components/IsoTile/TileStacks.tsx",
+    "packages/ui/src/components/IsoTile/TileStacks.stories.tsx"
+   ],
+   "size": "design",
+   "cause": "shared setter receives independently resolved keys without interaction ownership",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "In right-to-left layouts the trailing label can extend back over the stacks",
+   "where": "packages/ui/src/components/IsoTile/TileStacks.module.css:26 (.trailing)",
+   "severity": "medium",
+   "scenario": "Render the Passes story in a right-to-left container with an Arabic trailing label → SVG's default start anchor extends the text left from trailingX, over the final stacks, while the layout budgets the label's room to the right. The label should occupy the reserved room.",
+   "size": "line",
+   "cause": "direction-sensitive text anchor with fixed left-to-right geometry",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 2600,
- "lines": 532
+ "lines": 532,
+ "reviewAt": "713869e1041b1379e9a465edbd462fc1ba3078fb",
+ "fixMoves": [
+  {
+   "run": 527,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "4a5c3c795dd86739d101befd88dc0858434268a4",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "4a5c3c795dd86739d101befd88dc0858434268a4",
+   "to": "92f4e6a1b4b4fa8d380ecc577da2289b4575ef81",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "92f4e6a1b4b4fa8d380ecc577da2289b4575ef81",
+   "to": "713869e1041b1379e9a465edbd462fc1ba3078fb",
+   "kept": 1,
+   "gained": 1
+  }
+ ]
 }

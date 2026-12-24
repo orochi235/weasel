@@ -137,4 +137,52 @@ describe('auto-direction text whose paragraphs read in different directions', ()
       unregister();
     }
   });
+
+  const flip = (text: string): string => (/[\u0590-\u05ff]/.test(text) ? 'CD' : 'גד') + text.slice(text.indexOf('\n'));
+  const node = (text: string, align?: string): SvgNode =>
+    ({ kind: 'text', x: 0, y: 0, width: 100, height: 40, text, ...(align ? { style: { align } } : {}) }) as unknown as SvgNode;
+
+  describe.each([['RTL-first', 'אב\nAB'], ['LTR-first', 'AB\nאב']])('%s', (_, text) => {
+    it.each([undefined, 'left', 'start', 'center', 'end'])('keeps the direction auto and align %s through two round trips', (align) => {
+      const unregister = registerBidi(ENGINE as never);
+      try {
+        const out = serializeSvg([node(text, align)], VIEW);
+        const back = parseSvg(out).nodes[0] as { x: number; style?: { direction?: string; align?: string } };
+        expect(back.x).toBeCloseTo(0, 6);
+        expect(back.style?.direction).toBeUndefined();
+        for (const dir of ['ltr', 'rtl'] as const) {
+          expect(resolveAlign((back.style?.align ?? 'left') as never, dir)).toBe(resolveAlign((align ?? 'left') as never, dir));
+        }
+        expect(serializeSvg([back as SvgNode], VIEW)).toBe(out);
+        // The first paragraph edited to read the other way lays out as it would have from the original.
+        const edited = (n: SvgNode): string => serializeSvg([{ ...n, text: flip(text) } as SvgNode], VIEW);
+        expect(edited(back as SvgNode)).toBe(edited(node(text, align)));
+      } finally {
+        unregister();
+      }
+    });
+  });
+
+  it('places the box where the written direction put it with no engine registered on read', () => {
+    const unregister = registerBidi(ENGINE as never);
+    const out = serializeSvg([node('אב\nAB', 'start')], VIEW);
+    unregister();
+    const back = parseSvg(out).nodes[0] as { x: number; style?: { direction?: string; align?: string } };
+    expect(back.x).toBeCloseTo(0, 6);
+    expect(back.style).toMatchObject({ align: 'start' });
+    expect(back.style?.direction).toBeUndefined();
+  });
+
+  it('reads a stated direction back as stated', () => {
+    const unregister = registerBidi(ENGINE as never);
+    try {
+      for (const direction of ['ltr', 'rtl']) {
+        const out = serializeSvg([{ ...node('אב\nAB', 'start'), style: { align: 'start', direction } } as unknown as SvgNode], VIEW);
+        expect(out).not.toContain('data-weasel-direction');
+        expect((parseSvg(out).nodes[0] as { style?: { direction?: string } }).style?.direction).toBe(direction);
+      }
+    } finally {
+      unregister();
+    }
+  });
 });

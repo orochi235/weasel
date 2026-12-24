@@ -5,6 +5,7 @@ import { prefClampNumber } from './bounds';
 import { prefSectionLeaves } from './helpers';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefLiftScalar, prefObjectField, prefObjectWithField } from './object';
+import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
 import { prefTaggedAs, prefVariantOf, type PrefUnion } from './union';
@@ -17,7 +18,8 @@ export type PrefValidator = (stored: unknown, leaf: PrefLeaf) => unknown;
 /** What `stored` reads as for `leaf`. Never writes anything back: a schema
  *  rolled back finds the original still in storage. A clearable leaf holding
  *  nothing, `null` included, reads as cleared: `undefined`. A `list` or `map` with no `item`, which an app's own
- *  renderer draws, reads as stored, as an app-defined kind does. */
+ *  renderer draws, reads as stored, as an app-defined kind does, and so does a leaf that lacks a field its kind
+ *  needs ({@link prefLeafLacks}). */
 export function repairPrefValue(
   leaf: PrefLeaf,
   stored: unknown,
@@ -37,6 +39,7 @@ export function repairPrefValue(
       return leaf.default;
     }
   }
+  if (prefLeafLacks(leaf) !== undefined) return stored;
   switch (leaf.kind) {
     case 'number':
       return repairNumber(leaf as PrefNumber, stored);
@@ -53,8 +56,7 @@ export function repairPrefValue(
       return stored === null || isPaint(stored) ? stored : leaf.default;
     case 'enum': {
       const e = leaf as PrefEnum;
-      // An enum declared as data with no options has none to hold its value to.
-      if (e.encoding || !Array.isArray(e.options)) return stored;
+      if (e.encoding) return stored;
       return e.options.some((o) => o.value === stored) ? stored : leaf.default;
     }
     case 'object':
@@ -80,7 +82,7 @@ type Validators = Readonly<Record<string, PrefValidator>> | undefined;
  */
 function repairFields(leaf: PrefObject, stored: Record<string, unknown>, validators: Validators): unknown {
   let out = stored;
-  for (const [key, field] of prefSectionLeaves(leaf.children)) {
+  for (const [key, field] of prefSectionLeaves(prefChildrenOf(leaf))) {
     const held = prefObjectField(stored, key);
     if (held === undefined) continue;
     const read = repairPrefValue(field, held, validators);

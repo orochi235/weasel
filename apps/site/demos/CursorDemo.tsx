@@ -25,8 +25,10 @@ function Tile({ variant, selected, onSelect }: {
   selected: boolean;
   onSelect: (variant: CursorVariant) => void;
 }) {
-  const glyph = cursorGlyph(variant.glyph, { mark: variant.mark });
-  const css = cursorFor(variant.glyph, { ...(variant.mark ? { mark: variant.mark } : {}), fallback: FALLBACK });
+  const glyph = variant.mark === undefined ? cursorGlyph(variant.glyph) : cursorGlyph(variant.glyph, { mark: variant.mark });
+  const css = variant.mark === undefined
+    ? cursorFor(variant.glyph, { fallback: FALLBACK })
+    : cursorFor(variant.glyph, { mark: variant.mark, fallback: FALLBACK });
   const [hx, hy] = glyph.hotspot;
   return (
     <button
@@ -55,13 +57,13 @@ function Tile({ variant, selected, onSelect }: {
  */
 export function CursorDemo() {
   const [variant, setVariant] = useState<CursorVariant>(VARIANTS.find((v) => v.key === 'pencil')!);
-  const { glyph, mark } = variant;
+  const { glyph } = variant;
   const [size, setSize] = useState(48);
 
   const scene = useScene<unknown, 'default', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
   const tool = useMemo(
-    () => defineTool({ id: 'cursor', cursor: { glyph, ...(mark ? { mark } : {}), size, fallback: FALLBACK } }),
-    [glyph, mark, size],
+    () => defineTool({ id: 'cursor', cursor: { ...variant, size, fallback: FALLBACK } }),
+    [variant, size],
   );
   const tier = resolveCursor({ glyph, size }).kind;
 

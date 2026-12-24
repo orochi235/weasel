@@ -19,7 +19,7 @@ const FIRST = { width: 816, height: 1056 };
 afterEach(cleanup);
 
 type S = Scene<object, 'main', RectPose>;
-interface Model { pages: Page[]; undo: Page[][]; redo: Page[][]; held: string | null }
+interface Model { pages: Page[]; undo: Page[][]; redo: Page[][]; held: string | null; visited: string | null }
 interface Real { scene: S; pages: () => DocPages; rerender: () => void }
 
 const size = fc.oneof(
@@ -45,9 +45,9 @@ function check(m: Model, r: Real): void {
   expect(shape(pagesOf(r.scene)?.pages ?? [])).toEqual(shape(m.pages));
   expect(shape(r.pages().placed)).toEqual(shape(m.pages));
   expect([r.scene.historyIndex(), r.scene.canRedo()]).toEqual([m.undo.length, m.redo.length > 0]);
+  if (!m.pages.some((page) => page.id === m.visited)) m.visited = null;
   const now = r.pages().current;
-  // One deleted stays the last one it was on, for an undo to bring back.
-  if (now !== null) m.held = now;
+  if (m.visited === null && now !== null) m.held = now;
 }
 
 /** After going to `id`, the view is on it, when its fit fills at least half the workspace, so no other page can
@@ -55,6 +55,7 @@ function check(m: Model, r: Real): void {
 function arrived(m: Model, r: Real, id: string | undefined): void {
   if (id === undefined) return;
   m.held = id;
+  m.visited = id;
   const page = m.pages.find((p) => p.id === id)!;
   const fits = Math.min((DIMS.width - 48) / page.width, (DIMS.height - 48) / page.height);
   const s = Math.min(DEFAULT_MAX_ZOOM, Math.max(DEFAULT_MIN_ZOOM, fits));
@@ -135,7 +136,7 @@ function setup(): { model: Model; real: Real } {
   let view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
   const hook = renderHook(() => usePages(scene, view, DIMS, (v: View) => { view = v; }));
   return {
-    model: { pages: [], undo: [], redo: [], held: null },
+    model: { pages: [], undo: [], redo: [], held: null, visited: null },
     real: { scene, pages: () => hook.result.current, rerender: () => hook.rerender() },
   };
 }

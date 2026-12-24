@@ -1,8 +1,5 @@
 import { upgradeScope } from '@weasel-js/prefs-schema/internal';
 
-/** Whether a leaf may hold no value, and so be pinned empty. */
-export { prefIsClearable as isClearable } from '@weasel-js/prefs-schema/internal';
-
 /**
  * How a pref is stored: its value, stamped with the schema version it was
  * written at. The stamp is what lets a record be migrated from its own
@@ -45,7 +42,7 @@ export function isAutoRecord(record: unknown): record is AutoRecord {
 }
 
 /**
- * How a clearable leaf pinned at no value is stored: a mark holding no value, stamped as a value is. No record
+ * How a leaf pinned at no value is stored: a mark holding no value, stamped as a value is. No record
  * at all reads as the leaf's schema starts it, which may be a default or Auto.
  */
 export interface EmptyRecord {

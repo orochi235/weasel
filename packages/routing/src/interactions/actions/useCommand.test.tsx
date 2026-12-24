@@ -79,6 +79,21 @@ describe('useCommand', () => {
     expect(typeof params === 'function' ? params() : params).toEqual({ step: 5 });
   });
 
+  it('reads each key\'s own params after two keys that shared one opts object get separate ones', () => {
+    const keys = (first: { params: () => { from: string } }, second: typeof first): CommandOptions => ({
+      keys: [{ spec: { kind: 'key', key: '[' }, opts: first }, { spec: { kind: 'key', key: ']' }, opts: second }],
+    });
+    const shared = { params: () => ({ from: 'shared' }) };
+    const { found, registry, rerender } = mount({ label: 'A', run: () => {}, options: keys(shared, shared) });
+    const register = vi.spyOn(registry, 'register');
+    rerender({
+      label: 'A', run: () => {}, options: keys({ params: () => ({ from: 'first' }) }, { params: () => ({ from: 'second' }) }),
+    });
+    expect(register).not.toHaveBeenCalled();
+    const read = actionBindings(found()!).map(({ opts }) => (typeof opts?.params === 'function' ? opts.params() : opts?.params));
+    expect(read).toEqual([{ from: 'first' }, { from: 'second' }]);
+  });
+
   it('forwards a cyclic object in its keys\' params, and compares it on later renders', () => {
     const cyclic = (): Record<string, unknown> => {
       const parent: Record<string, unknown> = { name: 'p' };

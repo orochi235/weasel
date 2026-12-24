@@ -107,15 +107,27 @@ export function holdScope(props: HoldProps, children: ReactNode): ReactElement {
   );
 }
 
-const ToldContext = createContext<string | undefined>(undefined);
+/** The reasons told around a control, each with the id of the element whose text says it. */
+const ToldContext = createContext<ReadonlyMap<string, string>>(new Map());
 
-/** Marks `reason` as already told by what holds the controls inside, such as a property row's help, so a control
- *  held for that same reason does not describe it a second time. */
-export function ReasonTold({ reason, children }: { reason: string | undefined; children?: ReactNode }): ReactElement {
-  return <ToldContext.Provider value={reason}>{children}</ToldContext.Provider>;
+/** Marks `reason` as told by the element with the id `by`, such as a property row's help, to the controls inside, beside
+ *  every reason told further out. One held for a told reason describes itself by that element in place of telling it
+ *  again. */
+export function ReasonTold({ reason, by, children }: {
+  reason: string | undefined;
+  by: string | undefined;
+  children?: ReactNode;
+}): ReactElement {
+  const outer = useContext(ToldContext);
+  const told = useMemo(
+    () => (!reason || !by ? outer : new Map([...outer, [reason, by]])),
+    [outer, reason, by],
+  );
+  return <ToldContext.Provider value={told}>{children}</ToldContext.Provider>;
 }
 
-/** `reason`, unless something around the control tells it already. */
-export function useUntoldReason(reason: string | undefined): string | undefined {
-  return useContext(ToldContext) === reason ? undefined : reason;
+/** The id of the element around the control that tells `reason` already; undefined where none does. */
+export function useReasonTeller(reason: string | undefined): string | undefined {
+  const told = useContext(ToldContext);
+  return reason === undefined ? undefined : told.get(reason);
 }

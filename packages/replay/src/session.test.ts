@@ -170,6 +170,37 @@ describe('recording session', () => {
     expect(t.saved).toHaveLength(0);
   });
 
+  it('drops a recording when its attachment is replaced', async () => {
+    const t = setup();
+    await t.session.toggle();
+    t.session.attach(() => t.canvas);
+    t.detach();
+    expect(t.session.recording).toBe(false);
+    expect(t.host.changed).toHaveBeenCalledTimes(2);
+    expect(t.saved).toHaveLength(0);
+  });
+
+  it.each(['loading', 'playing'] as const)('stops a replay when its attachment is replaced while %s', async (phase) => {
+    const recorded = setup();
+    await recorded.session.toggle();
+    recorded.press();
+    await recorded.session.toggle();
+
+    const t = setup({ pick: async () => recorded.saved[0].blob });
+    const replace = () => {
+      t.session.attach(() => document.createElement('canvas'));
+      t.detach();
+    };
+    if (phase === 'loading') vi.mocked(t.host.changed).mockImplementationOnce(replace);
+    else t.canvas.addEventListener('pointerdown', replace, { once: true });
+    const released = vi.fn();
+    t.canvas.addEventListener('pointerup', released);
+    await t.session.play('flush');
+    expect(t.host.restore).toHaveBeenCalledTimes(phase === 'loading' ? 0 : 1);
+    expect(released).not.toHaveBeenCalled();
+    expect(t.session.playing).toBe(false);
+  });
+
   /** A recording file of a press, then another press a minute on. */
   const LONG = (): Blob => {
     const press = (t: number) => ({ type: 'pointerdown', t, clientX: 1, clientY: 1, pointerId: 1, target: 'canvas' }) as const;
@@ -323,7 +354,7 @@ describe('recording session hosts and attachments', () => {
     expect(rec.events.map((e) => e.type)).toEqual(['pointerdown']);
   });
 
-  it('leaves out its record key however its case differs from the key pressed, as the binding matches it', async () => {
+  it('leaves out the Record shortcut and keeps another shortcut on the same key', async () => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const saved: Blob[] = [];
     const session = createRecordingSession({
@@ -333,7 +364,10 @@ describe('recording session hosts and attachments', () => {
     session.attach(() => canvas);
     await session.toggle();
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'F9', shiftKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9', shiftKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'F9' }));
     await session.toggle();
-    expect((await deserializeRecording(saved[0])).events).toEqual([]);
+    expect((await deserializeRecording(saved[0])).events.map((e) => e.type)).toEqual(['keydown', 'keyup']);
   });
 });

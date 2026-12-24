@@ -14,16 +14,17 @@ import { FieldFoot, type FieldSlotProps, type FieldStateProps } from '../Field/f
 import { RadioGroupAlong, radioSlotKey, RadioSlotsContext } from './RadioGroupAlong';
 import { useControlAccess, type HoldProps } from '../Disabled';
 import type { ControlAccess } from '@weasel-js/ui-logic';
-import { useRacHold } from '../Disabled/racHold';
+import { useRacHeldRef, useRacHold } from '../Disabled/racHold';
 import { describedBy } from '../Disabled/HoldReason';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import s from './RadioGroup.module.css';
 
 /** Props for {@link RadioGroup}, on top of React Aria's `RadioGroup` props. */
-export type RadioGroupProps = Omit<RACRadioGroupProps, 'children' | 'className' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired'> & Omit<FieldSlotProps, 'orientation'> & FieldStateProps & HoldProps & {
+export type RadioGroupProps = Omit<RACRadioGroupProps, 'children' | 'className' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired' | 'onChange'> & Omit<FieldSlotProps, 'orientation'> & FieldStateProps & HoldProps & {
   children?: ReactNode;
   className?: string;
+  onChange?(value: string): void;
 };
 
 /**
@@ -44,6 +45,8 @@ export type RadioGroupProps = Omit<RACRadioGroupProps, 'children' | 'className' 
 export function RadioGroup(props: RadioGroupProps) {
   const enclosing = useRun();
   const { rest: { invalid, required, ...given }, access, rac, wrap } = useRacHold(props);
+  const root = useRef<HTMLDivElement>(null);
+  useRacHeldRef(root, access);
   const { heldValues, ...choice } = useChoice(given);
   const own = { ...given, ...choice };
   const field = useRacField({ id: own.id, 'aria-label': own['aria-label'], 'aria-labelledby': own['aria-labelledby'], 'aria-describedby': rac['aria-describedby'], invalid, required, labeled: shows(own.label) });
@@ -52,13 +55,14 @@ export function RadioGroup(props: RadioGroupProps) {
       <HeldValuesContext.Provider value={heldValues}>{node}</HeldValuesContext.Provider>
     </GroupHoldContext.Provider>,
   );
-  if (enclosing.shape !== undefined && enclosing.shape.kind !== 'line') return held(<RadioGroupAlong {...own} {...rac} {...field} shape={enclosing.shape} align={enclosing.align ?? 'center'} />);
+  if (enclosing.shape !== undefined && enclosing.shape.kind !== 'line') return held(<RadioGroupAlong {...own} {...rac} {...field} groupRef={root} shape={enclosing.shape} align={enclosing.align ?? 'center'} />);
   const { label, description, errorMessage, children, className, ...rest } = own;
   return held(
     <RACRadioGroup
       {...rest}
       {...rac}
       {...field}
+      ref={root}
       className={[s.group, fieldClasses.root, className].filter(Boolean).join(' ')}
     >
       {shows(label) && <Label className={s.legend}>{label}</Label>}

@@ -15,15 +15,24 @@ export interface NamespaceMeta {
     /** Child elements in this namespace, keyed by local name. An array
      *  because siblings can share a tag. */
     elements?: Record<string, NamespacedElement[]>;
-    /** `elements` in document order, where it differs from theirs grouped by name: each a reference into
-     *  `elements`. Export follows it when present. */
-    content?: NamespacedContent[];
+    /** Elements in document order, where it differs from theirs grouped by name, or where the elements
+     *  span more than one prefix. Each is a reference into `elements`, by local name, or into another
+     *  prefix's bucket, by `prefix:local`; such a list sits on the bucket of the first element it holds.
+     *  Export follows it when present, writing each element it lists once, and an element in an undeclared
+     *  prefix not at all. It holds no text: a bucket's elements stand at the top of a node or document,
+     *  where text belongs to the SVG, not the namespace. */
+    content?: NamespacedRef[];
   };
 }
 
-/** One piece of an element's content in document order: a run of text, or the `index`th element under `child`
- *  in its `children` (or a bucket's `elements`). */
-export type NamespacedContent = { text: string } | { child: string; index: number };
+/** The `index`th element under `child` in an element's `children`, or in a bucket's `elements`. */
+export interface NamespacedRef {
+  child: string;
+  index: number;
+}
+
+/** One piece of an element's content in document order: a run of text, or a child element. */
+export type NamespacedContent = { text: string } | NamespacedRef;
 
 /** Opaque structured representation of a namespaced element. */
 export interface NamespacedElement {

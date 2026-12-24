@@ -109,3 +109,21 @@ describe('the fit guards’ dialect', () => {
     expect(() => haloFitsInBox(glyph(24, 'M 2 12 A -3 4 0 0 1 2 14 Z'))).toThrow(/elliptical/);
   });
 });
+
+it('fits the painted sweep of a short arc on a large circle', () => {
+  const arc = glyph(24, 'M 8 12 A 20 20 0 0 1 16 12');
+  expect(haloFitsInBox(arc)).toBe(true);
+  expect(rotationFitsInBox(arc)).toBe(true);
+});
+
+describe('a move that draws nothing', () => {
+  const ink = (d: string): CursorGlyph => ({ box: 24, hotspot: [12, 12], paths: [{ role: 'ink', d }] });
+
+  it('is no part of the paint the fit guards measure, unless something is drawn from it', () => {
+    for (const d of ['M 0 0 M 10 10 L 14 10 L 12 14 Z', 'M 10 10 L 14 10 L 12 14 Z M 0 0']) {
+      expect(haloFitsInBox(ink(d))).toBe(true);
+      expect(rotationFitsInBox(ink(d))).toBe(true);
+    }
+    for (const d of ['M 0 0 Z M 10 10 L 14 10 Z', 'M 0 0 L 12 12', 'M 0 0 12 12']) expect(haloFitsInBox(ink(d))).toBe(false);
+  });
+});

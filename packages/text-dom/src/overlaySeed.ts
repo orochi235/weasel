@@ -10,26 +10,29 @@
  * newline is the node's own and stays until an edit removes it.
  */
 
-import { isHardLineBreak, runsToPlainText, type StyledRun } from '@weasel-js/text';
-import { appendOverlayText, domToRuns, runsToDom, type OverlayRunBase } from './domRuns';
-import { markHolder } from './overlayHolder';
+import { isHardLineBreak, type StyledRun } from '@weasel-js/text';
+import { appendOverlayText, sourceText, writeRuns, type OverlayRunBase } from './domRuns';
+import { createHolderRecord, recordHolder, type ExpectedInput } from './overlayHolder';
 
 const endsInBreak = (text: string): boolean =>
   text.length > 0 && isHardLineBreak(text.charCodeAt(text.length - 1));
 
 /** Which trailing newline of an overlay's text, if any, is the browser's. */
 export interface CaretHolder {
-  /** Call after anything that edits the overlay's text. */
+  /** Move the holder state to a replacement overlay. */
+  adopt(overlay: HTMLElement): void;
+  /** Call before the browser makes an input of its own, with what it is to replace and insert. */
+  expect(overlay: HTMLElement, input: ExpectedInput): void;
+  /** Call after the browser edited the overlay's text. */
   edited(overlay: HTMLElement): void;
-  /** Call after the overlay's runs were rewritten with the caret at `caret`:
-   *  one left after a trailing break gets a holder, which no browser adds to
-   *  text it did not type. */
-  wrote(overlay: HTMLElement, caret: number): void;
+  /** Call after `writeRuns` put runs without a holder in the overlay, leaving a collapsed caret at `caret`, or `null`
+   *  where the caret was not moved. The one place a rewrite adds a holder: after a trailing break the caret is left
+   *  at, which no browser gives text it did not type, or one that had a holder already. */
+  wrote(overlay: HTMLElement, caret: number | null): void;
   /** `runs` as read from the overlay, without the holder. */
   trim(runs: StyledRun[]): StyledRun[];
-  /** Call after the overlay was put back to `runs`, read through `trim`: a
-   *  break they end in is theirs, as one a node is seeded with is. */
-  reseed(runs: readonly StyledRun[]): void;
+  /** Call before the overlay is put back to runs read through `trim`: it has no holder to keep. */
+  reseed(): void;
 }
 
 /**
@@ -43,42 +46,33 @@ export function seedOverlay(
   runs: readonly StyledRun[] | undefined,
   base: OverlayRunBase,
 ): CaretHolder {
-  let ownBreak = false;
-  /** The text whose trailing break is the node's own: an edit that comes back to it has the break back. */
-  let ownText: string | null = null;
-  const own = (shown: string): void => {
-    ownBreak = endsInBreak(shown);
-    ownText = ownBreak ? shown : null;
-    markHolder(overlay, !ownBreak);
-  };
-  const styled = runs !== undefined && runs.length > 0;
-  // Before the write, which reads whether the text ends in a holder: an element an earlier edit used may say it does.
-  own(styled ? runsToPlainText(runs) : text);
-  if (styled) runsToDom(runs, overlay, base);
-  else if (base.fontVariantCaps === 'small-caps') runsToDom([{ text }], overlay, base);
-  // Not `innerText`, which turns each newline into a `<br>` the caret
-  // walkers cannot count and U+2028 into a space.
-  else appendOverlayText(overlay, text);
+  const record = createHolderRecord();
+  recordHolder(overlay, record);
+  if (runs !== undefined && runs.length > 0) writeRuns(runs, overlay, base);
+  else if (base.fontVariantCaps === 'small-caps') writeRuns([{ text }], overlay, base);
+  else {
+    overlay.replaceChildren();
+    // Not `innerText`, which turns each newline into a `<br>` the caret
+    // walkers cannot count and U+2028 into a space.
+    appendOverlayText(overlay, text);
+  }
+  record.set(sourceText(overlay), false);
   return {
-    edited(el) {
-      const shown = runsToPlainText(domToRuns(el));
-      if (shown === ownText) ownBreak = true;
-      else if (ownBreak && !endsInBreak(shown)) ownBreak = false;
-      markHolder(el, !ownBreak);
+    adopt(el) {
+      recordHolder(overlay, null);
+      overlay = el;
+      recordHolder(overlay, record);
     },
+    expect(el, input) { record.expect(sourceText(el), input); },
+    edited(el) { record.settle(sourceText(el)); },
     wrote(el, caret) {
-      const shown = runsToPlainText(domToRuns(el));
-      if (caret !== shown.length || !endsInBreak(shown)) return;
-      // The text now ends in a holder, so coming back to the seeded text no longer gives the break back.
-      ownBreak = false;
-      ownText = null;
-      markHolder(el, true);
-      appendOverlayText(el.lastElementChild ?? el, '\n');
+      const shown = sourceText(el);
+      const holds = endsInBreak(shown) && (caret === shown.length || record.holds());
+      if (holds) appendOverlayText(el.lastElementChild ?? el, '\n');
+      record.set(holds ? `${shown}\n` : shown, holds);
     },
-    trim: (read) => (ownBreak ? read : trimCaretHolder(read)),
-    reseed(read) {
-      own(runsToPlainText(read));
-    },
+    trim: (read) => (record.endsIn(read.map((r) => r.text).join('')) ? trimCaretHolder(read) : read),
+    reseed() { record.set('', false); },
   };
 }
 

@@ -6,6 +6,7 @@
  * and widens to take in any other.
  */
 import { maxOf, minOf } from '@weasel-js/geom';
+import { crossInset } from '../cluster';
 import type { Graph, GraphCluster } from '../graph';
 import { extent, type LayoutAxes } from '../layout';
 import { clusterSpans } from './clusterSpans';
@@ -101,6 +102,15 @@ function settleLevel(ctx: Context, ids: readonly string[], depth: number, pref: 
   const xs = items.map((it) => it.fixed ?? it.pref);
   const order = byRank.map((list) => [...list].sort((p, q) => xs[p]! + items[p]!.width / 2 - (xs[q]! + items[q]!.width / 2) || p - q));
   squeeze(items, order, xs, gap);
+  for (const [i, item] of items.entries()) {
+    if (item.fixed !== undefined || !item.tall) continue;
+    const neighbors = new Set(order.filter((rank) => rank.includes(i)).flat());
+    neighbors.delete(i);
+    const blocks = blocksOf(items, [...neighbors], xs, gap);
+    const lo = jumpPast(xs[i]!, item.width, blocks, -1);
+    const hi = jumpPast(xs[i]!, item.width, blocks, 1);
+    xs[i] = Math.abs(lo - item.pref) < Math.abs(hi - item.pref) ? lo : hi;
+  }
   for (const list of order) {
     if (clear(items, list, xs, gap)) continue;
     jump(items, list, xs, gap);
@@ -173,7 +183,12 @@ function itemsAt(ctx: Context, ids: readonly string[], depth: number, pref: Read
 
 /** Where `members` reach across at `at`, as `cluster`'s box when they are its. */
 function spanOf(ctx: Context, cluster: GraphCluster | undefined, members: readonly string[], at: ReadonlyMap<string, number>): { pref: number; width: number } {
-  const nodes = members.map((id) => ({ cluster: ctx.chains.get(id)!.at(-1)?.id, span: [at.get(id)!, at.get(id)! + ctx.sizes.get(id)!] as const }));
+  const nodes = members.map((id) => {
+    const x = at.get(id)!;
+    const margin = cluster === undefined ? undefined : ctx.input.graph.node(id)?.margin;
+    const inset = margin === undefined ? { lo: 0, hi: 0 } : crossInset(margin, ctx.input.axes);
+    return { cluster: ctx.chains.get(id)!.at(-1)?.id, span: [x - inset.lo, x + ctx.sizes.get(id)! + inset.hi] as const };
+  });
   const [lo, hi] = cluster === undefined
     ? [minOf(nodes, (n) => n.span[0]), maxOf(nodes, (n) => n.span[1])]
     : clusterSpans([...ctx.clusters.values()], nodes, ctx.input.axes).get(cluster.id)!;
@@ -195,29 +210,35 @@ function clear(items: readonly Item[], list: readonly number[], xs: readonly num
   return true;
 }
 
-/**
- * A rank's free nodes, in order, each at its preferred place or the first
- * clear one past it, jumping a held item it lands on: toward the high end or
- * the low, whichever moves them less in all. Writes into `xs`. A column
- * spanning ranks stays where `squeeze` put it, since moving it here would
- * move it in its other ranks too.
- */
+type Block = { lo: number; hi: number };
+
+function blocksOf(items: readonly Item[], indices: readonly number[], xs: readonly number[], gap: number): Block[] {
+  return indices.map((i) => ({ lo: xs[i]! - gap, hi: xs[i]! + items[i]!.width + gap }));
+}
+
+function jumpPast(start: number, width: number, blocks: readonly Block[], dir: 1 | -1): number {
+  let x = start;
+  for (let moved = true; moved; ) {
+    moved = false;
+    for (const b of blocks) {
+      if (x < b.hi - EPS && x + width > b.lo + EPS) [x, moved] = [dir === 1 ? b.hi : b.lo - width, true];
+    }
+  }
+  return x;
+}
+
+/** Place the free items in this rank past its fixed items and spanning columns. */
 function jump(items: readonly Item[], list: readonly number[], xs: number[], gap: number): void {
   const movable = (i: number) => items[i]!.fixed === undefined && !items[i]!.tall;
-  const blocks = list.filter((i) => !movable(i)).map((i) => ({ lo: xs[i]! - gap, hi: xs[i]! + items[i]!.width + gap }));
+  const blocks = blocksOf(items, list.filter((i) => !movable(i)), xs, gap);
   const free = list.filter(movable);
   const along = (dir: 1 | -1): number[] => {
     const out: number[] = [];
     let cursor = dir * -Infinity;
     for (const i of dir === 1 ? free : [...free].reverse()) {
       const width = items[i]!.width;
-      let x = dir === 1 ? Math.max(items[i]!.pref, cursor) : Math.min(items[i]!.pref, cursor - width);
-      for (let moved = true; moved; ) {
-        moved = false;
-        for (const b of blocks) {
-          if (x < b.hi - EPS && x + width > b.lo + EPS) [x, moved] = [dir === 1 ? b.hi : b.lo - width, true];
-        }
-      }
+      const start = dir === 1 ? Math.max(items[i]!.pref, cursor) : Math.min(items[i]!.pref, cursor - width);
+      const x = jumpPast(start, width, blocks, dir);
       out[i] = x;
       cursor = dir === 1 ? x + width + gap : x - gap;
     }

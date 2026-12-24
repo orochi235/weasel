@@ -26,6 +26,8 @@ const tokens: TokenEntry[] = [
   { name: '--gap', type: 'string', group: 'gap', value: 'auto' },
 ];
 
+const NO_CHANGE = { name: '', value: null };
+
 const section = (name: string) => within(screen.getByRole('region', { name }));
 
 describe('TokenPanel', () => {
@@ -68,7 +70,7 @@ describe('TokenPanel', () => {
     const field = screen.getByRole('textbox', { name: '--wzl-gray-100 value' });
     expect(field).toHaveValue('#e6e7e9');
     fireEvent.change(field, { target: { value: '#000000' } });
-    expect(onChange).toHaveBeenCalledWith('--wzl-gray-100', '#000000');
+    expect(onChange).toHaveBeenCalledWith([{ name: '--wzl-gray-100', value: '#000000' }]);
   });
 
   it('keeps a family’s picked swatch and its editor through a fold of its section', () => {
@@ -102,13 +104,13 @@ describe('TokenPanel', () => {
     const md = family.getByRole('slider', { name: '--wzl-radius-md' });
     expect(md).toHaveAttribute('aria-valuetext', '5px');
     fireEvent.keyDown(md, { key: 'ArrowRight' });
-    expect(onChange).toHaveBeenCalledWith('--wzl-radius-md', '6px');
+    expect(onChange).toHaveBeenCalledWith([{ name: '--wzl-radius-md', value: '6px' }]);
     fireEvent.keyDown(md, { key: 'ArrowLeft' });
-    expect(onChange).toHaveBeenCalledWith('--wzl-radius-md', '4px');
+    expect(onChange).toHaveBeenCalledWith([{ name: '--wzl-radius-md', value: '4px' }]);
 
     fireEvent.click(family.getByRole('button', { name: 'Reset radius' }));
-    expect(onChange).toHaveBeenCalledWith('--wzl-radius-md', null);
-    expect(onChange).not.toHaveBeenCalledWith('--wzl-radius-sm', null);
+    expect(onChange).toHaveBeenCalledWith([{ name: '--wzl-radius-md', value: null }]);
+    expect(onChange).not.toHaveBeenCalledWith([{ name: '--wzl-radius-sm', value: null }]);
   });
 
   it('reads the amount under the pointer through a drag out and back, with no step of its own added', () => {
@@ -122,7 +124,7 @@ describe('TokenPanel', () => {
       return (
         <TokenPanel
           tokens={held}
-          onChange={(name, value) => setHeld((was) => was.map((t, j) => (t.name !== name ? t : value === null ? start[j]! : { ...t, value })))}
+          onChange={([{ name, value } = NO_CHANGE]) => setHeld((was) => was.map((t, j) => (t.name !== name ? t : value === null ? start[j]! : { ...t, value })))}
         />
       );
     }
@@ -131,8 +133,8 @@ describe('TokenPanel', () => {
     const rail = md().parentElement!;
     rail.getBoundingClientRect = () =>
       ({ x: 0, y: 0, left: 0, top: 0, width: 1000, height: 24, right: 1000, bottom: 24, toJSON: () => ({}) }) as DOMRect;
-    // The track is logarithmic, from 8 / 1.5 to 32 * 1.5.
-    const [lo, hi] = [Math.log2(8 / 1.5), Math.log2(32 * 1.5)];
+    // The track is logarithmic, from 5 to 48.
+    const [lo, hi] = [Math.log2(5), Math.log2(48)];
     const at = (amount: number) => ({ clientX: ((Math.log2(amount) - lo) / (hi - lo)) * 1000, clientY: 12, pointerId: 1 });
 
     fireEvent.pointerDown(md(), { ...at(16), button: 0 });
@@ -153,7 +155,7 @@ describe('TokenPanel', () => {
     const first = within(screen.getByRole('group', { name: 'r' })).getByRole('slider', { name: '--r-1' });
     fireEvent.keyDown(first, { key: 'ArrowRight' });
     fireEvent.keyDown(first, { key: 'ArrowLeft' });
-    expect(onChange.mock.calls).toEqual([['--r-1', '1.1rem'], ['--r-1', '0.9rem']]);
+    expect(onChange.mock.calls).toEqual([[[{ name: '--r-1', value: '1.1rem' }]], [[{ name: '--r-1', value: '0.9rem' }]]]);
   });
 
   it('puts back each step and the rule a drag wrote when Escape cancels it', () => {
@@ -171,7 +173,7 @@ describe('TokenPanel', () => {
     const rail = slider('--s-md').parentElement!;
     rail.getBoundingClientRect = () =>
       ({ x: 0, y: 0, left: 0, top: 0, width: 1000, height: 24, right: 1000, bottom: 24, toJSON: () => ({}) }) as DOMRect;
-    const [lo, hi] = [Math.log2(8 / 1.5), Math.log2(32 * 1.5)];
+    const [lo, hi] = [Math.log2(5), Math.log2(48)];
     const at = (amount: number) => ({ clientX: ((Math.log2(amount) - lo) / (hi - lo)) * 1000, clientY: 12, pointerId: 1 });
     const cancelDrag = (name: string, from: number, to: number) => {
       fireEvent.pointerDown(slider(name), { ...at(from), button: 0 });
@@ -183,7 +185,7 @@ describe('TokenPanel', () => {
     cancelDrag('--s-md', 16, 20);
     expect(onScaleInput.mock.calls.at(-1)).toEqual(['s', byFactors]);
     cancelDrag('--s-lg', 32, 40);
-    expect(onInput.mock.calls.at(-1)).toEqual(['--s-lg', '32px']);
+    expect(onInput.mock.calls.at(-1)).toEqual([[{ name: '--s-lg', value: '32px' }]]);
     expect(onChange).not.toHaveBeenCalled();
     expect(onScaleChange).not.toHaveBeenCalled();
   });
@@ -229,7 +231,7 @@ describe('TokenPanel', () => {
       const onChange = vi.fn();
       const { unmount } = renderWithIcons(<TokenPanel tokens={fine} onChange={onChange} />);
       fireEvent.keyDown(within(screen.getByRole('group', { name: 'g' })).getByRole('slider', { name: '--g-lg' }), { key: 'ArrowRight' });
-      expect(onChange.mock.calls).toEqual([['--g-lg', '0.1251rem']]);
+      expect(onChange.mock.calls).toEqual([[[{ name: '--g-lg', value: '0.1251rem' }]]]);
       unmount();
 
       const onScaleChange = vi.fn();
@@ -256,7 +258,7 @@ describe('TokenPanel', () => {
       const field = within(screen.getByRole('group', { name: 'f' })).getByRole('textbox', { name: '--f-md value' });
       expect(field).toHaveValue('12');
       edit(field, '13.5');
-      expect(onChange).toHaveBeenCalledWith('--f-md', '13.5px');
+      expect(onChange).toHaveBeenCalledWith([{ name: '--f-md', value: '13.5px' }]);
       expect(onScaleChange).not.toHaveBeenCalled();
     });
 
@@ -270,7 +272,7 @@ describe('TokenPanel', () => {
       field.focus();
       fireEvent.change(field, { target: { value: '11' } });
       fireEvent.keyDown(field, { key: 'Enter' });
-      expect(onChange).toHaveBeenCalledWith('--f-md', '11px');
+      expect(onChange).toHaveBeenCalledWith([{ name: '--f-md', value: '11px' }]);
     });
 
     it('resets an overridden step alone from beside its field', () => {
@@ -280,7 +282,7 @@ describe('TokenPanel', () => {
       const family = within(screen.getByRole('group', { name: 'f' }));
       expect(family.queryByRole('button', { name: 'Reset --f-md' })).toBeNull();
       fireEvent.click(within(family.getByRole('group', { name: '--f-lg' })).getByRole('button', { name: 'Reset --f-lg' }));
-      expect(onChange.mock.calls).toEqual([['--f-lg', null]]);
+      expect(onChange.mock.calls).toEqual([[[{ name: '--f-lg', value: null }]]]);
     });
 
     it('overrides a dragged step that no factor can reach', () => {
@@ -292,7 +294,7 @@ describe('TokenPanel', () => {
         );
         fireEvent.keyDown(within(screen.getByRole('group', { name: 'f' })).getByRole('slider', { name: '--f-lg' }), { key: 'ArrowRight' });
         expect(onScaleChange).not.toHaveBeenCalled();
-        expect(onChange).toHaveBeenCalledWith('--f-lg', '19px');
+        expect(onChange).toHaveBeenCalledWith([{ name: '--f-lg', value: '19px' }]);
         unmount();
       }
     });
@@ -309,7 +311,7 @@ describe('TokenPanel', () => {
       renderWithIcons(<TokenPanel tokens={tiny} onChange={onChange} scales={{ t: scale }} onScaleChange={onScaleChange} />);
       fireEvent.keyDown(within(screen.getByRole('group', { name: 't' })).getByRole('slider', { name: '--t-sm' }), { key: 'ArrowRight' });
       expect(onScaleChange).not.toHaveBeenCalled();
-      expect(onChange).toHaveBeenCalledWith('--t-sm', '0.011px');
+      expect(onChange).toHaveBeenCalledWith([{ name: '--t-sm', value: '0.011px' }]);
     });
 
     it('refits factors from the first step when the base is not positive', () => {
@@ -336,9 +338,9 @@ describe('TokenPanel', () => {
       return [Number(all[0]!.getAttribute('aria-valuemin')), Number(all.at(-1)!.getAttribute('aria-valuemax'))];
     };
     rerender(<TokenPanel tokens={steps([1, 2, 8])} onChange={() => {}} />);
-    expect(ends()).toEqual([Math.log2(1 / 1.5), Math.log2(8 * 1.5)]);
+    expect(ends()).toEqual([Math.log2(0.6), Math.log2(12)]);
     rerender(<TokenPanel tokens={steps([400, 800, 1600])} onChange={() => {}} />);
-    expect(ends()).toEqual([Math.log2(400 / 1.5), Math.log2(1600 * 1.5)]);
+    expect(ends()).toEqual([Math.log2(266), Math.log2(2400)]);
   });
 
   it('holds the track still under a drag while the steps it writes come back', () => {
@@ -352,7 +354,7 @@ describe('TokenPanel', () => {
       return (
         <TokenPanel
           tokens={held}
-          onChange={(name, value) => setHeld((was) => was.map((t) => (t.name === name && value !== null ? { ...t, value } : t)))}
+          onChange={([{ name, value } = NO_CHANGE]) => setHeld((was) => was.map((t) => (t.name === name && value !== null ? { ...t, value } : t)))}
         />
       );
     }
@@ -361,14 +363,14 @@ describe('TokenPanel', () => {
     const rail = slider('--s-lg').parentElement!;
     rail.getBoundingClientRect = () =>
       ({ x: 0, y: 0, left: 0, top: 0, width: 1000, height: 24, right: 1000, bottom: 24, toJSON: () => ({}) }) as DOMRect;
-    const [lo, hi] = [Math.log2(8 / 1.5), Math.log2(32 * 1.5)];
+    const [lo, hi] = [Math.log2(5), Math.log2(48)];
     const at = (amount: number) => ({ clientX: ((Math.log2(amount) - lo) / (hi - lo)) * 1000, clientY: 12, pointerId: 1 });
 
     fireEvent.pointerDown(slider('--s-lg'), { ...at(32), button: 0 });
     fireEvent.pointerMove(document, at(24));
     expect(slider('--s-lg')).toHaveAttribute('aria-valuemax', String(hi));
     fireEvent.pointerUp(document, at(24));
-    expect(slider('--s-lg')).toHaveAttribute('aria-valuemax', String(Math.log2(24 * 1.5)));
+    expect(slider('--s-lg')).toHaveAttribute('aria-valuemax', String(Math.log2(36)));
   });
 
   it('draws a group named in scales as a scale, with its base and rule, however few steps it has', () => {
@@ -441,7 +443,7 @@ describe('TokenPanel', () => {
     const row = within(screen.getByRole('group', { name: '--wzl-focus-ring' }));
     expect(row.getByLabelText('--wzl-focus-ring color')).toHaveValue('#5841b8');
     fireEvent.change(row.getByRole('textbox'), { target: { value: 'red' } });
-    expect(onChange).toHaveBeenCalledWith('--wzl-focus-ring', 'red');
+    expect(onChange).toHaveBeenCalledWith([{ name: '--wzl-focus-ring', value: 'red' }]);
   });
 
   it('keeps a translucent color’s alpha when its swatch picks a new color', () => {
@@ -450,7 +452,7 @@ describe('TokenPanel', () => {
       <TokenPanel tokens={[{ name: '--line', type: 'color', group: 'line', value: 'rgba(230, 231, 233, 0.1)' }]} onChange={onChange} />,
     );
     fireEvent.change(screen.getByLabelText('--line color'), { target: { value: '#ff0000' } });
-    expect(onChange).toHaveBeenCalledWith('--line', '#ff00001a');
+    expect(onChange).toHaveBeenCalledWith([{ name: '--line', value: '#ff00001a' }]);
   });
 
   it('edits a dimension as a number, keeping its unit', () => {
@@ -464,7 +466,7 @@ describe('TokenPanel', () => {
       fireEvent.change(number, { target: { value: '12' } });
       fireEvent.blur(number);
     });
-    expect(onChange).toHaveBeenCalledWith('--wzl-space-sm', '12px');
+    expect(onChange).toHaveBeenCalledWith([{ name: '--wzl-space-sm', value: '12px' }]);
   });
 
   it('edits a duration as a number of its unit', () => {
@@ -494,7 +496,7 @@ describe('TokenPanel', () => {
     expect(screen.getAllByRole('option').map((o) => o.textContent))
       .toEqual(['100', '200', '300', '400', '500', '600', '700', '800', '900']);
     fireEvent.click(screen.getByRole('option', { name: '700' }));
-    expect(onChange).toHaveBeenCalledWith('--wzl-font-weight-bold', '700');
+    expect(onChange).toHaveBeenCalledWith([{ name: '--wzl-font-weight-bold', value: '700' }]);
   });
 
   it('draws an easing’s curve beside its value', () => {
@@ -514,7 +516,7 @@ describe('TokenPanel', () => {
     );
     expect(screen.getAllByRole('button', { name: /^Reset / })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Reset --gap' }));
-    expect(onChange).toHaveBeenCalledWith('--gap', null);
+    expect(onChange).toHaveBeenCalledWith([{ name: '--gap', value: null }]);
   });
 
   it('redraws only the row whose token changed when a consumer rebuilds its entries', () => {

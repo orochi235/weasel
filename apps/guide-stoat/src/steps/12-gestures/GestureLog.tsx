@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SceneCanvasApi } from '@weasel-js/core';
 import {
   describeRoute, formatRoute, inputRouteOf, matchSpec, parseRoute, routeToSpec, specificity, type GestureSpec,
@@ -38,19 +38,19 @@ function readRoute(text: string): Typed | null {
 export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
   const [log, setLog] = useState<readonly Logged[]>([]);
   const [text, setText] = useState('');
+  const nextKey = useRef(0);
   // --8<-- [start:watch-gestures]
   useEffect(() => {
     const element = canvas?.element;
     if (!canvas || !element) return;
     const toWorld = (clientX: number, clientY: number) => {
-      const [x, y] = canvas.clientToWorld(clientX, clientY);
-      return { x, y };
+      const at = canvas.clientToWorld(clientX, clientY);
+      return at && { x: at[0], y: at[1] };
     };
-    let nextKey = 0;
     return watchGestures(element, toWorld, (event) => {
       const parsed = inputRouteOf(event);
       if (!parsed) return;
-      const row = { key: nextKey++, route: formatRoute(parsed), sentence: describeRoute(parsed), event, count: 1 };
+      const row = { key: nextKey.current++, route: formatRoute(parsed), sentence: describeRoute(parsed), event, count: 1 };
       setLog((rows) => {
         const [top, ...rest] = rows;
         // The same route again, as a wheel's turns are, counts on the row it already has.

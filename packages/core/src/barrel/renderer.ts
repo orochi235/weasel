@@ -24,6 +24,7 @@ export type {
   ShaderSource,
   Effect,
   EffectProgramSource,
+  EffectProgramHandle,
   CompositeOp,
   BlendFactor,
   BlendFactors,
@@ -127,6 +128,8 @@ export type {
   CursorSpec,
   CursorGlyphSpec,
   CursorGlyphName,
+  CursorGlyphSelection,
+  SlottedCursorGlyphName,
   CursorGlyph,
   ResolvedCursor,
   BakeOptions,
@@ -166,7 +169,7 @@ export { KIT_SHAPE_KINDS, kitShapeKindsOf, SHAPE_KINDS } from '../core/shapeKind
 export type {
   BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindsWhere,
 } from '../core/shapeKinds';
-export type { InsertNodeFactory, InsertNodeFactories, InsertedNode, KitInsertKind, PreviewPathsDep } from '../canvas/deps';
+export type { InsertExtrasByKind, InsertNodeFactory, InsertNodeFactories, InsertedNode, KitInsertExtrasByKind, KitInsertKind, PreviewPathsDep } from '../canvas/deps';
 export { useTransformFollower } from '../canvas/deps';
 export type {
   SceneToAdapterOptions,
@@ -202,6 +205,7 @@ export type { UseSceneTrivialOptions } from '../core/scene/useScene';
 export type { DefaultLayer } from '../core/scene/trivialScene';
 export { shapePathOf } from '../canvas/nodeShapes/shapePainter';
 export { textCommand, textCommandFromRuns, textCommandFromRunsInto, textCommandFromPose } from '@weasel-js/renderer';
+export { laidOutText, type LaidOutText } from '@weasel-js/renderer';
 export { paintsGroupBox, type GroupBoxData } from '../canvas/nodeShapes/groupBoxPainter';
 export type { Vec2 } from '../core/geometry/vec2';
 export type { Rect } from '@weasel-js/geom';

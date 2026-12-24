@@ -7,7 +7,9 @@
   "packages/text-dom/src/overlaySelection.ts",
   "packages/text-dom/src/overlaySmallCaps.ts",
   "packages/text-dom/src/overlayStyle.ts",
-  "packages/text-dom/src/overlayTyping.ts"
+  "packages/text-dom/src/overlayTyping.ts",
+  "packages/text-dom/src/ownDocument.ts",
+  "packages/text-dom/src/pasteElements.ts"
  ],
  "occasions": [
   {
@@ -75,6 +77,83 @@
    "minutes": 2.4657,
    "at": "2026-12-06T02:07:26.073Z",
    "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-23T01:58:19.806Z",
+   "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3387426,
+   "minutes": 2.0743666666666667,
+   "at": "2026-12-23T02:00:44.183Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3682497,
+   "minutes": 2.0989666666666666,
+   "at": "2026-12-23T02:02:58.627Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3619622,
+   "minutes": 1.7097666666666667,
+   "at": "2026-12-23T02:04:45.518Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3958281,
+   "minutes": 2.044916666666667,
+   "at": "2026-12-23T02:06:53.422Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.39849429999999997,
+   "minutes": 2.027833333333333,
+   "at": "2026-12-23T02:09:06.727Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3307386,
+   "minutes": 1.5006666666666668,
+   "at": "2026-12-23T02:10:47.477Z",
+   "matcher": "claude-opus-5-6",
    "findings": 10
   }
  ],
@@ -637,6 +716,661 @@
      6
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "Typing over a selection that starts at a run boundary takes the earlier run's style, but pasting over the same selection takes the first replaced character's style",
+   "where": "packages/text-dom/src/overlayTyping.ts:120 (onBeforeInput)",
+   "severity": "medium",
+   "scenario": "runs `[{text:'ab'}, {text:'cd', bold:true}]`, selection [2,4) (the bold \"cd\"), made by `selectOffsets` or a drag that anchors at the end of \"ab\"'s text node (`charOffsetToDomPosition(2)` returns `(text \"ab\", 2)`). Typing \"x\": `onBeforeInput` returns early for any non-collapsed caret, so the browser deletes the range and inserts into the text node holding the start, giving a plain \"x\" (the run before). Pasting \"x\" over the same selection goes through `styledForRange`, which reads `runStyleAt(runs, at.start + 1)`, the first replaced character, giving a bold \"x\". The same replacement gets two answers depending on whether it was typed or pasted (and, for typing, on which side of the boundary the DOM anchored the selection).",
+   "fix": [
+    "packages/text-dom/src/overlayTyping.ts"
+   ],
+   "size": "function",
+   "cause": "non-collapsed insertText left to the browser, paste styled by its own rule",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D3",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A restyle, undo, paste or small-caps resplit turns a backward selection into a forward one",
+   "where": "packages/text-dom/src/overlaySelection.ts:28 (selectOffsets)",
+   "severity": "low",
+   "scenario": "the user selects right to left with Shift+Left five times, then presses Cmd+B. `applyStyle` → `writeRunsPreservingSelection` → `selectOffsets` rebuilds the range with `addRange`, which puts the anchor at `start` and the focus at `end`. The user's next Shift+Left now shrinks the selection from its right end, where it should grow it to the left. `readSelectionOffsets` drops the direction (`TextEditSelection` has no field for it), so `restoreOverlayFocus`, `resplitSmallCaps` after every input in a small-caps run, and the history's `write` (via overlayEdits.ts) all reset it too.",
+   "fix": [
+    "packages/text-dom/src/overlaySelection.ts",
+    "packages/text-dom/src/overlayTyping.ts",
+    "packages/text-dom/src/selectionStyling.ts"
+   ],
+   "size": "function",
+   "cause": "selection read and written without its direction (use `setBaseAndExtent`)",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D11",
+    "sightings": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A node's own trailing break is dropped once any browser edit leaves the text not ending in a break, and stays dropped even after a later edit restores it",
+   "where": "packages/text-dom/src/overlaySeed.ts:62 (seedOverlay, `edited`)",
+   "severity": "medium",
+   "scenario": "a node seeded with text `\"a\\n\"` (ownBreak true: the trailing newline is the node's, not a caret holder). The user puts the caret at the end, types `x` (browser insert → `edited` sees `\"a\\nx\"`, sets `ownBreak = false`), then presses Backspace (browser delete). The DOM is back to `\"a\\n\"` with no holder added (the same state Chromium seeds with no holder), but `ownBreak` stays `false`, so `trim` strips the node's own `\\n`. `finished()` compares `\"a\"` with the opened `\"a\\n\"`, finds a change and commits `\"a\"`: an edit that changed nothing deletes the node's final line break. `edited` can only ever clear `ownBreak`; nothing on the browser-edit path sets it again (only `reseed`, which runs on history writes).",
+   "fix": [
+    "packages/text-dom/src/overlaySeed.ts"
+   ],
+   "size": "function",
+   "cause": "one-way ownBreak flag on browser edits",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D20",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An input that arrives before selectionchange spends the armed style at a caret other than the one where it was armed",
+   "where": "packages/text-dom/src/overlayTyping.ts:129 (onBeforeInput)",
+   "severity": "medium",
+   "scenario": "Arm bold at the end of 'ab', collapse the caret to 0 and dispatch an insertText 'X' beforeinput in the same task: bold X is inserted at 0 instead of plain Xab; paste has the same problem",
+   "fix": [
+    "packages/text-dom/src/overlayTyping.ts",
+    "packages/text-dom/src/armedStyle.ts"
+   ],
+   "size": "function",
+   "cause": "pending patch not tied to the caret where it was armed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "text-dom",
+    "commit": "8640a85e55e43ca481ee4bb55113417ee3cce5cb",
+    "id": "D28",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Clipped text forgets a carried scroll offset when the box clamps",
+   "where": "packages/text-dom/src/overlayScroll.ts:77 (overlayScroll.rebase)",
+   "severity": "medium",
+   "scenario": "Scroll a top-aligned clipped text box down, then enlarge the box until its contents fit. The browser clamps its scroll position while the alignment base stays at zero. The scroll listener records the clamp as user scroll, and shrinking the box again at the same base never reapplies the original offset.",
+   "size": "function",
+   "cause": "alignment coordinates are the only rebase trigger",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     13
+    ]
+   },
+   "fix": [
+    "packages/text-dom/src/overlayScroll.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Revealing a stationary caret overwrites the retained scroll offset",
+   "where": "packages/text-dom/src/overlayScroll.ts:92 (overlayScroll.reveal)",
+   "severity": "medium",
+   "scenario": "Scroll a clipped, bottom-aligned box away from its alignment, then resize it so the rebased offset is clamped with the caret still visible. A reveal with zero movement unconditionally reads the clamped offset back, so subsequent growth cannot recover the user's previous offset as rebase promises.",
+   "size": "function",
+   "cause": "reveal records scroll even when it did not move the box",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/text-dom/src/overlayScroll.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "An authored CRLF is drawn as two breaks when typed through an armed style",
+   "where": "packages/text-dom/src/overlayTyping.ts:185 (typeThrough)",
+   "severity": "medium",
+   "scenario": "Open text containing `a\\rb`, delete the final `b`, then arm bold and insert a line feed directly after the CR. The DOM rewrite uses the existing holder marker and treats the newly inserted LF as a holder, so it writes the CR as a full line break. The written callback then adds the real holder. The logical text is CRLF, but editing shows an extra line because the CR never became the zero-width half of the pair.",
+   "fix": [
+    "packages/text-dom/src/overlayEdits.ts",
+    "packages/text-dom/src/overlaySeed.ts"
+   ],
+   "size": "function",
+   "cause": "DOM rewrite interprets an authored newline using the previous DOM's holder state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An IME replacement bypasses the first-replaced-character styling rule",
+   "where": "packages/text-dom/src/overlayTyping.ts:197 (onCompositionStart)",
+   "severity": "medium",
+   "scenario": "Select across a boundary with unstyled text immediately before the selection and a bold character starting the selection. Replacing with ordinary typing explicitly takes bold from the first selected character. Replacing with an IME leaves the browser to choose its insertion style, so when the selection starts at the end of the unstyled text node it can insert in that node and commit unstyled.",
+   "size": "function",
+   "cause": "composition routing only considers collapsed selections",
+   "confidence": "likely",
+   "recurs": "D13",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An empty data transfer lets the browser insert its clipboard markup",
+   "where": "packages/text-dom/src/overlayTyping.ts:112 (onPaste)",
+   "severity": "medium",
+   "scenario": "A browser delivers a rich paste through a trusted paste event with clipboard data but omits dataTransfer on its subsequent beforeinput. The overlay listens only to the latter and leaves its default action enabled, bypassing the clipboard-to-runs rules that discard source layout and retain emphasis.",
+   "fix": [
+    "packages/text-dom/src/overlayListeners.ts"
+   ],
+   "size": "design",
+   "cause": "paste interception depends entirely on beforeinput dataTransfer",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Bracketed inline ruby becomes a line break when pasted from a block tag",
+   "where": "packages/text-dom/src/pasteElements.ts:63 (isBlock)",
+   "severity": "low",
+   "scenario": "Paste inline HTML such as `a<div style=\"display:ruby\">漢</div>b`. Ruby is an inline-level display, but the detector falls back to the DIV tag and puts the annotation text on its own line.",
+   "size": "line",
+   "cause": "missing explicit inline-level display keyword",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Copying a displayed element with a hidden attribute drops its text",
+   "where": "packages/text-dom/src/pasteElements.ts:45 (isUndisplayed)",
+   "severity": "low",
+   "scenario": "Paste HTML containing `<span hidden style=\"display:inline\">visible</span>` alongside other visible text. The explicit display makes that span visible at the source, but the HTML reader skips it solely because of the attribute. Because other HTML text remains, the plain-text fallback cannot recover the missing word.",
+   "size": "function",
+   "cause": "hidden attribute treated as overriding CSS display",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Reseeding an existing overlay with plain text appends to its previous contents instead of replacing them",
+   "where": "packages/text-dom/src/overlaySeed.ts:63 (seedOverlay)",
+   "severity": "low",
+   "scenario": "Seed a reusable edit element with \"old\" and then seed it with \"new\" using the default style, as the element reuse covered in overlaySeed.holder.test.ts permits. The bare-text path leaves \"oldnew\" in the editor. The run paths replace the old text.",
+   "size": "line",
+   "cause": "plain-text seed uses an append-only writer",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Small-caps normalization can turn a block's terminal BR into an extra source newline",
+   "where": "packages/text-dom/src/overlaySmallCaps.ts:174 (normalizeText)",
+   "severity": "medium",
+   "scenario": "Edit small-caps text and let the browser produce a final block with newly typed lowercase text and a terminal BR, for example a final DIV containing a text node \"hello\" followed by BR. The source walk ignores the BR at the block's closing boundary. Normalization rewrites the text into small-caps pieces and writes that same BR as a literal LF, which the source walk now counts. With a seeded trailing break still marked as owned, the extra LF can reach the draft.",
+   "fix": [
+    "packages/text-dom/src/overlayLines.ts"
+   ],
+   "size": "function",
+   "cause": "flat node rewriting counts BRs independently of the block line rule",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Selection reads lose their caret when the canvas is inside a shadow root",
+   "where": "packages/text-dom/src/ownDocument.ts:16 (selectionIn)",
+   "severity": "medium",
+   "scenario": "Edit text on a SurfaceCanvas mounted inside an open shadow root. In Chromium the document selection can expose the shadow host as the range boundary. readSelectionOffsets rejects that boundary as outside the editor, so typing, style actions and caret reveal cannot read the current offset from it.",
+   "fix": [
+    "packages/text-dom/src/overlaySelection.ts",
+    "packages/text-dom/src/overlayListeners.ts"
+   ],
+   "size": "function",
+   "cause": "selection is looked up only at document scope",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Styling text from a control inside a shadow root loses the dialog's focus",
+   "where": "packages/text-dom/src/overlaySelection.ts:64 (writeRunsPreservingSelection)",
+   "severity": "low",
+   "scenario": "Use a button in a modeless styling dialog with its controls inside a custom element's shadow root. When adding the new selection focuses the edit overlay, document.activeElement previously identified the shadow host. If the dialog is inside the shadow root, the host fails inDialog and the control loses focus even though the same control in light DOM keeps it. The focus restoration path at line 88 has the same issue.",
+   "size": "function",
+   "cause": "focus and dialog ancestry checks stop at the shadow boundary",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Caret reveal uses the wrong endpoint at an RTL child boundary",
+   "where": "packages/text-dom/src/overlayScroll.ts:202 (lineEdge)",
+   "severity": "medium",
+   "scenario": "Put the caret at the DOM boundary before an RTL run in an overflowing line. If the collapsed range has no box, the fallback uses the next child's physical left edge as its logical start even though the caret is at the right edge. It can scroll the opposite side into view.",
+   "size": "function",
+   "cause": "synthetic caret edges assume left-to-right text",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Deleting only the caret holder can consume a real line break",
+   "where": "packages/text-dom/src/overlaySeed.ts:70 (edited)",
+   "severity": "medium",
+   "scenario": "Paste text ending in a newline into an edit that opened without one, so the rewrite appends a second LF as a holder. Place the caret after that second LF and delete it alone. The remaining real LF is still marked as a holder and is dropped when reading the draft.",
+   "fix": [
+    "packages/text-dom/src/overlayTyping.ts"
+   ],
+   "size": "design",
+   "cause": "holder state tracks a trailing LF by position alone",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A rotated run boundary uses the text fragment's screen height as the caret's height",
+   "where": "packages/text-dom/src/overlayScroll.ts:202 (lineEdge)",
+   "severity": "low",
+   "scenario": "In an overflowing clipped box rotated 45 degrees, put the selection at an element boundary beside a long run. When the collapsed range has no box, lineEdge uses the rotated run rectangle's full screen height and screen-left or screen-right edge. The rect includes the run's advance, so reveal can scroll to a point far from the caret.",
+   "fix": [
+    "packages/text-dom/src/overlayScroll.ts"
+   ],
+   "size": "function",
+   "cause": "transformed fragment bounding rectangle used as caret geometry",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Nested small caps use the enclosing run's scale after a face change",
+   "where": "packages/text-dom/src/overlaySmallCaps.ts:241 (normalizeSmallCaps)",
+   "severity": "low",
+   "scenario": "In a synthetic small-caps run, native input creates an inner span with a different weight or family. The normalizer resolves the inner face and creates its small capitals, but because it is already in a run, it never sets that face's scale. For faces with different synthesis ratios, the inner capitals draw at the outer face's ratio.",
+   "fix": [
+    "packages/text-dom/src/overlaySmallCaps.ts"
+   ],
+   "size": "function",
+   "cause": "scale is assigned only for newly wrapped text",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A pasted element that resets visibility to its initial value stays hidden",
+   "where": "packages/text-dom/src/pasteElements.ts:50 (isVisible)",
+   "severity": "low",
+   "scenario": "Paste HTML containing a span with visibility:hidden around a child with visibility:initial and text inside it, alongside ordinary visible text. The child is visible in the source because the initial value is visible. The paste walker discards the child's text and gets enough other text from HTML that it never falls back to plain text.",
+   "fix": [
+    "packages/text-dom/src/pasteElements.ts"
+   ],
+   "size": "line",
+   "cause": "initial treated as inheritance",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A preceding table cell with display:block still triggers tab separation",
+   "where": "packages/text-dom/src/pasteElements.ts:82 (isFirstCell)",
+   "severity": "low",
+   "scenario": "Paste a table row whose first td has display:block and whose second td is a normal cell. The parser uses tag names to recognize both for tab separation even when the first td no longer generates a cell box.",
+   "fix": [
+    "packages/text-dom/src/pasteElements.ts",
+    "packages/text-dom/src/pasteRuns.ts"
+   ],
+   "size": "function",
+   "cause": "cell role inferred solely from tag",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Typing one newline can recreate two authored newlines",
+   "where": "packages/text-dom/src/overlaySeed.ts:72 (edited)",
+   "severity": "medium",
+   "scenario": "Open text seeded as `a\\n\\n`, replace it with `a`, then press Shift+Enter at the end in Chromium. The overlay now has the typed break plus the browser's holder, so the raw text is again `a\\n\\n`. The equality check claims both breaks as authored and the draft saves an extra newline.",
+   "fix": [
+    "packages/text-dom/src/overlaySeed.ts",
+    "packages/text-dom/src/overlayTyping.ts",
+    "packages/text-dom/src/overlayEdits.ts"
+   ],
+   "size": "design",
+   "cause": "raw text equality conflates authored breaks and caret holders",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A sheared editor can scroll a fully visible caret out of position",
+   "where": "packages/text-dom/src/overlayScroll.ts:164 (caretInBox)",
+   "severity": "low",
+   "scenario": "In a clipped editor with frame [1, 0.5, 0.5, 1] at zoom 1, a thin 18-pixel vertical caret has a screen bounding box 9 pixels wide and 18 high. The inverse bounding-box calculation reports 30 pixels tall. Near the clipping boundary, reveal scrolls to fit the extra 12 pixels even when the actual caret already fits.",
+   "size": "function",
+   "cause": "inverse projection of a screen bounding box instead of the caret geometry",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Rewriting a trailing CRLF can display it as two line breaks",
+   "where": "packages/text-dom/src/overlaySeed.ts:83 (seedOverlay, wrote)",
+   "severity": "medium",
+   "scenario": "Start editing text ending in ordinary text, then paste plain text ending in LF at a caret immediately after an existing CR while replacing the remaining text with the paste. The preexisting holder flag makes runsToDom treat the new final LF as a holder and render the CR as a separate line break. wrote appends the actual holder without repairing that CR stand-in. The source remains CRLF, but the overlay displays an extra line.",
+   "fix": [
+    "packages/text-dom/src/domRuns.ts",
+    "packages/text-dom/src/overlayTyping.ts"
+   ],
+   "size": "design",
+   "cause": "holder state carried across a rewrite of authored text",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A noncancelable input can be applied by both the overlay and the browser",
+   "where": "packages/text-dom/src/overlayTyping.ts:157 (typingHandlers, onBeforeInput)",
+   "severity": "medium",
+   "scenario": "A browser dispatches noncancelable insertText, such as an input method or system text service can supply, with the caret at a run boundary or an armed style. The handler rewrites the text despite preventDefault having no effect. The browser can then perform its pending insertion against the modified DOM, duplicating the text or applying it at a different point.",
+   "size": "function",
+   "cause": "rewrite proceeds without checking cancelability",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Pasted menus join surrounding text on the same line",
+   "where": "packages/text-dom/src/pasteElements.ts:11 (BLOCKS)",
+   "severity": "low",
+   "scenario": "Paste HTML such as `Before<menu><li>One</li></menu>After` from a browser or HTML clipboard producer. The LI can supply the boundaries in that example, but a menu containing buttons directly, as used for toolbars, has no block descendant to supply them. Its visible button labels join the surrounding text despite the menu's default block layout.",
+   "size": "line",
+   "cause": "default block tag omitted",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A pasted CRLF can display as two breaks when the clipboard preserves it in markup",
+   "where": "packages/text-dom/src/overlayTyping.ts:123 (onPaste)",
+   "severity": "medium",
+   "scenario": "Paste the editor's own copied CRLF stand-in followed by its LF at the end of an edit whose original text has no final break. The HTML reader restores the CR and LF, but runsToDom sees the incoming final LF as a holder because the overlay is already marked. It renders the CR as a separate break before the real LF, then onWritten appends the actual holder. The authored CRLF should display as one break.",
+   "fix": [
+    "packages/text-dom/src/overlaySeed.ts",
+    "packages/text-dom/src/overlayEdits.ts",
+    "packages/text-dom/src/domRuns.ts"
+   ],
+   "size": "design",
+   "cause": "rewrite interprets incoming text using outgoing holder state",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Browser-native Enter over a selection can style the replacement differently from typing and paste",
+   "where": "packages/text-dom/src/overlayTyping.ts:169 (onLineBreak)",
+   "severity": "medium",
+   "scenario": "Select across bold and plain runs and press Enter or Shift+Enter. With no armed style and no special hard-break span, the browser performs the insertion and domToRuns assigns a block-edge break its enclosing style. A regular typed character or pasted newline over the same selection takes the first selected character's style through styledForRange. A browser-created block edge at overlay level thus loses the bold style.",
+   "size": "function",
+   "cause": "line-break replacement bypasses run-style routing",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -796,8 +1530,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 6
    }
-  ]
+  ],
+  "lines": 3872
  },
  "lines": 753,
- "firstArea": "text-dom_3"
+ "firstArea": "text-dom_3",
+ "reviewAt": "a28a974f392e7923f346f86c0caa8829e0a764d8",
+ "fixMoves": [
+  {
+   "run": 336,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "fc33f76b9d5c83f5208594b1533f9955d09b0b71",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "fc33f76b9d5c83f5208594b1533f9955d09b0b71",
+   "to": "a28a974f392e7923f346f86c0caa8829e0a764d8",
+   "kept": 0.919,
+   "gained": 2
+  }
+ ]
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '@weasel-js/history';
-import { DEFAULT_MODES, activeModeOf, createModeMachine } from '@weasel-js/modes';
+import { DEFAULT_MODES, activeModeOf, createModeMachine, type ModeDefinition } from '@weasel-js/modes';
 import { reportRouteConflicts } from '../tools/routing/reflection/conflicts';
 import type { Action } from '../interactions/actions/action';
 import { createModeMachineShortcuts, type ModeMachineShortcutsOptions } from './modeShortcuts';
@@ -17,6 +17,16 @@ describe('createModeMachineShortcuts', () => {
     const actions = actionsOf(machine());
     expect(actions.some((a) => a.id.endsWith('.entry'))).toBe(false);
     expect(actions.some((a) => a.id === 'mode.crop.commit')).toBe(true);
+  });
+
+  it('leaves inapplicable shortcuts from older mode declarations unbound', () => {
+    const crop: ModeDefinition = { id: 'crop', kind: 'strict', allows: [], scoping: false };
+    const soft: ModeDefinition = { id: 'soft', kind: 'soft', allows: [], scoping: false };
+    const legacyCrop = { ...crop, exit: { shortcut: 'Escape' }, discard: { shortcut: 'Delete' }, commit: { shortcut: 'Enter' } };
+    const legacySoft = { ...soft, commit: { shortcut: 'Enter' }, cancel: { shortcut: 'Escape' }, exit: { shortcut: 'q' } };
+    const m = createModeMachine({ modes: [...DEFAULT_MODES.filter(({ id }) => id !== 'crop'), legacyCrop, legacySoft] as ModeDefinition[], history: createHistory({}) });
+    expect(actionsOf(m).filter((a) => a.id.startsWith('mode.crop.') || a.id.startsWith('mode.soft.')).map((a) => a.id))
+      .toEqual(['mode.crop.commit', 'mode.soft.exit']);
   });
 
   it('enters a mode on the target `target` names, and lets the key fall through where it names none', () => {

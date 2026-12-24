@@ -436,3 +436,22 @@ describe('reflow under prefers-reduced-motion', () => {
     expect(where(a).x).toBeCloseTo(50);
   });
 });
+
+describe('createReflowTransition once another node has the id', () => {
+  it('forgets the glide of the one before it', () => {
+    const { animator, frame, scene, a, where } = setup();
+    const reflow = createReflowTransition(scene, animator(), TWEEN);
+    act(() => { reflow.glide(a, at(100)); });
+    frame(0);
+    frame(50);
+    act(() => { scene.loadState(scene.toJSON()); });
+    expect(reflow.poseOf(a)).toBeUndefined();
+    act(() => { reflow.settle(a); });
+    expect(scene.overrides.has(a)).toBe(false);
+    act(() => { reflow.glide(a, at(200)); });
+    frame(50);
+    frame(100);
+    // From where the loaded node is, not from where the glide before had brought the old one.
+    expect(where(a).x).toBeCloseTo(100);
+  });
+});

@@ -54,17 +54,23 @@ export interface AvoidLabel {
  * - `shape` blocks every connector beyond its own port stubs.
  * - `region` (a container or pool) blocks a connector only when neither of
  *   its ends is one of `members`.
- * - `label` blocks every connector but `edge`, the one it labels.
+ * - `label` blocks every connector but `edge`, the one it labels. A port stub may
+ *   cross a label if every port available at that end has a blocked stub.
  */
 export interface AvoidObstacle {
   id: string;
   box: Bounds;
   kind: 'shape' | 'region' | 'label';
+  /** A container header shares its container's id and has a distinct part. */
+  part?: 'header';
   /** For a region: the shapes inside it, at any depth. */
   members?: ReadonlySet<string>;
   /** For a label: the connector it labels. */
   edge?: string;
 }
+
+/** The identity stored by the router's obstacle indexes. */
+export const obstacleKey = ({ id, part }: Pick<AvoidObstacle, 'id' | 'part'>): string => `${part ?? ''}:${id}`;
 
 /** What one update reads: every obstacle and every connector there is now. */
 export interface AvoidInput {

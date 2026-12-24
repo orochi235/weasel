@@ -14,6 +14,7 @@ import {
   type ConfigShape,
   type NodeOptions,
 } from '@weasel-js/labkit/config';
+import { isPrefLeaf } from '@weasel-js/prefs-schema';
 import { isPlainObject } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
 import { isPortSafe, portSafePart } from '../csf/portSafe';
@@ -110,15 +111,28 @@ const DROPPED = Symbol('dropped');
  * `encoding` stays as `null`, so a URL reader still knows the leaf stores something other than its kind. Any other
  * object a port would not deliver as itself, a class instance or a Map holding a function, is left out too.
  */
-function dataOf(value: unknown, keepsKeys = false): unknown {
+function dataOf(value: unknown, keepsKeys = false, copies = new WeakMap<object, object>()): unknown {
   if (typeof value === 'function' || typeof value === 'symbol') return DROPPED;
-  if (Array.isArray(value)) return value.map((member) => dataOf(member)).filter((member) => member !== DROPPED);
+  if (Array.isArray(value)) {
+    const copy = copies.get(value);
+    if (copy) return copy;
+    const out: unknown[] = [];
+    copies.set(value, out);
+    value.forEach((member) => {
+      const data = dataOf(member, false, copies);
+      if (data !== DROPPED) out.push(data);
+    });
+    return out;
+  }
   if (!isPlainObject(value)) return value === null || typeof value !== 'object' || isPortSafe(value) ? value : DROPPED;
   const described = keepsKeys || typeof value.kind === 'string' || 'members' in value;
   if (!described && Object.values(value).some((member) => typeof member === 'function')) return DROPPED;
+  const copy = copies.get(value);
+  if (copy) return copy;
   const out: Record<string, unknown> = {};
+  copies.set(value, out);
   for (const [key, member] of Object.entries(value)) {
-    const data = dataOf(member);
+    const data = dataOf(member, false, copies);
     if (data !== DROPPED) setOwn(out, key, data);
     else if (key === 'encoding' && typeof value.kind === 'string') setOwn(out, key, null);
   }
@@ -241,14 +255,15 @@ export function answerSchema(
   const record = config as Record<string, unknown>;
   const { group, over } = resolveConfigSchema(schema);
 
-  const walk = (shape: ConfigShape, at: string, node: ResolvedGroup): void => {
+  const walk = (shape: ConfigShape, at: string, configAt: string, node: ResolvedGroup): void => {
     for (const [key, entry] of Object.entries(shape)) {
       const path = joinPath(at, key);
       const child = Object.hasOwn(node.children, key) ? node.children[key] : undefined;
-      if (!isConfigNodeShown(entry, record, group, over, path)) hidden.push(path);
+      const configPath = configAt === '' ? key : `${configAt}.${key}`;
+      if (!isConfigNodeShown(entry, record, group, over, configPath)) hidden.push(path);
       if (entry.options.enableIf && !entry.options.enableIf(record)) disabled.push(path);
       if (isConfigBranch(entry)) {
-        if (child && 'children' in child) walk(entry.children, path, child);
+        if (child && 'children' in child) walk(entry.children, path, configPath, child);
         continue;
       }
       const { validate, autoResolve } = entry.options;
@@ -257,12 +272,12 @@ export function answerSchema(
         if (isPortSafe(value)) setOwn(resolved, path, value);
       }
       if (!validate) continue;
-      if (!child || 'children' in child || 'members' in child) continue;
+      if (!child || !isPrefLeaf(child)) continue;
       const leaf = child;
       const found = validate(leaf, record);
       if (found.length > 0) setOwn(errors, path, found);
     }
   };
-  walk(schema.nodes, '', group);
+  walk(schema.nodes, '', '', group);
   return { hidden, errors, disabled, resolved };
 }

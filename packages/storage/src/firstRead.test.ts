@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryAdapter } from './memory';
 import { createRecordCache, openRecords, openRecordsSync } from './records';
-import type { SyncStorageAdapter } from './types';
+import type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
 import { localStorageAdapter } from './webStorage';
 
 /** A memory adapter whose first `blocked` calls to `subscribe` and `listSync` throw, as a blocked substrate does. */
@@ -42,8 +42,22 @@ describe('a first read whose subscribe throws', () => {
     await cache.close();
   });
 
+  it('opens a cache synchronously where only the subscription fails, and reads it on a later try', async () => {
+    const inner = createMemoryAdapter(new Map([['p:a', 1]]));
+    const subscribe = vi.fn(inner.subscribe!).mockImplementationOnce(() => {
+      throw new Error('no transport');
+    });
+    const cache = openRecordsSync({ storage: { ...inner, subscribe }, prefix: 'p:' });
+    expect(cache.writable).toBe(false);
+    expect(cache.entries()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(cache.writable).toBe(true);
+    expect(cache.get('a')).toBe(1);
+    await cache.close();
+  });
+
   it('keeps retrying a cache opened synchronously', async () => {
-    const cache = openRecordsSync({ storage: blockedAtFirst(new Map([['p:a', 1]]), 1), prefix: 'p:' });
+    const cache = openRecordsSync({ storage: blockedAtFirst(new Map([['p:a', 1]]), 2), prefix: 'p:' });
     expect(cache.writable).toBe(false);
     await vi.advanceTimersByTimeAsync(1000);
     expect(cache.writable).toBe(false);
@@ -162,7 +176,7 @@ describe('a first read stalled in its list', () => {
   });
 });
 
-describe('a first read whose lasting subscription throws', () => {
+describe('the subscription of a first read', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -172,14 +186,15 @@ describe('a first read whose lasting subscription throws', () => {
     vi.restoreAllMocks();
   });
 
-  it('stays unread, ends its temporary listener, and lands on a later try', async () => {
+  it('ends with a read that fails, and is the only one a read that lands keeps', async () => {
     const inner = createMemoryAdapter(new Map([['p:a', 1]]));
     let calls = 0;
     let live = 0;
-    const storage: SyncStorageAdapter = {
+    const storage: StorageAdapter = {
       ...inner,
+      list: vi.fn(inner.list).mockRejectedValueOnce(new Error('blocked')),
       subscribe: (prefix, on) => {
-        if (++calls === 2) throw new Error('one subscription at a time');
+        calls++;
         live++;
         const stop = inner.subscribe!(prefix, on);
         return () => {
@@ -193,8 +208,9 @@ describe('a first read whose lasting subscription throws', () => {
     expect(live).toBe(0);
     expect(await cache.read()).toBe(true);
     expect(cache.get('a')).toBe(1);
-    expect(live).toBe(1);
+    expect([calls, live]).toEqual([2, 1]);
     await cache.close();
+    expect(live).toBe(0);
   });
 });
 
@@ -219,6 +235,68 @@ describe('a change heard while the first read lists', () => {
     release();
     const cache = await opening;
     expect(cache.get('x')).toBe(2);
+    await cache.close();
+  });
+});
+
+/** Storage holding `p:x`. `notify` hands a change to whoever listens now, and returns its delivery, which reaches
+ *  only those still listening by then, as IndexedDB's does once it has read an announcement back. */
+function noticed(value: unknown) {
+  const backing = new Map<string, unknown>([['p:x', value]]);
+  const listeners = new Set<(changes: StorageChange[]) => void>();
+  const storage: StorageAdapter = {
+    ...createMemoryAdapter(backing),
+    subscribe: (_, on) => {
+      const mine = (changes: StorageChange[]): void => on(changes);
+      listeners.add(mine);
+      return () => listeners.delete(mine);
+    },
+  };
+  const notify = (heard: unknown): (() => void) => {
+    const hearing = [...listeners];
+    return () => {
+      for (const on of hearing) if (listeners.has(on)) on([['p:x', heard]]);
+    };
+  };
+  return { backing, storage, notify };
+}
+
+describe('a change heard as the first read lands', () => {
+  it('is taken when its notice was still being read back while the records were listed', async () => {
+    const { backing, storage, notify } = noticed(1);
+    const { list } = storage;
+    let announce = (): void => {};
+    storage.list = async (prefix) => {
+      const listed = await list(prefix);
+      backing.set('p:x', 2);
+      announce = notify(2);
+      return listed;
+    };
+    const cache = await openRecords({ storage, prefix: 'p:' });
+    announce();
+    expect(cache.get('x')).toBe(2);
+    await cache.close();
+  });
+
+  it('is read back from storage rather than taken over a newer value the read returned', async () => {
+    const { backing, storage, notify } = noticed(0);
+    const { list } = storage;
+    storage.list = (prefix) => {
+      notify(0)();
+      return list(prefix);
+    };
+    // Every read of the record while opening hears another change to it, older than what it returns.
+    let reads = 0;
+    storage.get = async () => {
+      if (reads < 3) {
+        notify(reads++)();
+        backing.set('p:x', reads);
+      }
+      return backing.get('p:x');
+    };
+    const cache = await openRecords({ storage, prefix: 'p:' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(cache.get('x')).toBe(3);
     await cache.close();
   });
 });

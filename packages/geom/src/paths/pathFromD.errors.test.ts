@@ -98,4 +98,26 @@ describe('pathFromD and path data in error', () => {
     expect(out.warnings).toEqual([]);
     expect(out.coords.slice(-4)).toEqual([10, 0, 10, 5]);
   });
+
+  it('stops at a character SVG cannot read after a closepath', () => {
+    const out = read('M0 0 L10 0 Z? M20 20 L30 30');
+    expect(out.commands).toEqual([PATH_M, PATH_L, PATH_Z]);
+    expect(out.warnings).toEqual([expect.stringMatching(/Z/)]);
+    expect(read('M0 0 L10 0 Z, M20 20').commands).toEqual([PATH_M, PATH_L, PATH_Z]);
+  });
+
+  it.each([
+    ['a doubled comma', 'M0 0 L5 5 L10,,10 L20 20', [0, 0, 5, 5]],
+    ['a comma before the first argument', 'M0 0 L5 5 L,10 10 L20 20', [0, 0, 5, 5]],
+    ['a comma with no argument after it', 'M0 0 L5 5 L10 10, L20 20', [0, 0, 5, 5, 10, 10]],
+    ['a doubled comma in an arc', 'M0 0 L5 5 A5 5 0 0,,1 10 10 L20 20', [0, 0, 5, 5]],
+  ])('ends the path at %s, as SVG allows one comma between two arguments', (_name, d, coords) => {
+    const out = read(d);
+    expect(out.coords).toEqual(coords);
+    expect(out.warnings).toHaveLength(1);
+  });
+
+  it('reads one comma between arguments, and an arc flag with none', () => {
+    expect(read('M0,0 L 10 , 10 A5,5,0,0,1,20,20 a5 5 0 1020 0').warnings).toEqual([]);
+  });
 });

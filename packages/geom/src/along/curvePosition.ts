@@ -1,5 +1,6 @@
-import { lookupLength, lookupT } from './arcLookup';
+import { lookupLength } from './arcLookup';
 import { segmentArc, tableInternals, type LengthSpan, type LengthTable } from './lengthTable';
+import { segmentParam } from './positions';
 
 /**
  * A place on a path that no flattening moves: curve parameter `t` of segment
@@ -17,6 +18,12 @@ export interface CurvePosition {
 export interface CurveSpan {
   from: CurvePosition;
   to: CurvePosition;
+}
+
+/** Whether `a` comes before `b`, both in one run, by more than `slack` segments. Unlike a comparison of their lengths
+ *  along a flattening, it holds where the curve doubles back by less than the flattening's tolerance. */
+export function curveBefore(a: CurvePosition, b: CurvePosition, slack = 0): boolean {
+  return b.segment - a.segment + (b.t - a.t) > slack;
 }
 
 /** How many segments run `r` of `t` has: its closing edge included when closed, and 0 for an `r` naming no run. */
@@ -51,8 +58,9 @@ export function lengthAtCurve(t: LengthTable, at: CurvePosition): number {
   if (segs <= 0) return c[0];
   const k = Math.min(Math.max(Math.floor(at.segment), 0), segs - 1);
   const f = Math.min(Math.max(at.t, 0), 1);
+  if (f === 1) return c[k + 1];
   const len = c[k + 1] - c[k];
-  const arc = f <= 0 || f >= 1 || !(len > 0) ? null : segmentArc(t, r, k);
+  const arc = f === 0 || !(len > 0) ? null : segmentArc(t, r, k);
   if (!arc) return c[k] + f * len;
   return c[k] + Math.min(lookupLength(arc.coords, t.dim, arc.lookup, f), len);
 }
@@ -67,14 +75,8 @@ function curveAtLength(t: LengthTable, s: number, starts: boolean): CurvePositio
     for (let k = 0; k < c.length - 1; k++) {
       const len = c[k + 1] - c[k];
       if (!(len > 0) || (starts ? s >= c[k + 1] : s > c[k + 1])) continue;
-      return { run: r, segment: k, t: paramAt(t, r, k, s - c[k], len) };
+      return { run: r, segment: k, t: segmentParam(t, r, k, s, segmentArc(t, r, k)) };
     }
   }
   return null;
-}
-
-function paramAt(t: LengthTable, r: number, k: number, local: number, len: number): number {
-  const arc = segmentArc(t, r, k);
-  if (!arc) return Math.min(Math.max(local / len, 0), 1);
-  return lookupT(arc.coords, t.dim, arc.lookup, local);
 }

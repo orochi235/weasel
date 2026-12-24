@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { LensZoom } from './LensZoom';
 import { addLensOps, applyLensOps, createLensScene, setLensOps, settingsOf } from './lensScene';
 import type { LensScene } from './lensTypes';
+import { createZoomWrites } from './zoomWrites';
 
 // The edit protocol, docs/conventions.md "Edit callbacks", as a lens's zoom keeps it. The zoom has no callbacks: it
 // writes to its scene, and how an edit ended is what it left in the undo history.
@@ -255,3 +256,19 @@ test('the keys are handed back once the drag is an undo step, and once only', ()
   z.release(5);
   expect(z.onRelease).toHaveBeenCalledTimes(1);
 });
+
+test.each([false, true])(
+  'cancel restores the first factor after another edit (more travel: %s)',
+  (moreTravel) => {
+    const scene = sceneAt(4);
+    const writes = createZoomWrites();
+    writes.write(scene, 'a', 16);
+    applyLensOps(scene, setLensOps(scene, 'a', { shape: 'square' }));
+    if (moreTravel) writes.write(scene, 'a', 32);
+
+    writes.cancel();
+
+    expect(factorOf(scene)).toBe(4);
+    expect(settingsOf(scene, 'a')?.shape).toBe('square');
+  },
+);

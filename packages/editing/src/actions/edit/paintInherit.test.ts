@@ -51,3 +51,33 @@ describe('a paint action on a node whose paint is inherited', () => {
     expect(commit(setStrokeWidthAction, { width: 3 }).stroke).toBe('inherit');
   });
 });
+
+describe('a child inheriting a record with no paint', () => {
+  const dashed = { width: 8, dash: [4, 2] };
+  const blue = solid('#0000ffff');
+  const run = (action: Action, params: Record<string, unknown>) => {
+    const scene = makeScene<Record<string, unknown>>(
+      { g: { stroke: dashed, fill: { rule: 'evenodd' } }, c: { stroke: 'inherit', fill: 'inherit' } }, { c: 'g' },
+    );
+    const ctx = makeCtx({ selectionIds: ['c'], scene, params });
+    ongoingInvoker(action).start(ctx, { params }).onEnd?.(ctx, 'commit');
+    return scene.get('c' as never)!.data;
+  };
+
+  it('setStroke keeps its width and dash', () => {
+    expect(run(setStrokeAction, { paint: blue }).stroke).toEqual({ ...dashed, paint: blue });
+  });
+
+  it('setStrokeWidth keeps its dash, and leaves it unpainted', () => {
+    expect(run(setStrokeWidthAction, { width: 3 }).stroke).toEqual({ ...dashed, width: 3 });
+  });
+
+  it('setFill keeps the rest of the fill', () => {
+    expect(run(setFillAction, { paint: blue }).fill).toEqual({ rule: 'evenodd', paint: blue });
+  });
+
+  it('the opacity actions leave it inheriting', () => {
+    expect(run(setStrokeOpacityAction, { alpha01: 0.5 }).stroke).toBe('inherit');
+    expect(run(setFillOpacityAction, { alpha01: 0.5 }).fill).toBe('inherit');
+  });
+});

@@ -163,6 +163,27 @@ describe('createDeleteOp', () => {
 });
 
 describe('createDeleteOp over nodes that store no parent', () => {
+  it('restores a middle child to the slot its tree held', () => {
+    const children = ['a', 'b', 'c'];
+    const nodes = new Map(['g', ...children].map((id) => [id, { id }]));
+    const adapter = {
+      getNode: (id: string) => nodes.get(id),
+      getChildren: (parent: string | null) => parent === null ? ['g'] : parent === 'g' ? children.slice() : [],
+      removeNode(id: string) {
+        children.splice(children.indexOf(id), 1);
+        nodes.delete(id);
+      },
+      insertNode(node: { id: string }, index = children.length) {
+        nodes.set(node.id, node);
+        children.splice(index, 0, node.id);
+      },
+    };
+    const op = createDeleteOp({ node: nodes.get('b')! });
+    op.apply(adapter);
+    op.invert().apply(adapter);
+    expect(children).toEqual(['a', 'b', 'c']);
+  });
+
   it('captures the subtree once, parent first', () => {
     const order: Record<string, string[]> = { ROOT: ['g'], g: ['c1', 'c2'] };
     const nodes = new Map(['g', 'c1', 'c2'].map((id) => [id, { id }]));

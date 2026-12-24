@@ -1,5 +1,5 @@
 import { useLatest } from '@weasel-js/core';
-import { disableMachineFontOutlines, enableMachineFontOutlines } from '@weasel-js/font';
+import { holdMachineFontOutlines } from '@weasel-js/font';
 import { useEffect } from 'react';
 
 /** What `useMachineFontOutlines` follows. */
@@ -11,30 +11,31 @@ export interface MachineFontOutlinesOptions {
 }
 
 /**
- * Turns font's machine-font outlines (`enableMachineFontOutlines`) on and off with `enabled`. The switch that turns
+ * Holds machine-font outlines while `enabled`. The switch that turns
  * it on is the user gesture the permission prompt needs; on a later load, with permission granted, `queryLocalFonts`
  * resolves without prompting again. Any failure but a refusal, such as a browser without the API, is a
  * `console.warn`. A refusal is reported only for the latest switch-on.
  */
 export function useMachineFontOutlines({ enabled, onRefused }: MachineFontOutlinesOptions): void {
-  const latest = useLatest({ enabled, onRefused });
+  const latest = useLatest(onRefused);
   useEffect(() => {
-    if (!enabled) {
-      disableMachineFontOutlines();
-      return;
-    }
+    if (!enabled) return;
     let replaced = false;
-    void enableMachineFontOutlines().then(() => {
-      // Reading the font files takes a while; the switch may have gone off meanwhile.
-      if (!latest.current.enabled) disableMachineFontOutlines();
+    let release: (() => void) | undefined;
+    void holdMachineFontOutlines().then((held) => {
+      if (replaced) held.release();
+      else release = held.release;
     }, (err: unknown) => {
       if (err instanceof DOMException && err.name === 'NotAllowedError') {
         // A switch-off since leaves the switch off already, and a switch-on since answers for itself.
-        if (!replaced) latest.current.onRefused?.();
+        if (!replaced) latest.current?.();
         return;
       }
       console.warn('weasel: machine-font outlines unavailable', err);
     });
-    return () => { replaced = true; };
+    return () => {
+      replaced = true;
+      release?.();
+    };
   }, [enabled, latest]);
 }

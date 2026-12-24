@@ -149,8 +149,10 @@ export interface PropertyStringFieldProps extends PropertyFieldBase {
   /**
    * The kit's edit protocol (`docs/conventions.md`, "Edit callbacks"): an edit ends on blur or Enter, or once typing
    * rests where `settleWhenIdle` holds, and commits only if the text changed. Escape cancels it.
+   * Apply or refuse the committed value before the next render.
    */
   onChange: (next: string) => void;
+  /** Apply or refuse debounced input before the next render. */
   onInput?: (next: string) => void;
   onCancel?: () => void;
   /** How long `onInput` waits for the next keystroke before it gets the text, in ms. Whatever is waiting is

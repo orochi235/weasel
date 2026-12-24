@@ -24,8 +24,13 @@ export function sendView(sink: ViewSink, view: View): void {
 /** How far past a page's fit the view may be zoomed and still settle, as a fraction of the fit scale. */
 const ZOOM_TOLERANCE = 0.01;
 
+function zoom(view: View): { x: number; y: number } {
+  return { x: Math.abs(view.scale.x), y: Math.abs(view.scale.y) };
+}
+
 function near(a: View, b: View): boolean {
-  const px = 0.5 / Math.max(a.scale.x, a.scale.y);
+  const scale = zoom(a);
+  const px = 0.5 / Math.max(scale.x, scale.y);
   return Math.abs(a.x - b.x) < px && Math.abs(a.y - b.y) < px
     && Math.abs(a.scale.x / b.scale.x - 1) < 1e-3 && Math.abs(a.scale.y / b.scale.y - 1) < 1e-3;
 }
@@ -69,7 +74,18 @@ export function usePageSettle(
   view: View,
   dims: { width: number; height: number },
   setView: ViewSink,
+  options: PageSettleOptions,
+): void {
+  useSettledPage(pages, view, dims, setView, options);
+}
+
+export function useSettledPage(
+  pages: { readonly placed: readonly PlacedPage[] },
+  view: View,
+  dims: { width: number; height: number },
+  setView: ViewSink,
   { paging, padding = 24, minScale }: PageSettleOptions,
+  preferred?: PlacedPage,
 ): void {
   const single = paging === 'single';
   const down = usePointerDown(single);
@@ -79,23 +95,29 @@ export function usePageSettle(
   const ready = single && !down && dims.width > 0 && dims.height > 0 && pages.placed.length > 0;
   useEffect(() => {
     if (!ready) return;
+    const { placed, view: v, dims: d } = latest.current;
+    const page = preferred ?? pageInView(placed, v, d) ?? pageHolding(placed, viewportWorldRect(v, d));
+    if (!page) return;
+    const to = fitViewToPage(page, d, v, { padding, minScale });
+    if (!to) return;
+    if (near(to, v)) {
+      fittedAt.current = d;
+      return;
+    }
     const timer = setTimeout(() => {
-      const { placed, view: v, dims: d, setView: sink } = latest.current;
-      const page = pageInView(placed, v, d) ?? pageHolding(placed, viewportWorldRect(v, d));
-      if (!page) return;
-      const to = fitViewToPage(page, d, v, { padding, minScale });
-      if (!to) return;
       const was = fittedAt.current;
       const wasFit = was === null ? null : fitViewToPage(page, was, v, { padding, minScale });
       const resized = was !== null && (was.width !== d.width || was.height !== d.height)
         && wasFit !== null && near(wasFit, v);
-      if (!resized && v.scale.x > to.scale.x * (1 + ZOOM_TOLERANCE)) {
+      const at = zoom(v);
+      const fit = zoom(to);
+      if (!resized && (at.x > fit.x * (1 + ZOOM_TOLERANCE) || at.y > fit.y * (1 + ZOOM_TOLERANCE))) {
         fittedAt.current = null;
         return;
       }
-      fittedAt.current = { width: d.width, height: d.height };
-      if (!near(to, v)) sendView(sink, to);
+      fittedAt.current = d;
+      sendView(latest.current.setView, to);
     }, PAGE_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [ready, view.x, view.y, view.scale.x, view.scale.y, dims.width, dims.height, pages.placed, latest, padding, minScale]);
+  }, [ready, preferred, view.x, view.y, view.scale.x, view.scale.y, dims.width, dims.height, pages.placed, latest, padding, minScale]);
 }

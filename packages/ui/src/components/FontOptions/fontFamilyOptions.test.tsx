@@ -46,6 +46,7 @@ beforeEach(() => {
 
 describe('fontFamilyOptions', () => {
   it('offers a family registered only as outlines, once, and not one whose bytes failed', () => {
+    resolveFontVariant.mockReturnValue({ outlineFace: {} });
     listAtlasFonts.mockReturnValue([]);
     listFontOutlines.mockReturnValue([
       { family: 'Inter', weight: 400, style: 'normal', status: 'ready' },
@@ -55,6 +56,12 @@ describe('fontFamilyOptions', () => {
     expect(labels({ value: 'Inter' })).toEqual(['Inter']);
   });
 
+  it('labels the current family while its registered outline is pending', () => {
+    listAtlasFonts.mockReturnValue([]);
+    listFontOutlines.mockReturnValue([{ family: 'Inter', weight: 400, style: 'normal', status: 'pending' }]);
+    expect(labels({ value: 'Inter' })).toEqual(['Inter — not loaded']);
+  });
+
   it('labels a value the canvas policy paints in its own face by its name alone', () => {
     listAtlasFonts.mockReturnValue([]);
     resolveFontVariant.mockReturnValue({ entry: null, dynamicFace: {}, source: 'canvas' });
@@ -62,6 +69,7 @@ describe('fontFamilyOptions', () => {
   });
 
   it('offers every registered family', () => {
+    resolveFontVariant.mockReturnValue({ entry: {} });
     listAtlasFonts.mockReturnValue([
       { family: 'sans-serif', variants: [{ weight: 400, style: 'normal' }] },
       { family: 'serif', variants: [{ weight: 400, style: 'normal' }] },
@@ -109,6 +117,7 @@ describe('fontFamilyOptions', () => {
   });
 
   it('offers canvas-served families alongside baked ones', () => {
+    resolveFontVariant.mockReturnValue({ dynamicFace: {} });
     listAtlasFonts.mockReturnValue([{ family: 'sans-serif', variants: [] }]);
     listCanvasFonts.mockReturnValue([
       { family: 'Georgia', enrollment: 'explicit' },
@@ -118,6 +127,7 @@ describe('fontFamilyOptions', () => {
   });
 
   it('does not mark a canvas-served family as unloaded', () => {
+    resolveFontVariant.mockReturnValue({ dynamicFace: {} });
     // Regression guard: before both tiers were listed, selecting one of these
     // fell through to the unregistered-value path and the menu claimed a
     // family that renders fine was "not loaded".
@@ -127,6 +137,7 @@ describe('fontFamilyOptions', () => {
   });
 
   it('lists a family once when both tiers report it', () => {
+    resolveFontVariant.mockReturnValue({ entry: {} });
     listAtlasFonts.mockReturnValue([{ family: 'Georgia', variants: [] }]);
     listCanvasFonts.mockReturnValue([{ family: 'Georgia', enrollment: 'auto' }]);
     expect(labels({ value: 'Georgia' })).toEqual(['Georgia']);
@@ -155,6 +166,7 @@ describe('useFontFamilyOptions', () => {
       { family: 'sans-serif', variants: [] },
       { family: 'Inter', variants: [] },
     ]);
+    resolveFontVariant.mockReturnValue({ entry: {} });
     act(() => {
       faces.generation++;
       for (const cb of faces.listeners) cb();

@@ -7,6 +7,7 @@
  * green on the canvas; a texture cut at the edge samples its clear edge row.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { pathFromD } from '@weasel-js/geom';
 import { registerFont } from '@weasel-js/font';
 import type { Paint } from '@weasel-js/paint';
 import { WeaselRenderer, registerPaintDrawKind, blur } from '@weasel-js/renderer';
@@ -94,4 +95,50 @@ describe('texture-painted text past the edge, inside a blurred group', () => {
   it('puts no green on the canvas drawn without the blur', () => {
     expect(green(painted, undefined)).toBe(0);
   });
+});
+
+it.each([
+  ['tiled', 'v_screen.x', 47],
+  ['raw fragment coordinates', 'gl_FragCoord.x', 256],
+  ['corrected fragment coordinates', 'gl_FragCoord.x - u_fragOrigin.x', 47],
+] as const)('keeps custom paint aligned under a clip with %s', (_name, position, limit) => {
+  function frame(kind: string, textureLimit: number): Uint8Array {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 48;
+    const gl = canvas.getContext('webgl2', { stencil: true })!;
+    const getParameter = gl.getParameter.bind(gl);
+    gl.getParameter = (name) => name === gl.MAX_TEXTURE_SIZE ? textureLimit : getParameter(name);
+    const r = new WeaselRenderer({ gl, width: canvas.width, height: canvas.height, dpr: 1 });
+    const cmd = text({ kind } as unknown as Paint);
+    if (cmd.kind !== 'text') throw new Error('Expected text');
+    r.render([{
+      kind: 'group', clip: pathFromD('M 12 0 H 118 V 36 H 12 Z'),
+      children: [{ ...cmd, y: 4, runs: cmd.runs.map((run) => ({ ...run, text: 'HHHHHHHHHH' })) }],
+    }]);
+    const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+    gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    r.dispose();
+    return pixels;
+  }
+  const register = (kind: string, x: string) => registerPaintDrawKind({
+    id: kind,
+    programs: { [kind]: { glsl: {
+      vert: SCREEN_VERT,
+      frag: GREEN_ABOVE_FRAG
+        .replace('in vec2 v_screen;', 'in vec2 v_screen; uniform vec2 u_fragOrigin;')
+        .replace('v_screen.y < 0.0', `mod(floor(${x}), 7.0) < 3.0`),
+    } } },
+    bind: () => ({ program: kind }),
+  });
+  const releaseReference = register('reference-stripes', 'v_screen.x');
+  const releaseTest = register('test-stripes', position);
+  try {
+    const whole = frame('reference-stripes', 256);
+    expect(whole.some((value) => value !== 0)).toBe(true);
+    expect(frame('test-stripes', limit)).toEqual(whole);
+  } finally {
+    releaseTest();
+    releaseReference();
+  }
 });

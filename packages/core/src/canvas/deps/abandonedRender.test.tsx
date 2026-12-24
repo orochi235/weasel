@@ -73,6 +73,7 @@ describe('dep sources after an abandoned render', () => {
   it('editAnchors writes through the committed external state', () => {
     const ext = (): EditAnchorsStateRef => ({
       getEditingId: () => '',
+      getStoredId: () => '',
       setEditingId: vi.fn(),
       getSelectedAnchors: () => new Set(),
       setSelectedAnchors: vi.fn(),

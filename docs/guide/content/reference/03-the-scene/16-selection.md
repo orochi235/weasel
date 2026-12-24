@@ -115,8 +115,8 @@ The default is `true`.
 | `kinds` | An optional kind label per id, parallel to `selection` (`'rectangle'`, `'path'`, `'group'`). Entries may be `undefined`; treat it as best effort. |
 | `publishSelection(ids, kinds?)` | Sets the selection by hand, until a canvas next publishes its own. The same content again does not re-render readers. |
 
-`SelectionContextProvider` supplies it, and `SelectionContextProviderIfRoot` supplies it only where no
-provider is above.
+`SelectionContextProvider` supplies one of its own, and `SelectionContextProviderIfRoot` only where no provider
+is above. `<SelectionScope isolate?>` does either, and keeps its children mounted when it switches.
 
 ## Factories
 

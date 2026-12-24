@@ -1,0 +1,331 @@
+{
+ "run": 1149,
+ "areas": [
+  {
+   "area": "routing.tools.reflection",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts",
+        "packages/routing/src/tools/routing/reflection/shadows.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictKeys.ts",
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictKeys.ts",
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts",
+        "packages/routing/src/tools/routing/reflection/shadows.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts",
+        "packages/routing/src/tools/routing/reflection/shadows.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/describeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/describeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/registry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] Reflection misses ties on a modifier key's own keydown (scour): fixed cdbd478900",
+       "sha": "cdbd478900"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] Key aliases (Esc/Escape, Space/' ', Asterisk/'*') evade conflict detection (scour): fixed cdbd478900. Key and keyHeld rows now go through one keystroke list (`pressesOf` in `presses.ts`), and gestures' own `matchSpec` decides per platform whether each keystroke fires the row. Ties, shadows and the platform fold all read that one list. This replaces `argKeysOf`'s code handling, `chordArgsOf`, `shiftArgsOf` and `modifiersOf`.",
+       "sha": "cdbd478900"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] A physical Space code and a literal space tie without a warning (scour): fixed cdbd478900. The conflict now names the shared keystroke rather than the first binding's authored key, so the D50 part is done too.",
+       "sha": "cdbd478900"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] An AZERTY digit-row chord (Ctrl+& against Ctrl+1) goes unreported (scour): fixed cdbd478900. The AZERTY digit-row data lives in `gestures/src/ui/azertyLayout.ts`, beside `usLayout.ts`. Gestures gains `keysTypedBy` and `codesTyping`, and now exports `eventKeyName`.",
+       "sha": "cdbd478900"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] Disjoint carry MIME filters are reported as tied (scour): fixed 267a405637. This adds `ingestTypesMeet` to gestures. A carry whose payload type is the unknown type (`*/*`) still passes every filter in dispatch, and I left that alone.",
+       "sha": "267a405637"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] A hotkey binding on an affordance doesn't report shadowing a body binding (scour): fixed 751f5319ae. I went one step past the ruling: an affordance also meets `empty`, because `underPointer` classifies the affordance and the body separately, so a handle over empty canvas classifies as `empty`. The old line in `docs/unruled.md` is deleted, and the kit sweep (`kitBindingCollisions.test.tsx`) reports nothing new.",
+       "sha": "751f5319ae"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] A claimed-only entry produces key conflicts no press can reach (scour): fixed cfa15b8006. One check on the gesture kind applies in the self, ambient and shadow passes. An entry that is also live through focus or offhand keeps those rows.",
+       "sha": "cfa15b8006"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] Role and hold transforms run in reverse dispatch order (scour): fixed 0c0d8ce16f. The tie in the scenario was in fact already reported, through the Shift-only press: any equal-rank binding that takes Shift+Alt also takes Shift alone. What was actually wrong is the modifiers the conflict printed, and the test pins that. The same held-set builder also fixes the ledger's D63 (ambient held entries were left out) and D47 (an entry whose `tool.offhand.<id>` override unbinds it was still compared).",
+       "sha": "0c0d8ce16f"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "- [D65] Offhand conflicts ignore each tool's capability tags (scour): fixed 87e8b81a20",
+       "sha": "87e8b81a20"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] The shortcut sheet lists one key under two variants (scour): fixed 15f2d45234",
+       "sha": "15f2d45234"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] Held-tool rows miss tool ids that come from action tuning (scour): fixed 77649123c5",
+       "sha": "77649123c5"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] The route inspector drops keys written as Space, Esc or Asterisk (scour): fixed fddb402e85",
+       "sha": "fddb402e85"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1149-routing.tools.reflection-b1",
+     "verify": {
+      "ok": true,
+      "files": 48,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4095,
+       "total": 4095
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.985013800000002,
+     "minutes": 25.410166666666665
+    },
+    {
+     "n": 2,
+     "on": "bdcc960a1dc5540e7239551ef46ba0d62fe12ce7",
+     "defects": [
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflicts.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflicts.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflicts.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflicts.ts",
+        "packages/routing/src/tools/routing/reflection/shadows.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflicts.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts",
+        "packages/routing/src/tools/routing/reflection/conflicts.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Escape bindings in a keymap reported as competing (scour): fixed 2c83c2f381",
+       "sha": "2c83c2f381"
+      },
+      {
+       "id": "D47",
+       "verdict": "not a defect",
+       "line": "[D47] Unbinding an offhand shortcut leaves its held-tier conflicts (scour): not a defect (no longer applies). 03d687f8a8 (Defect: D57) built the held set the way the ruling describes and now drops an entry whose `tool.offhand.<id>` override is `null`. The test \"holds no entry whose offhand binding an override unbinds\" in `conflicts.reach.test.ts` pins it.",
+       "sha": null
+      },
+      {
+       "id": "D63",
+       "verdict": "not a defect",
+       "line": "[D63] A held ambient contribution is left out of the hotkey-tier check (scour): not a defect (no longer applies). Since 03d687f8a8, `heldForms` takes registry and ambient entries alike and counts an entry in both only once. The test \"holds an ambient entry with an offhand trigger too\" pins it.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] A held-tier tie hides an active-tier shadow on a different press (scour): fixed 8ba02ffb6e. Each tie now carries the presses it covers, keyed by platform. A shadow is skipped only when every press the pair shares is covered. Both the keystroke and pointer paths are handled, and the choice is recorded in `docs/unruled.md`. Besides the expectation the ruling named, the modifier-role test in `conflicts.reach.test.ts` now also expects `h,t shadows`: its active tool's bare drag is a press the held tie never covers.",
+       "sha": "8ba02ffb6e"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Eligibility rules hide context-free dispatch ties (scour): fixed baf197b5eb. This adds `ToolScopes.ruleContext` (default `true`), threaded through `useContributions` and `useTools`, and records it in `docs/unruled.md`. The changeset is `minor` because it adds API.",
+       "sha": "baf197b5eb"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Three bindings whose views overlap only pairwise are reported as one three-way tie (scour): fixed 783c65799c. Ties are now found within each shared view and each mode, and a pair is folded into a larger tie that contains it. `findConflicts` now does that folding too. I also removed `viewsTie`, which nothing called any more.",
+       "sha": "783c65799c"
+      },
+      {
+       "id": "D50",
+       "verdict": "not a defect",
+       "line": "[D50] A physical-key conflict names an unrelated key (scour): not a defect (no longer applies). Since 61b1e72809, `argShown` prints the key of the shared keystroke. A throwaway test showed `]` reported for the scenario, and I deleted the test afterwards.",
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": "not a defect",
+       "line": "[D59] Shadow check misses the flag a modifier key sets on its own press (scour): not a defect (no longer applies). Since 61b1e72809, presses are built from real keystrokes checked by `matchSpec`. A throwaway test showed the `h,t` shadow reported, and I deleted the test afterwards.",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1149-routing.tools.reflection-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 48,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4095,
+       "total": 4095
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.5216313999999995,
+     "minutes": 9.481733333333333
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T10:31:17.715Z",
+ "landing": "main merged c64c6f2f6b by hand"
+}

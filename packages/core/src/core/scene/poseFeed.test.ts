@@ -54,6 +54,19 @@ describe('createPoseFeed', () => {
     expect(delta.added).toEqual([]);
   });
 
+  it('reports stored pose changes under a steady override', () => {
+    const { scene, id } = makeScene();
+    const override = { ...POSE, x: 99 };
+    scene.overrides.set(id, { pose: override });
+    scene.overrides.commit();
+    const feed = createPoseFeed(scene);
+    feed.read();
+
+    const stored = { ...POSE, x: 20 };
+    scene.setPose(id, stored);
+    expect(feed.read().changed[0]).toMatchObject({ node: { pose: stored }, pose: override });
+  });
+
   it('reports an insert as added and a delete as removed', () => {
     const { scene, id } = makeScene();
     const feed = createPoseFeed(scene);

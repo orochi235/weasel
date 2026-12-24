@@ -44,17 +44,18 @@ function drawnIds(nodes: readonly SvgNode[], out = new Set<string>()): boolean {
   return any;
 }
 
-/** How many leaves `nodes` hold; warns of each group fading more than one, which an import fades leaf by leaf. */
-function leafCount(nodes: readonly SvgNode[], warn: (m: string) => void): number {
+/** How many leaves `nodes` hold; warns of each group fading more than one, which an import fades leaf by leaf, but for
+ *  one the read itself faded out until its first frame. */
+function leafCount(nodes: readonly SvgNode[], ctx: ReadCtx): number {
   let n = 0;
   for (const node of nodes) {
     if (node.kind !== 'group') {
       n++;
       continue;
     }
-    const under = leafCount(node.children, warn);
-    if (node.opacity !== undefined && under > 1) {
-      warn(`"${node.id}" fades as a whole in Lottie, and the import fades each path under it, so where they overlap they show through each other`);
+    const under = leafCount(node.children, ctx);
+    if (node.opacity !== undefined && under > 1 && !ctx.concealed.has(node.id ?? '')) {
+      ctx.warn(`"${node.id}" fades as a whole in Lottie, and the import fades each path under it, so where they overlap they show through each other`);
     }
     n += under;
   }
@@ -98,6 +99,7 @@ function rangesOf({ markers }: RawAnimation, ip: number, ctx: ReadCtx): Clip['ra
  * Keys become clip keys at `frame / fr * 1000` ms, their tangents a bezier easing and a hold an end
  * step. Its markers become the clip's ranges. What it cannot carry — an expression, a mask or matte, an
  * image or text layer, a modifier such as a repeater, a field it does not know — is said through `opts.onWarn`, once each.
+ * Throws a `TypeError` for JSON that is not an object, such as `null`.
  */
 export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieImport {
   const warnings: string[] = [];
@@ -105,17 +107,21 @@ export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieI
     warnings.push(m);
     opts.onWarn?.(m);
   });
-  const raw = (typeof json === 'string' ? JSON.parse(json) : json) as RawAnimation;
+  const parsed: unknown = typeof json === 'string' ? JSON.parse(json) : json;
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new TypeError(`readLottie: a Lottie animation is a JSON object, not ${parsed === null ? 'null' : Array.isArray(parsed) ? 'an array' : `a ${typeof parsed}`}`);
+  }
+  const raw = parsed as RawAnimation;
   const fr = typeof raw.fr === 'number' && raw.fr > 0 ? raw.fr : 60;
   if (fr !== raw.fr) warn(`the animation gives no frame rate; it is read at ${fr} frames a second`);
   const [ip, op] = [raw.ip ?? 0, raw.op ?? 0];
   const ctx = createReadCtx(fr, warn);
   checkKeys(ANIMATION_KEYS, raw, 'the animation', ctx);
   const assets = new Map((raw.assets ?? []).filter((a): a is RawAsset => typeof a?.id === 'string').map((a) => [a.id, a]));
-  const comp = compOf({ layers: raw.layers ?? [], assets, prefix: '', bounds: [ip, op], depth: 0 }, [...IDENTITY], ctx);
+  const comp = compOf({ layers: raw.layers ?? [], assets, prefix: '', bounds: [ip, op], span: [ip, op], depth: 0 }, [...IDENTITY], ctx);
   // Keys are on the composition's frames; the clip starts at its in point.
   const tracks: ClipTrack[] = ip === 0 ? comp.tracks : [{ kind: 'timeline', at: -msOf(ip, fr), timeline: { tracks: comp.tracks } }];
-  leafCount(comp.nodes, warn);
+  leafCount(comp.nodes, ctx);
   const ranges = rangesOf(raw, ip, ctx);
   for (const message of ctx.unread.all()) warn(message);
   const drawn = new Set<string>();

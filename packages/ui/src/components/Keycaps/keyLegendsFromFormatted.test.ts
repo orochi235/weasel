@@ -28,4 +28,10 @@ describe('keyLegendsFromFormatted', () => {
     expect(labels('Ctrl++')).toEqual(['Ctrl', '+']);
     expect(labels('Ctrl+Shift++')).toEqual(['Ctrl', 'Shift', '+']);
   });
+
+  it('keeps a plus with a combining mark whole, as the key', () => {
+    expect(labels('Ctrl++\u0301')).toEqual(['Ctrl', '+\u0301']);
+    expect(labels('⌘+\u0301')).toEqual(['⌘', '+\u0301']);
+    expect(labels('+\u0301')).toEqual(['+\u0301']);
+  });
 });

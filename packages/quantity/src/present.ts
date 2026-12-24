@@ -129,7 +129,7 @@ export function present(q: Quantity, fallback?: Display, options?: PresentOption
   const text = textOf(parts);
   const out: Presentation = {
     text,
-    spoken: kind.speak ? kind.speak(value, handed, ctx) : spokenSign(text),
+    spoken: kind.speak ? kind.speak(value, handed, ctx) : spokenSign(text, ctx.locale),
     html: partsToHtml(value, parts, tone),
   };
   const mathml = kind.mathml?.(value, handed, ctx);

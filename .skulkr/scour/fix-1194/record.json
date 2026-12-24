@@ -1,0 +1,214 @@
+{
+ "run": 1194,
+ "areas": [
+  {
+   "area": "labkit.controls.panelRows",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8493fec868cba009900969040cda80b91d411b2a",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/panelNode.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/panelNode.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/panelRows.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/panelPaths.ts",
+        "packages/labkit/src/controls/panelRows.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/panelRows.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/panelNode.tsx",
+        "packages/labkit/src/controls/panelRows.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/panelAuto.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/panelAuto.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/config/autoConfig.ts",
+        "packages/labkit/src/controls/panelAuto.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/panelAuto.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/panelHeadings.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/controls/panelHeadings.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/controls/rows.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Merged group's reset disappears unless it is named like the section (scour): fixed d75d3ff39e. Sections, groups, open tabs, a bar's popovers, and the panel's title row now carry it; an unnamed group reads `Reset all`.",
+       "sha": "d75d3ff39e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Disabled paired cell offers a live reset (scour): fixed 84ecfb26b0",
+       "sha": "84ecfb26b0"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Pairing a field removes its auto toggle (scour): fixed 36a53ee637. A setting that can go auto keeps its own row.",
+       "sha": "36a53ee637"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Hiding a leading tab remounts the strip across a hidden row (scour): fixed db4c254f37. Breaking: `prefTabRuns` now asks `isTab` of undrawn items too. `PrefsPane`, `objectRows`, and `panelSections` key by the new `first` field.",
+       "sha": "db4c254f37"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Lab tab groups drop their descriptions (scour): fixed d75d3ff39e. `docs/conventions.md` said, as part of a 2026-10-30 ruling, that labkit shows no description on a tab or a section; I followed the newer direction in the brief and updated that text.",
+       "sha": "d75d3ff39e"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Resettable tab has no group reset (scour): fixed d75d3ff39e, in `PrefsPane`'s tabs too.",
+       "sha": "d75d3ff39e"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Switching schema resolves with the previous schema's auto paths (scour): fixed fe0b42761a",
+       "sha": "fe0b42761a"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Canceled edit restores a snapshot from an earlier visit to the schema (scour): fixed 1da8c4cd7c. This departs from the direction: the layout effect drops only snapshots that began auto or whose leaf is gone. Clearing them all would make Escape after a schema change, in a pinned field still being edited, restore the draft instead of the original value.",
+       "sha": "1da8c4cd7c"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Resetting an object-valued leaf leaves it pinned (scour): fixed f8f963536b. Breaking: `applyConfigWrite` takes the schema first. I removed the two `docs/unruled.md` entries this settles.",
+       "sha": "f8f963536b"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Canceling a live draft leaves a pinned value changed (scour): fixed 1da8c4cd7c",
+       "sha": "1da8c4cd7c"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Lifting a control into a heading removes its reset (scour): fixed 84ecfb26b0",
+       "sha": "84ecfb26b0"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] A `#` in a label or path makes two headings share a fold (scour): fixed 6a7fb44ddb. Remembered folds under names holding `#` or `%` start afresh.",
+       "sha": "6a7fb44ddb"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Two empty paired-cell errors draw a blank alert (scour): fixed 55ddbd42d2. This adds a public export, `slotShows`, to `@weasel-js/ui/components/Field`.",
+       "sha": "55ddbd42d2"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1194-labkit.controls.panelRows-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 765,
+       "total": 765
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 4.6105328000000005,
+     "minutes": 27.183066666666665
+    }
+   ]
+  }
+ ],
+ "commit": "8493fec868cba009900969040cda80b91d411b2a",
+ "on": "main",
+ "started": "2026-12-23T19:28:33.620Z",
+ "ready": "scour1194-labkit.controls.panelRows-b1",
+ "finished": "2026-12-23T20:09:34.253Z",
+ "landing": "main merged 9361d5b430 by hand"
+}

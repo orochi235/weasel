@@ -11,11 +11,11 @@ const CONIC = {
   units: 'bounds' as const,
 };
 
-function conicSquare(): SvgNode[] {
+function conicSquare(paint = CONIC): SvgNode[] {
   return [{
     kind: 'path',
     path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 },
-    fill: { kind: 'gradient', paint: CONIC },
+    fill: { kind: 'gradient', paint },
   } as unknown as SvgNode];
 }
 
@@ -61,6 +61,12 @@ describe('conic gradient serialization', () => {
     expect(paint.paint).toEqual(CONIC);
   });
 
+  it.each(['wzl', 'WZL'])('takes the fallback color for a gradient under %s bound to another namespace', (prefix) => {
+    const svg = serializeSvg(conicSquare()).replaceAll('wzl:', `${prefix}:`)
+      .replace('xmlns:wzl="urn:weasel-js:svg"', `xmlns:${prefix}="urn:other"`);
+    expect((parseSvg(svg).nodes[0] as { fill: { kind: string } }).fill.kind).toBe('solid');
+  });
+
   it('reads world units back', () => {
     const svg = serializeSvg([{
       kind: 'path',
@@ -100,4 +106,11 @@ describe('a conic gradient in user space', () => {
       + '<rect width="200" height="100" fill="url(#c)"/></svg>');
     expect(JSON.stringify(nodes[0])).toContain('"center":{"x":100,"y":50}');
   });
+});
+
+it('keeps the alpha of a conic gradient fallback', () => {
+  const svg = serializeSvg(conicSquare({
+    ...CONIC, stops: [{ offset: 0, color: '#0000ff00' }, CONIC.stops[1]],
+  }));
+  expect(svg).toContain('fill="url(#grad0) #0000ff00"');
 });

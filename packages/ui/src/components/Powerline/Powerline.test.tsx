@@ -149,6 +149,19 @@ describe('Powerline', () => {
     expect(neighbor).toBe(fills([(t, d) => t * d, undefined])[1]);
   });
 
+  it('updates the next segment when a custom cap changes shape', () => {
+    function Custom() {
+      const [pointed, setPointed] = useState(false);
+      usePowerlineSegment((t, depth) => pointed ? (1 - Math.abs(2 * t - 1)) * depth : 0);
+      return <button onClick={() => setPointed(true)}>Change cap</button>;
+    }
+    const { container, getByRole } = render(<Powerline variant="solid"><Custom /><Badge>b</Badge></Powerline>);
+    const neighbor = () => container.querySelector('.badge-fill')?.getAttribute('d');
+    expect(neighbor()).toBe(fills([(t, d) => 0 * t * d, undefined])[1]);
+    fireEvent.click(getByRole('button'));
+    expect(neighbor()).toBe(fills([(t, d) => (1 - Math.abs(2 * t - 1)) * d, undefined])[1]);
+  });
+
   it('accepts a custom EdgeProfile function as a cap', () => {
     const custom = (t: number, d: number) => Math.sin(t * Math.PI * 4) * d * 0.5;
     const [capped] = fills([custom, undefined]);

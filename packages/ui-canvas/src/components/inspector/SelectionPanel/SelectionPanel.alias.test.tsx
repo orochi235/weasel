@@ -46,6 +46,19 @@ describe('SelectionPanel alias leaves', () => {
     expect(screen.getAllByRole('checkbox', { name: 'Locked' })).toHaveLength(2);
   });
 
+  it("asks the panel's renderers for an alias by its own key, then by its target's path", () => {
+    const members: PrefSection['members'] = {
+      main: { name: 'Main', members: { 'data.locked': locked } },
+      more: { name: 'More', members: { 'data.lockedToo': alias('data.locked', 'Pinned') } },
+    };
+    setup(members, { 'data.lockedToo': () => 'own', 'data.locked': () => 'target' });
+    expect(screen.getByText('own')).toBeInTheDocument();
+    expect(screen.getByText('target')).toBeInTheDocument();
+    cleanup();
+    setup(members, { 'data.locked': () => 'target' });
+    expect(screen.getAllByText('target')).toHaveLength(2);
+  });
+
   it('says so where an alias points at nothing', () => {
     setup({ main: { name: 'Main', members: { 'data.lockedToo': alias('data.gone', 'Pinned') } } });
     expect(screen.getByText('(alias: no pref at data.gone)')).toBeInTheDocument();

@@ -1,0 +1,417 @@
+{
+ "run": 1029,
+ "areas": [
+  {
+   "area": "react.hooks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df6b1fc97fef205844448f9c909d51c3802be742",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useElapsed.ts",
+        "packages/react/src/useVisibleRaf.ts",
+        "packages/react/src/scheduledFrame.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useVisibleRaf.ts",
+        "packages/react/src/scheduledFrame.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useVisibleRaf.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useVisibleRaf.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useVisibleRaf.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useNearViewport.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useNearViewport.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useNearViewport.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useNearViewport.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useCanvasFocus.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useCanvasFocus.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/react/src/useCanvasFocus.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/visibleRafTarget.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/visibleRafTarget.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/visibleRafTarget.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useCommittedElement.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Elapsed time jumps between window clocks (scour) | fixed `98209f5b17`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Pending frames retain their old phase (scour) | fixed `25ea73ae54`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Retargeted loops miss visibility changes in the new document (scour) | fixed `d1c89334c5`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Strict Mode replay drops descendant frame requests (scour) | fixed `d1c89334c5`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "question",
+       "line": "[D41] A suspended loop misses its first target in an unknown popout (scour) | question (how should the loop discover that document?) Suspended loops now detect target arrivals in known roots. `docs/unruled.md` records that an initial target in an unknown document requires a request or owner commit.",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Elements without a layout box count as near (scour) | fixed `3bf4d99bde`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Near-viewport observers miss child-only replacements (scour) | fixed `8ee6257cd5`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Cached proximity survives target removal (scour) | fixed `d868b4aa05`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Near-viewport observers retain the old document after adoption (scour) | fixed `8ee6257cd5`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Reasserting focus disables focus-loss tracking (scour) | fixed `19ebbbc159`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Strict Mode drops autofocus removal tracking (scour) | fixed `19ebbbc159`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Removing a focused shadow-tree host leaves focus set (scour) | fixed `19ebbbc159`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] A synchronous frame can run before offscreen measurement (scour) | fixed `d1c89334c5`",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Suspended loops miss removal after a shadow-root move (scour) | fixed `8ee6257cd5`",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Popout targets use the opener’s intersection observer (scour) | fixed `1cc1e65732`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Child-only commits leave the committed element detached (scour) | fixed `8ee6257cd5`",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1029-react.hooks-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4139,
+       "total": 4139
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7191305,
+     "minutes": 8.276233333333334
+    },
+    {
+     "n": 2,
+     "on": "9c2e24495d0ac079d58b437a75a650e8ba757321",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/watchElementMove.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/watchElementMove.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/watchElementMove.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/renderSettled.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/renderSettled.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/stubMatchMedia.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/stubMatchMedia.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useKitSetting.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useListenOn.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useWindowEvent.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/watchResize.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Scaled clipping root misplaces the movement frame (scour) | fixed `83b68b786c`",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Thin element resizes go unreported (scour) | fixed `7937ed4d9a`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Oversized element moves inside a stationary clip go unreported (scour) | fixed `7937ed4d9a`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Canceled frame runs after release (scour) | fixed `5411db2610`, with regression test follow-up `59a0b7866c`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A throwing frame suppresses later callbacks (scour) | fixed `5411db2610`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Media stub ignores one-shot listeners (scour) | fixed `8fdc4460f0` and `4aedbd4a8c`",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Media stub emits unchanged answers (scour) | fixed `8fdc4460f0` and `4aedbd4a8c`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Settings differ between render and layout in one commit (scour) | fixed `9170617cb3`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] Listener stays on a child’s replaced node (scour) | not a defect (no longer applies). The shared element tracker already reconciles child-only replacements and root changes through DOM mutations.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Window handler runs during its owner’s unmount commit (scour) | fixed `c896428e48`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Resize documentation omits the content-box default (scour) | fixed `23b5644bdc`",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1029-react.hooks-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4139,
+       "total": 4139
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.3267485,
+     "minutes": 6.547533333333333
+    }
+   ]
+  }
+ ],
+ "commit": "df6b1fc97fef205844448f9c909d51c3802be742",
+ "on": "main",
+ "started": "2026-12-22T23:32:10.313Z"
+}

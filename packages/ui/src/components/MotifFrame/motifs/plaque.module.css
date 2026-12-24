@@ -12,25 +12,29 @@
    the frame's own generated accent rules sit on the root at a specificity a
    motif's stylesheet can only tie, and a tie goes to load order. */
 .content {
+  composes: inked from './ink.module.css';
+  --_ink: var(--_edge-ink);
+}
+
+.plaque > .content {
   /* A plaque inside this one names its own mix or takes the default, never this one's. */
   --wzl-plaque-mix: initial;
-  /* An emphasis resolved above against other colors; the frame's own is set again here, inline. */
-  --wzl-emphasis-fg: initial;
-  --wzl-fg: var(--_edge-ink);
   --wzl-fg-muted: color-mix(in oklab, var(--_edge-ink) 78%, var(--_edge));
   --wzl-fg-subtle: color-mix(in oklab, var(--_edge-ink) 60%, var(--_edge));
-  --wzl-fg-on-accent: var(--_edge-ink);
   --wzl-border: color-mix(in oklab, var(--_edge-ink) 25%, var(--_edge));
-  --wzl-surface-sunken: oklch(from var(--_edge) calc(l - 0.06) c h);
+  --wzl-border-strong: color-mix(in oklab, var(--_ink) 48%, var(--_edge));
+  --wzl-surface: var(--_edge);
+  --_surface-away: oklch(from var(--_ink) calc(1 - l) 0 h);
+  --wzl-surface-raised: color-mix(in oklab, var(--_edge) 88%, var(--_surface-away));
+  --wzl-surface-sunken: color-mix(in oklab, var(--_edge) 85%, var(--_surface-away));
+  --wzl-surface-hover: color-mix(in oklab, var(--_edge) 78%, var(--_surface-away));
+  --wzl-surface-pressed: color-mix(in oklab, var(--_edge) 68%, var(--_surface-away));
   --wzl-input-surface: var(--wzl-surface-sunken);
   --wzl-accent: color-mix(in oklab, var(--_edge-ink) 18%, var(--_edge));
   --wzl-accent-base: var(--wzl-accent);
   --wzl-accent-strong: color-mix(in oklab, var(--_edge-ink) 40%, var(--_edge));
   --wzl-accent-soft: color-mix(in oklab, var(--_edge-ink) 10%, var(--_edge));
   --wzl-accent-hover: var(--wzl-accent-strong);
-  --wzl-accent-fg: var(--_edge-ink);
-  --wzl-focus-ring: var(--_edge-ink);
-  color: var(--wzl-fg);
 }
 
 .head {
@@ -39,12 +43,12 @@
   align-items: center;
   gap: var(--wzl-space-3);
   margin: 0 0 var(--wzl-prop-group-title-gap, 4px);
-  font-family: var(--_s-title-font);
-  font-weight: var(--_s-title-weight);
-  font-size: var(--_s-title-size);
 }
 
 .label {
+  font-family: var(--_s-title-font);
+  font-weight: var(--_s-title-weight);
+  font-size: var(--_s-title-size);
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;

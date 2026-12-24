@@ -150,7 +150,10 @@ describe('a tab', () => {
     render(<Scope hooks>{tabs('vertical')}</Scope>);
     const tab = screen.getByRole('tab', { name: 'First' });
     expect(edge('First').boxShadow).toBe(RAISED);
-    expect(edge('First').clipPath).toBe('inset(0px 8px 0px 0px)');
+    // The cut is the padding, which is on the panel's side alone.
+    expect(edge('First').clipPath).toBe('content-box');
+    expect(edge('First').padding).toBe('0px 8px 0px 0px');
+    expect(edge('First').right).toBe('-8px');
     expect(Number.parseFloat(edge('First').width)).toBeCloseTo(tab.getBoundingClientRect().width + 8, 2);
     expect(Number.parseFloat(edge('First').height)).toBeCloseTo(tab.getBoundingClientRect().height, 2);
   });

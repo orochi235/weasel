@@ -94,7 +94,7 @@ describe('unpackSvgFiles skips', () => {
       point: null,
       viewportWorldRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
       applyOps: (ops: Op[]) => { batches.push(ops); },
-      scene: { layers: [{ id: 'main' }], mintId: () => `n${minted++}`, composition: RIGID_POSE_COMPOSITION },
+      scene: { layers: [{ id: 'main' }], mintId: () => `n${minted++}`, composition: RIGID_POSE_COMPOSITION, registry: {} },
     } as unknown as IngestCtx;
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
@@ -121,7 +121,7 @@ describe('unpackSvgFiles scene vocabulary', () => {
       point: null,
       viewportWorldRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
       applyOps: (batch: Op[]) => { ops.push(...batch); },
-      scene: { layers: [{ id: 'main' }], mintId: () => `n${minted++}`, composition: RIGID_POSE_COMPOSITION },
+      scene: { layers: [{ id: 'main' }], mintId: () => `n${minted++}`, composition: RIGID_POSE_COMPOSITION, registry: {} },
     } as unknown as IngestCtx;
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene">'
       + '<path id="a" d="M0 0H10V10H0Z" wzs:locked="true"/><path id="b" d="M20 0H30V10H20Z"/></svg>';

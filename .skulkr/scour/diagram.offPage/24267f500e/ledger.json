@@ -22,9 +22,7 @@
   "packages/diagram/src/polyline.ts",
   "packages/diagram/src/portAffordance.ts",
   "packages/diagram/src/portLabels.ts",
-  "packages/diagram/src/portLayer.ts",
-  "packages/diagram/src/ports.ts",
-  "packages/diagram/src/radial.ts"
+  "packages/diagram/src/portLayer.ts"
  ],
  "occasions": [
   {
@@ -38,6 +36,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.321826,
+   "minutes": 1.576,
+   "at": "2026-12-22T23:37:07.206Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.38210140000000004,
+   "minutes": 1.6000999999999999,
+   "at": "2026-12-22T23:38:49.704Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4230072,
+   "minutes": 2.0495,
+   "at": "2026-12-22T23:40:57.353Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5207929,
+   "minutes": 2.3838,
+   "at": "2026-12-22T23:43:22.696Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4413619,
+   "minutes": 1.8671333333333333,
+   "at": "2026-12-22T23:45:19.761Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -78,6 +131,493 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "A replacement canvas never receives an unchanged controlled selection",
+   "where": "packages/diagram/src/mirrorSelection.ts:37 (useMirroredSelection)",
+   "severity": "medium",
+   "scenario": "Replace the selection store while keeping selected=\"a\". The new store starts empty and the effect never pushes \"a\" into it. Its subscriber also compares against the previous store's last known selection.",
+   "fix": [
+    "packages/diagram/src/mirrorSelection.ts"
+   ],
+   "size": "function",
+   "cause": "synchronization keyed only by the controlled value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Renaming a page replaces an off-page tag's authored paints",
+   "where": "packages/diagram/src/offPage/install.ts:94 (tagOps)",
+   "severity": "medium",
+   "scenario": "Set a tag's fill opacity or give its background a gradient, then rename the far page. The pass rebuilds both paint objects from solid colors and discards the authored opacity or gradient. Only the text and its size need to change.",
+   "fix": [
+    "packages/diagram/src/offPage/install.ts"
+   ],
+   "size": "function",
+   "cause": "retitling reconstructs the paint fields",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A node at a generated tag ID can be retexted or deleted",
+   "where": "packages/diagram/src/offPage/install.ts:79 (tagOps)",
+   "severity": "high",
+   "scenario": "Create a connector named \"link\" and an unrelated mark named \"link/offpage-from\", which is a valid scene ID. Splitting the connector overwrites that mark's data and size without installing the tag dependency or derivation. A subsequent join deletes the unrelated mark. The generated ID needs an ownership check and collision handling.",
+   "fix": [
+    "packages/diagram/src/offPage/install.ts",
+    "packages/diagram/src/offPage/trait.ts"
+   ],
+   "size": "design",
+   "cause": "generated ID treated as proof of ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Removing one dependency from a split connector leaves its tags and reference active",
+   "where": "packages/diagram/src/offPage/install.ts:135 (offPageOps)",
+   "severity": "medium",
+   "scenario": "Update a split connector's dependency list from two shape IDs to one while keeping both shapes in the scene. The connector is reached, but the pass skips it, preserving its split and both tags although it no longer has two ends. This stale connector also fails to reserve its reference when another connector splits in the same reconciliation.",
+   "fix": [
+    "packages/diagram/src/offPage/install.ts",
+    "packages/diagram/src/offPage/follow.ts"
+   ],
+   "size": "function",
+   "cause": "incomplete endpoints bypass reconciliation and reference accounting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Following a stale tag can pass an undefined shape to a custom handler",
+   "where": "packages/diagram/src/offPage/follow.ts:42 (offPageTargetOf)",
+   "severity": "medium",
+   "scenario": "Load a saved split edge and its tags, then change the edge's dependencies to contain only the source. Double-click its source tag. The action reports itself enabled and hands the custom follow callback a target whose node is undefined despite the string type. A tag with no far endpoint should decline the action.",
+   "fix": [
+    "packages/diagram/src/offPage/follow.ts",
+    "packages/diagram/src/offPage/install.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked dependency index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Rounded custom polygon outlines attach ports to corners outside the painted shape",
+   "where": "packages/diagram/src/onOutline.ts:47 (flattenRings)",
+   "severity": "medium",
+   "scenario": "Give a diagram node a unit-square polygon path with rounded corner specs and a northeast port. The renderer rounds off the corner while this walk uses the original vertex and returns the sharp corner as the attachment point. Resolve the same corner geometry the painter draws before casting the ray.",
+   "fix": [
+    "packages/diagram/src/onOutline.ts"
+   ],
+   "size": "function",
+   "cause": "polygon corner specs omitted from flattening",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An upward-sloping wire can cross its perimeter port label",
+   "where": "packages/diagram/src/portLabels.ts:40 (portLabelBox)",
+   "severity": "medium",
+   "scenario": "Put a labeled port at (100, 50) with a normal proportional to (1, -0.5) and a 60 by 12 label. The label starts at (104, 36) and ends vertically at 48, so the wire enters its near corner at (104, 48) and continues through the text box. The label placement should clear the actual departure ray.",
+   "fix": [
+    "packages/diagram/src/portLabels.ts"
+   ],
+   "size": "function",
+   "cause": "dominant-axis placement ignores the other component of the heading",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Hiding a split connector leaves its tags visible and clickable",
+   "where": "packages/diagram/src/offPage/install.ts:86 (tagOps)",
+   "severity": "medium",
+   "scenario": "Hide a split connector through its node's hidden field. Its tags are siblings with their own visibility and are still drawn and hittable. The edit pass never brings tag visibility into line with the connector.",
+   "fix": [
+    "packages/diagram/src/offPage/install.ts"
+   ],
+   "size": "function",
+   "cause": "tag visibility is independent of its owning edge",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A custom follow handler is disabled when the host supplies no viewport or selection",
+   "where": "packages/diagram/src/offPage/follow.ts:82 (createFollowOffPageAction)",
+   "severity": "medium",
+   "scenario": "A viewer provides a scene, hit testing and a custom follow handler that navigates via the host router. Without canvas selection or view dependencies the dispatcher rejects the action, although the callback replaces the default and requires neither.",
+   "size": "line",
+   "cause": "default-handler dependencies required for custom handlers",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A legal polygon's implicit start disappears or shifts when flattening its outline",
+   "where": "packages/diagram/src/onOutline.ts:49 (flattenRings)",
+   "severity": "low",
+   "scenario": "Pass a polygon whose commands start with L, using geom's supported implicit start, as a custom outline in a box away from the origin. An initial line contributes no starting vertex, and an initial curve instead starts at world zero. The resulting rings and port crossings should start at the transformed path origin.",
+   "size": "function",
+   "cause": "assuming every ring starts with an explicit move",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Ports stay at their old screen positions when a container scrolls",
+   "where": "packages/diagram/src/portLayer.ts:80 (sceneParticipants)",
+   "severity": "medium",
+   "scenario": "Paint a child node's ports, then scroll its container without changing the document or an override. The child moves but both the painted ports and hit index reuse positions from before the scroll. The source reads scrolled world poses and must invalidate on the scroll generation.",
+   "size": "function",
+   "cause": "scroll generation missing from participant key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The documented minimal participant scene throws when iterated",
+   "where": "packages/diagram/src/portLayer.ts:69 (sceneParticipants)",
+   "severity": "medium",
+   "scenario": "Supply a stand-in implementing ParticipantScene with one root node, an overrides reader, get and childrenOf. Iterating the source calls scenePoseFrame's world method, which dereferences scene.composition.compose even though the stand-in interface does not require composition. The adapter should support the declared stand-in or require the missing input.",
+   "size": "design",
+   "cause": "cast assumes an undeclared composition strategy",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A duplicate controlled ID can leave an unrelated node selected",
+   "where": "packages/diagram/src/mirrorSelection.ts:8 (agrees)",
+   "severity": "low",
+   "scenario": "With \"a\" and \"b\" selected, pass [\"a\", \"a\"] as the documented set of selected IDs, for example after combining two lists that both contain \"a\". The lengths match and both membership tests succeed, so \"b\" stays selected. Membership of the requested set is only \"a\".",
+   "size": "function",
+   "cause": "array length used as distinct set cardinality",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Removing the connector trait leaves its generated off-page tags behind",
+   "where": "packages/diagram/src/offPage/install.ts:60 (reached)",
+   "severity": "medium",
+   "scenario": "With the marker pass installed, clear a split edge's data trait with scene.update while keeping the scene node and its dependencies. Both tags still depend on the existing ID, and the pass skips the former connector because diagramEdgeOf now returns null. The old far-page labels remain as nodes even though the connector no longer exists as a diagram edge.",
+   "size": "function",
+   "cause": "reconciliation only considers nodes with a current edge trait",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The outline ray can attach a port to an invisible closing segment",
+   "where": "packages/diagram/src/onOutline.ts:41 (flattenRings)",
+   "severity": "medium",
+   "scenario": "Give a stroke-only participant the unit path \"M0 0 L0 1 L1 1 L1 .5 L0 .5 L1 0\". Its north port ray crosses the visible diagonal at unit (0.5, 0.25), but flattenRings adds a segment from (1, 0) back to (0, 0). The farthest-hit rule attaches the port to (0.5, 0), where the stroke draws nothing.",
+   "fix": [
+    "packages/diagram/src/ports.ts"
+   ],
+   "size": "design",
+   "cause": "open stroke subpaths closed unconditionally for port projection",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A label drag can overwrite placement after its edge becomes locked",
+   "where": "packages/diagram/src/moveLabelAction.ts:58 (commitLabelToScene)",
+   "severity": "medium",
+   "scenario": "Start dragging an editable edge label, lock only its connector from a host control during the drag, and release the pointer. The label remains writable and the default commit updates it even though labelEditable now declines this same edit because its edge is locked.",
+   "size": "function",
+   "cause": "editability checked at hit time only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A locked connector can keep obsolete page links",
+   "where": "packages/diagram/src/offPage/install.ts:128 (offPageOps)",
+   "severity": "medium",
+   "scenario": "Split a connector between pages 1 and 2, lock the connector, then rename page 2. The edit reaches the connector but skips even the tag that names the page, leaving the old page name. Moving an unlocked endpoint onto a third page likewise leaves the split metadata pointing at page 2 while the path uses the current endpoint. Locking the connector should preserve its authored fields while its generated page links track the diagram.",
+   "size": "design",
+   "cause": "connector lock suppresses derived marker maintenance",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Replacing an outline leaves cached ports on the old shape",
+   "where": "packages/diagram/src/portAffordance.ts:229 (createPortAffordance)",
+   "severity": "medium",
+   "scenario": "Paint ports on a diagram using a registered outline, then shadow that name with a narrower outline using `registerOutline`. The diagram shape subscription refreshes the box painting without a scene edit, but the port geometry and hit index are keyed only on the participant generation. Ports remain at the former outline until a scene edit or override invalidates their cache.",
+   "size": "function",
+   "cause": "cache keys omit outline registry changes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A drawn mark keeps its old dimensions when its parent box resizes",
+   "where": "packages/diagram/src/marks.ts:145 (markSpecs)",
+   "severity": "medium",
+   "scenario": "Build a data node with a unit-square path mark, then resize the node with `scene.setPose` from 100×60 to 150×60 under the default rigid composition. The mark is a child whose own pose still has width 100. Rigid composition takes the parent transform, and the mark painter stretches to the child's unchanged box. The mark should stretch over the resized node as documented.",
+   "size": "design",
+   "cause": "drawn mark size captured only at spec creation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A dragged label commits against an old route after the edge moves mid-drag",
+   "where": "packages/diagram/src/moveLabelAction.ts:100 (spotAt)",
+   "severity": "medium",
+   "scenario": "While dragging a label on a horizontal edge, move one endpoint through the scene API so the edge becomes diagonal. The preview and final station use the horizontal path captured at press, but the committed station derives against the diagonal path. The label jumps away from the preview on release.",
+   "size": "function",
+   "cause": "press-time path reused for final placement",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Off-page tags keep a connector's old layer after the connector changes layer",
+   "where": "packages/diagram/src/offPage/install.ts:85 (tagOps)",
+   "severity": "medium",
+   "scenario": "Split a connector and retag it onto a different layer with scene.setLayer. Each tag is a follower, not a child of the connector, so it keeps its old layer. A view that paints only the connector's new layer shows the stubs without tags, while one that paints only the old layer can show orphan tags.",
+   "size": "function",
+   "cause": "connector layer copied only on tag insertion",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -96,8 +636,48 @@
     "at": "2026-11-25T21:16:34.305Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4509
  },
  "lines": 2146,
- "firstArea": "diagram.part3_2"
+ "firstArea": "diagram.part3_2",
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "fixMoves": [
+  {
+   "run": 617,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "to": "df6b1fc97fef205844448f9c909d51c3802be742",
+   "kept": 0.947,
+   "lost": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "df6b1fc97fef205844448f9c909d51c3802be742",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  }
+ ]
 }

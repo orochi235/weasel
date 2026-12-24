@@ -13,28 +13,39 @@
 }
 
 /* A dead alpha track keeps its groove but loses its fill and its thumb, so the affordance
-   reads inert rather than merely dimmed. Keyed off the input's own hold, native `:disabled` or
-   `[data-disabled]` for one held for a reason, not off a class on the row. One rule per engine:
+   reads inert. One rule per engine:
    Blink and WebKit drop a whole selector list that names a -moz- pseudo-element. */
-.range:is(:disabled, [data-disabled]) {
+.range:is(:disabled, [data-disabled], [aria-readonly="true"]) {
   /* The filled range paints its accent on the input itself, not the track. */
   --wzl-range-bg: transparent;
+  cursor: not-allowed;
 }
 
-.range:is(:disabled, [data-disabled])::-webkit-slider-runnable-track {
+.range:is(:disabled, [data-disabled], [aria-readonly="true"])::-webkit-slider-runnable-track {
   background: color-mix(in srgb, var(--wzl-fg) 5%, transparent);
 }
 
-.range:is(:disabled, [data-disabled])::-moz-range-track {
+.range:is(:disabled, [data-disabled], [aria-readonly="true"])::-moz-range-track {
   background: color-mix(in srgb, var(--wzl-fg) 5%, transparent);
 }
 
-.range:is(:disabled, [data-disabled])::-webkit-slider-thumb {
+.range:is(:disabled, [data-disabled], [aria-readonly="true"])::-webkit-slider-thumb {
   background: transparent;
   box-shadow: none;
 }
 
-.range:is(:disabled, [data-disabled])::-moz-range-thumb {
+.range:is(:disabled, [data-disabled], [aria-readonly="true"])::-moz-range-thumb {
   background: transparent;
   box-shadow: none;
+}
+
+/* The faint groove would vanish under forced colors; GrayText keeps it, still reading inert. */
+@media (forced-colors: active) {
+  .range:is(:disabled, [data-disabled], [aria-readonly="true"])::-webkit-slider-runnable-track {
+    background: GrayText;
+  }
+
+  .range:is(:disabled, [data-disabled], [aria-readonly="true"])::-moz-range-track {
+    background: GrayText;
+  }
 }

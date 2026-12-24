@@ -4,7 +4,10 @@
  * ran. Owns the id the next entry takes.
  */
 import type { Op } from './op';
-import { coalesceEntry, foldEntry, recordedOps, sameCoalesceKeys, stepOf, type createApplier } from './entryOps';
+import { coalesceEntry, foldEntry, recordedOps, sameCoalesceKeys, stepOf } from './entryOps';
+import type { Applier } from './replay';
+import type { Halves } from './runs';
+import { logBatch, logCoalesce, type WriteScope } from './writeLog';
 import { entryTouchedIds, touchedIdsOf, type Entry, type HistoryLogger } from './serialized';
 import type { Forks } from './forks';
 import type { VersionClock } from './versionClock';
@@ -12,22 +15,29 @@ import type { HistoryStep, RecordEntryOptions } from './historyTypes';
 
 export interface RecorderEnv {
   undoStack: Entry[];
-  forks: Pick<Forks, 'forkPoint' | 'retireRedo' | 'evictPast'>;
+  forks: Pick<Forks, 'forkPoint' | 'retireRedo' | 'evictPast' | 'takeEvictions'>;
   clock: VersionClock;
-  applyAllOrNothing: ReturnType<typeof createApplier>;
+  applyBatch: Applier['applyBatch'];
   readSelection(): readonly string[] | undefined;
   now(): number;
   coalesceWindowMs: number | (() => number);
   historyLimit: number;
   logger: HistoryLogger;
+  /** Where a journal's history logs what it writes. */
+  writes: WriteScope | undefined;
 }
 
 function coalesceStep(top: Entry, applied: readonly Op[]): HistoryStep {
-  return { kind: 'coalesce', entries: [{ id: top.id, label: top.label, ops: top.forwardOps, applied }] };
+  return { kind: 'coalesce', entries: [{ id: top.id, label: top.label, ops: top.forwardOps, baseOps: top.baseOps, applied }] };
+}
+
+function pushStep(entry: Entry, retired: readonly Entry[]): HistoryStep {
+  const step = stepOf('push', [entry], [entry.forwardOps]);
+  return retired.length > 0 ? { ...step, retired: stepOf('push', retired).entries } : step;
 }
 
 export function createRecorder(env: RecorderEnv) {
-  const { undoStack, forks, clock, applyAllOrNothing, readSelection, now, coalesceWindowMs, historyLimit, logger } = env;
+  const { undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger, writes } = env;
   let nextEntryId = 1;
 
   /** Coalesce eligibility: inside the window, which a clock set back since (a machine waking to a corrected
@@ -44,18 +54,19 @@ export function createRecorder(env: RecorderEnv) {
   function push(entry: Entry, anchor: boolean): void {
     const at = forks.forkPoint();
     undoStack.push(entry);
-    forks.retireRedo(at);
+    const retired = forks.retireRedo(at);
     forks.evictPast(historyLimit);
-    clock.bump(clock.observed() ? stepOf('push', [entry], [entry.forwardOps]) : undefined, anchor);
+    const notify = forks.takeEvictions();
+    clock.bump(clock.observed() ? pushStep(entry, retired) : undefined, anchor);
+    notify();
   }
 
   function pushOrCoalesce(applied: Op[], label: string, owned = false): void {
     if (applied.length === 0) return;
     const selectionBefore = readSelection();
-    const idle: Op[] = [];
-    const anyMutated = applyAllOrNothing(applied, undefined, idle);
-    const ops = recordedOps(applied, idle, owned);
-    if (!anyMutated) {
+    const moved = applyBatch(applied);
+    const { ops, changed } = recordedOps(applied, moved, owned);
+    if (moved.length === 0) {
       // Every op reported `false`/`'noop'`. Skip the push so undo stays
       // tied to real state changes. Surfaced through the kit's debug
       // flag so the upstream caller can consider avoiding the dispatch
@@ -68,10 +79,10 @@ export function createRecorder(env: RecorderEnv) {
       return;
     }
     if (ops.length === 0) return;
-    const incoming = touchedIdsOf(ops);
     const top = undoStack[undoStack.length - 1];
     if (top && canCoalesce(top, ops)) {
-      coalesceEntry(top, ops, incoming, now());
+      coalesceEntry(top, ops, now());
+      if (writes) logCoalesce(writes, top, ops, changed);
       // No dropRedo() here: the anchor only survives until the stack is
       // stepped, and every step clears it, so a live anchor implies an empty
       // redo stack.
@@ -80,15 +91,24 @@ export function createRecorder(env: RecorderEnv) {
       return;
     }
     logger.log(`push '${label}' (${ops.length} ops)`);
-    push({
-      id: nextEntryId++, forwardOps: ops, baseOps: ops, label, timestamp: now(), pushes: 1, touchedIds: incoming,
+    const entry: Entry = {
+      id: nextEntryId++, forwardOps: ops, baseOps: ops, label, timestamp: now(), pushes: 1, touchedIds: touchedIdsOf(ops),
       ...(selectionBefore ? { selectionBefore } : {}),
-    }, true);
+    };
+    if (writes) logBatch(writes, changed, entry);
+    push(entry, true);
   }
 
-  /** Record ops that already ran, folding them into the top entry when it
+  /** `record` for ops that wrote to the adapter just now, outside the history. */
+  function recordRan(ran: Op[], label: string, options?: RecordEntryOptions): void {
+    const { ops } = recordedOps(ran, undefined, false);
+    if (writes) logBatch(writes, ops);
+    record({ forwardOps: ops, baseOps: ops }, label, options);
+  }
+
+  /** Record ops that already ran and any log already holds, folding them into the top entry when it
    *  carries the same `coalesceKey` and the window is still open. */
-  function record(forwardOps: Op[], baseOps: Op[], label: string, options: RecordEntryOptions = {}): void {
+  function record({ forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}): void {
     if (forwardOps.length === 0) return;
     const key = options.coalesceKey;
     const top = undoStack[undoStack.length - 1];
@@ -98,7 +118,7 @@ export function createRecorder(env: RecorderEnv) {
       return;
     }
     push({
-      id: nextEntryId++, forwardOps, baseOps, label, timestamp: now(), pushes: 1,
+      id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: now(), pushes: 1,
       touchedIds: entryTouchedIds(forwardOps, baseOps),
       ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
       ...(key !== undefined ? { coalesceKey: key } : {}),
@@ -108,6 +128,7 @@ export function createRecorder(env: RecorderEnv) {
   return {
     pushOrCoalesce,
     record,
+    recordRan,
     nextEntryId: () => nextEntryId,
     /** Continue numbering from `id`, as a restored snapshot does, never reusing an id already handed out. */
     resumeIdsAt(id: number): void {

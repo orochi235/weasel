@@ -173,3 +173,17 @@ describe('an unregistered marker key', () => {
     expect(out).not.toContain('<marker ');
   });
 });
+
+it('preserves the key of a custom marker with a prefixed SVG ID', () => {
+  const key = 'custom-prefixed-tip';
+  const unregister = registerMarker({
+    ...getMarker('arrow')!, id: key, inset: 0,
+    toSvg: (id) => `<marker id="${id}"><path d="M0 0 L2 1 L0 2 Z"/></marker>`,
+  });
+  try {
+    const xml = serializeSvg(line({ markerEnd: key }), { idPrefix: 'drawing-' });
+    expect(parseSvg(xml).nodes[0]).toMatchObject({ stroke: { markerEnd: key } });
+  } finally {
+    unregister();
+  }
+});

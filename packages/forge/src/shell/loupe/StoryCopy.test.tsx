@@ -1,8 +1,14 @@
+import { createClock } from '@weasel-js/clock';
+import { HeldClock } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
 import { expect, it, vi } from 'vitest';
 import { meta, story } from '../../story/define';
 import { loadNativeModule } from '../../story/native';
+import { clockSpecOf } from '../../timeline/clockSpec';
+import { useTimeline } from '../../timeline/context';
+import type { LoadedStory } from '../../story/types';
 import { StoryCopy } from './LiveCopies';
 
 const [fragile] = loadNativeModule(
@@ -19,15 +25,16 @@ const [fragile] = loadNativeModule(
   'Test/Fragile',
 );
 
-const body = {
-  story: fragile!,
+const bodyOf = (story: LoadedStory) => ({
+  story,
   config: { size: 1 },
   setConfig: () => {},
   state: null,
   setState: () => {},
   decorators: [],
   onError: () => {},
-};
+});
+const body = bodyOf(fragile!);
 
 it('retries a caught render once its copy is compared against args or globals it can draw', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -43,4 +50,51 @@ it('retries a caught render once its copy is compared against args or globals it
   rerender(copy({ size: 2 }, 'ocean'));
   expect(screen.getByTestId('drawn').textContent).toBe('2 ocean');
   vi.restoreAllMocks();
+});
+
+/** Moves its clock every way there is on mounting, and drops its span on leaving. */
+function Driver({ name }: { name: string }) {
+  const { time, seek, play, setRate, setLoop, setSpan } = useTimeline();
+  useEffect(() => {
+    setSpan({ duration: 4000 });
+    setLoop(false);
+    setRate(2);
+    seek(700);
+    play();
+    return () => setSpan(null);
+  }, [seek, play, setRate, setLoop, setSpan]);
+  return <output aria-label={name}>{time}</output>;
+}
+
+it("leaves the trial's clock alone while following it, and lets a clock held inside the copy move", () => {
+  const [driven] = loadNativeModule(
+    {
+      default: meta({ title: 'Test/Driven' }),
+      Driven: story({
+        timeline: { duration: 1000 },
+        render: () => (
+          <>
+            <Driver name="story" />
+            <HeldClock spec={{ duration: 5000 }} at={100}>
+              <Driver name="held" />
+            </HeldClock>
+          </>
+        ),
+      }),
+    },
+    'Test/Driven',
+  );
+  const handle = createClock(clockSpecOf({ duration: 1000 }));
+  const { clock } = handle;
+  clock.rate = 0;
+  handle.override({ duration: 2000 });
+  const stands = () => [clock.elapsed, clock.rate, clock.speed, clock.loop, clock.duration];
+  const before = stands();
+  const { unmount } = render(<StoryCopy body={bodyOf(driven!)} clock={handle} globals={{}} args={{}} />);
+  expect(stands()).toEqual(before);
+  expect(screen.getByLabelText('held').textContent).toBe('700');
+  act(() => clock.seek(300));
+  expect(screen.getByLabelText('story').textContent).toBe('300');
+  unmount();
+  expect(clock.duration).toBe(2000);
 });

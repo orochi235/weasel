@@ -1,0 +1,236 @@
+{
+ "run": 1137,
+ "areas": [
+  {
+   "area": "geom.snap",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b09b45de6585a47ad0fdbf58b67a5bcab4b22f31",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/screenMetric.ts",
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/screenMetric.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/portCurve.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/portCurve.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/transformPath.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/transformPath.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/flat.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/flat.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/pathSnap.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/pathSnap.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/intersect/pathCrossings.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/quadrants.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] Fallbacks crowd a target out of the pool (scour): fixed eccea3cf7d",
+       "sha": "eccea3cf7d"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] A segment sorted before its guide is lost (scour): fixed f269181a99. A combination off a span is still extended, and a property test ranks the search against every subset.",
+       "sha": "f269181a99"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] A required candidate is not joined to a point that already meets it (scour): fixed f269181a99",
+       "sha": "f269181a99"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] A 3D guide in reach on screen is rejected (scour): fixed 61cfa0294f. A perspective view is read at the candidate's own probe and again where the move lands. Two kernel3d tests expected the world-nearest point and now expect the screen-nearest one.",
+       "sha": "61cfa0294f"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] The screen metric drops a direction the world flat keeps (scour): fixed 61cfa0294f",
+       "sha": "61cfa0294f"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] The null-normal comment promises a smooth waypoint (scour): fixed 904a0ab2bc. Comment only, no changeset.",
+       "sha": "904a0ab2bc"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] Port controls answer NaN for mismatched dimensions (scour): fixed 828c573601",
+       "sha": "828c573601"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] A slight rotation about a far pivot loses translation (scour): fixed bda5f439b4, in `transformPath` too",
+       "sha": "bda5f439b4"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] A half turn changes the starting corner (scour): fixed bda5f439b4",
+       "sha": "bda5f439b4"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] The bounded projection tries 3^k states (scour): fixed 7459828019",
+       "sha": "7459828019"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] A bounded face crossing the drag plane is dropped (scour): fixed f269181a99. The bounded projection it uses landed in 7459828019 and 61cfa0294f.",
+       "sha": "f269181a99"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] Snap query indices are read against a different target list (scour): fixed b3ea40129a",
+       "sha": "b3ea40129a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] A zero-scale axis discards a stroke's eligible points (scour): fixed b3ea40129a",
+       "sha": "b3ea40129a"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] The first intersection snap compares every crossing (scour): fixed acf2f485d5",
+       "sha": "acf2f485d5"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] A thin outline far from 0 loses a quadrant point (scour): fixed b24de4121d",
+       "sha": "b24de4121d"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1137-geom.snap-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5527,
+       "total": 5527
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 5.2500338,
+     "minutes": 38.94956666666667
+    }
+   ]
+  }
+ ],
+ "commit": "b09b45de6585a47ad0fdbf58b67a5bcab4b22f31",
+ "on": "main",
+ "started": "2026-12-23T07:15:29.626Z",
+ "landing": "main merged 06b3457833 by hand"
+}

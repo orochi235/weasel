@@ -235,20 +235,61 @@ describe('<CanvasView layerVisibility> hides a layer in that view only', () => {
   });
 });
 
+describe('a view that reorders the layers picks what it paints on top', () => {
+  const REVERSED = ['scene:fx', 'scene:base'];
+
+  function stacked(): Scene<D, L, P> {
+    const s = makeScene();
+    s.setPose(asNodeId('b'), { x: 0, y: 20, width: 50, height: 50 });
+    return s;
+  }
+
+  it('on the surface, and in a panel with an order of its own', async () => {
+    let selection!: SelectionApi;
+    function Host({ order, panel }: { order?: string[]; panel?: string[] }): ReactNode {
+      selection = useSelection({ mode: 'multiple' });
+      return (
+        <SceneCanvas features={[drawPreset]} scene={stacked()} selection={selection} width={800} height={800} layers={LAYERS}
+          layerOrder={order} views={[{ id: 'panel', bounds: { x: 500, y: 500, width: 200, height: 200 }, layerOrder: panel }]} />
+      );
+    }
+    const clicked = async (props: { order?: string[]; panel?: string[] }) => {
+      const { container, unmount } = render(<Host {...props} />);
+      await nextFrame();
+      const canvas = container.querySelector('canvas')!;
+      click(canvas, 25, 45);
+      const surface = selection.current;
+      click(canvas, 525, 545);
+      const inPanel = selection.current;
+      unmount();
+      return { surface, inPanel };
+    };
+    expect(await clicked({ panel: REVERSED })).toEqual({ surface: ['b'], inPanel: ['a'] });
+    // The surface paints only what its order names, the panel included.
+    expect(await clicked({ order: [...REVERSED, 'panel'] })).toEqual({ surface: ['a'], inPanel: ['b'] });
+  });
+});
+
+const REVERSED = ['scene:fx', 'scene:base', 'probe'];
+
 describe('the chrome state a layer draws with answers for its own view', () => {
-  /** What each view's chrome state said about `fx`, keyed by view id. */
+  /** What each view's chrome state said about `fx`, and which layer it said was on top, keyed by view id. */
   function probe() {
     const said = new Map<string | null, boolean>();
+    const onTop = new Map<string | null, string>();
     const layer: RenderLayer<unknown> = {
       id: 'probe',
       label: 'Probe',
       draw: (data) => {
         const { viewId, getChromeState } = data as CanvasHelpers<unknown>;
-        said.set(viewId, getChromeState().layerIsPainted?.('fx') ?? true);
+        const state = getChromeState();
+        said.set(viewId, state.layerIsPainted?.('fx') ?? true);
+        const rank = (id: string, own: number) => (state.layerRank ? state.layerRank(id) ?? -1 : own);
+        onTop.set(viewId, rank('base', 0) > rank('fx', 1) ? 'base' : 'fx');
         return [];
       },
     };
-    return { said, layer };
+    return { said, onTop, layer };
   }
 
   it('says a layer the surface hides is not painted there', async () => {
@@ -283,6 +324,29 @@ describe('the chrome state a layer draws with answers for its own view', () => {
     panel.layer.draw({}, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 800, height: 800, dpr: 1 });
     expect(said.get('panel')).toBe(false);
     expect(said.get(null)).toBe(true);
+  });
+
+  it.each([
+    ['the surface', { layerOrder: REVERSED }, {}, ['base', 'base']],
+    ['a panel', {}, { layerOrder: REVERSED }, ['fx', 'base']],
+    ['neither', {}, {}, ['fx', 'fx']],
+  ] as const)('says which layer is on top where %s reorders them', async (_, surface, panelProps, [ofSurface, ofPanel]) => {
+    const { onTop, layer } = probe();
+    let registry!: ViewRegistry;
+    function Host(): ReactNode {
+      return (
+        <SceneCanvas features={[drawPreset]} scene={makeScene()} width={800} height={800}
+          layers={{ ...LAYERS, probe: { layer } }} {...surface as object}
+          views={[{ id: 'panel', bounds: { x: 500, y: 500, width: 200, height: 200 }, ...surface, ...panelProps } as never]}>
+          <RegistryOut set={(found) => { registry = found; }} />
+        </SceneCanvas>
+      );
+    }
+    render(<Host />);
+    await nextFrame();
+    const panel = registry.list().find((v) => v.id === 'panel')!;
+    panel.layer.draw({}, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 800, height: 800, dpr: 1 });
+    expect([onTop.get(null), onTop.get('panel')]).toEqual([ofSurface, ofPanel]);
   });
 });
 

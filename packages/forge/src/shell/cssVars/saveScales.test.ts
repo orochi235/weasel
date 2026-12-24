@@ -99,6 +99,20 @@ describe('applyScaleEdits', () => {
     expect(result).toEqual({ ok: false, message: expect.stringContaining('would lose its ratio') });
   });
 
+  it('refuses to switch the kind of a scale whose base differs by axis, itself or through a seed', () => {
+    const ratio = { base: 10, rule: { kind: 'ratio', ratio: 1.2 } } as const;
+    expect(applyScaleEdits(weasel, { 'font-size': ratio }, { density: 'comfortable' })).toEqual({
+      ok: false,
+      message: expect.stringContaining('scales.font-size has a base for each density'),
+    });
+    const def: ThemeDefinition = {
+      name: 't',
+      axes: { density: { default: 'a', values: { a: {}, b: {} } } },
+      scales: { gap: { steps: ['1', '2'], base: { by: 'density', a: 2, b: 3 }, step: 1 } },
+    };
+    expect(applyScaleEdits(def, { gap: ratio }, { density: 'a' })).toEqual({ ok: false, message: expect.stringContaining('each density') });
+  });
+
   it('refuses two params that share a seed but were edited apart', () => {
     const def: ThemeDefinition = {
       name: 't',

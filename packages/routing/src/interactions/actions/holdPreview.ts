@@ -5,10 +5,12 @@
  */
 import type { Action } from './action';
 import { checkEnabled } from './actionEnabled';
-import { resolveParams, type OngoingHandle } from './invoker';
+import { resolveParams, type BindingOptions, type InvocationCtx, type OngoingHandle } from './invoker';
 import { dynamicActionId, type DynamicActionId } from './actionIds';
 import { showPreview } from './showPreview';
-import { eligibleNow } from '../dispatcher/ranking';
+import { isEligible } from '../dispatcher/ranking';
+import { pressScopeOf, type PressScope } from './pressScope';
+import { pointOf, viewOf } from './runParams';
 
 /** The id {@link holdPreview} gives the hold of action `id`. Its params are the action's, which the schema does
  *  not name under this id, so it is a dynamic one. */
@@ -40,44 +42,56 @@ export function heldActionId(a: Action): string | undefined {
   return (a as Hold)[HOLDS];
 }
 
-/** @internal `hold` holding `action`, the live descriptor for its id, in place of the one it was made from.
- *  `resolve` answers that descriptor as it stands later, so the release gates and runs what is live then, and
- *  nothing once it is muted or gone. */
-export function holdingLive(hold: Action, action: Action, resolve?: () => Action | undefined): Action {
-  const { label: _l, requires: _r, enabled: _e, eligible: _g, invoker: _i, ...rest } = hold;
-  return { ...rest, ...holding(action, resolve) };
+/** Where a hold's release looks the held action up: the descriptor as it stands then, none once it is muted or gone,
+ *  and the scope to run it in for a hold a UI control began, which no press routed. */
+export interface HeldIn {
+  resolve(): Action | undefined;
+  scopeFor(viewId: string | null | undefined): PressScope;
 }
 
-/** What a hold of `action` takes from it: its label, its gates, and an invoker running it, or running what
- *  `resolve` answers at the release. */
-function holding(
-  action: Action,
-  resolve: () => Action | undefined = () => action,
-): Pick<Action, 'label' | 'requires' | 'enabled' | 'eligible' | 'invoker'> {
+/** @internal `hold` holding `action`, the live descriptor for its id, in place of the one it was made from. */
+export function holdingLive(hold: Action, action: Action, from?: HeldIn): Action {
+  const { label: _l, requires: _r, enabled: _e, eligible: _g, invoker: _i, ...rest } = hold;
+  return { ...rest, ...holding(action, from) };
+}
+
+/** The params a hold bound with `opts` runs its action with, and previews it with: the press's view under the
+ *  binding's own, as a direct shortcut's run takes them (`immediateRunParams`). */
+function heldParams(ctx: InvocationCtx, opts: BindingOptions | undefined): Record<string, unknown> {
+  return { ...(ctx.viewId !== undefined ? { viewId: ctx.viewId } : {}), ...resolveParams(opts?.params) };
+}
+
+/** What a hold of `action` takes from it: its label, its gates, and an invoker running it, or running what `from`
+ *  resolves at the release. */
+function holding(action: Action, from?: HeldIn): Pick<Action, 'label' | 'requires' | 'enabled' | 'eligible' | 'invoker'> {
   return {
     label: action.label,
-    ...(action.eligible ? { requires: [...(action.requires ?? []), 'ruleCtx'] } : action.requires ? { requires: action.requires } : {}),
+    ...(action.requires ? { requires: action.requires } : {}),
     ...(action.enabled ? { enabled: action.enabled } : {}),
     ...(action.eligible ? { eligible: action.eligible } : {}),
     invoker: {
       timing: 'ongoing',
       start: (ctx, opts): OngoingHandle => {
-        // A key carries no point: its `ctx.world` is a stand-in, which the dispatcher's own gate never asks at.
-        const at = ctx.key ? undefined : ctx.world;
-        const hide = showPreview(action, () => ctx.deps, resolveParams(opts?.params), at, ctx.viewId);
+        const params = heldParams(ctx, opts);
+        // A UI control carries its point in its params; a press, the point its gate was asked at (`gatePoint`), and a
+        // key none.
+        const at = ctx.params ? pointOf(params) : ctx.gatePoint;
+        const view = ctx.viewId === undefined ? viewOf(params) : ctx.viewId;
+        const scope = pressScopeOf(ctx) ?? from?.scopeFor(view) ?? { depsOf: () => ctx.deps, ruleCtx: () => undefined };
+        const hide = showPreview(action, () => ctx.deps, params, (a, deps) => checkEnabled(a, deps, at, params, view).enabled);
         return {
-          // An end's ctx carries no deps, so the run takes the press's.
           onEnd: (_end, reason) => {
             hide();
             if (reason !== 'commit') return;
-            const live = resolve();
-            const invoker = live?.invoker;
-            if (!live || invoker?.timing !== 'immediate') return;
+            const live = from ? from.resolve() : action;
+            if (live?.invoker?.timing !== 'immediate') return;
             // Asked again, at the params a thunk gives now: what the press previewed may have stopped applying while
-            // the key was held. The press's view goes under them, as a direct shortcut's immediate run takes it.
-            const now = { ...(ctx.viewId !== undefined ? { viewId: ctx.viewId } : {}), ...resolveParams(opts?.params) };
-            if (live.eligible && !eligibleNow(live, ctx.deps.ruleCtx)) return;
-            if (checkEnabled(live, ctx.deps, at, now, ctx.viewId).enabled) invoker.run(ctx.deps, now);
+            // the key was held.
+            const rule = scope.ruleCtx();
+            if (rule !== undefined && !isEligible(live, rule)) return;
+            const now = heldParams(ctx, opts);
+            const deps = scope.depsOf(live);
+            if (checkEnabled(live, deps, at, now, view).enabled) live.invoker.run(deps, now);
           },
         };
       },

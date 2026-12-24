@@ -1,5 +1,5 @@
 import { isOneChar } from '@weasel-js/registry';
-import { isHtmlElementNamed, isInputElement } from './domNode';
+import { composedParentOf, isHtmlElementNamed, isInputElement } from './domNode';
 import { focusedElementOf } from './eventElement';
 import { isApplePlatform } from './platform';
 
@@ -24,13 +24,26 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   if (!el) return false;
   if (isHtmlElementNamed(el, 'textarea')) return true;
   if (isInputElement(el)) return TEXT_INPUT_TYPES.has(el.type);
-  if ((el as HTMLElement).isContentEditable) return true;
-  const ce = el.getAttribute('contenteditable')?.toLowerCase();
-  return ce === 'true' || ce === '' || ce === 'plaintext-only';
+  return insideEditableRegion(el);
 }
 
+/** Whether `el` is editable content: the nearest `contenteditable` around it says so. An SVG or MathML element has no
+ *  `isContentEditable` and inherits from its ancestors, as does every element where the DOM leaves that unimplemented. */
+function insideEditableRegion(el: Element): boolean {
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    const known = (at as Partial<HTMLElement>).isContentEditable;
+    if (typeof known === 'boolean') return known;
+    const ce = at.getAttribute('contenteditable')?.toLowerCase();
+    if (ce === 'true' || ce === '' || ce === 'plaintext-only') return true;
+    if (ce === 'false') return false;
+  }
+  return false;
+}
+
+const hasCommandMod = (e: KeyboardEvent): boolean => e.metaKey || e.ctrlKey || e.altKey;
+
 const ACTIVATED_BY_EITHER = [
-  'button', 'summary', 'select',
+  'button', 'summary',
   'input[type="button"]', 'input[type="submit"]', 'input[type="reset"]', 'input[type="image"]',
   'input[type="file"]', 'input[type="color"]',
   '[role="button"]', '[role="menuitem"]', '[role="menuitemcheckbox"]', '[role="menuitemradio"]',
@@ -50,6 +63,8 @@ const ACTIVATED_BY_ENTER = ['a[href]', '[role="link"]'].join(', ');
 export function activatesFocusedControl(e: KeyboardEvent): boolean {
   const t = focusedElementOf(e.target);
   if (!t || (e.key !== ' ' && e.key !== 'Enter')) return false;
+  // A select claims no modifier chord.
+  if (isHtmlElementNamed(t, 'select')) return !hasCommandMod(e);
   if (t.matches(ACTIVATED_BY_EITHER)) return true;
   if (e.key === ' ') return t.matches(ACTIVATED_BY_SPACE);
   return t.matches(ACTIVATED_BY_ENTER) || (isInputElement(t) && t.form !== null && t.matches(ACTIVATED_BY_SPACE));
@@ -73,7 +88,7 @@ function stepperOwnsKey(e: KeyboardEvent): boolean {
 
 function selectOwnsKey(e: KeyboardEvent): boolean {
   if (!isHtmlElementNamed(focusedElementOf(e.target), 'select')) return false;
-  if (e.metaKey || e.ctrlKey || e.altKey) return false;
+  if (hasCommandMod(e)) return false;
   // A one-character `key` is a printable character, which a select reads as type-ahead.
   return SELECT_NAVIGATION.has(e.key) || isOneChar(e.key);
 }
@@ -90,4 +105,12 @@ function selectOwnsKey(e: KeyboardEvent): boolean {
  */
 export function focusedControlOwnsKey(e: KeyboardEvent): boolean {
   return activatesFocusedControl(e) || selectOwnsKey(e) || stepperOwnsKey(e);
+}
+
+/** Whether the key target is inside an ARIA menu, including across slots and shadow roots. */
+export function menuOwnsKeys(target: EventTarget | null): boolean {
+  for (let el = focusedElementOf(target); el; el = composedParentOf(el)) {
+    if (el.matches('[role="menu"]')) return true;
+  }
+  return false;
 }

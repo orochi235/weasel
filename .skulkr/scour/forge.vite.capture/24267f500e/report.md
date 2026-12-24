@@ -1,11 +1,11 @@
 # forge.vite.capture: saturation
 
-Repeated blind reviews of the area `forge.vite.capture` (11 files, 1520 lines) at the frozen commit
+Repeated blind reviews of the area `forge.vite.capture` (13 files, 1520 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.08. `skulkr scour report forge.vite.capture` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+Stopped: D40 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr scour report forge.vite.capture` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       12 |   3 |       16 |   7 |   8 |       18.0 |    2.0 |    12.6% | $0.21 |    $0.03 |     1.6 |
 |   4 | codex  |       19 |   8 |       24 |  10 |   8 |       28.7 |    4.7 |    14.5% | $0.27 |    $0.03 |     2.4 |
 |   5 | codex  |       14 |   1 |       25 |   6 |  10 |       26.4 |    1.4 |     5.5% | $0.25 |    $0.04 |     2.0 |
+|   6 | codex  |       10 |  10 |       35 |  16 |  10 |       45.7 |   10.7 |    18.6% | $0.40 |    $0.04 |     1.7 |
+|   7 | codex  |        7 |   2 |       37 |  13 |  15 |       41.8 |    4.8 |    12.4% | $0.35 |    $0.05 |     1.4 |
+|   8 | codex  |       11 |   7 |       44 |  19 |  13 |       56.1 |   12.1 |    18.3% | $0.38 |    $0.05 |     1.9 |
+|   9 | codex  |        8 |   2 |       46 |  18 |  16 |       55.0 |    9.0 |    15.5% | $0.38 |    $0.06 |     1.7 |
+|  10 | codex  |        9 |   0 |       46 |  14 |  18 |       50.9 |    4.9 |    10.5% | $0.41 |    $0.06 |     1.9 |
 
 ## Estimates
 
@@ -28,7 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        32 |       39 |        5.0 |    8.4 |    16.3% |       – |
+| codex       | Chao2     |         5 |       21 |       24.2 |    3.2 |    11.9% |       – |
+| all sources | Chao2     |        37 |       60 |       10.0 |   12.3 |    16.6% |       – |
 
 ## Defects
 
@@ -75,3 +81,24 @@ Each source's column counts the occasions that found the defect.
 | D37 | passThrough never consumes or cancels a redirect hop's response body                                                                                            | packages/forge/src/vite/capture/browser.ts:80 (passThrough)                                           |     – |     0 | low      |
 | D38 | A failed import resolution is cached as null and never retried until the importer itself changes                                                                | packages/forge/src/vite/bindings.ts:46 (createBindings resolveFrom)                                   |     – |     0 | low      |
 | D39 | A top-level var redeclared with a value inside a block or a for…of/for…in head is not counted as an assignment, so the name is treated as never reassigned      | packages/forge/src/vite/ast.ts:119 (assignedNames)                                                    |     – |     0 | low      |
+| D40 | Nullable ref properties lose their null and undefined types in the ref API table                                                                                | packages/forge/src/vite/apiRef.ts:55 (memberEntry)                                                    |     6 |     5 | medium   |
+| D41 | Ref target unions drop alternate signatures of the same member                                                                                                  | packages/forge/src/vite/apiRef.ts:22 (refOf)                                                          |     6 |     5 | medium   |
+| D42 | A ref on several branches of a props union documents only the first branch                                                                                      | packages/forge/src/vite/apiTable.ts:37 (apiTable)                                                     |     6 |     5 | medium   |
+| D43 | A local prop can disappear from the API table when another union branch inherits its name                                                                       | packages/forge/src/vite/apiTable.ts:40 (apiTable)                                                     |     6 |     1 | medium   |
+| D44 | Namespace re-exports named default are missed by the indexer                                                                                                    | packages/forge/src/vite/ast.ts:203 (isDefaultExport)                                                  |     6 |     2 | low      |
+| D45 | A void expression can be treated as a supplied story value                                                                                                      | packages/forge/src/vite/ast.ts:167 (isUndefined)                                                      |     6 |     1 | low      |
+| D46 | Compound component members assigned through a const alias resolve to the wrong binding                                                                          | packages/forge/src/vite/bindings.ts:119 (memberKey)                                                   |     6 |     3 | medium   |
+| D47 | Compound components defined in the story can lose their imported member's identity                                                                              | packages/forge/src/vite/bindings.ts:186 (componentOf)                                                 |     6 |     2 | medium   |
+| D48 | The screenshot deadline can leave the capture queue waiting for cleanup                                                                                         | packages/forge/src/vite/capture/browser.ts:253 (shoot)                                                |     6 |     2 | medium   |
+| D49 | A TLS-terminating reverse proxy can make Pixels unavailable because ownOrigin refuses the page's origin                                                         | packages/forge/src/vite/capture/endpoint.ts:115 (ownOrigin)                                           |     6 |     2 | medium   |
+| D50 | Arbitrary component factories can produce fictitious prop defaults in the API table                                                                             | packages/forge/src/vite/apiTable.ts:211 (destructuredDefaults)                                        |     7 |     1 | low      |
+| D51 | Pixels evaluates viewport media queries at the story host width                                                                                                 | packages/forge/src/vite/capture/browser.ts:219 (render)                                               |     7 |     1 | medium   |
+| D52 | A nullable callback prop can be printed as a callback with a nullable result                                                                                    | packages/forge/src/vite/apiTable.ts:147 (writtenType)                                                 |     8 |     2 | medium   |
+| D53 | A type-only local default export makes Forge index a non-story module                                                                                           | packages/forge/src/vite/ast.ts:203 (isDefaultExport)                                                  |     8 |     2 | low      |
+| D54 | Build page hoisting rewrites literal text in the configured title                                                                                               | packages/forge/src/vite/build.ts:35 (up)                                                              |     8 |     2 | low      |
+| D55 | Capture drops cookies when forwarding allowlisted asset requests                                                                                                | packages/forge/src/vite/capture/browser.ts:118 (passThrough)                                          |     8 |     3 | medium   |
+| D56 | Idle Chromium shutdown retains a nested history of prior closes                                                                                                 | packages/forge/src/vite/capture/browser.ts:195 (shut)                                                 |     8 |     2 | low      |
+| D57 | A long-lived dependency graph retains modules for removed stories                                                                                               | packages/forge/src/vite/componentGraph.ts:93 (build)                                                  |     8 |     1 | low      |
+| D58 | A second endpoint close can finish before Chromium closes                                                                                                       | packages/forge/src/vite/capture/endpoint.ts:259 (serveCapture.close)                                  |     8 |     1 | low      |
+| D59 | Deleting a resolved file leaves a stale import answer after invalidation                                                                                        | packages/forge/src/vite/componentGraph.ts:81 (invalidate)                                             |     9 |     1 | low      |
+| D60 | Bracket notation hides imported compound components from the graph                                                                                              | packages/forge/src/vite/ast.ts:31 (dottedName)                                                        |     9 |     1 | medium   |

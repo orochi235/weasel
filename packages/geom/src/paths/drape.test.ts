@@ -146,3 +146,50 @@ describe('drapeBand', () => {
     expect(drapeBand(measureAnchorPath(set), set, [0], 0)).toEqual([]);
   });
 });
+
+it('draws no zero-radius band when coincident anchors separate', () => {
+  const start = line(3);
+  start.anchors[0]![0]!.x = 10;
+  expect(drapeBand(measureAnchorPath(start), line(3), [0], 0)).toEqual([]);
+});
+
+it('measures a seam bevel from its midpoint and draws the matching live cut', () => {
+  const start = square();
+  start.anchors[0]![0]!.corner = { shape: 'bevel', radius: 20 };
+  const measure = measureAnchorPath(start);
+  expect(measure.subpaths[0]!.length).toBeCloseTo(360 + Math.hypot(20, 20), 8);
+  const live = square();
+  live.anchors[0]![0]!.corner = { shape: 'bevel', radius: 40 };
+  const [band] = drapeBand(measure, live, [0], 5);
+  expect(band!.length).toBeGreaterThan(2);
+  for (const point of band!) expect(point.x + point.y).toBeCloseTo(40, 8);
+});
+
+/** A right angle through (100, 0), 100 a side, its middle anchor rounded by `radius`. */
+const elbow = (radius?: number): AnchorSet => ({
+  anchors: [[{ x: 0, y: 0 }, { x: 100, y: 0, ...(radius ? { corner: { shape: 'round', radius } } : {}) }, { x: 100, y: 100 }]],
+  closed: [false],
+});
+
+it('follows a corner rounded since the path was measured', () => {
+  const [run] = drapeBand(measureAnchorPath(elbow()), elbow(40), [1], 150);
+  expect(run![0]).toMatchObject({ x: 0, y: 0 });
+  expect(run!.at(-1)).toMatchObject({ x: 100, y: 100 });
+  // The arc's center is (60, 40): every point between its ends is 40 from there, with no gap a chord would cut.
+  const arc = run!.filter((p) => p.x > 60 + 1e-6 && p.y < 40 - 1e-6);
+  expect(arc.length).toBeGreaterThan(20);
+  for (const p of arc) expect(Math.hypot(p.x - 60, p.y - 40)).toBeCloseTo(40, 1);
+  for (let i = 1; i < arc.length; i++) expect(Math.hypot(arc[i]!.x - arc[i - 1]!.x, arc[i]!.y - arc[i - 1]!.y)).toBeLessThan(5);
+});
+
+it('reaches as far along the edges of a corner sharpened or recut since the path was measured', () => {
+  const ends = (run: { x: number; y: number }[]) => [run[0]!.x, run.at(-1)!.y];
+  const measure = measureAnchorPath(elbow(40));
+  // 40 units of straight edge past the cut, which ends 40 from the anchor.
+  const reach = (measure.subpaths[0]!.length - 120) / 2 + 40;
+  for (const live of [elbow(40), elbow(), elbow(10)]) {
+    const [from, to] = ends(drapeBand(measure, live, [1], reach)[0]!);
+    expect(from).toBeCloseTo(20, 6);
+    expect(to).toBeCloseTo(80, 6);
+  }
+});

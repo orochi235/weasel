@@ -6,6 +6,9 @@ import type { XyChartData } from '../xychart/types';
 import { createPlotDragAction } from './dragAction';
 import { createPlotHandleAffordance, createPlotHandleLayer, plotHandles, plotHandleScratchOf, plotOrigin } from './handleLayer';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
 const DATA: XyChartData = {
   kind: 'xychart', x: { kind: 'band', categories: ['a', 'b'] }, y: { min: 0, max: 10 }, series: [{ kind: 'bar', values: [4, 6] }],
@@ -107,7 +110,7 @@ describe('the handle layer\'s regions', () => {
     const at = affordance.regionsAt!({} as never, handle.at.x, handle.at.y + 2, view as never);
     expect(at.map((r) => r.id)).toEqual(['p/bar:0:1']);
     expect(affordance.regionsAt!({} as never, -500, -500, view as never)).toEqual([]);
-    expect(affordance.regions({} as never).length).toBe(handles.length);
+    expect(affordance.regions({} as never, AT_ONE).length).toBe(handles.length);
   });
 });
 
@@ -158,4 +161,19 @@ describe('a press on a box handle of a turned plot', () => {
     expect(regionsAt(200 + bx * c - by * c, 150 + bx * c + by * c)).toContain(id);
     expect(regionsAt(turned.box!.x + 1, turned.box!.y + 1)).not.toContain(id);
   });
+});
+
+it.each(['first child', 'pressed mark', 'mark layer'])('offers handles according to the view hiding the %s', (hidden) => {
+  const scene = scrolledPlot();
+  const handle = [...plotHandles(scene as never)][0]!;
+  const { regions, regionsAt } = createPlotHandleAffordance(scene as never);
+  const id = hidden === 'first child' ? scene.childrenOf('p' as NodeId)[0] : handle.markId;
+  const state = {
+    drawnNow: () => (node: string) => hidden !== 'mark layer' && node === id ? null : 'full',
+    layerIsPainted: () => hidden !== 'mark layer',
+  } as never;
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const visible = hidden === 'first child';
+  expect(regionsAt!(state, handle.at.x, handle.at.y, view).some((r) => r.id === handle.markId)).toBe(visible);
+  expect(regions(state, AT_ONE).some((r) => r.id === handle.markId)).toBe(visible);
 });

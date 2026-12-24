@@ -34,28 +34,25 @@ export { screenBoxOf } from './pickIndex';
  *  region selects, pick index and unions already pass over, and its chrome does not draw. */
 const OFF_SCREEN = Object.freeze({ x: NaN, y: NaN, width: NaN, height: NaN });
 
+/** Whether `vp`'s camera casts a ray, read through the middle of its pane. */
+function castsRays(vp: Viewport3d): boolean {
+  const rect = rectOf(vp);
+  return rayAt(vp, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }) !== null;
+}
+
 /**
- * The viewport a drag casts through. One whose camera stops casting rays mid-gesture keeps moving through the last
- * that did, rather than snapping the node back. Mid-gesture means the nodes under override when that viewport last
- * cast are under override still; a call with none, as a gesture's first frame and a nudge are, or with a preview on
- * other nodes only, starts afresh, so no gesture moves through an earlier one's camera.
+ * The viewport one gesture casts through, read from its press on. One whose camera stops casting rays mid-gesture
+ * keeps moving through the last that did, rather than snapping the node back.
  */
-function createCastableViewportReader<TData, TLayer extends string>(
-  world: World3d<TData, TLayer>, viewId: string | null | undefined,
-): () => Viewport3d | null {
-  let last: { vp: Viewport3d; held: readonly NodeId[] } | null = null;
-  return () => {
-    const vp = viewportOf(world, viewId);
-    const rect = rectOf(vp);
-    const { overrides } = world.scene;
-    const held = overrides.ids();
-    if (rayAt(vp, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })) {
-      last = { vp, held: [...held] };
-      return vp;
-    }
-    if (held.length === 0) last = null;
-    return last && last.held.length > 0 && last.held.every((id) => overrides.read(id) !== undefined) ? last.vp : null;
+function createGestureViewport(current: () => Viewport3d): () => Viewport3d | null {
+  let last: Viewport3d | null = null;
+  const read = () => {
+    const vp = current();
+    if (castsRays(vp)) last = vp;
+    return last;
   };
+  read();
+  return read;
 }
 
 /**
@@ -210,23 +207,39 @@ export function createSnap3dDep<TData, TLayer extends string>(
  * it answers with the default local box, which is the looser of the two.
  *
  * `remapBounds` and `fromBounds` take a screen rectangle, which names a pose
- * only once something supplies a depth. Both resolve it against the plane
- * through the pose they were handed, facing the camera, so nothing they
- * produce changes depth.
+ * only once something supplies a depth: the one the pose they were handed
+ * has, measured to its position. Each answers the pose at that depth whose
+ * screen box is the rectangle asked for, as nearly as a uniform resize or an
+ * unrotated box can be. Where the camera casts no rays, as in a pane with no
+ * area, they and `translate` answer the pose they were handed; the descriptor
+ * `forGesture` gives one gesture casts through the last camera that did.
  */
 export function createPoseDescriptor<TData, TLayer extends string>(
   world: World3d<TData, TLayer>, viewId?: string | null,
 ): PoseDescriptor<Pose3, Node3d<TData, TLayer>> {
-  const specialized = new WeakMap<object, PoseDescriptor<Pose3, Node3d<TData, TLayer>>>();
+  const current = () => viewportOf(world, viewId);
+  const castable = () => {
+    const vp = current();
+    return castsRays(vp) ? vp : null;
+  };
+  return descriptorsOver(world, current, castable)((pose) => aabbOfPose(pose));
+}
 
-  const castableViewport = createCastableViewportReader(world, viewId);
+type Descriptor3d<TData, TLayer extends string> = PoseDescriptor<Pose3, Node3d<TData, TLayer>>;
+type WorldBox = (pose: Pose3) => Aabb;
 
-  function build(worldBox: (pose: Pose3) => Aabb): PoseDescriptor<Pose3, Node3d<TData, TLayer>> {
+/** Builds descriptors that measure through `current` and write poses through `castable`, `null` while no camera casts.
+ *  Every node's specialization shares both. */
+function descriptorsOver<TData, TLayer extends string>(
+  world: World3d<TData, TLayer>, current: () => Viewport3d, castable: () => Viewport3d | null,
+): (worldBox: WorldBox) => Descriptor3d<TData, TLayer> {
+  const specialized = new WeakMap<object, Descriptor3d<TData, TLayer>>();
+
+  function build(worldBox: WorldBox): Descriptor3d<TData, TLayer> {
     const boundsIn = (vp: Viewport3d, pose: Pose3) =>
       projectAabbToScreen(worldBox(pose), viewProjectionOf(vp), rectOf(vp));
-    const boundsOf = (pose: Pose3) => boundsIn(viewportOf(world, viewId), pose);
 
-    const descriptor: PoseDescriptor<Pose3, Node3d<TData, TLayer>> = {
+    return {
       forNode(node) {
         let d = specialized.get(node);
         if (!d) {
@@ -239,20 +252,21 @@ export function createPoseDescriptor<TData, TLayer extends string>(
         return d;
       },
 
+      forGesture() {
+        return descriptorsOver(world, current, createGestureViewport(current))(worldBox);
+      },
+
       getBounds(pose) {
-        return boundsOf(pose) ?? OFF_SCREEN;
+        return boundsIn(current(), pose) ?? OFF_SCREEN;
       },
 
       remapBounds(pose, src, dst) {
-        const vp = castableViewport();
-        if (!vp) return pose;
-        const solid = worldBox(pose);
-        const box = projectAabbToScreen(solid, viewProjectionOf(vp), rectOf(vp));
-        return box ? remappedPose(vp, solid, box, pose, src, dst) : pose;
+        const vp = castable();
+        return vp ? remappedPose(vp, worldBox, pose, src, dst) : pose;
       },
 
       fromBounds(bounds, template) {
-        const vp = castableViewport();
+        const vp = castable();
         return vp ? poseFromBounds(vp, bounds, template) : template;
       },
 
@@ -266,7 +280,7 @@ export function createPoseDescriptor<TData, TLayer extends string>(
         const landed = landing3dOf(landing);
         if (landed) return { ...pose, position: shiftedBy(pose.position, landed.from, landed.to) };
         if (lead) return { ...pose, position: shiftedBy(pose.position, lead.from.position, lead.to.position) };
-        const vp = castableViewport();
+        const vp = castable();
         const box = vp && boundsIn(vp, pose);
         // Read per call, as the camera reads it: a host may turn the world's up between gestures.
         const up = unitUpFor(world.up);
@@ -277,9 +291,7 @@ export function createPoseDescriptor<TData, TLayer extends string>(
         return false;
       },
     };
-
-    return descriptor;
   }
 
-  return build((pose) => aabbOfPose(pose));
+  return build;
 }

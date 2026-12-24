@@ -54,3 +54,59 @@ test('a row of empty readouts takes no room below the track', async () => {
   expect(row.offsetHeight).toBe(0);
   expect(getComputedStyle(row).marginTop).toBe('0px');
 });
+
+/** The readouts and the track of a 120px slider whose thumbs sit at `values`, each readout a box `widthOf` its value wide. */
+async function boxed(values: number[], widthOf: (v: number) => number, props: { dir?: 'rtl'; thumbFit?: 'overhang' } = {}) {
+  const { container } = render(
+    <div dir={props.dir} style={{ width: 120, marginInline: 100 }}>
+      <Slider
+        min={0}
+        max={100}
+        thumbs={values.map((value) => ({ value }))}
+        thumbFit={props.thumbFit}
+        readoutPlacement="below-thumb"
+        renderReadout={(t) => (widthOf(t.value) > 0 ? <span style={{ display: 'inline-block', width: widthOf(t.value), height: 10 }} /> : null)}
+        onInput={() => {}}
+      />
+    </div>,
+  );
+  await new Promise((r) => requestAnimationFrame(r));
+  await new Promise((r) => requestAnimationFrame(r));
+  const items = [...container.querySelectorAll('[data-readout="below"]')];
+  return {
+    track: container.querySelector('[data-slider-track]')!.getBoundingClientRect(),
+    thumbs: [...container.querySelectorAll('[role="slider"]')].map((e) => e.getBoundingClientRect()),
+    rects: items.map((e) => e.getBoundingClientRect()),
+    row: items[0]!.parentElement!.getBoundingClientRect(),
+  };
+}
+const middle = (r: DOMRect) => r.left + r.width / 2;
+
+test.each([[[49, 50]], [[50, 49]]])('an empty readout beside a visible one at %o takes no row', async (values) => {
+  const { rects, row } = await boxed(values, (v) => (v === 50 ? 40 : 0));
+  expect(rects[values.indexOf(50)]!.top).toBeCloseTo(row.top, 1);
+  expect(row.height).toBeCloseTo(rects[values.indexOf(50)]!.height, 0);
+});
+
+test.each([{}, { dir: 'rtl' }, { thumbFit: 'overhang' }] as const)('a readout at or near an end stays within the track, %o', async (props) => {
+  for (const value of [0, 8, 92, 100]) {
+    const { track, rects } = await boxed([value], () => 60, props);
+    expect(rects[0]!.left).toBeGreaterThanOrEqual(track.left - 0.5);
+    expect(rects[0]!.right).toBeLessThanOrEqual(track.right + 0.5);
+    cleanup();
+  }
+});
+
+test('a readout with room, or wider than the track, stays centered on its thumb', async () => {
+  const fits = await boxed([50], () => 60);
+  expect(middle(fits.rects[0]!)).toBeCloseTo(middle(fits.thumbs[0]!), 0);
+  cleanup();
+  const wide = await boxed([0], () => 160);
+  expect(middle(wide.rects[0]!)).toBeCloseTo(middle(wide.thumbs[0]!), 0);
+});
+
+test('two readouts that moving in from an end brings together step apart', async () => {
+  const { rects } = await boxed([0, 50], () => 50);
+  expect(overlap(rects[0]!, rects[1]!)).toBe(false);
+  expect(rects[1]!.top).toBeGreaterThan(rects[0]!.top);
+});

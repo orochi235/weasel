@@ -1,0 +1,591 @@
+{
+ "area": "animator_2",
+ "commit": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+ "files": [
+  "packages/animator/src/slew.ts",
+  "packages/animator/src/stagger.ts",
+  "packages/animator/src/staggerTypes.ts",
+  "packages/animator/src/supervisor.ts",
+  "packages/animator/src/tableMoves.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3004549,
+   "minutes": 1.3256666666666668,
+   "at": "2026-12-22T22:57:57.823Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.31569369999999997,
+   "minutes": 1.75335,
+   "at": "2026-12-22T22:59:44.672Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3799958,
+   "minutes": 1.7771166666666667,
+   "at": "2026-12-22T23:01:36.006Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.35857629999999996,
+   "minutes": 1.8207666666666666,
+   "at": "2026-12-22T23:03:26.964Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.38201060000000003,
+   "minutes": 1.79945,
+   "at": "2026-12-22T23:05:19.595Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A stagger child that has already finished is counted done before it is added, and is still kept as a live child",
+   "where": "packages/animator/src/stagger.ts:262 (runStagger fire)",
+   "severity": "low",
+   "scenario": "`watchCompletion` fires at once for an id that has already left (a factory returning an empty stagger, a zero-count loop, or a handle it canceled). `noteChildDone` runs first: `running` drops to -1, and played backward (`rate() < 0`) `rewound()` finishes the whole stagger while other items are still running; then `addChild` pushes the dead handle into `children` and bumps `running` back, so later pause/scale calls go to it.",
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ],
+   "size": "function",
+   "cause": "watcher registered before the child is recorded",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "animator.rig",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D3",
+    "sightings": [
+     5,
+     6,
+     7
+    ],
+    "from": {
+     "area": "animator",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D6",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A rejected foreign handle leaves local animations from the same factory running",
+   "where": "packages/animator/src/stagger.ts:298 (runStagger)",
+   "severity": "medium",
+   "scenario": "A factory starts a tween on the stagger's animator, then mistakenly returns a tween from a second animator. The stagger throws the ownership error and cancels earlier items, but the local tween started by the failing item still ticks. The same local tween would be rolled back if the factory itself threw.",
+   "size": "function",
+   "cause": "ownership validation runs outside the start rollback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A cancellation error can hide the foreign-handle diagnostic",
+   "where": "packages/animator/src/stagger.ts:299 (runStagger)",
+   "severity": "low",
+   "scenario": "The first item returns a tween whose onCancel throws. The second returns a handle from another animator. The caller sees the first item's cleanup exception instead of the error identifying the second item's invalid handle. The adjacent factory-error path preserves the original start failure through the same cleanup.",
+   "size": "function",
+   "cause": "ownership failure cancels before throwing its diagnostic",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A target hidden behind an unknown item type can redirect an onTick tween",
+   "where": "packages/animator/src/stagger.ts:335 (perItem)",
+   "severity": "medium",
+   "scenario": "Pass a list typed readonly unknown[] that includes a numeric target to `stagger(items, 20).tween({ from: 0, to: 1, ms: 100, onTick })`. OffTargets admits the onTick overload because TargetsIn<unknown> is never. At runtime the tween also writes to the target, although the accepted onTick options describe a callback-only animation.",
+   "fix": [
+    "packages/animator/src/staggerTypes.ts"
+   ],
+   "size": "design",
+   "cause": "implicit target routing disagrees with the overload for widened item types",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Pausing the first item of a large due batch can lose every remaining item",
+   "where": "packages/animator/src/stagger.ts:154 (CompositeHandle.startDue)",
+   "severity": "low",
+   "scenario": "Stagger 200,000 marks with zero delay and pause the composite by key in the first factory before returning its tween. Restoring the remaining due entries spreads them as arguments to Array.push, exceeding the argument limit in V8. The due batch was already removed from pending. Resuming the registered stagger cannot start the lost items or complete the composite.",
+   "size": "line",
+   "cause": "unbounded argument spread while restoring queued items",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Callback stagger spring options advertise an interpolator that is ignored",
+   "where": "packages/animator/src/staggerTypes.ts:54 (StaggerSpringOptions)",
+   "severity": "low",
+   "scenario": "A caller configures a callback-form stagger spring with a custom interpolate function. The builder type exposes it without the deprecation on SpringOptions.interpolate, and the spring runs without calling it. The stagger options should reject this setting since spring physics advances each component independently.",
+   "size": "design",
+   "cause": "deprecated no-op copied into builder options",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A delayed factory can make two staggers wait on each other forever",
+   "where": "packages/animator/src/stagger.ts:284 (runStagger)",
+   "severity": "medium",
+   "scenario": "Assign two handles a and b from stagger calls on the same animator, with each stagger having one item delayed by 50 ms. Have a's factory return b and b's factory return a. Both factories return live handles of the correct type, and neither returns its own handle. Each then waits for the other to leave, so both stay active indefinitely after all work has stopped. The dependency cycle should be rejected.",
+   "fix": [
+    "packages/animator/src/supervisor.ts",
+    "packages/animator/src/engine/animatorApi.ts"
+   ],
+   "size": "design",
+   "cause": "only direct self-dependency checked",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An already-due negative delay loses its elapsed time at startup",
+   "where": "packages/animator/src/stagger.ts:158 (CompositeHandle.startDue)",
+   "severity": "low",
+   "scenario": "Give a two-item stagger an absolute delay function returning -50 ms for the first item and 50 ms for the second, to open halfway through the first item's 100 ms linear tween. The first factory runs immediately but its tween starts at the beginning because the delay is clamped to zero when computing elapsed time. The documented absolute delay places that tween 50 ms into its run.",
+   "size": "line",
+   "cause": "clamped due time in elapsed calculation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A parent stagger replaces its child's configured playback speed instead of composing with it",
+   "where": "packages/animator/src/stagger.ts:205 (CompositeHandle.applyTimeScale)",
+   "severity": "medium",
+   "scenario": "A stagger factory starts a tween, sets its handle to half speed, and returns it. Setting the stagger to double speed puts the tween at double speed as well, so it completes four times as fast as before while the stagger's delays speed up by only a factor of two. Returning the stagger to scale 1 leaves the tween at normal speed and loses its configured half speed.",
+   "size": "design",
+   "cause": "inherited rate overwrites child rate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Resuming a stagger also resumes children that were already paused on their own",
+   "where": "packages/animator/src/stagger.ts:197 (CompositeHandle.applyResume)",
+   "severity": "medium",
+   "scenario": "An item factory starts a tween, pauses its handle until an asset is ready, and returns it. Pause and resume the owning stagger while the asset is still loading. The stagger resumes that tween unconditionally, so it advances before the caller releases its own pause.",
+   "size": "design",
+   "cause": "composite and child share one pause flag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Callback overloads of the stagger builder accept targets whose value type is unrelated to the animated value, so they can be moved with the wrong type",
+   "where": "packages/animator/src/staggerTypes.ts:130 (StaggerBuilder)",
+   "severity": "medium",
+   "scenario": "Pass a collection typed as readonly object[] containing a real numeric target, then call the documented callback-style tween with string endpoints, a string interpolator and onTick. OffTargets permits this because object does not extend Target. Runtime perItem recognizes the target and routes the string endpoints into a numeric target tween, which rejects the input instead of running the callback tween allowed by the overload. The same mismatch applies to spring with an object of numeric fields in place of the string.",
+   "fix": [
+    "packages/animator/src/stagger.ts"
+   ],
+   "size": "design",
+   "cause": "implicit target selection disagrees with static overload",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A forward-running stagger can discard a nested stagger when the animator is reversed",
+   "where": "packages/animator/src/stagger.ts:156 (CompositeHandle.startDue)",
+   "severity": "medium",
+   "scenario": "Start an outer stagger with a long first tween and a delayed second item whose factory starts an inner stagger. Reverse the animator and set the outer stagger's time scale to -1 before the second item is due. The two signs make the outer stagger run forward, so it dispatches the second item normally. The inner stagger opens with its registration's default scale of +1, reads a negative rate, starts no items, and finishes in opened(). The outer stagger applies its scale only once the inner factory returns, after the inner registration has already left. The inner items should start with the outer stagger's effective direction.",
+   "fix": [
+    "packages/animator/src/supervisor.ts",
+    "packages/animator/src/engine/core.ts",
+    "packages/animator/src/engine/table.ts"
+   ],
+   "size": "design",
+   "cause": "child pace inherited after synchronous initialization",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "animator",
+ "carried": {
+  "area": "animator.rig",
+  "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+  "reviewAt": "a1b1a43fd0633383aafcfde1a512438b41eb425e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.5769856,
+    "minutes": 3.7331833333333333,
+    "at": "2026-11-29T13:20:50.121Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.0944690000000001,
+    "minutes": 2.1372833333333334,
+    "at": "2026-11-29T13:22:58.558Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.7129748,
+    "minutes": 2.2764833333333336,
+    "at": "2026-11-29T13:25:15.334Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.4798108000000003,
+    "minutes": 4.660266666666666,
+    "at": "2026-11-29T13:29:55.179Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9111822,
+    "minutes": 3.0105333333333335,
+    "at": "2026-11-29T13:32:56.025Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.0132828,
+    "minutes": 2.84225,
+    "at": "2026-11-29T13:35:46.776Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.2650454,
+    "minutes": 2.73155,
+    "at": "2026-12-03T02:42:21.008Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.21799580000000002,
+    "minutes": 0.1032,
+    "at": "2026-12-04T04:20:16.039Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+    "findings": 0
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.22362200000000002,
+    "minutes": 0.1064,
+    "at": "2026-12-04T13:55:34.816Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.143614,
+    "minutes": 0.20063333333333333,
+    "at": "2026-12-05T00:01:55.020Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "4be5d81b83a65064c415547a4b0bf3416d9990a8",
+    "findings": 1
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.1548446,
+    "minutes": 0.1677,
+    "at": "2026-12-05T02:50:08.531Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.3608264,
+    "minutes": 2.8993333333333333,
+    "at": "2026-12-05T17:34:18.903Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.3655812,
+    "minutes": 2.7777833333333333,
+    "at": "2026-12-05T17:37:05.922Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 17
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.3383848,
+    "minutes": 2.5387666666666666,
+    "at": "2026-12-05T17:39:38.836Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.28935039999999995,
+    "minutes": 2.386333333333333,
+    "at": "2026-12-05T17:42:02.387Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.43409320000000007,
+    "minutes": 1.8763333333333332,
+    "at": "2026-12-20T16:23:04.275Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.4269026,
+    "minutes": 2.0292,
+    "at": "2026-12-20T16:25:06.686Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.32530650000000005,
+    "minutes": 1.2806666666666668,
+    "at": "2026-12-20T16:26:24.191Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.4076744,
+    "minutes": 1.9884166666666667,
+    "at": "2026-12-20T16:28:24.335Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.340411,
+    "minutes": 1.4083,
+    "at": "2026-12-20T16:29:49.499Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   }
+  ],
+  "after": 20,
+  "lines": 1305
+ },
+ "reviewAt": "5bd350549d39baf0ad75023e57409c3cfa0a4396",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+   "to": "5bd350549d39baf0ad75023e57409c3cfa0a4396",
+   "kept": 1
+  }
+ ],
+ "lines": 871
+}

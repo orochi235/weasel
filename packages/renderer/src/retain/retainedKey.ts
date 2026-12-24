@@ -125,7 +125,13 @@ function sameUniforms(a: Record<string, ShaderUniform> | undefined, b: Record<st
 function sameUniform(a: ShaderUniform, b: ShaderUniform | undefined): boolean {
   if (typeof a === 'number' || b === undefined || typeof b === 'number') return a === b;
   if ('id' in a || 'id' in b) return 'id' in a && 'id' in b && a.id === b.id;
-  return sameFloats(a, b);
+  return uniformArrayKind(a) === uniformArrayKind(b) && sameFloats(a, b);
+}
+
+function uniformArrayKind(value: ArrayLike<number>): string {
+  if (value instanceof Int32Array) return "int";
+  if (value instanceof Uint32Array) return "uint";
+  return Array.isArray(value) ? "vector" : "matrix";
 }
 
 function sameMatrix(a: GlMat3 | undefined, b: GlMat3 | undefined): boolean {

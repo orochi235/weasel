@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { deflateSync } from 'node:zlib';
 import { ReadableStream } from 'node:stream/web';
 import { interBytes, tablesOf } from '../pbt.fixture';
+import { tablesUnadjusted, wrongChecksums } from './fontFiles.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 import { sfntFromWoff } from './woff';
 import { writeFont } from './writtenFont.fixture';
@@ -56,12 +57,10 @@ describe('WOFF faces', () => {
   it('rebuild the sfnt they wrap, table for table', async () => {
     const inter = interBytes();
     const sfnt = await sfntFromWoff(woffOf(inter));
-    const want = tablesOf(inter);
-    const got = tablesOf(sfnt);
-    expect(got.map((t) => t.tag)).toEqual(want.map((t) => t.tag));
-    got.forEach((t, i) => {
-      expect(new Uint8Array(sfnt, t.offset, t.length)).toEqual(new Uint8Array(inter, want[i]!.offset, want[i]!.length));
-    });
+    expect(tablesOf(sfnt).map((t) => t.tag)).toEqual(tablesOf(inter).map((t) => t.tag));
+    const got = tablesUnadjusted(sfnt);
+    for (const [tag, data] of tablesUnadjusted(inter)) expect(got.get(tag), tag).toEqual(data);
+    expect(wrongChecksums(sfnt)).toEqual([]);
   });
 
   it('kern as their sfnt does, through a GPOS extension lookup', async () => {

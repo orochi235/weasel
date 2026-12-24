@@ -7,27 +7,31 @@ import { contentBoxOf } from '@weasel-js/routing';
 import { canvasPaintsWith } from './canvasBackend';
 import { readCanvasPixels } from './readCanvasPixels';
 
+/** `size` device pixels centered on `center`, inside `[start, start + extent)` and no longer than it. */
+function spanAround(center: number, size: number, start: number, extent: number): { start: number; size: number } {
+  const length = Math.min(size, Math.max(1, extent));
+  return { start: clamp(center - Math.floor(length / 2), start, start + Math.max(0, extent - length)), size: length };
+}
+
 /**
  * The `rw × rh` device-pixel rect centered on `pointer`, top-left origin.
  * `pointer` is in CSS px relative to `target`, the rect of the buffer the
- * canvas paints into (device px), and the rect is clamped inside it, cut down
- * to `target`'s size where it is larger.
+ * canvas paints into (device px), `density` is the device px in a CSS px along
+ * each axis, and the rect is clamped inside `target`, cut down to its size
+ * where it is larger.
  */
-export function regionAround(target: Rect, pointer: { x: number; y: number }, dpr: number, rw: number, rh: number): Rect {
-  const cx = target.x + Math.round(pointer.x * dpr);
-  const cy = target.y + Math.round(pointer.y * dpr);
-  const width = Math.min(rw, Math.max(1, target.width)), height = Math.min(rh, Math.max(1, target.height));
-  return {
-    x: clamp(cx - Math.floor(width / 2), target.x, target.x + Math.max(0, target.width - width)),
-    y: clamp(cy - Math.floor(height / 2), target.y, target.y + Math.max(0, target.height - height)),
-    width,
-    height,
-  };
+export function regionAround(
+  target: Rect, pointer: { x: number; y: number }, density: { x: number; y: number }, rw: number, rh: number,
+): Rect {
+  const x = spanAround(target.x + Math.round(pointer.x * density.x), rw, target.x, target.width);
+  const y = spanAround(target.y + Math.round(pointer.y * density.y), rh, target.y, target.height);
+  return { x: x.start, y: y.start, width: x.size, height: y.size };
 }
 
-/** The device-px rect around `at` on `canvas`, sized for its pixel ratio and
- *  clamped inside `region`, its painted rect in CSS px (default: all of it);
- *  null while it has no layout box. */
+/** The device-px rect around `at` on `canvas`, sized by `rw` and `rh` from the
+ *  buffer's density along each axis and clamped inside `region`, its painted
+ *  rect in CSS px (default: all of it), and the buffer; null while the canvas
+ *  has no layout box, and where `region` covers none of the buffer. */
 export function regionOnCanvas(
   canvas: HTMLCanvasElement, region: Rect | undefined, at: { x: number; y: number },
   rw: (dpr: number) => number, rh: (dpr: number) => number,
@@ -35,15 +39,19 @@ export function regionOnCanvas(
   // The CSS size the buffer is stretched across, which `region` is in: inside the border and padding, and
   // unchanged by an ancestor transform, which changes the client rect and not the buffer.
   const css = contentBoxOf(canvas);
-  if (css.width === 0) return null;
-  const dpr = canvas.width / css.width;
-  const target = region
-    ? {
-        x: Math.round(region.x * dpr), y: Math.round(region.y * dpr),
-        width: Math.round(region.width * dpr), height: Math.round(region.height * dpr),
-      }
-    : { x: 0, y: 0, width: canvas.width, height: canvas.height };
-  return regionAround(target, at, dpr, rw(dpr), rh(dpr));
+  if (css.width === 0 || css.height === 0) return null;
+  const { x: left, y: top, width, height } = region ?? { x: 0, y: 0, width: css.width, height: css.height };
+  // Edges, not sizes, are rounded, so two regions sharing a CSS edge share a device one.
+  const along = (start: number, size: number, center: number, density: number, buffer: number, want: number) => {
+    const from = Math.round(start * density);
+    const lo = clamp(from, 0, buffer);
+    const hi = clamp(Math.round((start + size) * density), 0, buffer);
+    return hi > lo ? spanAround(from + Math.round(center * density), want, lo, hi - lo) : null;
+  };
+  const dx = canvas.width / css.width, dy = canvas.height / css.height;
+  const x = along(left, width, at.x, dx, canvas.width, rw(dx));
+  const y = along(top, height, at.y, dy, canvas.height, rh(dy));
+  return x && y && { x: x.start, y: y.start, width: x.size, height: y.size };
 }
 
 /** `rect` of the drawing buffer, top-down and premultiplied as the buffer

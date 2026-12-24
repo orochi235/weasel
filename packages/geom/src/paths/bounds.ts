@@ -23,7 +23,7 @@ export function drawnBoundsOf(path: Path): RectPath | null {
     };
   }
 
-  const { commands, coords } = resolveCorners(path);
+  const { commands, coords, origin } = resolveCorners(path);
   if (commands.length === 0) return null;
 
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -74,11 +74,11 @@ export function drawnBoundsOf(path: Path): RectPath | null {
       default:
         throw new Error(`boundsOfPath: unknown command ${cmd}`);
     }
-  });
+  }, { x: 0, y: 0 });
 
   if (!seen) return null;
   return {
-    kind: 'rect', x: minX + (path.origin?.x ?? 0), y: minY + (path.origin?.y ?? 0),
+    kind: 'rect', x: minX + (origin?.x ?? 0), y: minY + (origin?.y ?? 0),
     width: maxX - minX, height: maxY - minY,
   };
 }

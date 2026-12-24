@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { createHolds } from '@weasel-js/registry';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { fixedSeat, type FixedSeat, isPrimaryPress } from '@weasel-js/gestures';
-import { openPointerSession, pastDragThreshold, type PointerSession, swallowClick, swallowNextClick } from '@weasel-js/routing';
+import { heldWithin, openPointerSession, pastDragThreshold, type PointerSession, swallowClick, swallowNextClick } from '@weasel-js/routing';
 
 /** Payload carried by an in-flight pointer drag — `kind` routes to drop zones, `ids` lists the dragged items. */
 export interface DragPayload {
@@ -19,22 +19,33 @@ interface DropZone {
   onMove?: (payload: DragPayload, clientX: number, clientY: number) => void;
 }
 
-let activeDrag: { payload: DragPayload; ghost: HTMLElement; seat: FixedSeat; lastZone: DropZone | null } | null = null;
+interface ActiveDrag {
+  ghost: HTMLElement;
+  lastZone: DropZone | null;
+}
+
+let activeDrag: ActiveDrag | null = null;
 
 const dropZones = createHolds<DropZone>((zone) => () => {
-  if (activeDrag?.lastZone === zone) activeDrag.lastZone = null;
+  if (activeDrag?.lastZone !== zone) return;
+  activeDrag.lastZone = null;
+  zoneCall('onOver', () => zone.onOver?.(false));
 });
 
 /** The innermost zone under the point in `doc` that accepts `kind`. */
 function findZone(doc: Document, x: number, y: number, kind: string): DropZone | null {
-  const el = doc.elementFromPoint(x, y);
+  const ghost = activeDrag?.ghost;
+  let el = doc.elementFromPoint(x, y);
+  if (el && ghost?.contains(el)) {
+    el = doc.elementsFromPoint(x, y).find((hit) => !ghost.contains(hit)) ?? null;
+  }
   if (!el) return null;
   let best: DropZone | null = null;
   for (const z of dropZones.keys()) {
     if (!z.el.contains(el) || (best && !best.el.contains(z.el))) continue;
-    if (zoneAccepts(z, kind)) best = z;
+    if (zoneAccepts(z, kind) && dropZones.has(z)) best = z;
   }
-  return best;
+  return best && dropZones.has(best) ? best : null;
 }
 
 function zoneAccepts(zone: DropZone, kind: string): boolean {
@@ -56,8 +67,9 @@ function defaultGhost(source: HTMLElement, payload: DragPayload, seat: FixedSeat
   clone.style.position = 'fixed';
   clone.style.left = '0';
   clone.style.top = '0';
-  clone.style.width = `${rect.width / seat.scale.x}px`;
-  clone.style.height = `${rect.height / seat.scale.y}px`;
+  clone.style.boxSizing = 'border-box';
+  clone.style.width = `${rect.width / Math.abs(seat.scale.x)}px`;
+  clone.style.height = `${rect.height / Math.abs(seat.scale.y)}px`;
   clone.style.margin = '0';
   clone.style.opacity = '0.85';
   clone.style.zIndex = 'var(--wzl-z-drag, 10000)';
@@ -83,8 +95,9 @@ function defaultGhost(source: HTMLElement, payload: DragPayload, seat: FixedSeat
 }
 
 function positionGhost(el: HTMLElement, seat: FixedSeat, x: number, y: number) {
-  const left = (x - seat.left) / seat.scale.x - el.offsetWidth / 2;
-  const top = (y - seat.top) / seat.scale.y - el.offsetHeight / 2;
+  const at = seat.toLocal(x, y);
+  const left = at.x - el.offsetWidth / 2;
+  const top = at.y - el.offsetHeight / 2;
   el.style.transform = `translate(${left}px, ${top}px) scale(0.92)`;
 }
 
@@ -111,47 +124,60 @@ function beginPointerDrag(
   startX: number,
   startY: number,
   createGhost: ((source: HTMLElement, payload: DragPayload) => HTMLElement) | undefined,
+  isWanted: () => boolean,
 ): GhostDrag | null {
   if (activeDrag) return null;
   const doc = source.ownerDocument;
   const seat = fixedSeat(source);
   const ghost = createGhost ? createGhost(source, payload) : defaultGhost(source, payload, seat);
-  // Under the pointer, a ghost would be what `findZone` hits.
+  if (!isWanted() || activeDrag) return null;
   ghost.style.pointerEvents = 'none';
   seat.host.appendChild(ghost);
+  if (!isWanted() || activeDrag) {
+    ghost.remove();
+    return null;
+  }
   positionGhost(ghost, seat, startX, startY);
-  activeDrag = { payload, ghost, seat, lastZone: null };
+  const drag: ActiveDrag = { ghost, lastZone: null };
+  activeDrag = drag;
 
   const teardown = () => {
-    activeDrag?.ghost.remove();
     activeDrag = null;
+    ghost.remove();
+    const { lastZone } = drag;
+    drag.lastZone = null;
+    zoneCall('onOver', () => lastZone?.onOver?.(false));
   };
 
   return {
     move(e) {
-      if (!activeDrag) return;
-      positionGhost(activeDrag.ghost, activeDrag.seat, e.clientX, e.clientY);
+      if (activeDrag !== drag) return;
+      positionGhost(ghost, seat, e.clientX, e.clientY);
       const zone = findZone(doc, e.clientX, e.clientY, payload.kind);
-      if (zone !== activeDrag.lastZone) {
-        const left = activeDrag.lastZone;
-        activeDrag.lastZone = zone;
+      if (activeDrag !== drag) return;
+      if (zone !== drag.lastZone) {
+        const left = drag.lastZone;
+        drag.lastZone = null;
         zoneCall('onOver', () => left?.onOver?.(false));
-        zoneCall('onOver', () => zone?.onOver?.(true));
+        if (activeDrag !== drag || drag.lastZone || !zone || !dropZones.has(zone)) return;
+        drag.lastZone = zone;
+        zoneCall('onOver', () => zone.onOver?.(true));
       }
-      zoneCall('onMove', () => zone?.onMove?.(payload, e.clientX, e.clientY));
+      if (activeDrag === drag && drag.lastZone === zone) {
+        zoneCall('onMove', () => zone?.onMove?.(payload, e.clientX, e.clientY));
+      }
     },
     drop(e) {
-      if (!activeDrag) return;
+      if (activeDrag !== drag) return;
       const zone = findZone(doc, e.clientX, e.clientY, payload.kind);
-      const { payload: dropped, lastZone } = activeDrag;
+      if (activeDrag !== drag) return;
       teardown();
-      zoneCall('onOver', () => lastZone?.onOver?.(false));
-      zoneCall('onDrop', () => zone?.onDrop(dropped, e.clientX, e.clientY));
+      if (zone && dropZones.has(zone)) {
+        zoneCall('onDrop', () => zone.onDrop(payload, e.clientX, e.clientY));
+      }
     },
     cancel() {
-      const lastZone = activeDrag?.lastZone;
-      teardown();
-      zoneCall('onOver', () => lastZone?.onOver?.(false));
+      if (activeDrag === drag) teardown();
     },
   };
 }
@@ -161,19 +187,23 @@ function beginPointerDrag(
  * handing over to {@link swallowNextClick} for the click that release brings,
  * or at once when the pointer is canceled or pressed again.
  */
-function afterRelease(target: Element, pointerId: number, guard: () => void): void {
+function afterRelease(target: Element, press: Pick<PointerEvent, 'pointerId' | 'pointerType' | 'buttons'>, guard: () => void): void {
   const doc = target.ownerDocument;
+  const types = ['pointerup', 'pointercancel', 'pointerdown', 'pointermove'] as const;
   const on = (e: PointerEvent) => {
-    if (e.pointerId !== pointerId) return;
-    for (const type of ['pointerup', 'pointercancel', 'pointerdown'] as const) doc.removeEventListener(type, on, true);
+    const samePointer = e.pointerId === press.pointerId;
+    const newPrimary = e.type === 'pointerdown' && e.isPrimary && e.pointerType === press.pointerType;
+    if (!samePointer && !newPrimary) return;
+    if (e.type === 'pointermove' && !(press.buttons > 0 && e.buttons === 0)) return;
+    for (const type of types) doc.removeEventListener(type, on, true);
     guard();
     if (e.type === 'pointerup') swallowNextClick(target);
   };
-  for (const type of ['pointerup', 'pointercancel', 'pointerdown'] as const) doc.addEventListener(type, on, true);
+  for (const type of types) doc.addEventListener(type, on, true);
 }
 
 /** Options for `useDragHandle`; supply `createGhost` to override the default DOM-clone ghost. The ghost is given
- *  `pointer-events: none`, so the drop zone under it is found. */
+ *  `pointer-events: none`. Drop-zone lookup also skips any hit-testable descendants. */
 export interface DragHandleOptions {
   createGhost?: (source: HTMLElement, payload: DragPayload) => HTMLElement;
 }
@@ -203,7 +233,7 @@ export function useDragHandle(
     const pressed = e.target as Partial<Element> | null;
     if (pressed?.closest?.('input, button, select, textarea')) return;
     const start = { clientX: e.clientX, clientY: e.clientY };
-    const pointerId = e.pointerId;
+    const press = { pointerId: e.pointerId, pointerType: e.pointerType, buttons: e.buttons };
     let ghost: GhostDrag | null = null;
     let past = false;
     let dropClickGuard: (() => void) | null = null;
@@ -218,12 +248,24 @@ export function useDragHandle(
         if (past) return;
         if (!pastDragThreshold(start, ev, kitSettingsRef.current.get('gestures.dragPx'))) return;
         past = true;
+        const session = live.current;
+        if (!session?.active) return;
+        if (heldWithin(press.pointerId, target, session)) {
+          session.cancel();
+          return;
+        }
         const payload = getPayloadRef.current();
-        if (!payload) return;
-        dropClickGuard = swallowClick(target);
+        if (!session.active) return;
+        if (!payload) {
+          session.cancel();
+          return;
+        }
         ghost = beginPointerDrag(
-          payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost,
+          payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost, () => session.active,
         );
+        if (!ghost) return;
+        dropClickGuard = swallowClick(target);
+        ghost.move(ev);
       },
       onEnd: (ev) => {
         live.current = null;
@@ -238,7 +280,7 @@ export function useDragHandle(
         ghost?.cancel();
         if (!dropClickGuard) return;
         // Only an abort, an Escape or a blur leaves the button down, with a release still to come.
-        if (reason === 'aborted' || reason === 'escape' || reason === 'blur') afterRelease(target, pointerId, dropClickGuard);
+        if (reason === 'aborted' || reason === 'escape' || reason === 'blur') afterRelease(target, press, dropClickGuard);
         else dropClickGuard();
       },
     }, { capture: false, missedRelease: 'cancel' });

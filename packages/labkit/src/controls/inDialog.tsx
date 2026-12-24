@@ -8,6 +8,7 @@ import {
   type PrefObject,
   type PrefUnion,
   prefCanAuto,
+  prefChildrenOf,
   prefObjectField,
   prefSectionLeaves,
   prefVariantOf,
@@ -68,7 +69,7 @@ function entryText(leaf: PrefLeaf, value: unknown): string | undefined {
   const own = extra<(v: unknown) => string>(leaf, 'summary');
   if (own) return own(value);
   const object = objectOf(leaf, value);
-  for (const [key] of object ? prefSectionLeaves(object.children) : []) {
+  for (const [key] of object ? prefSectionLeaves(prefChildrenOf(object)) : []) {
     const field = getOwn(value, key);
     if (typeof field === 'string' && field !== '') return field;
   }
@@ -96,7 +97,7 @@ function shownValue(leaf: PrefLeaf, value: unknown): unknown {
   }
   const object = objectOf(leaf, value);
   if (!object) return value;
-  const fields = new Map(prefSectionLeaves(object.children));
+  const fields = new Map(prefSectionLeaves(prefChildrenOf(object)));
   return Object.fromEntries(
     Object.entries(value).map(([k, v]) => {
       const field = fields.get(k);

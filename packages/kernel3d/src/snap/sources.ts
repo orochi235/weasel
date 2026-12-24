@@ -2,7 +2,7 @@
  *  and centers, the planes through their sides and centers, and a grid on
  *  the ground. */
 
-import type { SnapCollect, SnapMark, SnapSource, SourceCandidate } from '@weasel-js/core/engine';
+import type { SnapCollect, SnapMark, SnapProbeAt, SnapSource, SourceCandidate } from '@weasel-js/core/engine';
 import { add, dot, len, scale, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { unitUpFor } from '../camera';
 import type { World3d } from '../world';
@@ -41,12 +41,13 @@ function boxesInSlabs<TData, TLayer extends string>(world: World3d<TData, TLayer
 }
 
 const centerOf = (box: Aabb): Vec3 => scale(add(box.min, box.max), 0.5);
-const isZero = (v: Vec3) => v.x === 0 && v.y === 0 && v.z === 0;
 
 /**
  * Each node's world box as targets for geometry and pointer probes: its 8
  * corners and its center as points, its 12 edges as segments, and its 6
- * faces as bounded planes. Targets past the reach are not offered.
+ * faces as bounded planes. Targets past the reach are not offered. A box
+ * with an infinite side offers what of it has a finite place: a face or an
+ * edge running out along that side, and none of its corners there.
  */
 export function boxSnapSource<TData, TLayer extends string>(world: World3d<TData, TLayer>): SnapSource<Vec3> {
   return {
@@ -55,51 +56,98 @@ export function boxSnapSource<TData, TLayer extends string>(world: World3d<TData
     *collect(q) {
       for (const box of boxesNear(world, q)) {
         for (const p of q.probes) {
-          if (q.inReach(p, box)) yield* boxLoci(p.id, box, (part) => q.inReach(p, part));
+          if (q.inReach(p, box)) yield* boxLoci(p, box, (part) => q.inReach(p, part));
         }
       }
     },
   };
 }
 
-function* boxLoci(probe: string, box: Aabb, inReach: (part: Vec3 | Aabb) => boolean): Generator<Candidate> {
+type InReach = (part: Vec3 | Aabb) => boolean;
+
+function* boxLoci(p: SnapProbeAt<Vec3>, box: Aabb, inReach: InReach): Generator<Candidate> {
   for (let i = 0; i < 8; i++) {
     const c = boxCorner(box, i);
-    if (inReach(c)) yield { probe, locus: { at: c, dirs: [] }, mark: { kind: 'point', at: c, glyph: 'corner' } };
+    if (finite(c) && inReach(c)) yield { probe: p.id, locus: { at: c, dirs: [] }, mark: { kind: 'point', at: c, glyph: 'corner' } };
   }
   const center = centerOf(box);
-  if (inReach(center)) {
-    yield { probe, locus: { at: center, dirs: [] }, mark: { kind: 'point', at: center, glyph: 'center' } };
+  if (finite(center) && inReach(center)) {
+    yield { probe: p.id, locus: { at: center, dirs: [] }, mark: { kind: 'point', at: center, glyph: 'center' } };
   }
+  const runs = AXES.map((axis) => runAlong(axis, box.min[axis], box.max[axis], p.at[axis])) as unknown as Runs;
+  yield* edgeLoci(p.id, box, runs, inReach);
+  yield* faceLoci(p.id, box, runs, inReach);
+}
+
+function* edgeLoci(probe: string, box: Aabb, runs: Runs, inReach: InReach): Generator<Candidate> {
   for (let i = 0; i < 8; i++) {
-    for (const bit of BITS) {
+    for (const [k, bit] of BITS.entries()) {
       if (i & bit) continue;
-      const a = boxCorner(box, i);
-      const b = boxCorner(box, i | bit);
-      const dir = sub(b, a);
-      if (isZero(dir) || !inReach({ min: a, max: b })) continue;
-      yield { probe, locus: { at: a, dirs: [dir], span: [[0, 1]] }, mark: { kind: 'line', from: a, to: b } };
-    }
-  }
-  for (const bit of BITS) {
-    const [b1, b2] = BITS.filter((b) => b !== bit) as [number, number];
-    for (const base of [0, bit]) {
-      const o = boxCorner(box, base);
-      const far = boxCorner(box, base | b1 | b2);
-      const d1 = sub(boxCorner(box, base | b1), o);
-      const d2 = sub(boxCorner(box, base | b2), o);
-      if (isZero(d1) || isZero(d2) || !inReach({ min: o, max: far })) continue;
-      yield {
-        probe,
-        locus: { at: o, dirs: [d1, d2], span: [[0, 1], [0, 1]] },
-        mark: () => outline([o, boxCorner(box, base | b1), far, boxCorner(box, base | b2)]),
-      };
+      const from = boxCorner(box, i);
+      const to = boxCorner(box, i | bit);
+      const locus = locusFrom(from, [runs[k]!]);
+      if (!locus || !inReach({ min: from, max: to })) continue;
+      yield { probe, ...locus, ...(finite(from) && finite(to) ? { mark: { kind: 'line', from, to } } : {}) };
     }
   }
 }
 
+function* faceLoci(probe: string, box: Aabb, runs: Runs, inReach: InReach): Generator<Candidate> {
+  for (const bit of BITS) {
+    const [k1, k2] = [0, 1, 2].filter((k) => BITS[k] !== bit) as [number, number];
+    const [b1, b2] = [BITS[k1]!, BITS[k2]!];
+    for (const base of [0, bit]) {
+      const o = boxCorner(box, base);
+      const far = boxCorner(box, base | b1 | b2);
+      const locus = locusFrom(o, [runs[k1]!, runs[k2]!]);
+      if (!locus || !inReach({ min: o, max: far })) continue;
+      yield { probe, ...locus, mark: () => outline([o, boxCorner(box, base | b1), far, boxCorner(box, base | b2)]) };
+    }
+  }
+}
+
+const finite = (p: Vec3) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
+
+/** A box's extent along one axis, as a locus is given it: from `start`, `dir` times each value in `span`. */
+interface Run {
+  axis: Axis;
+  start: number;
+  dir: Vec3;
+  /** Absent for a run with no end either way. */
+  span?: readonly [number, number];
+}
+type Runs = readonly [Run | null, Run | null, Run | null];
+
+/** The run from `min` to `max`, anchored at an end it has, or at `at` with none; null for one of no length. */
+function runAlong(axis: Axis, min: number, max: number, at: number): Run | null {
+  if (Number.isFinite(min) && Number.isFinite(max)) {
+    return min === max ? null : { axis, start: min, dir: scale(UNIT[axis], max - min), span: [0, 1] };
+  }
+  if (Number.isFinite(min) && max === Infinity) return { axis, start: min, dir: UNIT[axis], span: [0, Infinity] };
+  if (min === -Infinity && Number.isFinite(max)) return { axis, start: max, dir: scale(UNIT[axis], -1), span: [0, Infinity] };
+  return min === -Infinity && max === Infinity ? { axis, start: at, dir: UNIT[axis] } : null;
+}
+
+/** The edge or face through `corner` along `runs`, or null where one has no length or it is not at a finite place. */
+function locusFrom(corner: Vec3, runs: readonly (Run | null)[]): Pick<Candidate, 'locus'> | null {
+  const at = { ...corner };
+  const ended: Run[] = [];
+  const endless: Run[] = [];
+  for (const run of runs) {
+    if (!run) return null;
+    at[run.axis] = run.start;
+    (run.span ? ended : endless).push(run);
+  }
+  if (!finite(at)) return null;
+  // A direction past the end of `span` has no bounds, so the endless ones go last.
+  const span = ended.map((r) => r.span!);
+  return { locus: { at, dirs: [...ended, ...endless].map((r) => r.dir), ...(span.length > 0 ? { span } : {}) } };
+}
+
+/** The sides of `ring` that have two ends. */
 function outline(ring: readonly Vec3[]): SnapMark<Vec3>[] {
-  return ring.map((from, i) => ({ kind: 'line', from, to: ring[(i + 1) % ring.length]! }));
+  return ring.map((from, i) => ({ kind: 'line' as const, from, to: ring[(i + 1) % ring.length]! }))
+    .filter(({ from, to }) => finite(from) && finite(to));
 }
 
 /**
@@ -150,7 +198,7 @@ function planesOf(boxes: readonly Aabb[]): Map<Axis, Map<number, Vec3[]>> {
           ends = [];
           planes.set(value, ends);
         }
-        if (Number.isFinite(on.x) && Number.isFinite(on.y) && Number.isFinite(on.z)) ends.push(on);
+        if (finite(on)) ends.push(on);
       }
     }
   }

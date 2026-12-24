@@ -1,3 +1,5 @@
+import { isElement } from '@weasel-js/gestures';
+import { fromKeyboard } from '../Menu/useContextMenu';
 import type { Edit } from '@weasel-js/ui-input';
 import type { LayerEntry } from './layerHost';
 import type { LayerCtx, LayerGesture, ModelPoint, PlotPoint } from './layerTypes';
@@ -29,7 +31,7 @@ function offer<R>(edit: Edit<unknown>, handler: (commit: (next: unknown) => void
   }
 }
 
-/** Offer a context-menu gesture to the topmost layer claiming the point, as an edit of its own. */
+/** Offer a menu to the focused layer for a key, or the topmost hit layer for a pointer. */
 export function dispatchContextMenu(
   layers: readonly LayerEntry[],
   at: LayerPoint,
@@ -37,8 +39,10 @@ export function dispatchContextMenu(
   ctx: LayerCtx,
   open: OpenEdit,
 ): void {
+  const keyboard = fromKeyboard(e);
   for (let i = layers.length - 1; i >= 0; i--) {
     const entry = layers[i];
+    if (keyboard && !(isElement(e.target) && entry.el?.contains(e.target))) continue;
     const { layer, state } = entry;
     const hit = layer.hitTest?.(state, at.plot, ctx);
     if (!hit) continue;

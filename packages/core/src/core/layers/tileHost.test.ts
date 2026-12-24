@@ -4,6 +4,7 @@ import type { View } from 'core/viewport/view';
 import { drawLayers, type RenderLayer } from './render';
 import { createTileHost, type TileBaker } from './tileHost';
 import { GUTTER } from './tileSplit';
+import type { LayerDims } from './dims';
 import type { TileOptions } from './tiles';
 
 const DIMS = { width: 400, height: 300, dpr: 1 };
@@ -280,4 +281,104 @@ describe('its stats', () => {
     expect(host.stats().baked).toBe(0);
     expect(host.stats().bytes).toBe(inner.held.size);
   });
+});
+
+it('draws backdrop composites live until the layer changes, then tries tiling again', () => {
+  const baker = fakeBaker();
+  const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  let mode = 'backdrop';
+  const draws: string[] = [];
+  const layer: RenderLayer<null> = {
+    ...tiledLayer({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 100, 100] }, draws, () => [mode]),
+    draw: (_data, _view, dims) => {
+      draws.push(dims.bake ? 'bake' : 'live');
+      const erase: DrawCommand = { kind: 'group', composite: 'destination-out', children: [RECT] };
+      return mode === 'backdrop' ? [erase] : [{ kind: 'group', isolate: true, children: [RECT, erase] }];
+    },
+  };
+  expect(kinds(frame(layer, host, view))).toEqual(['"kind":"path"']);
+  expect(baker.held.size).toBe(0);
+  expect(draws).toEqual(['bake', 'live']);
+  frame(layer, host, view);
+  expect(draws).toEqual(['bake', 'live', 'live']);
+  mode = 'isolated';
+  expect(kinds(frame(layer, host, view))).toContain('"kind":"tile"');
+});
+
+it('uses the default count when the tile count is explicitly undefined', () => {
+  const baker = fakeBaker();
+  const options = Object.assign({}, { tiles: undefined });
+  const host = createTileHost(baker, options as Parameters<typeof createTileHost>[1], () => 0);
+  frame(tiledLayer({ tilePx: 64 }, []), host, { x: 0, y: 0, scale: { x: 1, y: 1 } });
+  expect(baker.baked).toBe(4);
+});
+
+it.each([2, 3])('shares a single bake slot across %i busy layers', (count) => {
+  const host = createTileHost(fakeBaker(), { tiles: 1 }, () => 0);
+  const layers = Array.from({ length: count }, () => [] as string[]);
+  for (let f = 0; f < count; f++) {
+    layers.forEach((draws, i) => {
+      const layer = tiledLayer({ tilePx: 64, fadeMs: 0 }, draws);
+      host.layerFrame(String(i), layer.tiles!, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS,
+        (view, dims) => layer.draw(null, view, dims), undefined);
+    });
+    host.endFrame();
+    expect(host.stats().baked).toBe(1);
+  }
+  expect(layers.every((draws) => draws.includes('bake'))).toBe(true);
+});
+
+it('excludes planning and live drawing from the shared bake allowance', () => {
+  let now = 0;
+  const host = createTileHost(fakeBaker(), { ms: 10, tiles: 2 }, () => now);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  host.layerFrame('first', { tilePx: 64, maxLevel: -1 }, view, DIMS, () => { now += 12; return []; }, undefined);
+  host.layerFrame('second', { tilePx: 64, bounds: () => { now += 12; return [0, 0, 64, 64]; } },
+    view, DIMS, () => [], undefined);
+  host.endFrame();
+  expect(host.stats().baked).toBe(2);
+  expect(host.stats().bakeMs).toBe(0);
+});
+
+it('passes the plane flag to split and whole bakes', () => {
+  const baker = fakeBaker();
+  const begin = vi.spyOn(baker, 'begin');
+  const whole = vi.spyOn(baker, 'bake');
+  const host = createTileHost(baker, { ms: Infinity, tiles: 4 }, () => 0);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  for (const inPlane of [true, undefined] as const) {
+    const draws = vi.fn((_view: View, _dims: LayerDims): DrawCommand[] => []);
+    const dims = inPlane ? { ...DIMS, inPlane } : DIMS;
+    host.layerFrame('layer', { tilePx: 64 }, view, dims, draws, [inPlane]);
+    host.endFrame();
+    expect(draws).toHaveBeenCalled();
+    for (const [, bakeDims] of draws.mock.calls) {
+      expect(bakeDims).toMatchObject({ bake: true });
+      expect('inPlane' in bakeDims ? bakeDims.inPlane : undefined).toBe(inPlane);
+    }
+  }
+  expect(begin).toHaveBeenCalled();
+  expect(whole).toHaveBeenCalled();
+});
+
+it('finishes split bakes in three layers sharing a single tile slot', () => {
+  let now = 0;
+  const baker = fakeBaker();
+  const host = createTileHost(baker, { ms: 2, tiles: 1 }, () => now);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const finished = new Set<string>();
+  for (let frame = 0; frame < 150 && finished.size < 3; frame++) {
+    for (const layer of ['first', 'second', 'third']) {
+      const before = baker.baked;
+      host.layerFrame(layer, { tilePx: 64, fadeMs: 0 }, view, DIMS, (_view, dims) => {
+        now += 40 * dims.width * dims.height / (64 + 2 * GUTTER) ** 2;
+        return [];
+      }, undefined);
+      if (baker.baked > before) finished.add(layer);
+    }
+    host.endFrame();
+    expect(host.stats().baked).toBeLessThanOrEqual(1);
+  }
+  expect(finished.size).toBe(3);
 });

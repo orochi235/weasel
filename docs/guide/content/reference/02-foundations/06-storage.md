@@ -45,8 +45,8 @@ writes beside a batch still on its way, so a server-backed adapter serializes it
 - **`createIndexedDbAdapter`** takes `database` (default `'weasel'`) and `store` (default `'records'`). The
   database opens on first use. A database that exists without the store gets it by an upgrade, which waits
   on other connections to it closing.
-- **`urlHashAdapter`** reads no records while the fragment holds something else, such as an anchor or
-  another feature's JSON. `encodeUrlHash(value)` and `decodeUrlHash(hash)` are its encoding;
+- **`urlHashAdapter`** keeps the last records held by the fragment while it shows an anchor or
+  another feature's JSON. An empty fragment clears the records. `encodeUrlHash(value)` and `decodeUrlHash(hash)` are its encoding;
   `decodeUrlHash` answers `null` for a malformed fragment.
 - **The JSON adapters warn about loss.** A key whose value JSON would change is warned about once.
 
@@ -105,9 +105,11 @@ Each returns an `OwnedRecordCache`. `RecordCacheOptions`:
 | `whenRead()` | Resolves once the records have been read. Never resolves for a cache closed or stopped before that. |
 | `close()` | Sends the writes queued when it is called, then stops hearing other writers and stops retrying. |
 
-An `OwnedRecordCache` adds what only the opener uses: `seed(entries)` holds records without writing them
-back, `onOverruled(listener)` hears another writer's changes this cache did not take, and `stopWriting()`
-turns writing off for good.
+An `OwnedRecordCache` adds what only the opener uses: `revision` changes whenever a record held does, before any
+listener hears of it, `seed(entries)` holds records without writing them
+back, `onOverruled(listener)` hears another writer's changes this cache did not take, `stopWriting()`
+turns writing off for good, and `detached()` is a closed copy of what the cache holds now, whose `read()` and
+`whenRead()` answer as the cache's own would had it closed then.
 
 The rules:
 

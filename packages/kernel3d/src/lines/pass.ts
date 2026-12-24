@@ -121,7 +121,9 @@ export function createLinePass(gl: WebGL2RenderingContext): LinePass {
   });
   gl.bindBuffer(gl.ARRAY_BUFFER, screenBuffer);
   gl.enableVertexAttribArray(SCREEN_LOCATION);
-  gl.vertexAttribPointer(SCREEN_LOCATION, SCREEN_FLOATS, gl.FLOAT, false, SCREEN_FLOATS * 4, 0);
+  gl.vertexAttribPointer(SCREEN_LOCATION, 3, gl.FLOAT, false, SCREEN_FLOATS * 4, 0);
+  gl.enableVertexAttribArray(SCREEN_LOCATION + 1);
+  gl.vertexAttribPointer(SCREEN_LOCATION + 1, 2, gl.FLOAT, false, SCREEN_FLOATS * 4, 3 * 4);
   gl.bindVertexArray(prevVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, prevBuffer);
 

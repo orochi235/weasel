@@ -154,7 +154,7 @@ describe('urlHashAdapter — a fragment it did not write', () => {
         for (const h of held) await urlHashAdapter.set(h, h);
         window.history.replaceState(null, '', `#${fragment}`);
         const before = window.location.hash;
-        fc.pre((await urlHashAdapter.get(k)) === undefined);
+        fc.pre(!ours.includes(fragment) || (await urlHashAdapter.get(k)) === undefined);
         await urlHashAdapter.delete(k);
         if (held.includes(k) && !ours.includes(fragment)) {
           t.count('held');
@@ -189,4 +189,8 @@ describe('shrunk counterexamples', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
   });
+});
+
+it('detects reordered keys inside a round-tripped record', () => {
+  expect(same([{ a: 1, b: 2 }], [{ b: 2, a: 1 }])).toBe(false);
 });

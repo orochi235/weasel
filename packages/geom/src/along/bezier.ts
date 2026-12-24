@@ -19,11 +19,13 @@ export function bezierPoint(
   return out;
 }
 
-/** The unit direction of travel at parameter `t`, or null where the derivative vanishes inside the curve. At an
- *  end whose handle is retracted, the curve's limit: toward the nearest control point apart from that end. */
+/** The unit direction of travel at parameter `t`, or null for a curve that is one point. Where the derivative
+ *  vanishes, the curve's limit: arriving, inside the curve; at an end whose handle is retracted, toward the nearest
+ *  control point apart from that end. */
 export function bezierDirection(c: ArrayLike<number>, dim: number, t: number): [number, number, number] | null {
   const d = derivativeDirection(c, dim, t);
-  if (d || (t > 0 && t < 1)) return d;
+  if (d) return d;
+  if (t > 0 && t < 1) return arrivingDirection(c, dim, t);
   const n = c.length / dim - 1;
   for (let j = 1; j <= n; j++) {
     const v = t <= 0 ? difference(c, dim, 0, j) : difference(c, dim, n - j, n);
@@ -56,6 +58,23 @@ function derivativeDirection(c: ArrayLike<number>, dim: number, t: number): [num
     if (k === 0) x = v; else if (k === 1) y = v; else z = v;
   }
   return unit(x, y, z);
+}
+
+/** @internal The direction arriving at an interior `t` where the derivative is zero: just before it the derivative points
+ *  against the second one, or along the third where that is zero too. */
+export function arrivingDirection(c: ArrayLike<number>, dim: number, t: number): [number, number, number] | null {
+  const n = c.length / dim - 1;
+  if (n < 2) return null;
+  // The second derivative reversed.
+  const second: [number, number, number] = [0, 0, 0];
+  const third: [number, number, number] = [0, 0, 0];
+  for (let k = 0; k < dim; k++) {
+    const b0 = 2 * c[dim + k] - c[k] - c[2 * dim + k];
+    const b1 = n === 3 ? 2 * c[2 * dim + k] - c[dim + k] - c[3 * dim + k] : b0;
+    second[k] = (1 - t) * b0 + t * b1;
+    third[k] = b0 - b1;
+  }
+  return unit(...second) ?? unit(...third);
 }
 
 /** Segment `i` of a run, from point `i` to the next (a closed run's closing edge wrapping to its first), its controls between. */

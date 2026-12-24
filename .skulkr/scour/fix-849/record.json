@@ -1,0 +1,313 @@
+{
+ "run": 849,
+ "areas": [
+  {
+   "area": "editor.hooks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0b076547f87586ad472624ed1cf1963afadda093",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useSessionPersistence.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useSessionPersistence.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useSessionPersistence.ts",
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useSessionPersistence.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePages.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePages.ts",
+        "packages/editor/src/usePageSettle.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePages.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePageSettle.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePageSettle.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePageSettle.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useEditorRulers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Local autosave retains caches for old keys (scour) | fixed a454f29337",
+       "sha": "a454f29337"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Autosave rollback can overwrite a newer save (scour) | fixed a454f29337",
+       "sha": "a454f29337"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Changing targets drops the pending autosave (scour) | fixed 4c3773d4f9",
+       "sha": "4c3773d4f9"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Strict Mode restores history twice (scour) | fixed d9383b9758",
+       "sha": "d9383b9758"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Rejecting custom history deletes the default stack (scour) | fixed 3567a5d427",
+       "sha": "3567a5d427"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Closing before a host render loses the latest edit (scour) | fixed d5e0146e11",
+       "sha": "d5e0146e11"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Matching storage keys silently drop undo history (scour) | fixed d0392a01c5",
+       "sha": "d0392a01c5"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Visits requested before measurement are discarded (scour) | fixed 9627087af1",
+       "sha": "9627087af1"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Stepping can get stuck on a narrow page (scour) | fixed f66aeb3ac6",
+       "sha": "f66aeb3ac6"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Visiting a zero-area page loses the navigation target (scour) | fixed f66aeb3ac6",
+       "sha": "f66aeb3ac6"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A fitted view mirrored on both axes settles repeatedly (scour) | fixed 8dc75ea8ca",
+       "sha": "8dc75ea8ca"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Resizing before the idle timer loses the page fit (scour) | fixed 22b290f0bf",
+       "sha": "22b290f0bf"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Single-page settling resets zoom on a mirrored view (scour) | fixed 8dc75ea8ca",
+       "sha": "8dc75ea8ca"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Snapshot document values share typed arrays (scour) | fixed 7fb4743968",
+       "sha": "7fb4743968"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Adopting snapshot pages runs registry upgrades twice (scour) | fixed 5e99440b77",
+       "sha": "5e99440b77"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] A dragged guide still attracts snaps at its old position (scour) | fixed 3a8566e302",
+       "sha": "3a8566e302"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour849-editor.hooks-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4169,
+       "total": 4169
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.845071,
+     "minutes": 8.200266666666666
+    },
+    {
+     "n": 2,
+     "on": "afa253b6926c1e5b2c20c3e0daf179d767768746",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useHoldContentUnderChrome.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useHoldContentUnderChrome.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useMachineFontOutlines.ts",
+        "packages/font/src/machineFonts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Canvas shifts when a toolbar strip mounts or collapses (scour) | fixed 8e7ae01bd4",
+       "sha": "8e7ae01bd4"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Resize observation misses a changed toolbar element (scour) | fixed 8e7ae01bd4",
+       "sha": "8e7ae01bd4"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Machine font outlines stay registered after editor unmount (scour) | fixed e690b59bdc",
+       "sha": "e690b59bdc"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour849-editor.hooks-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4169,
+       "total": 4169
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.0324630000000001,
+     "minutes": 4.311683333333334
+    }
+   ]
+  }
+ ],
+ "commit": "0b076547f87586ad472624ed1cf1963afadda093",
+ "on": "main",
+ "started": "2026-12-22T12:39:21.169Z"
+}

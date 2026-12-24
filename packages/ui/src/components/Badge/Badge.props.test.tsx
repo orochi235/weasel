@@ -110,7 +110,11 @@ describe('Badge padding', () => {
     for (const side of ['top', 'right', 'bottom', 'left']) {
       const rules = [...css.matchAll(new RegExp(`--_pad-${side}: ([^;]+);`, 'g'))].map((m) => m[1]);
       expect(rules.length).toBeGreaterThan(0);
-      for (const rule of rules) expect(rule).toMatch(new RegExp(`^calc\\(var\\(--badge-pad-${side}, .*\\) \\+ var\\(--badge-inset-${side}, 0px\\)\\)$`));
+      // A left or right inset goes through a private property, which a right-to-left powerline swaps.
+      const swapped = side === 'left' || side === 'right';
+      const inset = swapped ? `var\\(--_badge-inset-${side}\\)` : `var\\(--badge-inset-${side}, 0px\\)`;
+      for (const rule of rules) expect(rule).toMatch(new RegExp(`^calc\\(var\\(--badge-pad-${side}, .*\\) \\+ ${inset}\\)$`));
+      if (swapped) expect(css).toMatch(new RegExp(`\\n\\.badge \\{[^}]*--_badge-inset-${side}: var\\(--badge-inset-${side}, 0px\\);`));
     }
   });
 });

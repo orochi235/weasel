@@ -21,6 +21,24 @@ describe('EasingPicker label', () => {
     expect(screen.getByRole('combobox', { name: 'fade ease' })).toBeTruthy();
   });
 
+  it('takes a row label containing markup', () => {
+    render(
+      <PropertyRow group label={<span>Fade ease</span>}>
+        <EasingPicker value={undefined} onChange={() => {}} />
+      </PropertyRow>,
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Fade ease');
+  });
+
+  it('uses the default accessible name for an explicitly hidden label inside a row', () => {
+    render(
+      <PropertyRow group label="Fade ease">
+        <EasingPicker value={undefined} onChange={() => {}} label={false} />
+      </PropertyRow>,
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Easing');
+  });
+
   it('omits the label when told to, keeping a name', () => {
     const { container } = render(<EasingPicker value={undefined} onChange={() => {}} label={false} />);
     expect(container.textContent).not.toContain('Easing');

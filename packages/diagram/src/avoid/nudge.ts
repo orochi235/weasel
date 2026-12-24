@@ -46,6 +46,8 @@ function runsOf(routes: ReadonlyMap<string, NudgeRoute>, axis: Axis): Run[] {
       const b = points[i + 1]!;
       if (Math.abs(across(a, axis) - across(b, axis)) > EPS || Math.abs(along(a, axis) - along(b, axis)) < EPS) continue;
       if (isWaypoint(a, waypoints) || isWaypoint(b, waypoints)) continue;
+      if (Math.abs(along(a, axis) - along(points[i - 1]!, axis)) > EPS
+        || Math.abs(along(b, axis) - along(points[i + 2]!, axis)) > EPS) continue;
       const c = across(a, axis);
       const forward = along(a, axis) < along(b, axis);
       const [loEnd, loNext, hiEnd, hiNext] = forward ? [a, points[i - 1]!, b, points[i + 2]!] : [b, points[i + 2]!, a, points[i - 1]!];
@@ -97,10 +99,9 @@ function order(s: Run, t: Run): number {
 }
 
 /** The free span across a bundle's line at `c`, between the nearest
- *  inflated obstacles on either side over `lo` to `hi`, the labels of the bundle's
- *  own `edges` aside. */
+ *  inflated obstacles on either side over `lo` to `hi`. */
 function freeSpan(
-  obstacles: ObstacleIndex, axis: Axis, c: number, lo: number, hi: number, reach: number, edges: ReadonlySet<string>,
+  obstacles: ObstacleIndex, axis: Axis, c: number, lo: number, hi: number, reach: number, exempt: ReadonlySet<string>,
 ): [number, number] {
   const probe = axis === 'h'
     ? { x: lo, y: c - reach, width: hi - lo, height: 2 * reach }
@@ -108,7 +109,7 @@ function freeSpan(
   let low = c - reach;
   let high = c + reach;
   for (const { obstacle, box: inflated } of obstacles.near(probe)) {
-    if (obstacle.kind === 'label' && edges.has(obstacle.edge!)) continue;
+    if (obstacle.kind === 'label' && obstacle.edge !== undefined && exempt.has(obstacle.edge)) continue;
     // Inflated, so a spread run keeps the clearance the search kept; a run already inside that keeps out of the
     // obstacle itself.
     const grown = axis === 'h' ? [inflated.y, inflated.height] : [inflated.x, inflated.width];
@@ -117,6 +118,7 @@ function freeSpan(
     if (bHi <= lo + EPS || bLo >= hi - EPS) continue;
     if (bAcross + bSize <= c + EPS) low = Math.max(low, bAcross + bSize);
     else if (bAcross >= c - EPS) high = Math.min(high, bAcross);
+    else if (obstacle.kind === 'label') return [c, c];
   }
   return [low + 1, high - 1];
 }
@@ -139,8 +141,16 @@ function nudgeAxis(routes: Map<string, NudgeRoute>, axis: Axis, spacing: number,
     bundle.sort(order);
     const lo = minOf(bundle, (r) => r.lo);
     const hi = maxOf(bundle, (r) => r.hi);
-    const span = freeSpan(obstacles, axis, bundle[0]!.c, lo, hi, spacing * bundle.length, new Set(bundle.map((r) => r.edge)));
-    spread(bundle, spacing, span).forEach((value, k) => {
+    const c = bundle[0]!.c;
+    const reach = spacing * bundle.length;
+    const span = freeSpan(obstacles, axis, c, lo, hi, reach, new Set(bundle.map((run) => run.edge)));
+    const desired = spread(bundle, spacing, span);
+    const clear = bundle.every((run, k) => {
+      const [low, high] = freeSpan(obstacles, axis, c, run.lo, run.hi, reach, new Set([run.edge]));
+      return desired[k]! >= low && desired[k]! <= high;
+    });
+    const positions = clear ? desired : spread(bundle, spacing, freeSpan(obstacles, axis, c, lo, hi, reach, new Set()));
+    positions.forEach((value, k) => {
       const run = bundle[k]!;
       const points = routes.get(run.edge)!.points;
       for (const j of [run.i, run.i + 1]) {

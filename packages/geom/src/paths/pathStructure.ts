@@ -6,7 +6,7 @@
  */
 
 import { locateAnchor, type AnchorSet } from './anchorEdits';
-import { cubicPointAt } from './cubicMath';
+import { cubicPointAt, cubicTravelAt } from './cubicMath';
 import { isOneAnchorLoop, isStraightSegment, segmentEnds } from './anchors';
 import { reverseAnchors } from './nearestAnchor';
 
@@ -120,16 +120,10 @@ function midMark(a: Point & { outHandle?: Point }, b: Point & { inHandle?: Point
   }
   const c1 = a.outHandle ?? a;
   const c2 = b.inHandle ?? b;
+  const heading = cubicTravelAt(a, c1, c2, b, 0.5);
+  if (!heading) return null;
   const mid = cubicPointAt(a, c1, c2, b, 0.5);
-  // Standing still is judged against the segment's own size, its control polygon's length.
-  const size = Math.hypot(c1.x - a.x, c1.y - a.y) + Math.hypot(c2.x - c1.x, c2.y - c1.y) + Math.hypot(b.x - c2.x, b.y - c2.y);
-  // The cubic's derivative at t = 1/2, up to a constant factor.
-  const dx = (b.x - a.x) + (c2.x - c1.x);
-  const dy = (b.y - a.y) + (c2.y - c1.y);
-  // Standing still there, it heads along its second derivative, the way it leaves the turn.
-  return unit(mid, dx, dy, size)
-    ?? unit(mid, (a.x - c1.x) + (b.x - c2.x), (a.y - c1.y) + (b.y - c2.y), size)
-    ?? unit(mid, b.x - a.x, b.y - a.y, size);
+  return { x: mid.x, y: mid.y, dx: heading.x, dy: heading.y };
 }
 
 /** The unit heading `(dx, dy)` marked at `at`, or null when it is too short beside `size` to have a direction. */

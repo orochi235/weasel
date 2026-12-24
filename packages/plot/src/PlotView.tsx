@@ -28,6 +28,7 @@ export interface PlotViewProps {
 }
 
 const ROOT = 'plot';
+const HOST_STYLE = { position: 'relative' } as const;
 // The chart's nodes are drawn from its spec, so the general edits (delete, nudge, group, paste) stay off: they would
 // change nodes the spec owns.
 const FEATURES = [presets.pick, presets.escape] as const;
@@ -67,7 +68,8 @@ function Inner({ data, onChange, width, height, theme, measure, background, clas
   const features = useMemo(() => [...FEATURES, createTextPreset({ editor: textEditor })], [textEditor]);
 
   return (
-    <div className={className} data-wzl-plot="">
+    // Positioned, so the in-place text editor's overlay is placed against the box it is measured from.
+    <div className={className} data-wzl-plot="" style={HOST_STYLE}>
       <SceneCanvas
         scene={scene}
         features={features}

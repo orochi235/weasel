@@ -55,10 +55,11 @@ export interface HistoryBranch {
  * - `'coalesce'` — a push merged into the entry on top; `applied` holds the ops it brought, and `ops` the
  *   entry's forward ops after it.
  * - `'undo'` / `'redo'` / `'goto'` — the entries walked across, in the order walked. A `goto` that threw
- *   and could not walk all the way back lists both walks, so an entry can appear twice.
+ *   and could not fully recover lists both walks, so an entry can appear twice. A failed
+ *   step whose own unwind failed includes the mutations made during the attempt and unwind.
  * - `'branch'` — `switchBranch` made another future the redo stack: its entries, next redo first.
  * - `'prune'` — the undo entries `prune` evicted, oldest first.
- * - `'drop'` — the redo entries `dropRedo` took off the redo stack, next redo first, or the kept branch `dropBranch`
+ * - `'drop'` — the redo entries `dropRedo` took off the redo stack, next redo first, or the kept entries `dropBranch`
  *   evicted, in time order.
  * - `'clear'` / `'restore'` — the stacks were replaced wholesale; no entries.
  */
@@ -70,12 +71,17 @@ export interface HistoryStep {
     label: string;
     /** The entry's forward ops: what a redo of it would apply. */
     ops: readonly Op[];
+    /** The entry's base ops: what an undo of it inverts. The same list as `ops` unless something coalesced. */
+    baseOps: readonly Op[];
     /** What this step applied for the entry, in the order applied: a push's or a
      *  coalesce's ops, a redo's forward ops, an undo's inverses. Applying them, in
      *  order, to a copy of the state the step started from makes the step's change.
      *  Empty for a step that moved the stacks without applying anything. */
     applied: readonly Op[];
   }[];
+  /** The redo entries a push took off the redo stack, next redo first: evicted, or kept as a branch where the
+   *  history branches. Absent when it took none. */
+  retired?: HistoryStep['entries'];
 }
 
 /** Op-batched undo/redo controller returned by `createHistory`. */
@@ -108,8 +114,9 @@ export interface History {
    *  Equivalent to repeated `undo()`/`redo()` calls but doesn't bother
    *  rebuilding entry snapshots between steps. No-op if already at `n`. Throws
    *  a `RangeError` for an `n` that is not a whole number in that range.
-   *  When a step throws, as with `undo` and `redo`, the ops it ran are
-   *  inverted and the history stays where the call found it. Throws while a journal is active, as `undo` does. */
+   *  If an op throws, history attempts to return to the starting depth and selection.
+   *  If writing the selection throws during a move, the completed moves stay applied and
+   *  are reported, as with `undo` and `redo`. Throws while a journal is active. */
   goto(n: number): void;
   /** The `timestamp` of entry `i`, counting in time order through the undo
    *  stack and on into the redo stack, so `timestampAt(undoDepth())` is the
@@ -133,10 +140,10 @@ export interface History {
    *  stack, marked `current`, and any a branching history kept. Empty when
    *  there is nothing to redo and nothing was kept. */
   branches(): readonly HistoryBranch[];
-  /** Evict the kept branch `id`, wherever it forks from, reporting its entries and every branch forking from them
-   *  through `onEvict`: for a caller that replaced the entry the branch starts with and would otherwise leave the
-   *  superseded version as an alternate future. Neither stack changes, and the redo stack is not a kept branch;
-   *  no-op when no kept branch starts with `id`. Optional, so a history that never branches need not answer. */
+  /** Evict entry `id` of a kept branch and those after it, wherever the branch forks from, reporting them and every
+   *  branch forking from them through `onEvict`: for a caller that replaced the entry and would otherwise leave the
+   *  superseded version as an alternate future. The id a branch goes by is its first entry's, so that evicts it whole.
+   *  Neither stack changes, and the redo stack is not a kept branch; no-op when no kept branch holds `id`. Optional, so a history that never branches need not answer. */
   dropBranch?(id: number): void;
   /** Make the branch `id` the redo future, keeping the one it replaces. Applies
    *  nothing — both start from where the history stands. Throws when no branch
@@ -253,7 +260,7 @@ export interface CreateHistoryOptions {
    *  `0` disables the undo stack entirely — every push is evicted
    *  synchronously (negative values are clamped to `0`; `NaN` throws a `RangeError`). Default: unbounded. */
   historyLimit?: number;
-  /** Fired once per entry that permanently leaves the history: undo entries
+  /** Fired after the history publishes the operation, once per entry that permanently leaves it: undo entries
    *  evicted by `historyLimit` or `prune`, the entries of every branch evicted
    *  with them or past `historyLimit`, and, without `branching`, the redo
    *  entries a push, `recordEntry` or `dropRedo` drops (with it, those are kept as a branch).

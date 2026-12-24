@@ -1,0 +1,8 @@
+.actions {
+  flex: 0 0 var(--wzl-prop-panel-actions-basis, auto);
+  min-width: 0;
+  display: inline-flex;
+  align-self: var(--wzl-prop-panel-actions-align, center);
+  align-items: var(--wzl-prop-panel-actions-align, center);
+  gap: var(--wzl-space-2);
+}

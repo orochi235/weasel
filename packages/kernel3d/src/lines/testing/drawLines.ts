@@ -4,7 +4,8 @@
  */
 import { lengthTable } from '@weasel-js/geom';
 import { add, cross, normalize, pointAtLength, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraEye, cameraViewProjection, createCamera, type Camera3d } from '../../camera';
+import { cameraEye, cameraFrame, createCamera, type Camera3d } from '../../camera';
+import { logDepthAt } from '../../logDepth';
 import { projectPoint } from '../../project';
 import { packLines, type Line3 } from '../pack';
 import { createLinePass, type LinePass } from '../pass';
@@ -48,8 +49,9 @@ export function drawLines(lines: Line3[], opts: { cam?: Camera3d; depth?: number
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const pass = createLinePass(gl);
   passes.push(pass);
+  const frame = cameraFrame(cam, W / H);
   for (const batch of [lines, ...(opts.draws ?? [])]) {
-    pass.draw(packLines(batch), cameraViewProjection(cam, W / H), { width: W, height: H });
+    pass.draw(packLines(batch, frame.origin), frame.viewProjection, { width: W, height: H }, { logDepth: frame.logDepth });
   }
   const px = new Uint8Array(W * H * 4);
   gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -63,23 +65,30 @@ export const screen = (p: Vec3, cam: Camera3d = camera): P => projectPoint(p, { 
 
 /** The depth buffer value `p` would write under `cam`, 0 near to 1 far. */
 export function depthOf(p: Vec3, cam: Camera3d = camera): number {
-  const m = cameraViewProjection(cam, W / H);
-  const z = m[2]! * p.x + m[6]! * p.y + m[10]! * p.z + m[14]!;
-  const w = m[3]! * p.x + m[7]! * p.y + m[11]! * p.z + m[15]!;
+  const { origin, viewProjection: m, logDepth } = cameraFrame(cam, W / H);
+  const q = sub(p, origin);
+  const w = m[3]! * q.x + m[7]! * q.y + m[11]! * q.z + m[15]!;
+  if (logDepth) return logDepthAt(w, logDepth);
+  const z = m[2]! * q.x + m[6]! * q.y + m[10]! * q.z + m[14]!;
   return (z / w + 1) / 2;
+}
+
+function pixelOffset(p: P): number | undefined {
+  const x = Math.floor(p.x);
+  const y = H - 1 - Math.floor(p.y);
+  return x >= 0 && x < W && y >= 0 && y < H ? (y * W + x) * 4 : undefined;
 }
 
 /** Whether the pixel under CSS point `p` (top-left origin) was painted. */
 export const inked = (px: Uint8Array, p: P): boolean => {
-  const x = Math.floor(p.x);
-  const y = H - 1 - Math.floor(p.y);
-  return x >= 0 && x < W && y >= 0 && y < H && px[(y * W + x) * 4 + 3]! > 0;
+  const i = pixelOffset(p);
+  return i !== undefined && px[i + 3]! > 0;
 };
 
 /** The RGBA bytes of the pixel under CSS point `p` (top-left origin). */
 export const pixelAt = (px: Uint8Array, p: P): number[] => {
-  const i = ((H - 1 - Math.floor(p.y)) * W + Math.floor(p.x)) * 4;
-  return Array.from(px.subarray(i, i + 4));
+  const i = pixelOffset(p);
+  return i === undefined ? [] : Array.from(px.subarray(i, i + 4));
 };
 
 export const painted = (px: Uint8Array): P[] => {

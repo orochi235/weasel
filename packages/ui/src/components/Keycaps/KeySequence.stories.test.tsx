@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { renderWithIcons } from '../../testing/withIcons';
 import { inferKeycapKind } from './Keycap';
 import meta, { CustomSeparator, FromShortcut } from './KeySequence.stories';
 import { relabel } from './keycapLegends.story';
@@ -15,12 +16,19 @@ function legendsOf(story: Story, args: Args): string[] {
 
 describe('KeySequence stories', () => {
   it('describes the platform control by the legend it renders', () => {
-    expect(meta.argTypes?.platform?.description).toContain(`⌘ → ${relabel('⌘', 'windows', 'auto')} on Windows`);
+    expect(meta.argTypes?.platform?.description).toContain(`⌘ → ${relabel('⌘', 'windows', 'auto').label} on Windows`);
   });
 
   it('spells FromShortcut\'s whole shortcut for the platform and legend controls', () => {
     expect(legendsOf(FromShortcut, { platform: 'macos', legend: 'text' }).slice(0, 2)).toEqual(['Cmd', 'Shift']);
     expect(legendsOf(FromShortcut, { platform: 'windows', legend: 'text' })[0]).toBe('Ctrl');
+  });
+
+  it('names a relabeled key as its platform does', () => {
+    const { container } = renderWithIcons(
+      <>{meta.render!({ ...meta.args, keys: [{ label: '⌘' }, { label: '↵' }], platform: 'windows', legend: 'symbol' } as never, {} as never)}</>,
+    );
+    expect(container.querySelectorAll('kbd')[1]!.querySelector('svg')?.getAttribute('aria-label')).toBe('Enter');
   });
 
   it('shows CustomSeparator\'s separator between keys pressed one after another, not inside a chord', () => {

@@ -1,10 +1,10 @@
 /**
  * What a point at a length along a path costs: `measurePath(...).at()` and
- * `pointAtLength` on a path of four cubics, and a 1,000-vertex `bendAlongPath`
- * on a curved spine. Run on the fleet:
+ * `pointAtLength` on a path of four cubics, a 1,000-vertex `bendAlongPath`
+ * on a curved spine, and building `pathLengthTable` for each. Run on the fleet:
  * `onto do --kind bench -- npx tsx packages/geom/src/along/along.bench.ts --out <runs.jsonl> --label <what>`.
  * Prints each item as it finishes; with `--out`, appends one record per item
- * holding every batch's timing and the machine and its load.
+ * holding every batch's timing and the machine and its load. Past runs are in `along.bench.runs.jsonl`.
  */
 import { appendFileSync } from 'node:fs';
 import { cpus, hostname, loadavg } from 'node:os';
@@ -70,6 +70,13 @@ const items: [string, number, () => void][] = [
   }],
   ['bendAlongPath, 1,000-vertex shape', 1, () => {
     sink += bendAlongPath(shape, fourCubics())!.coords.length;
+  }],
+  // The table is kept per path object, so each build measures a copy.
+  ['pathLengthTable of four cubics', 200, () => {
+    for (let r = 0; r < 200; r++) sink += pathLengthTable({ ...path }).total;
+  }],
+  ['pathLengthTable of 1,000 lines', 20, () => {
+    for (let r = 0; r < 20; r++) sink += pathLengthTable({ ...shape }).total;
   }],
 ];
 

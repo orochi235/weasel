@@ -1,4 +1,5 @@
 import { getOwn, isPlainObject } from '@weasel-js/registry';
+import { prefLeafLacks, prefVariantsOf } from './lacks';
 import { prefObjectField } from './object';
 import type { PrefEnum, PrefValueBase, PrefObject } from './schema';
 
@@ -21,7 +22,7 @@ export interface PrefUnion extends PrefValueBase<'union', unknown> {
 
 /** The variant `value` is, or `undefined` when its tag names none. */
 export function prefVariantOf(leaf: PrefUnion, value: unknown): [key: string, variant: PrefObject] | undefined {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  if (value === null || typeof value !== 'object' || Array.isArray(value) || prefLeafLacks(leaf) !== undefined) return undefined;
   const key = prefObjectField(value as Record<string, unknown>, leaf.tag);
   if (typeof key !== 'string' || !Object.hasOwn(leaf.variants, key)) return undefined;
   return [key, leaf.variants[key]!];
@@ -29,7 +30,7 @@ export function prefVariantOf(leaf: PrefUnion, value: unknown): [key: string, va
 
 /** The value a union takes on switching to the variant at `key`: that variant's default, tagged. */
 export function prefVariantDefault(leaf: PrefUnion, key: string): Record<string, unknown> {
-  const held = getOwn(leaf.variants, key)?.default;
+  const held = getOwn(prefVariantsOf(leaf), key)?.default;
   const fields = held !== null && typeof held === 'object' ? (held as Record<string, unknown>) : {};
   return prefTaggedAs(leaf, fields, key);
 }
@@ -47,6 +48,6 @@ function tagAt(base: Record<string, unknown>, [step, ...rest]: string[], key: st
 
 /** The leaf a union's tag field reads as: an enum with an option per variant, labeled with the variant's name. */
 export function prefTagLeafOf(leaf: PrefUnion): PrefEnum {
-  const options = Object.entries(leaf.variants).map(([value, variant]) => ({ value, label: variant.name }));
+  const options = Object.entries(prefVariantsOf(leaf)).map(([value, variant]) => ({ value, label: variant.name }));
   return { kind: 'enum', name: leaf.tag, description: '', default: undefined, options } as PrefEnum;
 }

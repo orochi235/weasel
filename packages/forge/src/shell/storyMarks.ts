@@ -1,9 +1,9 @@
 import type { AnnotationsCapability, AnnotationTarget, CaptureSource, ContentWindow, TrialInfo } from '@weasel-js/labkit';
 import { cssRulesOf, sheetsOf } from '../frame/cssVarUse';
 import { scanCssVars } from '../frame/cssVars';
-import { keepCanvases, keepFormState, keepImages, LIVE_STATE_CSS, liveCss } from './captureLive';
-import { FLAT_CSS } from './captureBaseline';
-import { flattenShadows } from './captureShadow';
+import { FLAT_LIVE_STATE_CSS, LIVE_STATE_CSS, liveCss } from './captureLive';
+import { FLAT_CSS, FLAT_LAYER } from './captureBaseline';
+import { copyCapture } from './captureShadow';
 import type { StoryHosts } from './storyHosts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -11,7 +11,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Every rule the document can read, its adopted sheets' included. A cross-origin sheet refuses, and is skipped. */
 function documentCss(doc: Document): string {
   return sheetsOf(doc)
-    .flatMap((sheet) => Array.from(cssRulesOf(sheet) ?? [], (rule) => rule.cssText))
+    .flatMap((sheet) => Array.from(cssRulesOf(sheet) ?? [], liveCss))
     .join('\n');
 }
 
@@ -54,27 +54,24 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
     .filter((v) => v.value)
     .map((v) => `${v.name}: ${v.value};`)
     .join('');
-  const copy = host.cloneNode(true) as HTMLElement;
+  const { copy, shadowRules } = copyCapture(host);
   // Pending only hides the host from view until its fonts have painted; a still picture has no jump to hide.
   copy.removeAttribute('data-pending');
-  keepFormState(host, copy);
-  keepCanvases(host, copy);
-  keepImages(host, copy);
-  // After the keeps above, which pair the copy with the host by position.
-  const shadowRules = flattenShadows(host, copy);
+  const isolation = doc.createElement('style');
+  isolation.textContent = `@layer ${FLAT_LAYER}{${FLAT_CSS}
+${FLAT_LIVE_STATE_CSS}
+${shadowRules.join('\n')}}`;
   const style = doc.createElement('style');
   style.textContent = [
-    liveCss(documentCss(doc)),
+    documentCss(doc),
     LIVE_STATE_CSS,
     `[data-fg-capture]{${tokens}}`,
     // The host is the size container cells sized in `cqb` read: its copy keeps the host's size and lets the content
     // spill, so the cells lay out as they do live, at the offsets the marks were placed at.
     `[data-fg-capture] > .fg-story{width:${shown.width}px;height:${shown.height}px;contain:none;overflow:visible}`,
     '[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}',
-    FLAT_CSS,
-    ...shadowRules,
   ].join('\n');
-  root.append(style, copy);
+  root.append(isolation, style, copy);
   // XML, not HTML: an `<svg>` base is parsed again as XML, where `<br>` and friends have to be closed.
   const inner = new XMLSerializer().serializeToString(root);
   return {

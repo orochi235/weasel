@@ -279,14 +279,15 @@ API that hands one over is Local Font Access, which is Chromium-only and asks pe
 | `canQueryLocalFonts()` | Whether `queryLocalFonts` exists. |
 | `enableLocalFontOutlines(opts?)` | Registers outline sources for installed faces. Must run from a user gesture. Rejects when the API is missing or permission is refused, registering nothing. |
 | `enableMachineFontOutlines()` | The same for every explicit canvas family. Resolves the families that gained outlines. |
-| `disableMachineFontOutlines()` | Drops the faces those calls registered that nothing has registered over since. |
+| `disableMachineFontOutlines()` | Drops the faces those calls registered, except any the app has registered over or `enableLocalFontOutlines` also registered. |
 | `parseFontStyle(style)` | A `FontData.style` string ("Bold Italic", "Demi Bold", "W6") as `{ weight, style }`; anything unrecognized is 400 and `'normal'`. |
 
-`LocalFontOutlinesOptions` takes `families` (default: every installed family) and `replace` (default `false`:
-a face the app registered itself is kept). `LocalFontOutlinesResult` is `families` (sorted), `faces`, and
-`kept`. Each face registers a thunk that reads its file at first use, picks the member of a collection by
-PostScript name, and gives DOM text `local(<PostScript name>)`. A face of another width (Condensed, Expanded) is
-skipped, and where several land on one slot the one with the fewest words besides weight and slant wins.
+`LocalFontOutlinesOptions` takes `families` (default: every installed family), matched without regard to case and
+registered under the spelling given, and `replace` (default `false`: a face the app registered itself is kept).
+`LocalFontOutlinesResult` is `families` (sorted), `faces`, and `kept`. Each face registers a thunk that reads its
+file at first use, picks the member of a collection or the named instance of a variable font by PostScript name, and
+gives DOM text `local(<PostScript name>)`. A face of another width (Condensed, Expanded) is skipped, and where
+several land on one slot the one with the fewest words besides weight and slant wins.
 
 **DOM text in the canvas's face.** `cssFontFamily(family, weight = 400, style = 'normal')` is the CSS
 `font-family` value that sets DOM text in the face the canvas draws: the name itself for a canvas family, and

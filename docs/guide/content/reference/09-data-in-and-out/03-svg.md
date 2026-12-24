@@ -319,7 +319,8 @@ What a scene holds that SVG has no word for rides on its element as attributes u
 
 A field at its default writes nothing. What no attribute can hold is said to `onDiagnostic`: a layout the registry does
 not have, a function deriving a node from others, copies, a shape's own clip function, which layer each node is on, and
-a page's own lock, hiding, units, `lod`, or layout. A path effect, a boolean group, and a clip on a group reopen as
+a page's own lock, units, `lod`, or layout. A hidden page is written with all it holds hidden, and reopens shown, which
+is said too. A path effect, a boolean group, and a clip on a group reopen as
 what they were and say nothing. A region export writes a picture, and neither carries nor mentions any of this.
 
 `sceneMetaOf(node)` reads a node's `wzs:` attributes (`SceneMetaAttrs`), `withSceneMeta(node, attrs)` returns a copy

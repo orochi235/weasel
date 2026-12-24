@@ -69,6 +69,94 @@
    "at": "2026-12-05T23:38:20.979Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4040853,
+   "minutes": 1.8210499999999998,
+   "at": "2026-12-22T16:23:42.178Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3780221,
+   "minutes": 1.6244333333333334,
+   "at": "2026-12-22T16:25:23.961Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.42883990000000005,
+   "minutes": 1.9682166666666667,
+   "at": "2026-12-22T16:27:29.037Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.44411,
+   "minutes": 2.0646166666666668,
+   "at": "2026-12-22T16:29:35.890Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4217854,
+   "minutes": 2.0205333333333333,
+   "at": "2026-12-23T02:15:03.476Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5388757000000001,
+   "minutes": 2.8456333333333337,
+   "at": "2026-12-23T02:18:14.848Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.422334,
+   "minutes": 1.9027166666666666,
+   "at": "2026-12-23T02:20:12.765Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.36258250000000003,
+   "minutes": 1.7176333333333333,
+   "at": "2026-12-23T02:21:58.310Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -450,6 +538,287 @@
      5
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Resolving into a multisampled destination throws after encoding a render pass",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:242 (encodeResolve)",
+   "severity": "medium",
+   "scenario": "Create two 4× offscreen targets and call the typed resolve API with the second as destination and a nonempty in-bounds rectangle. The source resolve pass is encoded, then dropMips dereferences the destination's null color. The API should reject the unsupported destination before recording commands or express the single-sampled destination requirement in its types.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "design",
+   "cause": "destination sample count is unconstrained",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Canvas pixels from before a resize can reappear",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:178 (CanvasTarget.frameTexture)",
+   "severity": "medium",
+   "scenario": "Draw on a canvas, resize it while the renderer is idle, read the canvas, then restore its original dimensions before the next draw. The first read returns zeros but leaves the old attachments alive. The second read returns the pre-resize frame because its dimensions match again. A resize should clear the preserved frame.",
+   "size": "design",
+   "cause": "size mismatch leaves the previous frame eligible for reuse",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/targetRect.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Empty targets can report zero bytes for allocated attachments",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:100 (createTarget)",
+   "severity": "low",
+   "scenario": "Create the 0×10 multisampled stencil target exercised by WebGPUDevice.test.ts. Both native textures are 1×10 and use four samples per pixel, but target.bytes reports zero. Single-sampled color and ID textures have the same accounting discrepancy at level zero.",
+   "size": "function",
+   "cause": "memory accounting uses logical dimensions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A fully clipped resolve allocates a full-size intermediate texture",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:226 (encodeResolve)",
+   "severity": "low",
+   "scenario": "Resolve a 4× multisampled 2048×2048 source into a single-sampled target with x at the destination's right edge. The copy rectangle is empty, but the source gains a 16 MiB resolved texture that stays allocated until target deletion, and the encoder records an MSAA resolve. Clipping can establish that there is no work before either operation.",
+   "size": "function",
+   "cause": "multisample resolve precedes rectangle clipping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A semicolon inside a WGSL directive comment breaks shader assembly",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:105 (assembleCustomWgsl), packages/renderer/src/gpu/webgpu/wgsl/effectPrelude.ts:39 (assembleEffectWgsl)",
+   "severity": "low",
+   "scenario": "Start a registered shader's WGSL with `diagnostic(off, /* compatibility; see shader notes */ derivative_uniformity);` followed by the required fragment or effect function. The directive is legal WGSL, but liftDirectives cuts it at the semicolon in the comment. The generated prelude is inserted inside that comment and the rest of the directive appears after the prelude, so the shader fails to compile.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts"
+   ],
+   "size": "function",
+   "cause": "directive terminator matched inside comments",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A valid WGSL stage attribute written with spaces is not recognized as an entry point, so a complete custom module is sent through the snippet wrapper",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:92 (declaresEntryPoints)",
+   "severity": "low",
+   "scenario": "Register a complete module through the documented wgsl.frag form, with `@ vertex fn vs` and its own fragment entry point. The WGSL attribute grammar allows whitespace between the @ token and the name. The detector requires them to be adjacent, so assembly appends entry points which call snippet functions the program never supplied. The complete module should be passed through and its stage declarations reflected.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
+   ],
+   "size": "function",
+   "cause": "stage detection treats two WGSL tokens as one",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Decoded image uploads to an r8 texture fail WebGPU validation",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuResources.ts:195 (upload)",
+   "severity": "medium",
+   "scenario": "Pass a decoded ImageData and request an r8 texture, as covered by the WebGLDevice test for uploading the red channel. WebGPU forwards the image to copyExternalImageToTexture with an r8unorm destination, which that operation rejects. The texture should contain the decoded image's red channel.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+   ],
+   "size": "function",
+   "cause": "external image copy uses a destination format unsupported by that operation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Id readback exposes the backing pixel of a zero-sized id attachment",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:268 (encodeReadIds)",
+   "severity": "low",
+   "scenario": "Create an id target with width 0 and height 8, then read the 1×1 rectangle at (0, 0). The copy reads a physical texel even though the request is wholly outside the logical target. The same leak occurs for a zero-height target when the requested bottom-left y is -1. The entire read should come from the zero-padding path. Besides allocating a staging buffer and mapping it, this can surface a readback error for a region that has no pixels.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "line",
+   "cause": "clipping uses the minimum-one physical allocation instead of logical dimensions",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An oversized registered texture is cached as a failed GPU resource",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuResources.ts:149 (gpuTexture)",
+   "severity": "medium",
+   "scenario": "Register a fully loaded 9000×1000 panorama with registerTexture and sample it in a custom shader on a device whose maxTextureDimension2D is 8192. draw/uploadTexture.ts sends an ordinary registered texture directly to GLTextureCache.uploadRegistered, which calls createTexture at the source dimensions. WebGPU returns an invalid texture and reports a validation error asynchronously. createFilledTexture's catch does not run, so the cache remembers the invalid texture as uploaded. Binding it can invalidate the submission that also draws unrelated content, and the cache reuses it on later frames. Reject the dimensions before publishing the resource, or supply a valid texture through a supported resize path.",
+   "fix": [
+    "packages/renderer/src/cache/GLTextureCache.ts",
+    "packages/renderer/src/draw/uploadTexture.ts"
+   ],
+   "size": "function",
+   "cause": "allocation validation errors bypass synchronous upload failure handling",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Replacing a texture with an oversized one discards the previous good texture and installs an invalid GPU handle",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuResources.ts:246 (writeTexture)",
+   "severity": "medium",
+   "scenario": "Replace a registered texture with a canvas or decoded image wider than the device's maxTextureDimension2D, for example a 9000×1000 panorama on a device limited to 8192. The registered texture path in GLTextureCache.ensure forwards the source at full size. WebGPU reports allocation failure as a validation error and returns an invalid handle, so the try/catch around upload does not stop the swap. The wrapper retires the old texture and the cache remembers the replacement as uploaded. Subsequent draws can bind the invalid handle and invalidate a submission. An unsupported replacement should fail before changing the existing texture.",
+   "size": "line",
+   "cause": "texture dimensions unchecked before allocation and swap",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Resolving a single-sampled target into itself can invalidate the submission",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:256 (encodeResolve)",
+   "severity": "low",
+   "scenario": "Scroll the contents of a single-sampled offscreen surface by resolving its lower rectangle into the same surface at a positive y offset. Both arguments typecheck, and the WebGLDevice tests explicitly exercise single-sampled resolve sources. The destination check only checks sample count. The WebGPU path encodes a copy with the same texture and mip as source and destination, which validation rejects. Handle the alias through a temporary texture or reject it before encoding so unrelated commands in the submission can still run.",
+   "size": "function",
+   "cause": "aliased source and destination subresources",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A whole-module WGSL shader silently drops a separately supplied vertex stage",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:99 (wgslModuleOf)",
+   "severity": "low",
+   "scenario": "Start with a registered WGSL program whose frag contains a complete module, then supply a vert helper to warp that program's geometry. ProgramSource accepts the combination because both WGSL forms share ShaderSource. Registration treats the changed vert as a new source, but compilation returns frag verbatim and the original geometry still draws. The source representation should distinguish a complete module from the form that takes a vertex override.",
+   "fix": [
+    "packages/renderer/src/shaders/registerProgram.ts",
+    "packages/renderer/src/shaders/CustomPrograms.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/paintPrelude.ts"
+   ],
+   "size": "design",
+   "cause": "shared source type accepts an inapplicable stage",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -468,8 +837,51 @@
     "at": "2026-11-26T05:21:43.597Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3304
  },
  "lines": 1142,
- "firstArea": "renderer.gpu.webgpu_2"
+ "firstArea": "renderer.gpu.webgpu_2",
+ "reviewAt": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+ "fixMoves": [
+  {
+   "run": 376,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "d876da8094fc59da73811cd15f44cb159f40b435",
+   "changed": true
+  },
+  {
+   "run": 1004,
+   "after": 9,
+   "from": "2ef2346663e8e5fe69bca0eed554a032a7335823",
+   "to": "881516960580715d6b72bfe9a382e557a2218ce3",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d876da8094fc59da73811cd15f44cb159f40b435",
+   "to": "d876da8094fc59da73811cd15f44cb159f40b435",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d876da8094fc59da73811cd15f44cb159f40b435",
+   "to": "2ef2346663e8e5fe69bca0eed554a032a7335823",
+   "kept": 0.922
+  },
+  {
+   "after": 9,
+   "from": "881516960580715d6b72bfe9a382e557a2218ce3",
+   "to": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+   "kept": 1
+  }
+ ]
 }

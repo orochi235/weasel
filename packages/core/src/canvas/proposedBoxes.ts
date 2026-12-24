@@ -7,8 +7,8 @@ import type { TileBox } from '@weasel-js/tiles';
 import type { LayerDims } from 'core/layers/dims';
 import type { View } from 'core/viewport/view';
 import type { WiredSceneSlot } from './buildSceneLayer';
-import { paintCtxFor } from './buildSceneLayer';
-import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
+import { buildSceneTree } from './buildSceneTree';
+import type { SceneSlotWalk } from './sceneSlotWalk';
 
 /** Screen pixels a box is widened by, for the edge an antialiased paint spreads into. */
 const EDGE_PX = 1;
@@ -19,20 +19,19 @@ const EDGE_PX = 1;
  * some other way, are left out.
  */
 export function proposedBoxes<TNode extends { id: string }, TPose>(
-  cfg: WiredSceneSlot<TNode, TPose>, adapter: HierarchicalAdapter<TNode, TPose>, forLayer: string,
+  cfg: WiredSceneSlot<TNode, TPose>, walk: SceneSlotWalk<TNode, TPose>, forLayer: string,
   hidden: ReadonlySet<string> | null, view: View, dims: LayerDims,
 ): 'all' | readonly TileBox[] {
   const proposed = cfg.proposed?.() ?? null;
-  if (proposed === null) return [];
-  const ctxIn = paintCtxFor(cfg.shapes);
+  if (proposed === null || walk.adapter === undefined) return [];
   const drawOne = (obj: TNode, pose: TPose, v: View): DrawCommand[] =>
-    (proposed.has(obj.id) && !hidden?.has(obj.id) && cfg.alphaFor?.(obj.id) !== 0 ? cfg.drawOne(obj, pose, v, ctxIn(v, dims.dpr, undefined)) : []);
+    (proposed.has(obj.id) && !hidden?.has(obj.id) && cfg.alphaFor?.(obj.id) !== 0 ? walk.paint(obj, pose, v, { dpr: dims.dpr }) : []);
   const [group] = buildSceneTree(
-    proposed.over(adapter, cfg.toPose) as unknown as Parameters<typeof buildSceneTree>[0],
+    proposed.over(walk.adapter, cfg.toPose) as unknown as Parameters<typeof buildSceneTree>[0],
     drawOne as unknown as Parameters<typeof buildSceneTree>[1],
     view,
     {
-      forLayer, camera: null, derivedPathOf: cfg.derivedPathOf, drawnPose: cfg.drawnPose, shapes: cfg.shapes, prune: proposed.only,
+      forLayer, camera: null, derivedPathOf: walk.derivedPathOf, drawnPose: cfg.drawnPose, shapes: cfg.shapes, prune: proposed.only,
     } as unknown as Parameters<typeof buildSceneTree>[3],
   );
   if (group?.kind !== 'group') return [];

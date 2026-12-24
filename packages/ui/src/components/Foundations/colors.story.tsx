@@ -24,8 +24,10 @@ function ThemedSwatch({ token, theme, edits }: { token: string; theme: 'dark' | 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // What the chip paints, which resolves a `currentColor` formula against this column's own text color.
     const cs = getComputedStyle(el);
-    setValue(cs.getPropertyValue(token).trim() || cs.backgroundColor);
+    const painted = cs.backgroundColor;
+    setValue(toHexWithAlpha(painted) !== null ? painted : cs.getPropertyValue(token).trim() || painted);
   }, [token, edits]);
   return (
     <ModeScope mode={theme} className={s.swatchPair}>

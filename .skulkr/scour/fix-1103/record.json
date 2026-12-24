@@ -1,0 +1,255 @@
+{
+ "run": 1103,
+ "areas": [
+  {
+   "area": "geom.track",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ff94a061016650de7b79a9c721f108dafaff8300",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/track/shape.ts",
+        "packages/geom/src/track/run.ts",
+        "packages/geom/src/track/slice.ts",
+        "packages/geom/src/paths/pathMeasure.ts",
+        "packages/geom/src/track/path.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/track/path.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/slice.ts",
+        "packages/geom/src/track/pathData.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/run.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/path.ts",
+        "packages/geom/src/track/shape.ts",
+        "packages/geom/src/track/shift.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/shift.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/slice.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/path.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/typedArrayJson.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/typedArrayJson.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/typedArrayJson.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/arc.ts",
+        "packages/geom/src/track/ellipse.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/track/ellipse.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/snap/segmentFeatures.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/spline/catmullRom.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/track/place.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Nearest station at a pen lift (scour) — fixed `8e0c053d69`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Open path projection misses a closer endpoint extension (scour) — fixed `52e0d6b923`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Sliced SVG paths bridge pen lifts (scour) — fixed `8e0c053d69`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Run length includes travel beyond the shape (scour) — fixed `5aac0d29cc`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Shifted tracks count pen lifts as travel or folds (scour) — fixed `8e0c053d69`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Shifted projection selects the wrong stroke (scour) — fixed `62d6a1cddd`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Zero-width line slices lose their orientation (scour) — fixed `e0c09c89b7`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Stretch projection misses short subpaths (scour) — fixed `8e0c053d69`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] JSON replacer misses tags formed by child conversion (scour) — fixed `eb501fc192`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] JSON prewalk changes boxed scalars into objects (scour) — fixed `eb501fc192`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] JSON wrapping calls `toJSON` again (scour) — fixed `eb501fc192`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Edited input geometry changes existing tracks (scour) — fixed `e03913c53b`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Open projection stalls on shallow ellipse arcs (scour) — fixed `b0a4c678bc`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Close tangent and perpendicular contacts disappear (scour) — fixed `4aee91b8bf`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Uniform splines leave a spur between coincident anchors (scour) — fixed `7f26bb1cd5`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Track-order placement reverses on descending stretches (scour) — fixed `34e52f1b3f`",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1103-geom.track-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5500,
+       "total": 5500
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.4386141000000001,
+     "minutes": 24.00285
+    }
+   ]
+  }
+ ],
+ "commit": "ff94a061016650de7b79a9c721f108dafaff8300",
+ "on": "main",
+ "started": "2026-12-23T03:07:34.897Z"
+}

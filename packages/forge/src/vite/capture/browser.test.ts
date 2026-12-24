@@ -9,11 +9,9 @@ import {
   INSTALL_CHROMIUM,
   INSTALL_PLAYWRIGHT,
   launchCaptureBrowser,
-  QUEUE_CAP,
   QUEUE_FULL,
-  SHOT_DEADLINE_MS,
 } from './browser';
-import type { CapturePayload } from './payload';
+import { type CapturePayload, QUEUE_CAP, SHOT_DEADLINE_MS } from './payload';
 
 const payload: CapturePayload = {
   story: 'ui-a--only',
@@ -71,7 +69,7 @@ async function decide(handler: (route: FakeRoute) => unknown, url: string): Prom
 
 /** A stand-in for Playwright recording what forge asks of it. `hold` keeps each screenshot pending until released;
  *  the first `hang` renders never settle. */
-function fakePlaywright({ hold = false, hang = 0, holdClose = false } = {}) {
+function fakePlaywright({ hold = false, hang = 0, holdClose = false, hangContextClose = false } = {}) {
   let hangs = hang;
   const closing: (() => void)[] = [];
   const launches: { closed: boolean; disconnect(): void; contextsClosed: number[] }[] = [];
@@ -134,6 +132,7 @@ function fakePlaywright({ hold = false, hang = 0, holdClose = false } = {}) {
             return {
               newPage: async () => page,
               close: async () => {
+                if (hangContextClose && launches.length === 1) await new Promise(() => {});
                 record.contextsClosed.push(options.deviceScaleFactor);
               },
             };
@@ -302,6 +301,20 @@ describe('launchCaptureBrowser', () => {
     expect(fake.launches[0]!.contextsClosed).toEqual([2]);
 
     await expect(browser.capture('http://x/', payload)).resolves.toEqual(Buffer.from('png'));
+    await browser.close();
+  });
+
+  it('retires Chromium when a timed-out capture cannot close its context', async () => {
+    vi.useFakeTimers();
+    const fake = fakePlaywright({ hang: 1, hangContextClose: true });
+    const browser = await launched(fake.load);
+    const failed = expect(browser.capture('http://x/', payload)).rejects.toThrow('capture took longer than 20 s');
+    const next = browser.capture('http://x/', payload);
+    await vi.advanceTimersByTimeAsync(SHOT_DEADLINE_MS + 1_000);
+    await failed;
+    await expect(next).resolves.toEqual(Buffer.from('png'));
+    expect(fake.launches).toHaveLength(2);
+    expect(fake.launches[0]?.closed).toBe(true);
     await browser.close();
   });
 

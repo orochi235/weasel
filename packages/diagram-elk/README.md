@@ -51,20 +51,20 @@ What goes in, and how ELK reads it:
 | Diagram | ELK |
 | --- | --- |
 | A participant | A node of its own size, grown by its `margin`. |
-| A port an edge names | A fixed port where the diagram draws it, cast onto the node's outline. |
+| A port an edge names | A fixed port where the diagram draws it, cast onto the node's outline. A port with `sites` takes the place facing where its edge goes: ELK runs once with that end free to meet the node, then again with it fixed at the place the first run's route faces. A graph with no such port runs once. |
 | A cluster | A compound node, nested the way the clusters nest, padded by its `inset`. `minWidth` is its minimum width. |
 | An edge to or from a cluster | One edge to the compound node, not one per member. |
 | An edge label's room | An edge label of that size, its room centered on its wire. One with an `offset` gets room wide enough for the label that far off on either side. |
 | `direction`, `nodeGap`, `rankGap` | `elk.direction`, `elk.spacing.nodeNode`, `elk.layered.spacing.nodeNodeBetweenLayers`, the gaps set on every cluster too. |
-| `order`, `chain`, `chainSide` | Not taken; ELK orders ranks itself. |
-| A reordering cluster's member order (`GraphCluster.ordered`) | Not taken: elkjs 0.12 cannot hold one compound node's members to an order while it lays every level out at once, so ELK orders them itself. |
+| `order`, `chain`, `chainSide`, `grid` | Not taken; ELK orders ranks itself, and takes no grid. |
+| A reordering cluster's member order (`GraphCluster.ordered`) | The compound node's children in that order, and ELK's node model order forced on, so its crossing minimization keeps them in it. Nodes outside every ordered cluster stay free to reorder. |
 
 What comes back, beyond a `LayoutPlan`'s `moves`, `waypoints` and `labels`:
 
 | Field | What it holds |
 | --- | --- |
-| `ports` | For each edge, the port it leaves and arrives by: the one it names, or else the declared port nearest where ELK met the node. |
-| `routes` | Each routed edge end to end. `waypoints` is the same route without its two ends. |
+| `ports` | For each edge, the port it leaves and arrives by: the one it names, or else the declared port on the face ELK's route meets, nearest where it meets it. With no port on that face, the route goes around the node to the nearest one. |
+| `routes` | Each routed edge end to end, ending on those ports where the node will stand, so it is the line the applied plan draws. An orthogonal route stays orthogonal. `waypoints` is the same route without its two ends. |
 | `clusters` | Each cluster's box as ELK sized it. Nothing writes these, since the diagram derives a cluster's box from its members. |
 | `unheld` | Pinned nodes ELK put somewhere else. The layout is translated so the first pin stays where it is; ELK cannot be told about the rest. An edge at one, or at a cluster holding one, gets no route, label point or port back. |
 

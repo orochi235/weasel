@@ -116,12 +116,13 @@ export function createAnimatorApi(host: ApiHost): Animator {
     ahead: ctx.ahead,
     starting: ctx.starting,
     register: table.register,
+    cancelStartsOnError: table.cancelStartsOnError,
     finish: table.finish,
     sleep: ctx.sleep,
     afterTicks: host.afterTicks,
     rateOf: (id) => {
       const a = animations.get(id);
-      return a ? table.rateOf(a) : 0;
+      return a && !clock.paused && clock.timeScale !== 0 ? table.rateOf(a) : 0;
     },
   });
 
@@ -144,7 +145,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
     hold: (o) => ctx.claim(() => startHold(ctx, o)),
     holdRows: (o) => ctx.claim(() => startHoldRows(ctx, o)),
     // The handle's own cancel: an id alone may name another animator's animation.
-    cancel: (handle) => handle.cancel(),
+    cancel: (handle, o) => handle.cancel(o),
     cancelKey: (key) => table.cancelByKey(key),
     cancelAll: () => {
       // Halted before the reports and the last show, which may start what needs the next frame.

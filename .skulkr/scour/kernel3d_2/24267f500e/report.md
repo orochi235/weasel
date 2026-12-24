@@ -1,11 +1,11 @@
 # kernel3d_2: saturation
 
-Repeated blind reviews of the area `kernel3d_2` (10 files, 824 lines) at the frozen commit
+Repeated blind reviews of the area `kernel3d_2` (11 files, 824 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report kernel3d_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.27. `skulkr scour report kernel3d_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        8 |   3 |       11 |   5 |   5 |       12.7 |    1.7 |    13.9% | $0.30 |    $0.06 |     1.7 |
 |   4 | codex  |        7 |   0 |       11 |   4 |   2 |       14.0 |    3.0 |    12.5% | $0.28 |    $0.08 |     1.4 |
 |   5 | codex  |        7 |   3 |       14 |   6 |   2 |       21.2 |    7.2 |    15.6% | $0.30 |    $0.09 |     1.9 |
+|   6 | codex  |        5 |   5 |       19 |  11 |   2 |       44.2 |   25.2 |    27.0% | $0.35 |    $0.08 |     1.5 |
+|   7 | codex  |        5 |   3 |       22 |  12 |   4 |       37.4 |   15.4 |    25.1% | $0.40 |    $0.09 |     1.7 |
+|   8 | codex  |        6 |   2 |       24 |  12 |   4 |       39.8 |   15.8 |    22.4% | $0.36 |    $0.10 |     2.2 |
+|   9 | codex  |        3 |   1 |       25 |  13 |   3 |       50.0 |   25.0 |    23.6% | $0.31 |    $0.11 |     1.2 |
+|  10 | codex  |        5 |   0 |       25 |  10 |   5 |       34.0 |    9.0 |    15.8% | $0.33 |    $0.12 |     1.6 |
 
 ## Estimates
 
@@ -28,8 +33,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       14 |       21.5 |    7.5 |    16.0% |       – |
-| all sources | Chao2     |         6 |       14 |        5.0 |    7.5 |    16.0% |       – |
+| all sources | Chao2     |        11 |       25 |       10.0 |    9.1 |    15.9% |       – |
 
 ## Defects
 
@@ -51,3 +55,14 @@ Each source's column counts the occasions that found the defect.
 | D12 | Ray picking stops one world unit from the near plane.                                                  | packages/kernel3d/src/deps.ts:81 (pickOnRay)                                                           |     5 |     1 | high     |
 | D13 | Ray picking can select hidden or locked solids.                                                        | packages/kernel3d/src/deps.ts:81 (pickOnRay)                                                           |     5 |     1 | medium   |
 | D14 | Marquee selection can include locked solids.                                                           | packages/kernel3d/src/deps.ts:126 (createAreaSelect3dDep)                                              |     5 |     1 | medium   |
+| D15 | An opaque line can leave the translucent coverage bit set                                              | packages/kernel3d/src/lines/cover.ts:100 (drawLineSpans)                                               |     6 |     3 | medium   |
+| D16 | A rotated nested group lets its children escape a flattened ancestor                                   | packages/kernel3d/src/composePose3.ts:37 (POSE3_COMPOSITION.compose)                                   |     6 |     3 | medium   |
+| D17 | Batched camera input loses earlier deltas when viewport reads return camera copies                     | packages/kernel3d/src/createCameraDep.ts:40 (createCameraDep.get)                                      |     6 |     2 | medium   |
+| D18 | Viewport fallback loses the first valid drag sample                                                    | packages/kernel3d/src/deps.ts:53 (createCastableViewportReader)                                        |     6 |     2 | medium   |
+| D19 | A node insert accepts a viewport-only world and throws during setup                                    | packages/kernel3d/src/insert.ts:77 (InsertOptions)                                                     |     6 |     5 | medium   |
+| D20 | A move can lose its camera after the first preview frame                                               | packages/kernel3d/src/deps.ts:57 (createCastableViewportReader)                                        |     7 |     3 | medium   |
+| D21 | The published layoutLine signature cannot accept the documented tip segment                            | packages/kernel3d/src/lines/head.ts:75 (layoutLine)                                                    |     7 |     1 | low      |
+| D22 | A move with the default 3D snap dep can jump beyond the far plane                                      | packages/kernel3d/src/deps.ts:265 (createPoseDescriptor.translate)                                     |     7 |     1 | medium   |
+| D23 | Publishing an intermediate camera discards a newer pending camera                                      | packages/kernel3d/src/createCameraDep.ts:40 (createCameraDep)                                          |     8 |     1 | medium   |
+| D24 | A zero-width arrowhead erases the line it caps                                                         | packages/kernel3d/src/lines/head.ts:78 (layoutLine)                                                    |     8 |     1 | low      |
+| D25 | A later nudge can reuse an ended drag's camera when another override holds the same node               | packages/kernel3d/src/deps.ts:57 (createCastableViewportReader)                                        |     9 |     2 | low      |

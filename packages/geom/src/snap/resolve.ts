@@ -1,9 +1,10 @@
 /** The snap resolver: every gesture's snap, in any dimension, as one search
  *  over affine constraints on the move `δ`. */
 
-import { nearestOnFlat, nearestInSpan, flatDim, intersectFlats, type Flat, type Vec } from './flat';
+import { nearestOnFlat, flatDim, intersectFlats, isFiniteVec, type Flat, type Vec } from './flat';
+import { nearestInSpan } from './boundedSpan';
 import { distance } from '../points';
-import { screenNearest, type Nearest } from './screenMetric';
+import { screenMetric, type ScreenMetric } from './screenMetric';
 
 /** A `fallback` candidate holds only the axes no `target` claims. */
 export type SnapTier = 'target' | 'fallback';
@@ -48,8 +49,8 @@ export interface SnapProblem<M> {
   candidates: readonly SnapCandidate<M>[];
   /** World to screen pixels. A non-finite result puts that position out of reach. */
   toScreen(world: Vec): Vec;
-  /** Candidates kept per probe, nearest first, besides the required ones,
-   *  which are all kept. Default 24. */
+  /** Candidates kept per probe in each tier, nearest first, besides the
+   *  required ones, which are all kept. Default 24. */
   poolSize?: number;
   /** World-space tolerance for "on the locus". Default 1e-6. */
   tolerance?: number;
@@ -76,9 +77,14 @@ interface Live<M> {
 
 interface Combo<M> {
   members: Live<M>[];
+  /** Whether `delta` lies on every member's span. One that does not is no result, though a constraint more may
+   *  move it back onto them. */
+  held: boolean;
   flat: Flat;
   dim: number;
   targetFlat: Flat;
+  /** Where the target-tier members alone put the move. */
+  targetDelta: Vec;
   delta: Vec;
   codim: number;
   targetCodim: number;
@@ -92,23 +98,27 @@ const SAME_PX = 1e-9;
 
 const plus = (a: Vec, b: Vec): Vec => a.map((v, i) => v + b[i]);
 const minus = (a: Vec, b: Vec): Vec => a.map((v, i) => v - b[i]);
-const isFiniteVec = (a: Vec): boolean => a.every(Number.isFinite);
 
 /** What the resolver needs to measure a candidate against a trial δ. */
 interface Measure {
   /** Screen pixels the probe moves going from δ0 (projected into `H`) to
    *  `delta`; NaN when either end has no finite screen position. */
   move(probeId: string, probe: Vec, delta: Vec): number;
-  /** The point of a flat in δ-space nearest a δ, measured on screen. */
-  near: Nearest;
+  /** The point of a flat in δ-space that moves the probes of `moving` least on screen; δ0 projected into `H` for none. */
+  near(f: Flat, moving: readonly { probe: Vec }[]): Vec;
+  /** A spanned candidate's own nearest δ: in `within`, on the bounded part of its locus. Null when no δ is both. */
+  nearInSpan<M>(c: SnapCandidate<M>, probe: Vec, within: Flat): Vec | null;
   eps: number;
 }
 
-function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, near: Nearest, eps: number): Measure {
+function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, metric: ScreenMetric, eps: number): Measure {
   const home = new Map<string, Vec>();
   return {
     eps,
-    near,
+    near: (f, moving) => (moving.length === 0 ? base : metric.near(f, base, [...new Set(moving.map((l) => l.probe))])),
+    nearInSpan: (c, probe, within) => (c.span
+      ? metric.nearInSpan({ at: minus(c.locus.at, probe), dirs: c.locus.dirs }, c.span, within, base, [probe], eps)
+      : metric.near(within, base, [probe])),
     move(probeId, probe, delta) {
       let h = home.get(probeId);
       if (!h) {
@@ -127,14 +137,13 @@ function spanHolds<M>(c: SnapCandidate<M>, world: Vec, eps: number): boolean {
   return distance(nearestInSpan(c.locus, world, c.span), nearestOnFlat(c.locus, world)) <= eps;
 }
 
-/** The probe's screen move under `reachAt`, or null when that is out of reach or `delta` is off the span.
+/** The probe's screen move under `reachAt`, or null when that is out of reach.
  *  A target's reach is measured where the targets alone put the probe, so a fallback's pull on the
  *  other axes never carries it out of reach. */
-function meets<M>(m: Measure, c: SnapCandidate<M>, probe: Vec, delta: Vec, reachAt: Vec = delta): number | null {
+function reached<M>(m: Measure, c: SnapCandidate<M>, probe: Vec, delta: Vec, reachAt: Vec = delta): number | null {
   const measured = m.move(c.probe, probe, c.tier === 'target' ? reachAt : delta);
   if (!c.required && (Number.isNaN(measured) || !(measured <= c.reachPx))) return null;
-  const px = Number.isNaN(measured) ? Infinity : measured;
-  return spanHolds(c, plus(probe, delta), m.eps) ? px : null;
+  return Number.isNaN(measured) ? Infinity : measured;
 }
 
 /** A candidate's probe and `H ∩ C` in δ-space. */
@@ -160,18 +169,16 @@ function liveCandidates<M>(problem: SnapProblem<M>, at: readonly Placed[], m: Me
     const p = at[i];
     if (!p) continue;
     const { probe, within } = p;
-    let delta = m.near(within, problem.delta0);
-    if (c.span) {
-      delta = minus(nearestInSpan(c.locus, plus(probe, delta), c.span), probe);
-      if (!(distance(nearestOnFlat(within, delta), delta) <= m.eps)) continue;
-    }
-    const px = meets(m, c, probe, delta);
+    const delta = m.nearInSpan(c, probe, within);
+    if (!delta) continue;
+    const px = reached(m, c, probe, delta);
     if (px !== null) live.push({ c, probe, within, px });
   }
   return live;
 }
 
-/** Each probe's `size` nearest ordinary candidates and all its required ones. Exported for its test. */
+/** Each probe's `size` nearest ordinary candidates in each tier, so that none of one tier is crowded out by the
+ *  other, and all its required ones. Exported for its test. */
 export function pool<M>(live: Live<M>[], size: number): Live<M>[] {
   const byProbe = new Map<string, Live<M>[]>();
   for (const l of live) {
@@ -182,8 +189,8 @@ export function pool<M>(live: Live<M>[], size: number): Live<M>[] {
   const out: Live<M>[] = [];
   for (const list of byProbe.values()) {
     list.sort((a, b) => (Math.abs(a.px - b.px) > SAME_PX ? a.px - b.px : a.c.order - b.c.order));
-    let ordinary = 0;
-    for (const l of list) if (l.c.required || ordinary++ < size) out.push(l);
+    const taken = { target: 0, fallback: 0 };
+    for (const l of list) if (l.c.required || taken[l.c.tier]++ < size) out.push(l);
   }
   return out;
 }
@@ -203,33 +210,42 @@ function compareCombos<M>(a: Combo<M>, b: Combo<M>): number {
   return compareOrders(a.members, b.members);
 }
 
-/** `parent` plus `l`, or null when `l` adds no constraint or breaks a member's reach or span. A required `l`
- *  joins a parent with no required member even when it adds no constraint. */
-function extend<M>(parent: Combo<M>, l: Live<M>, input: Flat, delta0: Vec, m: Measure): Combo<M> | null {
-  const hDim = flatDim(input);
+const hasRequired = <M>(members: readonly Live<M>[]): boolean => members.some((l) => l.c.required);
+
+/** `parent` plus `l`, or null when `l` adds no constraint, takes a member out of reach, or leaves no way back onto a
+ *  member's span. A required `l` joins a parent with no required member even when it adds no constraint. */
+function extend<M>(parent: Combo<M>, l: Live<M>, input: Flat, m: Measure): Combo<M> | null {
+  const joins = l.c.required && !hasRequired(parent.members);
+  if (parent.dim === 0 && !joins) return null;
   const flat = intersectFlats(parent.flat, l.within, m.eps);
   if (!flat) return null;
   const dim = flatDim(flat);
-  if (dim >= parent.dim && !(l.c.required && !parent.members.some((p) => p.c.required))) return null;
-  const delta = m.near(flat, delta0);
-  if (!isFiniteVec(delta)) return null;
+  if (dim >= parent.dim && !joins) return null;
   const members = [...parent.members, l];
-  const targetFlat = l.c.tier === 'target'
-    ? intersectFlats(parent.targetFlat, l.within, m.eps) ?? flat
-    : parent.targetFlat;
-  const reachAt = m.near(targetFlat, delta0);
-  for (const mem of members) if (meets(m, mem.c, mem.probe, delta, reachAt) === null) return null;
-  const kept = prune(members, input, dim, flatDim(targetFlat), m.eps);
-  let px = 0;
-  for (const mem of kept) {
-    const p = meets(m, mem.c, mem.probe, delta, reachAt);
-    if (p === null) return null;
-    px = Math.max(px, p);
+  const delta = m.near(flat, members);
+  if (!isFiniteVec(delta)) return null;
+  let { targetFlat, targetDelta } = parent;
+  if (l.c.tier === 'target') {
+    targetFlat = intersectFlats(targetFlat, l.within, m.eps) ?? flat;
+    const targets = members.filter((mem) => mem.c.tier === 'target');
+    targetDelta = targets.length === members.length ? delta : m.near(targetFlat, targets);
   }
+  const px = new Map<Live<M>, number>();
+  for (const mem of members) {
+    const p = reached(m, mem.c, mem.probe, delta, targetDelta);
+    if (p === null) return null;
+    px.set(mem, p);
+  }
+  const off = new Set(members.filter((mem) => !spanHolds(mem.c, plus(mem.probe, delta), m.eps)));
+  if (off.size > 0 && dim === 0) return null;
+  const targetDim = flatDim(targetFlat);
+  const kept = prune(members, off, input, dim, targetDim, m.eps);
+  const hDim = parent.dim + parent.codim;
   return {
-    members: kept, flat, dim, targetFlat, delta, px,
+    members: kept, held: off.size === 0, flat, dim, targetFlat, targetDelta, delta,
+    px: Math.max(...kept.map((mem) => px.get(mem)!)),
     codim: hDim - dim,
-    targetCodim: hDim - flatDim(targetFlat),
+    targetCodim: hDim - targetDim,
   };
 }
 
@@ -247,12 +263,14 @@ function flatsOf<M>(members: readonly Live<M>[], input: Flat, eps: number): { di
 
 /** `members` less every one the rest already imply, oldest first, so a
  *  redundant member neither shows in `members` nor decides a tie on order.
- *  The last required member stays, implied or not. */
-function prune<M>(members: Live<M>[], input: Flat, dim: number, targetDim: number, eps: number): Live<M>[] {
+ *  The last required member stays, implied or not, and so does one of `off`, whose span is still to be met. */
+function prune<M>(
+  members: Live<M>[], off: ReadonlySet<Live<M>>, input: Flat, dim: number, targetDim: number, eps: number,
+): Live<M>[] {
   let kept = members;
   for (let i = 0; i < kept.length && kept.length > 1;) {
     const rest = kept.filter((_, j) => j !== i);
-    if (kept[i]!.c.required && !rest.some((l) => l.c.required)) {
+    if (off.has(kept[i]!) || (kept[i]!.c.required && !hasRequired(rest))) {
       i++;
       continue;
     }
@@ -264,20 +282,22 @@ function prune<M>(members: Live<M>[], input: Flat, dim: number, targetDim: numbe
 }
 
 /** The best combination; when any can include a required candidate, the best of those. */
-function search<M>(candidates: Live<M>[], root: Combo<M>, delta0: Vec, m: Measure): Combo<M> {
+function search<M>(candidates: Live<M>[], root: Combo<M>, m: Measure): Combo<M> {
+  const anyRequired = hasRequired(candidates);
   const best: { any: Combo<M>; required: Combo<M> | null } = { any: root, required: null };
   const consider = (c: Combo<M>) => {
     if (compareCombos(c, best.any) < 0) best.any = c;
-    if (c.members.some((l) => l.c.required) && (!best.required || compareCombos(c, best.required) < 0)) {
+    if (hasRequired(c.members) && (!best.required || compareCombos(c, best.required) < 0)) {
       best.required = c;
     }
   };
   const visit = (start: number, parent: Combo<M>) => {
     for (let i = start; i < candidates.length; i++) {
-      const next = extend(parent, candidates[i], root.flat, delta0, m);
+      const next = extend(parent, candidates[i], root.flat, m);
       if (!next) continue;
-      consider(next);
-      if (next.dim > 0) visit(i + 1, next);
+      if (next.held) consider(next);
+      // One already a point can still take in a required candidate that point meets.
+      if (next.dim > 0 || (anyRequired && !hasRequired(next.members))) visit(i + 1, next);
     }
   };
   visit(0, root);
@@ -286,49 +306,41 @@ function search<M>(candidates: Live<M>[], root: Combo<M>, delta0: Vec, m: Measur
 
 /** Every candidate the result meets and has in reach. A target's reach is measured where the winning targets and it
  *  alone put the probe, on its own locus, as a member's is. */
-function satisfiedBy<M>(
-  problem: SnapProblem<M>, at: readonly Placed[], delta: Vec, targetFlat: Flat, m: Measure,
-): SnapCandidate<M>[] {
+function satisfiedBy<M>(problem: SnapProblem<M>, at: readonly Placed[], win: Combo<M>, m: Measure): SnapCandidate<M>[] {
+  const targets = win.members.filter((l) => l.c.tier === 'target');
   return problem.candidates.filter((c, i) => {
     const p = at[i];
     if (!p) return false;
-    const world = plus(p.probe, delta);
-    if (!(distance(nearestOnFlat(c.locus, world), world) <= m.eps)) return false;
-    const own = c.tier === 'target' ? intersectFlats(targetFlat, p.within, m.eps) : null;
-    return meets(m, c, p.probe, delta, own ? m.near(own, problem.delta0) : delta) !== null;
+    const world = plus(p.probe, win.delta);
+    if (!(distance(nearestOnFlat(c.locus, world), world) <= m.eps) || !spanHolds(c, world, m.eps)) return false;
+    const own = c.tier === 'target' ? intersectFlats(win.targetFlat, p.within, m.eps) : null;
+    return reached(m, c, p.probe, win.delta, own ? m.near(own, [...targets, p]) : win.delta) !== null;
   });
-}
-
-/** Nearest points on screen, from `toScreen`'s linear part where the first probe lands with `delta0` held to `H`
- *  (world units when that is not finite). */
-function screenMetricFor<M>(problem: SnapProblem<M>): Nearest {
-  const world = nearestOnFlat(problem.input, problem.delta0);
-  const at = problem.probes[0] ? plus(problem.probes[0].at, world) : world;
-  return isFiniteVec(at) ? screenNearest(problem.toScreen, at) : nearestOnFlat;
 }
 
 /** The move within `H` nearest `delta0` on screen that meets the best-ranked set of
  *  candidates in reach, or the point of `H` nearest `delta0` on screen when none is. */
 export function resolveSnap<M>(problem: SnapProblem<M>): SnapResolution<M> {
   const { input, delta0 } = problem;
-  const near = screenMetricFor(problem);
-  let base = near(input, delta0);
+  const first = problem.probes[0]?.at ?? delta0.map(() => 0);
+  const metric = screenMetric(problem.toScreen, plus(first, nearestOnFlat(input, delta0)));
+  let base = metric.near(input, delta0, [first]);
   if (!isFiniteVec(base)) base = isFiniteVec(input.at) ? input.at : input.at.map(() => 0);
-  const m = makeMeasure(problem, base, near, problem.tolerance ?? DEFAULT_EPS);
+  const m = makeMeasure(problem, base, metric, problem.tolerance ?? DEFAULT_EPS);
   const hDim = flatDim(input);
   const root: Combo<M> = {
-    members: [], flat: input, dim: hDim, targetFlat: input, delta: base, codim: 0, targetCodim: 0, px: 0,
+    members: [], held: true, flat: input, dim: hDim, targetFlat: input, targetDelta: base, delta: base, codim: 0, targetCodim: 0, px: 0,
   };
   const at = placed(problem, m.eps);
   const live = pool(liveCandidates(problem, at, m), problem.poolSize ?? DEFAULT_POOL);
   // Search reaches a combination only along a path whose dimension drops each step, so a fallback
   // tried first could pin every axis before a target is tried.
   const ordered = [...live.filter((l) => l.c.tier === 'target'), ...live.filter((l) => l.c.tier !== 'target')];
-  const win = search(ordered, root, delta0, m);
+  const win = search(ordered, root, m);
   return {
     delta: win.delta,
     members: win.members.map((l) => l.c),
-    satisfied: satisfiedBy(problem, at, win.delta, win.targetFlat, m),
+    satisfied: satisfiedBy(problem, at, win, m),
     codim: win.codim,
   };
 }

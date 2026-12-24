@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseSvg, serializeSvg, type SvgImageNode } from './index';
 import * as F from './__fixtures__/fixtures';
-import { roundTrip, round } from './testing/roundTrip';
+import { roundTrip } from './testing/roundTrip';
 
 describe('round-trip', () => {
   it('<image> (data URI, external URL, xlink:href)', () => {
@@ -19,7 +19,7 @@ describe('round-trip', () => {
       {
         kind: 'image', href: 'https://example.com/photo.jpg',
         x: 100, y: 100, width: 80, height: 60,
-        opacity: 0.5, rotation: round(Math.PI / 6),
+        opacity: 0.5, rotation: expect.closeTo(Math.PI / 6, 6),
       },
       { kind: 'image', href: 'legacy.png', x: 200, y: 200, width: 40, height: 40 },
     ]);

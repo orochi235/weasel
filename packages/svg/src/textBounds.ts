@@ -1,8 +1,11 @@
 /** How far live text inks, for the automatic `viewBox`: its box, its laid-out lines and glyphs, and its stroke. */
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import { boundsOfPath } from '@weasel-js/core';
-import { layoutTextPose, TextOutlinesError, textToPathsByPaint, type TextPoseLayout } from '@weasel-js/text';
-import { layoutMeasured } from './laidLines';
+import {
+  layoutTextPose, resolveTextStyle, TextOutlinesError, textToPathsByPaint, type StyledRun, type TextPoseLayout,
+} from '@weasel-js/text';
+import { HARD_BREAKS } from './hardBreaks';
+import { usableLayout } from './laidLines';
 import type { SvgTextNode } from './types';
 
 /** The lines a text node lays out into, as `SerializeOptions.textLayout` gives them. */
@@ -18,23 +21,22 @@ export interface TextInk {
 }
 
 /**
- * `node`'s box in its unturned frame, taking in each line `layoutOf` lays it out into, or with none, each
- * line the renderer's layout gives it unwrapped, as SVG text is written without one; and grown by
- * the farthest any of its user-unit strokes reaches past a glyph's edge, beside how far its `{ px }`
- * strokes reach, taken at one document unit per pixel, as the root draws without a `width`.
+ * `node`'s box in its unturned frame, taking in its lines and glyphs as `textXml` writes them: where `layoutOf` lays
+ * them out when it gives a usable layout, else unwrapped from the box top, each line a step of the node's own line
+ * height below the last; and grown by the farthest any of its user-unit strokes reaches past a glyph's edge, beside
+ * how far its `{ px }` strokes reach, taken at one document unit per pixel, as the root draws without a `width`.
  */
 export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk {
   const b = { minX: node.x, minY: node.y, maxX: node.x + node.width, maxY: node.y + node.height };
-  const layout = layoutOf ? layoutOf(node) : layoutTextPose(node.style?.wrap ? { ...node, style: { ...node.style, wrap: false } } : node);
-  if (layout && layoutMeasured(layout, node.text)) {
+  const given = usableLayout(layoutOf?.(node), node.text);
+  for (const [drawn, layout] of given ? [[node, given] as const] : writtenLines(node)) {
     for (const line of layout.laid.lines) {
       b.minX = Math.min(b.minX, layout.x + line.x0);
       b.minY = Math.min(b.minY, layout.y + line.y0);
       b.maxX = Math.max(b.maxX, layout.x + line.x1);
       b.maxY = Math.max(b.maxY, layout.y + line.y1);
     }
-    // Glyphs are drawn where the given layout puts them; unwrapped lines are not where the outlines would be.
-    const ink = layoutOf ? glyphInk(node) : null;
+    const ink = glyphInk(drawn);
     if (ink) Object.assign(b, union(b, ink));
   }
   let reach = 0;
@@ -46,6 +48,36 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk 
   take(node.stroke);
   for (const run of node.runs ?? []) take(run.stroke);
   return { box: grown(b, reach), pxReach };
+}
+
+/**
+ * Each line of `node` holding text as `textXml` writes it with no layout, as a node of its own beside its layout:
+ * unwrapped, top-aligned, and its top a step of the node's font size times line height below the last line's, where
+ * a layout of the whole would pitch each line by its tallest run. A line no face measures is left out.
+ */
+function writtenLines(node: SvgTextNode): (readonly [SvgTextNode, TextPoseLayout])[] {
+  const resolved = resolveTextStyle(node.style);
+  const step = resolved.fontSize * resolved.lineHeight;
+  const runs = node.runs && node.runs.length > 0 ? node.runs : [{ text: node.text }];
+  const lines: StyledRun[][] = [[]];
+  for (const run of runs) {
+    run.text.split(HARD_BREAKS).forEach((text, i) => {
+      if (i > 0) lines.push([]);
+      lines[lines.length - 1]!.push({ ...run, text });
+    });
+  }
+  const out: (readonly [SvgTextNode, TextPoseLayout])[] = [];
+  lines.forEach((line, i) => {
+    const text = line.map((r) => r.text).join('');
+    if (text.trim() === '') return;
+    const drawn: SvgTextNode = {
+      ...node, y: node.y + i * step, text, verticalAlign: 'top', style: { ...node.style, wrap: false },
+      ...(node.runs && node.runs.length > 0 ? { runs: line } : {}),
+    };
+    const layout = usableLayout(layoutTextPose(drawn), text);
+    if (layout) out.push([drawn, layout]);
+  });
+  return out;
 }
 
 /**

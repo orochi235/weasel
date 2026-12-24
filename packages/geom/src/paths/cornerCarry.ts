@@ -34,7 +34,7 @@ export const flatAnchorIndices: (path: PolygonPath) => Int32Array = createPart((
     if (cmd === PATH_M) { first = flat; sx = ex; sy = ey; count = 0; }
     count++;
     out.push(flat++);
-  });
+  }, { x: 0, y: 0 });
   return Int32Array.from(out);
 });
 

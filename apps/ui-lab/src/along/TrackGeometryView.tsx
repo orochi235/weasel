@@ -5,7 +5,7 @@ import { num, Readouts, type Readout } from '../common/Readouts';
 import { Presets } from '../common/Presets';
 import { readLocal, writeLocal } from '@weasel-js/storage';
 import { drawHandle, drawTrack } from './trackDraw';
-import { HANDLE, HANDLE_IDS, handleNode, handlesFor, measureTrack, readingWords, savedHandles, specFromHandles, type HandleId, type HandleNode, type HandlePoints } from './trackGeometry';
+import { HANDLE, HANDLE_IDS, handleNode, handlesFor, measureTrack, readingWords, savedHandles, specFromHandles, type HandleId, type HandleNode, type HandlePoints, type TrackDirection } from './trackGeometry';
 import s from '../common/lab.stories.module.css';
 import * as presets from '@weasel-js/editing/presets';
 
@@ -16,7 +16,6 @@ const SAVED = 'weasel-track-geometry-lab-v1';
 
 /** The knobs the lab reads. */
 export interface TrackGeometryConfig {
-  direction: 'cw' | 'ccw';
   stations: number;
 }
 
@@ -24,7 +23,7 @@ interface ArcPreset {
   name: string;
   start: number;
   end: number;
-  direction: 'cw' | 'ccw';
+  direction: TrackDirection;
 }
 
 /** Arcs worth a look: both halves, either way round, through each of the quarter hours, and a whole circle. */
@@ -43,8 +42,13 @@ const presetSpec = (p: ArcPreset): ArcTrackSpec => ({ center: CENTER, radius: 15
 
 /** The handle nodes the lab opens with: what was saved, else the top half. */
 function initialHandles(): HandleNode[] {
-  const points = savedHandles(readLocal(SAVED)) ?? handlesFor(presetSpec(ARCS[0]!), PROBE);
-  return HANDLE_IDS.map((id) => handleNode(id, points[id]));
+  const saved = readLocal(SAVED);
+  const points = savedHandles(saved) ?? handlesFor(presetSpec(ARCS[0]!), PROBE);
+  const direction = saved && (saved as { direction?: unknown }).direction === 'ccw' ? 'ccw' : 'cw';
+  return HANDLE_IDS.map((id) => {
+    const node = handleNode(id, points[id]);
+    return id === 'center' ? { ...node, direction } : node;
+  });
 }
 
 const centerOf = (p: { x: number; y: number }): Point => ({ x: p.x + HANDLE / 2, y: p.y + HANDLE / 2 });
@@ -62,7 +66,7 @@ function readHandles(helpers: CanvasHelpers<HandleNode> | null, pose: (id: Handl
  * live poses, so every station, normal and reading follows the drag. Items stand on the run as `trackRun` places
  * them, the blue arrow is the run's reading direction, and the gray chevrons the shape's own.
  */
-export function TrackGeometryView({ config, onConfig }: { config: TrackGeometryConfig; onConfig: (patch: Partial<TrackGeometryConfig>) => void }): ReactElement {
+export function TrackGeometryView({ config }: { config: TrackGeometryConfig }): ReactElement {
   const items = useMemo(() => initialHandles(), []);
   const scene = useScene<HandleNode>({ items });
   const helpersRef = useRef<CanvasHelpers<HandleNode> | null>(null);
@@ -72,29 +76,35 @@ export function TrackGeometryView({ config, onConfig }: { config: TrackGeometryC
   );
   const pose = useCallback((id: HandleId) => scene.get(asNodeId(id))?.pose, [scene]);
   const handles = readHandles(helpersRef.current, pose);
-  const spec = specFromHandles(handles, config.direction);
+  const centerId = asNodeId('center');
+  const center = scene.get(centerId)?.data;
+  const direction = center?.direction === 'ccw' ? 'ccw' : 'cw';
+  const setDirection = (next: TrackDirection): void => {
+    if (center && next !== direction) scene.update(centerId, { data: { ...center, direction: next } });
+  };
+  const spec = specFromHandles(handles, direction);
   const m = measureTrack(spec, handles.probe, config.stations);
 
   const version = scene.getVersion();
   useEffect(() => {
-    writeLocal(SAVED, readHandles(null, pose));
-  }, [version, pose]);
+    writeLocal(SAVED, { ...readHandles(null, pose), direction });
+  }, [version, pose, direction]);
 
   const layer = useMemo<RenderLayer<unknown>>(() => ({
     id: 'track',
     label: 'Track',
     draw: () => {
       const h = readHandles(helpersRef.current, pose);
-      return drawTrack(measureTrack(specFromHandles(h, config.direction), h.probe, config.stations), h);
+      return drawTrack(measureTrack(specFromHandles(h, direction), h.probe, config.stations), h);
     },
-  }), [pose, config.direction, config.stations]);
+  }), [pose, direction, config.stations]);
 
   const load = (p: ArcPreset) => {
     const next = handlesFor(presetSpec(p), handles.probe);
     scene.batch(`Load ${p.name}`, () => {
       for (const id of HANDLE_IDS) scene.setPose(asNodeId(id), handleNode(id, next[id]));
+      setDirection(p.direction);
     });
-    onConfig({ direction: p.direction });
   };
 
   const arc: Readout[] = [
@@ -136,6 +146,13 @@ export function TrackGeometryView({ config, onConfig }: { config: TrackGeometryC
           />
         </div>
         <Presets presets={ARCS} onLoad={load} />
+        <label>
+          Direction{' '}
+          <select value={direction} onChange={(event) => setDirection(event.currentTarget.value === 'ccw' ? 'ccw' : 'cw')}>
+            <option value="cw">Clockwise</option>
+            <option value="ccw">Counterclockwise</option>
+          </select>
+        </label>
         <p className={s.note}>
           Drag the black ring to move the center, the blue one to set the radius, green and red to set the start and
           end bearings, and the red dot to probe. A hollow red ring marks where an open <code>nearest</code> lands past

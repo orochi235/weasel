@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { createScene, type NodeId } from '@weasel-js/core';
 import { aabbAround, intersectRayAabb, type Aabb } from '@weasel-js/geom/3d';
-import { rectsOverlap } from '@weasel-js/geom';
+import { rectsCross } from '@weasel-js/geom';
 import { POSE3_COMPOSITION } from './composePose3';
 import { paneAt, paneFractions, pose, runs, scale3, tally, timeoutFor, viewport } from './pbt.fixture';
 import { worldPickIndex } from './pickIndex';
@@ -126,7 +126,7 @@ function scanRect(world: W, rect: ScreenRect): NodeId[] {
   for (const node of world.scene.renderOrderNodes() as readonly Node3d<Data, L>[]) {
     const box = boxAt(world, node, poseOf(node.id));
     const s = box && projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp));
-    if (s && rectsOverlap(s, rect)) out.push(node.id);
+    if (s && rectsCross(s, rect)) out.push(node.id);
   }
   return out;
 }

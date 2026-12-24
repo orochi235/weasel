@@ -27,6 +27,11 @@ describe('pairRuns', () => {
     expect(pairRuns(apart, own).map((run) => run.pair)).toEqual([undefined, undefined, undefined]);
   });
 
+  it('pairs a neighboring declared partner when the preceding partner is hidden', () => {
+    const items = [['a', leaf('A', { with: ['b', 'c'], label: 'Size' })], ['c', leaf('C')]] as const;
+    expect(pairRuns(items, own)).toEqual([{ items: [...items], pair: { key: 'a', label: 'Size' } }]);
+  });
+
   it('ends a run at an item that names no leaf', () => {
     const items = ['x', 'gap', 'y'];
     const leaves: Record<string, PrefLeaf> = { x: leaf('X', { with: 'y' }), y: leaf('Y') };
@@ -44,5 +49,31 @@ describe('pairRuns', () => {
   it('reads a chain of pairs, each naming the next, as one row under the first', () => {
     const items = [['a', leaf('A', { with: 'b', label: 'Size' })], ['b', leaf('B', { with: 'c' })], ['c', leaf('C')]] as const;
     expect(pairRuns(items, own)).toEqual([{ items: [...items], pair: { key: 'a', label: 'Size' } }]);
+  });
+
+  it('pairs a leaf two leaves name with the one it neighbors', () => {
+    const items = [['a', leaf('A', { with: 'c' })], ['b', leaf('B', { with: 'c' })], ['c', leaf('C')]] as const;
+    expect(pairRuns(items, own)).toEqual([{ items: [items[0]] }, { items: [items[1], items[2]], pair: { key: 'b', label: 'B' } }]);
+  });
+
+  it('is one row where a leaf and its partner both name the next', () => {
+    const items = [['a', leaf('A', { with: ['b', 'c'] })], ['b', leaf('B', { with: 'c' })], ['c', leaf('C')]] as const;
+    expect(pairRuns(items, own)).toEqual([{ items: [...items], pair: { key: 'a', label: 'A' } }]);
+  });
+
+  it('starts a row at a later link of a chain where the first is moved away', () => {
+    const items = [['a', leaf('A', { with: 'b' })], ['w', leaf('W')], ['b', leaf('B', { with: 'c' })], ['c', leaf('C')]] as const;
+    expect(pairRuns(items, own)).toEqual([
+      { items: [items[0]] },
+      { items: [items[1]] },
+      { items: [items[2], items[3]], pair: { key: 'b', label: 'B' } },
+    ]);
+  });
+
+  it('is one row where partners name each other, or two name the same one', () => {
+    const overlapping = [['a', leaf('A', { with: ['b', 'c'] })], ['b', leaf('B', { with: ['c', 'd'] })], ['c', leaf('C')], ['d', leaf('D')]] as const;
+    expect(pairRuns(overlapping, own)).toEqual([{ items: [...overlapping], pair: { key: 'a', label: 'A' } }]);
+    const mutual = [['a', leaf('A', { with: 'b' })], ['b', leaf('B', { with: ['a', 'c'] })], ['c', leaf('C')]] as const;
+    expect(pairRuns(mutual, own)).toEqual([{ items: [...mutual], pair: { key: 'a', label: 'A' } }]);
   });
 });

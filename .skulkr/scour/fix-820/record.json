@@ -1,0 +1,131 @@
+{
+ "run": 820,
+ "areas": [
+  {
+   "area": "geom.warp",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarp.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarp.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/warpPath.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/warpPath.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/lbfgs.ts",
+        "packages/geom/src/warp/injective.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/meshMap.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/warp/pinWarpMesh.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Solve inspection exposes cached mesh buffers (scour) | fixed 25e8af09de",
+       "sha": "25e8af09de"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Interior pins near the outline miss their targets (scour) | fixed 1cdca38902",
+       "sha": "1cdca38902"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] A closed cubic loop with one anchor disappears (scour) | fixed 5ed119f90c",
+       "sha": "5ed119f90c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] An isolated anchor loses its corner settings (scour) | fixed dd10e38dba",
+       "sha": "dd10e38dba"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Untangling mixes curvature across objectives (scour) | fixed 2f4c9a259d",
+       "sha": "2f4c9a259d"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Off-mesh extension starts from the wrong boundary point (scour) | fixed b467d10cae",
+       "sha": "b467d10cae"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Pin meshing ignores the visible corner outline (scour) | fixed 9461fea484",
+       "sha": "9461fea484"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour820-geom.warp-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 616,
+       "total": 616
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5171533,
+     "minutes": 11.128383333333334
+    }
+   ]
+  }
+ ],
+ "commit": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+ "on": "main",
+ "started": "2026-12-22T10:59:10.187Z"
+}

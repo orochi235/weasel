@@ -109,8 +109,8 @@ describe('useGuides, stateful', () => {
       const seeded: Guide[] = [0, 1, 2, 3].map((i) => ({ id: `s${i}`, axis: i % 2 ? 'y' : 'x', offset: i * 10 }));
       act(() => { for (const g of seeded) r.hook.current.addGuide(g); });
       const store = r.hook.current;
-      const done: { op: Op; before: Guide[] }[] = [];
-      const undone: { op: Op; after: Guide[] }[] = [];
+      const done: { op: Op; before: readonly Guide[] }[] = [];
+      const undone: { op: Op; after: readonly Guide[] }[] = [];
       let fresh = 0;
       const now = () => r.hook.current.getGuides();
       for (const a of actions) {

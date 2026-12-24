@@ -1,10 +1,11 @@
 import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
-import { activeNear } from './focusNear';
+import { drawnParentOf } from './drawnParentOf';
+import { activeNear, rootOf } from './focusNear';
 import { isHtmlElement } from './isHtmlElement';
 import { isRendered } from './isRendered';
 
-const EDITABLE = '[contenteditable]:not([contenteditable="false"])';
+const EDITABLE = '[contenteditable]';
 const TABBABLE = `a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], ${EDITABLE}`;
 
 
@@ -18,9 +19,21 @@ const inClosedDetails = (el: HTMLElement): boolean => {
   return false;
 };
 
-/** Whether `el` is an editing host: editable, under nothing editable that would make it part of a larger host. */
-const isEditingHost = (el: HTMLElement): boolean =>
-  el.matches(EDITABLE) && el.parentElement?.closest('[contenteditable]')?.matches(EDITABLE) !== true;
+const editability = (el: Element): boolean | undefined => {
+  const value = el.getAttribute('contenteditable')?.toLowerCase();
+  if (value === '' || value === 'true' || value === 'plaintext-only') return true;
+  if (value === 'false') return false;
+  return undefined;
+};
+
+const isEditingHost = (el: HTMLElement): boolean => {
+  if (editability(el) !== true) return false;
+  for (let parent = el.parentElement?.closest(EDITABLE); parent; parent = parent.parentElement?.closest(EDITABLE)) {
+    const editable = editability(parent);
+    if (editable !== undefined) return !editable;
+  }
+  return true;
+};
 
 /** A player showing its controls and an editing host take a Tab stop, though `tabIndex` reads -1 for either with
  *  no `tabindex`. */
@@ -29,8 +42,15 @@ const tabIndexOf = (el: HTMLElement): number => {
   return el.matches('audio[controls], video[controls]') || isEditingHost(el) ? 0 : el.tabIndex;
 };
 
+const isInert = (el: Element): boolean => {
+  for (let at: Element | null = el; at; at = drawnParentOf(at)) {
+    if (at.hasAttribute('inert')) return true;
+  }
+  return false;
+};
+
 const isTabbable = (el: HTMLElement): boolean =>
-  tabIndexOf(el) >= 0 && !el.matches(':disabled') && el.closest('[hidden], [inert]') === null
+  tabIndexOf(el) >= 0 && !el.matches(':disabled') && el.closest('[hidden]') === null && !isInert(el)
   && (el as HTMLInputElement).type !== 'hidden' && !inClosedDetails(el) && isRendered(el);
 
 /** The place a positive `tabindex` declares in tab order, as `tabSort` reads it. */
@@ -39,26 +59,39 @@ const placeOf = (el: HTMLElement): number | undefined => (el.tabIndex > 0 ? el.t
 /** `els`, in tab order, with each named radio group down to the one radio Tab stops on: the checked one, else the
  *  first in tab order going forward and the last going back, as Shift+Tab enters it. */
 function oneRadioPerGroup(els: readonly HTMLElement[], direction: 'next' | 'prev'): HTMLElement[] {
-  const groups = new Map<string, HTMLInputElement[]>();
-  const keyOf = (el: HTMLElement): string | null => {
-    const r = el as HTMLInputElement;
-    if (r.localName !== 'input' || r.type !== 'radio' || r.name === '') return null;
-    return `${r.form ? [...r.ownerDocument.forms].indexOf(r.form) : -1}\u0000${r.name}`;
-  };
-  for (const el of els) {
-    const key = keyOf(el);
-    if (key !== null) groups.set(key, [...(groups.get(key) ?? []), el as HTMLInputElement]);
+  const groups = new Map<HTMLFormElement | null, Map<string, HTMLInputElement>>();
+  for (const el of direction === 'next' ? els : [...els].reverse()) {
+    if (el.localName !== 'input') continue;
+    const radio = el as HTMLInputElement;
+    if (radio.type !== 'radio' || radio.name === '') continue;
+    let names = groups.get(radio.form);
+    if (!names) groups.set(radio.form, names = new Map());
+    if (radio.checked || !names.has(radio.name)) names.set(radio.name, radio);
   }
   return els.filter((el) => {
-    const key = keyOf(el);
-    if (key === null) return true;
-    const group = groups.get(key)!;
-    return el === (group.find((r) => r.checked) ?? (direction === 'next' ? group[0] : group[group.length - 1]));
+    if (el.localName !== 'input') return true;
+    const radio = el as HTMLInputElement;
+    return radio.type !== 'radio' || radio.name === '' || groups.get(radio.form)?.get(radio.name) === radio;
   });
 }
 
 const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 const inTabOrder = tabBefore(placeOf, follows);
+
+/** Focus the next tab stop in the element's root, or the closest preceding one. */
+export function focusBeside(el: HTMLElement): void {
+  const root = rootOf(el);
+  const menuPanel = '[role="menu"][data-weasel-overlay]';
+  const parentMenu = el.closest(menuPanel);
+  const candidates = [...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter((candidate) =>
+    candidate !== el && candidate.closest(menuPanel) === parentMenu && isTabbable(candidate));
+  const after = candidates.filter((candidate) => follows(el, candidate));
+  const before = candidates.filter((candidate) => follows(candidate, el)).reverse();
+  for (const candidate of [...after, ...before]) {
+    candidate.focus();
+    if (root.activeElement === candidate) return;
+  }
+}
 
 /**
  * Keyboard focus inside `root` as a headless `FocusScope`, the contract a HUD's widget focus answers too. Its
@@ -67,18 +100,25 @@ const inTabOrder = tabBefore(placeOf, follows);
  * in a closed `<details>`, and one radio per named group: its checked one, else the first, or the last going back. Holds no state: it reads and moves the DOM's own focus.
  */
 export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> {
+  const isTarget = (value: unknown): value is HTMLElement => isHtmlElement(value) && root.contains(value);
   const focusedIn = (): HTMLElement | null => {
-    const a = activeNear(root);
-    return isHtmlElement(a) && root.contains(a) ? a : null;
+    const active = activeNear(root);
+    return isTarget(active) ? active : null;
   };
   const focusEl = (el: HTMLElement, visible: boolean): boolean => {
     el.focus({ focusVisible: visible });
     return activeNear(root) === el;
   };
-  const orderFor = (direction: 'next' | 'prev') => oneRadioPerGroup(
-    tabSort([...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter(isTabbable), placeOf),
-    direction,
-  );
+  const orderFor = (direction: 'next' | 'prev') => {
+    const local = [...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter(isTabbable);
+    if (!local.some((el) => el.localName === 'input' && (el as HTMLInputElement).type === 'radio')) {
+      return tabSort(local, placeOf);
+    }
+    const outside = [...rootOf(root).querySelectorAll('input')].filter(isHtmlElement).filter((el) =>
+      !root.contains(el) && (el as HTMLInputElement).type === 'radio' && isTabbable(el));
+    const ordered = [...local, ...outside].sort((a, b) => a === b ? 0 : inTabOrder(a, b) ? -1 : 1);
+    return oneRadioPerGroup(ordered, direction).filter(isTarget);
+  };
 
   return {
     get focused() { return focusedIn(); },
@@ -102,10 +142,9 @@ export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> 
     },
     tabOrder: (direction = 'next') => orderFor(direction),
     subscribeFocus(fn) {
-      const onIn = (e: FocusEvent) => { if (isHtmlElement(e.target)) fn(e.target); };
+      const onIn = (e: FocusEvent) => { if (isTarget(e.target)) fn(e.target); };
       const onOut = (e: FocusEvent) => {
-        const to = e.relatedTarget as Node | null;
-        if (to?.nodeType === undefined || !root.contains(to)) fn(null);
+        if (isTarget(e.target) && !isTarget(e.relatedTarget)) fn(null);
       };
       root.addEventListener('focusin', onIn);
       root.addEventListener('focusout', onOut);

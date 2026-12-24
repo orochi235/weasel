@@ -146,3 +146,27 @@ describe('useAutosave', () => {
     await records.close();
   });
 });
+
+it('rolls back to the last save from another writer', async () => {
+  vi.useFakeTimers();
+  const { rerender } = renderHook(({ value }) => useAutosave(write(value)), { initialProps: { value: 'a' } });
+  await vi.advanceTimersByTimeAsync(300);
+  const { writeSession } = await import('./sessionStore');
+  await writeSession(['doc', 'b']);
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('storage full'); });
+  rerender({ value: 'c' });
+  await vi.advanceTimersByTimeAsync(300);
+  expect(localStorage.getItem('doc')).toBe('"b"');
+});
+
+it('flushes a pending write to its original target before saving the new target', async () => {
+  vi.useFakeTimers();
+  const { rerender } = renderHook(({ key }) => useAutosave(
+    () => ({ primary: [key, key] }), { revision: 1, target: [key] },
+  ), { initialProps: { key: 'first' } });
+  rerender({ key: 'second' });
+  expect(localStorage.getItem('first')).toBe('"first"');
+  expect(localStorage.getItem('second')).toBeNull();
+  await vi.advanceTimersByTimeAsync(300);
+  expect(localStorage.getItem('second')).toBe('"second"');
+});

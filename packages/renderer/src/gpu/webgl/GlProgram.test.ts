@@ -151,6 +151,22 @@ describe('GlProgram compiling in the background', () => {
     expect(named('getUniformLocation').length).toBeGreaterThan(0);
   });
 
+  it('captures uniform requests when they are queued', () => {
+    const prog = new GlProgram(host(), VERT_SRC, FRAG_SRC);
+    const names = ['u_original'];
+    const declaration = { type: 'float', size: 3 };
+    const arrays = new Map([['u_values', declaration]]);
+    prog.lookupUniforms(names);
+    prog.lookupUniformArrays(arrays);
+    names[0] = 'u_reused';
+    declaration.size = 1;
+    arrays.set('u_other', declaration);
+    expect(prog.has('u_original')).toBe(true);
+    expect(prog.has('u_reused')).toBe(false);
+    expect(prog.array('u_values')?.size).toBe(3);
+    expect(prog.has('u_other')).toBe(false);
+  });
+
   it('flushes after the link, so the compile starts before the next call that syncs', () => {
     new GlProgram(host(), VERT_SRC, FRAG_SRC);
     const link = recorder.calls.findIndex((c) => c.name === 'linkProgram');

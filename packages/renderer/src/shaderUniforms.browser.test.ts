@@ -4,7 +4,7 @@
  * slot of the array reached the shader, and a re-registered source reached
  * the screen on the next frame.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { WeaselRenderer, registerProgram, type ShaderUniform, registerTexture } from '@weasel-js/renderer';
 import { _resetProgramRegistryForTests, _resetTextureRegistryForTests } from '@weasel-js/renderer/test-seams';
 
@@ -52,6 +52,32 @@ afterEach(() => {
 function solidBitmap(r: number, g: number, b: number): Promise<ImageBitmap> {
   return createImageBitmap(new ImageData(new Uint8ClampedArray([r, g, b, 255]), 1, 1));
 }
+
+it('links a conditional GLSL entry point with explicit precision and keeps user uniforms separate', () => {
+  const { gl, renderer } = setup();
+  const source = `#version 300 es
+#define COLOR_SLOT 0
+layout(location = COLOR_SLOT) out highp vec4 outColor;
+uniform highp float weasel_fade, weasel_colorDelta, weasel_colorBias, u_weaselId, u_weaselIdMap;
+#if __VERSION__ < 300
+void main() {}
+#else
+void main(void);
+void main() {
+  outColor = vec4(weasel_fade + weasel_colorDelta, weasel_colorBias + u_weaselId, u_weaselIdMap, 1.0);
+}
+#endif
+`;
+  try {
+    renderer.registerProgram(registerProgram('browser-kit-names', { glsl: { frag: source } }));
+    const pixels = draw(renderer, gl, 'browser-kit-names', {
+      weasel_fade: 0.5, weasel_colorDelta: 0.5, weasel_colorBias: 0.25, u_weaselId: 0.75, u_weaselIdMap: 1,
+    });
+    expect(pixels).toEqual(Array.from({ length: W }, () => [255, 255, 255, 255]));
+  } finally {
+    renderer.dispose();
+  }
+});
 
 describe('array uniforms in a real context', () => {
   it('fills every slot of a vec4 array from one flat Float32Array', () => {
@@ -131,5 +157,57 @@ void main() { outColor = vec4(1.0, 0.0, 0.0, 1.0); }`;
   it('takes the group\'s color matrix, isolated or not', () => {
     expect(pixel(false, 1, SWAP)).toEqual([0, 0, 255, 255]);
     expect(pixel(true, 1, SWAP)).toEqual([0, 0, 255, 255]);
+  });
+});
+
+describe('linked uniform reflection', () => {
+  it.each([
+    ['conditional length', '#if 1\n#define RESERVED 1\n#else\n#define RESERVED 3\n#endif\nuniform float u_values[4 - RESERVED];', 'u_values[2]', 'u_values', [0, 0, 1]],
+    ['inactive element type', '#if 0\nuniform vec2 u_values[2];\n#else\nuniform float u_values[2];\n#endif', 'u_values[1]', 'u_values', [0, 1]],
+    ['negative constants', 'const int FIRST = -2, LAST = 2;\nuniform float u_values[LAST - FIRST + 1];', 'u_values[4]', 'u_values', [0, 0, 0, 0, 1]],
+    ['macro alias', '#define COLOR_UNIFORM u_value\nuniform float COLOR_UNIFORM;', 'u_value', 'u_value', 1],
+    ['macro precedence', '#define TAP_COUNT 1 + 3\nuniform float u_values[2 * TAP_COUNT];', 'u_values[4]', 'u_values', [0, 0, 0, 0, 1, 1, 1, 1]],
+    ['local struct scope', 'struct Params { float weights[2]; };\nvoid helper() { struct Params { vec2 weights[4]; }; Params localParams; }\nuniform Params u_params;', 'u_params.weights[1]', 'u_params.weights', [0, 1]],
+    ['optimized tail', 'uniform float u_values[4];', 'u_values[0]', 'u_values', [1, 0, 0, 0]],
+  ] as const)('draws with %s', (id, declarations, expression, name, input) => {
+    const { gl, renderer } = setup();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const source = `#version 300 es
+precision highp float;
+${declarations}
+out vec4 outColor;
+void main() { outColor = vec4(${expression}, 0.0, 0.0, 1.0); }`;
+      renderer.registerProgram(registerProgram(id, { glsl: { frag: source } }));
+      const value = typeof input === 'number' ? input : Float32Array.from(input);
+      expect(draw(renderer, gl, id, { [name]: value })[0]).toEqual([255, 0, 0, 255]);
+      if (id === 'macro precedence') expect(warn).toHaveBeenCalledWith(expect.stringContaining('(5 elements)'));
+      expect(gl.getError()).toBe(gl.NO_ERROR);
+    } finally {
+      warn.mockRestore();
+      renderer.dispose();
+    }
+  });
+
+  it('uses the active vertex array when the fragment declaration is disabled', () => {
+    const { gl, renderer } = setup();
+    try {
+      const vert = `#version 300 es
+in vec2 a_position;
+uniform vec2 u_offsets[4];
+void main() { gl_Position = vec4(a_position + u_offsets[3], 0.0, 1.0); }`;
+      const frag = `#version 300 es
+precision highp float;
+#if 0
+uniform vec2 u_offsets[2];
+#endif
+out vec4 outColor;
+void main() { outColor = vec4(1.0, 0.0, 0.0, 1.0); }`;
+      renderer.registerProgram(registerProgram('vertex-array', { glsl: { vert, frag } }));
+      expect(draw(renderer, gl, 'vertex-array', { u_offsets: new Float32Array(8) })[0]).toEqual([255, 0, 0, 255]);
+      expect(gl.getError()).toBe(gl.NO_ERROR);
+    } finally {
+      renderer.dispose();
+    }
   });
 });

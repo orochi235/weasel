@@ -60,7 +60,7 @@ export const romanKind: DisplayKind<RomanDisplay> = {
     if (r === undefined) return [numberPart(value, ctx.locale, { maximumFractionDigits: 0 })];
     return [{ type: 'numeral', value: d.lower ? r.toLowerCase() : r }];
   },
-  speak: (value, _d, ctx) => spokenSign(numberPart(roundWhole(value), ctx.locale, { maximumFractionDigits: 0, useGrouping: false }).value),
+  speak: (value, _d, ctx) => spokenSign(numberPart(roundWhole(value), ctx.locale, { maximumFractionDigits: 0, useGrouping: false }).value, ctx.locale),
   parse: (text, _d, ctx) => {
     const r = fromRoman(text);
     return Number.isNaN(r) ? roundWhole(parseNumberIn(text, undefined, ctx.locale)) : r;
@@ -86,7 +86,7 @@ export const ordinalKind: DisplayKind<OrdinalDisplay> = {
   format: (value, _d, ctx) => {
     const n = roundWhole(value);
     const number = numberPart(n, ctx.locale, { maximumFractionDigits: 0 });
-    if (!Number.isFinite(n) || !ctx.locale.startsWith('en')) return [number];
+    if (!Number.isFinite(n) || new Intl.Locale(ctx.locale).language !== 'en') return [number];
     const rule = new Intl.PluralRules('en-US', { type: 'ordinal' }).select(n);
     return [number, { type: 'ordinal', value: SUFFIXES[rule] ?? 'th' }];
   },

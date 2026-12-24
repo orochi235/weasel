@@ -166,3 +166,21 @@ describe('browserReservedChord', () => {
     expect(browserReservedChord({ kind: 'key', key: 'l', mods: { meta: true, alt: true } }, false)).toBeNull();
   });
 });
+
+it('recognizes reserved chords written with key aliases', () => {
+  expect(browserReservedChord({ kind: 'key', key: 'Esc', mods: { mod: true, shift: true } }, false)?.use).toMatch(/Task Manager/);
+  expect(browserReservedChord({ kind: 'key', key: 'Space', mods: { mod: true } }, true)?.use).toMatch(/Spotlight/);
+});
+
+it('reserves both directions of switching apps, windows, and tabs', () => {
+  for (const [key, mods, apple] of [
+    ['Tab', { ctrl: true }, false],
+    ['Tab', { mod: true }, true],
+    ['Tab', { alt: true }, false],
+    ['`', { mod: true }, true],
+  ] as const) {
+    expect(browserReservedChord({ kind: 'key', key, mods }, apple)).not.toBeNull();
+    expect(browserReservedChord({ kind: 'key', key, mods: { ...mods, shift: true } }, apple)).not.toBeNull();
+  }
+  expect(browserReservedChord({ kind: 'key', key: '~', mods: { mod: true, shift: true } }, true)).not.toBeNull();
+});

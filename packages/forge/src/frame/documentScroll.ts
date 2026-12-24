@@ -1,7 +1,9 @@
 import type { FromFrame } from '../protocol/messages';
+import { watchContent } from '../watchContent';
 
 /** Where a frame document stands, kept in step with the shell. */
 export interface DocumentScroll {
+  /** Scrolls the document to `to`, and there again as its content grows: one still short clamps where it can stand. */
   apply(to: { left: number; top: number }): void;
   dispose(): void;
 }
@@ -24,11 +26,22 @@ export function followDocumentScroll(doc: Document, send: (msg: FromFrame) => vo
   };
   report();
   view?.addEventListener('scroll', report, { passive: true });
+  let asked: { left: number; top: number } | null = null;
+  let unwatch: (() => void) | null = null;
+  const stand = () => {
+    if (!asked) return;
+    if (scroller.scrollLeft !== asked.left) scroller.scrollLeft = asked.left;
+    if (scroller.scrollTop !== asked.top) scroller.scrollTop = asked.top;
+  };
   return {
-    apply({ left, top }) {
-      scroller.scrollLeft = left;
-      scroller.scrollTop = top;
+    apply(to) {
+      asked = to;
+      stand();
+      unwatch ??= watchContent(scroller, stand);
     },
-    dispose: () => view?.removeEventListener('scroll', report),
+    dispose() {
+      view?.removeEventListener('scroll', report);
+      unwatch?.();
+    },
   };
 }

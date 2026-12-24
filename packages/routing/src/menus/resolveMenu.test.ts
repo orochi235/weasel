@@ -102,6 +102,12 @@ describe('resolveSchemaMenu: action leaves', () => {
     const es = resolveSchemaMenu(menu({ a: act('doc:align:l') }), src);
     expect(labels(es)).toEqual(['Left']);
   });
+  it('tells apart an id and a variant key that hold colons', () => {
+    const variant = (id: string, key: string): Action => ({ id, label: id, invoker: immediate, variants: [{ key, label: `${id} ${key}`, params: {} }] });
+    const src = sources({ actions: () => [variant('doc:align', 'left'), variant('doc', 'align:left')] });
+    expect(labels(resolveSchemaMenu(menu({ a: act('doc:align:left'), b: act('doc:align~1left') }), src)))
+      .toEqual(['doc:align left', 'doc align:left']);
+  });
   it('warns when a row names both an action and another action’s variant', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const clash: Action = { id: 'align:l', label: 'Align left, alone', invoker: immediate };

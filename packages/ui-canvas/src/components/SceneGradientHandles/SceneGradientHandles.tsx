@@ -58,6 +58,14 @@ export function SceneGradientHandles<
   TLayer extends string,
   TPose extends RectPose,
 >(props: SceneGradientHandlesProps<TData, TLayer, TPose>): ReactElement | null {
+  return <TargetGradientHandles key={JSON.stringify([props.nodeId, props.slot])} {...props} />;
+}
+
+function TargetGradientHandles<
+  TData extends PaintedNodeData,
+  TLayer extends string,
+  TPose extends RectPose,
+>(props: SceneGradientHandlesProps<TData, TLayer, TPose>): ReactElement | null {
   const { scene, containerRef, nodeId, slot, view, className } = props;
   const frame = useNodeOverlayFrame(scene, containerRef, nodeId, { view });
   const edit = useOngoingAction(slot === 'fill' ? 'setFill' : 'setStroke');

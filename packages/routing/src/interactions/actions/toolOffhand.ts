@@ -1,3 +1,4 @@
+import { capabilitiesAllowed, type AllowedCapabilities, type CapabilityTag } from '@weasel-js/modes';
 import type { Action } from './action';
 import type { BoundGesture } from './binding';
 import { resolveParams, type InvocationCtx, type BindingOptions } from './invoker';
@@ -15,6 +16,7 @@ export const TOOL_OFFHAND_ID = 'tool.offhand';
 export interface ToolOffhandBindingSpec {
   toolId: string;
   key: string | string[];
+  capabilities?: readonly CapabilityTag[];
 }
 
 /** `KeyboardEvent.key` for a declared `Eligibility.offhand` trigger. The
@@ -42,9 +44,9 @@ export function offhandKeyFor(trigger: HotkeyTrigger): string {
 export function buildToolOffhandBindings(
   specs: readonly ToolOffhandBindingSpec[],
 ): BoundGesture[] {
-  return specs.map(({ toolId, key }) => ({
+  return specs.map(({ toolId, key, capabilities }) => ({
     spec: { ...heldKeySpec(key), phase: BETWEEN_GESTURES },
-    opts: { id: `${TOOL_OFFHAND_ID}.${toolId}`, params: { toolId } },
+    opts: { id: `${TOOL_OFFHAND_ID}.${toolId}`, params: { toolId, ...(capabilities?.length ? { capabilities } : {}) } },
   }));
 }
 
@@ -72,6 +74,11 @@ const MODIFIER_KEYS: ReadonlySet<string> = new Set(['alt', 'control', 'meta', 's
 // already down when it lands is an accident of the order they were pressed in.
 
 const SHIFT_OR_ALT: ModSpec = { alt: 'optional', shift: 'optional' };
+
+export function offhandAllowed(allowed: AllowedCapabilities | undefined, params: Record<string, unknown> | undefined): boolean {
+  const tags = params?.capabilities;
+  return allowed === undefined || !Array.isArray(tags) || capabilitiesAllowed(allowed, tags);
+}
 
 /** Build the consolidated `tool.offhand` action — "hold a key to engage a
  *  secondary tool" (e.g. Space-for-hand). `bindings` enumerates one

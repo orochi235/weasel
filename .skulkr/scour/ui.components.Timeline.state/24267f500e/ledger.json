@@ -4,11 +4,15 @@
  "files": [
   "packages/ui/src/components/Timeline/TimelineInspector.tsx",
   "packages/ui/src/components/Timeline/index.ts",
+  "packages/ui/src/components/Timeline/keyPart.ts",
   "packages/ui/src/components/Timeline/keys.ts",
   "packages/ui/src/components/Timeline/lanes.ts",
+  "packages/ui/src/components/Timeline/rulerMap.ts",
   "packages/ui/src/components/Timeline/timeScale.ts",
   "packages/ui/src/components/Timeline/timelineState.ts",
-  "packages/ui/src/components/Timeline/useKeyDrag.ts"
+  "packages/ui/src/components/Timeline/useKeyDrag.ts",
+  "packages/ui/src/components/Timeline/useLaneGraphEdits.ts",
+  "packages/ui/src/components/Timeline/useTrackEdits.ts"
  ],
  "occasions": [
   {
@@ -77,6 +81,72 @@
    "at": "2026-12-06T04:42:42.492Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4418583,
+   "minutes": 2.04325,
+   "at": "2026-12-23T01:48:47.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.40327330000000006,
+   "minutes": 1.6079833333333333,
+   "at": "2026-12-23T01:50:29.826Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4413211,
+   "minutes": 2.3942333333333337,
+   "at": "2026-12-23T01:52:58.031Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.38817880000000005,
+   "minutes": 1.4779,
+   "at": "2026-12-23T01:54:29.413Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3488412,
+   "minutes": 1.2554666666666667,
+   "at": "2026-12-23T01:55:47.214Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.36251829999999996,
+   "minutes": 1.5160333333333331,
+   "at": "2026-12-23T01:57:24.191Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1080,6 +1150,515 @@
      34
     ]
    }
+  },
+  {
+   "id": "D43",
+   "claim": "Reordering equal-time event crossings can silently redirect the selection to a different event",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:162 (trackReading)",
+   "severity": "medium",
+   "scenario": "Select the first of two event crossings at 500 ms with distinct callbacks, then externally swap them. Their times produce the same reading, so the held index now points at the other crossing and the next drag moves that crossing. The selection should be dropped when its crossing changes.",
+   "size": "function",
+   "cause": "equal-time events are fingerprinted by time alone",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Reusing one nested track object in several places can swap fold state between its occurrences",
+   "where": "packages/ui/src/components/Timeline/lanes.ts:88 (foldsOf)",
+   "severity": "medium",
+   "scenario": "Render the same nested track object twice, then expand only its first occurrence. The next build reads the second occurrence's fold from the WeakMap for the first occurrence and assigns the other fold to the second. The second lane opens instead of the one clicked.",
+   "size": "function",
+   "cause": "fold history keys occurrences by object identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Replacing a dragged key in place mid-drag can commit the drag to its replacement",
+   "where": "packages/ui/src/components/Timeline/keyPart.ts:43 (copyIn)",
+   "severity": "medium",
+   "scenario": "Start dragging the middle key on a three-key lane, then have the owner replace just that key with a different key at the same index. The track and sibling counts stay the same. With neither the original nor the last written key present, the fallback still returns the index, so release can change the replacement instead of canceling the removed key's drag.",
+   "size": "function",
+   "cause": "positional fallback accepts mismatched replacement entries",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Timeline/keyPart.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "Graph edits lose the edited key's index when an unchanged entry shares the same key object",
+   "where": "packages/ui/src/components/Timeline/useLaneGraphEdits.ts:31 (changedKey)",
+   "severity": "low",
+   "scenario": "Build a numeric track with the same keyframe object in two slots at a cut and another key later. Nudge one of the two slots vertically with the keyboard. The layer replaces that slot, but the other slot still contributes the old object to the set, so changedKey returns null and the nudge never reaches the owner.",
+   "size": "function",
+   "cause": "set difference discards entry multiplicity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Moving a key over a zero-width time window can retime it to the window origin",
+   "where": "packages/ui/src/components/Timeline/useKeyDrag.ts:57 (useKeyDrag)",
+   "severity": "low",
+   "scenario": "A controlled window has from and to both at 500 ms while a lane contains a key at 800 ms, or the window collapses to that point during its drag. Once pointer travel exceeds half a pixel, the code only disables snapping, and the constant slider mapping commits 500 ms even though that window cannot resolve a new time from pointer movement.",
+   "size": "line",
+   "cause": "degenerate span disables snapping but still resolves an edit",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "An easing drag can undo an external reorder of keys at a cut",
+   "where": "packages/ui/src/components/Timeline/keyPart.ts:69 (write)",
+   "severity": "medium",
+   "scenario": "Start dragging the easing handle for the first of two equal-time keys, with an earlier key so the incoming segment has positive length. While the drag is active have the owner swap the equal-time keys while preserving their objects. The part finds the intended key by identity, then uses its press-time index as home even though the patch changes only easing. Committing can swap the keys back and change which value wins at the cut.",
+   "size": "function",
+   "cause": "a patch without a time change still supplies the original index",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Timeline/keyPart.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "An inspector callback can edit a key after its lane has been folded away",
+   "where": "packages/ui/src/components/Timeline/TimelineInspector.tsx:46 (edit)",
+   "severity": "medium",
+   "scenario": "A custom key editor starts a debounced or asynchronous value commit for a selected key inside an expanded timeline. Fold that timeline before the commit runs. Timeline.tsx clears the selection and hides the editor, but the retained callback still finds the original key at its old index and applies the edit. A folded-away key should be ineligible for inspector edits.",
+   "size": "function",
+   "cause": "delayed edit validates key identity without checking current inspector selection",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Swapping two same-shaped lanes silently retargets the selection",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:73 (useKeyAndSegment)",
+   "severity": "medium",
+   "scenario": "Select a key on the first of two unlabeled, callback-driven sampled tracks whose keys are both at 0 and 500 ms. Reorder the two existing track objects from outside the Timeline. Their track readings match, since the callbacks and unique-time values contribute nothing. The selection stays on slot zero and Delete removes the other track's key. The old selection should be dropped when its lane is replaced.",
+   "size": "design",
+   "cause": "positional selection pin conflates distinct tracks with the same reading",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A drag can jump to a shared key on a different lane after its first preview",
+   "where": "packages/ui/src/components/Timeline/keyPart.ts:47 (find)",
+   "severity": "medium",
+   "scenario": "Two callback-driven tracks reuse a keyframe object from the same key list. Drag that key on the second track and have the owner echo the preview, then independently replace the edited track object while preserving its preview keys. The pressed track and last written track are gone, so the search finds the old shared key on the first track before it looks for the written key on the second. Further drag input edits the first track. The drag should keep following its preview occurrence.",
+   "size": "function",
+   "cause": "global search for original entry outranks the written entry at the active path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Rejecting a committed move after live previews can lose the original selection",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:106 (selectKey)",
+   "severity": "medium",
+   "scenario": "Drag key index 0 past index 1, with onInput echoing the reordered tracks and onChange rejecting the commit by restoring the press-time tracks. The saved fallback comes from the latest preview's inspected index and track reading. The restored press-time track matches neither the fallback nor the sent commit, so the selection is dropped. The selection should return to the key's press-time index when the owner restores that track.",
+   "fix": [
+    "packages/ui/src/components/Timeline/useTrackEdits.ts"
+   ],
+   "size": "design",
+   "cause": "pending selection records preview as the pre-edit state",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A controlled key selection can reappear after its row is folded",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:101 (selectKey)",
+   "severity": "low",
+   "scenario": "Pass a controlled key selection inside an expanded nested timeline and keep the selection prop unchanged when the component reports null. Folding calls selectKey(null), which clears the pin, but the next render still reads the controlled key and creates a fresh pin. The selection survives the fold instead of being dropped as useFolds specifies.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "function",
+   "cause": "clearing the pin does not suppress a still-given selection",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A later external edit can revive a previously sent track reading and leave selection on the wrong key",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:65 (readsOwn)",
+   "severity": "medium",
+   "scenario": "Use Timeline to insert a key, then clear selection. The owner appends a key before the now-unselected track's other keys, and the user selects one of those other keys at its new index. Undo the owner's insertion externally. The track now reads like the last Timeline edit, so the selection survives at the same index and jumps to its neighbor, even though the Timeline never sent this undo.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "design",
+   "cause": "last sent reading remains eligible to authorize changes indefinitely",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Completing an old key editor after Timeline unmounts still writes tracks",
+   "where": "packages/ui/src/components/Timeline/TimelineInspector.tsx:46 (edit)",
+   "severity": "medium",
+   "scenario": "A custom key editor starts an asynchronous value selection and retains its commit callback. The owner switches animations and unmounts that Timeline before the selection resolves. Calling the retained callback still finds the key in the last committed tracks and runs the old Timeline's onChange with its old track list. A closed Timeline should no longer publish an edit.",
+   "fix": [
+    "packages/ui/src/components/Timeline/TimelineInspector.tsx"
+   ],
+   "size": "function",
+   "cause": "late-commit guard has no mount lifetime check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Replacing the dragged track mid-drag can redirect the edit onto a different track",
+   "where": "packages/ui/src/components/Timeline/keyPart.ts:38 (copyIn)",
+   "severity": "medium",
+   "scenario": "Start dragging a key on an unlabeled sampled track, then replace that track from outside with another unlabeled sampled track with the same key count and keep the sibling count fixed. Neither the original track nor its keys are present, but the fallback treats the replacement as a copy and writes to its key at the old index. The removed key's edit should end without changing the replacement.",
+   "size": "design",
+   "cause": "copy detection checks only kind, label, and list lengths",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Folding an ancestor can transfer a descendant's expansion state to its sibling",
+   "where": "packages/ui/src/components/Timeline/lanes.ts:87 (foldsOf)",
+   "severity": "medium",
+   "scenario": "Expand a parent with two child timelines named Clip and expand only the second Clip. Collapse the parent, swap the two children while it is closed, and reopen it. The snapshot of visible rows taken while closed has no fold for either child, so ordinal assignment reopens the current second child instead of the original expanded child.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "design",
+   "cause": "fold history is discarded for hidden descendants while their expansion flags survive",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The ruler for an endless timeline can end before a finite nested repeat finishes",
+   "where": "packages/ui/src/components/Timeline/lanes.ts:160 (rulerExtent)",
+   "severity": "medium",
+   "scenario": "In a timeline with duration Infinity, put a child at 1000 ms that plays a 1000 ms sequence three times. Its nested span ends at 4000 ms, but the extent calculation only visits the first pass's keys and ends at 2000 ms. The remaining finite passes cannot be reached through the ruler.",
+   "size": "function",
+   "cause": "fallback ruler extent visits key positions without accounting for finite nested run ends",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Duplicate-time key readings can equate distinct scalar values",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:176 (valueReading)",
+   "severity": "low",
+   "scenario": "On a sampled track using a custom interpolator for number and string values, select the first of two simultaneous keys with values 1 and \"1\", then swap them externally. Both values stringify to the same reading and the selection silently changes meaning.",
+   "size": "function",
+   "cause": "scalar value readings discard type",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Inserting during an existing drag still invokes the key seed callback",
+   "where": "packages/ui/src/components/Timeline/useTrackEdits.ts:135 (useTrackEdits, lane.insert)",
+   "severity": "low",
+   "scenario": "With one key held, use another pointer to double-click an empty sampled lane. Insert calls the consumer's seed function before apply discovers the active edit and refuses the insertion. A seed that reserves an ID or performs other work is called for an edit the timeline already knows it cannot take.",
+   "size": "line",
+   "cause": "active edit guard comes after key construction",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A completed mark drag retains its press-time track list",
+   "where": "packages/ui/src/components/Timeline/useKeyDrag.ts:39 (useKeyDrag)",
+   "severity": "medium",
+   "scenario": "Drag a key, release it, then replace most of the track data while leaving that lane mounted. The lane hides the closed drag but keeps the placed state and its edit handle. The handle closes over the key part, which closes over the original track list. Across several dragged lanes this can pin multiple obsolete snapshots for as long as those lanes stay mounted.",
+   "fix": [
+    "packages/ui/src/components/Timeline/useTrackEdits.ts"
+   ],
+   "size": "function",
+   "cause": "closed drag state and edit metadata retain edit closures",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A newly inserted nested lane inherits the open state of a deleted lane",
+   "where": "packages/ui/src/components/Timeline/lanes.ts:111 (foldsIn)",
+   "severity": "low",
+   "scenario": "Open the first of two nested tracks labeled Clip, leave the second closed, and delete the first. Insert a new Clip after the surviving one. The survivor retains Clip#1 and the new track gets Clip, which is still in the expanded set, so the new lane opens even though it neither survived nor replaced a track at its position.",
+   "fix": [
+    "packages/ui/src/components/Timeline/timelineState.ts"
+   ],
+   "size": "design",
+   "cause": "removed folds stay in the expanded set while their names are reused",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "An asynchronous inspector edit calls an obsolete change callback instead of the current one",
+   "where": "packages/ui/src/components/Timeline/TimelineInspector.tsx:56 (edit)",
+   "severity": "medium",
+   "scenario": "A custom editor starts an asynchronous value lookup and retains commit. Before it completes, the owner rerenders with the same keys and a new onChange that uses current owner state, such as the currently selected save destination. The retained commit passes the key-identity and hold checks against the latest render but invokes the old callback, so the change can be sent to the old destination.",
+   "size": "line",
+   "cause": "track list and hold state are read live while the callback is captured",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A key on a nested window's exclusive out point is drawn as playable",
+   "where": "packages/ui/src/components/Timeline/lanes.ts:72 (buildLanes)",
+   "severity": "low",
+   "scenario": "Put a sampled key at 500 ms in a nested track starting at zero with window [100, 500]. The animator hides the child at 500 ms because the out point is exclusive. The lane records 500 as an inclusive end, so the mark and graph leave that key looking playable. Under a reversing ancestor, the exclusive endpoint maps to the lower edge instead.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneMarks.tsx",
+    "packages/ui/src/components/Timeline/LaneGraph.tsx"
+   ],
+   "size": "design",
+   "cause": "lane bounds discard endpoint inclusion",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Selecting a segment can reveal the previous key again when the segment is dropped",
+   "where": "packages/ui/src/components/Timeline/timelineState.ts:110 (selectSegment)",
+   "severity": "medium",
+   "scenario": "A controlled owner keeps its selected key prop while the user selects an easing segment, as the hook explicitly supports. Folding the segment's lane clears the segment and immediately reveals the old key again, potentially on the folded lane. Taking the segment should give up the previous key until a new selection arrives.",
+   "size": "function",
+   "cause": "the given key is masked only while the segment exists",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1472,7 +2051,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 1951
  },
  "lines": 698,
  "firstArea": "ui.components.Timeline_3",
@@ -1485,7 +2065,34 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "changed": true
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "c7d50e6d440b9a2eb9a76086f1b1840a0fdc57c1",
+   "to": "6f91ecefb792a29f3fa5a2dcab8736c7c461818d",
+   "changed": false
   }
  ],
- "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
+ "reviewAt": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
+ "fixMoves": [
+  {
+   "run": 471,
+   "after": 6,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "c7d50e6d440b9a2eb9a76086f1b1840a0fdc57c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "6f91ecefb792a29f3fa5a2dcab8736c7c461818d",
+   "to": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
+   "kept": 0.595,
+   "gained": 4
+  }
+ ]
 }

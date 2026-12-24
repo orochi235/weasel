@@ -10,8 +10,9 @@ import f from '../Field/Field.module.css';
 import { DockBarContext } from '../ToolbarDock/dockContext';
 import { useBarLead } from './barLeadHandle';
 import { useMenuLeast } from './useMenuLeast';
+import { useMenuWrites, useRedrawOnWrite } from './useRedrawOnWrite';
 import { useRun } from '../Run';
-import { PopFace, popIconAttr } from './popFace';
+import { PopFace, popAttrs } from './popFace';
 import { useControlAccess, useDisabled } from '../Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import s from './Bar.module.css';
@@ -21,12 +22,14 @@ import s from './Bar.module.css';
 export interface BarMenuSources {
   values: (path: string) => unknown;
   onChange?: (path: string, value: unknown) => void;
+  /** Told after a change in an action's settings submenu, which runs the action rather than `onChange`. */
+  valuesChanged?: () => void;
   /** The schema an alias in the menu points into. */
   over?: PrefGroup | PrefSection;
 }
 
 /** Props for {@link BarMenu}. */
-export interface BarMenuProps extends BarMenuSources {
+export interface BarMenuProps extends Omit<BarMenuSources, 'valuesChanged'> {
   /** What the button reads, and what names the menu. */
   label: string;
   /** A glyph before the label. */
@@ -61,7 +64,13 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   // `defaultOpen` holds until the menu has opened once or the reader has touched it.
   const pending = useRef(defaultOpen === true);
 
-  const resolve = () => resolveMenu(schema, { values, ...(write ? { onChange: write } : {}), ...(over ? { over } : {}) });
+  const [writes, wrote] = useMenuWrites();
+  const resolve = () => resolveMenu(schema, {
+    values, valuesChanged: wrote,
+    ...(write ? { onChange: (path: string, value: unknown) => { write(path, value); wrote(); } } : {}),
+    ...(over ? { over } : {}),
+  });
+  useRedrawOnWrite(writes, values, () => { if (trigger.open) trigger.redraw(resolve()); });
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 
   // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live.
@@ -70,15 +79,11 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
     if (off && open) close();
   }, [off, open, close]);
 
-  // An action registered after this mounts can be what makes the menu non-empty, so a shut default retries on each change.
-  useEffect(() => {
-    if (!pending.current || off) return;
-    const attempt = () => {
-      if (pending.current && showQuiet.current()) pending.current = false;
-    };
-    attempt();
-    return registry?.subscribe(attempt);
-  }, [registry, showQuiet, off]);
+  const retry = useLatest(() => {
+    if (!off && pending.current && showQuiet.current()) pending.current = false;
+  });
+  useEffect(() => retry.current());
+  useEffect(() => registry?.subscribe(() => retry.current()), [registry, retry]);
 
   return (
     <DockBarContext.Provider value={null}>
@@ -90,7 +95,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
           id={trigger.id}
           type="button"
           className={`${f.frame} ${s.popTrigger}`}
-          {...popIconAttr(icon)}
+          {...popAttrs(icon, orientation)}
           aria-haspopup="menu"
           aria-expanded={trigger.open}
           {...(off ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
@@ -114,13 +119,14 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
 export function useBarMenuResolver(): (schema: PrefGroup, sources: BarMenuSources) => MenuEntry[] {
   const registry = useActionsRegistry();
   const depReg = useOptionalDepRegistry();
-  return (schema, { values, onChange, over }) => resolveSchemaMenu(schema, {
+  return (schema, { values, onChange, valuesChanged, over }) => resolveSchemaMenu(schema, {
     actions: () => registry?.list() ?? [],
     depsFor: (action) => (depReg ? createActionDeps(action, depReg) : undefined),
     trigger: (id, params) => registry?.trigger(dynamicActionId(id), params) ?? false,
     begin: (id, params) => registry?.begin(dynamicActionId(id), params) ?? null,
     values,
     ...(onChange ? { onChange } : {}),
+    ...(valuesChanged ? { valuesChanged } : {}),
     ...(over ? { over } : {}),
   });
 }

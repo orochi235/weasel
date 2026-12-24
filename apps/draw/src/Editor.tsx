@@ -1,6 +1,6 @@
 import { placedPagesOf, type SceneCanvasApi, type SelectionApi, VIEW_TOOLS, type ToolsApi, useCanvasSize, type View, withoutTools } from '@weasel-js/core';
 import { createMeasurements } from '@weasel-js/measure';
-import type { ModeRegistry } from '@weasel-js/modes';
+import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import {
   DRAW_TOOLS, PATH_EDIT_TOOLS, PATH_TOOLS_TOOLS, RESHAPE_TOOLS, SLICE_TOOLS, WARP_TOOLS,
 } from '@weasel-js/path-tools';
@@ -215,7 +215,7 @@ export function Editor({ scene, selection, modality }: EditorProps): ReactElemen
   );
 }
 
-function DrawToolPalette({ tools, modeRegistry }: { tools: ToolsApi; modeRegistry: ModeRegistry }): ReactElement {
+function DrawToolPalette({ tools, modeRegistry }: { tools: ToolsApi; modeRegistry: ReadonlyModeRegistry }): ReactElement {
   return (
     <ToolPalette
       tools={tools}

@@ -1,0 +1,208 @@
+{
+ "run": 811,
+ "areas": [
+  {
+   "area": "ui.overlays",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dbda9620e4f98f59950b94ba5cca7e67f4a295c2",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/overlays/blockFrame.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/overlays/blockFrame.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/overlays/blockFrame.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/overlays/blockFrame.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/isRendered.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/isRendered.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/isRendered.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/overlays/overlayAnimation.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/overlays/overlayAnimation.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/idTokenFor.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/kitSettings.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/nodeText.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/overlays/overlayFrame.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Static zoom wrapper as containing block (scour) | fixed `98aaf1fb49`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Child zoom scales border and scroll correction (scour) | fixed `3582e95f00`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Small host loses its scale (scour) | fixed `bb9251e7be`, `fb27e81f24`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Zero-size host loses its scale (scour) | fixed `bb9251e7be`, `fb27e81f24`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Hidden roving root loses its future tab stop (scour) | fixed `a44c4fdca6`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Image-map names are case-folded (scour) | fixed `07e7de8d6f`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Hidden first image suppresses shared map links (scour) | fixed `553c8dc427`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Iframe tooltip leaves pre-placement transitions running (scour) | fixed `2dd54a52f6`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Existing highlight animation delays tooltip exit (scour) | fixed `733d424654`, `55f06e78e1`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Distinct row keys collide in element IDs (scour) | fixed `69f3d3b593`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Repeat interval preference allows zero (scour) | fixed `77e09e0330`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Fragment iterable bypasses label validation (scour) | fixed `1a8bdcda9c`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Reflected hosts reverse overlay placement (scour) | fixed `bb9251e7be`, `fb27e81f24`",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour811-ui.overlays-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1813,
+       "total": 1813
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.2199442,
+     "minutes": 18.427016666666667
+    }
+   ]
+  }
+ ],
+ "commit": "dbda9620e4f98f59950b94ba5cca7e67f4a295c2",
+ "on": "main",
+ "started": "2026-12-22T08:24:32.240Z"
+}

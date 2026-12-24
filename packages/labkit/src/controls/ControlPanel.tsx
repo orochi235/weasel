@@ -42,7 +42,9 @@ export interface ControlPanelProps<TC extends Record<string, unknown>>
    * number or text, each move of a slider's drag. Given, the instrument can
    * follow the edit while `setConfig` hears only the value it settles on,
    * once, which is one undo step. Omitted, a typed field writes only on Enter
-   * or blur, and Escape writes nothing; a slider writes as it moves.
+   * or blur, and Escape writes nothing; a slider writes as it moves. An edit
+   * that ends in a cancel writes back here what its first draft wrote over,
+   * and then the `AUTO` sentinel where the path was in `auto`.
    */
   draftConfig?: (path: string, value: unknown) => void;
   /** What is wrong with a value, by its path: each shows under its row, as an alert, and a custom row is
@@ -96,7 +98,8 @@ export interface ControlPanelProps<TC extends Record<string, unknown>>
   collapsed?: Readonly<Record<string, boolean>>;
   /** A fold moved. The key is a group's own path, or a section's label after a
    *  `#` and its group's path: `#Advanced` at the root, `look#Advanced` inside
-   *  the group at `look`. */
+   *  the group at `look`. A `#` in the path or the label is written `%23`, and
+   *  a `%` is written `%25`. */
   onCollapse?: (key: string, collapsed: boolean) => void;
   /** Dotted paths currently unpinned. A row in this set reads out `auto` beside its live, ghosted control,
    *  an edit to which writes the new value and so pins it, and clicking its label writes the sentinel back
@@ -176,6 +179,30 @@ function sectionFold(
   });
 }
 
+/** How the whole panel folds, or `undefined` where it does not. A remembered root fold implies that it does, as a
+ *  controlled state does for every other fold; the sections' own `collapsed` keys and `onCollapse` do not, or a lab
+ *  remembering only sections would get one. */
+function panelFold({
+  collapsible,
+  defaultCollapsed,
+  collapsed,
+  onCollapse,
+  twisty,
+}: Pick<
+  ControlPanelProps<Record<string, unknown>>,
+  'collapsible' | 'defaultCollapsed' | 'collapsed' | 'onCollapse' | 'twisty'
+>): CollapseProps | undefined {
+  const held = collapsed === undefined ? undefined : getOwn(collapsed, '');
+  if (!(collapsible ?? (defaultCollapsed !== undefined || held !== undefined))) return undefined;
+  return {
+    collapsible: true,
+    twisty,
+    defaultCollapsed,
+    collapsed: collapsed ? (held ?? defaultCollapsed ?? false) : undefined,
+    onCollapsedChange: onCollapse ? (next: boolean) => onCollapse('', next) : undefined,
+  };
+}
+
 /** Render an instrument's config schema as a stack of controls, each writing
  *  back through `setConfig`. Built on the property rows, so a lab's controls
  *  are the same aligned, themed rows the rest of the kit uses. */
@@ -225,10 +252,12 @@ function PanelBody<TC extends Record<string, unknown>>({
   const autoSet = usePanelAuto(given, resolved);
   const { auto } = autoSet;
   const shown = useShown(resolved, config, auto, reported);
-  const { setRowAuto, ...writes } = usePanelWrites(autoSet, config, {
-    setConfig,
-    draftConfig,
-  });
+  const { setRowAuto, ...writes } = usePanelWrites(
+    autoSet,
+    { group: resolved.group, over },
+    config,
+    { setConfig, draftConfig },
+  );
   const prefs = useLabConfigSource({
     resolved,
     config,
@@ -248,7 +277,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     onCollapse,
     twisty,
   });
-  const { body, lift, loosePaths } = panelRows({
+  const { body, lift, loosePaths, rootActions } = panelRows({
     resolved,
     config,
     shown,
@@ -267,6 +296,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     fold,
   });
 
+  const rows = { pack, layout, grid: gridPack };
   const titled =
     title === undefined
       ? { path: undefined, control: undefined }
@@ -278,34 +308,21 @@ function PanelBody<TC extends Record<string, unknown>>({
       align={align}
       className={className ? `lk-control-panel ${className}` : 'lk-control-panel'}
     >
-      {body(resolved.group, '', { pack, layout, grid: gridPack }, titled.path)}
+      {body(resolved.group, '', rows, titled.path)}
     </PropertyList>
   );
-  // A remembered root fold implies the panel folds, as a controlled state does for every other fold; the
-  // sections' own `collapsed` keys and `onCollapse` do not, or a lab remembering only sections would get one.
-  const rootFold = collapsed === undefined ? undefined : getOwn(collapsed, '');
-  const panelFolds = collapsible ?? (defaultCollapsed !== undefined || rootFold !== undefined);
+  const rootFold = panelFold({ collapsible, defaultCollapsed, collapsed, onCollapse, twisty });
   const panel =
-    title === undefined &&
-    !Object.values(appearance).some((v) => v !== undefined) &&
-    !panelFolds ? (
+    title === undefined && !Object.values(appearance).some((v) => v !== undefined) && !rootFold ? (
       list
     ) : (
       <PropertyPanel
         className="lk-control-panel-frame"
         title={title}
-        actions={titled.control}
+        actions={title === undefined ? undefined : rootActions(titled.control, rows)}
         {...appearance}
         spacing={spacing}
-        {...(panelFolds
-          ? {
-              collapsible: true,
-              twisty,
-              defaultCollapsed,
-              collapsed: collapsed ? (rootFold ?? defaultCollapsed ?? false) : undefined,
-              onCollapsedChange: onCollapse ? (next: boolean) => onCollapse('', next) : undefined,
-            }
-          : {})}
+        {...rootFold}
       >
         {list}
       </PropertyPanel>

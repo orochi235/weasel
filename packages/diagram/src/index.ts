@@ -96,7 +96,7 @@ export type {
   AvoidEdge, AvoidEnd, AvoidInput, AvoidLabel, AvoidObstacle, AvoidOptions, AvoidPort, AvoidRouter, AvoidRoutes, AvoidUpdateOptions,
   HeldEnd, ResolvedAvoidOptions,
 } from './avoid';
-export { avoidSceneInput, headerIdOf } from './avoid/sceneInput';
+export { avoidSceneInput } from './avoid/sceneInput';
 export type { AvoidSceneOptions } from './avoid/sceneInput';
 export { installAvoidRouting, routeDataOps } from './avoid/install';
 export { DIAGRAM_PASS_ORDER } from './passOrder';
@@ -113,7 +113,7 @@ export { hopFollower } from './hops/follower';
 export { useHops } from './hops/useHops';
 export { TOGGLE_HOPS_ACTION_ID, createToggleHopsAction } from './hops/hopsAction';
 export type { ToggleHopsOptions } from './hops/hopsAction';
-export { createSpecHops } from './hops/specHops';
+export { createSpecHops, type SpecHopsOptions } from './hops/specHops';
 export {
   EDGE_END_AFFORDANCE_KIND,
   EDGE_END_LAYER_ID,
@@ -152,7 +152,7 @@ export {
   VEC2_COMPONENTS,
   withDiagramRegistry,
 } from './edge';
-export type { EdgeRouteOptions, PointComponents, ResolvedRoute, RouteRequest, Router } from './edge';
+export type { EdgeRouteOptions, PointComponents, ResolvedRoute, RoutedEdge, RouteRequest, Router } from './edge';
 export { diagramEdgeOf, layoutOwnsPort, layoutOwnsRoute, layoutWritesRoute } from './edgeTrait';
 export type { DiagramEdge, EdgeEnd } from './edgeTrait';
 export { selfLoop } from './selfLoop';
@@ -190,7 +190,7 @@ export type { LabelPlacements, PlaceLabel, PlaceLabelsInput, PlaceLabelsOptions,
 export { installLabelPlacement } from './labels/install';
 export type { LabelPlacement, LabelPlacementOptions } from './labels/install';
 export { useLabelPlacement } from './labels/useLabelPlacement';
-export { createSpecLabelPlacer } from './labels/specLabels';
+export { createSpecLabelPlacer, type SpecLabelPlacerOptions } from './labels/specLabels';
 export { dataOffPage, diagramPages } from './dataPages';
 export { nextOffPageRef, offPageSplits } from './offPage/split';
 export type { OffPageEdgeInput, OffPageSplitInput } from './offPage/split';
@@ -247,7 +247,7 @@ export type {
   EdgeStyle,
   NodeStyle,
 } from './fromData';
-export { diagramMarkOf, markShape, registerMarkShape, type MarkShapeOptions } from './marks';
+export { DIAGRAM_MARK, MARK_DERIVE_POSE, diagramMarkOf, markDerivePose, markShape, registerMarkShape, type MarkShapeOptions } from './marks';
 export type { DataMark, DiagramMark } from './marks';
 export { force, createForceRelaxation } from './force';
 export { force3, type Layout3Result } from './force3';
@@ -265,7 +265,7 @@ export type {
 export { chain } from './chain';
 export { backEdges, layered, layeredPlan, simplexRanks, longestPathRanks, type LayeredPlan } from './layered';
 export { layeredRoutes } from './route';
-export type { LayeredRoute, LayeredRouteInput, RouteEdge } from './route';
+export type { Compass, LayeredRoute, LayeredRouteInput, RouteEdge } from './route';
 export {
   DEFAULT_NODE_GAP,
   DEFAULT_RANK_GAP,
@@ -329,7 +329,7 @@ export { diagramShape, registerDiagramShape } from './shape';
 export type { DiagramShapeOptions } from './shape';
 export { CONTAINER_LADDER_PX } from './containerLadder';
 export type { Bounds, BuiltinOutline, Outline, OutlineDef } from './outline';
-export { COMPASS, DEFAULT_PORTS, portOf, portSitesOf, portsOf } from './ports';
+export { COMPASS, DEFAULT_PORTS, portOf, portSitesOf, portsOf, siteToward } from './ports';
 export type { PortsOptions } from './ports';
 export {
   DIAGRAM_TRAIT_KEY,

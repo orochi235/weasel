@@ -26,7 +26,7 @@ import { computeFontRelative, fontSizeOf } from './fontSize';
 import { parseUrlRef } from './color';
 import { isAnimationLonghandInvalid } from './cssTiming';
 import { isQuietAttribute } from './attributes';
-import { SHORTHANDS } from './shorthands';
+import { longhandsOf } from './shorthands';
 import { tagOf } from './svgTag';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };
@@ -59,7 +59,7 @@ interface RankedRule extends StyleRule {
  *  declarations. `media` is what they were evaluated against, and sizes the root as a query container. */
 interface BoundSheet {
   readonly rules: readonly RankedRule[];
-  /** Each `@keyframes` body by name, the last of a name standing, as CSS has it. */
+  /** Each `@keyframes` body by name: of several, the one in the highest layer, unlayered above all, then the last. */
   readonly keyframes: ReadonlyMap<string, string>;
   readonly media: SvgMediaEnvironment;
   readonly onWarn?: (message: string) => void;
@@ -107,9 +107,9 @@ function containersHold(el: Element, containers: readonly string[], media: SvgMe
 function collectRules(
   doc: Document, media: SvgMediaEnvironment, onWarn?: (message: string) => void,
 ): Pick<BoundSheet, 'rules' | 'keyframes'> {
-  const keyframes = new Map<string, string>();
+  const definitions: { name: string; body: string; layer: string }[] = [];
   const ctx: StylesheetContext = {
-    media, onWarn, selector: (s) => isValidSelector(doc, s), onKeyframes: (name, body) => keyframes.set(name, body),
+    media, onWarn, selector: (s) => isValidSelector(doc, s), onKeyframes: (name, body, layer) => definitions.push({ name, body, layer }),
   };
   const layers = new CascadeLayers();
   const rules: StyleRule[] = [];
@@ -119,9 +119,11 @@ function collectRules(
     appendAll(rules, parseStylesheet(styles[i].textContent ?? '', rules.length, ctx, layers));
   }
   const ranks = layers.ranks();
+  const rankOf = (r: { layer: string }): number => ranks.get(r.layer) ?? 0;
   return {
-    keyframes,
-    rules: rules.map((r) => ({ ...r, rank: ranks.get(r.layer) ?? 0 })).sort((x, y) => x.rank - y.rank || compareCascade(x, y)),
+    // The sort is stable, so within a rank the last in source order is set last and stands.
+    keyframes: new Map(definitions.sort((x, y) => rankOf(x) - rankOf(y)).map((d) => [d.name, d.body])),
+    rules: rules.map((r) => ({ ...r, rank: rankOf(r) })).sort((x, y) => x.rank - y.rank || compareCascade(x, y)),
   };
 }
 
@@ -176,12 +178,15 @@ const cascadeOf = createPart((el: Element): Cascade => {
     below = new Map(out);
   };
   const take = (prop: string, value: string, written: string): void => {
-    const longhands = SHORTHANDS.get(prop)?.(value);
-    if (longhands) {
-      for (const [longhand, part] of longhands) take(longhand, part, written);
+    const longhands = longhandsOf(prop, value);
+    if (longhands === null) {
+      sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
       return;
     }
-    if (longhands === null || isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value)) {
+    for (const [longhand, part] of longhands) takeLonghand(longhand, part, written);
+  };
+  const takeLonghand = (prop: string, value: string, written: string): void => {
+    if (isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value)) {
       sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
       return;
     }

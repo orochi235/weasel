@@ -79,6 +79,7 @@ function LabKeys({ root, children }: { root: Element | null; children: ReactNode
   const transports = useLabTransportKeys(actions);
   useGestureDispatcher({
     canvasRef: NO_ELEMENT,
+    keysOf: root,
     // Another lab on the page holds focus or was pressed last: the key is its own.
     enabled: owns,
     actions,

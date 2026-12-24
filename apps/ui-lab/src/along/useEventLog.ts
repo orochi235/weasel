@@ -20,7 +20,7 @@ export const LOGGED = {
   moves: ['pointermove'],
   wheel: ['wheel'],
   focus: ['focusin', 'focusout'],
-  keys: ['keydown'],
+  keys: ['keydown', 'keyup'],
 } as const;
 
 export type LogGroup = keyof typeof LOGGED;
@@ -47,7 +47,7 @@ function detailOf(e: Event): string {
   if (e instanceof WheelEvent) return `dy ${Math.round(e.deltaY)}`;
   if (e instanceof KeyboardEvent) return `${e.shiftKey ? 'Shift+' : ''}${e.key}`;
   if (e instanceof PointerEvent) return `${e.pointerType} #${e.pointerId}`;
-  if (e instanceof FocusEvent) return e.relatedTarget ? `from ${describe(e.relatedTarget)}` : '';
+  if (e instanceof FocusEvent) return e.relatedTarget ? `${e.type === 'focusout' ? 'to' : 'from'} ${describe(e.relatedTarget)}` : '';
   return '';
 }
 

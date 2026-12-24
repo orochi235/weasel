@@ -1,3 +1,4 @@
+import type { ProgramLookup } from '../paintedBounds';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import type { EffectTarget, EffectTargets } from '../effects/EffectTargets';
 import { compositeProgramId } from '../effects/composite';
@@ -41,14 +42,14 @@ const SIDE_STEP = 64;
  */
 export function effectsWindow(
   cmd: GroupDrawCommand, transform: GlMat3, window: Rect,
-  width: number, height: number, scale: DeviceScale, maxSide: number,
+  width: number, height: number, scale: DeviceScale, maxSide: number, lookup?: ProgramLookup,
 ): Rect | null {
   const reach = cmd.effects && cmd.effects.length > 0 ? effectsReach(cmd.effects) : 0;
   const coversWindow = isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!);
   let rect: Rect;
   if (Number.isFinite(reach)) {
     const read = growRect(window, Math.ceil(reach));
-    const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale);
+    const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale, lookup);
     rect = boxWithin(box, read);
   } else {
     rect = { x: 0, y: 0, width, height };
@@ -130,7 +131,7 @@ export function drawGroupWithEffects(
   const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
   const rect = effectsWindow(
     cmd, ctx.state.transform, parentTarget?.window ?? { x: 0, y: 0, width, height },
-    width, height, scale, ctx.imageCache.maxTextureSide,
+    width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource,
   );
   if (!rect) return;
   // Anything staged belongs to the parent's buffer, not this one, and the

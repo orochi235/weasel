@@ -1,11 +1,11 @@
 # ui.components.Timeline.state: saturation
 
-Repeated blind reviews of the area `ui.components.Timeline.state` (7 files, 698 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.Timeline.state` (11 files, 698 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D8 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.09. `skulkr scour report ui.components.Timeline.state` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
+Stopped: D43 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report ui.components.Timeline.state` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |       12 |   4 |       22 |  11 |   5 |       31.1 |    9.1 |    21.6% | $0.25 |    $0.03 |     1.8 |
 |   5 | codex  |       11 |   3 |       25 |  12 |   5 |       36.5 |   11.5 |    19.9% | $0.31 |    $0.04 |     2.5 |
 |   6 | codex  |       10 |   0 |       25 |   8 |   7 |       28.8 |    3.8 |     9.7% | $0.20 |    $0.05 |     1.6 |
+|   7 | codex  |        6 |   6 |       31 |  14 |   7 |       43.0 |   12.0 |    17.9% | $0.44 |    $0.05 |     2.0 |
+|   8 | codex  |        8 |   4 |       35 |  14 |  11 |       42.8 |    7.8 |    15.2% | $0.40 |    $0.06 |     1.6 |
+|   9 | codex  |        6 |   3 |       38 |  16 |  10 |       49.4 |   11.4 |    17.1% | $0.44 |    $0.07 |     2.4 |
+|  10 | codex  |        9 |   6 |       44 |  20 |  11 |       60.4 |   16.4 |    19.8% | $0.39 |    $0.07 |     1.5 |
+|  11 | codex  |        5 |   3 |       47 |  23 |  11 |       68.9 |   21.9 |    22.1% | $0.35 |    $0.07 |     1.3 |
+|  12 | codex  |        5 |   1 |       48 |  23 |  11 |       70.0 |   22.0 |    21.2% | $0.36 |    $0.08 |     1.5 |
 
 ## Estimates
 
@@ -29,7 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        44 |       42 |        6.0 |   12.2 |    19.8% |       – |
+| codex       | Chao2     |         6 |       23 |       46.4 |   23.4 |    34.8% |       – |
+| all sources | Chao2     |        50 |       65 |       12.0 |   31.4 |    25.4% |       – |
 
 ## Defects
 
@@ -79,3 +86,26 @@ Each source's column counts the occasions that found the defect.
 | D40 | On a read-only timeline the inspector's easing picker and key editor stay enabled and silently drop every change                                   | packages/ui/src/components/Timeline/TimelineInspector.tsx:35 (TimelineInspector)                                                                                        |     – |     0 | low      |
 | D41 | A dope-sheet key drag released on a stop outside the row's range fires neither onChange nor onCancel                                               | packages/ui/src/components/Timeline/useKeyDrag.ts:62 (useKeyDrag `at`)                                                                                                  |     – |     0 | medium   |
 | D42 | The inspector fires onChange for an edit that changed nothing                                                                                      | packages/ui/src/components/Timeline/TimelineInspector.tsx:50 (TimelineInspector, commit / setEasing)                                                                    |     – |     0 | low      |
+| D43 | Reordering equal-time event crossings can silently redirect the selection to a different event                                                     | packages/ui/src/components/Timeline/timelineState.ts:162 (trackReading)                                                                                                 |     7 |     5 | medium   |
+| D44 | Reusing one nested track object in several places can swap fold state between its occurrences                                                      | packages/ui/src/components/Timeline/lanes.ts:88 (foldsOf)                                                                                                               |     7 |     2 | medium   |
+| D45 | Replacing a dragged key in place mid-drag can commit the drag to its replacement                                                                   | packages/ui/src/components/Timeline/keyPart.ts:43 (copyIn)                                                                                                              |     7 |     5 | medium   |
+| D46 | Graph edits lose the edited key's index when an unchanged entry shares the same key object                                                         | packages/ui/src/components/Timeline/useLaneGraphEdits.ts:31 (changedKey)                                                                                                |     7 |     2 | low      |
+| D47 | Moving a key over a zero-width time window can retime it to the window origin                                                                      | packages/ui/src/components/Timeline/useKeyDrag.ts:57 (useKeyDrag)                                                                                                       |     7 |     1 | low      |
+| D48 | An easing drag can undo an external reorder of keys at a cut                                                                                       | packages/ui/src/components/Timeline/keyPart.ts:69 (write)                                                                                                               |     7 |     3 | medium   |
+| D49 | An inspector callback can edit a key after its lane has been folded away                                                                           | packages/ui/src/components/Timeline/TimelineInspector.tsx:46 (edit)                                                                                                     |     8 |     1 | medium   |
+| D50 | Swapping two same-shaped lanes silently retargets the selection                                                                                    | packages/ui/src/components/Timeline/timelineState.ts:73 (useKeyAndSegment)                                                                                              |     8 |     1 | medium   |
+| D51 | A drag can jump to a shared key on a different lane after its first preview                                                                        | packages/ui/src/components/Timeline/keyPart.ts:47 (find)                                                                                                                |     8 |     1 | medium   |
+| D52 | Rejecting a committed move after live previews can lose the original selection                                                                     | packages/ui/src/components/Timeline/timelineState.ts:106 (selectKey)                                                                                                    |     8 |     1 | medium   |
+| D53 | A controlled key selection can reappear after its row is folded                                                                                    | packages/ui/src/components/Timeline/timelineState.ts:101 (selectKey)                                                                                                    |     9 |     1 | low      |
+| D54 | A later external edit can revive a previously sent track reading and leave selection on the wrong key                                              | packages/ui/src/components/Timeline/timelineState.ts:65 (readsOwn)                                                                                                      |     9 |     2 | medium   |
+| D55 | Completing an old key editor after Timeline unmounts still writes tracks                                                                           | packages/ui/src/components/Timeline/TimelineInspector.tsx:46 (edit)                                                                                                     |     9 |     3 | medium   |
+| D56 | Replacing the dragged track mid-drag can redirect the edit onto a different track                                                                  | packages/ui/src/components/Timeline/keyPart.ts:38 (copyIn)                                                                                                              |    10 |     1 | medium   |
+| D57 | Folding an ancestor can transfer a descendant's expansion state to its sibling                                                                     | packages/ui/src/components/Timeline/lanes.ts:87 (foldsOf)                                                                                                               |    10 |     2 | medium   |
+| D58 | The ruler for an endless timeline can end before a finite nested repeat finishes                                                                   | packages/ui/src/components/Timeline/lanes.ts:160 (rulerExtent)                                                                                                          |    10 |     1 | medium   |
+| D59 | Duplicate-time key readings can equate distinct scalar values                                                                                      | packages/ui/src/components/Timeline/timelineState.ts:176 (valueReading)                                                                                                 |    10 |     1 | low      |
+| D60 | Inserting during an existing drag still invokes the key seed callback                                                                              | packages/ui/src/components/Timeline/useTrackEdits.ts:135 (useTrackEdits, lane.insert)                                                                                   |    10 |     1 | low      |
+| D61 | A completed mark drag retains its press-time track list                                                                                            | packages/ui/src/components/Timeline/useKeyDrag.ts:39 (useKeyDrag)                                                                                                       |    10 |     1 | medium   |
+| D62 | A newly inserted nested lane inherits the open state of a deleted lane                                                                             | packages/ui/src/components/Timeline/lanes.ts:111 (foldsIn)                                                                                                              |    11 |     1 | low      |
+| D63 | An asynchronous inspector edit calls an obsolete change callback instead of the current one                                                        | packages/ui/src/components/Timeline/TimelineInspector.tsx:56 (edit)                                                                                                     |    11 |     1 | medium   |
+| D64 | A key on a nested window's exclusive out point is drawn as playable                                                                                | packages/ui/src/components/Timeline/lanes.ts:72 (buildLanes)                                                                                                            |    11 |     1 | low      |
+| D65 | Selecting a segment can reveal the previous key again when the segment is dropped                                                                  | packages/ui/src/components/Timeline/timelineState.ts:110 (selectSegment)                                                                                                |    12 |     1 | medium   |

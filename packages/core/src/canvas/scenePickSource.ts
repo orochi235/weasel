@@ -31,6 +31,8 @@ export interface ScenePickSourceOptions<TPose> extends ViewPickGates {
    *  which is `layerVisibility` and `layerOrder` on top of the scene's own
    *  `visible` flag. Consulted after the scene's flag, never instead of it. */
   layerIsPainted?: (layer: string) => boolean;
+  /** Where the asking view paints each layer, when it moves them from the scene's own order. */
+  layerRanks?: () => ReadonlyMap<string, number> | null;
   /** The asking view's camera. With it, a layer carrying `parallax` is picked
    *  through its plane; without it, every layer is taken to move with the
    *  camera. */
@@ -100,29 +102,9 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
     return derivedFramePose(painted, effectivePose(scene, node as never));
   };
 
-  // Through `paintedOf`, not the document pose: a derived node has to be tested
-  // where the renderer draws its dependencies, which is what an override says.
-  const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
-  const depOf = (id: NodeId): DerivedDep<TPose> | undefined => {
-    const stored = scene.get(id);
-    if (stored === undefined) return undefined;
-    const dep = asShown(stored);
-    return {
-      node: dep as Node<unknown, string, TPose>,
-      pose: paintedOf(dep as never),
-      scene,
-      get path(): Path | null {
-        return resolveDerivedPath(dep as never, depOf, childrenOf, undefined, scene);
-      },
-    };
-  };
-
-  const shownPathOf = getPose ? null : sceneShownPathOf(scene);
-  const derivedPathOf = shownPathOf === null
-    ? (node: PickCandidate<TPose>): Path | null => {
-      const n = node as unknown as Node<TData, TLayer, TPose>;
-      return n.dependsOn === undefined ? null : resolveDerivedPath(n, depOf, childrenOf, undefined, scene);
-    }
+  const shownPathOf = sceneShownPathOf(scene);
+  const derivedPathOf = getPose
+    ? pathsPosedBy(scene, paintedOf, asShown)
     // With no override carrying a path, only a node that derives one shows a computed path.
     : unoverridden
       ? (node: PickCandidate<TPose>, pose?: TPose): Path | null =>
@@ -147,6 +129,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
       },
       copies: () => copies,
     } : {}),
+    ...(opts.layerRanks ? { layerRanks: opts.layerRanks } : {}),
     order: () => allAsShown(scene.renderOrderNodes() as unknown as readonly PickCandidate<TPose>[]),
     derivedPathOf,
     poseOf,
@@ -162,6 +145,36 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
           !annotations.has(layer) && (layerIsPainted === undefined || layerIsPainted(layer)),
       }
       : {}),
+  };
+}
+
+/** `(node) => the path it shows`, for a caller that says itself where each node is: an override's, or the one it
+ *  derives from its dependencies as `paintedOf` places them, since that is where the renderer draws them. */
+function pathsPosedBy<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  paintedOf: (node: PickCandidate<TPose>) => TPose,
+  asShown: <N extends { id: string; data?: unknown }>(node: N) => N,
+): (node: PickCandidate<TPose>) => Path | null {
+  const shownPathOf = sceneShownPathOf(scene);
+  const overridePathOf = (node: PickCandidate<TPose>): Path | null =>
+    (scene.overrides?.read(node.id as NodeId)?.path === undefined ? null : shownPathOf(node, paintedOf(node)));
+  const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
+  const depOf = (id: NodeId): DerivedDep<TPose> | undefined => {
+    const stored = scene.get(id);
+    if (stored === undefined) return undefined;
+    const dep = asShown(stored);
+    return {
+      node: dep as Node<unknown, string, TPose>,
+      pose: paintedOf(dep as never),
+      scene,
+      get path(): Path | null {
+        return overridePathOf(dep as never) ?? resolveDerivedPath(dep as never, depOf, childrenOf, undefined, scene);
+      },
+    };
+  };
+  return (node) => {
+    const n = node as unknown as Node<TData, TLayer, TPose>;
+    return overridePathOf(node) ?? (n.dependsOn === undefined ? null : resolveDerivedPath(n, depOf, childrenOf, undefined, scene));
   };
 }
 

@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, onTestFinished, test, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { arcShape, lineShape, runPlaces, runPlaceAt, trackRun, type TrackShape } from '@weasel-js/geom';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
@@ -7,6 +8,7 @@ import { isApplePlatform } from '@weasel-js/gestures';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
 import { Bar } from './Bar';
 import { FitLabel } from '../FitLabel/FitLabel';
+import { rowRun } from '../Along/rowRun';
 import alongStyles from '../Along/Along.module.css';
 
 // jsdom lays nothing out: an Along is 200 by 200 untransformed and every other element 40 wide; every box is 200 by
@@ -372,5 +374,74 @@ describe('a fitted bar along a curve', () => {
     const { container } = render(<Along shape={arc}><Bar framed="status" wrap><span>x</span></Bar></Along>);
     expect(container.querySelector('footer')).not.toBeNull();
     expect(warn.mock.calls.map(([m]) => String(m)).join('\n')).toMatch(/framed.*wrap|wrap.*framed/s);
+  });
+});
+
+test('a trailing curved spacer does not fold the last control', () => {
+  const shape = arcShape({ center: { x: 100, y: 100 }, radius: 52, start: 315, end: 45 });
+  render(<Along shape={shape}><Bar label="Tools" overflow="menu"><button>Undo</button><button>Save</button><Bar.Spacer /></Bar></Along>);
+  expect(items()).toHaveLength(2);
+  expect(more()).toBeNull();
+});
+
+test.each([false, true])('pushes an end group to the far end of a curved bar with rtl=%s', (rtl) => {
+  const shape = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 315, end: 45 });
+  render(
+    <div dir={rtl ? 'rtl' : 'ltr'}>
+      <Along shape={shape}><Bar label="Tools"><button>Undo</button><Bar.Group end><button>Save</button></Bar.Group></Bar></Along>
+    </div>,
+  );
+  const run = trackRun(shape);
+  const directed = rowRun(shape, rtl ? 'rtl' : 'ltr');
+  expect(placed(items()[0]!).x).toBeCloseTo(directed.at(20 / run.length).point.x);
+  expect(placed(items().at(-1)!).x).toBeCloseTo(directed.at(1 - 20 / run.length).point.x);
+});
+
+test('disabling a curved bar closes More and disables its button', async () => {
+  const shape = arcShape({ center: { x: 100, y: 100 }, radius: 10, start: 315, end: 45 });
+  const bar = (disabled: boolean) => <Along shape={shape}><Bar label="Tools" overflow="menu" disabled={disabled}><button>Undo</button><button>Save</button></Bar></Along>;
+  const { rerender } = render(bar(false));
+  await userEvent.click(screen.getByRole('button', { name: 'More' }));
+  expect(await screen.findByRole('dialog', { name: 'More' })).toBeInTheDocument();
+  rerender(bar(true));
+  expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'More' })).toBeDisabled();
+  rerender(bar(false));
+  expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
+});
+
+describe('a Cmd-drag on a scrolled curved bar', () => {
+  const seven = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const mod = isApplePlatform() ? { metaKey: true } : { ctrlKey: true };
+  /** Seven 40 px cells on `shape`, scrolled 100 px, so `a` to `g` are centered 40 px apart from -80 px. */
+  const drag = (shape: TrackShape, key: string, path: number[]) => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    onTestFinished(() => { vi.useRealTimers(); });
+    const onReorder = vi.fn();
+    render(<Along shape={shape}><Bar label="Tools" onReorder={onReorder}>{seven.map((k) => <button key={k} type="button">{k}</button>)}</Bar></Along>);
+    fireEvent.wheel(screen.getByRole('toolbar'), { deltaY: 100 });
+    act(() => { vi.advanceTimersByTime(1000); });
+    const at = (px: number) => {
+      const { point } = runPlaceAt(rowRun(shape), px, 0, shape.closed ? 'follow' : 'extend');
+      return { pointerId: 1, button: 0, pointerType: 'mouse', clientX: point.x, clientY: point.y, ...mod };
+    };
+    fireEvent.pointerDown(screen.getByRole('button', { name: key }), { ...at(path[0]!), buttons: 1 });
+    for (const px of path.slice(1)) fireEvent.pointerMove(document, { ...at(px), buttons: 1 });
+    fireEvent.pointerUp(document, { ...at(path.at(-1)!), buttons: 0 });
+    return (onReorder.mock.calls[0]?.[0] as Record<string, string[]> | undefined)?.['']?.join('');
+  };
+
+  test('lands beside the visible cell it is let go by, not among those scrolled past the start', () => {
+    const open = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 315, end: 45 });
+    expect(drag(open, 'e', [80, 40, 10, -10])).toBe('abecdfg');
+  });
+
+  test.each<[string, string, number[], string]>([
+    ['forward', 'f', [120, 140, 155, 170, 175], 'abcdegf'],
+    ['backward', 'd', [40, 20, 5, -10], 'abdcefg'],
+  ])('crosses the seam of a closed run %s, landing beside the cell under it', (_, key, path, order) => {
+    const closed = arcShape({ center: { x: 100, y: 100 }, radius: 160 / (2 * Math.PI), start: 0, end: 360 });
+    expect([closed.closed, closed.length]).toEqual([true, expect.closeTo(160)]);
+    expect(drag(closed, key, path)).toBe(order);
   });
 });

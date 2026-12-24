@@ -66,21 +66,31 @@ export interface BidiTestCase {
 
 const splitTokens = (s: string): string[] => (s === '' ? [] : s.split(/\s+/));
 
+function badNumber(lineNo: number, label: string, token: string): Error {
+  return new Error(`line ${lineNo}: bad ${label} ${JSON.stringify(token)}`);
+}
+
+function parseNumber(
+  token: string,
+  radix: 10 | 16,
+  min: number,
+  max: number,
+  lineNo: number,
+  label: string,
+): number {
+  const digits = radix === 16 ? /^[0-9a-f]+$/i : /^[0-9]+$/;
+  if (!digits.test(token)) throw badNumber(lineNo, label, token);
+  const value = Number.parseInt(token, radix);
+  if (value < min || value > max) throw badNumber(lineNo, label, token);
+  return value;
+}
+
 function parseLevels(field: string, lineNo: number): (number | null)[] {
-  return splitTokens(field).map((t) => {
-    if (t === 'x') return null;
-    const n = Number(t);
-    if (!Number.isInteger(n) || n < 0) throw new Error(`line ${lineNo}: bad level ${JSON.stringify(t)}`);
-    return n;
-  });
+  return splitTokens(field).map((t) => t === 'x' ? null : parseNumber(t, 10, 0, 127, lineNo, 'level'));
 }
 
 function parseIndices(field: string, lineNo: number): number[] {
-  return splitTokens(field).map((t) => {
-    const n = Number(t);
-    if (!Number.isInteger(n) || n < 0) throw new Error(`line ${lineNo}: bad index ${JSON.stringify(t)}`);
-    return n;
-  });
+  return splitTokens(field).map((t) => parseNumber(t, 10, 0, Number.MAX_SAFE_INTEGER, lineNo, 'index'));
 }
 
 /**
@@ -100,20 +110,13 @@ export function parseBidiCharacterTest(text: string): CharacterTestCase[] {
     if (fields.length !== 5) throw new Error(`line ${lineNo}: expected 5 fields, got ${fields.length}`);
 
     const codePoints = splitTokens(fields[0]!.trim()).map((t) => {
-      const n = Number.parseInt(t, 16);
-      if (!Number.isInteger(n)) throw new Error(`line ${lineNo}: bad code point ${JSON.stringify(t)}`);
-      return n;
+      const value = parseNumber(t, 16, 0, 0x10ffff, lineNo, 'code point');
+      if (value >= 0xd800 && value <= 0xdfff) throw badNumber(lineNo, 'code point', t);
+      return value;
     });
 
-    const direction = Number(fields[1]!.trim());
-    if (direction !== 0 && direction !== 1 && direction !== 2) {
-      throw new Error(`line ${lineNo}: bad direction ${JSON.stringify(fields[1])}`);
-    }
-
-    const paragraphLevel = Number(fields[2]!.trim());
-    if (!Number.isInteger(paragraphLevel)) {
-      throw new Error(`line ${lineNo}: bad paragraph level ${JSON.stringify(fields[2])}`);
-    }
+    const direction = parseNumber(fields[1]!.trim(), 10, 0, 2, lineNo, 'direction') as 0 | 1 | 2;
+    const paragraphLevel = parseNumber(fields[2]!.trim(), 10, 0, 1, lineNo, 'paragraph level');
 
     const levels = parseLevels(fields[3]!.trim(), lineNo);
     if (levels.length !== codePoints.length) {
@@ -178,10 +181,14 @@ export function parseBidiTest(text: string): BidiTestCase[] {
       throw new Error(`line ${lineNo}: ${classes.length} classes but @Levels has ${levels.length}`);
     }
 
-    const paragraphDirections = Number.parseInt(line.slice(semi + 1).trim(), 16);
-    if (!Number.isInteger(paragraphDirections) || paragraphDirections <= 0) {
-      throw new Error(`line ${lineNo}: bad paragraph-direction bitset`);
-    }
+    const paragraphDirections = parseNumber(
+      line.slice(semi + 1).trim(),
+      16,
+      1,
+      AUTO_LTR | LTR | RTL,
+      lineNo,
+      'paragraph-direction bitset',
+    );
 
     cases.push({ classes, paragraphDirections, levels, visualOrder });
   }

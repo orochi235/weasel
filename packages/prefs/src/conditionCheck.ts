@@ -1,7 +1,7 @@
 // What is wrong with a condition as one of a schema's: what a store warns of
 // and a schema editor marks.
 
-import { type PrefConditionValue, type PrefTest, type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefSchemaHolding, prefConditionInGroup, resolvePrefGroupConditions, PREF_CONDITION_FIELDS, type PrefConditionField, type PrefList, type PrefMap, isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs-schema';
+import { prefChildrenOf, prefLeafLacks, prefVariantsOf, type PrefConditionValue, type PrefTest, type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, prefSchemaHolding, prefConditionInGroup, resolvePrefGroupConditions, PREF_CONDITION_FIELDS, type PrefConditionField, type PrefList, type PrefMap, isBuiltinPref, type PrefEnum, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs-schema';
 import { formOf, ORDERINGS, partsOf, prefLeavesHolding, prefLeavesHoldingIn, UNSEEN } from '@weasel-js/prefs-schema/internal';
 
 /** One thing wrong with a condition: it is not one, it reads a path no leaf
@@ -66,6 +66,7 @@ function neverHolds(leaf: PrefLeaf, value: PrefConditionValue): string | undefin
     case 'field':
       return typeof value === 'string' ? undefined : `it is a ${leaf.kind === 'string' ? 'string' : `${leaf.kind}, held as a string`}`;
     case 'enum': {
+      if (prefLeafLacks(leaf) !== undefined) return undefined;
       const { options } = leaf as PrefEnum;
       if (options.some((option) => option.value === value)) return undefined;
       return `its options are ${options.map((option) => show(option.value)).join(', ')}`;
@@ -184,13 +185,13 @@ export function checkPrefConditions(
   const under = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
   const leaf = (node: PrefLeaf, at: string, within: PrefList | PrefMap | undefined, isItem = false): void => {
     own(node, at, within, isItem);
-    if (node.kind === 'object') members((node as PrefObject).children, at, true, within);
+    if (node.kind === 'object') members(prefChildrenOf(node as PrefObject), at, true, within);
     else if (node.kind === 'list' || node.kind === 'map') {
       const holder = node as PrefList | PrefMap;
       // A leaf an app's renderer draws under a built-in's kind may hold no item.
       if (holder.item !== undefined) leaf(holder.item, under(at, 'item'), holder, true);
     } else if (node.kind === 'union') {
-      for (const [key, variant] of Object.entries((node as PrefUnion).variants)) leaf(variant, under(at, key), within);
+      for (const [key, variant] of Object.entries(prefVariantsOf(node as PrefUnion))) leaf(variant, under(at, key), within);
     }
   };
   /** `nested`: inside an object leaf, where a key is relative to it; a section schema's own keys are whole. */

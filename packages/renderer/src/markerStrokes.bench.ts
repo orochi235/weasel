@@ -23,7 +23,10 @@ const label = arg('--label') ?? '';
 const out = arg('--out');
 /** Runs only the cases whose `<strokes> <markers> <kind>` name matches. */
 const only = new RegExp(arg('--only') ?? '');
-const samples = Number(arg('--samples') ?? 40);
+const samples = process.argv.includes('--samples') ? Number(arg('--samples')) : 40;
+if (!Number.isSafeInteger(samples) || samples < 1 || samples > 0xffff_ffff) {
+  throw new RangeError('--samples must be a positive integer within the array length limit');
+}
 
 const D = 'M0 0L-2 1L-2 -1Z';
 const STROKES: Record<string, Partial<CommandStroke>> = {

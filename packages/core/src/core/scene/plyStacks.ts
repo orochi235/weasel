@@ -27,10 +27,8 @@ export interface PlyStacks<Entry> {
 /** Empty stacks. */
 export function createPlyStacks<Entry extends object>(): PlyStacks<Entry> {
   const plies = new Map<NodeId, Entry[]>();
-  /** Each entry's claim, in claiming order; outlives a full drop, so a reinstall goes back in place. */
-  const claims = new WeakMap<Entry, number>();
-  /** The node each entry was last claimed on, so a release naming another node leaves its claim alone. */
-  const homes = new WeakMap<Entry, NodeId>();
+  /** Claims outlive a full drop, so reinstalling an entry puts it back in place on that node. */
+  const claims = new WeakMap<Entry, Map<NodeId, number>>();
   let claimed = 0;
   /** How many nodes hold each number of plies. */
   const sizes: number[] = [];
@@ -50,20 +48,19 @@ export function createPlyStacks<Entry extends object>(): PlyStacks<Entry> {
       if (stack === undefined) plies.set(id, stack = []);
       const at = stack.indexOf(entry);
       if (at >= 0) stack.splice(at, 1);
-      let claim = at >= 0 ? undefined : claims.get(entry);
-      if (claim === undefined) claims.set(entry, claim = ++claimed);
-      homes.set(entry, id);
+      let entryClaims = claims.get(entry);
+      if (entryClaims === undefined) claims.set(entry, entryClaims = new Map());
+      let claim = at >= 0 ? undefined : entryClaims.get(id);
+      if (claim === undefined) entryClaims.set(id, claim = ++claimed);
       let i = stack.length;
-      while (i > 0 && claims.get(stack[i - 1]!)! > claim) i--;
+      while (i > 0 && claims.get(stack[i - 1]!)!.get(id)! > claim) i--;
       stack.splice(i, 0, entry);
       if (at < 0) resized(stack.length - 1, stack.length);
     },
     release(id, entry) {
       const stack = plies.get(id);
       const at = stack?.indexOf(entry) ?? -1;
-      if (at < 0 && homes.get(entry) !== id) return false;
-      claims.delete(entry);
-      homes.delete(entry);
+      claims.get(entry)?.delete(id);
       if (stack === undefined || at < 0) return false;
       stack.splice(at, 1);
       resized(stack.length + 1, stack.length);

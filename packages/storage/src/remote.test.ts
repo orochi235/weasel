@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RecordChange } from './records';
+import { openRecords, type RecordChange } from './records';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createRemote, type RemoteOptions } from './remote';
 
 /** A remote over `values` whose record `x` is contested: another writer set it while a write of ours was on its way. */
-function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read']) {
+function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read'], retryMs: RemoteOptions['retryMs'] = 1000) {
   let owned = true;
   const applied: RecordChange[][] = [];
   const remote = createRemote({
@@ -16,7 +16,7 @@ function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read
     read,
     same: cloneEqual,
     sameNow: cloneEqualNow,
-    retryMs: 1000,
+    retryMs,
     retryMaxMs: 30_000,
     applied: (c) => applied.push(c),
     overruled: () => {},
@@ -29,6 +29,34 @@ function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read
 describe('reconciling a contested record', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it('clears a failed read after an unchanged read-back', async () => {
+    const read = vi.fn<RemoteOptions['read']>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue('A');
+    const { remote } = contestedRemote(new Map([['x', 'A']]), read);
+    remote.settled('x');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(remote.tracked()).toBeGreaterThan(0);
+    remote.apply([['p:x', 'A']]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(remote.tracked()).toBe(0);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds nothing for a failed read it will not retry, and takes the next change heard', async () => {
+    const read = vi.fn<RemoteOptions['read']>().mockRejectedValue(new Error('offline'));
+    const values = new Map<string, unknown>([['x', 'A']]);
+    const { remote } = contestedRemote(values, read, false);
+    remote.settled('x');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(remote.tracked()).toBe(0);
+    read.mockResolvedValue('B');
+    remote.apply([['p:x', 'B']]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(values.get('x')).toBe('B');
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(remote.tracked()).toBe(0);
+  });
 
   it('drops a read that began before a heard delete of a record the cache no longer holds', async () => {
     const finish: ((v: unknown) => void)[] = [];
@@ -160,6 +188,40 @@ function writtenRemote(values: Map<string, unknown>, read: RemoteOptions['read']
   remote.settled('x');
   return { remote, applied };
 }
+
+describe('an overruled listener that writes to another record of the batch', () => {
+  it.each([
+    ['sets', 'local'],
+    ['deletes', undefined],
+  ])('is not followed by the older remote value of a record it %s', async (_, edit) => {
+    const memory = new Map<string, unknown>();
+    let tell = (_changes: [string, unknown][]): void => {};
+    const cache = await openRecords({
+      prefix: 'p:',
+      storage: {
+        get: async (key) => memory.get(key),
+        list: async () => [...memory],
+        set: async (key, value) => void memory.set(key, value),
+        delete: async (key) => void memory.delete(key),
+        subscribe: (_prefix, on) => {
+          tell = on;
+          return () => {};
+        },
+      },
+    });
+    const heard: unknown[] = [];
+    cache.set('x', 'ours');
+    cache.subscribe((changes) => heard.push(...changes.map((c) => [c.name, c.value, c.origin])));
+    cache.onOverruled(() => cache.set('y', edit));
+    tell([['p:y', 'theirs'], ['p:x', 'theirs'], ['p:z', 'theirs']]);
+    expect(cache.get('y')).toBe(edit);
+    expect(heard).toEqual([
+      ['y', edit, 'local'],
+      ['z', 'theirs', 'remote'],
+    ]);
+    await cache.close();
+  });
+});
 
 describe('a read-back overtaken by a later one', () => {
   beforeEach(() => vi.useFakeTimers());

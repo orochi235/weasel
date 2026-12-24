@@ -2,19 +2,20 @@
  "area": "core.canvas.viewHooks",
  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
  "files": [
+  "packages/core/src/canvas/pickReach.ts",
+  "packages/core/src/canvas/pickWalk.ts",
+  "packages/core/src/canvas/pixelPick.ts",
+  "packages/core/src/canvas/pixelRenderRect.ts",
+  "packages/core/src/canvas/pixelScale.ts",
+  "packages/core/src/canvas/planeClips.ts",
+  "packages/core/src/canvas/poseRotation.ts",
   "packages/core/src/canvas/pressTarget.ts",
+  "packages/core/src/canvas/proposedBoxes.ts",
+  "packages/core/src/canvas/proposedWalk.ts",
   "packages/core/src/canvas/publishPreviews.ts",
   "packages/core/src/canvas/rasterReadback.ts",
+  "packages/core/src/canvas/rasterTarget.ts",
   "packages/core/src/canvas/rasterToPng.ts",
-  "packages/core/src/canvas/reach/boxes2d.ts",
-  "packages/core/src/canvas/reach/reachBoxes.ts",
-  "packages/core/src/canvas/reach/reachRec.ts",
-  "packages/core/src/canvas/reach/reachRegion.ts",
-  "packages/core/src/canvas/reach/reachTree.ts",
-  "packages/core/src/canvas/reach/reachTypes.ts",
-  "packages/core/src/canvas/reach/sceneVisibility.ts",
-  "packages/core/src/canvas/reach/tileDamage.ts",
-  "packages/core/src/canvas/reach/wideChildren.ts",
   "packages/core/src/canvas/readCanvasPixels.ts",
   "packages/core/src/canvas/readback.ts",
   "packages/core/src/canvas/registerShaders.ts",
@@ -26,12 +27,14 @@
   "packages/core/src/canvas/sceneAdapter.ts",
   "packages/core/src/canvas/sceneClipboard.ts",
   "packages/core/src/canvas/sceneLayerPaint.ts",
+  "packages/core/src/canvas/sceneLayerStamps.ts",
   "packages/core/src/canvas/scenePickIds.ts",
   "packages/core/src/canvas/scenePickReads.ts",
   "packages/core/src/canvas/scenePickSource.ts",
   "packages/core/src/canvas/sceneShapes.ts",
   "packages/core/src/canvas/sceneSlotWiring.ts",
   "packages/core/src/canvas/sceneViewRender.ts",
+  "packages/core/src/canvas/sceneViewTiles.ts",
   "packages/core/src/canvas/selectRange.ts",
   "packages/core/src/canvas/selectionChrome.ts",
   "packages/core/src/canvas/shownNodes.ts",
@@ -39,8 +42,10 @@
   "packages/core/src/canvas/surfaceContribution.ts",
   "packages/core/src/canvas/testing/stubCanvasContext.ts",
   "packages/core/src/canvas/tileHosts.ts",
+  "packages/core/src/canvas/tiledView.fixture.ts",
   "packages/core/src/canvas/timelineFrames.ts",
-  "packages/core/src/canvas/topmostOf.ts"
+  "packages/core/src/canvas/topmostOf.ts",
+  "packages/core/src/canvas/trimOverrides.ts"
  ],
  "occasions": [
   {
@@ -154,6 +159,84 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2220042,
+   "minutes": 0.23461666666666667,
+   "at": "2026-12-23T01:40:11.697Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.6286930000000001,
+   "minutes": 2.1418,
+   "at": "2026-12-23T01:42:21.876Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.7114225,
+   "minutes": 2.7114833333333332,
+   "at": "2026-12-23T01:45:06.960Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.47015419999999997,
+   "minutes": 1.5982,
+   "at": "2026-12-23T01:46:46.476Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6418446,
+   "minutes": 2.2949,
+   "at": "2026-12-23T01:49:06.293Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6983843000000001,
+   "minutes": 2.8441500000000004,
+   "at": "2026-12-23T01:52:01.617Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5825277,
+   "minutes": 2.3001333333333336,
+   "at": "2026-12-23T01:54:24.388Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -164,13 +247,27 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    12,
+    13,
+    14
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     12,
+     13,
+     14
     ]
-   }
+   },
+   "scenario": "With a 1,000 ms duration and two laps left, seeking to 1,100 ms spends one lap and 1,200 ms spends another though both are in the same lap; after export, reverse playback can go a different distance back and a repeated export can yield different poses",
+   "cause": "absolute sample times passed to a seek that is relative to the current lap",
+   "fix": [
+    "packages/animator/src/timeline/playhead.ts",
+    "packages/animator/src/timeline/createTimeline.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
   },
   {
    "id": "D2",
@@ -576,6 +673,10 @@
      10,
      16
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D1"
    }
   },
   {
@@ -592,6 +693,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D2"
    }
   },
   {
@@ -614,6 +719,10 @@
      13,
      18
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D3"
    }
   },
   {
@@ -631,6 +740,10 @@
      2,
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D4"
    }
   },
   {
@@ -647,6 +760,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D5"
    }
   },
   {
@@ -663,6 +780,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D6"
    }
   },
   {
@@ -681,6 +802,10 @@
      15,
      22
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D7"
    }
   },
   {
@@ -699,6 +824,10 @@
      12,
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D8"
    }
   },
   {
@@ -726,6 +855,10 @@
      22,
      23
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D9"
    }
   },
   {
@@ -746,6 +879,10 @@
      13,
      15
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D10"
    }
   },
   {
@@ -762,6 +899,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D11"
    }
   },
   {
@@ -783,6 +924,10 @@
      18,
      21
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D12"
    }
   },
   {
@@ -801,6 +946,10 @@
      12,
      17
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D13"
    }
   },
   {
@@ -825,6 +974,10 @@
      21,
      23
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D14"
    }
   },
   {
@@ -841,6 +994,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D15"
    }
   },
   {
@@ -857,6 +1014,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D16"
    }
   },
   {
@@ -873,6 +1034,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D17"
    }
   },
   {
@@ -890,6 +1055,10 @@
      8,
      21
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D18"
    }
   },
   {
@@ -906,6 +1075,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D19"
    }
   },
   {
@@ -922,6 +1095,10 @@
     "sightings": [
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D20"
    }
   },
   {
@@ -938,6 +1115,10 @@
     "sightings": [
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D21"
    }
   },
   {
@@ -956,6 +1137,10 @@
      19,
      22
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D22"
    }
   },
   {
@@ -974,6 +1159,10 @@
      14,
      20
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D23"
    }
   },
   {
@@ -990,6 +1179,10 @@
     "sightings": [
      19
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D24"
    }
   },
   {
@@ -1012,6 +1205,1003 @@
       3
      ]
     }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Finite validated source width and scale can multiply to infinite or over-limit pixel dimensions that reach canvas sizing and buffer allocation unchecked",
+   "where": "packages/core/src/canvas/pixelRenderRect.ts:28",
+   "severity": "medium",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.readback",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "checkPixelRenderRect's doc says it imports nothing, but it imports @weasel-js/registry",
+   "where": "packages/core/src/canvas/pixelRenderRect.ts:1",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.readback",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D8",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "regionAround clamps only the origin, so a requested rectangle larger than the target view extends outside it despite the containment promise",
+   "where": "packages/core/src/canvas/readback.ts:14 (regionAround)",
+   "severity": "low",
+   "scenario": "A 32-pixel-wide loupe sample on a view tile 20 device pixels wide: the origin clamps to the tile edge, the width stays 32, and the rectangle runs 12 pixels into the adjacent tile or past the canvas",
+   "size": "line",
+   "cause": "clamp limits position, not dimensions",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.readback",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Paste in a non-composing scene leaves a pasted group's children behind at their old position instead of moving them with the group",
+   "where": "packages/core/src/canvas/sceneClipboard.ts:259 (pasteSceneSnapshot ridesPastedFrame / placed), :78 (poseFor)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.readback",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D10",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "WebGPU readback: an earlier region read that resolves late overwrites last with stale pixels",
+   "where": "packages/core/src/canvas/readback.ts:86 (createCanvasReader.region)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.readback",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D12",
+     "sightings": [
+      4,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "readGl positions the read using the canvas height instead of the drawing buffer's height, so the region it reads is offset when the two differ",
+   "where": "packages/core/src/canvas/readback.ts:51, :83 (readGl, createCanvasReader)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.readback",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D14",
+     "sightings": [
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "debugSnapshotArgs lets an explicit `annotations: undefined` override its default of true",
+   "where": "packages/core/src/canvas/renderDebugSnapshot.ts:52 (debugSnapshotArgs)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.readback",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D16",
+     "sightings": [
+      7,
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Pasting a multi-level cluster into a container on a higher layer throws",
+   "where": "packages/core/src/canvas/sceneClipboard.ts:268 (pasteSceneSnapshot, layerOf)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.readback",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D17",
+     "sightings": [
+      8,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "View input resolution uses registration order and filters only on interactive, ignoring the canvas's layerOrder, so hidden or visually lower views capture presses",
+   "where": "packages/core/src/canvas/viewRegistry.tsx:199",
+   "severity": "medium",
+   "scenario": "A view omitted from layerOrder still captures presses over visible content beneath it, and when overlapping views are reordered through layerOrder a press can go to the visually lower view",
+   "cause": "resolver candidates ignore paint order and visibility",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A view nested three levels deep inherits the outer clip without intersecting it with its immediate parent's rect, so it draws and captures input outside that parent",
+   "where": "packages/core/src/canvas/useViewNesting.ts:44 (frameIn)",
+   "severity": "medium",
+   "scenario": "In a three-level view hierarchy, the deepest view extends past its immediate parent while still inside the outermost view, and it draws and takes hits there",
+   "cause": "frameIn propagates r.clip ?? r.rect instead of their intersection",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Changing a scene layer's parallax does not rebuild its layer, so its tiling mode stays stale",
+   "where": "packages/core/src/canvas/useSceneLayersKey.ts:10 (useSceneLayersKey)",
+   "severity": "medium",
+   "scenario": "Enabling parallax on an existing tiled scene layer leaves it drawing through the world-space tile path; clearing parallax on a layer built without tiles leaves it untiled until another change rebuilds the stack",
+   "cause": "memo key snapshots only the ordered layer ids, not parallax",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "One handedOn slot is shared by all view ids, so a second id's promotion in the same commit overwrites the first and the first view's replacement queues behind its waiter instead of reclaiming its id",
+   "where": "packages/core/src/canvas/viewIdClaims.ts:19",
+   "severity": "low",
+   "scenario": "Two mounted views that each have a waiting duplicate both rebuild their registrations in one commit; one can disappear and its waiting duplicate takes over its panel",
+   "cause": "single handoff slot shared across ids",
+   "recurs": "D18",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Readback uses the horizontal backing-store density on the vertical axis, so the region is wrong when the two densities differ",
+   "where": "packages/core/src/canvas/readback.ts:39 (regionOnCanvas)",
+   "severity": "medium",
+   "scenario": "A 300 × 200 CSS canvas with a 600 × 300 backing store reads at CSS (100, 150). The actual pixel center is (200, 225), but the readback centers at (200, 300) before clamping. A subregion's vertical origin and height are likewise shifted or stretched.",
+   "size": "function",
+   "cause": "one density used for two independently sized axes",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/readback.ts"
+   ]
+  },
+  {
+   "id": "D57",
+   "claim": "A preview's next owner inherits the previous gesture's data baseline",
+   "where": "packages/core/src/canvas/publishPreviews.ts:53 (publishPreviews)",
+   "severity": "medium",
+   "scenario": "Two in-flight handles preview the same node, with the second initially suppressed by the first-answer rule. The first commits a change and ends. The second becomes visible in the same notification. Its data diff still uses the first handle's baseline because that id never left the frame, so fields in the second handle's proposal that merely reflected the first commit can now overwrite later edits to those fields.",
+   "size": "function",
+   "cause": "data baseline keyed only by node id across preview ownership changes",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A cached upper layer misses changes to a lower-layer ancestor's clip or copies, so it stays stale",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:43 (createSceneLayerStamps)",
+   "severity": "medium",
+   "scenario": "A group on a lower layer clips or copies a child on an upper layer. Changing the group's clip or copy transform changes what the upper layer draws, but the touched-node loop only bumps the group's layer. The upper layer keeps its cached commands.",
+   "size": "function",
+   "cause": "invalidation only follows the changed node's own layer",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/sceneLayerStamps.ts"
+   ]
+  },
+  {
+   "id": "D59",
+   "claim": "Rotated proposed nodes can be clipped by the tile overlay",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:29 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "Propose a tall, narrow mark with a quarter-turn pose on a tiled layer. The live slot applies the pose frame through wrapNodeOutput, but the overlay measures the unturned drawOne commands. The horizontal parts of the mark outside that narrow overlay never reach the frame.",
+   "size": "function",
+   "cause": "overlay bounds omit the pose transform",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/proposedBoxes.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Geometric picking tests unsnapped geometry when the output grid snaps drawing, so hits and paint disagree",
+   "where": "packages/core/src/canvas/scenePickSource.ts:94 (scenePickSource)",
+   "severity": "medium",
+   "scenario": "With draw-time output-grid snapping enabled, put a mark's edge between grid lines and query the strip between the authored and snapped edges. The drawing walk applies drawnPoseOf and the pick source uses the effective pose, so marquee or lasso can include a mark in a strip it leaves empty or miss paint in the opposite strip.",
+   "fix": [
+    "packages/core/src/canvas/pickIndex/scenePickIndex.ts"
+   ],
+   "size": "design",
+   "cause": "pick poses bypass draw-time snapping",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "An over-children hit can be dropped before its paint is tested",
+   "where": "packages/core/src/canvas/pickWalk.ts:275 (pickWalk)",
+   "severity": "medium",
+   "scenario": "A custom container painter emits an over-children accent outside the container's normal hit shape. A query on the accent encounters a miss from reaches for the regular shape and continues immediately, even if overOf could answer a hit for the actual paint.",
+   "size": "design",
+   "cause": "over-paint test is gated on an unrelated shape hit",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/pickIndex/scenePickIndex.ts",
+    "packages/core/src/canvas/pickWalk.ts"
+   ]
+  },
+  {
+   "id": "D62",
+   "claim": "The bounds of over-children paint can incorrectly put a container above its children in picking",
+   "where": "packages/core/src/canvas/scenePickSource.ts:169 (overPathOf)",
+   "severity": "medium",
+   "scenario": "A custom painter emits two separated over-children marks with a child visible between them. Their combined bounding box covers the gap, so a pick in the gap ranks the container's over pass above its child even though that pass paints nothing there.",
+   "fix": [
+    "packages/core/src/canvas/pickWalk.ts",
+    "packages/core/src/canvas/scenePickSource.ts"
+   ],
+   "size": "design",
+   "cause": "bounds substitute for painted coverage",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A canvas factory's dedicated WebGL context survives raster disposal",
+   "where": "packages/core/src/canvas/rasterTarget.ts:81 (rasterTarget)",
+   "severity": "medium",
+   "scenario": "A browser consumer passes createCanvas that returns a fresh detached DOM canvas for each one-shot export. Session disposal skips explicit context loss for all factory results, so dropped contexts can accumulate until garbage collection and exhaust the browser's context slots even though the caller passed a factory for a session-owned canvas.",
+   "fix": [
+    "packages/core/src/canvas/renderSceneToPixelsTypes.ts"
+   ],
+   "size": "design",
+   "cause": "ownership inferred from whether a canvas factory was injected",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Pixel picking sorts copied paint by its authored position",
+   "where": "packages/core/src/canvas/pixelPick.ts:55 (pixelPickEvery)",
+   "severity": "medium",
+   "scenario": "Siblings A then B are in a group whose translated copy puts A over the original B. At that overlap with zero pick tolerance the first id pass finds A, then the exclusion pass finds B. Sorting by the scene order supplied by usePointPick puts B last, although the ID frame showed A on top.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/usePointPick.ts",
+    "packages/core/src/canvas/pixelPick.ts"
+   ],
+   "size": "design",
+   "cause": "authored depth replaces observed paint depth",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The raster ID API names a lookup method that does not exist",
+   "where": "packages/core/src/canvas/renderSceneToPixels.ts:148 (RasterSession.renderIds)",
+   "severity": "low",
+   "scenario": "A caller follows the method's documentation and tries scenePickIds(scene).nodeOf to resolve a nonzero pixel ID. ScenePickIds exposes idOfPickId, so the documented call fails typechecking.",
+   "size": "line",
+   "cause": "stale lookup method name",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Pixel picking discards the view's layer order, so the hit order disagrees with what the view paints on top",
+   "where": "packages/core/src/canvas/pixelPick.ts:55 (pixelPickEvery)",
+   "severity": "medium",
+   "scenario": "Two overlapping rectangles are on different scene layers and the view reverses those layers with layerOrder. The first id pass finds the rectangle actually painted on top, and the next finds the covered one. The final sort uses scene render order supplied by usePointPick, so the covered rectangle returns last and wins a click.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/usePointPick.ts",
+    "packages/core/src/canvas/pixelPick.ts"
+   ],
+   "size": "design",
+   "cause": "static scene order replaces id frame order",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Copying a derived shape loses a source that is hidden through its parent",
+   "where": "packages/core/src/canvas/sceneClipboard.ts:118 (snapshotSceneSelection)",
+   "severity": "medium",
+   "scenario": "Place a path source in a hidden group and a visible derived node outside the group. Copy just the visible node. The source cannot be selected but its own hidden field is unset, so capture skips it and paste omits the visible copy as dependency-not-copied. Setting hidden on the source itself instead carries the source and allows the paste.",
+   "size": "function",
+   "cause": "direct hidden flag used in place of effective visibility",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/sceneClipboard.ts"
+   ]
+  },
+  {
+   "id": "D68",
+   "claim": "A fractional view near the canvas edge can produce an out-of-bounds WebGPU read",
+   "where": "packages/core/src/canvas/readback.ts:43 (regionOnCanvas)",
+   "severity": "medium",
+   "scenario": "On a 100 CSS-pixel canvas at DPR 1.5, a panel starting at x=1 and ending at x=100 gets device x=2 and device width=149. A loupe against the panel's right edge reads through x=151 on a 150-pixel buffer. The WebGPU reader rejects the rectangle. Rounding the panel's two edges would keep the right edge at 150.",
+   "size": "line",
+   "cause": "rounded origin and extent independently",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Changing a detached view's custom painter leaves its tiles painted by the old callback",
+   "where": "packages/core/src/canvas/sceneViewTiles.ts:62 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "A tiled SceneViewCanvas changes its custom drawOne prop from a red painter to a blue painter while keeping the scene and paintBounds unchanged. The view builds a new live draw closure but retains the same damage source, and the tiled layer has no deps. Existing tiles stay red while newly baked tiles use blue.",
+   "size": "function",
+   "cause": "damage source identity excludes the painter",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Shape picking follows document layer order after a view reorders its layers, so hits and paint disagree",
+   "where": "packages/core/src/canvas/scenePickSource.ts:153 (scenePickSource)",
+   "severity": "medium",
+   "scenario": "A view draws two overlapping rectangles with its layerOrder reversing the document's layer stack. A shape pick still traverses scene.renderOrderNodes or its indexed subset. The layer gate passes both rectangles, and the pick walk returns the document's last rectangle as topmost even though the view paints the other rectangle above it.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/usePointPick.ts",
+    "packages/core/src/canvas/pickWalk.ts",
+    "packages/core/src/canvas/scenePickSource.ts"
+   ],
+   "size": "design",
+   "cause": "per-view layer membership carries no ordering",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Supplying a pose lookup drops the scene's path override from picking",
+   "where": "packages/core/src/canvas/scenePickSource.ts:121 (scenePickSource)",
+   "severity": "medium",
+   "scenario": "A scene holds an ordinary path node with no dependsOn and shows a temporary path override during an edit. A pick caller supplies the documented getPose lookup from its adapter. The source now bypasses sceneShownPathOf and returns null for the path, so the query tests the stored outline while the renderer draws the override.",
+   "size": "function",
+   "cause": "custom pose lookup selects a derivation-only path reader",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/scenePickSource.ts"
+   ]
+  },
+  {
+   "id": "D72",
+   "claim": "Geometry picks can return children that a container consumes",
+   "where": "packages/core/src/canvas/pickWalk.ts:278 (pickWalk)",
+   "severity": "medium",
+   "scenario": "A group with consumesChildren draws its own aggregate paint. A scene-backed area test through sceneToAdapter supplies no LOD state and can return the swallowed child when its stored geometry intersects the marquee. The render walk never paints that child.",
+   "size": "line",
+   "cause": "ancestor suppression checked only through view LOD",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Far edges of a pixel render can include scene content in the promised padding",
+   "where": "packages/core/src/canvas/renderSceneToPixels.ts:85 (planPixelRender)",
+   "severity": "low",
+   "scenario": "A source rectangle 10.6 units wide at scale 1 produces an 11-pixel output, and a filled shape continuing across the source's right edge can paint past x=10.6. The command list has no source-rectangle clip, so the rounded-up band can contain the shape instead of the specified background or transparency.",
+   "size": "function",
+   "cause": "culling without a source rectangle clip",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A failed synchronous resource load bypasses render diagnostics",
+   "where": "packages/core/src/canvas/renderDiagnostics.ts:85 (settleReporting)",
+   "severity": "medium",
+   "scenario": "A custom loader declared to return a promise throws while starting a load. The exception escapes items.map before allSettled runs, later loads never start, and the failing item never reaches diagnose.",
+   "size": "line",
+   "cause": "eager loader invocation outside promise settlement",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Sparse adopted ID tables skip vacant numbers before the highest adopted ID",
+   "where": "packages/core/src/canvas/scenePickIds.ts:57 (createScenePickIds)",
+   "severity": "low",
+   "scenario": "A worker starts by adopting only nodes from one portion of a scene, including a node with a high pick ID. As subsequent nodes are first painted, allocation starts beyond that high ID instead of using the vacant slots, and can trigger a scan of the entire sparse range much earlier than the number of live nodes warrants.",
+   "size": "function",
+   "cause": "array length used as allocation watermark",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Proposed tile coverage drops cross-plane placement",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:35 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "A proposed child under a clipping or copying parent on a different parallax plane is drawn with the parent's clip or copy carried into the child's plane. The coverage walk disables the camera, so it computes bounds with the parent in document coordinates. Where those bounds are smaller or elsewhere, the tile's live overlay can miss the proposal.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "coverage and live walks use different plane maps",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Tiled views infer built-in bounds for a custom painter",
+   "where": "packages/core/src/canvas/sceneViewTiles.ts:60 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "A detached tiled view supplies a custom drawOne that paints beyond its nodes' poses and omits paintBounds. The actual draw can reach neighboring tiles, but the tile source measures the built-in shape. Moving or removing a node can leave the neighboring baked ink stale, or the source's bounded extent can exclude that ink entirely.",
+   "fix": [
+    "packages/core/src/canvas/reach/tileDamage.ts"
+   ],
+   "size": "function",
+   "cause": "tile damage assumes default painter geometry",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Selection and hidden-node cache keys can collide",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:96 (sceneLayerDeps)",
+   "severity": "low",
+   "scenario": "A scene imports nodes with IDs a, b, and a single ID containing a newline between a and b. Hiding the first two for a gesture and then hiding only the third produces the same stamp string. A cached layer can keep painting the frame with the wrong nodes suppressed. The same collision applies to the selection stamp for a folded container.",
+   "size": "line",
+   "cause": "delimiter-based encoding of unrestricted IDs",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The canvas test stub leaves prototype properties it newly added behind",
+   "where": "packages/core/src/canvas/testing/stubCanvasContext.ts:49 (stubCanvasContext)",
+   "severity": "low",
+   "scenario": "In jsdom without pointer capture, install and tear down the stub. Teardown sets the two methods to undefined as own properties. A later test checking for pointer capture with the in operator sees support that did not exist before the stub.",
+   "size": "function",
+   "cause": "restoring values without restoring property presence",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Proposing a node on a tiled layer measures existing containers before the slot's pose projection, so the proposed tile coverage is computed from unprojected poses",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:31 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "A scene slot uses toPose to adjust an existing container's frame, then an insert gesture proposes a child under that container. buildSceneLayer walks the projected adapter for live output, while proposedBoxes walks the original adapter and applies toPose only to proposed nodes. The child is drawn at the projected location and the tile cutout can be opened at its old location.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "different adapters for paint and coverage",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Reordering children can reuse a stale cached upper layer",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:50 (createSceneLayerStamps)",
+   "severity": "medium",
+   "scenario": "A container on a lower layer holds two overlapping children on the same upper layer. Reorder those children with setChildOrder. The touch feed reports the parent as a child-list change and the stamp code bumps its lower layer only, so the cached upper layer continues to show the old front child.",
+   "size": "function",
+   "cause": "child-list invalidation follows the parent's layer alone",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Paste trusts clipboard item order even when a child precedes its parent",
+   "where": "packages/core/src/canvas/sceneClipboard.ts:294 (pasteSceneSnapshot)",
+   "severity": "medium",
+   "scenario": "A clipboard producer supplies a valid snapshot containing a group and its child with the child first. Validation accepts the acyclic parent links, then the factory returns the child before the newly minted group. Applying the returned nodes as insert ops encounters a parent that has yet to be inserted.",
+   "size": "function",
+   "cause": "parent-first order assumed after shape validation",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Cached parallax commands retain the old camera placement during a pan",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:96 (sceneLayerDeps)",
+   "severity": "medium",
+   "scenario": "Enable caching and turn off culling on a scene slot with a parallax layer whose translation follows half the camera pan. The command tree contains a plane transform that depends on view.x and view.y. A pure pan leaves this cache key unchanged, and the outer view moves the old command tree with the full camera pan instead of the layer's half-speed pan.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "camera-dependent plane transforms keyed as camera-independent",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Area picking loses a visible copy below an outer clip",
+   "where": "packages/core/src/canvas/pickReach.ts:94 (reaches)",
+   "severity": "medium",
+   "scenario": "Put a copying container inside a clipped container. Its child is at x=0 and a copy moves it to x=100, inside the outer clip. Marquee around x=100. The outer clip test compares the marquee with the child's source bounds at x=0 and rejects before the inner copy's inverse can carry the query back there. The marquee should hit the visible copy.",
+   "size": "function",
+   "cause": "area clip predicate runs before entering descendant copies",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A raster window outside the frame can return pixels from a previous render",
+   "where": "packages/core/src/canvas/renderSceneToPixels.ts:261 (createRasterSession.renderCommands)",
+   "severity": "medium",
+   "scenario": "Render an opaque image in a session, then use the same session to render a window that extends 20 pixels beyond the right side of its frame. The renderer's scissor follows the frame, so its clear leaves those 20 output pixels untouched, but drawAndRead reads the entire window. On the preserved drawing buffer, the returned strip can contain the previous image instead of transparent pixels.",
+   "size": "function",
+   "cause": "scissored clear covers the frame but readback covers the window",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Same-session paste drops unregistered class-based layouts",
+   "where": "packages/core/src/canvas/sceneClipboard.ts:133 (isLive)",
+   "severity": "medium",
+   "scenario": "Give a group a LayoutStrategy implemented by a class whose methods are on its prototype. Copy and paste in the same session without a registry key. The snapshot carries the live object, but Object.values sees only own enumerable fields and restoredFnFields drops the layout. Later inserts into the pasted group no longer use the copied strategy.",
+   "size": "function",
+   "cause": "live layout detection ignores prototype methods",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Alternating wide and tall renders can exhaust a raster session's drawing buffer",
+   "where": "packages/core/src/canvas/rasterTarget.ts:57 (rasterTarget)",
+   "severity": "medium",
+   "scenario": "Export a wide, shallow banner and then a tall, narrow poster through one session. The internal canvas retains the banner's width while growing to the poster's height. On a device whose allocation limit fits either image but not that combined rectangle, the second render can fail even though a fresh session can render it.",
+   "fix": [
+    "packages/core/src/canvas/rasterTarget.ts"
+   ],
+   "size": "function",
+   "cause": "independent high-water marks for canvas dimensions",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Drawing a saved pixel plan ignores the screen transform specified when planning it",
+   "where": "packages/core/src/canvas/renderSceneToPixels.ts:86 (planPixelRender)",
+   "severity": "medium",
+   "scenario": "Plan an export with an explicit screen matrix for screen-unit paint, then pass that saved plan to renderPlan. The plan retains only a matrix derived from pixelRatio, so screen-sized paint can differ from rendering the same arguments directly.",
+   "fix": [
+    "packages/core/src/canvas/renderSceneToPixels.ts",
+    "packages/core/src/canvas/renderSceneToPixelsTypes.ts"
+   ],
+   "size": "line",
+   "cause": "explicit screen transform omitted from plan",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
    }
   }
  ],
@@ -1039,12 +2229,40 @@
    "after": 10,
    "from": "1bff5b21e79b1b327459fd83f5c8866293dfb7b4",
    "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D59",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 18,
+   "from": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "to": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "changed": false
   }
  ],
- "reviewAt": "884994ed93b6599345a342c882095dec1ea60d70",
+ "reviewAt": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
  "lines": 4086,
  "spotTried": [
   "D8"
  ],
- "firstArea": "core.canvas.part3"
+ "firstArea": "core.canvas.part3",
+ "fixMoves": [
+  {
+   "run": 484,
+   "after": 11,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 11,
+   "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "to": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "kept": 0.845,
+   "gained": 14,
+   "lost": 9
+  }
+ ]
 }

@@ -34,7 +34,8 @@ beforeEach(() => {
   _resetLayoutCacheForTests();
 });
 
-/** Text boxes, some turned, sheared or padded, some inside a turned frame, some locked or hidden, among shapes and
+/** Text boxes, some turned, sheared or padded, some inside a turned frame, some in a clipping group,
+ *  some locked, hidden, or not pickable, among shapes and
  *  text-along effects that hide their text, scattered over [0, 1000]². */
 async function textScene(seed: number, composed: boolean): Promise<AnyScene> {
   registerFontOutlines('bars', {}, new ArrayBuffer(4), { parser: () => BARS });
@@ -54,7 +55,7 @@ async function textScene(seed: number, composed: boolean): Promise<AnyScene> {
     const pose: Record<string, unknown> = { x, y, width: 20 + r() * 150, height: 20 + r() * 80 };
     if (i % 3 === 0) pose.rotation = r() * Math.PI * 2;
     if (i % 7 === 2) pose.transform = [1, 0.4, -0.2, 1.3];
-    add({ id: id(`t${i}`), layer: i % 5 === 0 ? 'back' : 'main', pose, data: text(i) });
+    add({ id: id(`t${i}`), layer: i % 5 === 0 ? 'back' : 'main', pose, data: text(i), ...(i % 6 === 4 ? { pickable: false } : {}) });
   }
   for (let i = 0; i < 30; i++) {
     const { x, y } = at();
@@ -63,6 +64,10 @@ async function textScene(seed: number, composed: boolean): Promise<AnyScene> {
   const frame = add({ id: id('frame'), kind: 'group', pose: { x: 300, y: 300, width: 300, height: 200, rotation: 0.6 }, clipFromPose: () => null });
   for (let i = 0; i < 6; i++) {
     add({ id: id(`f${i}`), parent: frame, pose: { x: 300 + i * 40, y: 310 + i * 20, width: 80, height: 30 }, data: text(i) });
+  }
+  const clip = add({ id: id('clip'), kind: 'group', pose: { x: 650, y: 650, width: 120, height: 90 }, clip: 'outline' });
+  for (let i = 0; i < 6; i++) {
+    add({ id: id(`c${i}`), parent: clip, pose: { x: 640 + i * 20, y: 640 + i * 18, width: 90, height: 40 }, data: text(i) });
   }
   for (let i = 0; i < 6; i++) {
     const { x, y } = at();

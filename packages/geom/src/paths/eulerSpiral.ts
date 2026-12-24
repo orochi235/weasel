@@ -49,10 +49,32 @@ export function integrateEuler(k0: number, k1: number, upTo = 1, k2 = 0, k3 = 0)
   return { x: (x * h) / 3, y: (y * h) / 3 };
 }
 
-/** How far the start angle of `(k0, k1, k2, k3)` is from `th0`. */
-function startError(k0: number, k1: number, k2: number, k3: number, th0: number): number {
-  const c = integrateEuler(k0, k1, 1, k2, k3);
-  return -k0 / 2 + k1 / 8 - k2 / 48 + k3 / 384 - Math.atan2(c.y, c.x) - th0;
+/** A fit whose start angle is off by more than this did not converge; one with its chord shorter than
+ *  {@link MIN_RATIO} of its arc has a chord angle that is rounding noise. */
+const MAX_RESIDUAL = 1e-6;
+const MIN_RATIO = 1e-12;
+
+/** {@link fitEulerSegment} for one way of writing the end angles, a full turn apart included, with how far its
+ *  start angle lands from `t0`. The far end is off by as much, since `k0` holds the turn between them. */
+function solveEuler(t0: number, t1: number, k2: number, k3: number): { fit: EulerFit; residual: number } {
+  // The odd terms set the total turn; the even ones bow the segment.
+  const k0 = t1 - t0 - k2 / 24;
+  const at = (k1: number) => {
+    const c = integrateEuler(k0, k1, 1, k2, k3);
+    const chordAngle = Math.atan2(c.y, c.x);
+    const e = -k0 / 2 + k1 / 8 - k2 / 48 + k3 / 384 - chordAngle - t0;
+    return { fit: { k0, k1, k2, k3, ratio: Math.hypot(c.x, c.y), chordAngle }, error: e - 2 * Math.PI * Math.round(e / (2 * Math.PI)) };
+  };
+  // The small-angle solution, then Newton on the one remaining unknown.
+  let now = at(6 * (t0 + t1) - k3 / 40);
+  let best = now;
+  for (let iter = 0; iter < 12 && Math.abs(now.error) >= 1e-12; iter++) {
+    const d = (at(now.fit.k1 + 1e-6).error - now.error) / 1e-6;
+    if (!Number.isFinite(d) || Math.abs(d) < 1e-12) break;
+    now = at(now.fit.k1 - now.error / d);
+    if (Math.abs(now.error) < Math.abs(best.error)) best = now;
+  }
+  return { fit: best.fit, residual: Math.abs(best.error) };
 }
 
 /**
@@ -60,23 +82,21 @@ function startError(k0: number, k1: number, k2: number, k3: number, th0: number)
  * angle `th1`, both measured from the chord, counterclockwise positive. With
  * `k2` and `k3` left at zero it is an Euler spiral; given, they are the
  * cubic-curvature segment's higher terms, and `k0` and `k1` are fitted around them.
+ * Where the turn from one angle to the other closes the spiral on itself (`-π`
+ * to `π`), it takes the same directions a full turn apart instead.
  */
 export function fitEulerSegment(th0: number, th1: number, k2 = 0, k3 = 0): EulerFit {
   const t0 = clampAngle(th0);
   const t1 = clampAngle(th1);
-  // The odd terms set the total turn; the even ones bow the segment.
-  const k0 = t1 - t0 - k2 / 24;
-  // The small-angle solution, then Newton on the one remaining unknown.
-  let k1 = 6 * (t0 + t1) - k3 / 40;
-  for (let iter = 0; iter < 12; iter++) {
-    const e = startError(k0, k1, k2, k3, t0);
-    if (Math.abs(e) < 1e-12) break;
-    const d = (startError(k0, k1 + 1e-6, k2, k3, t0) - e) / 1e-6;
-    if (!Number.isFinite(d) || Math.abs(d) < 1e-12) break;
-    k1 -= e / d;
+  const met = ({ fit, residual }: ReturnType<typeof solveEuler>) => residual <= MAX_RESIDUAL && fit.ratio >= MIN_RATIO;
+  const asked = solveEuler(t0, t1, k2, k3);
+  if (met(asked)) return asked.fit;
+  const turn = t1 < t0 ? -2 * Math.PI : 2 * Math.PI;
+  for (const [a, b] of [[t0 + turn, t1], [t0, t1 - turn]] as const) {
+    const again = solveEuler(a, b, k2, k3);
+    if (met(again)) return again.fit;
   }
-  const c = integrateEuler(k0, k1, 1, k2, k3);
-  return { k0, k1, k2, k3, ratio: Math.hypot(c.x, c.y), chordAngle: Math.atan2(c.y, c.x) };
+  return asked.fit;
 }
 
 /** A fitted segment placed between two world points. */
@@ -92,7 +112,7 @@ export interface EulerSegment extends EulerFit {
 /** `fit` placed so it runs from `p0` to `p1`. */
 export function placeEulerSegment(fit: EulerFit, p0: Point, p1: Point): EulerSegment {
   const chord = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-  const length = fit.ratio > 1e-9 ? chord / fit.ratio : chord;
+  const length = fit.ratio > 0 ? chord / fit.ratio : chord;
   const rotation = Math.atan2(p1.y - p0.y, p1.x - p0.x) - fit.chordAngle;
   return { ...fit, p0, p1, length, rotation };
 }

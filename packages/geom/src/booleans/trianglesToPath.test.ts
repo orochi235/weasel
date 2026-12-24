@@ -4,6 +4,8 @@ import { boundsOfPath } from '../paths/bounds';
 import { PATH_M, PATH_Z } from '../commands';
 import { worldCoords } from '../paths/pathOrigin';
 import type { PolygonPath } from '../path';
+import { pathContainsPoint } from '../pathHitTest';
+import { ringsToPath } from './ringsToPath';
 import { trianglesToPath } from './trianglesToPath';
 
 describe('trianglesToPath', () => {
@@ -52,6 +54,12 @@ describe('trianglesToPath', () => {
     const out = trianglesToPath(v, idx);
     expect(Math.abs(pathSignedArea(out))).toBeCloseTo(800, 6);
     expect(out.commands.filter((c) => c === PATH_M)).toHaveLength(2);
+  });
+
+  it('ringsToPath keeps the hole between two rings of opposite winding', () => {
+    const path = ringsToPath([[0, 0, 10, 0, 10, 10, 0, 10], [3, 3, 3, 7, 7, 7, 7, 3]]);
+    expect(pathContainsPoint(path, 5, 5)).toBe(false);
+    expect(pathContainsPoint(path, 1, 5)).toBe(true);
   });
 
   it('unions separate pieces that overlap', () => {

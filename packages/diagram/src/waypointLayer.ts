@@ -13,6 +13,7 @@ import {
   viewToTransform,
   type Affordance,
   type AffordanceRegion,
+  type CustomRegionPaint,
   type ChromeState,
   type CommandFill,
   type CommandStroke,
@@ -62,7 +63,7 @@ export interface EdgeRouteState {
 export function routeStateOf(ends: EdgeEnds<unknown>, routers?: Readonly<Record<string, Router>>): EdgeRouteState {
   const { route } = ends;
   const stops = [route.from.point, ...route.waypoints, route.to.point];
-  const router = routerOf(ends.trait, routers);
+  const router = route.router ?? routerOf(ends.trait, routers);
   const handles = route.stubs !== undefined ? [] : routeHandles(route.points, stops, router);
   return { from: route.from, to: route.to, stops, drawn: route.points, router, handles };
 }
@@ -86,7 +87,7 @@ export const WAYPOINT_HIT_PX = 7;
 const DEFAULT_SIZE_PX = 8;
 
 /** A handle's mark, drawn in screen pixels so it keeps its size at any zoom. */
-function paintOf(handle: RouteHandle, sizePx: number, fill: CommandFill, stroke: CommandStroke): AffordanceRegion['paint'] {
+function paintOf(handle: RouteHandle, sizePx: number, fill: CommandFill, stroke: CommandStroke): CustomRegionPaint {
   return {
     kind: 'custom',
     draw: ({ world, view }) => {
@@ -121,7 +122,7 @@ export function createWaypointAffordance<TPose>(
       for (const edgeId of selected()) {
         const ends = endsOf(edgeId);
         if (ends === null || !offersPorts(ends.edge, state)) continue;
-        for (const handle of routeStateOf(ends as EdgeEnds<unknown>, opts.routers).handles) {
+        for (const handle of routeStateOf(ends as EdgeEnds<unknown>).handles) {
           out.push({
             id: `${edgeId}:${handle.kind}:${handle.kind === 'insert' ? handle.leg : handle.index}`,
             targetId: null,

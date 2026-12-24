@@ -14,7 +14,7 @@ describe('installSelectionStyle', () => {
       selectionBackground: '#ff0',
       selectionColor: 'rgb(0 0 0) } body { background: url(x)',
     });
-    const el = installSelectionStyle(document, 'edit-1', style);
+    const el = installSelectionStyle(document.body, 'edit-1', style);
     expect(el?.textContent).toBe('.edit-1::selection, .edit-1 *::selection { background: #ff0; }');
     expect(document.head.textContent).not.toContain('body');
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/selectionColor .* is not a CSS color/));
@@ -23,7 +23,7 @@ describe('installSelectionStyle', () => {
   it('writes nothing when no color is one', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const style = resolveTextStyle({ selectionBackground: 'red; } * { color: red', caretColor: '#000' });
-    expect(installSelectionStyle(document, 'edit-2', style)).toBeNull();
+    expect(installSelectionStyle(document.body, 'edit-2', style)).toBeNull();
     expect(document.head.querySelectorAll('style')).toHaveLength(0);
   });
 });
@@ -56,9 +56,9 @@ describe('holdForFaces', () => {
       load: vi.fn(() => new Promise<FontFace[]>((resolve) => { loaded = () => resolve([]); })),
     };
     const doc = { fonts } as unknown as Document;
-    const hold = holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc);
+    const hold = holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc, '日本語');
     expect(hold).not.toBeNull();
-    expect(fonts.load).toHaveBeenCalledWith(expect.stringContaining('Web Font'));
+    expect(fonts.load).toHaveBeenCalledWith(expect.stringContaining('Web Font'), '日本語');
     let done = false;
     void hold!.then(() => { done = true; });
     await Promise.resolve();

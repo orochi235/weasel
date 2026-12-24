@@ -40,7 +40,7 @@ export const TextArea = forwardRef(function TextArea(props: TextAreaProps, ref: 
     <TextField {...textFieldProps} {...hold.rac} {...field} className={fieldRootClass({ orientation, className: sized })}>
       {shows(label) && <Label className={f.label}>{label}</Label>}
       <div className={`${f.frame} ${s.frame}`}>
-        <RACTextArea ref={ref} placeholder={mixed ? MIXED_HINT : placeholder} rows={rows} />
+        <RACTextArea ref={ref} {...hold.focus} placeholder={mixed ? MIXED_HINT : placeholder} rows={rows} />
       </div>
       <FieldFoot description={description} errorMessage={errorMessage} />
     </TextField>,

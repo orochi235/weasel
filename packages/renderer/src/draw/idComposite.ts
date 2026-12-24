@@ -111,6 +111,7 @@ layout(location = 1) out highp vec4 o_id;
 
 // The alpha a straight color shows at, once the groups around the parent map it.
 float owedAlpha(vec3 rgb, float a) {
+  if (a <= 0.0) return 0.0;
   return clamp(dot(u_owed, vec4(rgb, a)) + u_owedTail.x, 0.0, 1.0) * u_owedTail.y;
 }
 

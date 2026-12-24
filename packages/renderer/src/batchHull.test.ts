@@ -44,6 +44,13 @@ describe('hullOf', () => {
     expect(inside(hull.set, 16383, 30)).toBe(false);
   });
 
+  it('keeps a diagonal through the far corner when its center projection is outside the viewport', () => {
+    const map = windowMap(mat3.toUniform(mat3.screenToClip(16384, 16384)), [0, 0], 16384, 16384);
+    const hull = hullOf(pathFromD('M 15000 1384 L 17000 6384 L 17000 1384 Z'), ID, map)!;
+    expect(inside(hull.set, 16000, 14000)).toBe(true);
+    expect(inside(hull.set, 15000, 14000)).toBe(false);
+  });
+
   it('sends a tie on a horizontal edge the way the device\'s rasterizer does', () => {
     // Top at screen y 10.5 and bottom at 40.5: window rows 589 and 559 have their centers on them.
     const trapezoid = pathFromD('M 12.5 10.5 L 50.5 10.5 L 58.5 40.5 L 4.5 40.5 Z');

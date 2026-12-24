@@ -1,16 +1,18 @@
 /**
- * A stroked path under a skew or an uneven scale, kept in a frame of its own rather than baked
- * into the document's coordinates. SVG strokes a path before its transform, so the stroke's width,
- * its caps, its dashes, and where a trim cuts it are all measured there, and the transform then
- * stretches them; geometry baked through the transform has no frame left to stroke in.
+ * A path under a skew or an uneven scale that stretches its stroke or a radial gradient, kept in a
+ * frame of its own rather than baked into the document's coordinates. SVG strokes a path before its
+ * transform, so the stroke's width, its caps, its dashes, and where a trim cuts it are all measured
+ * there, and the transform then stretches them, as it stretches a radial gradient's circle into an
+ * ellipse; geometry baked through the transform has no frame left to stroke or paint in.
  *
  * An `SvgPathNode` holds that transform as its `frame`, its path and paints in the document's
  * coordinates (`withFrame`, `framedContentOf`). A scene node draws in its pose's frame
  * (`poseFrameOf`), which holds the same transform about the box's center (`storedFramedOf`).
  */
-import { boundsOfPath, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
+import { boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
 import { invert, multiply, transformPoint, translate, type Affine } from '@weasel-js/geom';
-import { isNonUniform, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import { isNonUniform, paintThroughMatrix, stretchesRadial, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import type { SvgDraftPose } from './draftPose';
 import type { Matrix, SvgPaint, SvgPathNode, SvgStroke } from './types';
 
 /** A path's frame as a pose holds it: a turn, and the linear rest inside it. */
@@ -45,10 +47,15 @@ export function storedFrameOf(world: Path, m: Affine): Affine | null {
   return multiply(translate(x - cx, y - cy), back);
 }
 
-/** Whether `stroke`, drawn under `m`, needs `m` kept as its frame: a stroke whose lengths scale with
- *  the drawing, under a skew or an uneven scale that has an inverse. */
-export function needsFrame(stroke: SvgStroke | undefined, m: Matrix): boolean {
-  return stroke !== undefined && typeof stroke.width === 'number' && isNonUniform(m) && invert(m) !== null;
+/** Whether `m` makes an ellipse of `paint`'s circle, as it does a radial gradient's (`stretchesRadial`). */
+export const stretchesPaint = (paint: SvgPaint, m: Matrix): boolean => paint.kind === 'gradient' && stretchesRadial(paint.paint, m);
+
+/** Whether a path painted with `fill` and `stroke`, drawn under `m`, needs `m` kept as its frame: one with a
+ *  stroke whose lengths scale with the drawing, or a radial gradient for either paint, under a skew or an
+ *  uneven scale that has an inverse. */
+export function needsFrame({ fill, stroke }: Omit<PathContent, 'path'>, m: Matrix): boolean {
+  if (!isNonUniform(m) || invert(m) === null) return false;
+  return stretchesPaint(fill, m) || (stroke !== undefined && (typeof stroke.width === 'number' || stretchesPaint(stroke.paint, m)));
 }
 
 /** A path node's path, fill and stroke, in one set of coordinates. */
@@ -58,13 +65,13 @@ export interface PathContent {
   stroke?: SvgStroke;
 }
 
-/** `content` carried through `m`: its path, its fill, and its stroke as a group transform carries them, its
+/** `content` carried through `m`: its path, its fill, and its stroke as a group transform carries them, their
  *  lengths at `scale`. */
 function contentThrough(content: PathContent, m: Matrix, scale = uniformScaleOf(m)): PathContent {
   const box = () => boundsOfPath(content.path);
   return {
     path: transformPath(content.path, m),
-    fill: paintThroughMatrix(content.fill, m, undefined, box),
+    fill: paintThroughMatrix(content.fill, m, undefined, box, scale),
     ...(content.stroke ? { stroke: strokeThroughMatrix(content.stroke, m, undefined, box, scale) } : {}),
   };
 }
@@ -74,12 +81,12 @@ const backScaleOf = (frame: Matrix): number => 1 / uniformScaleOf(frame);
 
 /**
  * `node` drawn under `frame`, its path, fill and stroke given in the frame's own coordinates: those
- * carried into the document's, and `frame` kept for the stroke, where it needs one
+ * carried into the document's, and `frame` kept where the fill or the stroke needs one
  * (`needsFrame`); else `node` baked through `frame` whole. A `rotation` is baked in with it.
  */
 export function withFrame(node: SvgPathNode, frame: Matrix): SvgPathNode {
   const { rotation: _r, frame: _f, ...rest } = node;
-  const kept = needsFrame(node.stroke, frame);
+  const kept = needsFrame(node, frame);
   return { ...rest, ...contentThrough(node, frame), ...(kept ? { frame } : {}) };
 }
 
@@ -96,4 +103,12 @@ export function storedFramedOf(node: SvgPathNode): (PathContent & PathFrame) | n
   const frame = node.frame && pathFrameOf(node.frame);
   const to = frame && storedFrameOf(node.path, node.frame!);
   return to ? { ...contentThrough(node, to, backScaleOf(node.frame!)), ...frame } : null;
+}
+
+/** The box a text or a group paints, `node`, as `pose` holds it: its content in the frame `pose` draws in where
+ *  that skews or scales, else `node` as it is, which carries a turn as its `rotation`. */
+export function boxContentIn(node: SvgPathNode, pose: SvgDraftPose): PathContent {
+  const frame = poseLinearOf(pose) ? poseFrameOf(pose) : null;
+  const back = frame && invert(frame);
+  return back ? contentThrough(node, back, backScaleOf(frame)) : node;
 }

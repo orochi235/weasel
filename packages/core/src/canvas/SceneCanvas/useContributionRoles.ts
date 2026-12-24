@@ -21,7 +21,7 @@ import type { SurfaceContribution } from '../surfaceContribution';
 import { checkRequirements, type RequirementMismatch } from '../kitRequirements';
 import { useContributionFrameHooks } from './contributionFrameHooks';
 import { isDev, useStableByContent } from '@weasel-js/react';
-import { sameList } from '@weasel-js/registry';
+import { getOwn, sameList } from '@weasel-js/registry';
 import type { RenderLayer } from '../../core/layers/render';
 
 /** How a surface treats an entry whose `requires` the running kit does not
@@ -128,7 +128,7 @@ export function useContributionRoles(
     }
     return () => { for (const u of unregisters) u(); };
   }, [registry, toolRegistry, ambient]);
-  useToolOptionTunings(registry, toolRegistry, tools.routed);
+  useToolOptionTunings(registry, toolRegistry, tools.routedNow);
 
   const menuHost = useMenuHost();
   useEffect(() => {
@@ -190,7 +190,9 @@ function registerDeps(
   depRegistry: DepRegistry,
   deps: NonNullable<SurfaceContribution['deps']>,
 ): () => void {
-  const unregisters = (Object.keys(deps) as DepName[]).map((name) =>
-    depRegistry.register(name, deps[name] as never));
+  const unregisters = (Object.keys(deps) as DepName[]).flatMap((name) => {
+    const source = getOwn(deps, name);
+    return source === undefined ? [] : [depRegistry.register(name, source as never)];
+  });
   return () => { for (const u of unregisters) u(); };
 }

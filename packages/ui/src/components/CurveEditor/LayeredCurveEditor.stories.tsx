@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useMemo, useState, type ReactNode } from 'react';
+import { sampleByInterpolation } from '@weasel-js/geom';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import {
   CustomLayer, FunctionLayer, KeyframeLayer, LayeredCurveEditor, functionLayerState, keyframeLayerState,
@@ -13,15 +14,16 @@ import s from './LayeredCurveEditor.stories.module.css';
 
 function numericalDerivative(points: readonly ControlPoint[]): ControlPoint[] {
   if (points.length < 2) return [];
+  const samples = sampleByInterpolation(points, 128, 'monotone');
   const out: ControlPoint[] = [];
-  for (let i = 0; i < points.length; i++) {
-    const left = points[Math.max(0, i - 1)];
-    const right = points[Math.min(points.length - 1, i + 1)];
+  for (let i = 0; i < samples.length; i++) {
+    const left = samples[Math.max(0, i - 1)];
+    const right = samples[Math.min(samples.length - 1, i + 1)];
     const dx = right.x - left.x;
     const dy = right.y - left.y;
     const slope = dx === 0 ? 0 : dy / dx;
     const y = 0.5 + Math.max(-2, Math.min(2, slope)) / 4;
-    out.push({ x: points[i].x, y });
+    out.push({ x: samples[i].x, y });
   }
   return out;
 }
@@ -236,6 +238,8 @@ export const FunctionPlusDerivative: StoryObj = {
   render: () => <StoryRoot><TwoLayersDemo /></StoryRoot>,
 };
 
+const [initialBevelMin, initialBevelMax] = seamBounds(BEVEL, SPLINE);
+
 export const RimContour: StoryObj<RimContourArgs> = {
   // A new initialB starts the demo afresh, so the control's change never sits outside the plot's undo history.
   render: (args) => <StoryRoot><RimContourDemo key={args.initialB} {...args} /></StoryRoot>,
@@ -245,8 +249,8 @@ export const RimContour: StoryObj<RimContourArgs> = {
   },
   argTypes: {
     initialB: {
-      control: { type: 'range', min: 0.05, max: 0.95, step: 0.01 },
-      description: 'Initial bevel width (model units, range 0..1); changing it starts the demo afresh. The on-plot handle adjusts it live afterward.',
+      control: { type: 'range', min: initialBevelMin, max: initialBevelMax, step: 0.01 },
+      description: 'Initial bevel width in model units; changing it starts the demo afresh. The on-plot handle adjusts it live afterward.',
     },
     width: {
       control: { type: 'range', min: 300, max: 900, step: 20 },

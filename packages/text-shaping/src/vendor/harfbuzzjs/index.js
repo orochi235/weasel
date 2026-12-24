@@ -11,7 +11,7 @@ const registry = new FinalizationRegistry((cleanup) => {
 });
 function track(obj, destroy) {
 	const ptr = obj.ptr;
-	registry.register(obj, () => destroy(ptr));
+	registry.register(obj, () => destroy(ptr), obj);
 }
 /**
 * Initialize the HarfBuzz module.
@@ -218,6 +218,17 @@ var Blob = class {
 	}
 };
 //#endregion
+// weasel: the WASM build does not export hb_face_get_glyph_count.
+function faceGlyphCount(face) {
+	const blob = exports.hb_face_reference_table(face.ptr, hb_tag("maxp"));
+	try {
+		if (exports.hb_blob_get_length(blob) < 6) return 0;
+		const ptr = exports.hb_blob_get_data(blob, 0);
+		return new DataView(Module.HEAPU8.buffer).getUint16(ptr + 4);
+	} finally {
+		exports.hb_blob_destroy(blob);
+	}
+}
 //#region src/face.ts
 const HB_OT_NAME_ID_INVALID = 65535;
 const GlyphClass = {
@@ -1739,6 +1750,27 @@ var PaintFuncs = class {
 	}
 };
 //#endregion
+// weasel: scope native buffer ownership to one shaping call.
+function withBuffer(use) {
+	const buffer = new Buffer();
+	try {
+		return use(buffer);
+	} finally {
+		registry.unregister(buffer);
+		exports.hb_buffer_destroy(buffer.ptr);
+	}
+}
+// weasel: upload once and preserve full context and absolute cluster indices for each run.
+function withBufferText(text, use) {
+	const str = string_to_utf16_ptr(text);
+	try {
+		return use((buffer, start, end) => {
+			exports.hb_buffer_add_utf16(buffer.ptr, str.ptr, str.length, start, end - start);
+		});
+	} finally {
+		str.free();
+	}
+}
 //#region src/buffer.ts
 const BufferContentType = {
 	INVALID: 0,
@@ -2362,4 +2394,4 @@ function otTagsToScriptAndLanguage(scriptTag, languageTag) {
 	};
 }
 //#endregion
-export { init, AxisFlags, Blob, Buffer, BufferContentType, BufferFlag, BufferSerializeFlag, BufferSerializeFormat, ClusterLevel, ColorPaletteFlags, Direction, DrawFuncs, Face, Feature, Font, FontFuncs, GlyphClass, GlyphFlag, MetricsTag, PaintCompositeMode, PaintExtend, PaintFuncs, TracePhase, Variation, otTagToLanguage, otTagToScript, otTagsFromScriptAndLanguage, otTagsToScriptAndLanguage, shape, shapeWithTrace, version, versionString };
+export { init, faceGlyphCount, withBuffer, withBufferText, AxisFlags, Blob, Buffer, BufferContentType, BufferFlag, BufferSerializeFlag, BufferSerializeFormat, ClusterLevel, ColorPaletteFlags, Direction, DrawFuncs, Face, Feature, Font, FontFuncs, GlyphClass, GlyphFlag, MetricsTag, PaintCompositeMode, PaintExtend, PaintFuncs, TracePhase, Variation, otTagToLanguage, otTagToScript, otTagsFromScriptAndLanguage, otTagsToScriptAndLanguage, shape, shapeWithTrace, version, versionString };

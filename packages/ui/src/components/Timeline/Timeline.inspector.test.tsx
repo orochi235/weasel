@@ -89,6 +89,51 @@ describe('Timeline key editor edits that arrive late', () => {
   });
 });
 
+describe('Timeline key editor edits kept past their row or their timeline', () => {
+  const nested = (): Track[] => [
+    { kind: 'timeline', label: 'n', at: 0, timeline: { tracks: tracks() } } as unknown as Track,
+    ...tracks(),
+  ];
+  const editLate = (late: KeyEditorCtx): void => act(() => { late.commit({ ...late.key, value: 7 }); late.setEasing('easeInQuad'); });
+
+  it('changes nothing once its row is folded away, and lands again once it is drawn', () => {
+    const onChange = vi.fn();
+    const { ctx, render } = capture();
+    renderWithIcons(<Timeline {...base} tracks={nested()} onChange={onChange} renderKeyEditor={render} />);
+    fireEvent.click(screen.getByTestId('timeline-disclosure'));
+    fireEvent.click(screen.getAllByTestId('timeline-key')[1]!);
+    const late = ctx.current!;
+    expect(late.selection).toEqual({ trackPath: [0, 0], keyIndex: 1 });
+    fireEvent.click(screen.getByTestId('timeline-disclosure'));
+    editLate(late);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('timeline-disclosure'));
+    act(() => late.commit({ ...late.key, value: 7 }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('lands while its row is drawn, though another key is selected since', () => {
+    const onChange = vi.fn();
+    const { ctx, render } = capture();
+    renderWithIcons(<Timeline {...base} tracks={tracks()} onChange={onChange} renderKeyEditor={render} />);
+    fireEvent.click(screen.getAllByTestId('timeline-key')[1]!);
+    const late = ctx.current!;
+    fireEvent.click(screen.getAllByTestId('timeline-key')[2]!);
+    act(() => late.commit({ ...late.key, value: 7 }));
+    expect(keyOf(onChange.mock.calls[0]![0] as Track[]).value).toBe(7);
+  });
+
+  it('changes nothing once the timeline has unmounted', () => {
+    const onChange = vi.fn();
+    const { ctx, render } = capture();
+    const { unmount } = renderWithIcons(<Timeline {...base} tracks={tracks()} selection={sel} onChange={onChange} renderKeyEditor={render} />);
+    const late = ctx.current!;
+    unmount();
+    editLate(late);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('Timeline key editor edits during a press on the lanes', () => {
   it('refuses an editor commit while a key drag is held, leaving the drag\'s commit alone', () => {
     const onChange = vi.fn();

@@ -39,9 +39,15 @@ Every member is optional. Stoat's move answers all three, plus the preview membe
 
 Two rules shape how a handle is written. **Deps come once:** `start`'s `ctx.deps` holds what the action
 `requires`, and every later `onMove` and `onEnd` gets an empty bag, so a handle closes over what `start` read.
-Stoat's move keeps the scene and the ids it was handed. And **work from the press, not the last frame:** Stoat's
-move records where each node stood when the drag began and adds the whole travel, `drag.delta`, to that. An
-action that moves the view, such as a pan, reads `screenDelta`, since a world delta changes as the view moves.
+Stoat's move keeps the scene and the ids it was handed. And **work from the press, not the last frame:** `drag.delta`
+is the whole travel since the press, and Stoat's move adds it to the pose the document holds, never to the pose it
+last showed. An action that moves the view, such as a pan, reads `screenDelta`, since a world delta changes as the
+view moves.
+
+The document can change under a drag: a second finger can press a toolbar button, and a key can lock or hide the box
+being dragged. So Stoat's move asks the scene again on each frame and at the release, through one function, which keeps
+the preview and the commit alike. A box nudged mid-drag lands at the nudge plus the travel, and one locked, hidden, or
+removed mid-drag stays where it is.
 
 Chapter 13 left one binding option for this chapter: `dragThresholdPx`, how far in CSS pixels a press must
 travel before the action's `start` is called. It can sit on the invoker or on the binding, and the binding's
@@ -121,8 +127,8 @@ That ordering is the whole rule when an action writes overrides itself, as the k
    pose before the document catches up.
 5. On `'cancel'`, release the overrides and write nothing.
 
-Chapter 7's color slider made a drag one step the other way: it writes on every change, and the history
-coalesces the writes into one entry.
+Chapter 7's color slider coalesced writes into one history entry. Here the slider previews its fill with a
+data override and records one Color entry on release. Escape drops the preview.
 
 ## Cancel
 
@@ -245,6 +251,7 @@ The tests set the view to 100%, so a world unit is a CSS pixel, and drive the ca
 Stoat's own move, a drag held mid-way shows Start gone from its place and adds nothing to the history, and the
 release adds one "Move" entry and paints Start where it landed. Escape mid-drag puts Start back and adds nothing.
 The kit's move takes an unselected box in one drag, as one entry, and its resize handle, dragged past the
-minimum, leaves Start 60 by 40. They read pixels because a preview exists only in what is painted, never in the
+minimum, leaves Start 60 by 40. The last two shrink the window and find the panels, the log, and the whole page still in
+reach. They read pixels because a preview exists only in what is painted, never in the
 document, and they run in a real browser because the canvas needs WebGL and the dispatcher measures real pointer
 events against the canvas's rect.

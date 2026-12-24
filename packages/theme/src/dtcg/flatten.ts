@@ -4,9 +4,15 @@ import { readDtcgValue } from './value';
 
 interface DtcgToken {
   $value: unknown;
-  $type?: string;
+  $type?: unknown;
   $description?: string;
   $extensions?: Record<string, unknown>;
+}
+
+/** A `$type` as declared, or undefined when none is; anything but a string throws. */
+function readType(raw: unknown, where: string): string | undefined {
+  if (raw !== undefined && typeof raw !== 'string') throw new Error(`${where} has a $type that is not a string`);
+  return raw;
 }
 
 const isToken = (v: unknown): v is DtcgToken =>
@@ -32,8 +38,8 @@ export function flattenTokens(doc: Record<string, unknown>): FlatTokens {
     }
     if (isToken(group)) throw new Error(`Top-level entry "${groupName}" is a token; tokens sit directly under a type group`);
 
-    const g = group as Record<string, unknown> & { $type?: string };
-    const groupType = g.$type;
+    const g = group as Record<string, unknown>;
+    const groupType = readType(g.$type, `Group "${groupName}"`);
 
     for (const [leaf, node] of Object.entries(g)) {
       if (leaf.startsWith('$')) continue;
@@ -42,7 +48,7 @@ export function flattenTokens(doc: Record<string, unknown>): FlatTokens {
         throw new Error(`"${groupName}.${leaf}" is ${what}; tokens sit directly under their type group`);
       }
 
-      const type = node.$type ?? groupType;
+      const type = readType(node.$type, `Token "${leaf}"`) ?? groupType;
       if (!type) {
         throw new Error(`Token "${leaf}" has no $type and its group "${groupName}" declares none`);
       }

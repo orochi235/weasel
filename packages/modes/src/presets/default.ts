@@ -3,7 +3,7 @@ import type { ModeDefinition } from '../modeDefinition';
 
 /** The default mode: every tag but anchor and text editing, an app's own tags included; no scoping, no
  *  workspace tint. */
-export const NORMAL: ModeDefinition = frozen({
+export const NORMAL: Extract<ModeDefinition, { kind: 'soft' }> = frozen({
   id: 'normal',
   label: 'Normal',
   description: 'Select, draw and arrange anything on the page.',
@@ -19,7 +19,7 @@ const DISCARD = { shortcut: { apple: 'Meta+Escape' } } as const;
 /** Editing the anchors of a path. Scoped to the target, entered by
  *  double-clicking a `path` or with Enter, left with Escape. It starts on
  *  `@weasel-js/path-tools`' `anchors` tool. */
-export const PATH_EDIT: ModeDefinition = frozen({
+export const PATH_EDIT: Extract<ModeDefinition, { kind: 'soft' }> = frozen({
   id: 'path-edit',
   label: 'Path Edit',
   description: "Move a path's anchors and handles.",
@@ -37,7 +37,7 @@ export const PATH_EDIT: ModeDefinition = frozen({
  *  step, entered with Mod+Alt+T, committed with Enter or discarded with Escape.
  *  Not Cmd+T or Mod+Shift+T: a browser keeps those for a new tab and for
  *  reopening a closed one. */
-export const FREE_TRANSFORM: ModeDefinition = frozen({
+export const FREE_TRANSFORM: Extract<ModeDefinition, { kind: 'strict' }> = frozen({
   id: 'free-transform',
   label: 'Free Transform',
   description: 'Move, scale and rotate the selection as one undoable step.',
@@ -52,7 +52,7 @@ export const FREE_TRANSFORM: ModeDefinition = frozen({
 
 /** Editing the text of one node. Entered by double-clicking it, left with
  *  Escape. It names no targets: the text edit opening is what enters it. */
-export const TEXT_EDIT: ModeDefinition = frozen({
+export const TEXT_EDIT: Extract<ModeDefinition, { kind: 'soft' }> = frozen({
   id: 'text-edit',
   label: 'Text Edit',
   description: "Edit a text node's content.",
@@ -67,7 +67,7 @@ export const TEXT_EDIT: ModeDefinition = frozen({
 
 /** A transaction that changes the page extents, committed with Enter or
  *  discarded with Escape. Slicing and shape building stay open in it. */
-export const CROP: ModeDefinition = frozen({
+export const CROP: Extract<ModeDefinition, { kind: 'strict' }> = frozen({
   id: 'crop',
   label: 'Crop',
   description: 'Change the page extents as one undoable step.',

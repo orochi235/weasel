@@ -13,8 +13,8 @@ import type { PaintServerRegistry } from './paintServers';
 import { anchorOffset, lineStarts, svgDirection } from './textAnchor';
 import { boxTransformAttr } from './placeBox';
 import { coreStrokeAttrs, opacityAttr, type Warn } from './strokeAttrs';
-import { LINE_HEIGHT_ATTR, linesXml } from './tspanLines';
-import { LAID_ATTR, laidLinesXml, layoutMeasured } from './laidLines';
+import { ALIGN_ATTR, DIRECTION_ATTR, LINE_HEIGHT_ATTR, linesXml } from './tspanLines';
+import { LAID_ATTR, laidLinesXml, usableLayout } from './laidLines';
 
 const NO_FAMILIES: ReadonlyMap<string, string> = new Map();
 
@@ -31,12 +31,16 @@ const NO_FAMILIES: ReadonlyMap<string, string> = new Map();
  * (`laidLinesXml`), and `y` stays the box top for weasel's own reader. A family
  * `families` maps is written as the list it maps to: the node is laid out and
  * measured in the family it names.
+ *
+ * An auto direction that resolves to `rtl` writes `direction="rtl"`, which SVG needs, beside
+ * `data-weasel-direction="auto"`, so weasel's reader keeps the direction auto; under it a `start` or `end`
+ * alignment goes in `data-weasel-align`, as `justify` does.
  */
 export function textXml(
   node: SvgTextNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
   given?: TextPoseLayout | null, families: ReadonlyMap<string, string> = NO_FAMILIES,
 ): string {
-  const layout = given && layoutMeasured(given, node.text) ? given : null;
+  const layout = usableLayout(given, node.text);
   const resolved = resolveTextStyle(node.style);
   const x = node.x + anchorOffset(node.style, node.width, node.text);
   const leading = layout ? undefined : halfLeadingFor(
@@ -66,8 +70,10 @@ export function textXml(
   if (style?.fontVariantCaps === 'small-caps') attrs.push('font-variant="small-caps"');
   if (style?.lang) attrs.push(`xml:lang="${escapeAttr(style.lang)}"`);
   const direction = svgDirection(style, node.text);
+  const auto = (style?.direction ?? 'auto') === 'auto';
   // A stated `ltr` is written too: absent reads back as the text's own direction.
   if (direction === 'rtl' || style?.direction === 'ltr') attrs.push(`direction="${direction}"`);
+  if (auto && direction === 'rtl') attrs.push(`${DIRECTION_ATTR}="auto"`);
   let anchor: 'start' | 'middle' | 'end' = 'start';
   if (style?.align != null || direction === 'rtl') {
     // `text-anchor` is reading-order relative in SVG exactly as `start` / `end`
@@ -82,7 +88,8 @@ export function textXml(
       : align === 'end' ? 'end'
       : (align === 'left') === (direction === 'ltr') ? 'start' : 'end';
     if (anchor !== 'start') attrs.push(`text-anchor="${anchor}"`);
-    if (align === 'justify') attrs.push('data-weasel-align="justify"');
+    // Under an auto direction a paragraph reading the other way takes `start` and `end` at its own edges.
+    if (align === 'justify' || (auto && (align === 'start' || align === 'end'))) attrs.push(`${ALIGN_ATTR}="${align}"`);
   }
   if (style?.letterSpacing != null && style.letterSpacing !== 0) {
     attrs.push(`letter-spacing="${trimNumber(resolveScreenLength(style.letterSpacing, 1))}"`);

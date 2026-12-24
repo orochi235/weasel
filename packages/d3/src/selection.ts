@@ -2,6 +2,7 @@ import { RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
 import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
 import type { Animator } from '@weasel-js/animator';
 import { transitionCancelKey } from './cancelKey';
+import type { JoinPose } from './joinPoses';
 import { interruptNode } from './liveTransitions';
 import { createTransition } from './transition';
 import type { D3Selection } from './types';
@@ -13,7 +14,7 @@ export function createSelection<TData, TPose>(
   data: readonly TData[],
   /** Shared with every selection filtered from this one; the first transition to start on a
    *  node takes its entry. */
-  priorPoses: Map<NodeId, TPose>,
+  joinPoses: ReadonlyMap<NodeId, JoinPose<TPose>>,
   animator: Animator | undefined,
   geometry: PoseDescriptor<TPose> | undefined,
   incarnations: ReadonlyMap<NodeId, number | undefined> = new Map(
@@ -33,7 +34,7 @@ export function createSelection<TData, TPose>(
         }
       }
       return createSelection(
-        scene, subset, subData, priorPoses, animator, geometry, incarnations,
+        scene, subset, subData, joinPoses, animator, geometry, incarnations,
       );
     },
     each(fn) {
@@ -54,7 +55,7 @@ export function createSelection<TData, TPose>(
         geometry: resolvedGeometry,
         ids,
         data,
-        priorPoses,
+        joinPoses,
         incarnations,
         name: name ?? '',
       });

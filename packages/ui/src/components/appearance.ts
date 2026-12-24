@@ -58,7 +58,10 @@ export function useAppearance({ stance, grade, emphasis, tint }: AppearanceProps
   const style: Record<string, string> = {};
   if (color !== undefined) style['--wzl-tint'] = color;
   if (grade !== undefined) style['--wzl-grade'] = `var(${GRADE_TOKENS[grade]})`;
-  if (emphasis !== undefined) style['--wzl-emphasis-fg'] = EMPHASIS_FG[emphasis];
+  if (emphasis !== undefined) {
+    style['--_emphasis'] = emphasis;
+    style['--wzl-emphasis-fg'] = EMPHASIS_FG[emphasis];
+  }
   return {
     'data-stance': stance,
     'data-grade': grade,

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useScene, linear, RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core';
@@ -16,10 +16,6 @@ interface Pose {
   width: number;
   height: number;
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 function setup() {
   let next = 1;
@@ -203,7 +199,6 @@ describe('d3Bind transition — a second transition on one selection', () => {
 
 describe('d3Bind transition — an item waiting out its delay', () => {
   it("fires 'start' when the delay ends, and never for an item interrupted during it", () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const s = setup();
     act(() => void s.bind([{ id: 'a', x: 0 }]));
     const started = vi.fn();
@@ -216,13 +211,12 @@ describe('d3Bind transition — an item waiting out its delay', () => {
       t.interrupt();
     });
     expect(started).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(500));
+    act(() => s.clock.advance(500));
     expect(started).toHaveBeenCalledTimes(1);
     expect(interrupted).not.toHaveBeenCalled();
   });
 
   it('reads its starting values when the delay ends', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const s = setup();
     act(() => void s.bind([{ id: 'a', x: 0 }]));
     const sel = s.bind([{ id: 'a', x: 0 }]);
@@ -240,7 +234,7 @@ describe('d3Bind transition — an item waiting out its delay', () => {
       s.scene.current.setPose('a' as never, { x: 60, y: 0, width: 10, height: 10 });
       from = 60;
     });
-    act(() => vi.advanceTimersByTime(500));
+    act(() => s.clock.advance(500));
     act(() => s.clock.advance(0));
     act(() => s.clock.advance(50));
     expect(s.x('a')).toBeCloseTo(80, 6);

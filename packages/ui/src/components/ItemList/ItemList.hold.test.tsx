@@ -133,3 +133,31 @@ describe('ItemList held', () => {
     expect(screen.getByRole('group', { name: 'Items' })).toHaveAccessibleDescription('Drag to reorder Busy');
   });
 });
+
+it('exposes the disabled reason alongside the grid’s own description', () => {
+  render(
+    <>
+      <span id="list-help">Layers</span>
+      <ItemList
+        disabled
+        disabledReason="Busy"
+        rows={[{ id: 'a', label: 'Alpha', trailing: <button type="button">Hide</button> }]}
+        containerProps={{ 'aria-describedby': 'list-help' }}
+      />
+    </>,
+  );
+  const grid = screen.getByRole('grid');
+  expect(grid).toHaveAttribute('aria-disabled', 'true');
+  expect(grid).toHaveAccessibleDescription('Layers Busy');
+});
+
+it("keeps a row's own aria-disabled while the list itself is not held", () => {
+  render(
+    <ItemList
+      rows={[{ id: 'a', label: 'Alpha', rowProps: { 'aria-disabled': true } }, { id: 'b', label: 'Beta' }]}
+      selectionMode="multiple" containerProps={{ 'aria-label': 'Items' }} onAction={() => {}}
+    />,
+  );
+  expect(option('Alpha')).toHaveAttribute('aria-disabled', 'true');
+  expect(option('Beta')).not.toHaveAttribute('aria-disabled');
+});

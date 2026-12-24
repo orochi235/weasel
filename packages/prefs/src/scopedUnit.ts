@@ -1,9 +1,9 @@
 import { lengthInRoot, toRoot, type Unit, type UnitScope } from '@weasel-js/quantity';
-import { isPrefLeaf, type PrefSection, isBuiltinPref, type PrefLeaf, prefUnit, type PrefLinearUnit } from '@weasel-js/prefs-schema';
+import { isPrefLeaf, prefLeafLacks, type PrefSection, isBuiltinPref, type PrefLeaf, prefUnit, type PrefLinearUnit } from '@weasel-js/prefs-schema';
 
 /**
  * The display unit of a length stored in world units and shown where `scopes`
- * (outermost first, as `sceneUnitScopes` answers) enclose it: shown in
+ * (starting with the root, as `sceneUnitScopes` answers) enclose it: shown in
  * `display` of the innermost scope's system, its base by default, with every
  * unit of that system accepted as typed text. A scope's `scale` converts what
  * is shown and typed; what is stored stays in world units.
@@ -12,7 +12,9 @@ export function unitScopedPrefUnit(
   scopes: readonly UnitScope[],
   opts?: { display?: Unit; places?: number; suffix?: string; compact?: boolean },
 ): PrefLinearUnit {
-  const system = scopes[scopes.length - 1]!.system;
+  const inner = scopes.at(-1);
+  if (!inner) throw new Error('unitScopedPrefUnit: scopes is empty; pass at least the root scope');
+  const { system } = inner;
   const own = prefUnit(system, opts?.display ?? system.base, {
     ...(opts?.places === undefined ? {} : { places: opts.places }),
     ...(opts?.suffix === undefined ? {} : { suffix: opts.suffix }),
@@ -40,12 +42,14 @@ export function prefLeafInUnitScopes<L extends PrefLeaf>(leaf: L, scopes: readon
   if (isBuiltinPref(l) && l.kind === 'number' && l.measure === 'length' && !l.unit) {
     return { ...leaf, unit: unitScopedPrefUnit(scopes) };
   }
-  if (!isBuiltinPref(l)) return leaf;
+  if (!isBuiltinPref(l) || prefLeafLacks(l) !== undefined) return leaf;
   if (l.kind === 'object') {
     const children = membersInScopes(l.children, scopes);
     return children === l.children ? leaf : { ...leaf, children };
   }
   if (l.kind === 'list' || l.kind === 'map') {
+    // An app-defined renderer's list or map may declare no item.
+    if ((l as { item?: PrefLeaf }).item === undefined) return leaf;
     const item = prefLeafInUnitScopes(l.item, scopes);
     return item === l.item ? leaf : { ...leaf, item };
   }

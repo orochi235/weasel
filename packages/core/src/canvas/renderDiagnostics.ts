@@ -78,10 +78,10 @@ function shaderPrograms(commands: readonly DrawCommand[], out = new Set<string>(
   return out;
 }
 
-/** Wait for each of `loads`, reporting the ones that fail through `diagnose` rather than failing. */
+/** Wait for `load` of each of `items`, reporting the ones that fail, by throwing or rejecting, through `diagnose` rather than failing. */
 export async function settleReporting<T>(
   items: readonly T[], load: (item: T) => Promise<unknown>, diagnose: (item: T, err: unknown) => RenderDiagnostic, report: RenderDiagnosticSink,
 ): Promise<void> {
-  const results = await Promise.allSettled(items.map(load));
+  const results = await Promise.allSettled(items.map(async (item) => load(item)));
   results.forEach((r, i) => { if (r.status === 'rejected') report(diagnose(items[i]!, r.reason)); });
 }

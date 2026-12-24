@@ -6,11 +6,12 @@
  */
 import type { Vec2 } from '@weasel-js/core/math';
 import { rectsEqual } from '@weasel-js/geom';
+import { avoid } from '../routers';
 import { SegmentIndex } from './segments';
-import { type AvoidEdge, type AvoidObstacle, type AvoidPort, type Box } from './types';
+import { obstacleKey, type AvoidEdge, type AvoidObstacle, type AvoidPort, type Box } from './types';
 
-function sameObstacle(a: AvoidObstacle, b: AvoidObstacle): boolean {
-  if (a.kind !== b.kind || !rectsEqual(a.box, b.box)) return false;
+export function sameObstacle(a: AvoidObstacle, b: AvoidObstacle): boolean {
+  if (a.kind !== b.kind || a.edge !== b.edge || !rectsEqual(a.box, b.box)) return false;
   const am = a.members;
   const bm = b.members;
   if (am === bm) return true;
@@ -30,10 +31,11 @@ export function changedObstacles(
   const boxes: Box[] = [];
   const seen = new Set<string>();
   for (const o of now) {
-    seen.add(o.id);
-    const was = before.get(o.id);
+    const key = obstacleKey(o);
+    seen.add(key);
+    const was = before.get(key);
     if (was !== undefined && sameObstacle(was, o)) continue;
-    ids.add(o.id);
+    ids.add(key);
     boxes.push(inflate(o));
     if (was !== undefined) boxes.push(inflate(was));
   }
@@ -80,7 +82,8 @@ export function fullRoute(edge: AvoidEdge): Vec2[] {
   const route = edge.route ?? edge.waypoints ?? [];
   const from = facing(edge.from.ports, route[0] ?? centroid(edge.to.ports));
   const to = facing(edge.to.ports, route[route.length - 1] ?? centroid(edge.from.ports));
-  return [...(from ? [from.point] : []), ...route, ...(to ? [to.point] : [])];
+  if (from === undefined || to === undefined) return [...(from ? [from.point] : []), ...route, ...(to ? [to.point] : [])];
+  return [...avoid({ from: { ...from, id: '', nodeId: edge.from.node }, to: { ...to, id: '', nodeId: edge.to.node }, waypoints: edge.waypoints ?? [], route: edge.route })];
 }
 
 /** What an update reroutes, most urgent first: connectors attached to a
@@ -105,7 +108,7 @@ export function dirtyEdges(
   }
   const rest: AvoidEdge[] = [];
   for (const e of edges) {
-    const attached = changed.ids.has(e.from.node) || changed.ids.has(e.to.node);
+    const attached = changed.ids.has(obstacleKey({ id: e.from.node })) || changed.ids.has(obstacleKey({ id: e.to.node }));
     if (attached || keys.get(e.id) !== stopsKey(e) || (e.route === undefined && !pathless.has(e.id))) first.push(e);
     else if (meeting.has(e.id) || (pathless.has(e.id) && changed.ids.size > 0)) rest.push(e);
   }

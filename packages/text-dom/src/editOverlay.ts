@@ -4,12 +4,12 @@ import type { ScreenLength } from '@weasel-js/paint';
 import { timerScheduler } from '@weasel-js/ui-input';
 import { domToRuns } from './domRuns';
 import { seedDraft, type EditDraft } from './overlayDraft';
-import { holdForFaces, installSelectionStyle, openingRange } from './overlayOpen';
-import { selectOffsets } from './overlaySelection';
-import { selectionIn } from './ownDocument';
+import { holdForFaces, installSelectionStyle, moveCaret } from './overlayOpen';
 import { mountOverlayBoxes, placeOverlay, type OverlayBoxes } from './overlayPlace';
 import { applyOverlayStyle } from './overlayStyle';
 import type { TextEditClipRect, TextEditScreenPose, TextEditSelection } from './textEditTypes';
+
+export const OVERLAY_FACE_STATUS = 'data-weasel-edit-face-status';
 
 let OVERLAY_SEQ = 0;
 
@@ -20,7 +20,7 @@ export interface EditedNode {
   readonly style: ResolvedTextStyle;
   /** An edit already open in another container: its overlay's content and its draft, which the new overlay takes
    *  over in place of the node's text. */
-  readonly carried?: { readonly content: DocumentFragment; readonly draft: EditDraft };
+  readonly carried?: { readonly content: DocumentFragment; readonly draft: EditDraft; readonly hadFocus: boolean };
 }
 
 /** Where the node is on screen now, and the style the edit holds it in, read each time the overlay is placed. */
@@ -38,6 +38,8 @@ export interface EditOverlay {
   readonly draft: EditDraft;
   /** Put the overlay over the node where `frame` says it is now. */
   place(): void;
+  /** Focus the overlay and put its caret where `caret` says, scrolled into view. */
+  moveCaret(caret: number | 'all' | 'end'): void;
   /** Take the overlay and everything it installed down. */
   remove(): void;
 }
@@ -60,44 +62,58 @@ export function openEditOverlay(
   overlay.setAttribute('contenteditable', 'true');
   overlay.spellcheck = false;
   const draft = node.carried ? node.carried.draft : seedDraft(overlay, node.text, node.runs, style);
-  if (node.carried) overlay.append(node.carried.content);
+  if (node.carried) {
+    overlay.append(node.carried.content);
+    draft.holder.adopt(overlay);
+  }
   applyOverlayStyle(overlay, style);
-  const hold = holdFor > 0 ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? [], container.ownerDocument) : null;
+  const hold = holdFor > 0
+    ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? [], container.ownerDocument, node.text)
+    : null;
+  if (!hold) overlay.setAttribute(OVERLAY_FACE_STATUS, holdFor > 0 ? 'loaded' : 'unverified');
   if (hold) overlay.style.opacity = '0';
-  const styleEl = installSelectionStyle(container.ownerDocument, overlayClass, style);
+  const styleEl = installSelectionStyle(container, overlayClass, style);
   const boxes = mountOverlayBoxes(container, overlay);
 
   const place = () => {
     placeOverlay(overlay, boxes, frame.pose(), frame.clip(), frame.style(), frame.tracking?.());
   };
-  place();
+  try {
+    place();
+  } catch (error) {
+    boxes.remove();
+    styleEl?.remove();
+    if (node.carried) node.carried.content.append(...overlay.childNodes);
+    throw error;
+  }
   // Measured again on release: the first `place` ran in the fallback face.
   let held = hold !== null;
-  const onLoad: { current: (() => void) | null } = { current: null };
-  const release = () => {
+  const onLoad: { current: ((status: 'loaded' | 'fallback') => void) | null } = { current: null };
+  const release = (status: 'loaded' | 'fallback') => {
     if (!held) return;
     held = false;
     onLoad.current = null;
     cancelHold();
     place();
     overlay.style.opacity = '';
+    overlay.setAttribute(OVERLAY_FACE_STATUS, status);
   };
-  const cancelHold = held ? timerScheduler.set(release, holdFor) : () => {};
+  const cancelHold = held ? timerScheduler.set(() => release('fallback'), holdFor) : () => {};
   if (hold) {
     onLoad.current = release;
     releaseOnLoad(hold, onLoad);
   }
 
-  const range = openingRange(overlay, caret);
-  // Focus first, then place the caret: focusing an editable host itself
-  // moves the selection (jsdom collapses to the start; browsers vary).
-  boxes.scroller.focus();
-  const sel = selectionIn(overlay);
-  if (typeof caret === 'object' && caret.backward) selectOffsets(overlay, caret);
-  else { sel?.removeAllRanges(); sel?.addRange(range); }
+  if (!node.carried || node.carried.hadFocus) {
+    moveCaret(overlay, caret, boxes.scroller.focus);
+  }
 
   return {
     overlay, boxes, draft, place,
+    moveCaret(to) {
+      moveCaret(overlay, to, boxes.scroller.focus);
+      boxes.scroller.reveal();
+    },
     remove() {
       held = false;
       onLoad.current = null;
@@ -110,6 +126,6 @@ export function openEditOverlay(
 
 /** Run `onLoad`'s callback once `hold` settles. Made apart from the overlay's scope, so a load that stalls holds only
  *  the box, which the overlay empties when its hold ends, and not the overlay. */
-function releaseOnLoad(hold: Promise<unknown>, onLoad: { readonly current: (() => void) | null }): void {
-  void hold.then(() => onLoad.current?.());
+function releaseOnLoad(hold: Promise<unknown>, onLoad: { readonly current: ((status: 'loaded' | 'fallback') => void) | null }): void {
+  void hold.then(() => onLoad.current?.('loaded'), () => onLoad.current?.('fallback'));
 }

@@ -11,7 +11,7 @@ import type { Hull, HullSet } from '../batchHull';
 import { DrawBatch } from '../drawBatch';
 import type { ClipBox } from '../batchClip';
 import type { EffectTargets } from '../effects/EffectTargets';
-import type { RetainedSurfaces } from '../retain/RetainedSurfaces';
+import type { RetainedSources, RetainedSurfaces } from '../retain/RetainedSurfaces';
 import type { TileTexture } from '../retain/TileTextures';
 import type { PaintScratch } from '../paintScratch';
 import type { StagedBatchState } from './batchRun';
@@ -19,6 +19,7 @@ import type { FlattenTolerance } from './flattenTolerance';
 import type { IdFrame } from './idFrame';
 import type { TextLayers } from './textLayer';
 import type { GpuBuffer, GpuDevice, GpuPassDesc, GpuTexture } from '../gpu/types';
+import type { ProgramLookup } from '../paintedBounds';
 
 export interface DrawContext {
   /** The GPU layer every draw goes through. */
@@ -42,6 +43,8 @@ export interface DrawContext {
   programRegistry: Map<string, ShaderProgram>;
   /** Compile-on-first-use for a registered paint kind's program. Absent when
    *  a caller drives `dispatch` without a renderer behind it. */
+  drawnProgramSource?: ProgramLookup;
+  drawnProgramEpoch?: number;
   ensureProgram?(id: string): ShaderProgram | null;
   /** The program atlas glyphs under a texture paint draw with, compiled on
    *  first use. Absent without a renderer behind the context, and then such
@@ -53,7 +56,7 @@ export interface DrawContext {
   textLayers?: TextLayers;
   /** The kit quad a shader command and an effect pass draw: `QUAD_VERTICES`
    *  and `QUAD_INDICES`. */
-  quad: { readonly vertices: GpuBuffer; readonly indices: GpuBuffer } | null;
+  quad: { readonly vertices: GpuBuffer<'vertex'>; readonly indices: GpuBuffer<'index'> } | null;
   /** Staging for the batch. Draws are deferred into it, so a caller driving
    *  `dispatch` itself must `flushBatch` when the stream ends. */
   drawBatch: DrawBatch;
@@ -128,8 +131,8 @@ export interface DrawContext {
    *  without a renderer behind the context, and then they draw straight
    *  through. */
   retained?: RetainedSurfaces;
-  /** While a retained surface draws: the bitmaps its images and sprites sample, which it is stale without. */
-  retainedBitmaps?: Set<ImageBitmap>;
+  /** While a retained surface draws: the image sources it samples. */
+  retainedSources?: RetainedSources;
   /** The renderer's baked tiles, which a `TileDrawCommand` samples. */
   tiles?: { textureOf(tile: TileTexture): GpuTexture | null };
   /** Device-pixel size of the drawing buffer. */
@@ -190,7 +193,7 @@ export type GlyphPaintKind = 'pattern' | 'gradient' | 'texture';
 
 /** Device pixels per CSS pixel on the target `ctx` draws to, along x: 1 where it names no device size. A measure
  *  along y wants `deviceScaleOf`, as the buffer rounds each side on its own. */
-export function devicePerCss(ctx: Pick<DrawContext, 'deviceWidth' | 'widthCss'>): number {
+function devicePerCss(ctx: Pick<DrawContext, 'deviceWidth' | 'widthCss'>): number {
   return ctx.deviceWidth && ctx.widthCss > 0 ? ctx.deviceWidth / ctx.widthCss : 1;
 }
 

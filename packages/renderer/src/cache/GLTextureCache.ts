@@ -7,9 +7,11 @@
  * resampling corrupts the multi-channel SDF signal.
  */
 
+import { imageLoadCount } from '../textures/imageLoadGeneration';
 import type { GpuDevice, GpuSampling, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import { warnOnce } from '../warnOnce';
+import { createMippedTexture } from './createMippedTexture';
 
 type TexSource = ImageTexSource;
 
@@ -108,17 +110,20 @@ export class GLTextureCache {
       // A draw can name an id the registry dropped after this frame's sweep; the next sweep must judge it.
       this.sweptVersion = -1;
     }
+    const uploaded = this.ensure(id, source, wrap, true);
     this.drew?.(source);
-    return this.ensure(id, source, wrap, true);
+    return uploaded;
   }
 
   /** Whether `uploadRegistered(id, source)` would send new pixels to a
    *  texture already made for `id`. */
   replaces(id: string, source: TexSource): boolean {
-    return this.map.has(id) && this.rewrites(id, source, true);
+    return !this.pages.has(id) && this.map.has(id) && this.rewrites(id, source, true);
   }
 
   private rewrites(id: string, source: TexSource, premultiply: boolean): boolean {
+    // A failed load leaves an image element complete with nothing to show: the last picture stays until one decodes.
+    if (failedImage(source)) return false;
     if (this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
     // An image element loads a new src in place; it is re-read once the load completes.
     const pixels = shownPixels(source);
@@ -200,10 +205,7 @@ export class GLTextureCache {
    *  drawn well below the size it was baked at. No-op if `id` already exists. */
   uploadRGBA(id: string, width: number, height: number, data: Uint8Array): void {
     if (!this.pageIdFree(id)) return;
-    const gpu = this.gpu;
-    const tex = gpu.createTexture('rgba8', { ...CLAMPED, mipmap: true }, { width, height, data });
-    gpu.generateMipmaps(tex);
-    this.keepPage(id, tex);
+    this.keepPage(id, createMippedTexture(this.gpu, 'rgba8', { ...CLAMPED, mipmap: true }, { width, height, data }));
   }
 
   /** Patch a rect of an existing RGBA page with tightly-packed w×h texels. An image under `id` is left alone. */
@@ -240,8 +242,12 @@ export class GLTextureCache {
 /** What an image element shows, which changes when it loads a new src; `undefined` for any other source, whose
  *  pixels its identity fixes. */
 function shownPixels(source: TexSource): string | undefined {
-  if (typeof HTMLImageElement === 'undefined' || !(source instanceof HTMLImageElement)) return undefined;
-  return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}`;
+  if (!('naturalWidth' in source)) return undefined;
+  return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}|${imageLoadCount(source)}`;
+}
+
+function failedImage(source: TexSource): boolean {
+  return 'naturalWidth' in source && source.complete && source.naturalWidth === 0;
 }
 
 function warnPageCollision(id: string): void {

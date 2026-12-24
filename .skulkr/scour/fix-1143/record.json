@@ -1,0 +1,256 @@
+{
+ "run": 1143,
+ "areas": [
+  {
+   "area": "kernel3d.tools",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/boxIndex.ts",
+        "packages/kernel3d/src/snap/sources.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/sources.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/sources.ts",
+        "packages/kernel3d/src/snap/boxIndex.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/tools.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/cameraDep.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `[D18]` a point trail starting above the horizon never snaps (scour): fixed 9ddde7a9b6",
+       "sha": "9ddde7a9b6"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `[D24]` suspending snapping moves a constrained landing (scour): fixed 22a4c3af87. The 3D scenario as reported does not reproduce: in 3D `resolveSnap` falls back to world distance, so suspended and active already agreed. The defect is real in core's `session2d.ts`, in a view that scales its axes unequally, and is fixed there. Both sessions now ask the resolver with no candidates. The 3D agreement is pinned by a test that already passed. I added no test for a target reachable only from the screen-nearest position in 3D, since that position is the world-nearest one.",
+       "sha": "22a4c3af87"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` a snap holds a point past the far plane (scour): fixed c451434ecb, recorded in `docs/unruled.md`",
+       "sha": "c451434ecb"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` a replacement LOD record with the same generation reuses old exclusions (scour): fixed 19a1cde0c5. The render worker's `LodSkips` copies counted the same way and are fixed too, with no test of their own.",
+       "sha": "19a1cde0c5"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `[D14]` a required plane the gesture already meets is dropped (scour): fixed 35f6d3dc9f",
+       "sha": "35f6d3dc9f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- `[D15]` hidden nodes still attract box snaps (scour): fixed a9ee513471. Consumed children are excluded by the same gate, but no test covers them in the box index.",
+       "sha": "a9ee513471"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` an unbounded box gives non-finite corners and edges (scour): fixed 11ae6554ad",
+       "sha": "11ae6554ad"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` the `World3d.lod` comment promises snaps on folded boxes (scour): fixed 5c4fde9b59, comment only, no changeset",
+       "sha": "5c4fde9b59"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `[D20]` returning to an earlier orbit sample reads as a delayed write (scour): fixed 909dcfd0cf",
+       "sha": "909dcfd0cf"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `[D17]` a camera getter returning copies makes a drag rebase on its own writes (scour): fixed 909dcfd0cf, recorded in `docs/unruled.md`",
+       "sha": "909dcfd0cf"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1143-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2861,
+       "total": 2861
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.1082574285714295,
+     "minutes": 20.762928571428574
+    }
+   ]
+  },
+  {
+   "area": "kernel3d.lines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2a308073d05f799d7173a15a559c17e1ac15b116",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/lines/pass.glsl.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/overlays.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/pickIndex.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- `[D45]` a line leaving and re-entering the far plane loses shaft (scour): fixed e16b1c61b7",
+       "sha": "e16b1c61b7"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- `[D46]` a bent arrow's shaft protrudes past its head (scour): fixed d7c9eed359. The reported numbers need a head 4 half-widths long, not the default 8. The check now covers the whole stretch from base to cutoff at the shaft's width, joints included. The existing \"right angle\" test expectation changed from a cut at 12.7 px to the base at 14 px, because that shaft's corner also stood 0.17 px past the head. The `docs/unruled.md` entry is updated.",
+       "sha": "d7c9eed359"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- `[D48]` insert preview boxes omit the gesture's copies (scour): fixed 89bb020a62. A turned copy gets the upright box around it.",
+       "sha": "89bb020a62"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- `[D47]` a consuming node's skip rung is picked by its children's boxes (scour): fixed b418f1cf43",
+       "sha": "b418f1cf43"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1143-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2861,
+       "total": 2861
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.2433029714285717,
+     "minutes": 8.305171428571429
+    }
+   ]
+  }
+ ],
+ "commit": "2a308073d05f799d7173a15a559c17e1ac15b116",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T08:58:21.314Z",
+ "landing": "main merged b0101bdf5d by hand"
+}

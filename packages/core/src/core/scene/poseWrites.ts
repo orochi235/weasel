@@ -5,11 +5,11 @@
  * subscribers.
  */
 import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import { createRemovalLog } from './poseRemovals';
+import { createRemovalLog, type RemovalView } from './poseRemovals';
 import type { RegisteredOp } from './types';
 import type { LayoutMove } from './layoutTypes';
 import type { NodeId } from '@weasel-js/routing';
-import type { ScrollOffset } from './composeFrame';
+import type { PoseComposition, ScrollOffset } from './composeFrame';
 
 /**
  * Where a reported pose write came from.
@@ -40,9 +40,10 @@ export interface PoseWrite<TPose> {
 
 /** A removed node as it was last shown, with the descendants it took along. */
 export interface RemovedNode<TPose, TNode = unknown> {
+  id: NodeId;
   /** The node as it stood before the change removed it. */
   node: TNode;
-  /** Where it was shown, override included, in its stored frame. */
+  /** Where it was shown, override included, in the frame this report places it under. */
   pose: TPose;
   /** How far its content was scrolled as it went, when it was: the scroll store forgets it once it is gone. */
   scroll?: ScrollOffset;
@@ -54,12 +55,11 @@ export interface RemovedNode<TPose, TNode = unknown> {
 }
 
 /** A node still in the scene, as it is shown. */
-export type ShownNode<TPose, TNode = unknown> = Omit<RemovedNode<TPose, TNode>, 'children'>;
+export type ShownNode<TPose, TNode = unknown> = Omit<RemovedNode<TPose, TNode>, 'id' | 'children'>;
 
 /** One node a scene change removed, a removal's root: its descendants ride
  *  beneath it rather than being reported apart. */
 export interface PoseRemoval<TPose, TNode = unknown> extends RemovedNode<TPose, TNode> {
-  id: NodeId;
   /** The parent it was removed from, which may still be in the scene. */
   parent: NodeId | null;
   origin: PoseWriteOrigin;
@@ -84,8 +84,9 @@ export interface ScenePoseReports<TPose, TNode = unknown> {
 
 /** What the log reads of the scene it reports for. */
 export interface PoseWriteEnv<TPose, TNode> {
-  /** A node still in the scene, as it is shown. */
-  shown(id: NodeId): ShownNode<TPose, TNode> | undefined;
+  readonly composition: PoseComposition<TPose>;
+  view(): RemovalView<TPose, TNode>;
+  stored(id: NodeId): { pose: TPose } | undefined;
   /** Whether the edit running now is inside `scene.untracked`. */
   untracked(): boolean;
   /** The scene's change notice. The log reports on it, subscribed before
@@ -118,19 +119,51 @@ const NOTHING = (): void => {};
 interface Posed<TPose> { id: NodeId; pose: TPose }
 interface Parented { id: NodeId; parent: NodeId | null }
 
+function poseListeners<TPose, TNode>(viewOf: () => RemovalView<TPose, TNode>) {
+  type Reports = [writes: readonly PoseWrite<TPose>[], removed: readonly PoseRemoval<TPose, TNode>[]];
+  type View = RemovalView<TPose, TNode>;
+  const listeners = new Map<View, { count: number; emitter: ReturnType<typeof createEmitter<Reports>> }>();
+  return {
+    views: () => listeners.keys(),
+    active: () => listeners.size > 0,
+    subscribe(listener: (...report: Reports) => void) {
+      const view = viewOf();
+      let group = listeners.get(view);
+      if (!group) {
+        group = { count: 0, emitter: createEmitter<Reports>() };
+        listeners.set(view, group);
+      }
+      const off = group.emitter.subscribe((...report) => listener(...report));
+      group.count++;
+      let on = true;
+      return () => {
+        if (!on) return;
+        on = false;
+        off();
+        if (--group.count === 0) listeners.delete(view);
+      };
+    },
+    emit(writes: Reports[0], removed: ReadonlyMap<View, Reports[1]>) {
+      for (const [view, group] of [...listeners]) {
+        const departures = removed.get(view) ?? [];
+        if (writes.length || departures.length) group.emitter.emit(writes, departures);
+      }
+    },
+  };
+}
+
 export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPose, TNode>): PoseWriteLog<TPose, TNode> {
-  const listeners = createEmitter<[writes: readonly PoseWrite<TPose>[], removed: readonly PoseRemoval<TPose, TNode>[]]>();
+  const listeners = poseListeners(() => env.view());
   const pending = new Map<NodeId, PoseWrite<TPose>>();
-  const removals = createRemovalLog<TPose, TNode>(env.shown);
+  const removals = createRemovalLog(env.composition, listeners.views);
   // Two fields rather than one object: every bare scene call opens an edit.
   let editLabel: string | null = null;
   let editVia: 'call' | 'ops' = 'call';
   let replays = 0;
   let layouts = 0;
   let quiets = 0;
-  let listening = 0;
 
-  const collecting = (): boolean => listening > 0 && quiets === 0;
+  const collecting = (): boolean => listeners.active() && quiets === 0;
 
   function stamp(reverted: boolean): Pick<PoseWrite<TPose>, 'origin' | 'label'> {
     if (replays > 0) return { origin: reverted ? 'undo' : 'redo' };
@@ -166,14 +199,24 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     }
   }
 
-  type SetPayload = { id: NodeId; from: TPose; to: TPose };
+  function reportSet(run: (p: unknown) => void, payload: unknown, reverted: boolean): void {
+    if (!collecting()) return run(payload);
+    const { id } = payload as { id: NodeId };
+    const before = env.stored(id);
+    if (before === undefined) return run(payload);
+    const from = before.pose;
+    run(payload);
+    const after = env.stored(id);
+    if (after) noteSet(id, from, after.pose, reverted);
+  }
+
   type AddPayload = Posed<TPose> & Parented;
   type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[]; detached: readonly Parented[] };
   const wrap: Record<string, (h: RegisteredOp<unknown>) => RegisteredOp<unknown>> = {
     'kit:setPose': (h) => ({
       ...h,
-      apply: (p) => { h.apply(p); const s = p as SetPayload; noteSet(s.id, s.from, s.to, false); },
-      revert: (p) => { h.revert(p); const s = p as SetPayload; noteSet(s.id, s.to, s.from, true); },
+      apply: (p) => reportSet(h.apply, p, false),
+      revert: (p) => reportSet(h.revert, p, true),
     }),
     'kit:add': (h) => ({
       ...h,
@@ -197,22 +240,12 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     const removed = removals.drain();
     const writes = [...pending.values()].filter((w) => !deepEqual(w.from, w.to));
     pending.clear();
-    if (writes.length > 0 || removed.length > 0) listeners.emit(writes, removed);
+    listeners.emit(writes, removed);
   }
   env.changes.subscribe(flush);
 
   return {
-    subscribe(listener) {
-      const off = listeners.subscribe(listener);
-      listening++;
-      let on = true;
-      return () => {
-        if (!on) return;
-        on = false;
-        listening--;
-        off();
-      };
-    },
+    subscribe: listeners.subscribe,
     labeled(label, via, fn) {
       if (editLabel !== null) return fn();
       editLabel = label;

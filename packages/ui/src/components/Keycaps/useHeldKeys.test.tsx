@@ -99,3 +99,18 @@ it('follows focus in the window its target lives in, not this one', () => {
   expect([...result.current]).toEqual([]);
   frame.remove();
 });
+
+it('lets go when focus leaves its target though the field left stops focusout from propagating', () => {
+  const editor = document.body.appendChild(document.createElement('div'));
+  const field = editor.appendChild(document.createElement('input'));
+  const outside = document.body.appendChild(document.createElement('button'));
+  field.addEventListener('focusout', (e) => e.stopPropagation());
+  const { result } = renderHook(() => useHeldKeys(editor));
+  act(() => {
+    fireEvent.keyDown(field, { code: 'ShiftLeft' });
+    fireEvent.focusOut(field, { relatedTarget: outside });
+  });
+  expect([...result.current]).toEqual([]);
+  editor.remove();
+  outside.remove();
+});

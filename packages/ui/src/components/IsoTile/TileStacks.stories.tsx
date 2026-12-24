@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { TileShelf, TileStacks, type TileItem } from '@weasel-js/ui/components/IsoTile';
+import { TileShelf, TileStacks, useTileTrace, type TileItem } from '@weasel-js/ui/components/IsoTile';
 import s from './IsoTile.stories.module.css';
 
 /** Which pass first saw each item, and the passes that saw it. */
@@ -28,17 +27,17 @@ type Story = StoryObj<typeof TileStacks>;
  *  every pass. */
 export const Passes: Story = {};
 
-/** One trace shared with a `TileShelf` through `traced` and `onTrace`: hovering either lights the same key in both. */
+/** One trace from `useTileTrace` shared with a `TileShelf`: hovering either lights the same key in both. */
 export const SharedTrace: Story = {
   render: (args) => <Shared {...args} />,
 };
 
 function Shared(props: Parameters<typeof TileStacks>[0]) {
-  const [traced, setTraced] = useState<string | null>(null);
+  const trace = useTileTrace();
   return (
     <>
-      <TileStacks {...props} traced={traced} onTrace={setTraced} />
-      <TileShelf aria-label="Fix groups" traced={traced} onTrace={setTraced} groups={[
+      <TileStacks {...props} trace={trace} />
+      <TileShelf aria-label="Fix groups" trace={trace} groups={[
         { key: 'b1', label: 'b1', items: [{ key: 'd1', tone: s.success }, { key: 'd4', tone: s.accent, marked: true }] },
         { key: 'b2', label: 'b2', items: ['d2', 'd3', 'd5'].map((key) => ({ key })) },
         { key: 'done', label: 'done', items: [{ key: 'd6', tone: s.danger }, { key: 'd7', tone: s.success }, { key: 'd8', tone: s.success }] },

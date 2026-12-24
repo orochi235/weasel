@@ -3,6 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import {
   type CSSProperties,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -27,9 +28,10 @@ import {
 import { type LensSide, lensSides, splitRects } from './compare';
 import { paintDifference } from './difference';
 import { GridCanvas } from './GridCanvas';
+import { LensReason } from './LensNotes';
+import { joinLabels, LensCellsContext } from './lensCells';
 import type { LensSettings, LensSourceKind } from './lensTypes';
-import { gridFits } from './pixelGrid';
-import { useCaptureDelay } from './useCaptureDelay';
+import { messageOf, useCaptures } from './useCaptures';
 
 /** Which source a lens shows, re-resolved whenever any source's availability changes. */
 export function useLensResolution<C>(
@@ -61,13 +63,45 @@ export function useShownSource<C>(
   return shownSource(settings, sources);
 }
 
+export function requestsForSide<C>(requests: readonly LensSourceRequest<C>[], side: LensSide) {
+  return side === 'base' ? requests.map((request) => ({ ...request, conditions: null })) : requests;
+}
+
+/** What Difference's canvas shows: its two sides are one image, so a label they share is said once. */
+export function differenceLabel<C>(source: LensSource<C>, request: LensSourceRequest<C>): string {
+  const sides = [{ ...request, conditions: null }, request].map((r) => source.label(r));
+  return joinLabels([...new Set(sides)]);
+}
+
+/** Has the chrome name a cell, `place` cells in from the first, by what `label` answers: now, after each render that
+ *  gives another `label`, and whenever `source` publishes. */
+function useCellLabel<C>(
+  source: LensSource<C> | null | undefined,
+  place: number,
+  label: () => string | undefined,
+): void {
+  const cells = useContext(LensCellsContext);
+  const [id] = useState(() => Symbol());
+  const latest = useLatest(label);
+  useEffect(() => {
+    if (!cells || !source) return;
+    return source.subscribe(() => cells.label(id, place, latest.current()));
+  }, [cells, source, id, place, latest]);
+  // After every render: the label is a string, so one that has not changed tells the chrome nothing.
+  useEffect(() => cells?.label(id, place, source ? latest.current() : undefined));
+  useEffect(() => () => cells?.label(id, 0, undefined), [cells, id]);
+}
+
 function LensCell<C>({
   source,
   request,
+  place,
   grid,
 }: {
   source: LensSource<C>;
   request: LensSourceRequest<C>;
+  /** How many cells lie before it in the lens. */
+  place: number;
   grid: boolean;
 }) {
   const el = useRef<HTMLDivElement | null>(null);
@@ -84,12 +118,27 @@ function LensCell<C>({
       handle.current = null;
     };
   }, [source, latest]);
-  const { reticle, factor, size, conditions, dpr } = request;
+  const { reticle, factor, size, slotScale, conditions, dpr } = request;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `request` is a new object every render, so its fields are the signal; the effect reads `latest`
   useEffect(() => {
     if (latest.current === attached.current) return;
+    attached.current = latest.current;
     handle.current?.update(latest.current);
-  }, [reticle.x, reticle.y, factor, size.width, size.height, conditions, dpr, latest]);
+  }, [
+    reticle.x,
+    reticle.y,
+    factor,
+    size.width,
+    size.height,
+    slotScale.x,
+    slotScale.y,
+    conditions,
+    dpr,
+    latest,
+    source,
+  ]);
+  // Below the effects that attach and update: a routed source names what the cell was last handed.
+  useCellLabel(source, place, () => source.label(request));
   return (
     <div ref={el} className="lk-lens-cell" data-dpr={request.dpr}>
       {grid ? <GridCanvas source={source} request={request} /> : null}
@@ -103,8 +152,6 @@ function seamStyle(x: number): CSSProperties {
 }
 
 const UNDRAWN = 'Difference unavailable: no 2D canvas to compare the captures on';
-
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 type OwnedCapture = LensCapture | { reason: string };
 
@@ -122,7 +169,8 @@ async function ownCapture(take: () => Promise<OwnedCapture>): Promise<OwnedCaptu
  * the comparison, whatever the lens's own source, with the pixels that differ
  * lit. A DOM render has no pixels, so without a Pixels source it says why.
  */
-function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotProps<C>) {
+function LensDifference<C>(props: LensSlotProps<C>) {
+  const { lens, settings, sources, reticle, size, slotScale } = props;
   const pixels = sources.pixels;
   const subscribe = useCallback((fn: () => void) => pixels?.subscribe(fn) ?? (() => {}), [pixels]);
   const status = useSyncExternalStore(
@@ -130,9 +178,6 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
     () => captureStatus(pixels),
     () => captureStatus(pixels),
   );
-  // Bumped by anything the source says may have changed, such as the story under the reticle.
-  const [tick, setTick] = useState(0);
-  useEffect(() => subscribe(() => setTick((n) => n + 1)), [subscribe]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [said, say] = useState<string | null>(null);
   // A message answers the source as it was: once its availability moves, the next capture speaks for it.
@@ -141,88 +186,84 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
     setSaidFor(status);
     say(null);
   }
-  const captureDelay = useCaptureDelay();
-  const latest = useLatest({ reticle, size });
+  const latest = useLatest({ reticle, size, slotScale });
   const dpr = settings.dprs[0] ?? 1;
   // The screen's, which the diff is drawn at; `dpr` is the captures'.
   const { dpr: density } = useDeviceProfile();
   const { compare, factor } = settings;
   const { lensId } = lens;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the reticle, the size and `tick` are the signal to capture again; the capture reads `latest`
-  useEffect(() => {
+  const run = async (live: () => boolean) => {
     const el = canvas.current;
-    if (status !== true || !pixels?.capture || !el) return;
-    const { reticle: at, size: box } = latest.current;
+    if (!pixels?.capture || !el) return;
+    const { reticle: at, size: box, slotScale: scale } = latest.current;
     const base: LensSourceRequest<C> = {
       lensId,
       reticle: at,
       factor,
       size: box,
+      slotScale: scale,
       conditions: null,
       dpr,
     };
     const capture = pixels.capture.bind(pixels);
-    let live = true;
-    const run = async () => {
-      const got = await Promise.allSettled([
-        ownCapture(() => capture(base)),
-        ownCapture(() => capture({ ...base, conditions: compare })),
-      ]);
-      try {
-        if (!live) return;
-        const failed = got.find((r) => r.status === 'rejected');
-        if (failed) {
-          say(messageOf(failed.reason));
-          return;
-        }
-        const [a, b] = got.map((r) => (r as PromiseFulfilledResult<OwnedCapture>).value) as [
-          OwnedCapture,
-          OwnedCapture,
-        ];
-        const missing = 'reason' in a ? a : 'reason' in b ? b : null;
-        if (missing) {
-          say(missing.reason);
-          return;
-        }
-        const drawn = paintDifference(el, a as LensCapture, b as LensCapture, {
-          size: box,
-          factor,
-          density,
-        });
-        say(drawn === null ? UNDRAWN : null);
-      } finally {
-        for (const r of got)
-          if (r.status === 'fulfilled' && 'bitmap' in r.value) r.value.bitmap.close();
+    const got = await Promise.allSettled([
+      ownCapture(() => capture(base)),
+      ownCapture(() => capture({ ...base, conditions: compare })),
+    ]);
+    try {
+      if (!live()) return;
+      const failed = got.find((r) => r.status === 'rejected');
+      if (failed) {
+        say(messageOf(failed.reason));
+        return;
       }
-    };
-    // At once the first time; after that, once whatever moved has come to rest.
-    const timer = setTimeout(
-      () =>
-        void run().catch((err: unknown) => {
-          if (live) say(messageOf(err));
-        }),
-      captureDelay(),
-    );
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [
-    pixels,
-    status,
-    lensId,
-    reticle.x,
-    reticle.y,
-    size.width,
-    size.height,
-    factor,
-    compare,
-    dpr,
-    density,
-    tick,
-    latest,
-    captureDelay,
-  ]);
+      const [a, b] = got.map((r) => (r as PromiseFulfilledResult<OwnedCapture>).value) as [
+        OwnedCapture,
+        OwnedCapture,
+      ];
+      const missing = 'reason' in a ? a : 'reason' in b ? b : null;
+      if (missing) {
+        say(missing.reason);
+        return;
+      }
+      const drawn = paintDifference(el, a as LensCapture, b as LensCapture, {
+        size: box,
+        factor,
+        density,
+      });
+      say(drawn === null ? UNDRAWN : null);
+    } finally {
+      for (const r of got)
+        if (r.status === 'fulfilled' && 'bitmap' in r.value) r.value.bitmap.close();
+    }
+  };
+  useCaptures(
+    {
+      enabled: status === true && pixels?.capture !== undefined,
+      subscribe,
+      capture: run,
+      failed: say,
+    },
+    [
+      pixels,
+      status,
+      lensId,
+      reticle.x,
+      reticle.y,
+      size.width,
+      size.height,
+      slotScale.x,
+      slotScale.y,
+      factor,
+      compare,
+      dpr,
+      density,
+    ],
+  );
+  useCellLabel(status === true ? pixels : null, 0, () => {
+    const [request] = requestsOf(pixels ?? null, lens, settings, reticle, size, slotScale);
+    return pixels && request && differenceLabel(pixels, request);
+  });
   const reason = status === true ? said : unavailableText('pixels', status);
   // A message stands in for the image: what was drawn before it no longer answers.
   useEffect(() => {
@@ -232,7 +273,7 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
   return (
     <div className="lk-lens-slot" data-view="difference">
       <canvas ref={canvas} className="lk-lens-difference" hidden={reason !== null} />
-      {reason ? <div className="lk-lens-reason">{reason}</div> : null}
+      {reason ? <LensReason>{reason}</LensReason> : null}
     </div>
   );
 }
@@ -244,17 +285,16 @@ function LensDifference<C>({ lens, settings, sources, reticle, size }: LensSlotP
  * unavailable, it says why and falls back to the first that answers.
  */
 export function LensSlot<C>(props: LensSlotProps<C>) {
-  const { lens, settings, sources, reticle, size } = props;
+  const { lens, settings, sources, reticle, size, slotScale } = props;
   const { source, reason } = useLensResolution(settings.source, sources);
   if (settings.compare !== null && settings.view === 'difference')
     return <LensDifference {...props} />;
-  const requests = requestsOf(source, lens, settings, reticle, size);
+  const requests = requestsOf(source, lens, settings, reticle, size, slotScale);
   const sides = lensSides(settings);
   const wantsGrid = settings.readouts.includes('grid');
   const split = sides.length > 1;
   const { seamX } = splitRects({ x: 0, y: 0, ...size }, settings.seam);
-  const sideRequests = (side: LensSide) =>
-    side === 'base' ? requests.map((r) => ({ ...r, conditions: null })) : requests;
+  const sideRequests = (side: LensSide) => requestsForSide(requests, side);
   return (
     <div
       className="lk-lens-slot"
@@ -262,21 +302,22 @@ export function LensSlot<C>(props: LensSlotProps<C>) {
       style={split ? seamStyle(seamX) : undefined}
     >
       {source
-        ? sides.map((side) => (
+        ? sides.map((side, i) => (
             <div key={side} className="lk-lens-side" data-side={side}>
-              {sideRequests(side).map((request) => (
+              {sideRequests(side).map((request, j) => (
                 <LensCell
                   key={`${source.kind}:${request.dpr}`}
                   source={source}
                   request={request}
-                  grid={wantsGrid && gridFits(source.kind, request.factor, request.dpr)}
+                  place={i * requests.length + j}
+                  grid={wantsGrid && source.kind === 'pixels' && source.capture !== undefined}
                 />
               ))}
             </div>
           ))
         : null}
       {split ? <div className="lk-lens-seam" /> : null}
-      {reason ? <div className="lk-lens-reason">{reason}</div> : null}
+      {reason ? <LensReason>{reason}</LensReason> : null}
     </div>
   );
 }

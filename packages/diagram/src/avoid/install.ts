@@ -1,3 +1,4 @@
+import { changedDiagramIds } from '../editSummary';
 /**
  * Obstacle-avoiding routing on a live scene: a scene edit pass that reroutes
  * whatever an edit disturbed, in that edit's own history entry, and a
@@ -61,7 +62,7 @@ export function routeDataOps(scene: AnyScene, routes: AvoidRoutes): Op[] {
 }
 
 const touched = (s: SceneEditSummary): boolean =>
-  s.added.size + s.removed.size + s.posed.size + s.reparented.size + s.dataChanged.size > 0;
+  changedDiagramIds(s).size > 0;
 
 /** Whether `after` moves an edge of `before`'s bounds `px` or further, or turns it: anything that moves its ports. */
 function movedFrom(poseDescriptor: PoseDescriptor<unknown>, before: unknown, after: unknown, px: number): boolean {
@@ -77,9 +78,8 @@ function movedFrom(poseDescriptor: PoseDescriptor<unknown>, before: unknown, aft
  *  than worked out again. */
 function carried(data: ReadonlyMap<string, unknown>, input: AvoidInput): AvoidInput {
   const edges = input.edges.map((e) => {
-    const shown = data.get(e.id);
-    const waypoints = shown === undefined ? undefined : diagramEdgeOf({ data: shown })?.waypoints;
-    return waypoints === undefined ? e : { ...e, waypoints };
+    const shown = diagramEdgeOf({ data: data.get(e.id) });
+    return shown === null ? e : { ...e, waypoints: shown.waypoints ?? [] };
   });
   return { obstacles: input.obstacles, edges };
 }
@@ -88,13 +88,20 @@ function carried(data: ReadonlyMap<string, unknown>, input: AvoidInput): AvoidIn
 function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, router: AvoidRouter, opts: AvoidRoutingOptions<TPose>): TransformFollower {
   const sc = scene as unknown as AnyScene;
   const poseDescriptor = (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<unknown>;
-  let last: { frame: ReadonlyMap<string, unknown>; out: TransformPreviewNode[] } | null = null;
-  const still = (frame: ReadonlyMap<string, unknown>): boolean => {
+  let last: { frame: ReadonlyMap<string, unknown>; data: ReadonlyMap<string, unknown>; routes: AvoidRoutes } | null = null;
+  const still = (frame: ReadonlyMap<string, unknown>, data: ReadonlyMap<string, unknown>): boolean => {
     if (last === null || last.frame.size !== frame.size) return false;
     const px = opts.pixelSize?.() ?? 1;
     for (const [id, pose] of frame) {
       const was = last.frame.get(id);
       if (was === undefined || movedFrom(poseDescriptor, was, pose, px)) return false;
+    }
+    const ids = new Set([...last.data.keys(), ...data.keys()]);
+    for (const id of ids) {
+      const before = diagramEdgeOf({ data: last.data.get(id) })?.waypoints;
+      const after = diagramEdgeOf({ data: data.get(id) })?.waypoints;
+      if (before?.length !== after?.length) return false;
+      if (after?.some((p, i) => Math.abs(p.x - before![i]!.x) >= px || Math.abs(p.y - before![i]!.y) >= px)) return false;
     }
     return true;
   };
@@ -105,9 +112,11 @@ function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, router: Avoi
     },
     preview(frame, data) {
       if (frame.size === 0) return [];
-      if (still(frame)) return last!.out;
-      const input = carried(data, avoidSceneInput(scene, opts, frame as ReadonlyMap<string, TPose>));
-      const routes = router.update(input, { preview: true, budgetMs: opts.frameBudgetMs ?? 4 });
+      if (!still(frame, data)) {
+        const input = carried(data, avoidSceneInput(scene, opts, frame as ReadonlyMap<string, TPose>));
+        last = { frame, data, routes: router.update(input, { preview: true, budgetMs: opts.frameBudgetMs ?? 4 }) };
+      }
+      const routes = last!.routes;
       const out: TransformPreviewNode[] = [];
       for (const [id, route] of routes) {
         const node = sc.get(id as never);
@@ -116,7 +125,6 @@ function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, router: Avoi
         if (node === undefined || edge === null) continue;
         out.push({ id, pose: node.pose, data: withRoute(shown, edge, route) });
       }
-      last = { frame, out };
       return out;
     },
     finish: (ops) => [...ops],

@@ -1,13 +1,13 @@
 /* Every length here is one `menuPanelMetrics` in @weasel-js/ui-logic reads, which sizes the HUD menu too:
-   change one and change it there. */
+   change one and change it there. The HUD measures number suffixes inside its value cells. */
 .panel {
   composes: surface from '../Popover/Popover.module.css';
   position: fixed;
   z-index: var(--wzl-z-popover);
   box-sizing: border-box;
-  min-width: 180px;
-  max-width: 100dvw;
-  max-height: 100dvh;
+  min-width: min(180px, var(--menu-max-width, 100dvw));
+  max-width: var(--menu-max-width, 100dvw);
+  max-height: var(--menu-max-height, 100dvh);
   overflow-y: auto;
   padding: var(--wzl-space-2);
   color: var(--wzl-fg);
@@ -15,9 +15,17 @@
   user-select: none;
 }
 
+/* Reserve room for attached glyphs outside the shared trailing column. */
+.panel:has(.unitAttached) {
+  padding-inline-end: calc(var(--wzl-space-2) + 1em);
+}
+
+/* The label's and the trailing part's tracks grow together from nothing to their contents, so where both do not fit
+   the longer gives way, neither below half; `auto` then takes the room left over. A floor on the label's track would
+   take room from the trailing part that a short label has no use for. */
 .row {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
+  grid-template-columns: 16px minmax(0, auto) minmax(0, max-content);
   align-items: center;
   gap: var(--wzl-space-2);
   box-sizing: border-box;
@@ -75,10 +83,23 @@ a.row {
 
 .shortcut {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--wzl-fg-muted);
 }
 
+/* A submenu row's shortcut and caret, sharing the trailing column. */
+.opens {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wzl-space-2);
+  min-width: 0;
+}
+
 .caret {
+  flex: none;
   justify-self: end;
   width: 10px;
   height: 10px;
@@ -102,6 +123,7 @@ a.row {
   align-items: center;
   gap: var(--wzl-space-1);
   justify-self: end;
+  max-width: 100%;
   position: relative;
 }
 
@@ -110,6 +132,8 @@ a.row {
    frame's two 1px borders, the frame is exactly the row's height. */
 .value input {
   box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
   height: calc(var(--wzl-control-h-sm) - 2px);
 }
 

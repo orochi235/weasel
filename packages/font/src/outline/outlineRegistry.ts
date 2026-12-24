@@ -137,6 +137,19 @@ export function registerFontOutlines(
   source: OutlineSource,
   opts: RegisterFontOutlinesOptions = {},
 ): () => void {
+  return registerOutlineFace(family, variant, source, opts).release;
+}
+
+/**
+ * {@link registerFontOutlines}, naming the registration it made. A glyph-ready subscriber runs before this returns
+ * and may have dropped or replaced it already, so a lookup afterwards can answer with another. In-package only.
+ */
+export function registerOutlineFace(
+  family: string,
+  variant: FontVariant,
+  source: OutlineSource,
+  opts: RegisterFontOutlinesOptions,
+): { registration: OutlineFaceInfo; release: () => void } {
   const { weight, style } = normalizeVariant(variant);
   const key = slotKey(family, weight, style);
   const slot: FaceSlot = {
@@ -160,8 +173,9 @@ export function registerFontOutlines(
   // to know when to drop it; a registration that leaves it still is invisible.
   notifyGlyphReady();
   if (isArrayBuffer(source)) announceBytes(slot, source);
-  return () => {
-    if (slots.get(key) === slot && dropSlot(key)) notifyGlyphReady();
+  return {
+    registration: slot,
+    release: () => { if (slots.get(key) === slot && dropSlot(key)) notifyGlyphReady(); },
   };
 }
 
@@ -286,7 +300,8 @@ export async function loadFontOutlines(
   const key = slotKey(family, weight, style);
   // A registration replaced while it loaded answers for nothing: wait on whatever holds the variant now.
   for (let slot = slots.get(key); slot; slot = slots.get(key)) {
-    await Promise.race([beginLoad(slot), slot.retired]);
+    if (slot.status === 'ready' || slot.status === 'failed') return slot.status;
+    await beginLoad(slot);
     if (slots.get(key) === slot) return slot.status;
   }
   return null;
@@ -295,25 +310,33 @@ export async function loadFontOutlines(
 function beginLoad(slot: FaceSlot): Promise<void> {
   if (slot.load) return slot.load;
   slot.status = 'loading';
-  // Held before anyone hears of it, so a subscriber that asks for the face joins this load.
-  slot.load = runLoad(slot);
+  // Held before the source runs or anyone hears of it, so one that asks for the face joins this load.
+  let follow!: (run: Promise<void>) => void;
+  slot.load = Promise.race([new Promise<void>((r) => { follow = r; }), slot.retired]);
+  follow(runLoad(slot));
   slots.bump();
   return slot.load;
 }
 
 async function runLoad(slot: FaceSlot): Promise<void> {
+  const isCurrent = () => slots.get(slotKey(slot.family, slot.weight, slot.style)) === slot;
   try {
     const bytes = await readSlot(slot);
+    if (!isCurrent()) return;
     announceBytes(slot, bytes);
     slot.read = null;
     slot.readTaken = true;
-    slot.face = await slot.parser(bytes);
+    if (!isCurrent()) return;
+    const face = await slot.parser(bytes);
+    if (!isCurrent()) return;
+    slot.face = face;
     slot.status = 'ready';
     slots.bump();
     // The frame that asked for these glyphs has long since drawn, and on a
     // static document nothing else invalidates the canvas.
     notifyGlyphReady();
   } catch (err) {
+    if (!isCurrent()) return;
     slot.status = 'failed';
     slots.bump();
     // A layout that found this face still loading deferred its judgment on
@@ -381,9 +404,12 @@ function announceBytes(slot: FaceSlot, bytes: ArrayBuffer): void {
 function readSlot(slot: FaceSlot): Promise<ArrayBuffer> {
   if (slot.readTaken) return readSource(slot.source);
   if (slot.read) return slot.read;
-  const read = readSource(slot.source);
+  // Held before the source runs, so one that asks for its own face joins this read.
+  let follow!: (bytes: Promise<ArrayBuffer>) => void;
+  const read = new Promise<ArrayBuffer>((r) => { follow = r; });
   read.catch(() => { if (slot.read === read) slot.read = null; });
   slot.read = read;
+  follow(readSource(slot.source));
   return read;
 }
 

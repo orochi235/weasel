@@ -19,10 +19,13 @@ type BenchScene = Scene<unknown, 'main', RectPose>;
 const SHAPES = 200;
 const CONNECTORS = 300;
 const PITCH = 180;
-const CASES = 2;
+const CASES = 3;
 
 const fmt = (v: number) => v.toFixed(2).padStart(7);
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+const median = (xs: number[]) => {
+  const sorted = [...xs].sort((a, b) => a - b);
+  return (sorted[(xs.length - 1) >> 1]! + sorted[xs.length >> 1]!) / 2;
+};
 
 /** 200 shapes on a jittered grid and 300 connectors between near pairs, most of them crossing others. */
 function build(seed: number): BenchScene {
@@ -61,11 +64,12 @@ function attached(scene: BenchScene, ids: ReadonlySet<string>): number {
   return scene.renderOrderNodes().filter((n) => Array.isArray(n.dependsOn) && n.dependsOn.some((id) => ids.has(id))).length;
 }
 
-function commits(): void {
+/** Ten edits of six shapes each, with line jumps on or off. */
+function commits(n: number, name: string, on: boolean, budget: string): void {
   const scene = build(1);
   installHops(scene);
   const watch = stopwatch(scene);
-  scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+  if (on) scene.doc.set(HOPS_DOC_KEY, { size: 5 });
   const adapter = { setPose: (id: string, pose: RectPose) => scene.setPose(id as never, pose) };
   const times: number[] = [];
   const dirty: number[] = [];
@@ -80,7 +84,7 @@ function commits(): void {
     times.push(watch.last());
     dirty.push(attached(scene, ids));
   }
-  process.stdout.write(`1/${CASES} commit  ${SHAPES} shapes  ${CONNECTORS} connectors  dirty ${String(Math.round(median(dirty))).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget    3.00 ms\n`);
+  process.stdout.write(`${n}/${CASES} ${name}  ${SHAPES} shapes  ${CONNECTORS} connectors  dirty ${String(Math.round(median(dirty))).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms${budget}\n`);
 }
 
 function full(): void {
@@ -98,6 +102,7 @@ function full(): void {
 }
 
 it('line-jump pass budget', () => {
-  commits();
+  commits(1, 'commit', true, '  budget    3.00 ms');
   full();
+  commits(3, 'off   ', false, '');
 }, 300_000);

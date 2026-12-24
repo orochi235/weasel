@@ -1,9 +1,17 @@
-import { f } from '@weasel-js/labkit/config';
+import { type ConfigSchema, f } from '@weasel-js/labkit/config';
 import { isNative } from './define';
+import { isForgePath } from './forgeKeys';
 import { storyId, storyNameFromExport } from './ids';
 import { timelineOf } from '../timeline/declare';
 import type { LoadedStory, MetaSpec, StorySpec } from './types';
 import { DEFAULT_LAYOUT } from '../protocol/messages';
+
+/** `schema`, refused where its top level declares a key forge owns: the workshop strips those before `render`. */
+function unreserved(schema: ConfigSchema<unknown>, exportName: string): ConfigSchema<unknown> {
+  const taken = Object.keys(schema.nodes).find(isForgePath);
+  if (taken !== undefined) throw new Error(`${exportName}: config may not declare "${taken}", a name forge keeps for itself`);
+  return schema;
+}
 
 /**
  * Normalizes a module written with `meta` and `story`; exports that are not stories are skipped. `title` is the index
@@ -21,7 +29,7 @@ export function loadNativeModule(mod: Record<string, unknown>, title: string, me
       title,
       name: spec.name || storyNameFromExport(exportName),
       exportName,
-      config: spec.config ?? f.schema({}),
+      config: spec.config ? unreserved(spec.config, exportName) : f.schema({}),
       initialState: spec.initialState ?? null,
       render: spec.render,
       decorators: [...(spec.decorators ?? []), ...(metaSpec.decorators ?? [])],

@@ -21,6 +21,10 @@ const workshop = mountWorkshop({
 ${routes}  stories: ${JSON.stringify(stories)},
 });
 const edits = followEdits(import.meta.hot, workshop);
+import.meta.hot?.dispose(() => {
+  edits.dispose();
+  workshop.unmount();
+});
 // Read from source on first request, so the graph costs nothing until the page is up.
 import('virtual:forge/deps.js').then((m) => edits.dependencies(m.default));
 import.meta.hot?.accept('virtual:forge/importers.js', (next) => edits.importers(next?.default));

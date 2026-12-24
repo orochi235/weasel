@@ -11,6 +11,7 @@ export interface StoryBodyProps {
   setState: StoryContext['setState'];
   globals: StoryGlobals;
   decorators: readonly Decorator[];
+  initializationFault?: { error: unknown } | undefined;
   onError: (error: unknown) => void;
 }
 
@@ -28,8 +29,8 @@ function useInputKey(config: unknown, state: unknown, globals: StoryGlobals): nu
 
 /** Calls `render` only when its inputs change, as Storybook does: the lab re-renders a trial for its own reasons, and a
  *  story declaring a component inside `render` remounts it on every extra call. */
-export const StoryBody = memo(function StoryBody({ story, config, setConfig, state, setState, globals, decorators, onError }: StoryBodyProps) {
+export const StoryBody = memo(function StoryBody({ story, config, setConfig, state, setState, globals, decorators, initializationFault, onError }: StoryBodyProps) {
   const resetKey = useInputKey(config, state, globals);
   const storyCtx: StoryContext = { config, setConfig, state, setState, globals, title: story.title, name: story.name };
-  return <StoryHost story={story} ctx={storyCtx} decorators={decorators} resetKey={resetKey} onError={onError} />;
+  return <StoryHost story={story} ctx={storyCtx} decorators={decorators} resetKey={initializationFault ? 0 : resetKey} initializationFault={initializationFault} onError={onError} />;
 });

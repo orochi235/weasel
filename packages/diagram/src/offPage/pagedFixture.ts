@@ -9,9 +9,10 @@ export type PagedScene = Scene<unknown, 'main', RectPose>;
 export const PAGES = [{ id: 'p1', width: 200, height: 100 }, { id: 'p2', width: 200, height: 100 }];
 
 /** A scene of `initial`, specs placed in world space, each root moved onto the page holding it. Off every page,
- *  one stays on the pasteboard. */
-export function pagedScene(initial: readonly unknown[]): PagedScene {
-  const scene: PagedScene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+ *  one stays on the pasteboard. `layers` follow `main`. */
+export function pagedScene(initial: readonly unknown[], layers: readonly string[] = []): PagedScene {
+  const systemLayers = [{ id: 'main' as const }, ...layers.map((id) => ({ id: id as 'main' }))];
+  const scene: PagedScene = createScene<unknown, 'main', RectPose>({ systemLayers, registry: withDiagramRegistry() });
   scene.untracked(() => scene.batch('Load', () => {
     createPageRun(scene, PAGES, { pasteboard: true });
     for (const spec of initial) scene.add(spec as never);

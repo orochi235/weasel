@@ -88,3 +88,8 @@ describe('moveParticipant beside boxes', () => {
     expect(next.boxes).toBe(boxed.boxes);
   });
 });
+
+it('keeps the original data when clearing a default participant label', () => {
+  const sequence = { participants: [{ id: 'a' }], steps: [] };
+  expect(setSequenceText(sequence, { participant: 'a' }, '')).toBe(sequence);
+});

@@ -82,6 +82,8 @@ function exponentOf(k: number, tolerance: number): number {
  *  coordinate is a sine of its own angle, so an end is exactly 0 and no
  *  rounding residue is raised to the power. */
 function unitPoint(n: number, s: number): Point {
+  if (s <= 0) return { x: 0, y: 1 };
+  if (s >= 1) return { x: 1, y: 0 };
   const p = 2 / n;
   return { x: Math.sin((Math.PI / 2) * s) ** p, y: Math.sin((Math.PI / 2) * (1 - s)) ** p };
 }

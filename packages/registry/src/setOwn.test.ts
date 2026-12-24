@@ -18,4 +18,21 @@ describe('setOwn', () => {
     expect(r.x).toBe(2);
     expect(() => setOwn(Object.freeze({ x: 1 }), 'x', 2)).toThrow(TypeError);
   });
+
+  it('writes an existing key as assignment does, keeping its attributes', () => {
+    const r: Record<string, unknown> = {};
+    Object.defineProperty(r, 'hidden', { value: 1, writable: true, enumerable: false, configurable: true });
+    setOwn(r, 'hidden', 2);
+    expect(Object.getOwnPropertyDescriptor(r, 'hidden')).toEqual({ value: 2, writable: true, enumerable: false, configurable: true });
+
+    Object.defineProperty(r, 'fixed', { value: 1, writable: false, enumerable: true, configurable: true });
+    expect(() => setOwn(r, 'fixed', 2)).toThrow(TypeError);
+    expect(r.fixed).toBe(1);
+
+    let written: unknown;
+    Object.defineProperty(r, 'accessor', { get: () => written, set: (v) => { written = v; }, enumerable: true, configurable: true });
+    setOwn(r, 'accessor', 3);
+    expect(written).toBe(3);
+    expect(Object.getOwnPropertyDescriptor(r, 'accessor')!.set).toBeDefined();
+  });
 });

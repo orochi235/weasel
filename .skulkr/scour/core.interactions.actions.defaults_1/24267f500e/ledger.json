@@ -25,6 +25,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.45823990000000003,
+   "minutes": 1.6030666666666666,
+   "at": "2026-12-20T03:45:13.763Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4481682,
+   "minutes": 1.3217666666666668,
+   "at": "2026-12-20T03:46:38.258Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -64,6 +86,195 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "An overlapping scroll container can suppress scrolling on the topmost hit branch",
+   "where": "packages/core/src/interactions/actions/defaults/containerScroll.ts:107 (scrollablesAt)",
+   "severity": "medium",
+   "scenario": "Two overlapping scrollable sibling groups are traversed A then B, with a promoted or higher-layer child of A painted above B at the pointer. When hitAt names that child, only B's branch is available to pastTop, so the wheel falls through instead of scrolling A.",
+   "size": "function",
+   "cause": "traversal discards all but one branch before hit classification",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Context menu preflight can reject a menu that becomes available when right-click selects its target",
+   "where": "packages/core/src/interactions/actions/defaults/contextMenu.ts:123 (contextMenuAction.enabled)",
+   "severity": "medium",
+   "scenario": "Define a menu with a row whose showIf reads a selection-backed value from MenuSources.values. With nothing selected, right-click a rect. The preflight classifies the hit as selected but resolves rows against the empty selection and disables the action. Opening would have selected the rect first and resolved the row.",
+   "fix": [
+    "packages/routing/src/menus/menuHost.ts",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "design",
+   "cause": "menu preflight and opening resolve against different selection states",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Keyboard context menu preflight omits the world anchor used to open the menu",
+   "where": "packages/core/src/interactions/actions/defaults/contextMenu.ts:123 (contextMenuAction.enabled)",
+   "severity": "medium",
+   "scenario": "A canvas with a MenuHost implementation that only offers a menu at a world point inside the page rejects Shift+F10 even with the selection and its anchor inside the page. The action supplies no world point to has, although it would supply the selection center to open.",
+   "size": "function",
+   "cause": "preflight does not resolve the keyboard request",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Right-clicking a child of a selected group drops the rest of the selection",
+   "where": "packages/core/src/interactions/actions/defaults/contextMenu.ts:47 (menuHitFor)",
+   "severity": "medium",
+   "scenario": "Select a group and a separate rectangle, then right-click a leaf inside the group. The classifier checks the leaf id against the selection and marks it unselected. groupFor resolves the leaf to the already-selected group, but the action still replaces the selection with that group and chooses a group-only menu rather than preserving the mixed selection.",
+   "size": "function",
+   "cause": "selected status checked before resolving the group target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Segment reach also changes the radius reserved for anchors",
+   "where": "packages/core/src/interactions/actions/defaults/segmentUnder.ts:23 (segmentUnder)",
+   "severity": "medium",
+   "scenario": "Configure targets.segmentHitPx to 16 with targets.anchorHitPx at 8 on a mouse canvas. Ten pixels along a straight edge from its endpoint is outside the anchor target and on the segment, but segmentAt excludes it using a 16-pixel endpoint radius, so the insert-anchor action refuses it.",
+   "fix": [
+    "packages/path-tools/src/pathEdit/insertPathAnchor.ts",
+    "packages/geom/src/paths/anchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "segment proximity and anchor exclusion use one tolerance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Sliced pieces carry geometry metadata from the uncut path",
+   "where": "packages/core/src/interactions/actions/defaults/sliceOps.ts:103 (computeSliceOps)",
+   "severity": "medium",
+   "scenario": "Use the star tool to create a parametric star and cut it in half. Both inserted paths retain the original star's generator data, so the shape controls can regenerate a complete star from either half. Per-anchor data likewise retains the original anchor indexing. The existing pieceData helper strips these fields for other path-producing operations.",
+   "size": "line",
+   "cause": "slice copies geometry-bound data verbatim",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A slice can insert pieces above an unrelated sibling when deleting a dependent",
+   "where": "packages/core/src/interactions/actions/defaults/sliceOps.ts:105 (computeSliceOps)",
+   "severity": "medium",
+   "scenario": "Stack overlapping siblings in the order dependent D, source S, unrelated U. D depends on S and has been placed below S. Cutting S cascades to D, shifting U down to slot zero. The pieces still insert starting at S's former slot one, so they end up above U even though S was below it.",
+   "fix": [
+    "packages/path-tools/src/slice/slicePaths.ts"
+   ],
+   "size": "design",
+   "cause": "replacement uses a pre-delete index without accounting for cascade",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Slicing a source path can delete a dependent that the slice did not touch",
+   "where": "packages/core/src/interactions/actions/defaults/sliceOps.ts:96 (computeSliceOps)",
+   "severity": "medium",
+   "scenario": "Create a path effect such as Text Along a Path that depends on a visible source, then slice across the source. slicePaths accepts the free source and skips the derived result. The generated delete cascades to the effect, and the inserts only restore the source's new pieces, so the text disappears despite being skipped by the slice. The source should be skipped when its replacement cannot preserve the dependent.",
+   "fix": [
+    "packages/path-tools/src/slice/slicePaths.ts"
+   ],
+   "size": "function",
+   "cause": "replacement uses cascading delete without accounting for dependents",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Copying a mixed-layer group into a higher layer can fail on its children",
+   "where": "packages/core/src/interactions/actions/defaults/copySubtree.ts:29 (copySubtree)",
+   "severity": "medium",
+   "scenario": "A group is on the bottom layer and one of its children is on the middle layer. Copy the group into a container on the top layer through copyOps with rootParent. The root moves to the top layer but the middle-layer child retains its layer. Scene insertion rejects that child below its new parent, so the copy cannot produce the populated group promised by copyOps.",
+   "size": "design",
+   "cause": "layer remapping only matches the source root's layer",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -82,7 +293,26 @@
     "at": "2026-11-25T21:14:59.951Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1443
  },
- "lines": 695
+ "lines": 695,
+ "reviewAt": "92e605967b386b5269b44df10b9566fd2c602a8e",
+ "fixMoves": [
+  {
+   "run": 577,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "92e605967b386b5269b44df10b9566fd2c602a8e",
+   "kept": 0.994
+  }
+ ]
 }

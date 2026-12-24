@@ -40,6 +40,46 @@ describe('shownPath', () => {
   });
 });
 
+describe('the root as the selected path', () => {
+  const LOOSE: PrefGroup = { ...SCHEMA, children: {
+    compact: { kind: 'boolean', name: 'Compact', description: '', default: false }, ...SCHEMA.children,
+  } };
+
+  it('opens and marks the page of the root\'s own settings in a rail', () => {
+    const form = (selected: string[]) => <PrefsForm schema={LOOSE} layout="rail" onChange={() => {}} selected={selected} />;
+    const { container, rerender } = render(form(['io.author']));
+    rerender(form(['']));
+    expect(container.querySelector('[data-pref-rail=""]')).toHaveAttribute('aria-current', 'page');
+    expect(container.querySelector(MARKED)).toHaveTextContent('Preferences');
+    expect(marked(container)).toEqual([null]);
+  });
+
+  it('clears a filter that hides that page', () => {
+    const form = (selected: string[]) => <PrefsForm schema={LOOSE} layout="rail" filterable onChange={() => {}} selected={selected} />;
+    const { container, rerender } = render(form([]));
+    const filter = screen.getByRole('textbox', { name: 'Filter Preferences' });
+    fireEvent.change(filter, { target: { value: 'author' } });
+    rerender(form(['']));
+    expect(filter).toHaveValue('');
+    expect(container.querySelectorAll(MARKED)).toHaveLength(1);
+  });
+
+  it('marks nothing where the form draws no such page', () => {
+    const { container, rerender } = render(<PrefsForm schema={LOOSE} onChange={() => {}} selected={['']} />);
+    expect(marked(container)).toEqual([]);
+    rerender(<PrefsForm schema={SCHEMA} layout="rail" onChange={() => {}} selected={['']} />);
+    expect(marked(container)).toEqual([]);
+  });
+});
+
+it('shows every row again when its owner takes the filter field away', () => {
+  const { rerender } = render(<PrefsForm schema={SCHEMA} filterable onChange={() => {}} />);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Filter Preferences' }), { target: { value: 'author' } });
+  expect(screen.queryByRole('checkbox', { name: 'Show grid' })).not.toBeInTheDocument();
+  rerender(<PrefsForm schema={SCHEMA} onChange={() => {}} />);
+  expect(screen.getByRole('checkbox', { name: 'Show grid' })).toBeInTheDocument();
+});
+
 describe('a selected path', () => {
   it('clears a filter that hides it, so the row comes into view', () => {
     const { container, rerender } = render(<PrefsForm schema={SCHEMA} filterable onChange={() => {}} selected={[]} />);

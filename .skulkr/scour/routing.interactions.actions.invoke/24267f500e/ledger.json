@@ -5,11 +5,15 @@
   "packages/routing/src/interactions/actions/invoker.ts",
   "packages/routing/src/interactions/actions/keyOrder.ts",
   "packages/routing/src/interactions/actions/lastOperation.ts",
+  "packages/routing/src/interactions/actions/lastOperationStack.ts",
+  "packages/routing/src/interactions/actions/lastOperationValues.ts",
   "packages/routing/src/interactions/actions/modifierRoles.ts",
   "packages/routing/src/interactions/actions/overlay.ts",
+  "packages/routing/src/interactions/actions/proposedNode.ts",
   "packages/routing/src/interactions/actions/refusal.ts",
   "packages/routing/src/interactions/actions/registry.ts",
   "packages/routing/src/interactions/actions/scopeNode.ts",
+  "packages/routing/src/interactions/actions/scopeOperationHost.ts",
   "packages/routing/src/interactions/actions/showPreview.ts",
   "packages/routing/src/interactions/actions/toolOffhand.ts",
   "packages/routing/src/interactions/actions/tunedForm.ts",
@@ -74,6 +78,73 @@
    "at": "2026-12-06T01:20:51.926Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1611322,
+   "minutes": 0.13033333333333333,
+   "at": "2026-12-22T22:05:49.984Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5140087,
+   "minutes": 2.7514666666666665,
+   "at": "2026-12-22T22:08:43.302Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4013166,
+   "minutes": 1.8693499999999998,
+   "at": "2026-12-22T22:10:37.799Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4651488,
+   "minutes": 2.23435,
+   "at": "2026-12-22T22:12:55.572Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.45574749999999997,
+   "minutes": 2.1603333333333334,
+   "at": "2026-12-22T22:15:09.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4613338,
+   "minutes": 2.172483333333333,
+   "at": "2026-12-22T22:17:25.017Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -513,6 +584,631 @@
      5
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "A merged tuning form loses the added form's name when the action's own form has no name",
+   "where": "packages/routing/src/interactions/actions/tunedForm.ts:27 (formWith)",
+   "severity": "low",
+   "scenario": "an action's own `params` form has `name: ''`, which `PrefGroup` defines as \"no heading\". A tuning adds a `form` named \"Brush\". `formWith` returns `{ ...form, ...a, … }`, so own's empty `name` overwrites \"Brush\". The last-operation panel then titles the run `schema.name || action.label`, which gives the action's label instead of \"Brush\". This contradicts formWith's own doc: \"named for `own` where it names itself\".",
+   "fix": [
+    "packages/routing/src/interactions/actions/tunedForm.ts"
+   ],
+   "size": "line",
+   "cause": "spread lets an empty name win",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The last-operation wrapper seals history after an ongoing action's start instead of before, so an edit made in start coalesces with the gesture's later stops",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:283 (LastOperationKeeper.ongoing)",
+   "severity": "low",
+   "scenario": "an ongoing action that declares `params` and whose handle has `replay`, and whose `start` writes its first edit straight to the history (no journal) with later moves coalescing into it. `invoker.start(ctx, opts)` runs first, then `watchEntry(stack)` calls `stack.seal()`, so the moves' edits can no longer coalesce into the entry `start` pushed: one gesture leaves two undo entries only because a history is present and the action declares `params`. The watch also never saw that first push, so the later coalesce or push marks it unclean and the operation is not kept either. The immediate path (`wrap`) seals before running; the ongoing path should seal before `start` too (the stack is already read before `start`).",
+   "size": "line",
+   "cause": "seal ordered after start",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D3",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "withRoleMods widens a binding for a role whose old keys only an earlier role's widening admitted",
+   "where": "packages/routing/src/interactions/actions/modifierRoles.ts:72 (withRoleMods)",
+   "severity": "low",
+   "scenario": "An action declares role A with keys `['shift']` and role B with keys `['alt']`. Its binding is written with mods `{ shift: 'optional' }`, so it admits A's key and not B's. A tuning moves A to `['alt']` and B to `['ctrl']`. The loop handles A first: A's old key `shift` is admitted, so `allow('alt')` adds `alt: 'optional'` to `mods`. Then it handles B. The check `was.every((k) => admitted(mods, k))` reads that same mutated `mods`, so B's old key `alt` now passes, and `ctrl` is widened as well. Ctrl-drags now reach a binding that was never written for role B. Reverse the role declaration order and `ctrl` is not widened, so the result depends on the order roles are declared in.",
+   "fix": [
+    "packages/routing/src/interactions/actions/modifierRoles.ts"
+   ],
+   "size": "line",
+   "cause": "the admitted check reads mods being widened, not the spec's own mods",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D5",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "pushOwner's release removes the newest copy of a value pushed twice, reordering the stack",
+   "where": "packages/routing/src/interactions/actions/scopeNode.ts:123 (pushOwner)",
+   "severity": "medium",
+   "scenario": "One value is pushed twice onto the same owner stack, for example a module-constant `BindingOverrides` map or `ActionTuning` that two components pass to `overrideBindings` / `tune` on one node. Another holder's value sits between the two. The stack is `[T(first), U, T(second)]`. When the first holder releases, `lastIndexOf(value)` removes index 2, which is the second holder's slot, leaving `[T, U]`. U now beats T, although the T still registered was pushed after U and should win: \"a later one beats an earlier one in the same scope\". The doc promises that \"the release takes out *its own* entry wherever it now sits\", but with equal values it cannot find its own entry.",
+   "fix": [
+    "packages/routing/src/interactions/actions/scopeNode.ts"
+   ],
+   "size": "function",
+   "cause": "release identifies its entry by value, not by a per-push token",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D6",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "After an id change, drive sends the new action's input to the previous action's open control",
+   "where": "packages/routing/src/interactions/actions/useOngoingAction.ts:56 (drive)",
+   "severity": "medium",
+   "scenario": "Open A with input; switch the id to B and call edit.input from a layout effect; A gets B's params and commits, and B never opens",
+   "fix": [
+    "packages/routing/src/interactions/actions/useOngoingAction.ts"
+   ],
+   "cause": "effect ordering versus the latest-id ref",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D11",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Adjusting an immediate last operation replays raw given params, so the current tuning changes params the form doesn't show",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:275 (LastOperationKeeper.wrap)",
+   "severity": "medium",
+   "scenario": "Thunk tuning gives axis x; trigger; change the thunk to y; adjust distance in the panel; the replay uses axis y",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts"
+   ],
+   "cause": "immediate path doesn't capture resolved params",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D13",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A mixed modifier/letter held-key alias lets Ctrl/Cmd+letter start the offhand tool and blocks the browser chord",
+   "where": "packages/routing/src/interactions/actions/toolOffhand.ts:56 (heldKeySpec)",
+   "severity": "low",
+   "scenario": "buildToolOffhandBindings([{toolId:'hand', key:['Shift','k']}]); Cmd+K starts the hand tool and prevents the browser default",
+   "fix": [
+    "packages/routing/src/interactions/actions/toolOffhand.ts"
+   ],
+   "cause": "mods relaxation applied spec-wide",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D14",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A tuning's params never reach ctx.params of a UI-driven ongoing action begun without params",
+   "where": "packages/routing/src/interactions/actions/tuning.ts:93 (wrapInvoker, ongoing start)",
+   "severity": "low",
+   "scenario": "`registry.tune('opacity.set', { params: { step: 0.1 } })`, then a control calls `begin('opacity.set')` with no params (or `useOngoingAction(...).input` before any value). The dispatcher starts the invoker with `uiInvocationCtx(deps, undefined)` (`dispatcher/uiOngoing.ts:92`); `wrapInvoker` lays the tuning only when `ctx.params` is set (`ctx.params ? { ...ctx, params: base(ctx.params) } : ctx`), so the action reading `ctx.params` — where the `InvocationCtx.params` doc says UI-driven actions get theirs — sees no tuned params on start, then sees them on the first `update` that carries params. The `ActionTuning.params` doc promises \"params every invocation starts from\". The same guard on `onMove` drops them for an update with no params.",
+   "size": "line",
+   "cause": "tuning laid only over present params",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D16",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Tuned, session and binding params merge shallowly, so a nested param group loses leaves",
+   "where": "packages/routing/src/interactions/actions/tuning.ts:160 (tunedParams)",
+   "severity": "low",
+   "scenario": "an action's `params` form has a group, e.g. `fill.color` and `fill.opacity`. After a last-operation adjust, the session tuning holds the nested `{ fill: { color, opacity } }` (`remember` → `nestPrefValues`). A binding or `trigger` then passes `{ fill: { color: 'red' } }`, and `tunedParams` does `{ ...out, ...given }`, which replaces the whole `fill` object, so `fill.opacity` from the session or a tuning is dropped and the run uses the action's default. `lastOperation.withValues` sets values by leaf path, so the store does treat params as nested; the layering that feeds `run`, `paramsOf` and `invokedParams` does not.",
+   "fix": [
+    "packages/routing/src/interactions/actions/tuning.ts"
+   ],
+   "size": "function",
+   "cause": "shallow spread over nested param groups",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D19",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "adjust stores session params for an action whose tuning `keep`s them, so they surface once that tuning is removed",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:259 (LastOperationKeeper.adjust → remember)",
+   "severity": "low",
+   "scenario": "a tool's options tuning with `keep` is live for action X; the user changes a value in the last-operation panel. `adjust` calls `held.keep(...)` (correct) and also `this.remember(id, values)` unconditionally. `tuningsOf` hides the session tuning only while a `keep` tuning is present; after a tool switch releases that tuning, the stale session params come back and are laid over every `under` tuning (tool defaults) for the rest of the session. docs/unruled.md (round fourteen) rules that such an action \"stores no session params\". Expected: skip `remember` when a tuning of `id` keeps the params.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts",
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "line",
+   "cause": "session write not gated on a keeping tuning",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.actions",
+    "commit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+    "id": "D21",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A UI ongoing edit keeps sending input and commit to its former registry when the mounted control receives another registry with the same action ID",
+   "where": "packages/routing/src/interactions/actions/useOngoingAction.ts:56 (useOngoingAction)",
+   "severity": "medium",
+   "scenario": "A mounted control with an active ongoing edit receives another registry with the same action ID; subsequent input and commit update the old registry's still-open edit.",
+   "cause": "The active control is updated before checking which registry supplied it, and cleanup tracks only action ID changes",
+   "recurs": "D1",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/useOngoingAction.ts",
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+    "packages/routing/src/interactions/actions/registry.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D31",
+   "claim": "ProposedNode rejects scene fields its contract says it accepts",
+   "where": "packages/routing/src/interactions/actions/proposedNode.ts:6 (ProposedNode)",
+   "severity": "medium",
+   "scenario": "A gesture author explicitly types a proposed group as ProposedNode and gives its literal a clipFromPose or hidden field, as the interface documentation suggests. TypeScript rejects the excess field although AddNodeSpec accepts it.",
+   "fix": [
+    "packages/routing/src/interactions/actions/proposedNode.ts"
+   ],
+   "size": "design",
+   "cause": "preview contract omits scene node fields",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Rebinding a role to Ctrl can fail on Mac when the binding names mod",
+   "where": "packages/routing/src/interactions/actions/modifierRoles.ts:63 (withRoleMods)",
+   "severity": "medium",
+   "scenario": "A drag allows a role's default Shift and declares mod optional. Rebind the role to Ctrl. On Mac, mod covers Cmd, and the matcher still forbids Ctrl. The drag therefore cannot start with its newly configured role held. The same problem affects rebinding to Cmd on a Ctrl-mod platform.",
+   "fix": [
+    "packages/routing/src/interactions/actions/modifierRoles.ts"
+   ],
+   "size": "design",
+   "cause": "platform-relative field treated as naming both physical keys",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Role rebinding overlooks a default physical key admitted through mod",
+   "where": "packages/routing/src/interactions/actions/modifierRoles.ts:47 (admitted)",
+   "severity": "medium",
+   "scenario": "On Mac a drag declares mod optional and its action declares a Meta role. A press with Cmd down reaches the drag. Rebinding that role to Shift should also let the drag start with Shift held, but admitted only checks the literal meta field and widening never runs.",
+   "fix": [
+    "packages/routing/src/interactions/actions/modifierRoles.ts"
+   ],
+   "size": "function",
+   "cause": "admission for physical keys ignores platform mod",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A keyboard operation is rechecked at the world origin during adjustment",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:286 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "An ongoing key-held action with a replayable edit admits keyboard use when its enabled callback receives no point. The dispatcher offers the key without a point, then builds an invocation context with world set to {x: 0, y: 0}. The keeper saves that fallback as the offer point. Adjusting the result rechecks the gate at the origin, refuses the adjustment, restores the original edit and dismisses the panel.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/invocationCtx.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+    "packages/routing/src/interactions/actions/invoker.ts"
+   ],
+   "size": "design",
+   "cause": "invocation fallback loses point presence",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Two command shortcuts can resolve params from the same shortcut after a rerender",
+   "where": "packages/routing/src/interactions/actions/useCommand.ts:146 (live)",
+   "severity": "medium",
+   "scenario": "Give two keys separate bindings that share one opts object with a params thunk. On a later render give each binding its own opts object with a different params thunk, leaving other values equal. sameKeys retains the original list, and live reused the first binding's copy of opts for both bindings. Pressing the second key now calls the first key's thunk.",
+   "fix": [
+    "packages/routing/src/interactions/actions/useCommand.ts"
+   ],
+   "size": "function",
+   "cause": "cloning memoizes across distinct live lookup paths",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A UI update loses the action's declared params type",
+   "where": "packages/routing/src/interactions/actions/invoker.ts:251 (OngoingHandle.onMove)",
+   "severity": "low",
+   "scenario": "An ongoing opacity action declares a param type with numeric opacity. start sees numeric ctx.params.opacity, but implementing onMove to use the same field sees unknown because its InvocationCtx falls back to Record<string, unknown>. The typed UI update path should preserve the action's param type just as start does.",
+   "fix": [
+    "packages/routing/src/interactions/actions/invoker.ts"
+   ],
+   "size": "design",
+   "cause": "handle callback drops its generic parameter",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A replacement action registered under the same id can authorize replay of its predecessor's operation",
+   "where": "packages/routing/src/interactions/actions/scopeOperationHost.ts:47 (createScopeOperationHost)",
+   "severity": "medium",
+   "scenario": "A replayable drag commits, then another descriptor is registered under the same action ID. Even an enabled immediate command under that ID satisfies admits. Adjusting the panel undoes the edit and calls the previous drag handle's replay with the deps it captured under the old registration.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts",
+    "packages/routing/src/interactions/actions/scopeOperationHost.ts"
+   ],
+   "size": "design",
+   "cause": "replay admission checks the live ID without checking the original registration",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Removing a canvas can send keys and toolbar commands to different canvases",
+   "where": "packages/routing/src/interactions/actions/scopeNode.ts:71 (ScopeNode.leaf)",
+   "severity": "medium",
+   "scenario": "Mount sibling canvases A, B and C in that order, then activate C, B and A. When A unmounts, key ownership falls back to B, but the root registry falls back to newest-mounted C. A keyboard shortcut and a toolbar command can edit different documents.",
+   "fix": [
+    "packages/routing/src/interactions/actions/keyOrder.ts",
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "design",
+   "cause": "mount-order fallback differs from activation-order fallback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A gesture's last-operation panel can capture the next run's settings instead of its own",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:302 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "A replayable drag resolves a live binding setting in onEnd, commits with it, then advances the tool's setting for the next drag. The keeper resolves the thunk after onEnd returns and shows the advanced value. Editing another field replays with that value and changes a setting the user left alone.",
+   "size": "design",
+   "cause": "parameter thunks are reread after the commit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/tuning.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "Tuning a preview calls it without its method receiver, so a preview that uses `this` loses it",
+   "where": "packages/routing/src/interactions/actions/tuning.ts:149 (wrapParams)",
+   "severity": "low",
+   "scenario": "An action implements preview as an object method and uses this.id to identify its overlay. showPreview invokes the method with the action receiver. After applying a params tuning, the wrapper calls the original method as a bare function, so it throws and the registry shows no preview.",
+   "size": "function",
+   "cause": "callback wrapper discards the receiver",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An edit evicted from history immediately still opens the last-operation panel",
+   "where": "packages/routing/src/interactions/actions/lastOperationStack.ts:28 (watchEntry)",
+   "severity": "low",
+   "scenario": "Set the history limit to zero and run an action with a params form that edits the scene. The history emits a push for the edit after evicting its entry. The keeper publishes that entry as adjustable, then dismisses the panel on the first adjustment because there is nothing to undo. A push with no surviving entry should never open the panel.",
+   "size": "line",
+   "cause": "push notification used as proof of retention",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Registry gates are checked against an untuned location while the action receives the tuned location",
+   "where": "packages/routing/src/interactions/actions/scopeOperationHost.ts:31 (enabledFor)",
+   "severity": "medium",
+   "scenario": "Tune a location-sensitive command with a default world point or view id and call trigger without explicit params. The wrapped predicate receives the defaults in its params argument, but its at and viewId arguments are taken from the raw call. An enabled predicate that uses those arguments can refuse an edit at a valid tuned location, or approve a location different from the one it will edit. The same mismatch affects begin and preview.",
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "function",
+   "cause": "gate coordinates extracted before tuning",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A wheel edit made during a gesture can prevent that gesture's own last operation from being kept",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:317 (LastOperationKeeper.ongoing)",
+   "severity": "low",
+   "scenario": "A replayable held gesture uses the documented onWheel hook to scrub a value, writing its first history entry on the first wheel event. On release it finishes that same edit. The watcher treats the wheel callback's push as someone else's edit because only start, onMove and onEnd are marked as the gesture's own callbacks. The single edit should still be eligible for adjustment.",
+   "size": "function",
+   "cause": "wheel callback omitted from ownership tracking",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "When the rerun during an adjustment fails, the original edit is left undone",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:171 (LastOperationKeeper.adjust)",
+   "severity": "medium",
+   "scenario": "Adjust an operation while a journal is open. A rerun opens a child journal, writes a preview edit, and throws before committing the child. The outer stack watcher sees no step, so recovery calls redo on the outer stack while the child still owns edits. A clean watch on the outer stack does not establish that the rerun left history unchanged.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperationStack.ts"
+   ],
+   "size": "design",
+   "cause": "recovery watches only the original stack",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Activating an outer canvas leaves root commands pointed at its nested canvas",
+   "where": "packages/routing/src/interactions/actions/scopeNode.ts:54 (ScopeNode.activate)",
+   "severity": "medium",
+   "scenario": "Press inside a nested canvas, then on the outer canvas outside the nested canvas. The action registry gives the outer canvas the keys, but activation only sets links above it. The outer canvas still points to its active child, so a root toolbar or palette resolves the nested canvas's commands and deps. The outer canvas should receive the root commands after its own press.",
+   "size": "design",
+   "cause": "active-child links cannot represent an explicitly active parent",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The ongoing action context docs state the wrong dependency contract for controls",
+   "where": "packages/routing/src/interactions/actions/invoker.ts:115 (InvocationCtx.deps)",
+   "severity": "low",
+   "scenario": "A UI slider opened through ActionsRegistry.begin passes the start dependency bag on both update and end. The shared context documents an empty bag on onMove and onEnd, so an action following that description cannot tell that the slider and gesture paths have different contracts.",
+   "size": "line",
+   "cause": "gesture-only description on the shared context",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -681,8 +1377,39 @@
     "matcher": "claude-opus-5-5",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 4087
  },
  "lines": 2052,
- "firstArea": "routing.interactions.actions_2"
+ "firstArea": "routing.interactions.actions_2",
+ "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
+ "fixMoves": [
+  {
+   "run": 339,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "43b7227ae98cbca99c619eded973bb0b94ca60d8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "43b7227ae98cbca99c619eded973bb0b94ca60d8",
+   "to": "441a2c031ed51fa1f195e1f84ae00a90dcbfa466",
+   "kept": 0.942,
+   "gained": 4
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "441a2c031ed51fa1f195e1f84ae00a90dcbfa466",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": true
+  }
+ ]
 }

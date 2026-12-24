@@ -30,6 +30,14 @@ test('lands on the client point whether or not its host contains fixed boxes', (
   }
 });
 
+test('anchors the visible edges in a reflected host, with or without a supplied width', () => {
+  for (const width of [80, undefined]) {
+    const rect = ghostIn('transform: scale(-2, -1);', width);
+    expect([rect.left, rect.top]).toEqual([120, 90]);
+    if (width !== undefined) expect(rect.width).toBe(width);
+  }
+});
+
 test('is as wide as what it holds when given no width', () => {
   const own = ghostIn('').width;
   expect(own).toBeGreaterThan(0);

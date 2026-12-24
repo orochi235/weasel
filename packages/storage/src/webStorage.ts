@@ -1,5 +1,6 @@
-import { jsonLossWarner, parse, sameStored, toJson } from './json';
-import type { SyncStorageAdapter } from './types';
+import { createPart } from '@weasel-js/registry';
+import { type JsonLossWarner, jsonLossWarner, parse, sameStored, toJson } from './json';
+import type { StorageChange, SyncStorageAdapter } from './types';
 
 interface WebStorage {
   adapter: SyncStorageAdapter;
@@ -42,14 +43,8 @@ function webStorage(area: () => Storage, name: string): WebStorage {
     return raw === null ? undefined : parse(raw);
   };
   const writeNow = (key: string, value: unknown): void => {
-    warnLoss(key, value);
-    if (value === undefined) {
-      area().removeItem(key);
-      note(key, false);
-      return;
-    }
-    area().setItem(key, toJson(value));
-    note(key, true);
+    writeArea(area(), warnLoss, key, value);
+    note(key, value !== undefined);
   };
   const adapter: SyncStorageAdapter = {
     get: async (key) => readNow(key),
@@ -68,19 +63,30 @@ function webStorage(area: () => Storage, name: string): WebStorage {
     } catch {}
     const sub = { prefix, keys: new Set(known) };
     subscribers.add(sub);
-    const handler = (e: StorageEvent): void => {
-      if (e.storageArea === null || e.storageArea !== area()) return;
+    const heard = (e: StorageEvent): StorageChange[] => {
       const store = e.storageArea;
+      if (store === null || store !== area()) return [];
+      if (e.newValue === null) warnLoss.prune((key) => store.getItem(key) !== null);
       if (e.key === null) {
         const gone = [...sub.keys].filter((key) => store.getItem(key) === null);
         for (const key of gone) sub.keys.delete(key);
-        if (gone.length > 0) on(gone.map((key): [string, unknown] => [key, undefined]));
-        return;
+        return gone.map((key) => [key, undefined]);
       }
-      if (!e.key.startsWith(prefix)) return;
-      if (e.newValue === null) sub.keys.delete(e.key);
+      if (!e.key.startsWith(prefix)) return [];
+      const raw = store.getItem(e.key);
+      // A key set and since gone stays known, so the clear or delete still to be heard reports it.
+      if (raw === null && e.newValue === null) sub.keys.delete(e.key);
       else sub.keys.add(e.key);
-      on([[e.key, e.newValue === null ? undefined : parse(e.newValue)]]);
+      // Holding anything else, the store was written since: by this page, or by another whose own event follows.
+      return raw === e.newValue ? [[e.key, raw === null ? undefined : parse(raw)]] : [];
+    };
+    const handler = (e: StorageEvent): void => {
+      let changes: StorageChange[] = [];
+      // The browser can refuse site data after this subscribed; there is then nothing to report.
+      try {
+        changes = heard(e);
+      } catch {}
+      if (changes.length > 0) on(changes);
     };
     window.addEventListener('storage', handler);
     return () => {
@@ -92,6 +98,11 @@ function webStorage(area: () => Storage, name: string): WebStorage {
 }
 
 const local = webStorage(() => localStorage, 'localStorage');
+const session = webStorage(() => sessionStorage, 'sessionStorage');
+const owners = [
+  { read: () => localStorage, storage: local },
+  { read: () => sessionStorage, storage: session },
+];
 
 /** Persist to `localStorage`, one JSON value per record. Survives a reload and
  *  reaches other tabs through the `storage` event. */
@@ -99,12 +110,12 @@ export const localStorageAdapter: SyncStorageAdapter = local.adapter;
 
 /** Persist to `sessionStorage` — survives a reload but not a new tab. Same-origin frames in the tab share it and
  *  hear each other's writes through the `storage` event. */
-export const sessionStorageAdapter: SyncStorageAdapter = webStorage(() => sessionStorage, 'sessionStorage').adapter;
+export const sessionStorageAdapter: SyncStorageAdapter = session.adapter;
 
 /** A store shaped like `localStorage`, as much of it as {@link readLocal} and {@link writeLocal} use. */
 export type StorageArea = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-const warnAreaLoss = jsonLossWarner('Web Storage');
+const areaWarner = createPart((_area: StorageArea) => jsonLossWarner('Web Storage'));
 
 /** The value `localStorageAdapter` holds under `key`, read now, for a setting a first render needs: `undefined` when
  *  there is none, or where the browser refuses storage. Text stored as plain text, not JSON, reads back as itself,
@@ -125,23 +136,25 @@ export function readLocal(key: string, area?: StorageArea): unknown {
  *  `localStorage` the same way. */
 export function writeLocal(key: string, value: unknown, area?: StorageArea): boolean {
   try {
-    // localStorage itself, passed as `area`, goes through the adapter so a live subscription learns the key.
-    if (!area || isLocalStorage(area)) local.writeNow(key, value);
-    else {
-      warnAreaLoss(key, value);
-      if (value === undefined) area.removeItem(key);
-      else area.setItem(key, toJson(value));
-    }
+    const owner = area ? owners.find(({ read }) => matchesArea(area, read))?.storage : local;
+    if (owner) owner.writeNow(key, value);
+    else if (area) writeArea(area, areaWarner(area), key, value);
     return true;
   } catch {
     return false;
   }
 }
 
-/** Whether `area` is `localStorage`: false where reading `localStorage` throws, as it does with site data blocked. */
-function isLocalStorage(area: StorageArea): boolean {
+function writeArea(area: StorageArea, warnLoss: JsonLossWarner, key: string, value: unknown): void {
+  const landed = warnLoss.writing(key, value, () => area.getItem(key) !== null);
+  if (value === undefined) area.removeItem(key);
+  else area.setItem(key, toJson(value));
+  landed();
+}
+
+function matchesArea(area: StorageArea, read: () => Storage): boolean {
   try {
-    return typeof localStorage !== 'undefined' && area === localStorage;
+    return area === read();
   } catch {
     return false;
   }

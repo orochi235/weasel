@@ -7,6 +7,7 @@ import { ATTRIBUTES, unset } from './attributes';
 import { declarationsOf, unreadAttributesOf, type StyleContext } from './cascade';
 import { OWN, type ElementKind } from './own';
 import { PROPERTIES } from './properties';
+import { tagOf } from './svgTag';
 import { UNREAD_INHERITED, type InheritedRule, type LeafKind } from './unreadProperties';
 
 /** The sentence naming every property no table lists. */
@@ -33,7 +34,7 @@ const VOCABULARIES = Object.fromEntries(Object.entries(OWN).map(([kind, rules]) 
 
 type Loss = { readonly prop: string } & Extract<InheritedRule, { lost: string }>;
 const lossesOn = (kind: LeafKind): readonly Loss[] => Object.entries(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>)
-  .flatMap(([prop, rule]) => ('lost' in rule && rule.on.includes(kind) ? [{ prop, ...rule }] : []));
+  .flatMap(([prop, rule]) => (rule.lost !== undefined && rule.on.includes(kind) ? [{ prop, ...rule }] : []));
 /** What each kind loses of a property it inherits. */
 const INHERITED_LOSSES: Partial<Readonly<Record<ElementKind, readonly Loss[]>>> = {
   shape: lossesOn('shape'), image: lossesOn('image'), text: lossesOn('text'), tspan: lossesOn('tspan'), gradient: lossesOn('gradient'),
@@ -61,8 +62,9 @@ export function noteDropped(el: Element, kind: ElementKind, style?: StyleContext
   const losses = INHERITED_LOSSES[kind];
   if (style === undefined || losses === undefined) return;
   const around: Readonly<Record<string, string | undefined>> = style;
+  const fillable = tagOf(el) !== 'line';
   for (const { prop, lost, unless } of losses) {
     const value = getOwn(around, prop);
-    if (value !== undefined && !unset(value) && unless?.(value, (k) => getOwn(around, k)) !== true) warnings.add(lost);
+    if (value !== undefined && !unset(value) && unless?.(value, (k) => getOwn(around, k), fillable) !== true) warnings.add(lost);
   }
 }

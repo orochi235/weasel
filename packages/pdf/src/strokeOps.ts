@@ -3,7 +3,7 @@ import {
   type CommandPaint, type CommandStroke, dashPattern, hasMarker, dashPhase, isSolidPaint, type Stroke,
 } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
-import { placedMarkerCommands, resolveStrokeLengths } from '@weasel-js/renderer';
+import { placedMarkerCommands, resolveStrokeLengths, type ResolvedCommandStroke } from '@weasel-js/renderer';
 import {
   dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns,
 } from '@weasel-js/stroke';
@@ -37,14 +37,17 @@ export function strokeStyleOps(ctx: PageCtx, stroke: CommandStroke, width: numbe
   // A non-finite one never gets here: no line is drawn for it.
   const dash = dashPattern(stroke.dash, length);
   if (dash === 'solid' || dash === 'non-finite') return;
-  const places = out.places();
+  let places = out.places();
   const written = dash.map((d) => num(d, places));
   // Dashes too fine to write are all zero in PDF, which draws no line; the renderer draws them as good as solid.
   if (written.every((d) => d === '0')) return;
+  for (const [i, d] of dash.entries()) {
+    if (d > 0 && written[i] === '0') places = Math.max(places, Math.ceil(-Math.log10(d)));
+  }
   // Wrapped into one cycle, as the renderer's dasher reads it; PDF has no rule for a negative phase.
   // The offset is read on its own first, so a non-finite one counts as 0 and keeps the cut's phase.
   const offset = dashPhase(dash, stroke.dashOffset ?? 0);
-  out.op('d', `[${written.join(' ')}]`, num(dashPhase(dash, phase + offset), places));
+  out.op('d', `[${dash.map((d) => num(d, places)).join(' ')}]`, num(dashPhase(dash, phase + offset), places));
 }
 
 /** `w` for a positive `width`. PDF draws `0 w` as a device-pixel hairline, so a width too fine to write is written as the finest one that is not zero. */
@@ -57,7 +60,7 @@ export function resolveStroke<S extends CommandStroke>(
   path: Path,
   raw: S,
   state: DrawState,
-): { stroke: S; width: number; spaces: StrokeSpaces } {
+): { stroke: ResolvedCommandStroke<S>; width: number; spaces: StrokeSpaces } {
   const { cmd, spaces } = resolveStrokeLengths(state.transform, { kind: 'path', path, stroke: raw }, { quantize: false });
   const width = typeof cmd.stroke.width === 'number' ? cmd.stroke.width : 1;
   // Dropped and reported with its command, as any other number PDF cannot write.
@@ -119,12 +122,14 @@ export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandSt
   }
   const { stroke, width, spaces } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
   if (!(width > 0)) return;
-  const native = isNative(stroke) && isSolidPaint(stroke.paint);
+  const squarePoint = stroke.cap === 'square' && path.kind === 'polygon' && splitSubpaths(path).some((sub) => dashRunLength(sub) === 0);
+  const native = isNative(stroke) && isSolidPaint(stroke.paint) && !squarePoint
+    && !spaces.ribbon && !spaces.start && !spaces.end;
   const heads = hasMarker(stroke) ? placedMarkerCommands(path, stroke, width, undefined, spaces, native ? 'all' : 'own') : [];
   if (native) writeNative(ctx, path, stroke, state, width);
   else {
     if (stroke.vertexColors?.length) skip(ctx, VERTEX_COLORS);
-    const outline = strokeToPath(path, stroke as Stroke, { markers: 'line' });
+    const outline = strokeToPath(path, stroke as Stroke, { markers: 'line', spaces });
     await writeCommands(ctx, [{ kind: 'path', path: outline, fill: { paint: stroke.paint } }], state);
   }
   if (heads.length) await writeCommands(ctx, heads, state);

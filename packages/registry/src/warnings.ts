@@ -1,22 +1,34 @@
+interface WarningList {
+  readonly lead: string;
+  readonly items: Set<string>;
+}
+
 /** Collects warnings, each once, in the order first met. */
 export class Warnings {
+  private readonly entries: (string | WarningList)[] = [];
   private readonly seen = new Set<string>();
-  private readonly listed = new Map<string, Set<string>>();
+  private readonly listed = new Map<string, WarningList>();
 
   add(message: string): void {
+    if (this.seen.has(message)) return;
     this.seen.add(message);
+    this.entries.push(message);
   }
 
   /** Adds `item` to a list warning: one sentence, `lead` then every item named. */
   list(lead: string, item: string): void {
-    if (!this.listed.has(lead)) {
-      this.listed.set(lead, new Set());
-      this.seen.add(lead);
+    let entry = this.listed.get(lead);
+    if (!entry) {
+      entry = { lead, items: new Set() };
+      this.listed.set(lead, entry);
+      this.entries.push(entry);
     }
-    this.listed.get(lead)!.add(item);
+    entry.items.add(item);
   }
 
   all(): string[] {
-    return [...this.seen].map((m) => (this.listed.has(m) ? `${m}: ${[...this.listed.get(m)!].join(', ')}.` : m));
+    return [...new Set(this.entries.map((entry) =>
+      typeof entry === 'string' ? entry : `${entry.lead}: ${[...entry.items].join(', ')}.`,
+    ))];
   }
 }

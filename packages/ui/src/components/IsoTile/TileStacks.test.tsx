@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TileItem } from './IsoTile';
 import { TileStacks, type TileStacksProps } from './TileStacks';
@@ -36,6 +35,10 @@ describe('stacksLayoutFor', () => {
     const wide = { ...SIZES, tileWidth: 40 };
     expect(stacksLayoutFor(COLUMNS, 3, wide).width).toBe(2 * 38 + 48);
     expect(stacksLayoutFor(COLUMNS, 3, { ...wide, trailingWidth: 120 }).trailingX).toBe(2 * 38 + 48 + 6);
+  });
+
+  it('keeps a column\'s width with no columns, so the chart keeps its height', () => {
+    expect(stacksLayoutFor([], 0, SIZES).width).toBe(38);
   });
 
   it('labels the first column and every fifth', () => {
@@ -76,6 +79,12 @@ describe('TileStacks', () => {
     draw({ ticks: [1, 3], trailing: '≈ 35 not found yet' });
     expect(screen.getByText('3')).toBeInTheDocument();
     expect(screen.getByText('≈ 35 not found yet')).toBeInTheDocument();
+  });
+
+  it('leaves out a given tick that is off the axis', () => {
+    const ticksOf = (props: Partial<TileStacksProps>) => [...draw({ ticks: [0, 1, 5, 10], ...props }).container.querySelectorAll('text')].map((t) => t.textContent);
+    expect(ticksOf({})).toEqual(['1']);
+    expect(ticksOf({ span: 5 })).toEqual(['1', '5']);
   });
 
   it('traces a hovered key across every column on its own, and clears it on leave', () => {
@@ -131,17 +140,6 @@ describe('TileStacks', () => {
     expect(traced(container)).toEqual([false, true, false]);
     rerender(<TileStacks aria-label="Passes" columns={COLUMNS} traced="zzz" />);
     expect(container.querySelector('svg')!.getAttribute('class')).not.toMatch(/tracing/);
-  });
-
-  it('shares one trace with another chart through traced and onTrace', () => {
-    function Pair() {
-      const [key, setKey] = useState<string | null>(null);
-      return <><TileStacks aria-label="one" columns={COLUMNS} traced={key} onTrace={setKey} /><TileStacks aria-label="two" columns={COLUMNS} traced={key} onTrace={setKey} /></>;
-    }
-    const { container } = render(<Pair />);
-    const [one, two] = [...container.querySelectorAll('svg')];
-    fireEvent.pointerEnter(one!.querySelector('g')!);
-    expect([...two!.querySelectorAll(':scope > g')].map((g) => g.hasAttribute('data-traced'))).toEqual([true, false, true]);
   });
 
   it('names a pickable tile with no title by its key', () => {

@@ -8,7 +8,7 @@ import {
   type SolidPaint,
   strokeHasInk,
 } from '@weasel-js/paint';
-import type { TextDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { dashRunLength } from '@weasel-js/stroke';
 import { glyphTurn, type PlacedGlyph, SYNTHETIC_ITALIC_RADIANS, syntheticBoldOffset } from '@weasel-js/text';
 import { solidColor } from './color';
@@ -247,12 +247,26 @@ async function paintOutlines(
   state: DrawState,
   paint: 'all' | 'stroke',
 ): Promise<void> {
+  const fills: DrawCommand[] = [];
+  const strokes: DrawCommand[] = [];
   for (const { g } of seg.glyphs) {
     if (isSpace(g.cp)) continue;
-    const outline = outlineCommand(ctx, g, cmd, dx, dy, paint);
-    if ('kind' in outline) await writeCommands(ctx, [outline], state);
-    else skipNoOutline(ctx, g, outline, 'has no outline to paint its ink with');
+    const outline = outlineCommand(ctx, g, cmd, dx, dy, state, paint);
+    if (!('kind' in outline)) {
+      skipNoOutline(ctx, g, outline, 'has no outline to paint its ink with');
+    } else if (outline.kind === 'group') {
+      const [fill, stroke] = outline.children;
+      fills.push(fill);
+      strokes.push(stroke);
+    } else if (paint === 'stroke' || (g.resolved.synthetic.italic && strokeHasInk(cmd.runs[g.run].stroke))) {
+      strokes.push(outline);
+    } else {
+      if (outline.fill) fills.push({ kind: 'path', path: outline.path, fill: outline.fill });
+      if (outline.stroke) strokes.push({ kind: 'path', path: outline.path, stroke: outline.stroke });
+    }
   }
+  await writeCommands(ctx, fills, state);
+  await writeCommands(ctx, strokes, state);
 }
 
 /** Selectable text that paints nothing, under ink drawn from the glyphs' outlines. */
@@ -283,7 +297,7 @@ export async function writeSegment(
   const length = stroke?.stroke.dash ? dashLength(ctx, seg, dx, dy, stroke.stroke.dash) : undefined;
   // A text render mode strokes every glyph whole; a trim's window is cut from the outlines.
   const nativeStroke = stroke && isNative(stroke.stroke) && isSolidPaint(stroke.stroke.paint) && stroke.stroke.trim === undefined
-    && length !== null;
+    && !first.resolved.synthetic.italic && !stroke.spaces.ribbon && length !== null;
   const solidFill = !fill || isSolidPaint(fill);
   const bold = syntheticBoldOffset(first.resolved);
   const fillColor = fill && isSolidPaint(fill) ? solidColor(fill, state) : undefined;

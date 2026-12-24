@@ -1,9 +1,12 @@
+import { createArrangeOp } from './arrange';
+
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import { sceneMutators } from 'core/scene/sceneMutators';
 import { asNodeId } from 'core/scene/types';
 import { createMoveToIndexOp } from './reorder';
 import { createOpRegistry } from './registry';
+import { createDeleteOp } from './delete';
 import { createInsertOp } from './create';
 import { createReparentOp } from './reparent';
 import { createSetPoseOp } from './setPose';
@@ -86,4 +89,49 @@ describe('writtenBy', () => {
     expect(applied).toEqual(['real-copy']);
     expect(written?.get('a')?.pose).toEqual({ x: 9, y: 0, width: 1, height: 1 });
   });
+});
+
+it('stages recorded layout poses and declines pending arrangements', () => {
+  const sc = scene();
+  const from = sc.get(asNodeId('a'))!.pose;
+  const to = { ...from, x: 7 };
+  const placed = [{ id: 'a', from, to }];
+  expect(writtenBy(sc as never, [createArrangeOp({ placed })])?.get('a')?.pose).toEqual(to);
+  expect(sc.get(asNodeId('a'))!.pose).toEqual(from);
+  expect(writtenBy(sc as never, [createArrangeOp({}, () => placed)])).toBeNull();
+  expect(writtenBy(sc as never, [createArrangeOp({})])).toEqual(new Map());
+});
+
+it('declines an unregistered named op before applying it', () => {
+  const sc = scene(createOpRegistry({ parent: null }));
+  const op = createMoveToIndexOp({ ids: ['a'], parentId: null, index: 2 });
+  expect(writtenBy(sc as never, [op])).toBeNull();
+  expect(op.args).toHaveProperty('prevPositions', undefined);
+});
+
+it('lets later ops read staged nodes and omits writes to removed descendants', () => {
+  const registry = createOpRegistry();
+  const sc = scene(registry);
+  const from = sc.get(asNodeId('a'))!.pose;
+  const to = { ...from, x: 7 };
+  type Adapter = ReturnType<typeof sceneMutators<unknown, string, Pose>>;
+  const hostOp = (): Op => ({
+    name: 'host.copyPose',
+    args: {},
+    apply(adapter) {
+      const a = adapter as Adapter;
+      a.setData('b', a.getNode('n')?.pose);
+    },
+    invert: hostOp,
+  });
+  registry.register('host.copyPose', hostOp);
+  const inserted = { id: 'n', kind: 'mark', layer: 'default', parent: 'a', pose: from, data: {} };
+  const result = writtenBy(sc as never, [
+    createInsertOp({ node: inserted }),
+    createSetPoseOp({ id: 'n', from, to }),
+    hostOp(),
+    createDeleteOp({ node: sc.get(asNodeId('a'))! }),
+  ]);
+  expect(result).toEqual(new Map([['b', { pose: from, data: to, parent: null }]]));
+  expect(sc.get(asNodeId('a'))?.pose).toEqual(from);
 });

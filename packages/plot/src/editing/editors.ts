@@ -57,9 +57,10 @@ const EDITORS: { readonly [K in PlotKind]?: PlotEditor<Extract<PlotData, { kind:
   radar: radarEditor,
 };
 
-/** The edits `data`'s kind allows, or `null` for a kind with none. */
-export const plotEditorOf = (data: PlotData): PlotEditor<PlotData> | null =>
-  (getOwn(EDITORS, data.kind) as PlotEditor<PlotData> | undefined) ?? null;
+/** The edits `data`'s kind allows, or `null` for a kind with none.
+ *  With union-typed data, callers must keep callbacks paired with the selected kind. */
+export const plotEditorOf = <D extends PlotData>(data: D): PlotEditor<D> | null =>
+  (getOwn(EDITORS, data.kind) as unknown as PlotEditor<D> | undefined) ?? null;
 
 /** A handle list as an array, whatever {@link PlotEditor.handle} returned. */
 export const handlesOf = (h: PlotHandle | readonly PlotHandle[] | null): readonly PlotHandle[] =>

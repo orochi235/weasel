@@ -9,3 +9,5 @@ export const Grouped = story({
   initialState: () => ({ n: 0 }),
   render: ({ config, state }) => `${config.label}${config.grid.on}${config.grid.mode}${state.n}`,
 });
+
+export const Bare = story({ render: () => null });

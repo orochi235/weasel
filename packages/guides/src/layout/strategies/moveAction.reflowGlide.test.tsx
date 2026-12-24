@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { linear } from '@weasel-js/geom';
-import { createReflowTransition, createScene, effectivePose, type InvocationCtx, type LayoutDep, type NodeId, type OngoingHandle, type OngoingInvoker, type PoseComposition, RECT_POSE_COMPOSITION, type RectPose, type ReflowTransition } from '@weasel-js/core';
+import { bindPoseTransition, createReflowTransition, createScene, effectivePose, type InvocationCtx, type LayoutDep, type NodeId, type OngoingHandle, type OngoingInvoker, type PoseComposition, RECT_POSE_COMPOSITION, type RectPose, type ReflowTransition } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
 import { tileGrid } from './tileGrid';
 import { moveAction } from '@weasel-js/editing';
@@ -49,7 +49,7 @@ function setup(composition?: PoseComposition<RectPose>) {
   }) as unknown as InvocationCtx;
   const grab = (): OngoingHandle => (moveAction.invoker as OngoingInvoker).start(ctx(), {}) as OngoingHandle;
   const where = (id: NodeId) => effectivePose(scene, scene.get(id)!);
-  return { scene, a, b, frame, ctx, grab, where, layout };
+  return { scene, a, b, frame, ctx, grab, where, layout, reflow };
 }
 
 const drag = (from: number, to: number): Drag => ({
@@ -73,6 +73,24 @@ describe('moveAction under a reflow transition', () => {
     frame(100);
     expect(where(a).x).toBe(50);
     expect(scene.overrides.has(a)).toBe(false);
+  });
+
+  it('glides the sibling on to its slot when the same transition takes pose writes too', () => {
+    const { scene, a, b, frame, ctx, grab, where, reflow } = setup();
+    bindPoseTransition(scene, () => ({ transition: reflow }));
+    const h = grab();
+    h.onMove!(ctx(drag(25, 90)));
+    frame(0);
+    frame(50);
+    expect(where(b).x).toBeCloseTo(25);
+    act(() => { h.onEnd!(ctx(drag(25, 90)), 'commit'); });
+    expect(scene.get(b)!.pose.x).toBe(0);
+    expect(where(b).x).toBeCloseTo(25);
+    expect(where(a).x).toBe(65);
+    frame(100);
+    expect(where(b).x).toBe(0);
+    frame(150);
+    expect(where(a).x).toBe(50);
   });
 
   it('keeps the drop one undo step', () => {

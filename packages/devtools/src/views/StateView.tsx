@@ -3,27 +3,23 @@
  * the two the panel may steer. Overlay flags and probes change with no notice,
  * so this also polls while the tab is open.
  */
-import { useRef, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { DEBUG_FEATURES } from '@weasel-js/core';
 import { Code } from '@weasel-js/ui/components/Code';
 import { Select } from '@weasel-js/ui/components/Select';
 import { CheckboxGroup } from '@weasel-js/ui/components/CheckboxGroup';
-import { usePoll, useRootQuery } from '../hooks';
 import type { DevtoolsViewProps } from '../tabs';
+import { useSteeredState } from './useSteeredState';
 import { ValueView } from './ValueView';
 import s from './StateView.module.css';
 
 /** The tool picker's value for "no tool": a select key cannot be null. */
 const NO_TOOL = '\u0000none';
 
-const POLL_MS = 500;
-
 export function StateView({ client, rootId }: DevtoolsViewProps): ReactElement {
-  const state = useRootQuery(client, rootId, ['selection', 'view', 'tool'], () => client.request(rootId, { type: 'get-state' }));
-  usePoll(state.refresh, POLL_MS, true);
-  const steered = useRef(new Set<string>());
+  const { state, overlays, setOverlays } = useSteeredState(client, rootId, ['selection', 'view', 'tool']);
   if (state.error) return <p className={s.note}>{state.error}</p>;
-  const st = state.data;
+  const st = state.data?.snapshot;
   if (!st) return <p className={s.note}>Loading…</p>;
 
   const steer = (p: Promise<unknown>): void => { p.then(state.refresh, state.refresh); };
@@ -59,14 +55,8 @@ export function StateView({ client, rootId }: DevtoolsViewProps): ReactElement {
           orientation="horizontal"
           sweep
           items={DEBUG_FEATURES.map((flag) => ({ value: flag, label: flag }))}
-          value={DEBUG_FEATURES.filter((flag) => st.overlays[flag] === true)}
-          // A flag steered once is resent with every step: a sweep's later steps are diffed against a stale render.
-          onChange={(on) => {
-            const changed = DEBUG_FEATURES.filter((flag) => steered.current.has(flag) || on.includes(flag) !== (st.overlays[flag] === true));
-            for (const flag of changed) steered.current.add(flag);
-            const overlays = Object.fromEntries(changed.map((flag) => [flag, on.includes(flag)]));
-            steer(client.request(rootId, { type: 'set-overlays', overlays }));
-          }}
+          value={overlays}
+          onChange={setOverlays}
         />
       </section>
 

@@ -113,3 +113,20 @@ describe('snapping on a skewed, turned node', () => {
     expect(next.transform).toEqual(pose.transform);
   });
 });
+
+describe.each([
+  ['skewed', { x: 0, y: 0, width: 0, height: 60, transform: SKEW }],
+  ['skewed and turned', { x: 0, y: 0, width: 0, height: 60, rotation: Math.PI / 6, transform: SKEW }],
+] as [string, RectPose][])('reopening a flat %s node by its bottom-right handle', (_, pose) => {
+  it('keeps its frame and the opposite corner', () => {
+    const scene = makeScene(pose);
+    const turn = pose.rotation ?? 0;
+    const next = dragBottomRight(scene, { x: 40 * Math.cos(turn), y: 40 * Math.sin(turn) });
+    expect(next.width).toBeCloseTo(40, 9);
+    expect(next.height).toBeCloseTo(60, 9);
+    expect(next.transform).toEqual(SKEW);
+    expect(next.rotation ?? 0).toBeCloseTo(turn, 9);
+    expect(corners(next).tl.x).toBeCloseTo(corners(pose).tl.x, 9);
+    expect(corners(next).tl.y).toBeCloseTo(corners(pose).tl.y, 9);
+  });
+});

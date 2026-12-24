@@ -10,8 +10,8 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawContext } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { clipTest } from './stencil';
-import { forgetUniform, projFor } from './uniforms';
-import { isDev } from '@weasel-js/registry';
+import { forgetUniform, projFor, setFragmentOrigin } from './uniforms';
+import { createPart, getOwn, isDev } from '@weasel-js/registry';
 import { warnMissingProgram, warnOnce } from '../warnOnce';
 import { setKitColor } from '../shaders/kitColor';
 
@@ -108,25 +108,76 @@ function isArrayValue(value: UniformValue): value is ArrayValue {
 }
 
 /** Fill an array uniform from slot 0 with one write. Throws in dev on a value
- *  that is not a whole number of elements or overruns the declaration. */
-function setUniformArray(program: ShaderProgram, name: string, arr: UniformArray, value: ArrayValue): void {
+ *  that is not a whole number of elements. */
+function setUniformArray(
+  program: ShaderProgram, programId: string, name: string, arr: UniformArray, value: ArrayValue, warn: boolean,
+): void {
   const { type } = arr;
   if (!isUniformType(type)) {
     if (isDev()) console.warn(`weasel setUniform: array uniform "${name}" has type ${type}, which cannot be written as a whole`);
     return;
   }
   const n = UNIFORM_COMPONENTS[type];
-  if (value.length % n !== 0 || value.length > n * arr.size) {
+  if (value.length % n !== 0) {
     if (isDev()) {
       throw new TypeError(
         `weasel setUniform: "${name}" is ${type}[${arr.size}], so its value must hold a multiple of ${n} `
-        + `numbers, at most ${n * arr.size}; got ${value.length}`,
+        + `numbers; got ${value.length}`,
       );
     }
     return;
   }
-  if (value.length === 0) return;
-  program.set(name, type, value instanceof Float64Array ? Float32Array.from(value) : value);
+  const capacity = n * arr.size;
+  if (value.length > capacity) {
+    if (warn) warnOnce(
+      `uniform-overrun:${programId}:${name}`,
+      `weasel setUniform: "${name}" in "${programId}" is longer than the array the program kept (${arr.size} elements).`,
+    );
+    value = value.slice(0, capacity);
+  }
+  if (value.length === capacity) {
+    program.set(name, type, value instanceof Float64Array ? Float32Array.from(value) : value);
+    return;
+  }
+  const padded = type.startsWith('i') ? new Int32Array(n * arr.size)
+    : type.startsWith('u') ? new Uint32Array(n * arr.size)
+    : new Float32Array(n * arr.size);
+  padded.set(value);
+  program.set(name, type, padded);
+}
+
+/** The caller-supplied uniforms a program holds now, each with the zero that resets it. */
+const uniformDefaults = createPart((_program: ShaderProgram) => new Map<string, UniformValue | null>());
+
+function zeroUniform(value: UniformValue): UniformValue | null {
+  if (typeof value === 'number') return 0;
+  if (value instanceof Int32Array) return new Int32Array(value.length);
+  if (value instanceof Uint32Array) return new Uint32Array(value.length);
+  if (value instanceof Float32Array || value instanceof Float64Array) return new Float32Array(value.length);
+  if (Array.isArray(value)) return value.map(() => 0);
+  return null;
+}
+
+export function resetOmittedUniforms(
+  ctx: DrawContext, program: ShaderProgram, uniforms?: Readonly<Record<string, UniformValue>>,
+): void {
+  const previous = uniformDefaults(program);
+  for (const [name, zero] of previous) {
+    const next = uniforms && getOwn(uniforms, name);
+    const array = program.array(name);
+    const numeric = array !== undefined && isUniformType(array.type);
+    // A lone value reaches only an array's first slot, so the rest is cleared for it too.
+    if (next !== undefined && (!numeric || isArrayValue(next))) continue;
+    if (numeric) {
+      setUniformArray(program, '', name, array, [], false);
+    } else if (zero === null) {
+      program.setTexture(name, null);
+    } else {
+      setUniform(ctx, program, name, zero);
+    }
+    forgetUniform(ctx, program, name);
+    previous.delete(name);
+  }
 }
 
 /** Write every entry of a command's `uniforms` map. A key naming an array
@@ -144,13 +195,15 @@ export function setUniforms(
   for (const [name, value] of Object.entries(uniforms)) {
     const arr = program.array(name);
     if (arr && isArrayValue(value)) {
-      setUniformArray(program, name, arr, value);
+      setUniformArray(program, programId, name, arr, value, warn);
     } else if (program.has(name)) {
       setUniform(ctx, program, name, value);
     } else {
       if (warn) warnOnceUniform(programId, name);
       continue;
     }
+    const defaults = uniformDefaults(program);
+    if (!defaults.has(name)) defaults.set(name, zeroUniform(value));
     forgetUniform(ctx, program, name);
   }
 }
@@ -174,16 +227,13 @@ export function drawShader(ctx: DrawContext, cmd: ShaderDrawCommand): void {
     return;
   }
 
+  resetOmittedUniforms(ctx, program, cmd.uniforms);
   if (program.has('u_proj')) {
     program.set('u_proj', 'mat3', mat3.toUniform(projFor(ctx)));
     forgetUniform(ctx, program, 'u_proj');
   }
   program.set4f('u_bounds', cmd.bounds.x, cmd.bounds.y, cmd.bounds.width, cmd.bounds.height);
-  const [ox, oy] = (ctx.renderTarget ? ctx.renderTarget.fragOrigin : ctx.fragOrigin) ?? [0, 0];
-  program.set2f('u_fragOrigin', ox, oy);
-  // WGSL's is the same corner counted from the top of the buffer drawn in.
-  const bufferHeight = ctx.renderTarget?.pass.target?.height ?? ctx.gpu.canvasSize().height;
-  program.set2f('u_fragOriginTop', ox, bufferHeight - oy - (ctx.deviceHeight ?? 0));
+  setFragmentOrigin(ctx, program);
   if (program.has('u_view')) program.set('u_view', 'mat3', mat3.toUniform(ctx.state.transform));
   setWorldFrame(program, ctx.state.transform, cmd.bounds);
   setKitColor(program, ctx.state.alpha, ctx.state.colorMatrix);

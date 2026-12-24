@@ -2,8 +2,8 @@
 
 import { isEditableTarget } from '@weasel-js/gestures';
 import type { StyledRun } from '@weasel-js/text';
-import { charOffsetToDomPosition, domPositionToCharOffset, runsToDom, type OverlayRunBase } from './domRuns';
-import { docOf, isElement, selectionIn } from './ownDocument';
+import { charOffsetToDomPosition, domPositionToCharOffset, writeRuns, type OverlayRunBase } from './domRuns';
+import { docOf, focusedIn, selectedIn, selectionIn, withHosts } from './ownDocument';
 import type { TextEditSelection } from './textEditTypes';
 
 /**
@@ -11,12 +11,9 @@ import type { TextEditSelection } from './textEditTypes';
  * when there is no selection or it lies outside the overlay.
  */
 export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | null {
-  const sel = selectionIn(overlay);
-  if (!sel || sel.rangeCount === 0) return null;
-  const range = sel.getRangeAt(0);
-  if (!overlay.contains(range.startContainer) || !overlay.contains(range.endContainer)) {
-    return null;
-  }
+  const sel = selectedIn(overlay);
+  if (!sel) return null;
+  const { range } = sel;
   // `Range` boundary points are already in document order; which of them the focus sits on gives the direction.
   const a = domPositionToCharOffset(overlay, range.startContainer, range.startOffset);
   const b = domPositionToCharOffset(overlay, range.endContainer, range.endOffset);
@@ -44,7 +41,7 @@ export function selectOffsets(overlay: HTMLElement, { start, end, backward }: Te
 }
 
 /**
- * Replace the overlay's contents with `runs` and put the selection back on
+ * Replace the overlay's contents with `runs`, which hold no caret holder, and put the selection back on
  * `range`, which rewriting the DOM destroys.
  *
  * The selection is **not** restored while focus sits in a text-entry control.
@@ -61,13 +58,13 @@ export function writeRunsPreservingSelection(
   range: TextEditSelection,
   base: OverlayRunBase,
 ): void {
-  const active = docOf(overlay).activeElement;
+  const active = focusedIn(overlay);
   const inTextEntry = active !== overlay && !overlay.contains(active) && isEditableTarget(active);
-  runsToDom(runs, overlay, base);
+  writeRuns(runs, overlay, base);
   if (inTextEntry) return;
   selectOffsets(overlay, range);
   // Chromium can focus the overlay as the range is added; a control in a dialog keeps it, as `restoreOverlayFocus` leaves it.
-  if (active !== overlay && inDialog(active) && docOf(overlay).activeElement !== active) {
+  if (active !== overlay && inDialog(active) && focusedIn(overlay) !== active) {
     (active as HTMLElement).focus({ preventScroll: true });
   }
 }
@@ -85,7 +82,7 @@ export function writeRunsPreservingSelection(
 export function restoreOverlayFocus(
   overlay: HTMLElement, range: TextEditSelection, focus: (() => void) | null = null,
 ): void {
-  const active = docOf(overlay).activeElement;
+  const active = focusedIn(overlay);
   if (active === overlay || overlay.contains(active)) return;
   if (isEditableTarget(active) || inDialog(active)) return;
   if (focus) focus();
@@ -96,9 +93,10 @@ export function restoreOverlayFocus(
 /** A dialog by role or by element: a modeless `<dialog>` has the role without spelling it. */
 const DIALOGS = '[role="dialog"], [role="alertdialog"], dialog';
 
-/** Whether `el` sits in a dialog, where editor chrome like a color picker keeps focus while it styles the text. */
+/** Whether `el` sits in a dialog, across any shadow root between them, where editor chrome like a color picker keeps focus while it styles the text. */
 function inDialog(el: Element | null): boolean {
-  return isElement(el) && el.closest(DIALOGS) !== null;
+  for (const at of withHosts(el)) if (at.closest(DIALOGS)) return true;
+  return false;
 }
 
 /** Whether two published ranges are the same, either being none. */

@@ -42,6 +42,15 @@ function placed(cmds: readonly DrawCommand[], baker: ReturnType<typeof tiledView
   return out;
 }
 
+/** Where the origin of each clip lands on screen. */
+function clipsIn(cmds: readonly DrawCommand[], m = mat3.identity()): [number, number][] {
+  return cmds.flatMap((c) => {
+    if (c.kind !== 'group') return [];
+    const at = c.transform ? mat3.multiply(m, c.transform) : m;
+    return [...(c.clip ? [[at[6]!, at[7]!] as [number, number]] : []), ...clipsIn(c.children, at)];
+  });
+}
+
 describe('a tiled parallax layer', () => {
   it('lands each node where the live layer does, under any camera', () => {
     const scene = sceneOf();
@@ -89,6 +98,25 @@ describe('a tiled parallax layer', () => {
     expect(quadsIn(v.settle(VIEW))).toBe(0);
     expect(v.baker.drawn.size).toBe(0);
     scene.remove(id('c'));
+    expect(quadsIn(v.settle(VIEW))).toBeGreaterThan(0);
+  });
+
+  it('draws live while a gesture would add a node under a clip on another plane, placing the clip as the live layer does', () => {
+    const scene = sceneOf();
+    scene.add({
+      id: id('box'), kind: 'group', layer: 'far', pose: { x: 0, y: 0, width: 200, height: 200 }, data: null,
+      clipFromPose: () => ({ kind: 'rect', x: 0, y: 0, width: 200, height: 200 }),
+    });
+    const v = tiledView(scene, { near: TILES.far });
+    expect(quadsIn(v.settle(VIEW))).toBeGreaterThan(0);
+    const hold = scene.overrides.hold();
+    hold.show([], [{ id: 'new', kind: 'mark', layer: 'near', parent: 'box', pose: at(70, 40), data: null }]);
+    const live = sceneViewFrame({ scene, view: VIEW, ...SIZE, drawOne: drawOne as never, paintBounds: paintBounds as never });
+    const during = v.frame(VIEW);
+    expect(quadsIn(during)).toBe(0);
+    expect(clipsIn(during)).toHaveLength(1);
+    expect(clipsIn(during)).toEqual(clipsIn(live));
+    hold.show([], []);
     expect(quadsIn(v.settle(VIEW))).toBeGreaterThan(0);
   });
 

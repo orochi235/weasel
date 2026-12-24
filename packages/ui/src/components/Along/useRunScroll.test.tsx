@@ -3,8 +3,8 @@ import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { KitSettingsProvider } from '@weasel-js/react';
 import type { FocusEvent as ReactFocusEvent } from 'react';
-import { arcShape, lineShape, runPlaces, trackRun, type RunSpot, type TrackRun } from '@weasel-js/geom';
-import { positionAt, useRunScroll } from './useRunScroll';
+import { arcShape, lineShape, runPlaces, trackRun, type TrackRun } from '@weasel-js/geom';
+import { createTravelReader, positionAt, useRunScroll, type RunPlacement } from './useRunScroll';
 
 // Five items 20 long with 15 between run to 160 along a run 100 long; jsdom puts every box at (0, 0).
 const run = trackRun(lineShape({ x: 0, y: 0 }, { x: 100, y: 0 }));
@@ -22,11 +22,13 @@ function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; al
   }
   document.body.append(root);
   const ref: { current: HTMLElement } = { current: root };
-  const drawn = { offset: 0 };
   const size = { total };
+  const keys = lengths.map((_, i) => `k${i}`);
   const hook = renderHook(() => {
-    const scroll = useRunScroll({ root: ref, keyOf, run: path.run, total: size.total, lengths, modReorders: opts.modReorders, spots: (): RunSpot[] => runPlaces(lengths, GAP, path.run.length, 'start', drawn.offset) });
-    drawn.offset = scroll.offset;
+    const placements = new Map<string, RunPlacement>();
+    const scroll = useRunScroll({ root: ref, keyOf, run: path.run, total: size.total, modReorders: opts.modReorders, placements });
+    const spots = runPlaces(keys.map(() => 20), GAP, path.run.length, 'start', scroll.offset);
+    for (const [i, key] of keys.entries()) placements.set(key, { center: spots[i]!.center, length: 20, past: 'hold' });
     return scroll;
   }, opts.dragPx === undefined ? undefined : {
     wrapper: ({ children }: { children: ReactNode }) => createElement(KitSettingsProvider, { value: { gestures: { dragPx: opts.dragPx } } }, children),
@@ -40,7 +42,11 @@ function mount(total: number, opts: { modReorders?: boolean; dragPx?: number; al
     path.run = next;
     hook.rerender();
   };
-  return { root, ref, items, hook, resize, reroute };
+  const commitKey = (key: string) => {
+    keys.push(key);
+    resize(size.total + 35);
+  };
+  return { root, ref, items, hook, resize, reroute, commitKey };
 }
 
 const wheel = (root: HTMLElement, deltaY: number, deltaMode = 0): WheelEvent => {
@@ -243,6 +249,30 @@ describe('useRunScroll', () => {
     expect(held.has(1)).toBe(false);
   });
 
+  test('releases capture and ends a drag when its scroll range disappears', () => {
+    const { root, items, hook, resize } = mount(160);
+    root.setPointerCapture = vi.fn();
+    root.releasePointerCapture = vi.fn();
+    act(() => {
+      press(items[1]!, 50);
+      document.dispatchEvent(pointer('pointermove', 30));
+    });
+    expect(hook.result.current.offset).toBe(20);
+    resize(100);
+    expect(root.releasePointerCapture).toHaveBeenCalledWith(1);
+    resize(160);
+    act(() => { document.dispatchEvent(pointer('pointermove', 10)); });
+    expect(hook.result.current.offset).toBe(0);
+  });
+
+  test('a drag jumps to the limit even when the wheel is gliding there', () => {
+    const { root, items, hook } = mount(160);
+    act(() => { press(items[1]!, 50); });
+    wheel(root, 100);
+    act(() => { document.dispatchEvent(pointer('pointermove', -20)); });
+    expect(hook.result.current.offset).toBe(60);
+  });
+
   test('a run reversed under a press measures the press from where it is on the new run', () => {
     const { items, hook, reroute } = mount(160);
     act(() => {
@@ -345,6 +375,22 @@ describe('useRunScroll', () => {
     expect(hook.result.current.offset).toBe(0);
   });
 
+  test('replays focus once a newly inserted item has a committed placement', () => {
+    const { root, hook, commitKey } = mount(160);
+    const added = document.createElement('button');
+    added.setAttribute('data-run-item', 'new');
+    act(() => {
+      root.append(added);
+      added.focus();
+      hook.result.current.reveal(added);
+    });
+    settle();
+    expect(hook.result.current.offset).toBe(0);
+    commitKey('new');
+    settle();
+    expect(hook.result.current.offset).toBe(95);
+  });
+
   test('focus mid-glide brings an item into view from where the run is going, not where it is drawn', () => {
     const { items, hook } = mount(160);
     act(() => {
@@ -417,8 +463,8 @@ describe('useRunScroll', () => {
       const a = (deg * Math.PI) / 180;
       return { clientX: 50 + 50 * Math.sin(a), clientY: 50 - 50 * Math.cos(a) };
     };
-    const before = positionAt(frame, circle, onCircle(-2));
-    const after = positionAt(frame, circle, onCircle(2), before);
+    const before = positionAt(frame, circle, onCircle(-2))!;
+    const after = positionAt(frame, circle, onCircle(2), before)!;
     expect(Math.abs(after - before)).toBeCloseTo(circle.length * 4 / 360, 6);
   });
 
@@ -429,9 +475,10 @@ describe('useRunScroll', () => {
       const a = (deg * Math.PI) / 180;
       return { clientX: 50 + 50 * Math.sin(a), clientY: 50 - 50 * Math.cos(a) };
     };
-    let at = positionAt(frame, open, onCircle(170));
-    for (let deg = 171; deg <= 184; deg++) {
-      const next = positionAt(frame, open, onCircle(deg), at);
+    const read = createTravelReader(frame, open, onCircle(170));
+    let at = 0;
+    for (let deg = 171; deg <= 186; deg++) {
+      const next = read(onCircle(deg), open);
       expect(Math.abs(next - at)).toBeLessThan(5);
       at = next;
     }

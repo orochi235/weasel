@@ -1,3 +1,7 @@
+import { after } from '@weasel-js/registry';
+import { cloneEqual } from './cloneEqual';
+import { createTransactions } from './indexedDbConnection';
+import { createRecent } from './recent';
 import type { StorageAdapter, StorageChange } from './types';
 
 /** Options for `createIndexedDbAdapter`. */
@@ -19,7 +23,8 @@ function prefixRange(prefix: string): IDBKeyRange {
     const unit = prefix.charCodeAt(i);
     if (unit < 0xffff) return IDBKeyRange.bound(prefix, prefix.slice(0, i) + String.fromCharCode(unit + 1), false, true);
   }
-  return IDBKeyRange.lowerBound(prefix);
+  // IndexedDB orders binary keys right after strings, so the empty one is past every string.
+  return IDBKeyRange.bound(prefix, new ArrayBuffer(0), false, true);
 }
 
 /** The `BroadcastChannel` name for `store` in `database`, which no other pair of names shares. */
@@ -27,17 +32,24 @@ export function channelName(database: string, store: string): string {
   return `weasel-storage:${JSON.stringify([database, store])}`;
 }
 
+/** How long after its last write to a key an adapter takes a change heard for that key as possibly older. */
+const WRITTEN_MS = 30_000;
+
 /** An adapter's channel, named `name`: open while anything subscribes, and closed when the last subscriber stops. */
 interface AdapterChannel {
   /** The channel, held open until `release` is called; null where there is no `BroadcastChannel`. */
   hold(): { channel: NodeChannel; release: () => void } | null;
   /** Tell other adapters of `changes`, on the held channel, or on one opened for the message and closed after. */
   post(changes: StorageChange[]): void;
+  /** Note a write of this adapter's own to `key`, remembered while the channel is open, for `WRITTEN_MS`. */
+  wrote(key: string): void;
+  recentlyWrote(key: string): boolean;
 }
 
 function createAdapterChannel(name: string): AdapterChannel {
   let channel: NodeChannel | null = null;
   let holders = 0;
+  const written = createRecent(WRITTEN_MS);
   const openChannel = (): NodeChannel => {
     const opened = new BroadcastChannel(name) as NodeChannel;
     // Node keeps its event loop alive for an open channel; a browser has no unref.
@@ -57,6 +69,7 @@ function createAdapterChannel(name: string): AdapterChannel {
         if (--holders > 0) return;
         held.close();
         channel = null;
+        written.clear();
       };
       return { channel: held, release };
     },
@@ -68,54 +81,17 @@ function createAdapterChannel(name: string): AdapterChannel {
         return;
       }
       const once = openChannel();
-      once.postMessage(changes);
-      once.close();
-    },
-  };
-}
-
-/** `database` at `version`, or at whatever version it has when omitted, with `store` created by an
- *  upgrade. Answers the version it opened at instead when that has no `store`, since only an upgrade
- *  past it can create one. */
-function request(database: string, store: string, version: number | undefined): Promise<IDBDatabase | number> {
-  return new Promise((resolve, reject) => {
-    const req = version === undefined ? indexedDB.open(database) : indexedDB.open(database, version);
-    // A blocked open is still pending, and lands once the connections in its way close; until then nothing
-    // this adapter holds reads or writes, so say why.
-    req.onblocked = () => {
-      console.warn(`[storage] IndexedDB database "${database}" waits for another tab to close it before it can add the store "${store}"`);
-    };
-    req.onupgradeneeded = () => {
-      if (!req.result.objectStoreNames.contains(store)) req.result.createObjectStore(store);
-    };
-    req.onsuccess = () => {
-      const db = req.result;
-      if (db.objectStoreNames.contains(store)) {
-        resolve(db);
-        return;
+      try {
+        once.postMessage(changes);
+      } finally {
+        once.close();
       }
-      db.close();
-      resolve(db.version);
-    };
-    req.onerror = () => reject(req.error);
-  });
-}
-
-/** A connection to `database` holding `store`, upgrading the database one version to create it. */
-async function openWithStore(database: string, store: string): Promise<IDBDatabase> {
-  if (typeof indexedDB === 'undefined') throw new Error('[storage] IndexedDB is not available here');
-  let db = await request(database, store, undefined);
-  // Another connection upgrading first makes the version stale, so a few tries.
-  for (let tries = 0; typeof db === 'number' && tries < 3; tries++) {
-    db = await request(database, store, db + 1).catch((error: unknown) => {
-      if (error instanceof DOMException && error.name === 'VersionError') return request(database, store, undefined);
-      throw error;
-    });
-  }
-  if (typeof db === 'number') {
-    throw new Error(`[storage] IndexedDB database "${database}" would not take a store "${store}"`);
-  }
-  return db;
+    },
+    wrote(key) {
+      if (channel) written.add(key);
+    },
+    recentlyWrote: written.has,
+  };
 }
 
 /** Persist to IndexedDB, which stores structured-clone values natively — typed
@@ -126,61 +102,31 @@ export function createIndexedDbAdapter({
   database = 'weasel',
   store = 'records',
 }: IndexedDbAdapterOptions = {}): StorageAdapter {
-  let opened: Promise<IDBDatabase> | null = null;
-  let connection: IDBDatabase | null = null;
-  const forget = (db: IDBDatabase): void => {
-    if (connection !== db) return;
-    connection = null;
-    opened = null;
-  };
-  const open = (): Promise<IDBDatabase> => {
-    if (opened) return opened;
-    const mine = (async (): Promise<IDBDatabase> => {
-      const live = await openWithStore(database, store);
-      connection = live;
-      // The browser closing the connection: site data cleared, or evicted.
-      live.onclose = () => forget(live);
-      // Another connection wants to delete or upgrade the database, and
-      // waits for as long as this one stays open.
-      live.onversionchange = () => {
-        live.close();
-        forget(live);
-      };
-      return live;
-    })();
-    opened = mine;
-    // A failed open is not kept, so the next call tries again.
-    mine.catch(() => {
-      if (opened === mine) opened = null;
-    });
-    return mine;
-  };
-
-  const run = async <T>(
-    mode: IDBTransactionMode,
-    body: (s: IDBObjectStore) => () => T,
-  ): Promise<T> => {
-    let db = await open();
-    let tx: IDBTransaction;
-    try {
-      tx = db.transaction(store, mode);
-    } catch {
-      // A connection that closed without saying so. One more, on a new one.
-      forget(db);
-      db = await open();
-      tx = db.transaction(store, mode);
-    }
-    return new Promise<T>((resolve, reject) => {
-      const result = body(tx.objectStore(store));
-      tx.oncomplete = () => resolve(result());
-      // A failed request's error reaches the transaction before `tx.error` is set.
-      tx.onerror = (e) => reject((e.target as IDBRequest | null)?.error ?? tx.error);
-      tx.onabort = () => reject(tx.error);
-    });
-  };
-
+  const run = createTransactions(database, store);
   const channel = createAdapterChannel(channelName(database, store));
-  const announce = (changes: StorageChange[]): void => channel.post(changes);
+  let warned = false;
+  // Called once the write has committed, so a failure here must not reject it.
+  const announce = (changes: StorageChange[]): void => {
+    try {
+      channel.post(changes);
+    } catch (error) {
+      if (warned) return;
+      warned = true;
+      console.warn(`[storage] other tabs will not hear writes to IndexedDB database "${database}"`, error);
+    }
+  };
+
+  // Noted as the transaction begins and again once it commits: any read that sees the write comes after the first,
+  // and the second counts the time from when it landed.
+  const write = async (key: string, value: unknown, body: (s: IDBObjectStore) => void): Promise<void> => {
+    await run('readwrite', (s) => {
+      channel.wrote(key);
+      body(s);
+      return () => undefined;
+    });
+    channel.wrote(key);
+    announce([[key, value]]);
+  };
 
   const adapter: StorageAdapter = {
     get: (key) =>
@@ -194,69 +140,116 @@ export function createIndexedDbAdapter({
         const keys = s.getAllKeys(range);
         const values = s.getAll(range);
         return () =>
-          keys.result.map((key, i): [string, unknown] => [String(key), values.result[i]]);
+          keys.result.flatMap((key, i): [string, unknown][] =>
+            typeof key === 'string' ? [[key, values.result[i]]] : [],
+          );
       }),
     set: async (key, value) => {
       if (value === undefined) return adapter.delete(key);
       // Taken now: the caller may change `value` before the database opens or the write commits, and other tabs
       // hear what was stored.
       const stored = structuredClone(value);
-      await run('readwrite', (s) => {
-        s.put(stored, key);
-        return () => undefined;
-      });
-      announce([[key, stored]]);
+      await write(key, stored, (s) => s.put(stored, key));
     },
-    delete: async (key) => {
-      await run('readwrite', (s) => {
-        s.delete(key);
-        return () => undefined;
-      });
-      announce([[key, undefined]]);
-    },
+    delete: (key) => write(key, undefined, (s) => s.delete(key)),
   };
   // What the database holds under `keys` now, read in one transaction.
-  const readStored = (keys: string[]): Promise<StorageChange[]> =>
+  const readStored = (keys: string[], live: () => boolean): Promise<StorageChange[]> =>
     run('readonly', (s) => {
       const requests = keys.map((key) => [key, s.get(key)] as const);
       return () => requests.map(([key, request]): StorageChange => [key, request.result as unknown]);
-    });
+    }, () => live() ? undefined : []);
 
   if (typeof BroadcastChannel !== 'undefined') adapter.subscribe = createSubscribe(channel, readStored);
   return adapter;
 }
 
+/** Whether `stored`, read back from a store this adapter has just written too, is one of the values other writers
+ *  `announced`. If not, it is this adapter's own later write, or another's whose announcement is still to come. */
+async function isAnnounced(stored: unknown, announced: unknown[]): Promise<boolean> {
+  for (const value of announced) {
+    if (await cloneEqual(value, stored)) return true;
+  }
+  // One holding what cannot be compared, such as a `CryptoKey`, differs from its own clone too: nothing tells whose
+  // `stored` is, and a change reported twice does less harm than one lost.
+  for (const value of announced) {
+    if (!(await cloneEqual(value, structuredClone(value)))) return true;
+  }
+  return false;
+}
+
 /** A `subscribe` hearing other tabs' announcements on `channel`, each read back with `readStored`. */
 function createSubscribe(
   channel: AdapterChannel,
-  readStored: (keys: string[]) => Promise<StorageChange[]>,
+  readStored: (keys: string[], live: () => boolean) => Promise<StorageChange[]>,
 ): NonNullable<StorageAdapter['subscribe']> {
   return (prefix, on) => {
     const held = channel.hold();
     if (!held) return () => {};
     const ch = held.channel;
     let live = true;
-    // Announcements carry no commit order, so a tab suspended before announcing can announce an older value
-    // late. Each is read back and delivered in turn as what the database holds; failing that, as announced.
-    let delivering: Promise<unknown> = Promise.resolve();
+    // Every value announced for each key still to be read back: announcements can arrive out of commit order.
+    const pending = new Map<string, unknown[]>();
+    const remember = (key: string, values: unknown[]): void => {
+      pending.set(key, [...(pending.get(key) ?? []), ...values]);
+    };
+    let reading = false;
+    let wait = 100;
+    let cancel: (() => void) | undefined;
+
+    const foreign = async (changes: StorageChange[], announced: Map<string, unknown[]>): Promise<StorageChange[]> => {
+      const kept: StorageChange[] = [];
+      for (const change of changes) {
+        const [key, stored] = change;
+        if (!channel.recentlyWrote(key) || (await isAnnounced(stored, announced.get(key) ?? []))) kept.push(change);
+      }
+      return kept;
+    };
+
+    async function read(): Promise<void> {
+      if (!live || reading || pending.size === 0) return;
+      reading = true;
+      const announced = new Map(pending);
+      pending.clear();
+      let changes: StorageChange[];
+      try {
+        changes = await foreign(await readStored([...announced.keys()], () => live), announced);
+      } catch {
+        reading = false;
+        if (!live) return;
+        for (const [key, values] of announced) remember(key, values);
+        cancel = after(wait, () => {
+          cancel = undefined;
+          void read();
+        });
+        wait = Math.min(wait * 2, 5000);
+        return;
+      }
+      reading = false;
+      if (!live) return;
+      wait = 100;
+      try {
+        if (changes.length > 0) on(changes);
+      } finally {
+        void read();
+      }
+    }
+
     const handler = (e: MessageEvent<StorageChange[]>): void => {
-      const mine = e.data.filter(([key]) => key.startsWith(prefix));
-      if (mine.length === 0) return;
-      const stored = delivering.then(() => readStored([...new Set(mine.map(([key]) => key))]));
-      delivering = stored.catch(() => {});
-      void stored.then(
-        (changes) => {
-          if (live) on(changes);
-        },
-        () => {
-          if (live) on(mine);
-        },
-      );
+      for (const [key, value] of e.data) {
+        if (key.startsWith(prefix)) remember(key, [value]);
+      }
+      if (pending.size === 0) return;
+      cancel?.();
+      cancel = undefined;
+      void read();
     };
     ch.addEventListener('message', handler);
     return () => {
       if (!live) return;
       live = false;
+      pending.clear();
+      cancel?.();
       ch.removeEventListener('message', handler);
       held.release();
     };

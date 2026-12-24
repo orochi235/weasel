@@ -1,0 +1,318 @@
+{
+ "run": 1175,
+ "areas": [
+  {
+   "area": "editing.booleans",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5cd25e20e7d6e82c7b443dc4203c7f6ab1e92a24",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/commit.ts",
+        "packages/editing/src/booleans/custom.ts",
+        "packages/editing/src/booleans/useBooleans.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/commit.ts",
+        "packages/path-tools/src/shapeBuilder/shapeBuilder.ts",
+        "packages/editing/src/booleans/custom.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/custom.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/clipboardOps.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/clipboardOps.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/clipboardOps.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/activePaints/activePaints.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/activePaints/activePaints.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/operands.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/operands.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/wireFormat.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/wireFormat.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/insert.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/insert.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/activePaints/ActivePaintsProvider.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/booleans/booleans.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] `BooleansAdapter` type-checked with no way to commit (scour): fixed a57e706f6b",
+       "sha": "a57e706f6b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] A saved Boolean plan could overwrite later edits to its sources (scour): fixed 7c1fe274ea",
+       "sha": "7c1fe274ea"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] A custom Boolean commit recorded the operands' selection for undo, not the selection at commit (scour): fixed d70d4b9388",
+       "sha": "d70d4b9388"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Several pastes before a flush read local coordinates as world (scour): fixed e8b5dfe7be",
+       "sha": "e8b5dfe7be"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] A declined paste lost the world-space copy needed for a retry (scour): fixed e8b5dfe7be",
+       "sha": "e8b5dfe7be"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A deferred snapshot replaced the copy with edits made after it (scour): fixed e8b5dfe7be",
+       "sha": "e8b5dfe7be"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] The none toggle brought back a paint saved before a reset (scour): fixed 670a04e9da",
+       "sha": "670a04e9da"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] The provider wrote to the shared store during a render React could throw away (scour): fixed 670a04e9da",
+       "sha": "670a04e9da"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Under strokes include, a shape with no paint at all still cut its interior (scour): fixed 09d897444e",
+       "sha": "09d897444e"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Under strokes include, a stroke-only shape with an empty ribbon still gave its whole interior (scour): fixed 09d897444e",
+       "sha": "09d897444e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Clipboard sniffing rejected wire JSON that the parser accepts (scour): fixed 694e065c2d",
+       "sha": "694e065c2d"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] SVG clipboard extraction rescanned the rest of the payload for every CDATA section (scour): fixed bc4af7b018",
+       "sha": "bc4af7b018"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Short pencil strokes were closed on commit (scour): fixed 2168153cbd",
+       "sha": "2168153cbd"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] A declined insert still used up a palette color (scour): fixed a432585188",
+       "sha": "a432585188"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] A provider rerender with inline defaults discarded the none toggle's saved paint (scour): fixed 670a04e9da",
+       "sha": "670a04e9da"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Merge kept equal fills apart when their fields were in a different order (scour): fixed 0de3ee863d",
+       "sha": "0de3ee863d"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1175-editing.booleans-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2915,
+       "total": 2915
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.655713799999999,
+     "minutes": 18.345016666666666
+    },
+    {
+     "n": 2,
+     "on": "1022132bebff6873a3ed9651f5c4dc7dcb3e5c20",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/materializePaste.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/osClipboard.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/useClipboard.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "not a defect",
+       "line": "- [D26] repeated paste can lose items an earlier paste left out (scour): not a defect (no longer applies). 2c61ae191a, already in this tree, keeps the copy as it was taken and steps the placement through a shared `pasteRun.ts`, in both `useClipboardOps` and the weasel-JSON handler. `flushedSnapshot` and `unread` are gone, the `docs/unruled.md` line and the reference pages are updated, and \"pastes a node an earlier paste left out once it can\" tests this scenario.",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] flavors that already carry the `web ` prefix get prefixed again (scour): fixed 8a71bf36f1. Flavors are keyed by the type `ClipboardItem` takes, so both spellings of one type write one entry, and the later key wins.",
+       "sha": "8a71bf36f1"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] an older copy can retry its OS clipboard write after a newer copy (scour): fixed 501c64388b. A page-wide write counter stops the older copy's retries and its fallback to the standard flavors. The same commit covers the other way to break this rule: an older copy whose promised flavor resolves late no longer lands over the newer one.",
+       "sha": "501c64388b"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1175-editing.booleans-b2",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2915,
+       "total": 2915
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6216952000000001,
+     "minutes": 2.5198
+    }
+   ]
+  }
+ ],
+ "commit": "5cd25e20e7d6e82c7b443dc4203c7f6ab1e92a24",
+ "on": "main",
+ "started": "2026-12-23T16:17:42.250Z",
+ "ready": "scour1175-editing.booleans-b2",
+ "finished": "2026-12-23T16:44:28.351Z",
+ "landing": "main merged de9c1728a3 by hand",
+ "landedAt": "2026-12-23T16:38:36.000Z"
+}

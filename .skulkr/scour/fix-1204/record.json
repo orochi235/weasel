@@ -1,0 +1,242 @@
+{
+ "run": 1204,
+ "areas": [
+  {
+   "area": "text-tools",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/node/textLadder.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/node/greekLines.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/node/textLadder.ts",
+        "packages/text-tools/src/node/greekLines.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/node/textLadder.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/node/textLadder.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/editor/useSceneTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/editor/useSceneTextEdit.ts",
+        "packages/text-tools/src/editor/textEditDep.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/text-tools/src/editor/useSceneTextEdit.ts",
+        "packages/text-tools/src/editor/sceneTextDrafts.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/editor/useSceneTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/editor/textHitAt.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/editor/textHitAt.ts",
+        "packages/text-tools/src/actions/enterTextEditAt.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/actions/editEffectText.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/editor/textEditScreenPose.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/node/textPainter.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] greek bars stay visible under the editing overlay (scour): fixed edd8d60c59",
+       "sha": "edd8d60c59"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] greek bars drop a first line's indentation (scour): fixed c6394389a3",
+       "sha": "c6394389a3"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] the text ladder ignores a run's `fontScale` (scour): fixed 6d4111afa9. `resolveRuns`, the ladder, and the greek lines now share one rule, the new `runFontSize` export in `@weasel-js/text`.",
+       "sha": "6d4111afa9"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] an outline-only label gains a filled black bar (scour): fixed 16471533ce. Each run's stretch of a line is drawn in its own fill, or its stroke's paint when it has no fill.",
+       "sha": "16471533ce"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] greek bars cut off visibly overflowing text (scour): fixed b1ddb8ade7",
+       "sha": "b1ddb8ade7"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] locking a node mid-edit still allows draft writes (scour): fixed 415a541a00. A lock cancels the edit; recorded in `docs/unruled.md`.",
+       "sha": "415a541a00"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] the documented double-click binding id is wrong (scour): fixed 110a9643b9",
+       "sha": "110a9643b9"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] a scene swap can delete an empty node in the replacement scene (scour): fixed 1d241afaa7",
+       "sha": "1d241afaa7"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] hiding a node mid-edit leaves its overlay writable (scour): fixed 415a541a00. A hide commits what was typed. If an undo is what hides the node, that commit also drops the redo stack. Recorded in `docs/unruled.md`.",
+       "sha": "415a541a00"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] text hit testing ignores ancestor clips (scour): fixed 4d4235e9f6",
+       "sha": "4d4235e9f6"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] blank space in an upper text box captures the edit gesture (scour): fixed 4d4235e9f6. The guide's Stoat labels are `pickable: false` and rely on opening from blank space in their box. Such labels still do, but only where no other text's lines are under the point. This adds `PickQuery.includeUnpickable` and exports `scenePointQuery` from core; recorded in `docs/unruled.md`.",
+       "sha": "4d4235e9f6"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] the path-edit click opens effect sources that are not text (scour): fixed 68bd66d108",
+       "sha": "68bd66d108"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] the overlay ignores ancestor clips (scour): fixed 1fe95b5450. `getClipRect` now receives the id, and its rect may carry a CSS `clipPath`; recorded in `docs/unruled.md`.",
+       "sha": "1fe95b5450"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] an open edit ignores a request to move its caret (scour): fixed febe2bd467. This reverses the documented behavior from 024263b3a8, and that commit's test was rewritten; recorded in `docs/unruled.md`.",
+       "sha": "febe2bd467"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] clipped text reports stroke bounds past the clip (scour): fixed 34567b5312. The painter's `ink` had the same fault and is fixed too.",
+       "sha": "34567b5312"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1204-text-tools-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 747,
+       "total": 747
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 7.491119399999999,
+     "minutes": 49.2042
+    }
+   ]
+  }
+ ],
+ "commit": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+ "on": "main",
+ "started": "2026-12-23T20:54:04.339Z",
+ "ready": "scour1204-text-tools-b1",
+ "finished": "2026-12-23T21:51:03.352Z",
+ "landing": "main merged a260044a70 by hand",
+ "landedAt": "2026-12-23T21:51:02.000Z"
+}

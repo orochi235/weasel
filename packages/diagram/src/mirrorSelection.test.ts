@@ -66,4 +66,30 @@ describe('useMirroredSelection', () => {
     rerender({ ids: ['a', 'c'] });
     expect(sel.set).toHaveBeenCalledWith(['a', 'c']);
   });
+
+  it('pushes a set holding an id twice as that id alone, deselecting the rest', () => {
+    const sel = api(['a', 'b']);
+    renderHook(() => useMirroredSelection(sel, ['a', 'a'], undefined));
+    expect(sel.set).toHaveBeenCalledWith(['a']);
+  });
+
+  it('pushes an unchanged prop into a store swapped in, and reports a later change in it once', async () => {
+    const store = (current: readonly string[]) => {
+      const listeners = new Set<() => void>();
+      return {
+        get: () => current as never[],
+        set: vi.fn((ids: readonly string[]) => { current = ids; listeners.forEach((l) => l()); }),
+        subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
+      };
+    };
+    const onSelect = vi.fn();
+    const first = store(['a']);
+    const { rerender } = renderHook(({ s }) => useMirroredSelection(s, 'a', onSelect, s.subscribe), { initialProps: { s: first } });
+    const second = store([]);
+    rerender({ s: second });
+    expect(second.set).toHaveBeenCalledWith(['a']);
+    second.set(['b']);
+    await Promise.resolve();
+    expect(onSelect.mock.calls).toEqual([['b', ['b']]]);
+  });
 });

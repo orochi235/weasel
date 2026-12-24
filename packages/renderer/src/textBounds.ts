@@ -2,53 +2,45 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawCommand, TextDrawCommand, TextLayerDrawCommand } from './DrawCommand';
 import { screenBox, strokeReachAt, type ScreenBox } from './paintedBounds';
 import { laidOutText } from './textLayout';
-import { glyphTurn, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration } from '@weasel-js/text';
+import {
+  glyphTurn, outlineReach, ruleReaches, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration, type PlacedGlyph,
+} from '@weasel-js/text';
 import { createPart } from '@weasel-js/registry';
 import { faceGeneration, isFontPending } from '@weasel-js/font';
 import { outlineGeneration } from './cache/outlineGeneration';
 
 /**
- * How far past a glyph's advance cell its ink can reach, in ems of its own
- * size: beside it, above its baseline and below it. Margins rather than ink:
- * they cover an italic's lean (a synthetic one shears about a quarter em at the
- * ascent), a distance field's padding, a swash's overhang, and an overline or
- * underline, without reading a glyph's outline.
+ * How far past a glyph's advance cell its box reaches at least, in ems of its
+ * own size: beside it, above its baseline and below it. A floor for a glyph
+ * whose ink is not known yet, one still baking or in a face still loading;
+ * {@link textBox} reads the rest from what paints.
  */
 export const TEXT_INK_EM = { side: 0.5, above: 1.5, below: 1 } as const;
 
 /**
  * A screen-space box enclosing every pixel `cmd` can paint under `m`: each
- * laid-out glyph's advance cell, or its pen step where that is longer, grown by {@link TEXT_INK_EM}, and by how far
- * its run's outline stroke reaches, turned with the glyph. `null` for text
- * that lays out no glyph, which paints nothing.
+ * laid-out glyph's advance cell grown by {@link TEXT_INK_EM}, its atlas record
+ * and its outline, grown by how far its run's outline stroke reaches and
+ * turned with the glyph, and its run's decoration rules. `null` for text that
+ * lays out no glyph, which paints nothing.
  */
 export function textBox(cmd: TextDrawCommand, m: GlMat3): ScreenBox | null {
   const { laid, dx, dy } = laidOutText(cmd);
   const scale = mat3.meanScaleOf(m), least = mat3.minScaleOf(m);
   const reach = cmd.runs.map((r) => (r.stroke ? strokeReachAt(r.stroke, scale, least) : 0));
+  const rules = ruleReaches(cmd.runs);
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const line of laid.lines) {
     for (const g of line.glyphs) {
-      const em = g.fontSize, out = reach[g.run] ?? 0;
-      // The margins about the pen, turned with the glyph. A decoration rule runs to the pen's step,
-      // which letter spacing can carry past the glyph's advance.
-      let l = -TEXT_INK_EM.side * em - out, r = Math.max(g.advance, g.step) + TEXT_INK_EM.side * em + out;
-      let t = -TEXT_INK_EM.above * em - out, b = TEXT_INK_EM.below * em + out;
-      if (g.glyph && g.metrics.size > 0) {
-        const units = em / g.metrics.size;
-        const top = (g.glyph.yoffset - g.metrics.base) * units;
-        const bottom = top + g.glyph.height * units;
-        const italic = Math.max(Math.abs(top), Math.abs(bottom)) * Math.tan(SYNTHETIC_ITALIC_RADIANS);
-        l = Math.min(l, g.glyph.xoffset * units - italic - out);
-        r = Math.max(r, (g.glyph.xoffset + g.glyph.width) * units + italic + out);
-        t = Math.min(t, top - out);
-        b = Math.max(b, bottom + out);
+      const { l, t, r, b } = glyphReach(g, reach[g.run] ?? 0);
+      const rule = rules[g.run];
+      if (rule) {
+        // A rule runs along the pen's step, which tracking can carry past the glyph, and does not turn with it.
+        minX = Math.min(minX, g.x, g.x + g.step);
+        maxX = Math.max(maxX, g.x, g.x + g.step);
+        minY = Math.min(minY, g.baselineY + rule.top);
+        maxY = Math.max(maxY, g.baselineY + rule.bottom);
       }
-      // Rules follow the horizontal pen step even when the glyph turns.
-      minX = Math.min(minX, g.x, g.x + g.step);
-      maxX = Math.max(maxX, g.x, g.x + g.step);
-      minY = Math.min(minY, g.baselineY - TEXT_INK_EM.above * em);
-      maxY = Math.max(maxY, g.baselineY + TEXT_INK_EM.below * em);
       const [cos, sin] = glyphTurn(g.rotate);
       for (let k = 0; k < 4; k++) {
         const cx = k === 0 || k === 3 ? l : r, cy = k < 2 ? t : b;
@@ -62,6 +54,31 @@ export function textBox(cmd: TextDrawCommand, m: GlMat3): ScreenBox | null {
   }
   if (minX === Infinity) return null;
   return screenBox(minX + dx, minY + dy, maxX + dx, maxY + dy, m);
+}
+
+/** The box about `g`'s pen, before its turn, that holds its ink on any tier under a stroke reaching `out`. */
+function glyphReach(g: PlacedGlyph, out: number): { l: number; t: number; r: number; b: number } {
+  const em = g.fontSize;
+  let l = -TEXT_INK_EM.side * em, r = Math.max(g.advance, g.step) + TEXT_INK_EM.side * em;
+  let t = -TEXT_INK_EM.above * em, b = TEXT_INK_EM.below * em;
+  if (g.glyph && g.metrics.size > 0) {
+    const units = em / g.metrics.size;
+    const top = (g.glyph.yoffset - g.metrics.base) * units;
+    const bottom = top + g.glyph.height * units;
+    const italic = Math.max(Math.abs(top), Math.abs(bottom)) * Math.tan(SYNTHETIC_ITALIC_RADIANS);
+    l = Math.min(l, g.glyph.xoffset * units - italic);
+    r = Math.max(r, (g.glyph.xoffset + g.glyph.width) * units + italic);
+    t = Math.min(t, top);
+    b = Math.max(b, bottom);
+  }
+  const ink = outlineReach(g);
+  if (ink) {
+    l = Math.min(l, ink.left * em);
+    r = Math.max(r, ink.right * em);
+    t = Math.min(t, ink.top * em);
+    b = Math.max(b, ink.bottom * em);
+  }
+  return { l: l - out, t: t - out, r: r + out, b: b + out };
 }
 
 const IDENTITY = mat3.identity();
@@ -178,4 +195,8 @@ function unionOf(texts: readonly TextDrawCommand[], m: GlMat3): ScreenBox | null
     };
   }
   return out;
+}
+
+export function hasPendingTextFaces(cmds: readonly DrawCommand[]): boolean {
+  return textsOf(cmds).some(facesPending);
 }

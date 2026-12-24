@@ -24,10 +24,11 @@ describe('sceneToWire, a raw snapshot', () => {
     expect(back).toEqual(raw);
   });
 
+  // A million nodes take most of the default 5 s on an idle machine.
   it('sends a raw snapshot whose arrays are longer than one call can take as arguments', () => {
     const nodes = Array.from({ length: 1_000_000 }, (_, i) => ({ id: `n${i}` }));
     expect(() => sceneToWire({ nodes })).not.toThrow();
-  });
+  }, 30_000);
 });
 
 describe('readPageRequest', () => {

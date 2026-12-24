@@ -131,15 +131,19 @@ through an orbit. `remapBounds` and `fromBounds` run the other
 way, and a rectangle on screen names a pose only once something says how far
 away it is.
 
-**The answer is "as far as it already was."** Both resolve the rectangle on the
-plane through the pose they were handed, facing the camera, so neither changes
-depth. Two consequences:
+**The answer is "as far as it already was."** Both keep the depth of the pose
+they were handed, measured to its position, and answer the pose there whose
+`getBounds` is the rectangle, perspective included. Three consequences:
 
 - A resize scales uniformly. The rectangle names two extents and a pose has
-  three, so the factor is the geometric mean of the two it names.
+  three, so the drawn box lands on the rectangle's middle and grows by the
+  geometric mean of the two factors it names.
 - `fromBounds` returns a world-axis-aligned, unrotated box whose third extent
-  is the mean of the two the rectangle gives it, and it reads `scale` as world
-  extents — the unit-primitive assumption `aabbOfPose` makes by default.
+  is the geometric mean of the two the rectangle gives it, and it reads `scale`
+  as world extents — the unit-primitive assumption `aabbOfPose` makes by default.
+- Where no such pose exists, as for one that would reach the near plane or a
+  rectangle too thin for the view, both read the rectangle flat, on the plane
+  through the pose facing the camera.
 
 ## Containers
 
@@ -221,11 +225,12 @@ pass.draw(
   places it, through geom's length table and stroke's `resolveTrim`, as a 2D
   stroke's is. It is applied when packing, so an animated trim repacks.
 - **A head caps each open run's end**: `HEAD` by default, a `HeadShape` to set
-  one, `null` for none. It is capped at a share of its run's length on screen,
-  summed over every segment, and the shaft narrows by what the cap took. It is aimed at the tip from the
-  point a head's length back along the run, so at a bend near the tip it
-  covers the bend and meets the shaft, where a 2D marker follows the last
-  segment alone. A closed subpath, or a run cut from one, has no head.
+  one, `null` for none. Its screen length is capped by a share of the visible
+  tip piece's length and by that piece's farthest point from the tip. The
+  shaft narrows with the head. The head's base lands on the path one head
+  length from the tip in a straight line, and the shaft stops just inside
+  the triangle or at the base if a bend takes it outside. A closed subpath,
+  or a run cut from one, has no head.
 - **A segment crossing the near plane is cut there**, and only its stretch in
   front of the eye is drawn, never a line across the screen; a segment wholly
   behind the near plane is dropped.
@@ -234,7 +239,7 @@ Depth is tested against the bound buffer by default and never written; pass
 `{ depthTest: false }` to draw over everything. A translucent line covers each
 pixel once where it overlaps itself (under its head, at a sharp turn, where it
 crosses itself), through the stencil's lowest bit, which must be clear and is
-left clear; ask for `{ stencil: true }` when creating the context, or such a
+left clear, a host's own stencil writes on opaque lines included; ask for `{ stencil: true }` when creating the context, or such a
 line blends its overlaps twice. Opaque lines in a row share one draw; each
 translucent line takes two. The pass puts back the GL state it changes. A three.js host calls it after `renderer.render`, with
 `renderer.getContext()`, and then `renderer.resetState()`.

@@ -68,6 +68,28 @@ describe('createSpecRouter', () => {
     expect(edgeOf(second, CD).route).not.toEqual(edgeOf(first, CD).route);
   });
 
+  it('emits a separate header part beside an authored header-like id', () => {
+    const data: DiagramData = {
+      ...DATA,
+      nodes: [...DATA.nodes, { id: 'k/header', lines: ['node'], at: { x: 800, y: 800 }, width: 100 }],
+      edges: [...DATA.edges, { from: 'a', to: 'k/header' }],
+      containers: [{ id: 'k', role: 'container', label: 'K', members: ['a'], box: { x: -40, y: -100, width: 240, height: 240 }, pinned: true }],
+    };
+    const route = createSpecRouter();
+    const specs = diagramScene(data, { layout: 'none' });
+    const attached = edgeIdOf({ from: 'a', to: 'k/header' });
+    const first = route(specs);
+    expect(seen.at(-1)?.obstacles).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'k', part: 'header', kind: 'shape' }),
+      expect.objectContaining({ id: 'k/header', kind: 'shape' }),
+    ]));
+    const bends = edgeOf(first, attached).route;
+    expect(bends).toBeDefined();
+    expect(edgeOf(route(specs), attached).route).toBe(bends);
+    const movedNode = { ...data, nodes: data.nodes.map((n) => n.id === 'k/header' ? { ...n, at: { x: 900, y: 800 } } : n) };
+    expect(edgeOf(route(diagramScene(movedNode, { layout: 'none' })), attached).route).not.toBe(bends);
+  });
+
   it('routes around a region neither end is in, and into one an end is in, clear of its header', () => {
     const data: DiagramData = {
       nodes: [
@@ -213,4 +235,16 @@ describe('createSpecRouter', () => {
     expect(edgeOf(specs, edgeIdOf(odd)).router).not.toBe('avoid');
     expect(seen.flatMap((i) => i.edges.map((e) => e.id))).not.toContain(edgeIdOf(odd));
   });
+});
+
+it('preserves an authored route on a locked connector after routing the same specs unlocked', () => {
+  const route = createSpecRouter();
+  const specs = diagramScene(DATA, { layout: 'none' });
+  route(specs);
+  const authored = [{ x: 145, y: 12 }, { x: 175, y: 12 }];
+  const locked = specs.map((spec) => spec.id === AB
+    ? { ...spec, locked: true, data: { ...spec.data, diagram: { ...edgeOf(specs, AB), router: 'avoid' as const, route: authored } } }
+    : spec);
+  expect(edgeOf(route(locked), AB).route).toBe(authored);
+  expect(seen.at(-1)?.edges.find((edge) => edge.id === AB)).toMatchObject({ locked: true, route: authored });
 });

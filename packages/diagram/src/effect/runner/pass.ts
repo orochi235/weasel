@@ -3,8 +3,8 @@ import { previewBoxFor, shownPorts, uniqueStages, type PreviewSize } from '../dr
 import type { EffectPipeline, EffectPort, EffectRun, EffectStage, EffectStageRun } from '../types';
 import { runOrder } from './order';
 import { paramValues } from './params';
-import { closeBitmaps } from './previews';
-import type { EffectEvaluator, EffectEvaluators, EffectValueKinds } from './types';
+import { createPreviewLedger } from './previews';
+import type { EffectEvaluator, EffectEvaluators, EffectValueKind, EffectValueKinds } from './types';
 
 /** Options for `runPipeline` and `createEffectRunner`. */
 export interface RunPipelineOptions {
@@ -38,9 +38,16 @@ export interface EffectPass {
 
 /** A pass over `pipeline` that has evaluated nothing yet. */
 export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): EffectPass {
+  return createOwnedPass(pipeline, opts, createPreviewLedger(), false);
+}
+
+export function createOwnedPass(
+  pipeline: EffectPipeline, opts: RunPipelineOptions, ledger: ReturnType<typeof createPreviewLedger>, releasePreviews = true,
+): EffectPass {
+  const held = ledger.hold();
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const queue = runOrder(pipeline).order;
-  // The outputs of each stage that ran and was shown, which feed the stages after it.
+  // The outputs of each stage that ran, which feed the stages after it.
   const made = new Map<string, Readonly<Record<string, unknown>>>();
   // Every stage's outputs, shown or not, for `dispose`.
   const owned: Array<[EffectStage, Readonly<Record<string, unknown>>]> = [];
@@ -50,49 +57,6 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
   let run: EffectRun = { stages: {} };
 
   const kindOf = (type: string) => (opts.kinds ? getOwn(opts.kinds, type) : undefined);
-
-  const inputsOf = (stage: EffectStage): Record<string, unknown> => {
-    const many = new Set((stage.inputs ?? []).filter((i) => i.many === true).map((i) => i.id));
-    const inputs = new Map<string, unknown>();
-    for (const w of pipeline.wires) {
-      if (w.to.stage !== stage.id || (inputs.has(w.to.port) && !many.has(w.to.port))) continue;
-      const from = made.get(w.from.stage);
-      const value = from && getOwn(from, w.from.port);
-      if (value === undefined) continue;
-      if (!many.has(w.to.port)) inputs.set(w.to.port, value);
-      else {
-        const list = inputs.get(w.to.port) as unknown[] | undefined;
-        if (list === undefined) inputs.set(w.to.port, [value]);
-        else list.push(value);
-      }
-    }
-    return Object.fromEntries(inputs);
-  };
-
-  // What the stage shows of each shown port: its text and its preview. Closes
-  // the previews it made when a later one fails, and rethrows.
-  const shown = async (stage: EffectStage, inputs: Readonly<Record<string, unknown>>, outputs: Readonly<Record<string, unknown>>) => {
-    const values: Record<string, string> = {};
-    const previews: Record<string, ImageBitmap> = {};
-    try {
-      for (const port of shownPorts(stage)) {
-        const value = Object.hasOwn(outputs, port.id) ? outputs[port.id] : getOwn(inputs, port.id);
-        if (value === undefined) continue;
-        const kind = kindOf(port.type);
-        const text = kind?.show !== undefined ? kind.show(value) : plainText(value);
-        if (text !== undefined) setOwn(values, port.id, text);
-        const preview = opts.previews === false ? undefined : await kind?.preview?.(value, size);
-        if (preview !== undefined) setOwn(previews, port.id, preview);
-      }
-    } catch (err) {
-      closeBitmaps(Object.values(previews));
-      throw err;
-    }
-    return {
-      ...(Object.keys(values).length > 0 ? { values } : {}),
-      ...(Object.keys(previews).length > 0 ? { previews } : {}),
-    };
-  };
 
   // A stage's outputs are owned (and disposed), and feed the stages after it, from the moment it hands them back; a
   // show or preview that fails marks the stage's entry but takes nothing from what it made.
@@ -113,7 +77,7 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
       made.set(stage.id, outputs);
       let full: EffectStageRun;
       try {
-        full = { ...entry, ...(await shown(stage, inputs, outputs)) };
+        full = { ...entry, ...(await shown(stage, inputs, outputs, kindOf, size, opts.previews !== false, held)) };
       } catch (err) {
         signal.throwIfAborted();
         full = { ...entry, cost: entry.cost ?? performance.now() - start, error: messageOf(err) };
@@ -126,40 +90,128 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
     }
   };
 
+  const advance = async (): Promise<string | undefined> => {
+    signal.throwIfAborted();
+    while (queue.length > 0) {
+      const stage = stages.get(queue.shift()!)!;
+      const inputs = inputsOf(stage, pipeline.wires, made);
+      if ((stage.inputs?.length ?? 0) > 0 && Object.keys(inputs).length === 0) continue;
+      await evaluate(stage, inputs);
+      signal.throwIfAborted();
+      return stage.id;
+    }
+    return undefined;
+  };
+  let tail = Promise.resolve();
+  let active = false;
+  let disposed = false;
+
+  const release = () => {
+    if (releasePreviews) held.release();
+    disposeOutputs(owned, sources, kindOf);
+    made.clear();
+    owned.length = 0;
+  };
+
   return {
     get run() { return run; },
-    async step() {
-      while (queue.length > 0) {
-        signal.throwIfAborted();
-        const stage = stages.get(queue.shift()!)!;
-        const inputs = inputsOf(stage);
-        if ((stage.inputs?.length ?? 0) > 0 && Object.keys(inputs).length === 0) continue;
-        await evaluate(stage, inputs);
-        signal.throwIfAborted();
-        return stage.id;
-      }
-      return undefined;
+    step() {
+      const next = tail.then(async () => {
+        if (disposed) return undefined;
+        active = true;
+        try {
+          return await advance();
+        } finally {
+          active = false;
+          if (disposed) release();
+        }
+      });
+      tail = next.then(() => {}, () => {});
+      return next;
     },
     dispose() {
-      const given = new Set(Object.values(sources));
-      const done = new Set<unknown>();
-      for (const [stage, outputs] of owned) {
-        for (const port of stage.outputs ?? []) {
-          const value = getOwn(outputs, port.id);
-          if (value === undefined || given.has(value) || done.has(value)) continue;
-          done.add(value);
-          try {
-            kindOf(port.type)?.dispose?.(value);
-          } catch (err) {
-            // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
-            queueMicrotask(() => { throw err; });
-          }
-        }
-      }
-      made.clear();
-      owned.length = 0;
+      if (disposed) return;
+      disposed = true;
+      if (!active) release();
     },
   };
+}
+
+async function shown(
+  stage: EffectStage, inputs: Readonly<Record<string, unknown>>, outputs: Readonly<Record<string, unknown>>,
+  kindOf: (type: string) => EffectValueKind | undefined, size: ReturnType<typeof previewBoxFor>,
+  enabled: boolean, held: ReturnType<ReturnType<typeof createPreviewLedger>['hold']>,
+) {
+  const values: Record<string, string> = {};
+  const previews: Record<string, ImageBitmap> = {};
+  const added: ImageBitmap[] = [];
+  try {
+    for (const port of shownPorts(stage)) {
+      const value = getOwn((stage.outputs?.length ?? 0) > 0 ? outputs : inputs, port.id);
+      if (value === undefined) continue;
+      const items = (stage.outputs?.length ?? 0) === 0 && port.many === true ? value as readonly unknown[] : [value];
+      const kind = kindOf(port.type);
+      const texts = items.map((item) => kind?.show !== undefined ? kind.show(item) : plainText(item))
+        .filter((text) => text !== undefined);
+      if (texts.length > 0) setOwn(values, port.id, texts.join(', '));
+      const preview = !enabled || items.length !== 1 ? undefined : await kind?.preview?.(items[0], size);
+      if (preview !== undefined) {
+        if (held.add(preview)) added.push(preview);
+        setOwn(previews, port.id, preview);
+      }
+    }
+  } catch (err) {
+    for (const bitmap of added) held.remove(bitmap);
+    throw err;
+  }
+  return {
+    ...(Object.keys(values).length > 0 ? { values } : {}),
+    ...(Object.keys(previews).length > 0 ? { previews } : {}),
+  };
+}
+
+function inputsOf(
+  stage: EffectStage,
+  wires: EffectPipeline['wires'],
+  made: ReadonlyMap<string, Readonly<Record<string, unknown>>>,
+): Record<string, unknown> {
+  const many = new Set((stage.inputs ?? []).filter((i) => i.many === true).map((i) => i.id));
+  const inputs = new Map<string, unknown>();
+  for (const w of wires) {
+    if (w.to.stage !== stage.id || (inputs.has(w.to.port) && !many.has(w.to.port))) continue;
+    const from = made.get(w.from.stage);
+    const value = from && getOwn(from, w.from.port);
+    if (value === undefined) continue;
+    if (!many.has(w.to.port)) inputs.set(w.to.port, value);
+    else {
+      const list = inputs.get(w.to.port) as unknown[] | undefined;
+      if (list === undefined) inputs.set(w.to.port, [value]);
+      else list.push(value);
+    }
+  }
+  return Object.fromEntries(inputs);
+}
+
+function disposeOutputs(
+  owned: ReadonlyArray<[EffectStage, Readonly<Record<string, unknown>>]>,
+  sources: Readonly<Record<string, unknown>>,
+  kindOf: (type: string) => EffectValueKind | undefined,
+): void {
+  const given = new Set(Object.values(sources));
+  const done = new Set<unknown>();
+  for (const [stage, outputs] of owned) {
+    for (const port of stage.outputs ?? []) {
+      const value = getOwn(outputs, port.id);
+      if (value === undefined || given.has(value) || done.has(value)) continue;
+      done.add(value);
+      try {
+        kindOf(port.type)?.dispose?.(value);
+      } catch (err) {
+        // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
+        queueMicrotask(() => { throw err; });
+      }
+    }
+  }
 }
 
 /** Each output's value for a bypassed stage: its first input of the same type

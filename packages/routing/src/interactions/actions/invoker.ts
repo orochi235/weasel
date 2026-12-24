@@ -7,7 +7,7 @@
  */
 
 import type { ModifierState, ResizeAnchor } from '../../vocabulary';
-import type { ClaimableGesture } from '@weasel-js/gestures';
+import type { ClaimableGesture, IngestItem } from '@weasel-js/gestures';
 import type { Point } from '@weasel-js/geom';
 
 import type { CursorSpec } from '@weasel-js/cursor';
@@ -99,7 +99,12 @@ export interface DragSample extends WorldPoint {
  *  Gesture-kind-specific fields (`drag`, `wheel`, `multiTouch`, `key`) are
  *  populated only for matching gesture kinds. `P` is the params the action reads. */
 export interface InvocationCtx<P = Record<string, unknown>> {
+  /** Where the input landed, or (0, 0) for one with no position: a key, a
+   *  multitouch, a UI control. `gatePoint` tells the two apart. */
   world: WorldPoint;
+  /** The point the action's `enabled` was asked at for this input: where it
+   *  landed, but for a double-click its press. Absent where the gate had none. */
+  gatePoint?: WorldPoint;
   /**
    * The pointer in client/screen pixels, for an action that has to place DOM
    * at the pointer. Absent on every invocation whose event carries no client
@@ -112,8 +117,10 @@ export interface InvocationCtx<P = Record<string, unknown>> {
    */
   screen?: Point2;
   modifiers: ModifierState;
-  /** The action's deps on `start`. A gesture's `onMove` and `onEnd` are handed
-   *  an empty bag, so a handle commits through the deps its `start` was given. */
+  /** The action's deps on `start`. A gesture's later callbacks are handed an
+   *  empty bag. A UI control's updates and end carry the deps it began with,
+   *  except when a cancel-all ends it, with an empty bag. So for both, a handle
+   *  commits through the deps its `start` was given. */
   deps: ActionDeps;
   drag?: {
     start: WorldPoint;
@@ -134,7 +141,9 @@ export interface InvocationCtx<P = Record<string, unknown>> {
     affordance?: AffordanceHit;
     /**
      * Full pointermove history for the current drag, in world space, with
-     * per-sample stylus state when the browser reported it.
+     * per-sample stylus state when the browser reported it. On a release it
+     * ends at the point the pointer lifted, which has no stylus state of its
+     * own unless a move had reached it.
      * Available only during `onMove` and `onEnd` calls (not on `start`).
      *
      * During `onMove` this is the dispatcher's live accumulator, and it grows
@@ -174,6 +183,8 @@ export interface InvocationCtx<P = Record<string, unknown>> {
   /** What a carry over the surface brings: its payload, as `startCarry` was
    *  handed it. Present for every event of a `carry` binding's gesture. */
   carry?: { type: string; value: unknown };
+  /** What a drop or a paste brings, and which of the two brought it: the `items` an immediate action's params carry. */
+  arrival?: { items: readonly IngestItem[]; via: 'drop' | 'paste' };
   /**
    * The view the input landed in, as the surface's view resolver assigned it:
    * a view id, or `null` for the surface's own camera. Absent where no
@@ -248,8 +259,8 @@ export interface OngoingHandle<P = Record<string, unknown>> {
    * that takes it starts as if it had won the press, then sees this move. With
    * no taker the drag is over. A drag never returns to an action that passed it.
    */
-  onMove?(ctx: InvocationCtx): void | 'pass';
-  onEnd?(ctx: InvocationCtx, reason: 'commit' | 'cancel'): void;
+  onMove?(ctx: InvocationCtx<P>): void | 'pass';
+  onEnd?(ctx: InvocationCtx<P>, reason: 'commit' | 'cancel'): void;
 
   /**
    * Commit this gesture again, as it ended, with `params` in place of the ones it read: what lets a drag of an
@@ -346,7 +357,7 @@ export interface OngoingHandle<P = Record<string, unknown>> {
    * (the viewport's zoom or pan) sees it; anything else lets it through.
    * Omit it and the wheel goes to the bindings as usual.
    */
-  onWheel?(ctx: InvocationCtx): boolean | void;
+  onWheel?(ctx: InvocationCtx<P>): boolean | void;
 }
 
 /** Fire-once invocation. Runs to completion synchronously (or fires off an

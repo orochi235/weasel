@@ -5,7 +5,7 @@
  * inflated edge.
  */
 import { SpatialHash } from './hash';
-import { blocks, type AvoidObstacle, type BlockedEdge, type Box } from './types';
+import { blocks, obstacleKey, type AvoidObstacle, type BlockedEdge, type Box } from './types';
 import { rectsIntersect, growRect } from '@weasel-js/geom';
 
 /** An obstacle grown by the clearance. */
@@ -33,7 +33,7 @@ export class ObstacleIndex {
 
   private file(obstacle: AvoidObstacle): void {
     const item = { obstacle, box: inflatedBox(obstacle, this.clearance, this.labelClearance) };
-    this.byId.set(obstacle.id, item);
+    this.byId.set(obstacleKey(obstacle), item);
     this.hash.insert(item, item.box);
   }
 
@@ -44,7 +44,7 @@ export class ObstacleIndex {
 
   /** File `obstacle` in place of the one with its id, which leaves the hash. */
   replace(obstacle: AvoidObstacle): void {
-    const old = this.byId.get(obstacle.id);
+    const old = this.byId.get(obstacleKey(obstacle));
     if (old !== undefined) this.hash.remove(old, old.box);
     this.file(obstacle);
   }

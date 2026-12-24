@@ -30,6 +30,18 @@ describe('pathMotion3', () => {
     near(motion.lerp(POSE, POSE, 0.75).position, { x: 10, y: 0, z: 5 });
   });
 
+  it('uses descriptor interpolation for the scale of a point anchored to the path', () => {
+    const descriptor: PoseDescriptor<Pose3> = {
+      ...STUB,
+      lerp: (a, b, t) => ({ ...a, scale: { ...a.scale, x: a.scale.x ** (1 - t) * b.scale.x ** t } }),
+    };
+    const anchored = pathMotion3(PATH, { descriptor, anchor: { x: 1, y: 0, z: 0 } });
+    const end = pose3(POSE.position, { x: 9, y: 1, z: 1 });
+    const result = anchored.lerp(POSE, end, 0.5);
+    expect(result.scale.x).toBe(3);
+    near(result.position, { x: 7, y: 0, z: 0 });
+  });
+
   it('slerps rotation and lerps scale between the poses when not orienting', () => {
     const b = pose3(POSE.position, { x: 3, y: 1, z: 1 }, quatFromAxisAngle({ x: 0, y: 1, z: 0 }, 1));
     const p = motion.lerp(POSE, b, 0.5);
@@ -87,7 +99,16 @@ describe('pathMotion3', () => {
     expect(m.forNode!('abc').getBounds(POSE).width).toBe(6);
   });
 
+  it('still carries the pose along the path through a gesture’s descriptor', () => {
+    const scoped: PoseDescriptor<Pose3> = { ...STUB, getBounds: () => ({ x: 0, y: 0, width: 7, height: 7 }) };
+    const m = pathMotion3(PATH, { descriptor: { ...STUB, forGesture: () => scoped } });
+    const inGesture = m.forGesture!();
+    expect(inGesture.getBounds(POSE).width).toBe(7);
+    near(inGesture.lerp!(POSE, POSE, 0.25).position, m.lerp(POSE, POSE, 0.25).position);
+  });
+
   it('refuses a 2D table', () => {
+    // @ts-expect-error The table must be a 3D one.
     expect(() => pathMotion3({ ...PATH, dim: 2 }, { descriptor: STUB })).toThrow(/pathMotion/);
   });
 });

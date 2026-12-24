@@ -1,0 +1,237 @@
+{
+ "run": 812,
+ "areas": [
+  {
+   "area": "renderer.images",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dbda9620e4f98f59950b94ba5cca7e67f4a295c2",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageLoader.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageLoader.ts",
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/images/imageLoader.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageReads.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/markerCommands.ts",
+        "packages/renderer/src/index.ts",
+        "packages/renderer/src/markerCommands.test.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/markerStrokes.bench.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Previous-image fallback documentation (scour) | fixed 619a16485c",
+       "sha": "619a16485c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Unbounded failed image entries (scour) | fixed 52f3002516",
+       "sha": "52f3002516"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Shared bitmaps charged per URL (scour) | fixed 2941efed23",
+       "sha": "2941efed23"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Capped SVG raster changes natural tile size (scour) | fixed 3c255d6e07",
+       "sha": "3c255d6e07"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Zoom reversal pins an oversized raster (scour) | fixed b846d91071",
+       "sha": "b846d91071"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Cached SVG exceeds a new renderer’s texture limit (scour) | fixed a6e560220c",
+       "sha": "a6e560220c"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Failed SVG raster blocks larger sizes (scour) | fixed cb3f0a2f12",
+       "sha": "cb3f0a2f12"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Direct SVG loads retain decoded elements (scour) | fixed 3c255d6e07",
+       "sha": "3c255d6e07"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Stale SVG decode failure evicts its replacement (scour) | fixed 3c255d6e07",
+       "sha": "3c255d6e07"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] One-texel mesh bake loses all patches (scour) | fixed 8a8b3907e2",
+       "sha": "8a8b3907e2"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Mesh with invalid colors returns an empty bitmap (scour) | fixed 89e108563e",
+       "sha": "89e108563e"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Translucent mesh outline erases underlying color (scour) | fixed 4b25d85d88",
+       "sha": "4b25d85d88"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Async callback loses image reads after `await` (scour) | fixed 78343dd5e4",
+       "sha": "78343dd5e4"
+      },
+      {
+       "id": "D8",
+       "verdict": "question",
+       "line": "[D8] Marker helpers resolve paint in different coordinate frames (scour) | question (Can `markerDrawCommands` widen its published return type to include group commands? The shared placement path needs groups to transform head-local paint with the geometry.)",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Zero-sample benchmark writes an invalid row (scour) | fixed 22db51ff28 (verified with a throwaway invocation that wrote no output file)",
+       "sha": "22db51ff28"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour812-renderer.images-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3551,
+       "total": 3551
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5046895,
+     "minutes": 20.08965
+    }
+   ]
+  }
+ ],
+ "commit": "dbda9620e4f98f59950b94ba5cca7e67f4a295c2",
+ "on": "main",
+ "started": "2026-12-22T08:33:41.222Z"
+}

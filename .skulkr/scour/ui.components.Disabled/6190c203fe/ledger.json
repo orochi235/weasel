@@ -1,0 +1,650 @@
+{
+ "area": "ui.components.Disabled",
+ "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "files": [
+  "packages/ui/src/components/Disabled/Disabled.stories.tsx",
+  "packages/ui/src/components/Disabled/Disabled.tsx",
+  "packages/ui/src/components/Disabled/HoldReason.tsx",
+  "packages/ui/src/components/Disabled/controlHold.tsx",
+  "packages/ui/src/components/Disabled/held.css",
+  "packages/ui/src/components/Disabled/heldCallbacks.ts",
+  "packages/ui/src/components/Disabled/index.ts",
+  "packages/ui/src/components/Disabled/nativeHold.ts",
+  "packages/ui/src/components/Disabled/racHold.ts",
+  "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3495298,
+   "minutes": 1.75005,
+   "at": "2026-12-22T22:55:28.640Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3825018,
+   "minutes": 1.9585666666666666,
+   "at": "2026-12-22T22:57:35.413Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4019164,
+   "minutes": 2.0178,
+   "at": "2026-12-22T22:59:38.460Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.27349219999999996,
+   "minutes": 1.0231333333333332,
+   "at": "2026-12-22T23:00:44.565Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2945835,
+   "minutes": 1.3571333333333333,
+   "at": "2026-12-22T23:02:07.450Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.347385,
+   "minutes": 1.62775,
+   "at": "2026-12-22T23:03:47.078Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A held control's reason tooltip closes on pointer-out while focus is still inside it, and on blur while the pointer is still over it",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:65 (follow, `leave`)",
+   "severity": "medium",
+   "scenario": "a keyboard user tabs to a held control (the tooltip opens on `focusin`) and then moves the mouse across and off it: `pointerout` runs `leave`, which closes the tooltip although the control still has focus. The reverse also happens: hover, then Tab away, and `focusout` closes it under the pointer. Each of hover and focus should close the tooltip only when the other is not also holding it open.",
+   "size": "function",
+   "cause": "hover and focus share one open flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D4",
+    "sightings": [
+     1,
+     3,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Changing the hold reason while the control is focused hides the tooltip",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:33 (useHoldReason)",
+   "severity": "medium",
+   "scenario": "Focus a disabled button whose reason is \"Saving\", then update its reason to \"Offline\" while it remains focused → the old binding closes the tooltip and the new binding waits for another focus or pointer event. It should show the new reason at the existing focus target.",
+   "size": "function",
+   "cause": "rebinding clears visibility without restoring current interaction state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D15",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A control that already has focus when it becomes held never shows its hold-reason tooltip",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:36 (useHoldReason)",
+   "severity": "medium",
+   "scenario": "Focus an input and turn on read-only with a reason while it retains focus → the description updates, but the tooltip stays closed until another focus or pointer event. Changing a reason while its tooltip is open also closes it with focus still inside.",
+   "size": "function",
+   "cause": "listeners require a new focus event",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D24",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The shared hold tests never check that an enabled control's edit path works, so a broken one passes",
+   "where": "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx:57 (describeHold)",
+   "severity": "low",
+   "scenario": "A composite control stops drag editing when enabled while its keyboard path still calls onChange → the enabled fixture passes because its single changed flag only proves that at least one attempted path worked.",
+   "size": "design",
+   "cause": "aggregate assertion across input paths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D25",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Pressing the read-only story's action button has no observable effect.",
+   "where": "packages/ui/src/components/Disabled/Disabled.stories.tsx:25 (Controls)",
+   "severity": "low",
+   "scenario": "Open the read-only story and activate Export to verify its claim that action buttons still work. The button has neither a handler nor a default form action, so activation has no effect in any of the three story variants.",
+   "size": "function",
+   "cause": "example action is unwired",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_3",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D22",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "React Aria fields announce a reason-held disabled control as read-only",
+   "where": "packages/ui/src/components/Disabled/racHold.ts:22 (racHold)",
+   "severity": "medium",
+   "scenario": "Focus the Name input in the WithReason story. The translation sends the same read-only interaction prop as it does for a read-only input and adds only a CSS data attribute to distinguish disabled. The reason is available, but the focused input has read-only semantics instead of announcing that it is disabled while remaining reachable.",
+   "fix": [
+    "packages/ui/src/components/Input/Input.tsx",
+    "packages/ui/src/components/TextArea/TextArea.tsx",
+    "packages/ui/src/components/NumberField/NumberField.tsx"
+   ],
+   "size": "design",
+   "cause": "disabled semantics lost in React Aria translation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A nested reason marker forgets reasons still told by ancestors",
+   "where": "packages/ui/src/components/Disabled/Disabled.tsx:115 (ReasonTold)",
+   "severity": "low",
+   "scenario": "Nest a reason-telling read-only composite within a reason-telling read-only row using a different reason, then give a nested field the row's reason explicitly. The inner provider replaces the row's marker, so the field adds another description and tooltip for the reason the row already tells. An undefined marker likewise erases an outer marker.",
+   "size": "function",
+   "cause": "context tracks only one told reason",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Removing the focused child can leave the hold tooltip open",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:32 (useHoldReason)",
+   "severity": "medium",
+   "scenario": "Focus a row inside a reason-held ItemList, then remove that row through a data update while leaving the list mounted and the pointer elsewhere. Removing the focused DOM node can move focus to the body without dispatching focusout on that node. The binding sees the same list root and reason and keeps the old focused flag, leaving the tooltip visible after focus has gone.",
+   "size": "function",
+   "cause": "focus state only reconciled when the root or reason changes",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Held test paths can mask a write or leave later paths untested",
+   "where": "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx:43 (expectRefused)",
+   "severity": "low",
+   "scenario": "The SwatchStrip subject checks only the final first color in the recents store. If the held Orange palette click accidentally records Orange without reporting a callback, and the later recent click accidentally moves the original green back to the front, the final wrote() check passes even though the held paths wrote to the store. The enabled case already mounts each path independently, and the held cases need the same isolation.",
+   "size": "function",
+   "cause": "shared mount and one final assertion across input paths",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The shared hold suite can pass with missing description targets",
+   "where": "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx:105 (describeHold)",
+   "severity": "low",
+   "scenario": "A subject returns an empty described() list only in its read-only or nested state because its search for the focus target stops matching. The per-target description assertions run zero times and the case passes even if a reachable control has lost its accessible description.",
+   "size": "line",
+   "cause": "vacuous per-target assertions",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Removing an optional callback retains its closure for the lifetime of the control",
+   "where": "packages/ui/src/components/Disabled/heldCallbacks.ts:76 (createCallbackGate)",
+   "severity": "low",
+   "scenario": "Keep a ColorField mounted across a document change. Its old optional onInput closure captures the previous document, and the new document uses only onChange. The gate skips the now-undefined onInput and retains the old entry in made indefinitely, even after any active edit ends. The previous document can stay retained until the field unmounts or gets another onInput.",
+   "size": "function",
+   "cause": "callback cache entries are never evicted when props disappear",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Markdown punctuation in a hold reason is interpreted as formatting in the tooltip, changing the reason's meaning",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:48 (useHoldReason)",
+   "severity": "low",
+   "scenario": "Disable an Input with reason `Expected * in the file name*`. The accessible description preserves the literal asterisks, while Tooltip parses string children as inline Markdown and hides the paired asterisks. Both presentations should convey the same literal reason.",
+   "size": "line",
+   "cause": "literal reason passed through a Markdown text API",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Suppressing duplicate tooltips also drops the hold reason from nested focus targets",
+   "where": "packages/ui/src/components/Disabled/controlHold.tsx:98 (useControlHold)",
+   "severity": "medium",
+   "scenario": "Tab to a seam in a BandEditor disabled with reason \"Locked\". The seam's nested Slider inherits a reachable disabled hold, but the outer ReasonTold suppresses the Slider's description ID along with its tooltip. The editor's tooltip still opens on descendant focus, while the seam has no accessible description for the reason. The seam should reference the same description as the editor's other focus targets.",
+   "fix": [
+    "packages/ui/src/components/Disabled/Disabled.tsx",
+    "packages/ui/src/components/Disabled/HoldReason.tsx",
+    "packages/ui/src/components/Tooltip/buttonTooltip.tsx",
+    "packages/ui/src/components/Disabled/controlHold.tsx"
+   ],
+   "size": "design",
+   "cause": "one suppression flag controls the tooltip and description",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A control focused inside a shadow root does not show its hold-reason tooltip when it becomes held",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:69 (follow)",
+   "severity": "medium",
+   "scenario": "Focus an Input mounted inside a shadow root, then set its disabled prop and disabledReason while it retains focus. The document reports the shadow host as activeElement, so follow decides the control is unfocused and the tooltip stays closed until focus leaves and returns or the pointer enters. The reason should open immediately, as it does for an already focused Input in the main document.",
+   "size": "line",
+   "cause": "reads document focus instead of focus in the control's root",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The shared hold fixture passes a multi-target control even when some of its focus targets are no longer reachable while held",
+   "where": "packages/ui/src/components/Disabled/testing/holdCases.fixtures.tsx:90 (describeHold)",
+   "severity": "low",
+   "scenario": "If a disabled-with-reason BandEditor regression sets its seam thumbs to tabIndex=-1 while the range ends still work, the shared slider fixture passes its reachability assertion. Its description checks cover range ends only, by design. The fixture should compare reachability against the unheld targets so removing those tab stops fails the test. The same existential check is used for read-only.",
+   "size": "function",
+   "cause": "coverage of any target stands in for coverage of the expected tab stops",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A held BarPopover can bind its reason tooltip to a hidden portal anchor",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:31 (useHoldReason)",
+   "severity": "medium",
+   "scenario": "Render a BarPopover with a disabled reason outside a themed portal host, with the default portal container. The trigger is followed by the Popover's hidden portal anchor before the reason span. The hook binds to that span, so focusing or hovering the still-reachable trigger never opens the reason tooltip. Accept the trigger as an explicit target for wrappers that render multiple DOM siblings.",
+   "fix": [
+    "packages/ui/src/components/Disabled/racHold.ts",
+    "packages/ui/src/components/Bar/BarPopover.tsx"
+   ],
+   "size": "design",
+   "cause": "tooltip target inferred from the immediately preceding DOM sibling",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A hold reason tooltip stays open when the focused user presses Escape",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:94 (follow)",
+   "severity": "medium",
+   "scenario": "Tab into an Input disabled with a reason and press Escape while focus stays in it. The tooltip uses the standalone controlled Tooltip and the binding listens only for pointer and focus transitions. Escape does not close the tooltip as it does for a kit TooltipTrigger, so a keyboard user must move focus to dismiss it.",
+   "size": "function",
+   "cause": "standalone tooltip binding omits Escape dismissal",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A touch contact starts the hold tooltip's hover timer",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:74 (follow)",
+   "severity": "low",
+   "scenario": "Tap a held control on a touchscreen that emits pointerover and pointerout for contact. A contact longer than the delay opens the hover tooltip during the touch, even if focus never enters the control. A touch contact should not be treated as durable hover.",
+   "fix": [
+    "packages/ui/src/components/Disabled/HoldReason.tsx"
+   ],
+   "size": "line",
+   "cause": "pointerover starts the hover timer for touch",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A hold reason tooltip opened by hover intercepts Escape pressed on an unrelated control",
+   "where": "packages/ui/src/components/Disabled/HoldReason.tsx:47 (useHoldReason)",
+   "severity": "medium",
+   "scenario": "Hover a disabled field until its reason appears while keyboard focus stays on another editor. Press Escape to cancel that editor's edit. The standalone Tooltip bypasses TooltipTrigger's Escape pass-through and React Aria stops the event at the document. Escape should still reach the focused editor, as it does with an ordinary tooltip opened elsewhere.",
+   "fix": [
+    "packages/ui/src/components/Tooltip/Tooltip.tsx"
+   ],
+   "size": "function",
+   "cause": "Standalone reason tooltip skips the trigger's Escape handling",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A hold applied synchronously from a final preview callback can strand that preview",
+   "where": "packages/ui/src/components/Disabled/heldCallbacks.ts:63 (createCallbackGate)",
+   "severity": "medium",
+   "scenario": "A Slider uses onInput to echo the value and synchronously locks the control with flushSync when a keyboard step reaches a limit. The edit helper closes the step before sending its input/change pair. The preview reaches the caller, the hold commits, and the gate drops that pair's onChange and calls onCancel without restoring the preview. The accepted step needs a complete callback pair, or a cancellation needs to restore the pre-step value.",
+   "size": "design",
+   "cause": "a shared hold check splits the two notifications from an already-closed edit",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "ui.components.part3",
+  "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+  "reviewAt": "a38f8454c43cae2b3d25e4681a2eff613d01c5d7",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.0051652,
+    "minutes": 1.9322666666666666,
+    "at": "2026-12-04T01:03:52.803Z",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.2407086,
+    "minutes": 1.6603666666666665,
+    "at": "2026-12-04T01:05:32.972Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.7570604000000001,
+    "minutes": 2.1304166666666666,
+    "at": "2026-12-04T01:07:41.178Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.6449842,
+    "minutes": 1.9148833333333335,
+    "at": "2026-12-04T01:09:36.483Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6983344,
+    "minutes": 2.2127666666666665,
+    "at": "2026-12-04T01:11:49.618Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.2375166,
+    "minutes": 0.4758833333333333,
+    "at": "2026-12-05T14:51:50.211Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.5970386000000001,
+    "minutes": 2.3750166666666668,
+    "at": "2026-12-05T16:10:40.533Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 18
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6414702000000001,
+    "minutes": 3.1901166666666665,
+    "at": "2026-12-05T16:13:52.245Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 21
+   }
+  ],
+  "after": 8,
+  "lines": 2902
+ },
+ "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "ff365bce86fbf129dec9f29bfd641240d3233fc2",
+   "kept": 1
+  }
+ ],
+ "lines": 723,
+ "spotFixes": [
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "ff365bce86fbf129dec9f29bfd641240d3233fc2",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  }
+ ]
+}

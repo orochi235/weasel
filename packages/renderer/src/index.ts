@@ -11,7 +11,7 @@
 export { WeaselRenderer } from './WeaselRenderer';
 export { warmPrograms } from './warmPrograms';
 export {
-  type WeaselRendererOptions, type RenderTarget,
+  type RendererSettings, type WeaselRendererOptions, type RenderTarget,
   type RenderOptions, type RenderSpan, type RenderSpanStats, type RenderStats, type RetainedStats,
   type IdBuffer, type RenderIdsOptions, type RendererBackend,
   DEFAULT_RETAIN_BUDGET,
@@ -24,7 +24,7 @@ export { MAX_PICK_ID } from './shaders/idOutput';
 export type { BatchStage } from './batchStage';
 export type { BatchCut, ClipBox } from './batchClip';
 export { releaseImageSource, type ImageMinification } from './cache/GLImageCache';
-export { DEFAULT_FLATTEN_TOLERANCE_PX, type FlattenTolerance } from './draw/flattenTolerance';
+export { DEFAULT_FLATTEN_TOLERANCE_PX, worldFlattenTolerance, type FlattenTolerance } from './draw/flattenTolerance';
 export type {
   DrawCommand,
   GroupDrawCommand,
@@ -68,7 +68,7 @@ export {
 export type { RegisterFontOptions } from '@weasel-js/font';
 export { OUTLINE_MIN_SCREEN_PX } from './draw';
 export { buildGradientRamp } from './cache/GradientRampAtlas';
-export { IDENTITY_COLOR_MATRIX } from './state/GroupState';
+export { IDENTITY_COLOR_MATRIX } from './state/identityColorMatrix';
 export { applyColorMatrix, composeColorMatrix } from './state/colorMatrix';
 export type { Mesh } from '@weasel-js/geom/tessellate';
 export {
@@ -85,7 +85,7 @@ export {
   getTexture, registerTexture, unregisterTexture, textureRegistry, type TextureEntry, type TextureHandle,
 } from './textures/registerTexture';
 export { tileExtent } from './draw/patternBatch';
-export { registerEffect, effectsReach, type Effect, type EffectProgramSource } from './effects/types';
+export { registerEffect, effectsReach, type Effect, type EffectProgramSource, type EffectProgramHandle } from './effects/types';
 export { blur, dilate, DILATE_MAX_RADIUS, vignette } from './effects/builtins';
 export type { CompositeOp, BlendFactor, BlendFactors } from './effects/compositeOp';
 export { isOwnComposite, leavesUncovered, readsBackdrop } from './effects/compositeOp';
@@ -94,9 +94,9 @@ export { ShaderCompileError } from './shaders/ShaderProgram';
 export { getProgramSource } from './shaders/registerProgram';
 export type { ShaderProgram, ShaderStage, UniformArray } from './shaders/ShaderProgram';
 export { boundsMissRect } from './cullDrawCommands';
-export { commandsBox, strokeReachAt } from './paintedBounds';
+export { commandsBox, strokeReachAt, type ProgramLookup } from './paintedBounds';
 export { markerDrawCommands, placedMarkerCommands } from './markerCommands';
-export { resolveStrokeLengths, type ResolvedStrokeCommand, type StrokeCommand, type StrokedPathCommand } from './strokeLengths';
+export { resolveStrokeLengths, type ResolvedCommandStroke, type ResolvedMarkerRef, type ResolvedStrokeCommand, type StrokeCommand, type StrokedPathCommand } from './strokeLengths';
 export {
   registerPaintDrawKind,
   registerPaintDrawKindLoader,
@@ -118,6 +118,7 @@ export { commandFill, commandPaint, commandStroke } from './patterns/commandPain
 export { dropShadowCommand, dropShadowLayers, spreadRadius, type DropShadow, type DropShadowLayers } from './dropShadow';
 export { createTilePattern, type TilePatternOptions } from './patterns';
 export { resolvePaintPattern, resolvePatternSpec } from './patterns/resolveSpec';
+export { laidOutText, type LaidOutText } from './textLayout';
 export { textCommand, textCommandFromPose, textCommandFromRuns, textCommandFromRunsInto } from './textCommand';
 export {
   adoptBitmapSrc,
@@ -141,3 +142,7 @@ export {
 } from './images/imageCache';
 export { imageReadsDuring } from './images/imageReads';
 export { loadImageBitmap, type ImageLoader } from './images/imageLoader';
+
+/** @internal */
+export { bitmapNameGeneration } from './images/bitmapNames';
+export type { DeviceScale } from './deviceScale';

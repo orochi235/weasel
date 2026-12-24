@@ -2,6 +2,10 @@
  "area": "ui.components.part6",
  "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
  "files": [
+  "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
+  "packages/ui/src/components/PageTabs/RenameField.tsx",
+  "packages/ui/src/components/PageTabs/index.ts",
+  "packages/ui/src/components/PageTabs/usePageTabs.tsx",
   "packages/ui/src/components/PaintField/PaintEditorPopover.tsx",
   "packages/ui/src/components/PaintField/PaintField.module.css",
   "packages/ui/src/components/PaintField/PaintField.stories.module.css",
@@ -13,6 +17,7 @@
   "packages/ui/src/components/PaintInput/PaintInput.tsx",
   "packages/ui/src/components/PaintInput/index.ts",
   "packages/ui/src/components/PaintInput/paintKindEditor.tsx",
+  "packages/ui/src/components/PaintInput/paintSwatch.ts",
   "packages/ui/src/components/PatternPicker/PatternPicker.module.css",
   "packages/ui/src/components/PatternPicker/PatternPicker.stories.tsx",
   "packages/ui/src/components/PatternPicker/PatternPicker.tsx",
@@ -41,13 +46,8 @@
   "packages/ui/src/components/PrefsBar/PrefsBar.tsx",
   "packages/ui/src/components/PrefsBar/barCells.tsx",
   "packages/ui/src/components/PrefsBar/barNodes.tsx",
-  "packages/ui/src/components/PrefsBar/index.ts",
-  "packages/ui/src/components/PrefsSource/PrefsSource.tsx",
-  "packages/ui/src/components/PrefsSource/hooks.ts",
-  "packages/ui/src/components/PrefsSource/index.ts",
-  "packages/ui/src/components/PrefsSource/leafContext.ts",
-  "packages/ui/src/components/PrefsSource/rendererOf.ts",
-  "packages/ui/src/components/PrefsSource/types.ts"
+  "packages/ui/src/components/PrefsBar/barValues.ts",
+  "packages/ui/src/components/PrefsBar/index.ts"
  ],
  "occasions": [
   {
@@ -104,6 +104,61 @@
    "at": "2026-12-06T04:00:04.429Z",
    "matcher": "gpt-6.2-sol",
    "findings": 21
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.46331690000000003,
+   "minutes": 1.7270166666666666,
+   "at": "2026-12-22T23:18:37.236Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.432846,
+   "minutes": 1.43725,
+   "at": "2026-12-22T23:20:07.344Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4465418,
+   "minutes": 1.6745,
+   "at": "2026-12-22T23:21:54.674Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.41726440000000004,
+   "minutes": 1.7449166666666667,
+   "at": "2026-12-22T23:23:42.183Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5858622,
+   "minutes": 2.4699333333333335,
+   "at": "2026-12-22T23:26:15.793Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -455,6 +510,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D35"
    }
   },
   {
@@ -476,6 +535,10 @@
      2,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D36"
    }
   },
   {
@@ -503,6 +566,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D37"
    }
   },
   {
@@ -532,6 +599,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D38"
    }
   },
   {
@@ -748,6 +819,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D39"
    }
   },
   {
@@ -769,6 +844,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D40"
    }
   },
   {
@@ -856,6 +935,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D41"
    }
   },
   {
@@ -875,6 +958,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part7",
+    "id": "D42"
    }
   },
   {
@@ -1113,8 +1200,945 @@
      5
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "Dragging to select text in a page name can scroll the curved tab strip.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:48 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Use an overflowing curved strip with onRename and without onMove, open a rename field, then drag across the text to select it. The outer capture handler starts a run-scroll session before the input can stop bubbling. Crossing the scroll threshold takes pointer capture and scrolls the strip during the text selection. The field should keep the pointer gesture.",
+   "size": "line",
+   "cause": "scroll capture includes rename input",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D14",
+    "sightings": [
+     3,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part5_2",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The navigation-only story cannot switch pages.",
+   "where": "packages/ui/src/components/PageTabs/PageTabs.stories.tsx:51 (NavigateOnly)",
+   "severity": "low",
+   "scenario": "Open NavigateOnly and choose Page 1 by click or keyboard. The supplied callback discards the choice and current stays hardcoded to \"b\", so Page 2 stays selected. The story says the strip navigates and should demonstrate its controlled selection changing.",
+   "size": "function",
+   "cause": "controlled selection never updated",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D15",
+    "sightings": [
+     3,
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part5_2",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Curved PageTabs reorder jumps across the seam of a closed track.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:42 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Drag a page near the end of a circle past the closure by a few pixels → the pointer measurement wraps back to the start and the drop gap jumps to the first tab. The pointer should stay unwrapped around its previous position, as it does when scrolling the same run.",
+   "size": "function",
+   "cause": "closed-track projection has no previous position",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
+    "packages/ui/src/useReorderDragList.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D17",
+    "sightings": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part5_2",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "PrefsBar can display a different value from the one used by conditions.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:173 (leafCell)",
+   "severity": "medium",
+   "scenario": "Render an alias to pose.x with values {pose: {x: 20}} and a default x of 5 → the alias control shows 5 while barReader and ctx.source.valueAt see 20, so a condition linked to that control follows 20. The cell should use the same path lookup.",
+   "size": "function",
+   "cause": "cell uses exact-key lookup while the reader also walks nested values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D15",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Editing a mixed object field in PrefsBar can overwrite its sibling fields.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:174 (leafCell)",
+   "severity": "medium",
+   "scenario": "Mark an object preference such as pose mixed across targets, then edit its x field → objectFieldContext receives no setValueAt and writes a reconstructed whole object based on defaults, replacing other fields on the targets. It should emit the field-path edit so each target keeps its own siblings.",
+   "size": "function",
+   "cause": "bar leaf context omits the mixed-field and path-write hooks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D16",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "PrefsBar fuses paired aliases even when the alias has a custom renderer.",
+   "where": "packages/ui/src/components/PrefsBar/barCells.tsx:42 (barCells)",
+   "severity": "medium",
+   "scenario": "An alias to a paired toggle has a custom renderer registered under the alias's own path → PrefsBar's leaf renderer would use it, but renderCells checks the target path when deciding whether to fuse the flag and skips the custom render. The alias should keep its custom control.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx",
+    "packages/ui/src/components/PanelCells/cells.tsx"
+   ],
+   "size": "function",
+   "cause": "renderer lookup uses different paths for fusion and drawing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D17",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "PrefsBar menu edits bypass a disabled group.",
+   "where": "packages/ui/src/components/PrefsBar/barNodes.tsx:122 (barNodeChildren)",
+   "severity": "medium",
+   "scenario": "Put a checkbox in a menu group whose enableIf fails, or put the menu under a disabled section → the bar computes disabled paths but the menu button still opens an editable checkbox. barMenuRoot strips the menu group's condition and synthesizes ancestors without their conditions, so the menu resolver cannot recover the disabled state.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx",
+    "packages/ui/src/components/Bar/barMenuRoot.ts"
+   ],
+   "size": "design",
+   "cause": "disabled state lost when projecting the schema into a menu",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D18",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A mixed flag in a PrefsBar menu appears as checked or unchecked.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:72 (PrefsBar)",
+   "severity": "medium",
+   "scenario": "Put a true/false setting shared by several selected shapes under an as: 'menu' group and mark its path mixed. An inline control shows the disagreement, but the menu reads the representative value or default and shows one ordinary check state. Opening the menu should preserve the mixed state.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarMenu.tsx",
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/routing/src/menus/valueRows.ts"
+   ],
+   "size": "design",
+   "cause": "menu source drops mixed paths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D28",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "PrefsBar's source allows resets that the bar conditions disable.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:158 (barSource)",
+   "severity": "medium",
+   "scenario": "In a custom cell, call ctx.source.reset on a modified setting currently disabled by enableIf. The reset planner consults stateAt to skip disabled paths, but the bar says every path is enabled and writes the default. A reset should honor the same hold as the field.",
+   "size": "function",
+   "cause": "source replaces computed conditions with unconditional free status",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D29",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A null preference displays its default while conditions still evaluate the value as null.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:134 (barReader)",
+   "severity": "medium",
+   "scenario": "Give a boolean with default true a stored value of null and make a neighboring control depend on that boolean. The main cell uses prefValueOrDefault and displays true. The condition and source readers skip the default for null, so the neighbor stays disabled.",
+   "size": "function",
+   "cause": "source and cell disagree on absent values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D33",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Nested action buttons ignore the field's activeIf condition.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:190 (leafCell)",
+   "severity": "low",
+   "scenario": "Put an action field with activeIf inside an object preference and open that preference from the bar. Even when the condition holds, the field's context has no active state because objectFieldContext consults activeAt, which the bar omitted.",
+   "size": "line",
+   "cause": "computed action state passed only for top-level leaves",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part7",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D34",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Dragging to select text in a page name can scroll the curved tab strip.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:48 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Use an overflowing curved strip with onRename and without onMove, open a rename field, then drag across the text to select it. The outer capture handler starts a run-scroll session before the input can stop bubbling. Crossing the scroll threshold takes pointer capture and scrolls the strip during the text selection. The field should keep the pointer gesture.",
+   "size": "line",
+   "cause": "scroll capture includes rename input",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part5_2",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D14",
+      "sightings": [
+       3,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Curved PageTabs reorder jumps across the seam of a closed track.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:42 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Drag a page near the end of a circle past the closure by a few pixels → the pointer measurement wraps back to the start and the drop gap jumps to the first tab. The pointer should stay unwrapped around its previous position, as it does when scrolling the same run.",
+   "size": "function",
+   "cause": "closed-track projection has no previous position",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
+    "packages/ui/src/useReorderDragList.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part6",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part5_2",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D17",
+      "sightings": [
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Wheel scrolling during a curved tab drag leaves the drop preview at the old destination.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:53 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Drag a tab on an overflowing curved strip, hold the pointer still, and wheel-scroll enough to move another tab's midpoint past it. The run updates its slot positions, but the SVG marker is still drawn at the stored target index from the last pointer move. Release at that same pointer position and the reorder handler recalculates the destination from the scrolled rows, so the tab can land somewhere other than the gap shown before release.",
+   "fix": [
+    "packages/ui/src/useReorderDragList.ts"
+   ],
+   "size": "function",
+   "cause": "drop preview is refreshed by pointer movement alone",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part5_2",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D43",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A pending image upload survives a change between numeric and string subject IDs",
+   "where": "packages/ui/src/components/PaintInput/PaintInput.tsx:326 (PaintBody)",
+   "severity": "medium",
+   "scenario": "Start uploading on subject 7 and retarget to subject \"7\" with a pattern still selected. The kind memory resets because the subjects differ, but both picker keys are \"7\", so the upload can commit into the new subject.",
+   "size": "line",
+   "cause": "subject identity erased by string coercion",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PaintInput/PaintInput.tsx"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Entering a hex color can silently change its alpha",
+   "where": "packages/ui/src/components/PaintInput/PaintInput.tsx:45 (solidFromField)",
+   "severity": "low",
+   "scenario": "Enter a color ending in 01 in the solid color field while editing an opaque solid. The new alpha is 1/255, but the field commits zero. Percent rounding is appropriate for the opacity slider and loses information for a directly entered hex color.",
+   "size": "design",
+   "cause": "shared conversion rounds both slider and color edits",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "The paint field cannot associate an open editor with the current selection",
+   "where": "packages/ui/src/components/PaintField/PaintEditorPopover.tsx:8 (PaintEditorPopoverProps)",
+   "severity": "medium",
+   "scenario": "Keep a PaintField open while changing the selected object from one patterned object to another using a keyboard shortcut. The new target can receive the previous target's pending upload or remembered gradient because the popover excludes the subject prop and PaintField provides no way to forward it.",
+   "fix": [
+    "packages/ui/src/components/PaintField/PaintEditorPopover.tsx",
+    "packages/ui/src/components/PaintField/PaintField.tsx"
+   ],
+   "size": "design",
+   "cause": "missing subject forwarding",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A pending image upload can commit after the image kind is removed",
+   "where": "packages/ui/src/components/PatternPicker/PatternPicker.tsx:172 (PatternPicker)",
+   "severity": "medium",
+   "scenario": "Start importing an image and change the allowed kinds to hatch and dots while loading. The upload button disappears, but the in-flight upload still commits an image, which the kind restriction disallows.",
+   "size": "function",
+   "cause": "upload completion ignores the current allowed kinds",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PatternPicker/PatternPicker.tsx"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "Resizing an animated image freezes it",
+   "where": "packages/ui/src/components/PatternPicker/readImageFile.ts:77 (readImageFile)",
+   "severity": "low",
+   "scenario": "Upload an animated GIF or WebP with a side over 1024 pixels. The stored image is a single canvas snapshot, while a smaller file retains the animation. The image upload accepts both files without indicating that it stripped frames from the larger one.",
+   "size": "design",
+   "cause": "raster downscaling re-encodes one frame",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "An inert plot still exposes its focusable SVG marks",
+   "where": "packages/ui/src/components/Plot2D/Plot2D.tsx:175 (Plot2D)",
+   "severity": "medium",
+   "scenario": "Render a plot with a focusable SVG mark and toggle inert on. The attribute is written to the SVG root, but HTML inert processing applies to HTML elements. The SVG mark can remain in the tab order even though the prop promises to take it out of reach.",
+   "size": "design",
+   "cause": "inert attribute placed on an SVG element",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The next Powerline segment keeps its old edge when a custom profile changes",
+   "where": "packages/ui/src/components/Powerline/slot.ts:52 (usePowerlineSegment)",
+   "severity": "medium",
+   "scenario": "A custom segment changes its cap from a function returning zero to one returning a chevron as local state changes. Its own right edge updates, but the stand-in's identity is unchanged and updating its ref triggers no neighbor render. The two edges stop matching until some unrelated update redraws the neighbor.",
+   "size": "design",
+   "cause": "profile changes hidden behind a stable ref callback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Powerline/slot.ts",
+    "packages/ui/src/components/Powerline/Powerline.tsx"
+   ]
+  },
+  {
+   "id": "D66",
+   "claim": "A dotted object override can display a different value from what its condition reads",
+   "where": "packages/ui/src/components/PrefsBar/barValues.ts:9 (valueAt)",
+   "severity": "medium",
+   "scenario": "Supply a parent object value such as `{ model: { style: { enabled: true } } }` and a flat override `'model.style.enabled': false`. An object editor reading model directly still gets enabled true, whereas a condition on model.style.enabled uses the merged tree and sees false.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx",
+    "packages/ui/src/components/PrefsBar/barValues.ts"
+   ],
+   "size": "function",
+   "cause": "controls and conditions consume different value trees",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Resetting an alias can bypass the bar's disabled state",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:71 (PrefsBar)",
+   "severity": "medium",
+   "scenario": "A custom renderer resets the path of an alias that is disabled by its own enableIf. Reset planning follows the alias to its target path, while the disabled set records the alias at its bar path. The source sees the target path as enabled and can write through the disabled alias.",
+   "size": "function",
+   "cause": "reset checks a target path against surface-path holds",
+   "confidence": "likely",
+   "recurs": "D53",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Opening a rename field can recapture a page after renaming was disabled and reenabled",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:81 (usePageTabs)",
+   "severity": "low",
+   "scenario": "Click a tab while renaming is unavailable, enable renaming, and click the same tab within the double-click limits. The first click is retained in lastPress even though it could never participate in a rename at the time, so one click with renaming enabled opens the field.",
+   "size": "function",
+   "cause": "double-press history survives rename availability changes",
+   "confidence": "sure",
+   "recurs": "D37",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A custom image extent can light a size preset that was not selected.",
+   "where": "packages/ui/src/components/PatternPicker/PatternPicker.tsx:239 (PatternPicker)",
+   "severity": "low",
+   "scenario": "Edit an image paint with width 127.6 and height 80. The picker rounds its longest side to 128 and selects L. L is treated as the current selection, so choosing it cannot snap the extent to the actual 128-unit preset.",
+   "fix": [
+    "packages/ui/src/components/PatternPicker/PatternPicker.tsx"
+   ],
+   "size": "line",
+   "cause": "rounding before preset identity comparison",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Plot2D's theme defaults on its root shadow inherited plot-specific colors.",
+   "where": "packages/ui/src/components/Plot2D/Plot2D.module.css:5 (root)",
+   "severity": "low",
+   "scenario": "Set --plot-bg and --plot-axis on a wrapper to customize its plots. Each plot declares the same variables locally and uses its stock colors instead of inheriting the supplied values.",
+   "fix": [
+    "packages/ui/src/components/Plot2D/Plot2D.module.css",
+    "packages/ui/src/components/Plot2D/PlotFrame.tsx"
+   ],
+   "size": "function",
+   "cause": "defaults assigned on the consuming element",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Dotted updates under a list turn the list into a plain object for condition reads.",
+   "where": "packages/ui/src/components/PrefsBar/barValues.ts:32 (nestedValues)",
+   "severity": "medium",
+   "scenario": "Supply a nested list at a preference path and store an edit to one row as a dotted override. Expanding the override spreads the list into an object with numeric keys. Conditions and the popover pane then receive an object where the declared list should still be an array with the edited row.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/barValues.ts",
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+   ],
+   "size": "function",
+   "cause": "object spread used for every container",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A restricted gradient family can light a segment that cannot select any permitted member.",
+   "where": "packages/ui/src/components/PaintInput/PaintInput.tsx:168 (PaintInput)",
+   "severity": "medium",
+   "scenario": "Render a linear gradient with kinds restricted to radial and solid. The gradient family remains selected because active is derived from the current paint's registry family without considering the restriction. Selecting the gradient segment cannot seed the radial member because switchKind exits for the active family.",
+   "size": "function",
+   "cause": "active family ignores the offered members",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Clicks made while editing is held can start a rename after the hold lifts.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:75 (usePageTabs)",
+   "severity": "low",
+   "scenario": "In a read-only strip with an onRename callback, click a tab to navigate, lift read-only, then single-click the same tab within the double-click interval. The earlier navigation press still qualifies and the new click opens a rename field.",
+   "size": "function",
+   "cause": "double-press tracking includes presses that cannot rename",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "The solid editor truncates supported CSS colors.",
+   "where": "packages/ui/src/components/PaintInput/PaintInput.tsx:30 (solidHex8)",
+   "severity": "medium",
+   "scenario": "Open a paint produced by solid('rgb(255, 0, 0)'), a form explicitly exercised by the paint package's tests. toHex8 returns the CSS color unchanged and solidHex8 slices it to 'rgb(255'. withAlpha01 passes that broken string through, so the color editor receives an invalid color instead of red.",
+   "size": "function",
+   "cause": "CSS literals are sliced as normalized hex",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A selected tile previews the seed instead of its current design.",
+   "where": "packages/ui/src/components/PatternPicker/PatternPicker.tsx:188 (PatternPicker)",
+   "severity": "low",
+   "scenario": "Open a hatch with an explicit background or customized spacing. The highlighted hatch swatch renders seedTile for that kind, dropping the background and design parameters. Clicking the highlighted tile keeps the actual design, so its preview keeps disagreeing with the paint it represents.",
+   "size": "line",
+   "cause": "selected preview uses the default tile spec",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Inside and outside y tick labels align in the wrong direction in RTL",
+   "where": "packages/ui/src/components/Plot2D/PlotTicks.tsx:115 (labelPlace)",
+   "severity": "medium",
+   "scenario": "Render a plot with outside y labels in a Hebrew UI with dir=\"rtl\". The physical left edge remains x=0, but SVG text-anchor=\"end\" extends text to the right of x=-gap under RTL, so ordinary numeric labels overlap the plot. Inside labels likewise extend right from the position calculated as their right edge.",
+   "size": "function",
+   "cause": "logical text anchors used with physical left-edge coordinates",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Plot2D/Plot2D.module.css"
+   ]
+  },
+  {
+   "id": "D77",
+   "claim": "Image paint previews stay opaque when the image paint's opacity is lowered.",
+   "where": "packages/ui/src/components/PaintInput/paintSwatch.ts:26 (paintSwatchStyle)",
+   "severity": "medium",
+   "scenario": "Upload a photo as a repeating paint and lower the paint opacity to 25%. The closed PaintField and inherited swatch still show the full-strength photo, obscuring the checker. The image path in paintPreviewCss builds a URL layer without incorporating opacity.",
+   "size": "function",
+   "cause": "image preview layer bypasses paint alpha",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A PageTabs press that is temporarily held can still turn into a reorder.",
+   "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:103 (usePageTabs)",
+   "severity": "medium",
+   "scenario": "Press a movable tab, apply a hold before the pointer crosses the drag threshold, lift the hold, then move and release over another page. The drag helper still owns the original press, but this hook records the hold only once draggedIds is non-null. The old press can now reorder despite the hold cutting into it.",
+   "fix": [
+    "packages/ui/src/useReorderDragList.ts"
+   ],
+   "size": "function",
+   "cause": "hold invalidation tracks preview state instead of press lifetime",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A Powerline segment uses the wrong neighbor's cap in right-to-left layout.",
+   "where": "packages/ui/src/components/Powerline/slot.ts:62 (usePowerlineSegment)",
+   "severity": "medium",
+   "scenario": "Render the ClassicPrompt story under dir=\"rtl\". The flex row starts at the right, but segments still use the preceding child's right edge on their own physical left. Those two edges face away from one another, leaving adjacent profiles mismatched.",
+   "fix": [
+    "packages/ui/src/components/Powerline/Powerline.module.css"
+   ],
+   "size": "function",
+   "cause": "flex reading order and physical edge assignment disagree",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A pending image upload survives a hold that interrupts the edit and can still commit.",
+   "where": "packages/ui/src/components/PatternPicker/PatternPicker.tsx:172 (PatternPicker)",
+   "severity": "medium",
+   "scenario": "Start a slow image import, disable the picker while the read runs, then enable it before the read resolves. The callback gate refuses the result only while disabled. The completed upload commits after re-enabling even though the hold interrupted the edit.",
+   "size": "function",
+   "cause": "upload generation stays valid across a hold",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": null,
- "lines": 3334
+ "lines": 3334,
+ "reviewAt": "10946cad846abef71598bb338fa02e12a642f812",
+ "fixMoves": [
+  {
+   "run": 402,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "a3fd70ff43d73bce3c9f8a6fe18827a23ab603be",
+   "changed": true
+  },
+  {
+   "run": 799,
+   "after": 5,
+   "from": "a3fd70ff43d73bce3c9f8a6fe18827a23ab603be",
+   "to": "10946cad846abef71598bb338fa02e12a642f812",
+   "changed": true
+  }
+ ]
 }

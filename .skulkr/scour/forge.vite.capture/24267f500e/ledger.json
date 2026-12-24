@@ -2,6 +2,8 @@
  "area": "forge.vite.capture",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/forge/src/vite/apiReading.ts",
+  "packages/forge/src/vite/apiRef.ts",
   "packages/forge/src/vite/apiTable.ts",
   "packages/forge/src/vite/ast.ts",
   "packages/forge/src/vite/autoTitle.ts",
@@ -70,6 +72,61 @@
    "at": "2026-12-06T04:28:33.618Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3988133,
+   "minutes": 1.7299,
+   "at": "2026-12-22T14:44:59.503Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3466549,
+   "minutes": 1.3850166666666666,
+   "at": "2026-12-22T14:46:23.474Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.382289,
+   "minutes": 1.8818666666666666,
+   "at": "2026-12-22T14:48:17.645Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3803757,
+   "minutes": 1.7073,
+   "at": "2026-12-22T14:50:01.077Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4121194,
+   "minutes": 1.9340833333333332,
+   "at": "2026-12-22T14:51:57.977Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -1000,6 +1057,498 @@
      18
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "Nullable ref properties lose their null and undefined types in the ref API table",
+   "where": "packages/forge/src/vite/apiRef.ts:55 (memberEntry)",
+   "severity": "medium",
+   "scenario": "A component exposes a ref handle with `element: HTMLElement | null` before mount → the API table shows `HTMLElement`, hiding the null check needed by consumers.",
+   "fix": [
+    "packages/forge/src/vite/apiRef.ts"
+   ],
+   "size": "line",
+   "cause": "non-nullable type used for the property signature",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Ref target unions drop alternate signatures of the same member",
+   "where": "packages/forge/src/vite/apiRef.ts:22 (refOf)",
+   "severity": "medium",
+   "scenario": "A component accepts either of two ref object types whose handles both expose `value`, one as a number and one as a string → the target names show both handles, but the value row shows only the first type.",
+   "fix": [
+    "packages/forge/src/vite/apiRef.ts"
+   ],
+   "size": "design",
+   "cause": "first member wins by name",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A ref on several branches of a props union documents only the first branch",
+   "where": "packages/forge/src/vite/apiTable.ts:37 (apiTable)",
+   "severity": "medium",
+   "scenario": "A discriminated component has two modes with different handle refs and a third mode without a ref → the table documents only the first handle, although the prop collector supplies both declaring symbols.",
+   "fix": [
+    "packages/forge/src/vite/apiRef.ts"
+   ],
+   "size": "function",
+   "cause": "ref extraction discards nonshared declaring symbols",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A local prop can disappear from the API table when another union branch inherits its name",
+   "where": "packages/forge/src/vite/apiTable.ts:40 (apiTable)",
+   "severity": "medium",
+   "scenario": "A native button variant inherits `size` from a skipped UI package, a second variant declares its own `size` enum, and a third has no `size` → ordering the native variant first hides the enum in an inherited count. Putting the enum variant first lists the prop.",
+   "fix": [
+    "packages/forge/src/vite/apiTable.ts"
+   ],
+   "size": "function",
+   "cause": "skip classification checks only the representative symbol",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Namespace re-exports named default are missed by the indexer",
+   "where": "packages/forge/src/vite/ast.ts:203 (isDefaultExport)",
+   "severity": "low",
+   "scenario": "A story file uses `export * as default from './button-meta'`, where the target exports `title` and `component` as named values, and the story file exports its stories locally → the module has a runtime default meta object but Forge's default-export check misses it.",
+   "fix": [
+    "packages/forge/src/vite/indexFile.ts"
+   ],
+   "size": "function",
+   "cause": "default specifier recognition excludes namespace exports",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A void expression can be treated as a supplied story value",
+   "where": "packages/forge/src/vite/ast.ts:167 (isUndefined)",
+   "severity": "low",
+   "scenario": "A story author sets `isolate: void setup()` so setup runs and the field stays undefined → the static story reader throws “isolate must be a string literal.” The same field written `void 0` is treated as absent.",
+   "fix": [
+    "packages/forge/src/vite/ast.ts"
+   ],
+   "size": "line",
+   "cause": "void detection depends on operand syntax",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Compound component members assigned through a const alias resolve to the wrong binding",
+   "where": "packages/forge/src/vite/bindings.ts:119 (memberKey)",
+   "severity": "medium",
+   "scenario": "A module defines `Root`, makes `const Tabs = Root`, assigns `Tabs.Panel = Body`, and exports `Tabs`. A story uses `Tabs.Panel` → import resolution canonicalizes the owner to `Root`, so the graph misses the assignment recorded under `Tabs` and can pick an unrelated top-level `Panel`.",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "size": "function",
+   "cause": "member assignments and owner lookup use different alias identities",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Compound components defined in the story can lose their imported member's identity",
+   "where": "packages/forge/src/vite/bindings.ts:186 (componentOf)",
+   "severity": "medium",
+   "scenario": "A story imports `Button`, declares `const Parts = Object.assign(Root, { Trigger: Button })`, and sets `component: Parts.Trigger` with title `Tabs/Trigger` → its graph reports no source even though the module records the member assignment to the imported Button.",
+   "fix": [
+    "packages/forge/src/vite/bindings.ts",
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "size": "function",
+   "cause": "member traversal starts only from an imported root",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The screenshot deadline can leave the capture queue waiting for cleanup",
+   "where": "packages/forge/src/vite/capture/browser.ts:253 (shoot)",
+   "severity": "medium",
+   "scenario": "Chromium stalls during a capture and also fails to answer the context-close command → the deadline fires, but the capture promise still waits on context close and every later queued capture remains blocked.",
+   "fix": [
+    "packages/forge/src/vite/capture/browser.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded cleanup after the deadline race",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A TLS-terminating reverse proxy can make Pixels unavailable because ownOrigin refuses the page's origin",
+   "where": "packages/forge/src/vite/capture/endpoint.ts:115 (ownOrigin)",
+   "severity": "medium",
+   "scenario": "A workshop at `https://workshop.example.com` uses a TLS-terminating reverse proxy on 443 with an allowed host and an HTTP Vite backend on 5173. The status GET succeeds, but the browser's same-origin POST gets 403 unless its public origin is configured separately because the fallback compares the browser URL to the backend socket's scheme and port.",
+   "fix": [
+    "packages/forge/src/vite/capture/endpoint.ts"
+   ],
+   "size": "design",
+   "cause": "origin comparison assumes direct connections unless the public origin is configured",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Arbitrary component factories can produce fictitious prop defaults in the API table",
+   "where": "packages/forge/src/vite/apiTable.ts:211 (destructuredDefaults)",
+   "severity": "low",
+   "scenario": "A typed factory `withCompactLayout(View)` returns a component that always supplies `density=\"compact\"` when the caller omits density. If View destructures `density = 'comfortable'`, the generated API table claims the public component defaults to comfortable because it blindly follows the first call argument.",
+   "size": "function",
+   "cause": "all calls treated as transparent component wrappers",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Pixels evaluates viewport media queries at the story host width",
+   "where": "packages/forge/src/vite/capture/browser.ts:219 (render)",
+   "severity": "medium",
+   "scenario": "In a 1440px workshop window, a nonisolated story can have a 600px host beside the workshop chrome. A story stylesheet using `@media (min-width: 1000px)` applies the wide layout on screen, but Pixels opens a 600px browser viewport and captures the narrow layout. The host should stay 600px while viewport-dependent styles see the workshop viewport.",
+   "fix": [
+    "packages/forge/src/vite/capture/payload.ts",
+    "packages/forge/src/shell/loupe/capturePayload.ts"
+   ],
+   "size": "design",
+   "cause": "viewport size conflated with host dimensions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A nullable callback prop can be printed as a callback with a nullable result",
+   "where": "packages/forge/src/vite/apiTable.ts:147 (writtenType)",
+   "severity": "medium",
+   "scenario": "A prop declared as `callback: (() => string) | null` through an instantiated generic uses the checker-printed fallback. The fallback prints the non-nullable function then appends ` | null`, producing `() => string | null`, which puts null on the return value instead of the prop.",
+   "size": "function",
+   "cause": "union construction ignores function-type precedence",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A type-only local default export makes Forge index a non-story module",
+   "where": "packages/forge/src/vite/ast.ts:203 (isDefaultExport)",
+   "severity": "low",
+   "scenario": "A glob-matched TypeScript file declares `interface MetaShape {}`, uses `export default MetaShape`, and exports a named function. TypeScript erases the default export. Babel represents it as an identifier in an ExportDefaultDeclaration, so indexProgram treats the function as a CSF story even though the runtime module has no default meta.",
+   "fix": [
+    "packages/forge/src/vite/indexFile.ts"
+   ],
+   "size": "function",
+   "cause": "default export classification checks the syntax node without resolving the identifier",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Build page hoisting rewrites literal text in the configured title",
+   "where": "packages/forge/src/vite/build.ts:35 (up)",
+   "severity": "low",
+   "scenario": "Set the workshop title to `Example src=\"../../assets/icon.svg\"` and build. The title text becomes `Example src=\"./assets/icon.svg\"` because the URL rewrite matches attribute-like text inside the title element. The dev page preserves the configured title.",
+   "size": "function",
+   "cause": "attribute matching runs over raw document text",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Capture drops cookies when forwarding allowlisted asset requests",
+   "where": "packages/forge/src/vite/capture/browser.ts:118 (passThrough)",
+   "severity": "medium",
+   "scenario": "An allowlisted asset server sets a cookie on a redirect and requires it for the image on the next request. Forge returns the Set-Cookie header to Chromium, but forwards only Playwright's request.headers(), which excludes cookie-related headers. The destination receives no cookie and the screenshot misses the image.",
+   "size": "line",
+   "cause": "forwarding uses the filtered request header accessor",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Idle Chromium shutdown retains a nested history of prior closes",
+   "where": "packages/forge/src/vite/capture/browser.ts:195 (shut)",
+   "severity": "low",
+   "scenario": "Keep a Forge dev server running and capture intermittently, with more than two minutes between batches. Every idle shutdown retains the previous shutdown's Promise.all result as the first element of a new array, leaving all prior result arrays reachable for the lifetime of the capture browser wrapper.",
+   "size": "line",
+   "cause": "shutdown chain resolves to its accumulated results",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A long-lived dependency graph retains modules for removed stories",
+   "where": "packages/forge/src/vite/componentGraph.ts:93 (build)",
+   "severity": "low",
+   "scenario": "Add stories for successive sets of existing components, then remove those stories while keeping the component files. After each rebuild the old component files can be unreachable from all stories yet their parsed ModuleInfo objects remain cached. Deleting stories triggers reset, which retains every successfully parsed file.",
+   "size": "function",
+   "cause": "parsed module cache has no reachability pruning",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A second endpoint close can finish before Chromium closes",
+   "where": "packages/forge/src/vite/capture/endpoint.ts:259 (serveCapture.close)",
+   "severity": "low",
+   "scenario": "With Chromium running, call close twice before the first call settles, for example when two teardown paths converge. The first call clears launched before awaiting the browser's close. The second finds no launch to await and resolves while the browser can still be running.",
+   "size": "function",
+   "cause": "shutdown promise is not shared between close callers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Deleting a resolved file leaves a stale import answer after invalidation",
+   "where": "packages/forge/src/vite/componentGraph.ts:81 (invalidate)",
+   "severity": "low",
+   "scenario": "A graph resolves an extensionless import to Button.ts, then the caller removes Button.ts, leaving Button.tsx as the resolver's next candidate. Calling invalidate with the removed path and rebuilding retains the story importer's original resolution and loses the source. The Vite watcher works around this by clearing all resolutions on unlink, but the builder's own invalidate method leaves the stale answer.",
+   "size": "design",
+   "cause": "resolution eviction indexes only importers",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Bracket notation hides imported compound components from the graph",
+   "where": "packages/forge/src/vite/ast.ts:31 (dottedName)",
+   "severity": "medium",
+   "scenario": "A story uses a statically known component such as Tabs['Panel'] in meta. The property access typechecks and renders the same component as Tabs.Panel, but the index supplies no component name and the graph loses its source and edges when the title supplies no matching import.",
+   "fix": [
+    "packages/forge/src/vite/componentOf.ts"
+   ],
+   "size": "function",
+   "cause": "computed member access is rejected even for string literals",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1286,7 +1835,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3196
  },
  "lines": 1520,
  "firstArea": "forge.vite.part1_1",
@@ -1301,5 +1851,23 @@
    "changed": true
   }
  ],
- "reviewAt": "a0892f4c4f098bf102777e5959519a0364b65c8e"
+ "reviewAt": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+ "fixMoves": [
+  {
+   "run": 496,
+   "after": 5,
+   "from": "a0892f4c4f098bf102777e5959519a0364b65c8e",
+   "to": "b374ce6b006298319970f82ddcef243cdba3d664",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "b374ce6b006298319970f82ddcef243cdba3d664",
+   "to": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+   "kept": 0.994,
+   "gained": 2
+  }
+ ]
 }

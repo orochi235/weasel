@@ -219,8 +219,9 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
   cancel stops the pass in flight and every later one.
 - **A pass that leaves without calling `next`**, canceled or retired for a throw, cancels the loop on the next
   frame.
-- **A factory that throws** cancels the loop, and the throw goes on: to the caller for pass 0, and to whatever
-  called `next` for a later one. A factory that returns another animator's animation throws an `Error`.
+- **A factory that throws** cancels the loop and whatever that pass had started, and the throw goes on: to the
+  caller for pass 0, and to whatever called `next` for a later one. A factory that returns another animator's
+  animation is an `Error`, treated the same way.
 
 ### `tweenLoop`
 
@@ -240,15 +241,16 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
 
 - **`StaggerDelay`** is a number, giving item `i` the delay `i * delay` ms, or `(index) => ms`, the delay itself,
   asked for every index before any item starts. A delay that is not finite throws a `RangeError`. An item whose
-  delay is 0 or less starts during the call.
+  delay is 0 or less starts during the call, one below 0 that far into its animation.
 - **The items are read as the call starts**, so a factory that changes the array changes nothing; a sparse array's
   holes are no items. No items finishes at once.
 - **The delays run on the animator's clock**, not the wall's: a pause, a time scale, or a hidden page holds or
   stretches the waiting items along with the running ones.
 - **The handle** cancels the waiting items and the running ones; pause, resume, and time scale reach the running
   ones and hold the waiting ones. It ends once every item's animation has ended.
-- **A factory that throws** cancels the stagger and every item it started, and the throw goes on. A factory that
-  returns another animator's animation throws an `Error`.
+- **A factory that throws** cancels the stagger and everything its items started, and the throw goes on. A factory
+  that returns another animator's animation is an `Error`, treated the same way, as is one that returns its own
+  stagger or a stagger waiting on it, directly or through others: none of them could ever end.
 
 `StaggerOptions` is `{ cancelKey?, label? }`, held by the stagger itself. `StaggerFactory<TItem>` is
 `(item, index) => AnimationHandle`.
@@ -261,8 +263,9 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
 
 `tween` and `spring` take three shapes. Where the items are targets, each item's animation moves the item; with
 `target` (one target, or one per item), it moves that; with neither, it hands values to
-`onTick(value, item, index)`, a form not offered where the items are targets. A call that has none of the three
-throws an `Error`. `onDone` is `(item, index) => void`. A per-item option given as a function is always read as the
+`onTick(value, item, index)`. That last form is not offered where the items are targets, or where their type is wide
+enough to hold one (`unknown`, `object`, an interface a target satisfies), since a target among them would be moved:
+name a `target`, or use `each`. A call that has none of the three throws an `Error`. `onDone` is `(item, index) => void`. A per-item option given as a function is always read as the
 per-item form, so a `T` that is itself a function is given as `(item, i) => fn`. The per-item tweens hold no
 `cancelKey` of their own, so each adds to whatever else moves its target.
 

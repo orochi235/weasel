@@ -79,7 +79,7 @@ describe('ParallaxDemo', () => {
 
   it('keeps the ground on the stage when the zoom control zooms in', () => {
     render(<ParallaxDemo />);
-    const field = screen.getByRole('textbox', { name: 'Zoom' });
+    const field = screen.getByRole('spinbutton', { name: 'Zoom' });
     fireEvent.change(field, { target: { value: '300%' } });
     fireEvent.blur(field);
     const view = held.view!;
@@ -109,7 +109,7 @@ describe('ParallaxDemo', () => {
     act(() => { held.onResize!({ width: 600, height: 520 }); });
     const bottom = (view: View) => (400 - view.y) * view.scale.y;
     expect(bottom(held.view!)).toBeCloseTo(520);
-    const field = screen.getByRole('textbox', { name: 'Zoom' });
+    const field = screen.getByRole('spinbutton', { name: 'Zoom' });
     fireEvent.change(field, { target: { value: '200%' } });
     fireEvent.blur(field);
     expect(held.view!.scale.x).toBe(2);

@@ -1,0 +1,190 @@
+{
+ "run": 1193,
+ "areas": [
+  {
+   "area": "devtools.views.state",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8493fec868cba009900969040cda80b91d411b2a",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/SceneView.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/useSceneTree.ts",
+        "packages/devtools/src/views/SceneView.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/useSceneTree.ts",
+        "packages/devtools/src/views/SceneView.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/RegistryView.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/RegistryView.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/StateView.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/StateView.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/TraceTable.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/DataGrid.tsx",
+        "packages/ui/src/components/DataGrid/DataGridRow.tsx",
+        "packages/devtools/src/views/TraceTable.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/coalesced.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/ValueView.module.css",
+        "packages/devtools/src/views/ValueView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `fixed 3efe42f746` [D22] pointer over space inside an open branch highlights its parent (scour).",
+       "sha": "3efe42f746"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `fixed a4eff388e2` [D21] a failed branch read silently closes an open branch (scour). The branch keeps its last rows, the tree pane shows the error, and the read is retried on a poll. The new `code: 'no-node'` reply and `DevtoolsRequestError` it relies on are in 19f4d191c9.",
+       "sha": "a4eff388e2"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- `fixed a4eff388e2` [D14] folding an ancestor keeps polling its hidden descendants (scour).",
+       "sha": "a4eff388e2"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- `fixed 6bbe373df3` [D18] view-dependent action state goes stale in the registry (scour). The tab now polls every 500 ms, so there is no longer a list of areas to keep complete. That also covers the D13 recurrence.",
+       "sha": "6bbe373df3"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- `fixed 6bbe373df3` [D20] history-only changes leave Undo and Redo availability stale in the registry (scour).",
+       "sha": "6bbe373df3"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- `fixed 140f25638a` [D16] two quick presses on an overlay switch both turn it on (scour).",
+       "sha": "140f25638a"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `fixed 140f25638a` [D19] a second overlay toggle made before the first readback undoes the first (scour).",
+       "sha": "140f25638a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `fixed 2b779b24a7` [D24] row activation and the disclosure button apply different expansion rules (scour). It uses the new `DataGrid` prop `pressExpands`, added in 146ca00fb8. `HistoryTable` had the same fault and is fixed too.",
+       "sha": "2b779b24a7"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- `fixed 2b779b24a7` [D17] mode rows consume keyboard activation without an action (scour).",
+       "sha": "2b779b24a7"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- `fixed a4eff388e2` [D15] a failed branch read discards a newer queued refresh (scour).",
+       "sha": "a4eff388e2"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `fixed f96ca681f1` [D23] whitespace in object keys is lost in the value inspector (scour). A top-level scalar outside a row, such as a symbol's description, now keeps its spaces too.",
+       "sha": "f96ca681f1"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1193-devtools.views.state-b1",
+     "verify": {
+      "ok": true,
+      "files": 48,
+      "testFiles": {
+       "failed": 0,
+       "passed": 824,
+       "total": 824
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.3234422,
+     "minutes": 17.5864
+    }
+   ]
+  }
+ ],
+ "commit": "8493fec868cba009900969040cda80b91d411b2a",
+ "on": "main",
+ "started": "2026-12-23T19:21:49.994Z",
+ "ready": "scour1193-devtools.views.state-b1",
+ "finished": "2026-12-23T19:39:27.017Z",
+ "landing": "main merged 7f8954f87e by hand"
+}

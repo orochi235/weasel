@@ -5,7 +5,6 @@ import {
 import {
   _resetFontRegistryForTests, _resetDynamicFontsForTests, _resetFontOutlinesForTests,
 } from '@weasel-js/font/test-seams';
-import type { createGLRecorder } from './testing/glRecorder';
 import type { DrawCommand } from './DrawCommand';
 import { _resetOutlineMeshCacheForTests } from './cache/outlineMeshCache';
 import { dispatch, type DrawContext } from './draw';
@@ -62,8 +61,8 @@ describe('drawText — outline tier', () => {
   } as DrawCommand);
 
   /** The (x, y) of every vertex this frame staged, in staging order. */
-  const outlineXY = (ctx: DrawContext, calls: ReturnType<typeof createGLRecorder>['calls']): number[] =>
-    positionsOfMode(ctx, calls, 0);
+  const outlineXY = (ctx: DrawContext): number[] =>
+    positionsOfMode(ctx, 0);
 
   /**
    * The staged vertex indices painted in `rgba`.
@@ -75,10 +74,9 @@ describe('drawText — outline tier', () => {
    */
   const indicesColored = (
     ctx: DrawContext,
-    calls: ReturnType<typeof createGLRecorder>['calls'],
     rgba: number[],
   ): number[] => {
-    const v = stagedVertices(ctx, calls);
+    const v = stagedVertices(ctx);
     const out: number[] = [];
     for (let i = 0; i < v.length; i += FLOATS_PER_VERTEX) {
       if (rgba.every((want, k) => Math.abs(v[i + 2 + k] - want) < 1e-6)) out.push(i / FLOATS_PER_VERTEX);
@@ -89,11 +87,11 @@ describe('drawText — outline tier', () => {
   const RED = [1, 0, 0, 1];
 
   it('draws outline glyphs as geometry, not off an atlas', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, textCmd('A'));
     // Tessellated triangles are solid geometry like any other, so the run
     // carries them at paint mode 0 and no glyph mode appears at all.
-    expect(paintModes(ctx, calls)).toEqual(new Set([0]));
+    expect(paintModes(ctx)).toEqual(new Set([0]));
   });
 
   it('batches a whole group into one draw call', () => {
@@ -102,14 +100,14 @@ describe('drawText — outline tier', () => {
     // Four glyphs, one buffer, one draw — the batching the atlas tier gets
     // from packing glyphs into a texture. A model matrix per glyph would have
     // traded that away.
-    expect(outlineXY(ctx, calls)).toHaveLength(4 * 3 * 2); // 4 glyphs × 3 vertices × (x, y)
+    expect(outlineXY(ctx)).toHaveLength(4 * 3 * 2); // 4 glyphs × 3 vertices × (x, y)
     expect(calls.filter((c) => c.name === 'drawElements')).toHaveLength(1);
   });
 
   it('places em-space geometry at the pen and baseline, scaled by fontSize', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, textCmd('A'));
-    const v = outlineXY(ctx, calls);
+    const v = outlineXY(ctx);
 
     const ys = [v[1], v[3], v[5]];
     const xs = [v[0], v[2], v[4]];
@@ -123,9 +121,9 @@ describe('drawText — outline tier', () => {
   });
 
   it('shears synthetic obliques the same way the atlas tier does', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, textCmd('A', { fontStyle: 'italic' }));
-    const v = outlineXY(ctx, calls);
+    const v = outlineXY(ctx);
 
     const ys = [v[1], v[3], v[5]];
     const xs = [v[0], v[2], v[4]];
@@ -137,26 +135,26 @@ describe('drawText — outline tier', () => {
   });
 
   it('leaves small text on the atlas tier', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     dispatch(ctx, textCmd('A', { fontSize: 12 }));
-    expect(paintModes(ctx, calls)).toContain(GLYPH_MODE_MSDF);
+    expect(paintModes(ctx)).toContain(GLYPH_MODE_MSDF);
   });
 
   it('pulls small text across the threshold once the view is zoomed in', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     // 12 world px at 8× is 96 on screen — the rule is what the eye sees, not
     // what the document says.
     ctx.state.push({ transform: new Float32Array([8, 0, 0, 0, 8, 0, 0, 0, 1]) });
     dispatch(ctx, textCmd('A', { fontSize: 12 }));
     ctx.state.pop();
-    expect(paintModes(ctx, calls)).toEqual(new Set([0]));
+    expect(paintModes(ctx)).toEqual(new Set([0]));
   });
 
   it('honours a renderer that turns the tier off', () => {
-    const { ctx, calls } = createRecorderCtx();
+    const { ctx } = createRecorderCtx();
     ctx.textOutlineMinScreenSize = Infinity;
     dispatch(ctx, textCmd('A'));
-    expect(paintModes(ctx, calls)).toEqual(new Set([GLYPH_MODE_MSDF]));
+    expect(paintModes(ctx)).toEqual(new Set([GLYPH_MODE_MSDF]));
   });
 
   it('moves outline glyphs with verticalAlign, like the quads', () => {
@@ -165,8 +163,8 @@ describe('drawText — outline tier', () => {
     const bottom = createRecorderCtx();
     dispatch(bottom.ctx, { ...textCmd('A'), height: 400, verticalAlign: 'bottom' } as DrawCommand);
 
-    expect(outlineXY(bottom.ctx, bottom.calls)[1])
-      .toBeGreaterThan(outlineXY(top.ctx, top.calls)[1]);
+    expect(outlineXY(bottom.ctx)[1])
+      .toBeGreaterThan(outlineXY(top.ctx)[1]);
   });
 
   /**
@@ -182,23 +180,23 @@ describe('drawText — outline tier', () => {
       dispatch(stroked.ctx, textCmd('AAAA', { stroke: STROKE }));
       // Four glyphs' fill and four glyphs' stroke, each batched over the whole
       // group — and both in the one run, which is why this is a single draw.
-      expect(indicesColored(stroked.ctx, stroked.calls, BLACK)).toHaveLength(4 * 3);
-      expect(indicesColored(stroked.ctx, stroked.calls, RED).length).toBeGreaterThan(4 * 3);
+      expect(indicesColored(stroked.ctx, BLACK)).toHaveLength(4 * 3);
+      expect(indicesColored(stroked.ctx, RED).length).toBeGreaterThan(4 * 3);
       expect(stroked.calls.filter((c) => c.name === 'drawElements')).toHaveLength(1);
     });
 
     it('keeps the stroke when the renderer turns the size-based tier off', () => {
-      const { ctx, calls } = createRecorderCtx();
+      const { ctx } = createRecorderCtx();
       ctx.textOutlineMinScreenSize = Infinity;
       dispatch(ctx, textCmd('A', { stroke: STROKE, fontSize: 12 }));
-      expect(indicesColored(ctx, calls, RED).length).toBeGreaterThan(0);
+      expect(indicesColored(ctx, RED).length).toBeGreaterThan(0);
     });
 
     it('paints the stroke over the fill', () => {
-      const { ctx, calls } = createRecorderCtx();
+      const { ctx } = createRecorderCtx();
       dispatch(ctx, textCmd('A', { stroke: STROKE }));
-      const fill = indicesColored(ctx, calls, BLACK);
-      const stroke = indicesColored(ctx, calls, RED);
+      const fill = indicesColored(ctx, BLACK);
+      const stroke = indicesColored(ctx, RED);
       // The fill is the glyph's 3 vertices; the ribbon is larger. Order in the
       // buffer is order on screen: fill first, stroke on top, as Canvas2D and
       // SVG's default paint-order both do it.
@@ -208,15 +206,15 @@ describe('drawText — outline tier', () => {
     });
 
     it('straddles the glyph edge by half the stroke width', () => {
-      const { ctx, calls } = createRecorderCtx();
+      const { ctx } = createRecorderCtx();
       // Round joins on purpose: their outer boundary is an arc of half the
       // width about each corner, so the ribbon is bounded by exactly half a
       // width everywhere. A miter at this glyph's sharp corners overshoots
       // that legitimately, which would make the assertion about the join
       // rather than about the width.
       dispatch(ctx, textCmd('A', { stroke: { ...STROKE, join: 'round', cap: 'round' } }));
-      const xy = outlineXY(ctx, calls);
-      const xs = indicesColored(ctx, calls, RED).map((v) => xy[v * 2]);
+      const xy = outlineXY(ctx);
+      const xs = indicesColored(ctx, RED).map((v) => xy[v * 2]);
       // The glyph spans x ∈ [0, SIZE]. A centred 4-unit stroke reaches half a
       // width outside it on each side, in world units — the stroke width is
       // not scaled by the font size. Precision 1 because the join arcs are
@@ -227,12 +225,12 @@ describe('drawText — outline tier', () => {
     });
 
     it("paints a centered stroke's per-anchor colors over its placeholder paint", () => {
-      const { ctx, calls } = createRecorderCtx();
+      const { ctx } = createRecorderCtx();
       const BLUE = [0, 0, 1, 1];
       const vertexColors = Array.from({ length: 4 }, () => BLUE).flat();
       dispatch(ctx, textCmd('A', { stroke: { paint: { kind: 'solid', color: '#fff' }, width: 4, vertexColors } }));
-      expect(indicesColored(ctx, calls, [1, 1, 1, 1])).toHaveLength(0);
-      expect(indicesColored(ctx, calls, BLUE).length).toBeGreaterThan(3);
+      expect(indicesColored(ctx, [1, 1, 1, 1])).toHaveLength(0);
+      expect(indicesColored(ctx, BLUE).length).toBeGreaterThan(3);
     });
 
     it("paints an aligned stroke's per-anchor colors, which its CPU cut would drop, through the stencil", () => {
@@ -248,10 +246,29 @@ describe('drawText — outline tier', () => {
       expect(drawn).toContain(glProgramHandle(ctx.pathFillVColor));
     });
 
+    it.each(['inner', 'outer'] as const)('clips each colored %s ribbon against its own glyph', (align) => {
+      const { ctx, calls } = createRecorderCtx();
+      const vertexColors = Array.from({ length: 4 }, () => [0, 0, 1, 1]).flat();
+      dispatch(ctx, textCmd('AA', {
+        fill: null, letterSpacing: -40,
+        stroke: { paint: { kind: 'solid', color: '#fff' }, width: { px: 4 }, align, vertexColors },
+      }));
+      const colorProgram = glProgramHandle(ctx.pathFillVColor);
+      let live: unknown;
+      let colorWrite = true;
+      let ribbons = 0;
+      for (const call of calls) {
+        if (call.name === 'useProgram') live = call.args[0];
+        else if (call.name === 'colorMask') colorWrite = call.args[0] === true;
+        else if (call.name === 'drawElements' && live === colorProgram && colorWrite) ribbons++;
+      }
+      expect(ribbons).toBe(2);
+    });
+
     it('draws nothing extra for a zero-width stroke', () => {
       const { ctx, calls } = createRecorderCtx();
       dispatch(ctx, textCmd('A', { stroke: { ...STROKE, width: 0 } }));
-      expect(indicesColored(ctx, calls, RED)).toHaveLength(0);
+      expect(indicesColored(ctx, RED)).toHaveLength(0);
       expect(calls.filter((c) => c.name === 'drawElements')).toHaveLength(1);
     });
 
@@ -259,8 +276,8 @@ describe('drawText — outline tier', () => {
       const { ctx, calls } = createRecorderCtx();
       dispatch(ctx, textCmd('AAAA', { fill: null, stroke: STROKE }));
       // One draw, and nothing in it is the fill.
-      expect(indicesColored(ctx, calls, BLACK)).toHaveLength(0);
-      expect(indicesColored(ctx, calls, RED).length).toBeGreaterThan(4 * 3);
+      expect(indicesColored(ctx, BLACK)).toHaveLength(0);
+      expect(indicesColored(ctx, RED).length).toBeGreaterThan(4 * 3);
       expect(calls.filter((c) => c.name === 'drawElements')).toHaveLength(1);
     });
 
@@ -271,12 +288,12 @@ describe('drawText — outline tier', () => {
     });
 
     it('escalates small text to outlines rather than dropping its stroke', () => {
-      const { ctx, calls } = createRecorderCtx();
+      const { ctx } = createRecorderCtx();
       dispatch(ctx, textCmd('A', { fontSize: 12, stroke: STROKE }));
       // The size threshold picks between two correct renderings of unstroked
       // text. For a stroked run it would pick between a stroke and none, so
       // the run escalates at any size and the atlas tier never sees it.
-      expect(paintModes(ctx, calls)).toEqual(new Set([0]));
+      expect(paintModes(ctx)).toEqual(new Set([0]));
     });
   });
 });

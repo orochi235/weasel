@@ -71,7 +71,7 @@ describe('defaultCommitAdapter', () => {
     const writes: string[][] = [];
     const a = defaultCommitAdapter<P>(scene, {
       getSelection: () => [],
-      setSelection: (ids) => { writes.push(ids as string[]); },
+      setSelection: (ids) => { writes.push([...ids]); },
     });
     a.setSelection([leaf as string]);
     expect(writes).toEqual([[leaf]]);

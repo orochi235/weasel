@@ -20,7 +20,8 @@ export type { LabLoupeProps, ParkedLens } from './lens/LabLoupe';
 export { createLabLoupeSources, LabLoupe, labLoupe } from './lens/LabLoupe';
 export type { LensActionsProps } from './lens/LensActions';
 export { LensActions } from './lens/LensActions';
-export type { LensAttachment, LensOverlayProps, LensReadoutProps } from './lens/LensOverlay';
+export type { LensReadoutProps } from './lens/LensInterior';
+export type { LensAttachment, LensOverlayProps } from './lens/LensOverlay';
 export { LensOverlay, VIEWPORT_ATTACHMENT } from './lens/LensOverlay';
 export { useShownSource } from './lens/LensSlot';
 export type { LensActionApi, LensActionId } from './lens/lensActionDefs';
@@ -102,18 +103,21 @@ export { probeUnderLens } from './regions/probeUnderLens';
 export { createRoutedSource } from './regions/routedSource';
 export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
 export { drawSourceLens, resolveLoupeSource, sourceBoxIn } from './sourceLens';
+export type { PerAxis } from './sources/lensAim';
 export type {
   LensCapture,
   LensDescribeContext,
   LensResolution,
+  LensSampler,
   LensSlotProps,
   LensSource,
+  LensSourceBase,
   LensSourceHandle,
   LensSourceRequest,
   LensSourceStatus,
   LensSources,
 } from './sources/lensSource';
-export { requestsOf, resolveSource, unavailableText } from './sources/lensSource';
+export { requestsOf, resolveSource, shownSource, unavailableText } from './sources/lensSource';
 export type { PixelSourceOptions } from './sources/pixelSource';
 export { createPixelSource } from './sources/pixelSource';
 export type { DomLensOptions, RenderSource } from './sources/renderSource';

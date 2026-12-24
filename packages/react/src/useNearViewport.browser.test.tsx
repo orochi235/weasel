@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { type CSSProperties, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { useNearViewport } from '@weasel-js/react';
@@ -107,4 +108,50 @@ test('an element its tile clips away follows a move inside the tile, which the t
   await expect.poll(near).toBe('false');
   rerender(<ClippedTile above={0} lead={50} />);
   await expect.poll(near).toBe('true');
+});
+
+test('a target needs a layout box inside the viewport to count as near', async () => {
+  function Target({ display, top }: { display: string; top: number }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const isNear = useNearViewport(ref, '0px', false);
+    return <div ref={ref} data-near={String(isNear)} style={{ display, position: 'fixed', top, width: 30, height: 30 }} />;
+  }
+  await page.viewport(800, 600);
+  const { rerender } = render(<Target display="none" top={2000} />);
+  await new Promise((done) => setTimeout(done, 300));
+  expect(near()).toBe('false');
+  rerender(<Target display="block" top={2000} />);
+  expect(near()).toBe('false');
+  rerender(<Target display="block" top={50} />);
+  await expect.poll(near).toBe('true');
+});
+
+test('a clipped element in a shadow tree is asked about as its scroller there scrolls', async () => {
+  await page.viewport(800, 600);
+  const host = document.body.appendChild(document.createElement('div'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  function InShadow() {
+    const ref = useRef<HTMLDivElement>(null);
+    const isNear = useNearViewport(ref, '0px', false);
+    return createPortal(
+      <div data-scroller style={{ position: 'fixed', left: 20, top: 40, width: 200, height: 100, overflow: 'hidden' }}>
+        <div style={{ height: 20_000, paddingTop: 5000 }}>
+          <div style={{ width: 120, height: 80 }} ref={ref} data-near={String(isNear)} />
+        </div>
+      </div>,
+      shadow,
+    );
+  }
+  render(<InShadow />);
+  const shown = () => shadow.querySelector('[data-near]')?.getAttribute('data-near');
+  try {
+    await new Promise((done) => setTimeout(done, 300));
+    expect(shown()).toBe('false');
+    // Still 150 px below the scroller's edge, and inside the viewport.
+    shadow.querySelector('[data-scroller]')!.scrollTop = 4750;
+    await expect.poll(shown, { timeout: 500 }).toBe('true');
+  } finally {
+    cleanup();
+    host.remove();
+  }
 });

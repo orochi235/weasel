@@ -90,6 +90,9 @@ export interface MoveAdapter<TNode extends { id: string }, TPose> {
    *  nothing is recorded; `null` withdraws a node's preview. What a behavior
    *  that keeps moving nodes after the gesture ends writes each frame. */
   previewPoses?(poses: ReadonlyMap<string, TPose | null>): void;
+  /** Optional. Runs `fn`, whose writes through this adapter go unrecorded. An animation that writes
+   *  `setPose` each frame writes through it, so the op it records is the move's only history. */
+  untracked?<T>(fn: () => T): T;
   /** Optional. The animation target of node `id`'s pose, the same one on
    *  every call, so everything animating the node adds; `descriptor` supplies
    *  its axes the first time. `tweenPose`, `springPose`, and `momentum` move
@@ -108,13 +111,15 @@ export interface MoveAdapter<TNode extends { id: string }, TPose> {
   getLayout?(containerId: string): import('../../layout/types').LayoutStrategy<TPose> | null;
 }
 
-/** What any pick consults of the view it is asked for: its camera and which layers it paints. Point picks take it too. */
+/** What any pick consults of the view it is asked for: its camera, and which layers it paints and in what order. Point picks take it too. */
 export interface PickingView {
   /** The camera the region was drawn under. With it, a node on a parallax
    *  layer is tested where that camera's plane paints it. */
   get?(): View;
   /** Whether that view paints a layer at all. */
   layerIsPainted?(layer: string): boolean;
+  /** Where that view paints each layer, higher being nearer the top, or null for the document's order. */
+  layerRanks?(): ReadonlyMap<string, number> | null;
   /** Which view asks: a `<CanvasView>`'s id, or `null` for the surface's own
    *  camera. A host whose camera is not a 2D `View` reads its own by it. */
   viewId?: string | null;
@@ -134,9 +139,9 @@ export interface AreaSelectAdapter {
     view?: PickingView,
   ): string[];
   /** Current selection — read by behaviors to compute additive merges. */
-  getSelection?(): string[];
+  getSelection?(): readonly string[];
   /** Mutator wired by `setSelection` op. */
-  setSelection?(ids: string[]): void;
+  setSelection?(ids: readonly string[]): void;
   /** Apply ops without checkpointing or pushing a history entry. The optional
    *  `label` parameter is accepted (and ignored by transient implementations)
    *  so that this signature is compatible with `MoveAdapter.applyOps`. */
@@ -183,9 +188,9 @@ export interface InsertAdapter<TNode extends { id: string }> {
    *  is supplied. */
   commitInsert?(bounds: Rect): TNode | null;
   /** Materialize the new nodes from a clipboard snapshot, in order.
-   *  Optional — required only for paste. What it returns becomes the
-   *  clipboard the next paste reads, so each node must be shaped like an item
-   *  `snapshotSelection` produces, not merely carry an `id`. */
+   *  Optional — required only for paste. `clipboard` is the copy as it was
+   *  taken; `offset` is the steps the run of pastes of it has taken so far,
+   *  this one included, and `ctx.dropPoint`, when given, where it lands instead. */
   commitPaste?(
     clipboard: ClipboardSnapshot,
     offset: { dx: number; dy: number },
@@ -194,6 +199,7 @@ export interface InsertAdapter<TNode extends { id: string }> {
   /** Snapshot the current selection into the clipboard payload shape.
    *  Optional — required only for copy, cut, and clone's ghost capture. */
   snapshotSelection?(ids: string[]): ClipboardSnapshot;
+  /** One step of a run of pastes: the nth paste of one copy is offset by n of them. */
   getPasteOffset?(clipboard: ClipboardSnapshot): { dx: number; dy: number };
   /** Mutator wired by `insertNode`-using ops (kit-side InsertOp). `index` is
    *  the node's z-position among its siblings. `createDeleteOp` captures it
@@ -202,11 +208,11 @@ export interface InsertAdapter<TNode extends { id: string }> {
    *  Omit only for an unordered store. */
   insertNode(node: TNode, index?: number): void;
   /** Mutator wired by `setSelection` ops batched alongside paste. */
-  setSelection(ids: string[]): void;
+  setSelection(ids: readonly string[]): void;
   /** Optional: see MoveAdapter.applyOps. */
   applyOps?(ops: Op[], label: string): void;
   /** Returns the current selection. Used by clone behaviors. */
-  getSelection(): string[];
+  getSelection(): readonly string[];
 }
 
 /**

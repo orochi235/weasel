@@ -174,7 +174,7 @@
   --_s-fill: color-mix(in oklab, var(--_s-tint) var(--_s-tint-mix), var(--_s-surface));
 }
 
-:where(.lk-sidebar-section[data-stance]) {
+:where(.lk-sidebar-section[data-stance]:not([data-tint-accent])) {
   --wzl-accent: var(--_s-recolor);
   --wzl-accent-base: var(--_s-recolor);
   --wzl-accent-strong: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
@@ -311,25 +311,26 @@ button.lk-sidebar-section__head {
     overflow: hidden;
   }
 
-  [data-affordance-kind='resize-y'] {
-    background: var(--wzl-line-subtle);
-  }
+  // The stack's own seams: one in a windease container inside a section's body is styled by its owner.
+  .lk-sidebar-panes__zone > .windease-affordance-hit {
+    > [data-affordance-kind='resize-y'] {
+      background: var(--wzl-line-subtle);
+      .seam-lit(-2px 0);
+    }
 
-  // A seam that cannot move is marked disabled, and does not light up as if it could.
-  .windease-affordance-hit:not([aria-disabled='true']):hover [data-affordance-kind='resize-y'],
-  .windease-affordance-hit:not([aria-disabled='true']):focus-visible [data-affordance-kind='resize-y'] {
-    background: var(--wzl-accent);
-  }
+    // A seam that cannot move is marked disabled, and does not light up as if it could.
+    &:not([aria-disabled='true']):hover > [data-affordance-kind='resize-y'],
+    &:not([aria-disabled='true']):focus-visible > [data-affordance-kind='resize-y'] {
+      background: var(--wzl-accent);
+    }
 
-  [data-affordance-kind='resize-y'] {
-    .seam-lit(-2px 0);
-  }
+    &:not([aria-disabled='true']):hover > [data-affordance-kind='resize-y'] {
+      .seam-lit-on();
+    }
 
-  .windease-affordance-hit:not([aria-disabled='true']):hover [data-affordance-kind='resize-y'] {
-    .seam-lit-on();
-  }
-
-  .windease-affordance-hit:focus-visible {
-    outline: none;
+    // A disabled one keeps the browser's ring, having no accent to show focus with.
+    &:not([aria-disabled='true']):focus-visible {
+      .seam-focus();
+    }
   }
 }

@@ -54,3 +54,19 @@ it('draws the field a section marks heading in its frame’s heading, not its ro
     { inner: ['on', 'bold'], control: undefined },
   ]);
 });
+
+it('keys a run of tabs by its first tab, drawn or not, so a tab that empties keeps the strip', () => {
+  const tab = (key: string) => ({ name: key, as: 'tab', members: { [key]: flag(key) } }) as const;
+  const children: PrefObject['children'] = { one: tab('a'), two: tab('b') };
+  const keyWith = (empty: string) => {
+    const parts: ObjectLeafParts<string> = {
+      path: 'text',
+      cell: (key) => key,
+      rows: (cells) => cells.filter((key) => key !== empty),
+      barCells: () => [],
+      frame: () => [],
+    };
+    return (objectRows(children, parts) as ReactElement[]).map((n) => n.key);
+  };
+  expect(keyWith('a')).toEqual(keyWith(''));
+});

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PathBuilder } from '@weasel-js/core/math';
+import { PATH_C, PATH_L, PATH_M, PATH_Z, PathBuilder } from '@weasel-js/core/math';
 import { boundsOfPath } from '@weasel-js/geom';
 import { outlinePath } from './outline';
 import { outlinePolyline, outlineRings, portsOnOutline, rayHit } from './onOutline';
@@ -164,5 +164,39 @@ describe('portsOf — on the outline', () => {
   it('leaves a participant with no outline on its bounds', () => {
     const ports = portsOf({ id: 'n', kind: 'mark', data: { diagram: {} } }, BOX);
     expect(ports.find((p) => p.id === 'w')!.point).toEqual({ x: 0, y: 20 });
+  });
+});
+
+describe('outlineRings on a custom path', () => {
+  const FAR: Bounds = { x: 200, y: 100, width: 100, height: 40 };
+  const unit = (commands: number[], coords: number[], extra: object = {}) =>
+    ({ kind: 'polygon', commands: Uint8Array.from(commands), coords: Float32Array.from(coords), fillRule: 'nonzero', ...extra }) as const;
+
+  it('draws rounded corners as the painter does, so a corner port lands on the arc', () => {
+    const round = { shape: 'round', radius: 0.25 } as const;
+    const square = { ...unit([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z], [0, 0, 1, 0, 1, 1, 0, 1]), corners: [round, round, round, round] };
+    const box = { x: 0, y: 0, width: 100, height: 100 };
+    const [ne] = portsOnOutline([port(100, 0)], square as never, box);
+    expect(ne!.point.x).toBeCloseTo(75 + 25 / Math.SQRT2, 0);
+    expect(ne!.point.y).toBeCloseTo(25 - 25 / Math.SQRT2, 0);
+  });
+
+  it('starts a path that opens with a line at the path\'s origin, in a box away from the world origin', () => {
+    const square = unit([PATH_L, PATH_L, PATH_L, PATH_Z], [1, 0, 1, 1, 0, 1]);
+    expect(outlineRings(square as never, FAR)).toEqual([[200, 100, 300, 100, 300, 140, 200, 140, 200, 100]]);
+    expect(portsOnOutline([port(200, 100)], square as never, FAR)[0]!.point).toEqual({ x: 200, y: 100 });
+  });
+
+  it('starts a path that opens with a curve at the path\'s origin', () => {
+    const square = unit([PATH_C, PATH_L, PATH_L, PATH_Z], [0.25, 0, 0.75, 0, 1, 0, 1, 1, 0, 1]);
+    const [ring] = outlineRings(square as never, FAR);
+    expect(ring!.slice(0, 2)).toEqual([200, 100]);
+    expect(Math.min(...ring!.filter((_, i) => i % 2 === 1))).toBe(100);
+  });
+
+  it('closes an open outline only where its fill does', () => {
+    const vee = (openFill: 'close' | 'none') => unit([PATH_M, PATH_L, PATH_L], [0, 0, 0.5, 1, 1, 0], { openFill });
+    expect(outlineRings(vee('close') as never, FAR)).toEqual([[200, 100, 250, 140, 300, 100, 200, 100]]);
+    expect(outlineRings(vee('none') as never, FAR)).toEqual([[200, 100, 250, 140, 300, 100]]);
   });
 });

@@ -564,3 +564,11 @@ describe('shadowed', () => {
     expect(r.entries()[0]!.shadowed.map((s) => s.value)).toEqual(['B', 'A']);
   });
 });
+
+it('keeps the empty stack snapshot after the order reservation expires', async () => {
+  const r = createReflectable<string>({ holdPlace: true });
+  r.push('a', 'value')();
+  const empty = r.stack('a');
+  await Promise.resolve();
+  expect(r.stack('a')).toBe(empty);
+});

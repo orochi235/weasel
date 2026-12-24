@@ -1,19 +1,10 @@
 import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from './ShaderProgram';
-import { CUSTOM_ATTRIBUTES, CUSTOM_KIT_UNIFORMS, CUSTOM_VERT_SRC } from './customPrelude';
-import { extractUniformArrays, extractUniformNames } from './extractUniformNames';
-import { getProgramSource, sameProgramSource, type ProgramSource } from './registerProgram';
+import { CUSTOM_ATTRIBUTES, CUSTOM_VERT_SRC } from './customPrelude';
+import { getProgramSource, programSourceRegistry, sameProgramSource, type ProgramSource } from './registerProgram';
 import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
 import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
 import { warnMissingProgram } from '../warnOnce';
-import { KIT_COLOR_UNIFORMS } from './kitColor';
-
-/** Every uniform a custom program may be written through. Both stages, not
- *  just the fragment one: a name never looked up is written through `null`,
- *  which GL accepts silently, so the uniform keeps its zero default. */
-function customUniformNames(vertSrc: string, fragSrc: string): string[] {
-  return [...CUSTOM_KIT_UNIFORMS, ...extractUniformNames(vertSrc), ...extractUniformNames(fragSrc)];
-}
 
 /** Compile a registered program's source on `gpu`, with every uniform
  *  location and array base it may be written through. */
@@ -28,9 +19,7 @@ function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSource): S
   if (!src.glsl) throw new MissingSourceError(id, 'glsl');
   const { frag } = src.glsl;
   const vertSrc = src.glsl.vert ?? CUSTOM_VERT_SRC;
-  const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } }, { kitColor: true });
-  program.lookupUniforms([...customUniformNames(vertSrc, frag), ...KIT_COLOR_UNIFORMS]);
-  program.lookupUniformArrays(new Map([...extractUniformArrays(vertSrc), ...extractUniformArrays(frag)]));
+  const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } }, { kitColor: true, reflectUniforms: true });
   program.lookupAttributes(CUSTOM_ATTRIBUTES);
   // Waited for here, so a source that fails is declined at registration and not at its first draw.
   program.settle();
@@ -54,16 +43,19 @@ export class CustomPrograms {
   readonly registry = new Map<string, ShaderProgram>();
   /** The source each compiled program was built from. */
   private readonly sources = new Map<string, ProgramSource>();
-  /** Advanced when a program is compiled again over one already drawn with, or
-   *  dropped, which leaves every retained surface drawn by the old one stale. */
+  /** Advanced when a program drawn with is replaced or dropped, or one that failed to compile now has: each leaves
+   *  retained surfaces stale. A change of registered source does too, which `retainStampFor` reads for itself. */
   epoch = 0;
   /** The source last failed to compile for each id, so that source is
    *  reported once and not compiled again every frame. */
   private readonly declined = new Map<string, ProgramSource>();
-  /** A replacement still compiling for each id, which the program it replaces draws in place of until it has. */
+  private sourceVersion = programSourceRegistry.getVersion();
+  /** A replacement in trial for each id, which the program it replaces draws in place of until the trial ends. */
   private readonly pending = new Map<string, { src: ProgramSource; program: ShaderProgram }>();
 
   constructor(private readonly gpu: GpuDevice) {}
+
+  readonly drawnSource = (id: string): ProgramSource | null => this.sources.get(id) ?? getProgramSource(id);
 
   /** Compile `id`'s registered source, unless the program held is already
    *  built from it. Throws when there is none, or on a compile failure. */
@@ -89,19 +81,21 @@ export class CustomPrograms {
     return waiting !== undefined && sameProgramSource(src, waiting.src);
   }
 
-  /** Draw `id` with `program` from now on; one replacing a program and still compiling waits in `pending`, the
-   *  replaced one drawing until it is known to have compiled. */
+  /** Draw `id` with `program` from now on; one replacing a program and not yet known to draw what that one draws
+   *  waits in `pending`, the replaced one drawing until then. */
   private install(id: string, src: ProgramSource, program: ShaderProgram): void {
     this.discardPending(id);
     const previous = this.registry.get(id);
-    if (previous && !program.ready()) {
-      this.pending.set(id, { src, program });
-      return;
-    }
     if (previous) {
+      this.gpu.holdInTrial?.(program, previous);
+      if (!program.ready()) {
+        this.pending.set(id, { src, program });
+        return;
+      }
+      this.gpu.holdInTrial?.(program, null);
       this.gpu.deleteProgram(previous);
-      this.epoch++;
     }
+    if (previous || this.declined.has(id)) this.epoch++;
     this.registry.set(id, program);
     this.sources.set(id, src);
     this.declined.delete(id);
@@ -114,10 +108,15 @@ export class CustomPrograms {
     this.pending.delete(id);
   }
 
-  /** Swap in each pending replacement that has compiled, and decline each that failed, its predecessor still
-   *  drawing. */
+  /** Swap in each pending replacement known to draw, and decline each that failed, its predecessor still
+   *  drawing. One whose source is no longer the registered one is dropped, whatever became of it. */
   private settlePending(): void {
     for (const [id, { src, program }] of [...this.pending]) {
+      const current = getProgramSource(id);
+      if (!current || !sameProgramSource(current, src)) {
+        this.discardPending(id);
+        continue;
+      }
       if (!program.ready()) continue;
       this.pending.delete(id);
       try {
@@ -146,6 +145,13 @@ export class CustomPrograms {
    *  source that fails keeps the old program drawing. */
   refresh(): void {
     this.settlePending();
+    const version = programSourceRegistry.getVersion();
+    if (version !== this.sourceVersion) {
+      this.sourceVersion = version;
+      for (const [id, source] of this.declined) {
+        if (getProgramSource(id) !== source) this.declined.delete(id);
+      }
+    }
     for (const [id, compiled] of this.sources) {
       const src = getProgramSource(id);
       if (!src) {
@@ -174,8 +180,10 @@ export class CustomPrograms {
    * decline the paint, not take down the frame.
    */
   ensure(id: string): ShaderProgram | null {
-    const existing = this.registry.get(id);
-    if (existing) return existing;
+    return this.registry.get(id) ?? this.compileFirst(id);
+  }
+
+  private compileFirst(id: string): ShaderProgram | null {
     const src = getProgramSource(id);
     if (!src) {
       warnMissingProgram(id, `weasel: no program "${id}" is registered, so what draws with it draws nothing; `
@@ -200,6 +208,7 @@ export class CustomPrograms {
    *  context's program; and a compile that failed before the loss is tried
    *  again, as the loss may be why it failed. */
   restore(): void {
+    this.epoch++;
     for (const id of [...this.pending.keys()]) this.discardPending(id);
     this.declined.clear();
     for (const id of [...this.registry.keys()]) {
@@ -231,6 +240,16 @@ export class CustomPrograms {
     } catch {
       return false;
     }
+  }
+
+  programsReady(): boolean {
+    for (const program of this.registry.values()) {
+      if (!program.ready()) return false;
+    }
+    for (const { program } of this.pending.values()) {
+      if (!program.ready()) return false;
+    }
+    return true;
   }
 
   /** Delete every compiled program. */

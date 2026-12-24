@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '../paths/builder';
+import type { PolygonPath } from '../path';
+import { resolveCorners } from '../paths/corners';
+import { hasCorners, withCorner } from '../paths/cornerSpec';
 import { pathToAnchors } from '../paths/anchors';
 import { nearestOnPath } from '../nearest';
 import { PATH_C, PATH_L, PATH_M } from '../commands';
-import type { Point } from '../paths/cubicMath';
+import { cubicPointAt, type Point } from '../paths/cubicMath';
 import {
   applyPathWarp, bicubicMesh, bilinearQuad, coonsMesh, planeOver, clothOver, meshGridOver,
   moveWarpControl, pathWarpMap, projectiveQuad, resizeCloth, warpPath,
@@ -97,7 +100,7 @@ describe('warpPath', () => {
       expect(Array.from(out.commands)).toContain(PATH_C);
       for (let k = 0; k <= 50; k++) {
         const target = bend({ x: 2 * k, y: 0 });
-        expect(nearestOnPath(out.commands, out.coords, target.x, target.y)!.distance).toBeLessThanOrEqual(tolerance + 1e-6);
+        expect(nearestOnPath(out.commands, out.coords, target.x, target.y, { x: 0, y: 0 })!.distance).toBeLessThanOrEqual(tolerance + 1e-6);
       }
     }
   });
@@ -107,6 +110,64 @@ describe('warpPath', () => {
     const warp = { ...planeOver({ x: 0, y: 0, width: 100, height: 100 }, 'perspective'), corners };
     const diagonal = new PathBuilder().moveTo(0, 0).lineTo(100, 100).build();
     expect(Array.from(applyPathWarp(diagonal, warp).commands)).toEqual([PATH_M, PATH_L]);
+  });
+});
+
+describe('a perspective warp of a path past its horizon', () => {
+  // The projective map onto these corners divides by 1 + y.
+  const warp = {
+    ...planeOver({ x: 0, y: 0, width: 1, height: 1 }, 'perspective'),
+    corners: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0.75, y: 1 }, { x: 0.25, y: 1 }] as Quad,
+  };
+  const free = { ...warp, mode: 'free' as const };
+  const line = (y0: number, y1: number) => new PathBuilder().moveTo(0.5, y0).lineTo(0.25, y1).build();
+  const at = { x: 0.25, y: 0.5 };
+
+  it('warps bilinearly a path that reaches the horizon or lies beyond it', () => {
+    const bulge = new PathBuilder().moveTo(0, 0).curveTo(0, -1.4, 1, -1.4, 1, 0).build();
+    for (const path of [line(-1, 0), line(-3, 0), line(-3, -2), bulge]) {
+      expect(pathWarpMap(warp, path)(at)).toEqual(pathWarpMap(free, path)(at));
+      expect(applyPathWarp(path, warp, 0.01)).toEqual(applyPathWarp(path, free, 0.01));
+    }
+  });
+
+  it('stays projective for a path outside the box but short of it, though a handle reaches past', () => {
+    const bulge = new PathBuilder().moveTo(0, 0).curveTo(0, -1.2, 1, -1.2, 1, 0).build();
+    for (const path of [line(-0.5, 0), bulge]) {
+      const p = pathWarpMap(warp, path)(at);
+      close(p, { x: 1 / 3, y: 2 / 3 });
+      expect(p).not.toEqual(pathWarpMap(free, path)(at));
+    }
+  });
+});
+
+describe('a warp of a path with rounded corners', () => {
+  const rounded = (radius = 10) => withCorner(square(0, 0, 100), 0, { shape: 'round', radius });
+  const strays = (out: PolygonPath, source: PolygonPath, map: (p: Point) => Point) => {
+    const { anchors } = pathToAnchors(resolveCorners(source));
+    const arc = anchors[0].find((a) => a.outHandle)!;
+    const end = anchors[0][(anchors[0].indexOf(arc) + 1) % anchors[0].length];
+    return Math.max(...Array.from({ length: 21 }, (_, k) => {
+      const p = map(cubicPointAt(arc, arc.outHandle!, end.inHandle!, end, k / 20));
+      return nearestOnPath(out.commands, out.coords, p.x, p.y, { x: 0, y: 0 })!.distance;
+    }));
+  };
+
+  it('lands each corner as the curve the warp makes of it', () => {
+    const stretch = { ...planeOver({ x: 0, y: 0, width: 100, height: 100 }), corners: [
+      { x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 200 }, { x: 0, y: 200 },
+    ] as Quad };
+    const out = applyPathWarp(rounded(), stretch);
+    expect(hasCorners(out)).toBe(false);
+    expect(pathToAnchors(out).anchors[0]).toHaveLength(5);
+    expect(strays(out, rounded(), ({ x, y }) => ({ x: 3 * x, y: 2 * y }))).toBeLessThan(0.5);
+  });
+
+  it('carries a corner beside a pin with the fill the pin pulls', () => {
+    const pins = [{ from: { x: 20, y: 0 }, to: { x: 30, y: -15 } }, { from: { x: 90, y: 90 }, to: { x: 90, y: 90 } }];
+    const source = rounded(20);
+    const warp = { kind: 'pin' as const, pins };
+    expect(strays(applyPathWarp(source, warp), source, pathWarpMap(warp, source))).toBeLessThan(0.6);
   });
 });
 
@@ -136,4 +197,18 @@ describe('path warps', () => {
     expect(finer.mesh.points).toHaveLength(25);
     close(finer.mesh.points[12], { x: 60, y: 35 }, 1e-9);
   });
+});
+
+it('warps the closing cubic of a single-anchor loop', () => {
+  const loop = new PathBuilder().moveTo(0, 0).curveTo(100, 0, 0, 100, 0, 0).close().build();
+  expect(pathToAnchors(loop).anchors[0]).toHaveLength(1);
+  const warped = warpPath(loop, ({ x, y }) => ({ x, y }));
+  expect(Array.from(warped.commands)).toContain(PATH_C);
+});
+
+it('keeps the stored corner on an isolated anchor', () => {
+  const corner = { shape: 'round', radius: 10 } as const;
+  const path = withCorner(new PathBuilder().moveTo(1, 2).build(), 0, corner);
+  const warped = warpPath(path, ({ x, y }) => ({ x: x + 1, y }));
+  expect(pathToAnchors(warped).anchors[0][0]).toMatchObject({ x: 2, y: 2, corner });
 });

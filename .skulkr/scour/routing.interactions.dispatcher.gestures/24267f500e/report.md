@@ -1,11 +1,11 @@
 # routing.interactions.dispatcher.gestures: saturation
 
-Repeated blind reviews of the area `routing.interactions.dispatcher.gestures` (12 files, 1997 lines) at the frozen commit
+Repeated blind reviews of the area `routing.interactions.dispatcher.gestures` (13 files, 1997 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report routing.interactions.dispatcher.gestures` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.24. `skulkr scour report routing.interactions.dispatcher.gestures` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,15 +16,20 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.1 |
-|   2 | codex  |       11 |  10 |       11 |  10 |   1 |       22.3 |   11.3 |    69.4% | $0.31 |    $0.03 |     2.0 |
-|   3 | codex  |       15 |   8 |       19 |  12 |   6 |       27.0 |    8.0 |    29.6% | $0.39 |    $0.04 |     2.5 |
-|   4 | codex  |       13 |   4 |       23 |  13 |   4 |       38.8 |   15.8 |    27.0% | $0.30 |    $0.04 |     2.0 |
-|   5 | codex  |       14 |   3 |       26 |  12 |   7 |       34.2 |    8.2 |    17.2% | $0.30 |    $0.05 |     2.1 |
-|   6 | codex  |        0 |   0 |       26 |  12 |   7 |       34.6 |    8.6 |    18.0% | $0.24 |    $0.06 |     0.4 |
-|   7 | codex  |       14 |  10 |       36 |  20 |   8 |       57.4 |   21.4 |    26.0% | $0.68 |    $0.06 |     3.4 |
-|   8 | codex  |       15 |   6 |       42 |  21 |  11 |       59.5 |   17.5 |    22.0% | $0.61 |    $0.07 |     2.9 |
-|   9 | codex  |       10 |   2 |       44 |  21 |   9 |       65.8 |   21.8 |    20.4% | $0.68 |    $0.08 |     2.8 |
-|  10 | codex  |       13 |   2 |       46 |  22 |   7 |       77.1 |   31.1 |    19.4% | $0.52 |    $0.09 |     2.3 |
+|   2 | codex  |       11 |  10 |       10 |   9 |   1 |       19.0 |    9.0 |    66.9% | $0.31 |    $0.03 |     2.0 |
+|   3 | codex  |       15 |   8 |       18 |  11 |   6 |       24.7 |    6.7 |    27.4% | $0.39 |    $0.04 |     2.5 |
+|   4 | codex  |       13 |   4 |       22 |  12 |   4 |       35.5 |   13.5 |    25.2% | $0.30 |    $0.05 |     2.0 |
+|   5 | codex  |       14 |   3 |       25 |  12 |   6 |       34.6 |    9.6 |    18.5% | $0.30 |    $0.05 |     2.1 |
+|   6 | codex  |        0 |   0 |       25 |  12 |   6 |       35.0 |   10.0 |    19.2% | $0.24 |    $0.06 |     0.4 |
+|   7 | codex  |       14 |  10 |       35 |  22 |   6 |       69.6 |   34.6 |    32.5% | $0.68 |    $0.06 |     3.4 |
+|   8 | codex  |       15 |   6 |       41 |  23 |  11 |       62.0 |   21.0 |    27.7% | $0.61 |    $0.07 |     2.9 |
+|   9 | codex  |       10 |   2 |       43 |  23 |   9 |       69.1 |   26.1 |    25.9% | $0.68 |    $0.08 |     2.8 |
+|  10 | codex  |       13 |   2 |       45 |  24 |   7 |       82.0 |   37.0 |    24.8% | $0.52 |    $0.09 |     2.3 |
+|  11 | codex  |        6 |   6 |       51 |  30 |   7 |      109.4 |   58.4 |    29.5% | $0.44 |    $0.09 |     1.6 |
+|  12 | codex  |        6 |   2 |       53 |  28 |  11 |       85.7 |   32.7 |    25.4% | $0.50 |    $0.09 |     1.9 |
+|  13 | codex  |        6 |   3 |       56 |  30 |  10 |       97.5 |   41.5 |    26.1% | $0.40 |    $0.10 |     1.5 |
+|  14 | codex  |        9 |   2 |       58 |  30 |  10 |       99.8 |   41.8 |    24.4% | $0.46 |    $0.10 |     1.9 |
+|  15 | codex  |        5 |   0 |       58 |  28 |  11 |       91.3 |   33.3 |    21.6% | $0.40 |    $0.11 |     1.6 |
 
 ## Estimates
 
@@ -33,7 +38,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        47 |       53 |       10.0 |   33.1 |    22.0% |       – |
+| all sources | Chao2     |        52 |       65 |       15.0 |   35.9 |    23.7% |       – |
 
 ## Defects
 
@@ -41,7 +46,7 @@ Each source's column counts the occasions that found the defect.
 
 | id  | defect                                                                                                                                   | where                                                                                                                | first | codex | severity |
 |-----|------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|------:|------:|----------|
-| D1  | A listener can remain subscribed after unsubscribing during deferred activation.                                                         | packages/routing/src/interactions/dispatcher/deferredStart.ts:20                                                     |     1 |     7 | medium   |
+| D1  | A listener can remain subscribed after unsubscribing during deferred activation.                                                         | packages/routing/src/interactions/dispatcher/deferredStart.ts:20                                                     |     1 |     5 | medium   |
 | D2  | A declined key binding can show a refusal even when another action passed its enabled gate                                               | packages/routing/src/interactions/dispatcher/dispatcher.ts:122 (route)                                               |     2 |     4 | medium   |
 | D3  | Nested dispatch can give later candidates the inner event's view and platform                                                            | packages/routing/src/interactions/dispatcher/dispatcher.ts:98 (handleInput)                                          |     2 |     4 | medium   |
 | D4  | A deferred drag never starts for supported synthetic input without client coordinates                                                    | packages/routing/src/interactions/dispatcher/deferredStart.ts:26 (onMove)                                            |     2 |     1 | low      |
@@ -49,18 +54,18 @@ Each source's column counts the occasions that found the defect.
 | D6  | Canceling all gestures during a hand-off can start another drag                                                                          | packages/routing/src/interactions/dispatcher/handOff.ts:21 (handOff)                                                 |     2 |     4 | medium   |
 | D7  | Hand-off loses the keymap that supplied the winning drag binding                                                                         | packages/routing/src/interactions/dispatcher/handOff.ts:20 (handOff)                                                 |     2 |     4 | medium   |
 | D8  | Predictions report immediate carry actions as eligible before the drop                                                                   | packages/routing/src/interactions/dispatcher/dispatcher.ts:170 (createDispatcher)                                    |     2 |     2 | medium   |
-| D9  | An ongoing action bound to a click can remain in flight after the pointer releases                                                       | packages/routing/src/interactions/dispatcher/gestureRun.ts:274 (invokeAction)                                        |     2 |     5 | medium   |
+| D9  | An ongoing action bound to a click can remain in flight after the pointer releases                                                       | packages/routing/src/interactions/dispatcher/gestureRun.ts:274 (invokeAction)                                        |     2 |     6 | medium   |
 | D10 | A wheel routed to a shared dispatcher can use another view's camera during a drag                                                        | packages/routing/src/interactions/dispatcher/dispatchCore.ts:224 (createDispatchCore)                                |     2 |     1 | low      |
 | D11 | A release that first crosses an action's drag threshold does not start the action                                                        | packages/routing/src/interactions/dispatcher/deferredStart.ts:44 (onEnd)                                             |     2 |     2 | medium   |
 | D12 | An older drag's passing move can cancel its replacement.                                                                                 | packages/routing/src/interactions/dispatcher/gestureRun.ts:161 (pumpGesture)                                         |     3 |     1 | low      |
 | D13 | A reentrant start can overwrite another ongoing handle.                                                                                  | packages/routing/src/interactions/dispatcher/gestureRun.ts:317 (invokeAction)                                        |     3 |     2 | low      |
 | D14 | An outer surface can consume a wheel event meant for a surface inside a shadow root.                                                     | packages/routing/src/interactions/dispatcher/dispatchCore.ts:152 (landedNestedIn)                                    |     3 |     3 | medium   |
-| D15 | Replacing the view resolver abandons existing pointer pins.                                                                              | packages/routing/src/interactions/dispatcher/dispatchCore.ts:218 (createDispatchCore)                                |     3 |     5 | medium   |
+| D15 | Replacing the view resolver abandons existing pointer pins.                                                                              | packages/routing/src/interactions/dispatcher/dispatchCore.ts:218 (createDispatchCore)                                |     3 |     1 | medium   |
 | D16 | Prediction reports an ordinary wheel binding for a wheel event claimed by a running drag.                                                | packages/routing/src/interactions/dispatcher/dispatcherApi.ts:200 (Dispatcher.resolveOnly)                           |     3 |     1 | low      |
 | D17 | A wheel event consumed by a gesture produces no dispatch trace.                                                                          | packages/routing/src/interactions/dispatcher/dispatcher.ts:103 (handleInput)                                         |     3 |     1 | low      |
 | D18 | Input-only cancellation can cancel a UI action as it starts.                                                                             | packages/routing/src/interactions/dispatcher/gestureRun.ts:126 (endAllGestures)                                      |     3 |     1 | low      |
 | D19 | A non-finite trace limit can make recording unbounded.                                                                                   | packages/routing/src/interactions/dispatcher/dispatchTrace.ts:52 (createTraceRing)                                   |     3 |     2 | low      |
-| D20 | A canceled deferred start that throws can remove its replacement drag from flight.                                                       | packages/routing/src/interactions/dispatcher/gestureRun.ts:292 (invokeAction)                                        |     4 |     5 | medium   |
+| D20 | A canceled deferred start that throws can remove its replacement drag from flight.                                                       | packages/routing/src/interactions/dispatcher/gestureRun.ts:292 (invokeAction)                                        |     4 |     1 | medium   |
 | D21 | Prediction reports an action for a misbound hover even though the action cannot run.                                                     | packages/routing/src/interactions/dispatcher/dispatcher.ts:169 (createDispatcher)                                    |     4 |     1 | low      |
 | D22 | A keymap cascade records a dispatch failure before a later keymap handles the same input successfully.                                   | packages/routing/src/interactions/dispatcher/dispatcher.ts:120 (route)                                               |     4 |     2 | low      |
 | D23 | Misbinding warning keys remain stored after their actions are removed and accumulate over time.                                          | packages/routing/src/interactions/dispatcher/gestureRun.ts:226 (reportMisbound)                                      |     4 |     2 | low      |
@@ -94,3 +99,16 @@ Each source's column counts the occasions that found the defect.
 | D51 | Canceling all gestures inside a start that returns an empty handle still passes the input on and starts the next candidate action        | packages/routing/src/interactions/dispatcher/gestureRun.ts:305 (invokeAction)                                        |     9 |     1 | medium   |
 | D52 | A pointer release leaves a drag in flight when the coordinate mapper throws during endGesture                                            | packages/routing/src/interactions/dispatcher/gestureRun.ts:80 (endGesture)                                           |    10 |     1 | medium   |
 | D53 | The synthetic move sent on a threshold-crossing release leaves the release point out of the drag trail                                   | packages/routing/src/interactions/dispatcher/deferredStart.ts:66 (onEnd)                                             |    10 |     1 | medium   |
+| D54 | A deferred drag loses its release commit when the synthetic move sent on a threshold-crossing release passes                             | packages/routing/src/interactions/dispatcher/deferredStart.ts:92 (onEnd)                                             |    11 |     3 | medium   |
+| D55 | A pencil stroke drops the lift point once its drag has started                                                                           | packages/routing/src/interactions/dispatcher/gestureRun.ts:207 (pumpGesture)                                         |    11 |     2 | medium   |
+| D56 | A nested wheel handler can leave the previous canvas holding the keyboard                                                                | packages/routing/src/interactions/dispatcher/dispatchCore.ts:284 (createDispatchCore.activate)                       |    11 |     1 | medium   |
+| D57 | A start that opens a replacement drag and then throws erases the replacement's trail                                                     | packages/routing/src/interactions/dispatcher/gestureRun.ts:320 (invokeAction)                                        |    11 |     4 | medium   |
+| D58 | A new press can overwrite a drag opened by the old drag's end callback                                                                   | packages/routing/src/interactions/dispatcher/gestureRun.ts:291 (invokeAction)                                        |    11 |     4 | medium   |
+| D59 | Trace subscribers can replace the hand-off taker before the move is delivered to it                                                      | packages/routing/src/interactions/dispatcher/handOff.ts:33 (handOff)                                                 |    11 |     5 | low      |
+| D60 | Canceling from an action's start leaves the pending gesture's facts behind                                                               | packages/routing/src/interactions/dispatcher/gestureRun.ts:332 (invokeAction)                                        |    12 |     4 | medium   |
+| D61 | A move delivered during initial subscription cannot hand off the drag                                                                    | packages/routing/src/interactions/dispatcher/gestureRun.ts:360 (invokeAction)                                        |    12 |     1 | low      |
+| D62 | A replacement started by an ending handle receives the outer press's origin                                                              | packages/routing/src/interactions/dispatcher/gestureRun.ts:293 (invokeAction)                                        |    13 |     2 | medium   |
+| D63 | A deferred subscription failure cancels the drag at its press coordinates                                                                | packages/routing/src/interactions/dispatcher/gestureRun.ts:313 (invokeAction)                                        |    13 |     2 | low      |
+| D64 | A held key repeat can be consumed outside its binding's reach                                                                            | packages/routing/src/interactions/dispatcher/gestureRun.ts:179 (pumpGesture)                                         |    13 |     1 | low      |
+| D65 | Adding view routing during a root drag can reroute the held pointer                                                                      | packages/routing/src/interactions/dispatcher/dispatchCore.ts:204 (createDispatchCore)                                |    14 |     2 | medium   |
+| D66 | A deferred action turns a reentrant release into a cancellation                                                                          | packages/routing/src/interactions/dispatcher/deferredStart.ts:66 (deferredStart)                                     |    14 |     1 | low      |

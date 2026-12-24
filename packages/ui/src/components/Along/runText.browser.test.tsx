@@ -115,3 +115,42 @@ test('a label constrained to wrap is drawn a line at a time, each line along its
   expect(lines).toEqual(['alpha', 'beta']);
   expect(bend.shadowRoot!.querySelectorAll('path')).toHaveLength(2);
 });
+
+test('restores a curved copy when its source survives replacement of the label contents', async () => {
+  const { getByTestId } = render(<Straight><span data-testid="label">Name</span></Straight>);
+  const label = getByTestId('label');
+  const source = label.firstChild!;
+  const copy = label.querySelector('[data-run-text-bend]')!;
+  expect(copy).not.toBeNull();
+
+  label.replaceChildren(source);
+
+  await expect.poll(() => label.querySelector('[data-run-text-bend]')).not.toBeNull();
+  expect(label.querySelector('[data-run-text-bend]')).not.toBe(copy);
+});
+
+test('lays a transformed caption along the run in the caption’s own coordinate frame', async () => {
+  const { getByTestId } = render(
+    <Straight>
+      <span data-testid="caption" style={{ display: 'inline-block', transform: 'rotate(30deg) scale(1.2)' }}>Caption</span>
+    </Straight>,
+  );
+  const caption = getByTestId('caption');
+  await expect.poll(() => caption.querySelector('[data-run-text-bend]')).not.toBeNull();
+  const copy = caption.querySelector('[data-run-text-bend]')!;
+  const starts = glyphs(copy.shadowRoot!.querySelector('text')!);
+  expect(starts).toHaveLength(7);
+  for (const start of starts) expect(start.y).toBeCloseTo(starts[0]!.y, 0);
+});
+
+test('keeps significant spaces on each line of a curved label', async () => {
+  const { getByTestId } = render(
+    <Straight><span data-testid="spaced" style={{ whiteSpace: 'pre-wrap' }}>{'One\n  Two  words'}</span></Straight>,
+  );
+  const label = getByTestId('spaced');
+  const lines = () => label.querySelector('[data-run-text-bend]')?.shadowRoot?.querySelectorAll('text');
+  await expect.poll(() => lines()?.length).toBe(2);
+  const second = lines()![1]!;
+  expect(second.textContent).toBe('  Two  words');
+  expect(second.getNumberOfChars()).toBe('  Two  words'.length);
+});

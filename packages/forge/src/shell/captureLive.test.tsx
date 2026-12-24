@@ -53,7 +53,7 @@ describe('a story capture of live control state', () => {
     const [mixed, plain] = Array.from(doc.getElementsByTagName('input'));
     expect(mixed?.getAttribute('data-fg-indeterminate')).toBe('native');
     expect(plain?.hasAttribute('data-fg-indeterminate')).toBe(false);
-    const css = doc.getElementsByTagName('style')[0]?.textContent ?? '';
+    const css = Array.from(doc.getElementsByTagName('style'), (sheet) => sheet.textContent).join('\n');
     expect(css).toContain('input:is(:indeterminate, [data-fg-indeterminate])');
     expect(css).toContain(":where([data-fg-indeterminate='native'])");
   });

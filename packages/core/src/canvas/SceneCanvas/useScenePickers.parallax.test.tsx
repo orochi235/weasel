@@ -81,6 +81,20 @@ describe('useScenePickers — parallax layers', () => {
     expect(result.current.pickEvery({ x: 30, y: 30 })).toEqual([]);
   });
 
+  it('boxes a screen-px stroke at the scale its plane is drawn at', () => {
+    const { result } = renderHook(() => {
+      const stroke = { paint: { kind: 'solid', color: '#f00' }, width: { px: 4 } };
+      const scene = useScene<unknown, 'back', Pose>({
+        systemLayers: [{ id: 'back', parallax: { pan: 1, zoom: 0 } }],
+        initial: [{ id: asNodeId('sun'), kind: 'mark', layer: 'back', pose: { x: 0, y: 0, width: 40, height: 40 }, data: { shape: 'rect', stroke } }],
+      });
+      const adapter = useSceneAdapter(scene);
+      return useScenePickers({ scene, adapter, getView: () => ({ x: 0, y: 0, scale: { x: 2, y: 2 } }) });
+    });
+    // 2px past each side on screen, which is 1 unit under a camera at 2.
+    expect(result.current.boundsOf('sun')).toEqual({ x: -1, y: -1, width: 22, height: 22 });
+  });
+
   it('picks a container and its child through the plane', () => {
     const { result } = renderHook(() => {
       const scene = useScene<unknown, 'trees', Pose>({

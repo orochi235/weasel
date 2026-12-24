@@ -83,13 +83,28 @@ export function sequenceLayout(data: SequenceData, opts: SequenceLayoutOptions =
     const box = { x, y, width, height: foot + SEQ.boxPad - y };
     return [{ id: b.id, box, ...(label ? { label: { x: x + (width - label.width) / 2, y: y + 2, ...label } } : {}) }];
   });
-  const all = unionRects([
+  const placed = [
     ...rows.heads.map((h) => h.box), ...rows.notes.map((n) => n.box), ...rows.fragments.map((f) => f.box), ...boxes.map((b) => b.box),
+    ...rows.activations.map((a) => a.box),
+    ...rows.fragments.flatMap((f) => [...(f.tab ? [f.tab] : []), ...f.sections.flatMap((s) => s.label ? [s.label] : [])]),
+    ...boxes.flatMap((b) => b.label ? [b.label] : []),
     ...rows.messages.flatMap((msg) => [...(msg.text ? [msg.text] : []), ...(msg.number ? [msg.number.box] : [])]),
-    { x: 0, y: 0, width: cols.right, height: foot },
-  ])!;
+  ];
+  const lines = rows.messages.map((m) => {
+    const x = Math.min(m.x1, m.x2);
+    return { x, y: m.y, width: (m.loopY === undefined ? Math.max(m.x1, m.x2) : m.x1 + SEQ.loopWidth) - x, height: (m.loopY ?? m.y) - m.y };
+  });
+  const all = unionRects([...placed, ...lines, { x: 0, y: 0, width: cols.right, height: foot }])!;
+  if (all.x < 0) {
+    for (const rect of placed) rect.x -= all.x;
+    for (const point of [...columns, ...lifelines]) point.x -= all.x;
+    for (const msg of rows.messages) {
+      msg.x1 -= all.x;
+      msg.x2 -= all.x;
+    }
+  }
   return {
-    width: Math.ceil(all.x + all.width + SEQ.margin),
+    width: Math.ceil(all.width + SEQ.margin),
     height: Math.ceil(Math.max(foot, all.y + all.height) + SEQ.margin),
     columns, heads: rows.heads, lifelines, messages: rows.messages, activations: rows.activations, notes: rows.notes,
     fragments: rows.fragments, boxes, slots: rows.slots,

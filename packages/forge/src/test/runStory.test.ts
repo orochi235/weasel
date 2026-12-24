@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { meta, story } from '../story/define';
 import type { IconTable } from '@weasel-js/icons';
 import { useIconGlyph } from '@weasel-js/icons/react';
+import * as playhead from '../timeline/Playhead.stories';
 import { runStory } from './runStory';
 
 const FILE = '/repo/x.stories.tsx';
@@ -97,6 +98,11 @@ afterEach(() => {
 });
 
 describe('runStory', () => {
+  it('runs a timeline story at the start of its declared span', async () => {
+    await runStory(playhead, 'LeadInOnce', '/repo/Playhead.stories.tsx', AUTO_TITLE, {
+      check: (host) => expect(host.textContent).toContain('Lead-in: 1.00s to go'),
+    });
+  });
   it('runs a story that renders and has no play', async () => {
     await expect(runStory(mod, 'Plain', FILE, AUTO_TITLE)).resolves.toBeUndefined();
     expect(document.body.children).toHaveLength(0);

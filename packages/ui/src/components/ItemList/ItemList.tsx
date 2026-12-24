@@ -18,7 +18,7 @@ import { DragGhost } from '../DragGhost';
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
 import { describedBy } from '../Disabled/HoldReason';
-import { useRowInput } from './useRowInput';
+import { trailingCellOf, useRowInput } from './useRowInput';
 import { useListCuts, type ItemListCutProps } from './listCuts';
 import s from './ItemList.module.css';
 
@@ -108,10 +108,10 @@ export interface ItemListProps extends HoldProps, ItemListCutProps {
  * `className` and `rowProps`.
  *
  * **Semantics.** The role follows what the list can do:
- * - nothing to select or activate → `list` / `listitem`, and no row is focusable;
+ * - nothing to select, activate, or reorder → `list` / `listitem`, and no row is focusable;
  * - `selectionMode` with no row controls, cuts, or group heads → `listbox` / `option`, `aria-selected`;
  * - any row with `trailing` controls, `selectionMode` with cuts or group heads, or `onAction` or
- *   `onCutsChange` without `selectionMode` → `grid` / `row`, with the leading content and label in one
+ *   `onNudge` or `onCutsChange` without `selectionMode` → `grid` / `row`, with the leading content and label in one
  *   `gridcell` and the controls in a second. Editable cuts count because
  *   Mod+Enter on a row cuts above it, so a row needs a keyboard target. An option may not contain interactive content,
  *   so a list whose rows host toggles cannot be a listbox. A cut or a group's head is a `row` of its own there, and a
@@ -133,7 +133,7 @@ export const ItemList = forwardRef(function ItemList(
   ref: Ref<HTMLDivElement>,
 ) {
   const hasTrailing = rows.some((r) => isDrawn(r.trailing));
-  const activatable = own.onAction !== undefined || own.onCutsChange !== undefined;
+  const activatable = own.onAction !== undefined || own.onNudge !== undefined || own.onCutsChange !== undefined;
   const split = own.onCutsChange !== undefined || Boolean(cuts?.length) || renderGroup !== undefined;
   const mode = listMode({ selectionMode, activatable, controls: hasTrailing, split });
   const interactive = mode !== 'list';
@@ -171,23 +171,7 @@ export const ItemList = forwardRef(function ItemList(
   useUntabbedTrailing(mode === 'grid', input.targets);
 
   const cls = [s.list, className, containerProps?.className].filter(Boolean).join(' ');
-  if (rows.length === 0) {
-    // A list role wants items it does not have; a group can carry the list's name and its hold.
-    return hold.wrap(hold.scope(
-      <div
-        {...containerProps}
-        className={cls}
-        ref={setRefs}
-        role="group"
-        aria-disabled={hold.focus['aria-disabled']}
-        aria-describedby={describedBy(containerProps?.['aria-describedby'], hold.focus['aria-describedby'])}
-        data-held={hold.held}
-      >
-        <div className={s.empty}>{empty ?? '—'}</div>
-      </div>,
-    ));
-  }
-
+  const isEmpty = rows.length === 0;
   const trailingColumn = mode === 'grid' && hasTrailing;
   const roles = LIST_ROLES[mode];
   return hold.wrap(hold.scope(
@@ -195,19 +179,21 @@ export const ItemList = forwardRef(function ItemList(
       {...containerProps}
       className={cls}
       ref={setRefs}
-      role={roles.container}
-      aria-multiselectable={selectionMode === 'multiple' && mode !== 'list' ? true : undefined}
-      aria-readonly={hold.focus['aria-readonly']}
-      aria-orientation={mode === 'listbox' && axis === 'x' ? 'horizontal' : undefined}
+      role={isEmpty ? 'group' : roles.container}
+      aria-disabled={isEmpty || interactive ? hold.focus['aria-disabled'] : undefined}
+      aria-describedby={describedBy(containerProps?.['aria-describedby'], hold.focus['aria-describedby'])}
+      aria-multiselectable={!isEmpty && selectionMode === 'multiple' && mode !== 'list' ? true : undefined}
+      aria-readonly={isEmpty ? undefined : hold.focus['aria-readonly']}
+      aria-orientation={!isEmpty && mode === 'listbox' && axis === 'x' ? 'horizontal' : undefined}
       data-held={hold.held}
       data-axis={axis}
     >
-      {listCuts.dragger}
       {overlay !== undefined && <div className={s.overlay} {...{ [REORDER_SKIP]: '' }}>{overlay}</div>}
-      {ghost && container ? (
+      {isEmpty ? <div className={s.empty}>{empty ?? '—'}</div> : listCuts.dragger}
+      {!isEmpty && ghost && container ? (
         <DragGhost at={ghost} from={container}><GhostRows rows={rows} ids={ghost.ids} /></DragGhost>
       ) : null}
-      {rows.flatMap((row, i) => {
+      {!isEmpty && [...rows.flatMap((row, i) => {
         const tabIndex = interactive ? (row.id === input.tabStop && hold.access.reachable ? 0 : -1) : undefined;
         return [...listCuts.before(i), (
           <div
@@ -232,15 +218,14 @@ export const ItemList = forwardRef(function ItemList(
             onFocus={interactive ? input.onFocus(row) : row.rowProps?.onFocus}
             data-drop={dropSide(dropIndex, i, rows.length)}
             data-dragging={row.dragging ? 'true' : undefined}
-            {...(interactive ? rowHold(hold, row.rowProps?.['aria-describedby']) : {})}
+            {...(interactive ? rowHold(hold, row.rowProps) : {})}
           >
             {mode === 'grid'
               ? <GridCells row={row} tabIndex={tabIndex} trailing={trailingColumn} cellRef={input.targetRef(row.id)} />
               : <RowContent row={row} />}
           </div>
         )];
-      })}
-      {listCuts.before(rows.length)}
+      }), ...listCuts.before(rows.length)]}
     </div>,
   ));
 });
@@ -279,7 +264,7 @@ function useUntabbedTrailing(grid: boolean, targets: ReadonlyMap<string, HTMLEle
   useLayoutEffect(() => {
     if (!grid) return;
     for (const target of targets.values()) {
-      const cell = target.parentElement?.querySelector(`.${s.trailing}`);
+      const cell = trailingCellOf(target.parentElement);
       if (cell) untabControls(cell);
     }
   });
@@ -299,9 +284,13 @@ function ownTabIndex(row: ItemListRow, hold: ControlHold): number | undefined {
 }
 
 /** What each row carries of the list's hold: `aria-disabled` and the reason, which a row takes and an option too, the
- *  reason beside the description the row's own props give it. */
-function rowHold(hold: ControlHold, describes?: string) {
-  return { 'aria-disabled': hold.focus['aria-disabled'], 'aria-describedby': describedBy(describes, hold.focus['aria-describedby']) };
+ *  reason beside the description the row's own props give it. A row its own props disable stays disabled. */
+function rowHold(hold: ControlHold, own?: ItemListRow['rowProps']) {
+  const disabled = own?.['aria-disabled'];
+  return {
+    'aria-disabled': hold.focus['aria-disabled'] ?? (disabled === true || disabled === 'true' || undefined),
+    'aria-describedby': describedBy(own?.['aria-describedby'], hold.focus['aria-describedby']),
+  };
 }
 
 /** The dragged rows as the ghost draws them: leading and label, no controls. */

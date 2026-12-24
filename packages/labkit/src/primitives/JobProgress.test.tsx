@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { JobHandle } from '../job/types';
 import { JobProgress } from './JobProgress';
@@ -76,5 +76,40 @@ describe('JobProgress', () => {
     expect(track).toHaveAttribute('aria-valuemax', '130');
     expect(container.querySelector('.lk-job__count-sizer')).toHaveTextContent('130 / 130');
     expect(container.querySelector('.lk-job__count > span')).toHaveTextContent('130 / 130');
+  });
+
+  it('takes a total of zero as a known total', () => {
+    const { track, container } = parts({ ...base, total: 0 });
+    expect(track).not.toHaveClass('lk-job__track--indeterminate');
+    expect(track).toHaveAttribute('aria-valuemax', '0');
+    expect(track).toHaveAttribute('aria-valuetext', '0 of 0');
+    expect(container.querySelector('.lk-job__count > span')).toHaveTextContent('0 / 0');
+  });
+
+  it('says on the progressbar how a job with a total ended, and how far it got', () => {
+    const failed = parts({ ...base, done: 12, total: 120, status: 'error', error: 'crashed' });
+    expect(failed.track).toHaveAttribute('aria-valuetext', 'Failed, 12 of 120');
+    expect(failed.track).toHaveAttribute('aria-valuenow', '12');
+    const running = parts({ ...base, done: 12, total: 120 });
+    expect(running.track).not.toHaveAttribute('aria-valuetext');
+  });
+
+  it('shows that a job failed when its error has no message', () => {
+    render(<JobProgress job={{ ...base, done: 12, total: 100, status: 'error', error: '' }} />);
+    expect(screen.getByRole('button', { name: 'Failed' })).toBeInTheDocument();
+  });
+
+  it('lists why items failed, from a button', () => {
+    const failures = [
+      { index: 3, error: 'timed out' },
+      { index: 91, error: 'bad input' },
+    ];
+    render(<JobProgress job={{ ...base, done: 118, total: 120, status: 'done', failures }} />);
+    fireEvent.click(screen.getByRole('button', { name: '2 failed' }));
+    const list = screen.getByRole('dialog', { name: 'Failed items' });
+    expect(list).toHaveTextContent('timed out');
+    expect(list).toHaveTextContent('bad input');
+    fireEvent.keyDown(list, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

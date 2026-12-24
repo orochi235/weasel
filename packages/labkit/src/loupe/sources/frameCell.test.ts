@@ -7,6 +7,7 @@ const request: LensSourceRequest<null> = {
   reticle: { x: 0, y: 0 },
   factor: 2,
   size: { width: 40, height: 40 },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 1,
 };
@@ -31,4 +32,41 @@ it('keeps painting a continuous cell after a paint throws', () => {
   failing = false;
   frames.shift()?.();
   expect(paint).toHaveBeenCalledTimes(2);
+});
+
+it('replaces the previous canvas in the same slot', () => {
+  const slot = document.createElement('div');
+  const first = attachFrameCell(
+    slot,
+    request,
+    () => {},
+    () => {},
+    () => true,
+  );
+  const second = attachFrameCell(
+    slot,
+    request,
+    () => {},
+    () => {},
+    () => true,
+  );
+  expect(slot.children).toHaveLength(1);
+  first.detach();
+  expect(slot.children).toHaveLength(1);
+  second.detach();
+  expect(slot.children).toHaveLength(0);
+});
+
+it('keeps only one pending frame across updates with a queueing scheduler', () => {
+  const frames: (() => void)[] = [];
+  const cell = attachFrameCell(
+    document.createElement('div'),
+    request,
+    (r) => frames.push(r),
+    () => {},
+    () => true,
+  );
+  cell.update(request);
+  cell.update(request);
+  expect(frames).toHaveLength(1);
 });

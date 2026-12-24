@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { isApplePlatform } from '@weasel-js/gestures';
 import type { PrefOrder } from '@weasel-js/prefs';
 import { Bar } from './Bar';
+import { Disabled, ReadOnly } from '../Disabled';
 
 // jsdom lays nothing out: every marked unit is 40 px wide, side by side along x in document order, so the outer
 // bar's `a` is at 0, its `b` at 40, the inner bar's three in it from 80 to 200, and the outer `c` at 200.
@@ -76,6 +77,20 @@ describe('a bar nested in a bar of the same keys', () => {
     expect(outer).not.toHaveBeenCalled();
   });
 
+  it('moves nothing from an unkeyed control of the inner bar, in a group of the outer one', () => {
+    const [outer, inner] = [vi.fn<Told>(), vi.fn<Told>()];
+    render(
+      <Bar label="Outer" onReorder={outer}>
+        <Bar.Group key="g"><Bar label="Inner" onReorder={inner}><button type="button">loose</button></Bar></Bar.Group>
+        <button key="z" type="button">z</button>
+      </Bar>,
+    );
+    drag(button('loose'), 10, 75);
+    alt(button('loose'), 'ArrowRight');
+    expect(outer).not.toHaveBeenCalled();
+    expect(inner).not.toHaveBeenCalled();
+  });
+
   it('gives focus back to the outer unit it moved, not to the inner one of that key', () => {
     render(<Nested outer={() => {}} inner={() => {}} />);
     button('outer a').focus();
@@ -83,13 +98,21 @@ describe('a bar nested in a bar of the same keys', () => {
     expect(button('outer a')).toHaveFocus();
   });
 
-  it('names the shortcuts of each unit once, and none of the outer bar’s on the inner bar’s controls', () => {
-    const { rerender } = render(<Nested outer={() => {}} inner={() => {}} />);
+  it('names the shortcuts of the bar each control moves a unit of, once, as the inner bar stops and starts reordering', () => {
     const keys = 'Alt+ArrowLeft Alt+ArrowRight';
-    expect(button('outer a')).toHaveAttribute('aria-keyshortcuts', keys);
-    expect(button('inner a')).toHaveAttribute('aria-keyshortcuts', keys);
+    const named = () => ['outer a', 'inner a', 'inner b', 'inner c', 'outer c'].map((name) => button(name).getAttribute('aria-keyshortcuts'));
+    const all = [keys, keys, keys, keys, keys];
+    const { rerender } = render(<Nested outer={() => {}} inner={() => {}} />);
+    expect(named()).toEqual(all);
+    // Any control of an inner bar that reorders nothing moves the outer unit holding it.
     rerender(<Nested outer={() => {}} />);
-    expect(button('inner b')).not.toHaveAttribute('aria-keyshortcuts');
+    expect(named()).toEqual(all);
+    rerender(<Nested outer={() => {}} inner={() => {}} />);
+    expect(named()).toEqual(all);
+    rerender(<Nested inner={() => {}} />);
+    expect(named()).toEqual([null, keys, keys, keys, null]);
+    rerender(<Nested />);
+    expect(named()).toEqual([null, null, null, null, null]);
   });
 
   it('moves the outer unit holding an inner bar that reorders nothing', () => {
@@ -100,4 +123,13 @@ describe('a bar nested in a bar of the same keys', () => {
     alt(button('inner c'), 'ArrowLeft');
     expect(outer.mock.calls).toEqual([[{ '': ['a', 'c', 'b'] }], [{ '': ['a', 'b', 'c'] }]]);
   });
+});
+
+it.each([['disabled', Disabled], ['read-only', ReadOnly]] as const)('a bar in a %s scope reorders nothing and marks no units', (_, Scope) => {
+  const onReorder = vi.fn<Told>();
+  const { container } = render(<Scope when reason="Locked"><Bar label="Tools" onReorder={onReorder}>{KEYS.map((key) => <button key={key} type="button">{key}</button>)}</Bar></Scope>);
+  expect(container.querySelector('[data-bar-unit], [aria-keyshortcuts]')).toBeNull();
+  alt(button('a'), 'ArrowRight');
+  drag(button('a'), 20, 110);
+  expect(onReorder).not.toHaveBeenCalled();
 });

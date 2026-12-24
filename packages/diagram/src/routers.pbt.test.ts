@@ -1,7 +1,7 @@
 /**
  * The routers on any two ports and any waypoints: each starts on `from` and ends on `to` exactly, passes every
  * waypoint as a point of its own, stays finite, and moves with a translation of its input. `orthogonal` runs along
- * the axes, leaving along its first port's axis and arriving along its last's wherever a leg turns.
+ * the axes and respects the signed facing of both ports.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -56,24 +56,23 @@ describe.each(ROUTERS)('%s', (_name, router) => {
 });
 
 describe('orthogonal', () => {
-  it('runs along the axes, leaving and arriving along its ports\' axes wherever a leg turns', async () => {
+  it('runs along the axes and respects both signed port facings', async () => {
     const seen = tally();
     await fc.assert(fc.property(request(), (req) => {
       const out = orthogonal(req);
       const segs = out.slice(1).map((p, i) => ({ a: out[i]!, b: p })).filter((s) => s.a.x !== s.b.x || s.a.y !== s.b.y);
       for (const { a, b } of segs) expect(a.x === b.x || a.y === b.y).toBe(true);
-      const stops = [req.from.point, ...req.waypoints, req.to.point];
-      const bent = (a: Vec2, b: Vec2) => a.x !== b.x && a.y !== b.y;
-      if (stops.length >= 2 && bent(stops[0]!, stops[1]!)) {
-        seen.count('leaves');
-        expect(segs[0]!.a.y === segs[0]!.b.y).toBe(horizontal(req.from.normal));
-      }
-      const last = segs[segs.length - 1];
-      // The last leg starts wherever the route stood when it reached the last waypoint.
-      if (last !== undefined && req.to.normal !== null && bent(stops[stops.length - 2]!, req.to.point)) {
-        seen.count('arrives');
-        expect(last.a.y === last.b.y).toBe(horizontal(req.to.normal));
-      }
+      const checkFacing = (port: Port, away: Vec2, kind: string) => {
+        if (port.normal === null) return;
+        seen.count(kind);
+        const axis = horizontal(port.normal) ? 'x' : 'y';
+        const cross = axis === 'x' ? 'y' : 'x';
+        expect(away[cross]).toBe(port.point[cross]);
+        expect((away[axis] - port.point[axis]) * port.normal[axis]).toBeGreaterThan(0);
+      };
+      const first = segs[0], last = segs[segs.length - 1];
+      if (first !== undefined) checkFacing(req.from, first.b, 'leaves');
+      if (last !== undefined) checkFacing(req.to, last.a, 'arrives');
     }), runs(RUNS));
     seen.atLeast('leaves', RUNS / 4);
     seen.atLeast('arrives', RUNS / 4);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useAnimator } from './useAnimator';
+import type { AnimationHandle } from './types';
 
 function mountAnimator() {
   let now = 0;
@@ -203,4 +204,81 @@ describe('composites: another animator\'s animation', () => {
     expect(() => animator.loop(() => other.tween({ from: 0, to: 1, ms: 100, onTick: () => {} }), { cancelKey: 'l' }))
       .toThrow(/pass 0's factory returned another animator's animation/);
   });
+});
+
+it('holds immediately due items when the first pauses the stagger', () => {
+  const { animator, advance } = mountAnimator();
+  const started: number[] = [];
+  animator.stagger([0, 1], 0, (item) => {
+    started.push(item);
+    if (item === 0) animator.pauseKey('items');
+    return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+  }, { cancelKey: 'items' });
+  expect(started).toEqual([0]);
+  animator.resumeKey('items');
+  advance(16);
+  expect(started).toEqual([0, 1]);
+});
+
+it('cleans up a throwing factory and preserves its error', () => {
+  const { animator } = mountAnimator();
+  expect(() => animator.stagger([0, 1], 0, (item) => {
+    const handle = animator.tween({
+      from: 0, to: 1, ms: 100, onTick: () => {},
+      onCancel: () => { throw new Error('cleanup'); },
+    });
+    if (item === 1) throw new Error('factory');
+    return handle;
+  })).toThrow('factory');
+  expect(animator.isActive()).toBe(false);
+});
+
+it('rejects a delayed factory returning its own stagger', () => {
+  const { animator, advance } = mountAnimator();
+  const handle: AnimationHandle = animator.stagger([0], () => 16, () => handle);
+  advance(16);
+  expect(animator.isActive()).toBe(false);
+});
+
+it.each(['pause', 'reverse'] as const)('defers a queued start after a same-frame %s', (change) => {
+  const { animator, advance } = mountAnimator();
+  const started: number[] = [];
+  animator.stagger([0, 1], 16, (item) => {
+    started.push(item);
+    return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+  });
+  animator.tween({
+    from: 0, to: 1, ms: 16, onTick: () => {},
+    onDone: () => {
+      if (change === 'pause') animator.pause();
+      else animator.setTimeScale(-1);
+    },
+  });
+  advance(16);
+  expect(started).toEqual([0]);
+  animator.resume();
+  animator.setTimeScale(1);
+  advance(16);
+  expect(started).toEqual([0, 1]);
+});
+
+it('starts overdue nested items in due-time order', () => {
+  const { animator, advance } = mountAnimator();
+  const started: number[] = [];
+  animator.stagger([0], () => 4, () => animator.stagger([10, 0], (delay) => delay === 0 ? 10 : 0, (item) => {
+    started.push(item);
+    return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+  }));
+  advance(16);
+  expect(started).toEqual([0, 10]);
+});
+
+it('starts an item as far in as its delay is below 0', () => {
+  const { animator, advance } = mountAnimator();
+  const seen: number[] = [];
+  animator.stagger([0], () => -50, () => animator.tween({
+    from: 0, to: 1, ms: 100, easing: (t) => t, onTick: (v) => { seen.push(v); },
+  }));
+  advance(16);
+  expect(seen[0]).toBeCloseTo(0.66, 5);
 });

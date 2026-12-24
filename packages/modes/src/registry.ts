@@ -10,21 +10,25 @@ export interface CreateModeRegistryOptions {
   initial: string;
 }
 
-/** Holds the set of available modes and which one is active, and notifies
- *  subscribers when that changes. `getVersion` is a monotonic counter for
+/** The set of available modes and which one is active, to read: what everything that gates on a mode takes.
+ *  Subscribers hear the active mode change. `getVersion` is a monotonic counter for
  *  render-cache invalidation. Unknown mode ids throw rather than being
  *  ignored. */
-export interface ModeRegistry {
+export interface ReadonlyModeRegistry {
   current(): ModeDefinition;
   /** Every registered mode, in registration order. */
   list(): readonly ModeDefinition[];
-  setMode(id: string): void;
   byId(id: string): ModeDefinition;
   getVersion(): number;
   subscribe(listener: () => void): () => void;
   /** The registered modes keyed by id. Shares this registry's version, so it
-   *  also advances on `setMode`. */
+   *  also advances when the active mode changes. */
   readonly reflection: Reflection<ModeDefinition>;
+}
+
+/** A {@link ReadonlyModeRegistry} whose holder also says which mode is active. */
+export interface ModeRegistry extends ReadonlyModeRegistry {
+  setMode(id: string): void;
 }
 
 /** Build a mode registry. Throws if two of `modes` share an id, if a mode's `allows` holds a malformed pattern, or if
@@ -35,7 +39,7 @@ export function createModeRegistry(opts: CreateModeRegistryOptions): ModeRegistr
   const modes = createReflectable<ModeDefinition>({ name: 'modes' });
   const list: readonly ModeDefinition[] = Object.freeze(opts.modes.map(frozen));
   for (const m of list) {
-    checkCapabilities(Array.isArray(m.allows) ? m.allows : m.allows.except, `mode "${m.id}"`, true);
+    checkCapabilities('except' in m.allows ? m.allows.except : m.allows, `mode "${m.id}"`, true);
     if (modes.get(m.id)) throw new Error(`createModeRegistry: duplicate mode id "${m.id}"`);
     modes.set(m.id, m);
   }
@@ -80,7 +84,7 @@ export function activeModeOf(mode: ModeDefinition): ActiveMode {
 
 /** A reader for the registry's active mode, as `<SceneCanvas modes>` builds
  *  one. It returns the same object until the mode changes. */
-export function createActiveModeReader(registry: ModeRegistry): () => ActiveMode {
+export function createActiveModeReader(registry: ReadonlyModeRegistry): () => ActiveMode {
   let cached: { version: number; value: ActiveMode } | null = null;
   return () => {
     const version = registry.getVersion();

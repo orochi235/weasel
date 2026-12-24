@@ -7,6 +7,9 @@
  * later reads at that key return the same value. A source whose key changes
  * before every read never pays for a build.
  *
+ * A build that reads the key it is building, directly or through another key's
+ * build, gets null for that read, which leaves the cache as it was.
+ *
  * Keys match element by element under `Object.is`.
  */
 export interface SettledCache<T> {
@@ -36,8 +39,10 @@ export function createSettledCache<T>({ reads = 2 }: SettledCacheOptions = {}): 
   let seen: readonly unknown[] | undefined;
   let count = 0;
   let built: { value: T } | null = null;
+  const building: (readonly unknown[])[] = [];
   return {
     read(key, build) {
+      if (building.some((k) => sameKey(k, key))) return null;
       if (seen === undefined || !sameKey(seen, key)) {
         seen = key.slice();
         count = 0;
@@ -45,8 +50,16 @@ export function createSettledCache<T>({ reads = 2 }: SettledCacheOptions = {}): 
       }
       if (built !== null) return built.value;
       if (++count < reads) return null;
-      built = { value: build() };
-      return built.value;
+      const entry = seen;
+      building.push(entry);
+      let value: T;
+      try {
+        value = build();
+      } finally {
+        building.pop();
+      }
+      if (seen === entry && built === null) built = { value };
+      return value;
     },
     clear() {
       seen = undefined;

@@ -2,6 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { configKey } from './messages';
 
 describe('configKey', () => {
+  it('writes a built-in made in another realm as it writes this one\'s', async () => {
+    const { runInNewContext } = await import('node:vm');
+    const make = '({ d: new Date(1), r: /a/g, m: new Map([["a", 1]]), s: new Set([1]), b: new Uint8Array([1]).buffer, v: new DataView(new ArrayBuffer(1)) })';
+    const other = runInNewContext(make) as { d: Date };
+    expect(other.d instanceof Date).toBe(false);
+    const own = { d: new Date(1), r: /a/g, m: new Map([['a', 1]]), s: new Set([1]), b: new Uint8Array([1]).buffer, v: new DataView(new ArrayBuffer(1)) };
+    expect(configKey(other)).toBe(configKey(own));
+  });
+
+  it('distinguishes shared references and retains the key across a port clone', () => {
+    const selected = { label: 'A' };
+    const shared = { selected, items: [selected] };
+    expect(configKey(shared)).toBe(configKey(structuredClone(shared)));
+    expect(configKey(shared)).toBe(configKey({ items: [selected], selected }));
+    expect(configKey(shared)).not.toBe(configKey({ ...shared, selected: { ...selected } }));
+  });
   it('writes the contents of a Map, a Set, a RegExp, a buffer, and a typed array', () => {
     const apart: [unknown, unknown][] = [
       [new Map([['a', 1]]), new Map([['a', 2]])],
@@ -30,4 +46,17 @@ describe('configKey', () => {
     expect(configKey({ s: new Set([undefined]) })).not.toBe(configKey({ s: new Set([null]) }));
     expect(configKey({ items: [undefined] })).toBe(configKey({ items: [undefined] }));
   });
+});
+
+it('keys signed zeros, explicit clears, holes, and named array properties separately', () => {
+  const pairs: [unknown, unknown][] = [
+    [{ x: 0 }, { x: -0 }],
+    [{}, { x: undefined }],
+    [Array.from({ length: 1 }), Array(1)],
+    [[1], Object.assign([1], { label: 'one' })],
+  ];
+  for (const [a, b] of pairs) {
+    expect(configKey(a)).not.toBe(configKey(b));
+    expect(configKey(b)).toBe(configKey(structuredClone(b)));
+  }
 });

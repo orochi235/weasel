@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { createModeRegistry, DEFAULT_MODES, type ModeDefinition } from '@weasel-js/modes';
+import type { Fill } from '@weasel-js/paint';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { SceneCanvas, createModeTriggersContribution, type ModeTriggerHandlers } from '@weasel-js/core';
 import { createScene, asNodeId, createEnteredGroup } from '@weasel-js/core/engine';
@@ -46,7 +47,8 @@ describe('createModeTriggersContribution', () => {
   });
 });
 
-type D = { path?: PolygonPath; text?: string };
+type D = { path?: PolygonPath; fill?: Fill; text?: string };
+const FILL: Fill = { paint: { color: '#888' } };
 type P = { x: number; y: number; width: number; height: number };
 const square = (x: number): P => ({ x, y: 0, width: 30, height: 30 });
 
@@ -55,14 +57,14 @@ const triangle = () => pathFromD('M 0 0 L 30 0 L 30 30 Z') as PolygonPath;
 function setup(handlers: ModeTriggerHandlers, enteredId?: string) {
   const registry = createModeRegistry({ modes: DEFAULT_MODES, initial: 'normal' });
   const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
-  scene.add({ id: asNodeId('p'), kind: 'mark', layer: 'main', pose: square(0), data: { path: triangle() } });
+  scene.add({ id: asNodeId('p'), kind: 'mark', layer: 'main', pose: square(0), data: { path: triangle(), fill: FILL } });
   scene.add({ id: asNodeId('t'), kind: 'mark', layer: 'main', pose: square(40), data: { text: 'hi' } });
   // outer > inner > member, all drawn over x 120..150.
   scene.add({ id: asNodeId('outer'), kind: 'group', layer: 'main', pose: square(120), data: {} } as never);
   scene.add({ id: asNodeId('inner'), kind: 'group', layer: 'main', parent: asNodeId('outer'),
     pose: square(0), data: {} } as never);
   scene.add({ id: asNodeId('member'), kind: 'mark', layer: 'main', parent: asNodeId('inner'),
-    pose: square(0), data: { path: triangle() } } as never);
+    pose: square(0), data: { path: triangle(), fill: FILL } } as never);
   const entered = createEnteredGroup(scene);
   if (enteredId) entered.enter(asNodeId(enteredId));
   const { container } = render(

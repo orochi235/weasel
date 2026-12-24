@@ -86,3 +86,52 @@ test('readouts restack when a track metric set through a custom property shrinks
   // Tipped boxes' bounding rects overlap at any row; a readout stepped down a row sits lower than its partner.
   expect(Math.abs(a!.top - b!.top)).toBeGreaterThan(5);
 });
+
+/** Whether two elements' tipped boxes overlap, by a point grid over the first hit-tested in the second's own frame. */
+function cover(a: HTMLElement, b: HTMLElement): boolean {
+  const frameOf = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, cos: m.a, sin: m.b, w: el.offsetWidth / 2 - 1, h: el.offsetHeight / 2 - 1 };
+  };
+  const [p, q] = [frameOf(a), frameOf(b)];
+  for (let i = -20; i <= 20; i++) {
+    for (let j = -20; j <= 20; j++) {
+      const [u, v] = [(i / 20) * p.w, (j / 20) * p.h];
+      const [dx, dy] = [p.x + u * p.cos - v * p.sin - q.x, p.y + u * p.sin + v * p.cos - q.y];
+      if (Math.abs(dx * q.cos + dy * q.sin) < q.w && Math.abs(-dx * q.sin + dy * q.cos) < q.h) return true;
+    }
+  }
+  return false;
+}
+
+test('a readout clears a wide stop label beside it, again when the label widens, and sits right under its own', async () => {
+  const { container } = render(
+    <div style={{ position: 'relative', width: 232, height: 232, margin: 100 }}>
+      <Along arc={{ start: 0, end: 360, inset: 16 }}>
+        <Slider
+          min={0}
+          max={360}
+          thumbFit="overhang"
+          readoutPlacement="below-thumb"
+          stops={[{ value: 180, label: <span data-wide style={{ display: 'inline-block', width: 20 }}>A</span> }]}
+          thumbs={[{ value: 155 }, { value: 180 }]}
+          onInput={() => {}}
+        />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await frame();
+  await frame();
+  const label = container.querySelector<HTMLElement>('[data-slider-stop-label]')!;
+  const [near, under] = [...container.querySelectorAll<HTMLElement>('[data-readout="below"]')];
+  expect(under!.style.getPropertyValue('--drop')).toBe('0px');
+  expect(near!.style.getPropertyValue('--drop')).toBe('0px');
+  container.querySelector<HTMLElement>('[data-wide]')!.style.width = '120px';
+  await frame();
+  await frame();
+  expect(near!.style.getPropertyValue('--drop')).not.toBe('0px');
+  expect(cover(near!, label)).toBe(false);
+  expect(cover(under!, label)).toBe(false);
+});

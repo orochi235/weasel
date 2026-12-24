@@ -14,6 +14,8 @@ import {
   declared, failures, loads, registeredFamilies, registry, type Declared,
 } from './atlasState';
 
+const followReplacement = new WeakMap<Promise<void>, (load: Promise<void>) => void>();
+
 export type { FontEntry, FontFamilyFaces } from './atlasState';
 export {
   atlasPending, ensureFontTexture, faceMetricsFor, familyFailure, familyLoads, firstRegisteredFamily, fontRegistry,
@@ -55,7 +57,7 @@ export interface RegisterFontOptions {
  * Register a baked MSDF atlas and its metrics as one variant of `family`.
  * Resolves once the face is usable. Re-registering a variant with the URLs it
  * holds joins whatever load it has; other URLs reject unless `replace` is set,
- * which fetches them.
+ * which fetches them. An in-flight registration settles with its replacement.
  *
  * Eager by default: both files are fetched now. With `{ lazy: true }` they are
  * fetched the first time text asks for the family.
@@ -113,40 +115,44 @@ function replaceVariant(family: string, key: string, metricsUrl: string, atlasUr
   const declaration = declared.get(family)?.get(key);
   if (declaration) Object.assign(declaration, { metricsUrl, atlasUrl });
   if (declaration && lazy) return declaration.promise;
-  loads.get(family)?.delete(key);
-  return loadVariant(family, key, metricsUrl, atlasUrl);
+  return loadVariant(family, key, metricsUrl, atlasUrl, true);
 }
 
 /** Start (or join) the fetch for one variant, consuming any lazy declaration. */
 function loadVariant(
-  family: string, key: string, metricsUrl: string, atlasUrl: string,
+  family: string, key: string, metricsUrl: string, atlasUrl: string, replace = false,
 ): Promise<void> {
-  const running = loads.get(family)?.get(key);
-  if (running) return running;
+  const variants = loads.get(family) ?? new Map<string, Promise<void>>();
+  const running = variants.get(key);
+  if (running && !replace) return running;
+
+  let resolve!: (replacement?: Promise<void>) => void;
+  let reject!: (err: unknown) => void;
+  const load = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  load.catch(() => {});
+  followReplacement.set(load, resolve);
+  loads.set(family, variants.set(key, load));
+  if (running) followReplacement.get(running)!(load);
 
   const isCurrent = (): boolean => loads.get(family)?.get(key) === load;
-  // The registry's bookkeeping settles before the signal goes out, so whatever relays out on it sees the variant
-  // landed or failed, never still loading.
   const done = (err?: unknown): void => {
-    const now = loads.get(family);
-    if (now?.get(key) === load) {
-      // A failed replacement leaves the face it would have replaced drawing, so the variant has not failed.
-      if (err !== undefined && !registry.get(family)?.has(key)) {
+    if (!isCurrent()) return;
+    if (err === undefined) {
+      resolve();
+    } else {
+      // A failed replacement leaves the atlas already drawing usable.
+      if (!registry.get(family)?.has(key)) {
         failures.set(family, (failures.get(family) ?? new Map<string, unknown>()).set(key, err));
       }
-      if (now.delete(key) && now.size === 0) loads.delete(family);
+      reject(err);
     }
+    variants.delete(key);
+    if (variants.size === 0) loads.delete(family);
     notifyGlyphReady();
   };
-  const load: Promise<void> = fetchVariant(family, key, metricsUrl, atlasUrl, isCurrent).then(
-    () => done(),
-    (err: unknown) => {
-      done(err);
-      throw err;
-    },
-  );
-  load.catch(() => {});
-  loads.set(family, (loads.get(family) ?? new Map<string, Promise<void>>()).set(key, load));
 
   const pendingLazy = declared.get(family)?.get(key);
   if (pendingLazy) {
@@ -155,6 +161,7 @@ function loadVariant(
     if (variants.size === 0) declared.delete(family);
     pendingLazy.settle(load);
   }
+  fetchVariant(family, key, metricsUrl, atlasUrl, isCurrent).then(() => done(), done).catch(() => {});
   return load;
 }
 

@@ -1,0 +1,316 @@
+{
+ "run": 1088,
+ "areas": [
+  {
+   "area": "ui.components.Menu",
+   "ledgerCommit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+     "defects": [
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/menuDom.ts",
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/menuDom.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useDismiss.ts",
+        "packages/ui/src/components/Menu/menuDom.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/menuDom.ts",
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx",
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/menuDom.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuRow.tsx",
+        "packages/ui/src/components/Menu/menuDom.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuRow.tsx",
+        "packages/ui/src/components/Menu/menuDom.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useDismiss.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MenuBar/MenuBar.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Closed-shadow context menu loses return focus | scour | fixed 76e8fafa7c",
+       "sha": "76e8fafa7c"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Popout context menu leaves focus in the popout | scour | fixed 76e8fafa7c",
+       "sha": "76e8fafa7c"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Closed-shadow menu row misses drag release | scour | fixed 7dff5cf2f2",
+       "sha": "7dff5cf2f2"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Closed-shadow button menu strands focus | scour | fixed 76e8fafa7c",
+       "sha": "76e8fafa7c"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Malformed menu link throws on activation | scour | fixed 564b80e06b. Verified with a throwaway URL probe.",
+       "sha": "564b80e06b"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Modified drag release bypasses the anchor click path | scour | fixed 9581e4e472",
+       "sha": "9581e4e472"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Shift-release opens the wrong browsing context | scour | fixed 9581e4e472",
+       "sha": "9581e4e472"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Outside input in the trigger window misses dismissal | scour | fixed 7dff5cf2f2",
+       "sha": "7dff5cf2f2"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Closed-shadow trigger press is treated as outside | scour | fixed 7dff5cf2f2",
+       "sha": "7dff5cf2f2"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Rerender drops a pending outside press | scour | fixed 7dff5cf2f2",
+       "sha": "7dff5cf2f2"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Removing the last entry leaves an empty popup | scour | fixed 5f7857332a",
+       "sha": "5f7857332a"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Disabled trigger leaves focus without a destination | scour | fixed 9fae680950, 1dcfd24601",
+       "sha": "9fae680950"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Highlighted row scrolls out of view after redraw | scour | fixed a4c6e2162d",
+       "sha": "a4c6e2162d"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Cross-root portal loses the trigger’s referenced label | scour | fixed 1d9019ae62",
+       "sha": "1d9019ae62"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Focused link blocks menu keyboard navigation | scour | fixed 0bfe81031d",
+       "sha": "0bfe81031d"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] (scour): fixed 7dff5cf2f2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "7dff5cf2f2"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1088-ui.components.Menu-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1310,
+       "total": 1310
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0974602000000002,
+     "minutes": 10.4029
+    },
+    {
+     "n": 2,
+     "on": "98c4f935a2c45e25ae2ce2f1be15b6afa06fde1c",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/Menu.module.css"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useContextMenu.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/menuUnder.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Attached number units clip at the panel edge (scour) | fixed 68ac125628",
+       "sha": "68ac125628"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Context-menu keyboard detection misses triggers in another window (scour) | fixed 9b61d05d5b",
+       "sha": "9b61d05d5b"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Anchored menus use the wrong coordinates across iframe boundaries (scour) | fixed 9d302f854f",
+       "sha": "9d302f854f"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1088-ui.components.Menu-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1310,
+       "total": 1310
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.8068135000000001,
+     "minutes": 4.47025
+    }
+   ]
+  }
+ ],
+ "commit": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+ "on": "main",
+ "started": "2026-12-23T02:07:59.574Z"
+}

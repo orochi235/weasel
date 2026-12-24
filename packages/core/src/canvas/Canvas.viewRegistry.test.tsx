@@ -7,6 +7,8 @@ import { act, createRef } from 'react';
 import { render } from '@testing-library/react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { RenderLayer } from 'core/layers/render';
+import { createViewportLayer } from 'domains/viewports/viewportLayer';
+
 import type { CanvasExtensionApi } from './canvasExtension';
 import { ViewRegistryProvider, useOptionalViewRegistry, type SurfaceHandle, type ViewRegistration, type ViewRegistry } from './viewRegistry';
 
@@ -26,7 +28,7 @@ const handle = (): SurfaceHandle => ({
   layers: () => [],
   requestRedraw: () => {},
   hitTestExtras: () => null,
-  claimsAbove: () => false,
+  claimsAbove: () => false, painted: (layers) => layers,
   clientToWorld: (x, y) => [x, y],
   chromeState: () => ({
     selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,
@@ -151,4 +153,28 @@ describe('view registration', () => {
       error.mockRestore();
     }
   });
+});
+
+it('finds the source view without resolving cameras that follow the lookup', () => {
+  let registry!: ViewRegistry;
+  render(
+    <ViewRegistryProvider>
+      <Probe onRegistry={(r) => { registry = r; }} />
+    </ViewRegistryProvider>,
+  );
+  const camera = handle().view();
+  const resolveOutside = vi.fn(() => camera);
+  const add = (id: string, x: number, view: () => typeof camera, followsView = false) => {
+    const layer = createViewportLayer({
+      id, label: id, source: [], view, bounds: () => ({ x, y: 0, width: 20, height: 20 }),
+    });
+    registry.register({ id, order: 0, layer, followsView: () => followsView } as ViewRegistration);
+  };
+  add('source', 0, () => camera);
+  add('outside', 50, resolveOutside);
+  add('first-lens', 0, () => registry.viewAt({ x: 5, y: 5 }, { except: 'first-lens' }).view, true);
+  add('second-lens', 30, () => registry.viewAt({ x: 5, y: 5 }, { except: 'second-lens' }).view, true);
+
+  expect(registry.viewAt({ x: 5, y: 5 }, { except: 'first-lens' }).id).toBe('source');
+  expect(resolveOutside).not.toHaveBeenCalled();
 });

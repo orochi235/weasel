@@ -1,17 +1,18 @@
 // src/contributions/useContributions.ts
 import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { activeModeOf, type ModeRegistry } from '@weasel-js/modes';
+import { activeModeOf, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { ActiveToolNodeContext, useActiveToolContext, type ActiveToolContextValue } from '../interactions/actions/activeToolContext';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import { reportRouteConflicts } from '../tools/routing/reflection/conflicts';
 import { NO_OVERRIDES } from '../interactions/actions/bindingOverrides';
 import { assembleEntries } from './assemble';
+import { withCheckedTags } from './checkTags';
 import { conflictSigOf } from './conflictSig';
 import { liveScope, type EligibilityState } from './eligibility';
 import { useOffhandAction } from './useOffhandAction';
 import { useInnermostKeymap } from '../keymaps/useInnermostKeymap';
 import type { Contribution, OverlayPosition } from './types';
-import { sameList, useStableByContent } from '@weasel-js/react';
+import { sameList, useLatest, useStableByContent } from '@weasel-js/react';
 import type { KernelOverlay } from '../index';
 import { compositeKey, identityKeyOf, isDev } from '@weasel-js/registry';
 
@@ -36,7 +37,10 @@ export interface UseContributionsOptions<TOverlay = KernelOverlay> {
    *  entries draw their overlays, and the dev-time route-conflict check reads
    *  them all to decide whether two gated actions can ever compete; without a
    *  registry nothing is barred and the check uses the kit's `DEFAULT_MODES`. */
-  modes?: ModeRegistry;
+  modes?: ReadonlyModeRegistry;
+  /** Whether the dispatcher these entries route through has a rule context (`getRuleCtx`), which the dev-time
+   *  route-conflict check reads as `ToolScopes.ruleContext`. Default: true. */
+  ruleContext?: boolean;
 }
 
 /** The assembled registry {@link useContributions} returns. */
@@ -51,6 +55,9 @@ export interface ContributionsApi<TOverlay = KernelOverlay> {
   /** The tool input routes to now: the newest hold the active mode allows,
    *  else the focused entry if the mode allows it, else `null`. */
   routed: string | null;
+  /** {@link routed} as it is at the call, for a handler running after the slot or the mode moved and before React
+   *  has rendered it. */
+  routedNow: () => string | null;
   /** Overlays of every live entry declaring `position`, ordered active, then
    *  hotkey, then ambient. Live is what the dispatcher routes to: an entry the
    *  active mode bars draws nothing. */
@@ -100,7 +107,8 @@ export function useContributions<TOverlay = KernelOverlay>(
 
   // Consumers commonly rebuild the entry list every render; identity follows
   // its contents, so everything keyed on it below changes only when they do.
-  const entries = useStableByContent(opts.entries, sameList);
+  const listed = useStableByContent(opts.entries, sameList);
+  const entries = useMemo(() => withCheckedTags(listed), [listed]);
   const engaged = ctx.hotkeyStack;
 
   const setFocused = useCallback((id: string | null) => { ctx.setActive(id); }, [ctx]);
@@ -112,13 +120,11 @@ export function useContributions<TOverlay = KernelOverlay>(
   const modeVersion = useSyncExternalStore(modes ? modes.subscribe : NO_SUBSCRIBE, readModeVersion, readModeVersion);
   const openKeymap = useInnermostKeymap()?.id ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `modeVersion` is what changes, `modes` being one object for the registry's life; the callback reads the mode live.
-  const snapshot = useCallback(() => assembleEntries(entries, {
-    focusedId: focused,
-    hotkeyStack: engaged,
-    openKeymap,
-    ...(modes ? { allowedCapabilities: activeModeOf(modes.current()).allowedCapabilities } : {}),
+  const snapshot = useCallback(
+    () => assembledFor({ entries, modes, openKeymap }, { active: focused, hotkeyStack: engaged }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [entries, focused, engaged, openKeymap, modes, modeVersion]);
+    [entries, focused, engaged, openKeymap, modes, modeVersion],
+  );
 
   const overlays = useCallback((position: OverlayPosition = 'top'): TOverlay[] => {
     const { ordered, state } = snapshot();
@@ -126,7 +132,7 @@ export function useContributions<TOverlay = KernelOverlay>(
     const hotkey: TOverlay[] = [];
     const ambient: TOverlay[] = [];
     for (const entry of ordered) {
-      if (!entry.overlay) continue;
+      if (entry.overlay === undefined) continue;
       if ((entry.overlayPosition ?? 'top') !== position) continue;
       const layers = Array.isArray(entry.overlay) ? entry.overlay : [entry.overlay];
       const scope = liveScope(entry.id, entry.eligibility ?? {}, state);
@@ -139,17 +145,36 @@ export function useContributions<TOverlay = KernelOverlay>(
 
   const routed = useMemo(() => routedTool(snapshot(), focused), [snapshot, focused]);
 
+  const latest = useLatest({ entries, modes, openKeymap, ctx });
+  const routedNow = useCallback((): string | null => {
+    const slot = toolNode?.snapshot() ?? latest.current.ctx;
+    return routedTool(assembledFor(latest.current, slot), slot.active);
+  }, [toolNode, latest]);
+
   useOffhandAction(entries);
 
-  useRouteConflictReport(entries, opts.modes);
+  useRouteConflictReport(entries, opts.modes, opts.ruleContext !== false);
 
   // Memoized so consumers using the result as an effect dep don't see identity
   // churn every render — which loops infinitely when the consumer setStates
   // from inside such an effect.
   return useMemo(
-    () => ({ entries, focused, routed, setFocused, overlays }),
-    [entries, focused, routed, setFocused, overlays],
+    () => ({ entries, focused, routed, routedNow, setFocused, overlays }),
+    [entries, focused, routed, routedNow, setFocused, overlays],
   );
+}
+
+/** `entries` as routing walks them for the tool `slot`, under the mode `modes` is in now. */
+function assembledFor<TOverlay>(
+  { entries, modes, openKeymap }: { entries: readonly Contribution<TOverlay>[]; modes: ReadonlyModeRegistry | undefined; openKeymap: string | null },
+  slot: Pick<ActiveToolContextValue, 'active' | 'hotkeyStack'>,
+): { ordered: Contribution<TOverlay>[]; state: EligibilityState } {
+  return assembleEntries(entries, {
+    focusedId: slot.active,
+    hotkeyStack: slot.hotkeyStack,
+    openKeymap,
+    ...(modes ? { allowedCapabilities: activeModeOf(modes.current()).allowedCapabilities } : {}),
+  });
 }
 
 /** The first held entry the mode leaves live, newest first, else the focused one if live. */
@@ -170,14 +195,16 @@ function routedTool(
  * almost certainly not as either author intended. This is where the entry set
  * is assembled, so this is where it looks.
  */
-function useRouteConflictReport(entries: readonly Contribution<unknown>[], modesRegistry: ModeRegistry | undefined): void {
+function useRouteConflictReport(
+  entries: readonly Contribution<unknown>[], modesRegistry: ReadonlyModeRegistry | undefined, ruleContext: boolean,
+): void {
   const actionsRegistry = useActionsRegistry();
   // Dev-only, and deduped on a signature of what it compares (each entry's
   // eligibility and bindings, the registered actions, and the overrides), since
   // consumers usually rebuild the entry list each render. Actions are read
   // inside the effect, after child effects' registrations have landed, and the
   // registry is watched so a later registration or override is checked too.
-  const lastConflictSigRef = useRef<{ sig: string; modes: ModeRegistry | undefined } | null>(null);
+  const lastConflictSigRef = useRef<{ sig: string; modes: ReadonlyModeRegistry | undefined; ruleContext: boolean } | null>(null);
   useEffect(() => {
     if (!isDev()) return;
     const entrySig = conflictSigOf(entries.map((e) => [e.id, e.eligibility, e.bindings]));
@@ -186,8 +213,8 @@ function useRouteConflictReport(entries: readonly Contribution<unknown>[], modes
       const actions = actionsRegistry?.list() ?? [];
       const sig = `${entrySig}|${compositeKey(actions.map(identityKeyOf))}|${conflictSigOf([...overrides])}`;
       const last = lastConflictSigRef.current;
-      if (last?.sig === sig && last.modes === modesRegistry) return;
-      lastConflictSigRef.current = { sig, modes: modesRegistry };
+      if (last?.sig === sig && last.modes === modesRegistry && last.ruleContext === ruleContext) return;
+      lastConflictSigRef.current = { sig, modes: modesRegistry, ruleContext };
       // An entry can be in both buckets and usually is: every tool `defineTool`
       // builds declares `focus: true`, and an ambient one carries `always: true`
       // on top of that. Sorting on "not focus-eligible" put ambient tools in the
@@ -206,10 +233,11 @@ function useRouteConflictReport(entries: readonly Contribution<unknown>[], modes
         ambient,
         actions,
         overrides,
+        ruleContext,
         ...(modesRegistry ? { modes: modesRegistry.list().map(activeModeOf) } : {}),
       });
     };
     check();
     return actionsRegistry?.subscribe(check);
-  }, [entries, actionsRegistry, modesRegistry]);
+  }, [entries, actionsRegistry, modesRegistry, ruleContext]);
 }

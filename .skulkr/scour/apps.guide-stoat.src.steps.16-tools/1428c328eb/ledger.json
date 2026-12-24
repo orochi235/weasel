@@ -3,6 +3,7 @@
  "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
  "files": [
   "apps/guide-stoat/src/steps/16-tools/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/16-tools/BoxColorSlider.tsx",
   "apps/guide-stoat/src/steps/16-tools/BoxInsert.tsx",
   "apps/guide-stoat/src/steps/16-tools/DispatchLog.tsx",
   "apps/guide-stoat/src/steps/16-tools/HistoryPanel.tsx",
@@ -54,6 +55,50 @@
    "at": "2026-12-20T07:14:49.873Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4184686,
+   "minutes": 1.8221333333333334,
+   "at": "2026-12-23T02:24:32.556Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3746183,
+   "minutes": 1.4515666666666667,
+   "at": "2026-12-23T02:26:03.609Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.35736960000000006,
+   "minutes": 1.5869833333333334,
+   "at": "2026-12-23T02:27:40.050Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4669222,
+   "minutes": 2.1639666666666666,
+   "at": "2026-12-23T02:29:50.657Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -143,11 +188,13 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     6
     ]
    }
   },
@@ -231,7 +278,8 @@
    "fix": [
     "apps/guide-stoat/src/steps/16-tools/Stoat.tsx",
     "apps/guide-stoat/src/steps/16-tools/edits.ts",
-    "apps/guide-stoat/src/steps/16-tools/drawBox.ts"
+    "apps/guide-stoat/src/steps/16-tools/drawBox.ts",
+    "apps/guide-stoat/src/steps/16-tools/BoxInsert.tsx"
    ],
    "size": "design",
    "cause": "label alignment uses an independent rectangle initialized at creation",
@@ -239,12 +287,18 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    4,
+    5,
+    7
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4,
+     5,
+     7
     ]
    }
   },
@@ -307,8 +361,280 @@
      3
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Add box stays enabled when its destination layer is locked",
+   "where": "apps/guide-stoat/src/steps/16-tools/Stoat.tsx:160 (addBoxAction)",
+   "severity": "medium",
+   "scenario": "Lock the Boxes layer in Paint order with an empty row slot, then press B or click Add box. The action reports that it can run, but scene.add refuses the locked layer by throwing. The action should be disabled with a lock reason.",
+   "size": "function",
+   "cause": "enablement checks capacity alone",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/16-tools/edits.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A canceled color drag discards redo history that predated the drag",
+   "where": "apps/guide-stoat/src/steps/16-tools/BoxColorSlider.tsx:41 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Add a box, undo it, then start changing Start's color and cancel the drag. The first live Color write replaces the redo path. Cancel undoes Color and drops redo, so the original Add box is no longer redoable even though the color edit was canceled.",
+   "fix": [
+    "apps/guide-stoat/src/steps/16-tools/edits.ts"
+   ],
+   "size": "design",
+   "cause": "live preview writes to committed history",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A canceled color drag can evict the oldest undo entry",
+   "where": "apps/guide-stoat/src/steps/16-tools/BoxColorSlider.tsx:41 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Make 20 undoable edits, then start a color drag and cancel it. The temporary Color entry pushes the oldest edit past the 20-entry cap. Undoing and dropping Color leaves only 19 of the original edits, while cancel should preserve all 20.",
+   "fix": [
+    "apps/guide-stoat/src/steps/16-tools/edits.ts"
+   ],
+   "size": "design",
+   "cause": "live preview consumes bounded history capacity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Recolor fails when one of the boxes is locked",
+   "where": "apps/guide-stoat/src/steps/16-tools/edits.ts:49 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order and choose Edit → Recolor. The paint-order walk includes locked boxes and emits a setData op for Work. The scene refuses that update, so the command cannot complete its rotation. It should either rotate only editable boxes or be disabled with a reason before running.",
+   "fix": [
+    "apps/guide-stoat/src/steps/16-tools/commands.ts"
+   ],
+   "size": "function",
+   "cause": "recolor includes locked nodes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Opening a scene document trusts foreign node payloads",
+   "where": "apps/guide-stoat/src/steps/16-tools/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a generic Weasel scene document containing a box-role mark on the Boxes layer with ordinary rect geometry and no Stoat fill. The envelope decoder only checks the generic snapshot shape. Stoat installs the scene, then BOX_PAINTER reads the missing fill as a Stoat Fill. Open should reject incompatible payloads before replacing the document.",
+   "size": "function",
+   "cause": "generic type arguments substitute for payload validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An earlier Open can overwrite a later Open",
+   "where": "apps/guide-stoat/src/steps/16-tools/file.ts:29 (openFromFile)",
+   "severity": "low",
+   "scenario": "Choose a large saved document, then invoke Open again while its File.text() is pending and choose a smaller document. If the smaller read finishes first, it is loaded and reported, then the older request overwrites it along with its history. Only the latest accepted Open should update the scene and status.",
+   "fix": [
+    "apps/guide-stoat/src/steps/16-tools/commands.ts"
+   ],
+   "size": "function",
+   "cause": "overlapping asynchronous opens lack request ownership",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Sidebar can be resized until its controls extend past the editor",
+   "where": "apps/guide-stoat/src/steps/16-tools/Stoat.css:45 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "At an editor width of 1000 CSS px, drag the panel seam to 480 px. The main column still needs at least the 560 px canvas, the sidebar does not shrink, and the seam and outer padding need additional room. The body overflows its frame instead of keeping the panel and its controls within the editor.",
+   "fix": [
+    "apps/guide-stoat/src/steps/16-tools/Stoat.tsx",
+    "apps/guide-stoat/src/steps/16-tools/Stoat.css"
+   ],
+   "size": "design",
+   "cause": "independent fixed canvas and sidebar widths with no fit or overflow policy",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Zoom in can zoom out after wheel zoom",
+   "where": "apps/guide-stoat/src/steps/16-tools/commands.ts:31 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Wheel-zoom the main canvas beyond 400% using the canvas's default zoom bounds, then click Zoom in. The command clamps the result to 400%, decreasing the scale. The opposite happens when clicking Zoom out below 25%. The command and wheel should use consistent limits.",
+   "fix": [
+    "apps/guide-stoat/src/steps/16-tools/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "separate zoom limits for wheel and command paths",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The minimum panel width clips the overview",
+   "where": "apps/guide-stoat/src/steps/16-tools/Stoat.tsx:289 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Drag Panels to the allowed 200px minimum. The 240px overview canvas overflows the sidebar even before panel padding, requiring sideways scrolling to see the whole overview. The allowed sizes should keep the overview visible.",
+   "fix": [
+    "apps/guide-stoat/src/steps/16-tools/Stoat.css"
+   ],
+   "size": "line",
+   "cause": "fixed overview width exceeds minimum sidebar width",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Imported node IDs can send tree toggles to a layer",
+   "where": "apps/guide-stoat/src/steps/16-tools/TreePanel.tsx:46 (TreePanel)",
+   "severity": "low",
+   "scenario": "Open a saved scene with a box whose ID is `layer:boxes`, then click its visibility or lock control. The node and layer have the same row ID and the handler routes the edit to the boxes layer, affecting other boxes as well. The control should change the node's flag.",
+   "size": "function",
+   "cause": "node IDs share the layer row namespace",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 2600,
- "lines": 1268
+ "lines": 1268,
+ "reviewAt": "d8676151d9db170b27c864dbf62007d9af535241",
+ "fixMoves": [
+  {
+   "run": 772,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "a2940facd46a1069229e4acaeff3a50f9e2bb1e4",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "a2940facd46a1069229e4acaeff3a50f9e2bb1e4",
+   "to": "d8676151d9db170b27c864dbf62007d9af535241",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "d8676151d9db170b27c864dbf62007d9af535241",
+   "to": "d8676151d9db170b27c864dbf62007d9af535241",
+   "changed": false
+  }
+ ]
 }

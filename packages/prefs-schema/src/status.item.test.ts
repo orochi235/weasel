@@ -84,7 +84,7 @@ describe('prefStatusAt inside an entry', () => {
     expect(prefStatusAt(regions, 'regions.us.east.on', judge).enabled).toBe(false);
     expect(prefStatusAt(regions, 'regions.us.east', judge).enabled).toBe(true);
     expect(prefLeavesHolding(regions, 'regions.us.east.on')).toEqual([
-      { leaf: (region as PrefObject).children.on, within: 'regions.us.east', entries: [{ at: 'regions', key: 'us.east' }] },
+      { leaf: (region as PrefObject).children.on, within: String.raw`regions.us\.east`, entries: [{ at: 'regions', key: 'us.east' }] },
     ]);
   });
 });

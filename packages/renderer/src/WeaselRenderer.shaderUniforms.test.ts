@@ -44,7 +44,28 @@ let rec: GLRecorder;
 let r: WeaselRenderer;
 beforeEach(() => {
   _resetProgramRegistryForTests();
-  rec = createGLRecorder();
+  rec = createGLRecorder({ activeUniforms: [
+    { name: 'u_ripples[0]', type: 35665, size: 8 },
+    { name: 'u_f[0]', type: 5126, size: 4 },
+    { name: 'u_floatPair[0]', type: 5126, size: 2 },
+    { name: 'u_intPair[0]', type: 5124, size: 2 },
+    { name: 'u_i[0]', type: 5124, size: 4 },
+    { name: 'u_pts[0]', type: 35664, size: 4 },
+    { name: 'u_ms[0]', type: 35675, size: 2 },
+    { name: 'u_offsets[0]', type: 35664, size: 1 },
+    { name: 'u_v[0]', type: 35664, size: 3 },
+    { name: 'u_c[0]', type: 35666, size: 2 },
+    { name: 'u_iv[0]', type: 35667, size: 2 },
+    { name: 'u_u[0]', type: 5125, size: 2 },
+    { name: 'u_m[0]', type: 35674, size: 2 },
+    { name: 'u_m4[0]', type: 35676, size: 2 },
+    { name: 'u_n', type: 5124, size: 1 },
+    { name: 'u_cell', type: 35667, size: 1 },
+    { name: 'u_mask', type: 36296, size: 1 },
+    { name: 'u_a', type: 5126, size: 1 },
+    { name: 'u_b', type: 5126, size: 1 },
+    { name: 'weasel_colorDelta', type: 35676, size: 1 },
+  ] });
   since = 0;
   r = new WeaselRenderer({ gl: rec.gl, width: 10, height: 10, dpr: 1 });
 });
@@ -65,10 +86,10 @@ describe('array uniforms', () => {
   });
 
   it('uploads an integer typed array to a float array as float32, and a float one to an int array as int32', () => {
-    const h = registerProgram('arr-cross', { glsl: { frag: frag('uniform float u_f[2];\nuniform int u_i[2];') } });
+    const h = registerProgram('arr-cross', { glsl: { frag: frag('uniform float u_floatPair[2];\nuniform int u_intPair[2];') } });
     r.registerProgram(h);
     mark();
-    r.render([shader(h, { u_f: new Uint32Array([1, 2]), u_i: new Float32Array([3, 4]) })]);
+    r.render([shader(h, { u_floatPair: new Uint32Array([1, 2]), u_intPair: new Float32Array([3, 4]) })]);
 
     const [f] = uploads(rec, 'uniform1fv');
     expect(f.args[1]).toBeInstanceOf(Float32Array);
@@ -149,22 +170,40 @@ void main() { gl_Position = vec4(a_position + u_offsets[0], 0.0, 1.0); }
     expect(one('uniformMatrix4fv')[0]).toBe(locationOf(rec, 'u_m4[0]'));
   });
 
-  it('uploads a prefix shorter than the declared size, and nothing for an empty one', () => {
+  it('zero-fills every slot after a short array upload', () => {
     const h = registerProgram('arr-short', { glsl: { frag: frag('uniform vec3 u_ripples[8];') } });
     r.registerProgram(h);
     mark();
     r.render([shader(h, { u_ripples: [1, 2, 3, 4, 5, 6] })]);
-    expect((uploads(rec, 'uniform3fv')[0].args[1] as number[]).length).toBe(6);
-
-    mark();
-    r.render([shader(h, { u_ripples: new Float32Array(0) })]);
-    expect(uploads(rec, 'uniform3fv')).toHaveLength(0);
+    expect(Array.from(uploads(rec, 'uniform3fv')[0].args[1] as Float32Array))
+      .toEqual([1, 2, 3, 4, 5, 6, ...new Float32Array(18)]);
   });
 
-  it('rejects a value longer than the declaration or not a whole number of elements', () => {
+  it('leaves no slot an earlier draw filled, for a lone number or for nothing', () => {
+    const h = registerProgram('arr-lone', { glsl: { frag: frag('uniform float u_f[4];') } });
+    r.registerProgram(h);
+    /** What the array holds after drawing each of `values` in turn. */
+    const held = (...values: Record<string, ShaderUniform>[]): number[] => {
+      mark();
+      for (const v of values) r.render([shader(h, v)]);
+      const slots = [NaN, NaN, NaN, NaN];
+      for (const c of rec.calls.slice(since)) {
+        if (c.args[0] !== locationOf(rec, 'u_f[0]')) continue;
+        if (c.name === 'uniform1fv') Array.from(c.args[1] as Float32Array).forEach((x, i) => { slots[i] = x; });
+        else if (c.name === 'uniform1f') slots[0] = c.args[1] as number;
+      }
+      return slots;
+    };
+    expect(held({ u_f: 5 }, { u_f: [1, 2, 3, 4] }, {})).toEqual([0, 0, 0, 0]);
+    expect(held({ u_f: [1, 2, 3, 4] }, { u_f: 5 })).toEqual([5, 0, 0, 0]);
+  });
+
+  it('truncates extra elements and rejects partial elements', () => {
     const h = registerProgram('arr-bad', { glsl: { frag: frag('uniform vec3 u_ripples[8];') } });
     r.registerProgram(h);
-    expect(() => r.render([shader(h, { u_ripples: new Float32Array(27) })])).toThrow(/u_ripples.*vec3\[8\]/);
+    mark();
+    r.render([shader(h, { u_ripples: new Float32Array(27) })]);
+    expect(uploads(rec, 'uniform3fv')[0].args[1]).toHaveLength(24);
     expect(() => r.render([shader(h, { u_ripples: new Float32Array(7) })])).toThrow(/multiple of 3/);
   });
 

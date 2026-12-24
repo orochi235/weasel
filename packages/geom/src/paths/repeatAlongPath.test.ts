@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { pathFromD } from './pathFromD';
 import { linePath, rectPath } from './builder';
 import { boundsOfPath } from './bounds';
 import { MAX_COPIES, repeatAlongPath, stationsAlongPath, type RepeatAlongPathOptions } from './repeatAlongPath';
@@ -20,6 +21,11 @@ describe('stationsAlongPath', () => {
     expect(at({ spacing: 30, align: 'end' })).toEqual([10, 40, 70, 100]);
     expect(at({ spacing: 30, align: 'center' })).toEqual([5, 35, 65, 95]);
     expect(at({ spacing: 30, count: 2 })).toEqual([0, 30]);
+  });
+
+  it('places no more than one lap of copies round a closed path far shorter than 1', () => {
+    const tiny = rectPath(0, 0, 1e-10, 1e-10);
+    expect(stationsAlongPath(tiny, { spacing: 1e-10 })).toHaveLength(4);
   });
 
   it('drops a copy slid off an open end', () => {
@@ -110,4 +116,14 @@ describe('repeatAlongPath', () => {
     expect(b.width).toBeCloseTo(2);
     expect(b.height).toBeCloseTo(4);
   });
+});
+
+it('centers five default copies on a closed point', () => {
+  const copies = repeatAlongPath(rectPath(0, 0, 2, 4), pathFromD('M5 5 L5 5 Z'));
+  expect(copies.map((copy) => {
+    const { x, y, width, height } = boundsOfPath(copy);
+    return { x, y, width, height };
+  })).toEqual(
+    Array.from({ length: 5 }, () => ({ x: 4, y: 3, width: 2, height: 4 })),
+  );
 });

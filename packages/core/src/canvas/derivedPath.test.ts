@@ -424,7 +424,8 @@ describe('picking a derived node', () => {
    *  the origin, which is why the pose AABB cannot answer for it. */
   function edgeParts() {
     const { scene, a, b, edge } = makeEdgeScene();
-    const node = scene.get(edge)!;
+    const bare = scene.get(edge)!;
+    const node = { ...bare, data: { stroke: { paint: { color: '#000' }, width: 1 } } as Data };
     const path = resolveDerivedPath(node, sceneDepLookup(scene), NO_CHILDREN)!;
     return { scene, a, b, edge, node, path };
   }

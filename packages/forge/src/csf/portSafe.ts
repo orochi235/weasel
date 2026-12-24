@@ -1,29 +1,14 @@
 import { isPlainObject } from '@weasel-js/core';
-import { isPlainPrototype, setOwn } from '@weasel-js/registry';
-import { sameKnob } from '../route/url';
+import { getOwn, isPlainPrototype, setOwn } from '@weasel-js/registry';
+import { configKey, isCloneBuiltin, isDataView, isMap, isRegExp, isSet } from '../protocol/messages';
 
-const g = globalThis as Record<string, unknown>;
-const CLONED_NAMES = [
-  'Date',
-  'RegExp',
-  'ArrayBuffer',
-  'DataView',
-  'Int8Array',
-  'Uint8Array',
-  'Uint8ClampedArray',
-  'Int16Array',
-  'Uint16Array',
-  'Int32Array',
-  'Uint32Array',
-  'Float16Array',
-  'Float32Array',
-  'Float64Array',
-  'BigInt64Array',
-  'BigUint64Array',
-] as const;
-const CLONED_WHOLE = new Set<unknown>(
-  CLONED_NAMES.map((name) => (g[name] as { prototype?: object } | undefined)?.prototype).filter(Boolean),
-);
+function hasBuiltinPrototype(value: object, proto: object): boolean {
+  const parent = Object.getPrototypeOf(proto);
+  const root = ArrayBuffer.isView(value) && !isDataView(value) && parent !== null
+    ? Object.getPrototypeOf(parent)
+    : parent;
+  return root !== null && isPlainPrototype(root);
+}
 
 /** Whether `proto` is some realm's `Array.prototype`, which is itself an array where a subclass's prototype is not. */
 const isArrayPrototype = (proto: object | null): boolean => proto !== null && Array.isArray(proto);
@@ -39,11 +24,11 @@ const hasOnlyClonedKeys = (v: object): boolean =>
 /** Whether a value cloned whole carries no own key of its own, which a clone would drop: a typed array's own keys are
  *  its indices, and a RegExp's `lastIndex` a clone resets. */
 const hasNoExpandos = (v: object): boolean => {
-  const indexed = ArrayBuffer.isView(v) && !(v instanceof DataView) ? (v as unknown as ArrayLike<unknown>).length : 0;
+  const indexed = ArrayBuffer.isView(v) && !isDataView(v) ? (v as unknown as ArrayLike<unknown>).length : 0;
   return Reflect.ownKeys(v).every(
     (key) =>
       typeof key === 'string' &&
-      ((v instanceof RegExp && key === 'lastIndex' && v.lastIndex === 0) || (/^(0|[1-9]\d*)$/.test(key) && Number(key) < indexed)),
+      ((isRegExp(v) && key === 'lastIndex' && v.lastIndex === 0) || (/^(0|[1-9]\d*)$/.test(key) && Number(key) < indexed)),
   );
 };
 
@@ -69,12 +54,11 @@ export function isPortSafe(value: unknown): boolean {
     if (seen.has(v)) return true;
     seen.add(v);
     const proto = Object.getPrototypeOf(v);
-    if (CLONED_WHOLE.has(proto)) return hasNoExpandos(v);
-    if (proto === Map.prototype)
-      return hasOnlyClonedKeys(v) && [...(v as Map<unknown, unknown>)].every(([key, member]) => safe(key) && safe(member));
-    if (proto === Set.prototype) return hasOnlyClonedKeys(v) && [...(v as Set<unknown>)].every(safe);
-    if (!isArrayPrototype(proto) && !isPlainPrototype(proto)) return false;
-    return hasOnlyClonedKeys(v) && Object.values(v).every(safe);
+    if (isArrayPrototype(proto) || isPlainPrototype(proto)) return hasOnlyClonedKeys(v) && Object.values(v).every(safe);
+    if (!hasBuiltinPrototype(v, proto) || !isCloneBuiltin(v) || !hasNoExpandos(v)) return false;
+    if (isMap(v)) return [...v].every(([key, member]) => safe(key) && safe(member));
+    if (isSet(v)) return [...v].every(safe);
+    return true;
   };
   try {
     return safe(value) && clones(value);
@@ -90,77 +74,119 @@ const splittable = (v: unknown): v is Record<string, unknown> | unknown[] =>
   hasOnlyClonedKeys(v as object) &&
   !(Object.values(v as object).every(isPortSafe) && !clones(v));
 
-/**
- * The part of `value` a port delivers intact, or null when none of it can cross. A plain object
- * keeps its port-safe fields; an array holds null where a member has no part.
- */
-export function portSafePart(value: unknown): { value: unknown } | null {
-  const walking = new Set<object>();
-  const part = (v: unknown): { value: unknown } | null => {
-    if (isPortSafe(v)) return { value: v };
-    if (!splittable(v) || walking.has(v)) return null;
-    walking.add(v);
-    try {
-      if (Array.isArray(v)) {
-        // Not `?.value ?? null`: an `undefined` member crosses as itself, and only one with no part becomes null.
-        return { value: v.map((member) => { const kept = part(member); return kept ? kept.value : null; }) };
-      }
-      const out: Record<string, unknown> = {};
-      for (const [key, member] of Object.entries(v)) {
-        const kept = part(member);
-        if (kept) setOwn(out, key, kept.value);
-      }
-      return { value: out };
-    } finally {
-      walking.delete(v);
-    }
-  };
+type Projection =
+  | { kind: 'whole'; value: unknown }
+  | { kind: 'omitted'; original: unknown }
+  | { kind: 'split'; value: object; original: object; children: Map<string, Projection> };
+
+const arrayIndex = (key: string): boolean => /^(0|[1-9]\d*)$/.test(key) && Number(key) < 0xffffffff;
+
+function project(value: unknown, walking = new Set<object>()): Projection {
+  if (isPortSafe(value)) return { kind: 'whole', value };
+  if (!splittable(value) || walking.has(value)) return { kind: 'omitted', original: value };
+  walking.add(value);
+  const out = Array.isArray(value) ? new Array<unknown>(value.length) : {};
+  const children = new Map<string, Projection>();
   try {
-    return part(value);
+    for (const [key, member] of Object.entries(value)) {
+      const child = project(member, walking);
+      children.set(key, child);
+      if (child.kind !== 'omitted') setOwn(out as Record<string, unknown>, key, child.value);
+      else if (Array.isArray(out) && arrayIndex(key)) setOwn(out as unknown as Record<string, unknown>, key, null);
+    }
+  } finally {
+    walking.delete(value);
+  }
+  return { kind: 'split', value: out, original: value, children };
+}
+
+/** The part a port delivers intact, with null placeholders for unsent array entries. */
+export function portSafePart(value: unknown): { value: unknown } | null {
+  try {
+    const plan = project(value);
+    return plan.kind === 'omitted' ? null : { value: plan.value };
   } catch {
     return null;
   }
 }
 
-/** `sent`, a value that crossed the port as `portSafePart(original)` or an edit of it, with what the part left behind put back. */
-export function withUnsent(sent: unknown, original: unknown): unknown {
-  if (isPortSafe(original)) return sent;
-  if (sent === null && portSafePart(original) === null) return original;
-  if (Array.isArray(original) && Array.isArray(sent)) return listWithUnsent(sent, original);
-  if (!splittable(original) || Array.isArray(original) || !isPlainObject(sent)) return sent;
-  const out: Record<string, unknown> = {};
-  for (const [key, member] of Object.entries(original)) {
-    // A key whose member has no part was never sent, so the sent value under it is an edit, null included.
-    if (Object.hasOwn(sent, key)) setOwn(out, key, portSafePart(member) === null ? sent[key] : withUnsent(sent[key], member));
-    else if (portSafePart(member) === null) setOwn(out, key, member);
+function restore(sent: unknown, plan: Projection, rebuilt: Map<unknown, object>): unknown {
+  if (plan.kind === 'omitted') return sent === null ? rebuilt.get(plan.original) ?? plan.original : sent;
+  if (plan.kind === 'whole') return sent;
+  const list = Array.isArray(sent) && Array.isArray(plan.value);
+  if (!list && (Array.isArray(plan.value) || !isPlainObject(sent))) return sent;
+  const out = (list ? new Array<unknown>(sent.length) : {}) as Record<string, unknown>;
+  rebuilt.set(plan.original, out);
+  try {
+    const pairs = list ? matchRows(sent, plan.value as unknown[]) : undefined;
+    const keys = new Set([...plan.children.keys(), ...Object.keys(sent as object)]);
+    for (const key of keys) {
+      const index = list && arrayIndex(key);
+      const originalKey = index ? pairs?.get(Number(key)) : key;
+      const child = originalKey === undefined ? undefined : plan.children.get(originalKey);
+      if (Object.hasOwn(sent as object, key)) {
+        const member = getOwn(sent as Record<string, unknown>, key);
+        setOwn(out, key, child && (index || child.kind !== 'omitted') ? restore(member, child, rebuilt) : member);
+      } else if (!index && child?.kind === 'omitted') {
+        setOwn(out, key, rebuilt.get(child.original) ?? child.original);
+      }
+    }
+  } finally {
+    rebuilt.delete(plan.original);
   }
-  for (const [key, member] of Object.entries(sent)) if (!Object.hasOwn(original, key)) setOwn(out, key, member);
   return out;
 }
 
-/**
- * Each entry of `sent` with what its own original left behind: the original whose sent part it still equals, or, for
- * an entry equal to none (an edit), the unclaimed one at its index. An entry equal to more than one original, once
- * entries were added or removed, gets nothing back rather than another entry's.
- */
-function listWithUnsent(sent: readonly unknown[], original: readonly unknown[]): unknown[] {
-  // A member with no part crossed as null, and an `undefined` one as itself.
-  const parts = original.map((member) => {
-    const kept = portSafePart(member);
-    return kept ? kept.value : null;
+/** Restore the fields that the original projection left behind. */
+export function withUnsent(sent: unknown, original: unknown): unknown {
+  return restore(sent, project(original), new Map());
+}
+
+function matchRows(sent: unknown[], original: unknown[]): Map<number, string> {
+  const keys = Object.keys(original).filter(arrayIndex);
+  const parts = new Map(keys.map((key) => [key, configKey(getOwn(original as unknown as Record<string, unknown>, key))]));
+  const pairs = new Map<number, string>();
+  const used = new Set<string>();
+  const edited: number[] = [];
+  const ambiguous: number[] = [];
+  sent.forEach((member, i) => {
+    const key = configKey(member);
+    const matches = keys.filter((j) => !used.has(j) && parts.get(j) === key);
+    if (!matches.length) edited.push(i);
+    const match = sent.length === original.length && matches.includes(String(i)) ? String(i) : matches.length === 1 ? matches[0] : undefined;
+    if (match !== undefined) {
+      used.add(match);
+      pairs.set(i, match);
+    } else if (matches.length > 1) ambiguous.push(i);
   });
-  const kept = sent.length === original.length;
-  const used = new Set<number>();
-  const pairs = sent.map((member, i) => {
-    const matches = parts.flatMap((part, j) => (!used.has(j) && sameKnob(part, member) ? [j] : []));
-    if (matches.length === 0) return 'edited' as const;
-    const j = kept && matches.includes(i) ? i : matches.length === 1 ? matches[0]! : undefined;
-    if (j !== undefined) used.add(j);
-    return j;
-  });
-  return sent.map((member, i) => {
-    const pair = pairs[i];
-    const j = pair === 'edited' ? (i < original.length && !used.has(i) ? i : undefined) : pair;
-    return j === undefined ? member : withUnsent(member, original[j]);
-  });
+  if (sent.length === original.length) {
+    for (const i of edited) if (parts.has(String(i)) && !used.has(String(i))) pairs.set(i, String(i));
+  } else {
+    matchGaps(sent.length > original.length, keys, edited, ambiguous, pairs);
+  }
+  return pairs;
+}
+
+function matchGaps(
+  added: boolean,
+  keys: string[],
+  edited: number[],
+  ambiguous: number[],
+  pairs: Map<number, string>,
+): void {
+  let previousSent = -1;
+  let previousOriginal = -1;
+  const anchors = [...pairs].sort(([a], [b]) => a - b);
+  if (anchors.some(([, key], i) => i > 0 && Number(key) < Number(anchors[i - 1]?.[1]))) return;
+  for (const [endSent, endOriginal] of [...anchors, [Infinity, 'Infinity'] as const]) {
+    const start = edited.filter((i) => i > previousSent && i < endSent);
+    const from = keys.filter((key) => Number(key) > previousOriginal && Number(key) < Number(endOriginal));
+    const uncertain = ambiguous.some((i) => i > previousSent && i < endSent);
+    const trailingAddition = added && previousSent >= 0 && endSent === Infinity && start.length > from.length;
+    if (!uncertain && (start.length === from.length || trailingAddition)) {
+      from.forEach((key, i) => pairs.set(start[i]!, key));
+    }
+    previousSent = endSent;
+    previousOriginal = Number(endOriginal);
+  }
 }

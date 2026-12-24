@@ -12,7 +12,7 @@ export interface FloatingPanelProps {
   onChange?: (next: FloatingPlacement) => void;
   /** Corner it rests in before it has ever been dragged, when `value` is omitted. Default `'bottom-left'`. */
   anchor?: Corner;
-  /** Corners that may capture it. Default: all four. */
+  /** Corners that may capture it; an empty list, none. Default: all four. */
   snapCorners?: readonly Corner[];
   /** Pixels in from a corner when snapped. Default 12. */
   inset?: number;

@@ -6,6 +6,7 @@
   "packages/forge/src/story/api.ts",
   "packages/forge/src/story/declarationEmit.fixture.ts",
   "packages/forge/src/story/define.ts",
+  "packages/forge/src/story/exportFilter.ts",
   "packages/forge/src/story/ids.ts",
   "packages/forge/src/story/indexBundle.ts",
   "packages/forge/src/story/indexPages.ts",
@@ -67,6 +68,73 @@
    "minutes": 0.80195,
    "at": "2026-12-03T02:35:26.992Z",
    "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1416482,
+   "minutes": 0.21758333333333332,
+   "at": "2026-12-23T00:18:25.519Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.35046,
+   "minutes": 1.9642166666666667,
+   "at": "2026-12-23T00:20:33.745Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2845533,
+   "minutes": 1.3093833333333333,
+   "at": "2026-12-23T00:22:24.827Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2953411,
+   "minutes": 1.1927,
+   "at": "2026-12-23T00:23:43.061Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.318258,
+   "minutes": 1.6210666666666667,
+   "at": "2026-12-23T00:25:28.351Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3198759,
+   "minutes": 1.5614499999999998,
+   "at": "2026-12-23T00:27:34.556Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -108,7 +176,419 @@
      4
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "One story's preparation rejection fails the whole component index bundle, losing its API, description, custom renderer and all successfully prepared sibling stories",
+   "where": "packages/forge/src/story/indexBundle.ts:81 (loadIndexBundle)",
+   "severity": "medium",
+   "scenario": "One story's preparation rejects while an index bundle loads; the whole index fails instead of only the affected story showing an error",
+   "cause": "no per-story isolation of preparation failures",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/forge/src/story/indexBundle.ts"
+   ],
+   "size": "function"
+  },
+  {
+   "id": "D4",
+   "claim": "A failed import of one story file rejects the whole component index, so stories from healthy files are not shown",
+   "where": "packages/forge/src/story/indexBundle.ts:79 (loadIndexBundle)",
+   "severity": "medium",
+   "scenario": "A component has Basic in Chip.stories.tsx and Arc in ChipArc.stories.tsx. During development, Arc's module fails to import after an edit, while Basic still loads. Opening the component index rejects the whole bundle through Promise.all, even though Basic can be shown and the loader promises a page when at least one indexed story loads.",
+   "fix": [
+    "packages/forge/src/story/indexBundle.ts"
+   ],
+   "size": "function",
+   "cause": "fail-fast import aggregation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Typed story state can be declared without anything to initialize it",
+   "where": "packages/forge/src/story/types.ts:91 (StorySpec)",
+   "severity": "medium",
+   "scenario": "A native story calls story<Record<string, never>, { count: number }>({ render: ({ state }) => state.count }) and omits initialState. It typechecks, but the native loader stores a null initializer and documentInstrument seeds the trial with null. Rendering throws. A story promising object state should require an initializer that supplies it.",
+   "fix": [
+    "packages/forge/src/story/types.ts",
+    "packages/forge/src/story/define.ts"
+   ],
+   "size": "design",
+   "cause": "optional initializer independent of state type",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Typed story config can be declared without a schema supplying its required fields",
+   "where": "packages/forge/src/story/types.ts:89 (StorySpec)",
+   "severity": "medium",
+   "scenario": "A native story calls story<{ label: string }>({ render: ({ config }) => config.label.toUpperCase() }) and omits config. It typechecks, but loadNativeModule supplies an empty schema. At the trial defaults the label is undefined and rendering throws. A story promising required config fields should require a schema that supplies them.",
+   "fix": [
+    "packages/forge/src/story/types.ts",
+    "packages/forge/src/story/define.ts"
+   ],
+   "size": "design",
+   "cause": "optional schema independent of config type",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Two files that share a component title can silently publish the same story route",
+   "where": "packages/forge/src/story/ids.ts:21 (storyId)",
+   "severity": "medium",
+   "scenario": "Chip.stories.tsx and ChipArc.stories.tsx both declare meta({ title: 'ui/Chip' }) and export Default, while demonstrating different states of Chip. Sharing a title across files is supported. Both exports receive ui-chip--default, so the workshop map keeps the later entry and both index sections link to the same story. Preserve Storybook's ID formula and diagnose the collision so the author can assign distinct export names or meta IDs.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts",
+    "packages/forge/src/vite/indexFile.ts",
+    "packages/forge/src/story/ids.ts"
+   ],
+   "size": "design",
+   "cause": "generated story IDs are accepted without a uniqueness check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A native story's custom name is lost in the sidebar when the story is re-exported",
+   "where": "packages/forge/src/story/native.ts:22 (loadNativeModule)",
+   "severity": "low",
+   "scenario": "A story declared with name 'Compact with icon' is re-exported as Compact from a native story file, using the documented named re-export pattern. The trial labels it 'Compact with icon' from the runtime spec, but the index follows the declaration only for membership, tags, isolation and viewport. Its sidebar label falls back to 'Compact'. Both views should use the declared name.",
+   "fix": [
+    "packages/forge/src/vite/indexFile.ts",
+    "packages/forge/src/vite/foreignStories.ts"
+   ],
+   "size": "function",
+   "cause": "static re-export metadata omits the story name",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Native story schemas accept top-level keys that the workshop removes from config",
+   "where": "packages/forge/src/story/types.ts:89 (StorySpec)",
+   "severity": "low",
+   "scenario": "A story for a playhead widget declares config: f.schema({ $playhead: f.number(0) }) and renders config.$playhead.toFixed(). The schema and render typecheck, but StoryTrial strips $playhead before passing config to render, so the trial throws. The declaration should reject reserved top-level names or keep the workshop's internal values outside the story's config namespace.",
+   "fix": [
+    "packages/forge/src/story/types.ts",
+    "packages/forge/src/story/define.ts",
+    "packages/forge/src/shell/globals.ts"
+   ],
+   "size": "design",
+   "cause": "shared namespace for internal and authored config",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Native meta type rejects the component field that the documented index lookup uses",
+   "where": "packages/forge/src/story/types.ts:29 (MetaSpec)",
+   "severity": "medium",
+   "scenario": "A native story file titled `ui/Thing` imports a component named `A` and writes `meta({ title: 'ui/Thing', component: A })` to identify the component for its index page. This is the lookup described in the Forge README and the exact native meta shape exercised by the plugin's settled-index test. The object literal fails typechecking because `MetaSpec` has no component field. Dropping the field also removes the explicit binding, and the title-based fallback looks for Thing instead of A.",
+   "size": "line",
+   "cause": "native meta type omits the component selector already read by the plugin",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Custom index pages receive a gallery flag based on story tags rather than the documented meta tag",
+   "where": "packages/forge/src/story/types.ts:68 (IndexContext.gallery)",
+   "severity": "low",
+   "scenario": "A native file declares `meta({ tags: ['gallery'], index: ({ gallery }) => gallery ? 'Gallery' : 'Component' })` and gives one story `tags: ['!gallery']`. The custom render gets false even though the meta is tagged gallery. The reverse occurs when every story adds gallery and the meta does not. The flag's contract needs to match the effective page tags, or it needs to carry the actual meta tag.",
+   "size": "line",
+   "cause": "the documented source of the flag differs from the page's common-tag rule",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Function-valued state is accepted as a direct value and executed as an updater",
+   "where": "packages/forge/src/story/types.ts:13 (StoryContext.setState)",
+   "severity": "low",
+   "scenario": "A story uses `initialState: () => () => 'default'` to hold a callable formatter and calls `setState(() => 'custom')` to replace it. The direct-value arm of the type accepts the call, but the index specimen treats every function as an updater and stores the string. A later render calling `state()` throws. The type needs to require updater form for a function-valued replacement, or the two operations need distinct APIs.",
+   "size": "design",
+   "cause": "callable state overlaps the updater variant",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An isolated story renders inside its component index document",
+   "where": "packages/forge/src/story/indexBundle.ts:86 (loadIndexBundle)",
+   "severity": "medium",
+   "scenario": "Open the Select component index with the isolated story declared in packages/ui/src/components/Select/Select.stories.tsx. The generated index entry has no isolation flag, so the in-document loader imports the module and includes that story in the bundle. The generated index renders it through IndexStory in the workshop document. The same story opened directly gets its own iframe, which it declares it needs for placement against the window edge.",
+   "fix": [
+    "packages/forge/src/story/indexPages.ts",
+    "packages/forge/src/frame/index/IndexPage.tsx"
+   ],
+   "size": "design",
+   "cause": "isolation is enforced at the route boundary but lost when embedding specimens",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Component index routes merge titles whose explicit story IDs keep them distinct",
+   "where": "packages/forge/src/story/indexPages.ts:59 (indexEntries)",
+   "severity": "medium",
+   "scenario": "Give two native files titles \"UI/Color Field\" and \"UI/Color-Field\" with explicit meta IDs \"color-field\" and \"color-field-legacy\". Both can export Basic and their individual story routes resolve separately. The index generator merges their pages under ui-color-field:index, and loadIndexBundle assembles both files' stories under the first title and primary file's metadata. The separate story namespaces have no separate component pages.",
+   "fix": [
+    "packages/forge/src/story/indexBundle.ts",
+    "packages/forge/src/shell/tree/buildTree.ts",
+    "packages/forge/src/shell/tree/buildComponents.ts"
+   ],
+   "size": "design",
+   "cause": "the page key ignores the explicit namespace that disambiguates the stories",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Index specimens replace a declared undefined state with null",
+   "where": "packages/forge/src/story/types.ts:91 (StorySpec)",
+   "severity": "medium",
+   "scenario": "A Counter-style story declares initialState: (): { n: number } | undefined => undefined and renders state === undefined ? 'No count yet' : String(state.n). A normal document trial delegates to the initializer and preserves undefined, as the native instrument test checks. IndexSpecimen instead coalesces the seed to null, so the same typed callback throws when the component's index is opened. The supplied initializer's return should reach the callback as declared.",
+   "fix": [
+    "packages/forge/src/frame/index/IndexPage.tsx"
+   ],
+   "size": "line",
+   "cause": "nullish fallback conflates a missing initializer with its return value",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A secondary story file can replace another component's index renderer",
+   "where": "packages/forge/src/story/indexBundle.ts:98 (loadIndexBundle)",
+   "severity": "low",
+   "scenario": "`ui/ColorField` and `UI/ColorField` share an index ID and export different stories. The first title supplies the page's metadata and uses the generated index. If the second title has a custom renderer, it takes over the shared page and receives the first component's context. Sharing the ID should preserve the first title's page while still loading the stories under their individual titles.",
+   "size": "function",
+   "cause": "renderer fallback crosses title boundaries",
+   "confidence": "likely",
+   "recurs": "D2",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A stateless native story is typed to receive undefined state but receives null",
+   "where": "packages/forge/src/story/types.ts:87 (StorySpec)",
+   "severity": "medium",
+   "scenario": "A native story omits `initialState` and renders `state === undefined ? 'Ready' : 'Has state'`. The default type says its state is undefined, but the native loader supplies no initializer and both the document instrument and the index specimen seed null. The story renders 'Has state' on its first render.",
+   "fix": [
+    "packages/forge/src/story/define.ts"
+   ],
+   "size": "design",
+   "cause": "no-state generic default differs from the runtime sentinel",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The globals setter type permits methods that fail in document trials",
+   "where": "packages/forge/src/story/types.ts:110 (StoryAnswers.setGlobals)",
+   "severity": "low",
+   "scenario": "A custom story loader supplies a StoryAnswers object whose `setGlobals` method updates a map on `this`. An isolated frame calls it on the object successfully. The workshop's document trial extracts the method and calls it without a receiver, so mounting or clearing globals throws.",
+   "fix": [
+    "packages/forge/src/shell/StoryTrial.tsx"
+   ],
+   "size": "function",
+   "cause": "globals callback loses its receiver on the document path",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
- "lines": 612
+ "lines": 612,
+ "reviewAt": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+ "fixMoves": [
+  {
+   "run": 674,
+   "after": 5,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "b47950166f3d30f54a3e38a2c96761678b8074ec",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "b47950166f3d30f54a3e38a2c96761678b8074ec",
+   "to": "096b923d49b846c994c99047064105140a94a399",
+   "kept": 0.977,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "096b923d49b846c994c99047064105140a94a399",
+   "to": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "changed": true
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "to": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "changed": false
+  }
+ ]
 }

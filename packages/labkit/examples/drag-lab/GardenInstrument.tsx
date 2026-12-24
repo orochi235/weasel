@@ -109,8 +109,9 @@ function GardenBody({ ctx }: { ctx: RenderContext<GardenState, GardenConfig> }) 
     e.preventDefault();
     const host = canvasHostRef.current;
     if (!host) return;
-    const [sx, sy] = clientToCanvas(host, e.clientX, e.clientY);
-    const [wx, wy] = screenToWorld(sx, sy, viewToTransform(viewRef.current));
+    const at = clientToCanvas(host, e.clientX, e.clientY);
+    if (!at) return;
+    const [wx, wy] = screenToWorld(at[0], at[1], viewToTransform(viewRef.current));
     const s = KIND_SIZE[kind];
     scene.add({
       kind: 'mark',

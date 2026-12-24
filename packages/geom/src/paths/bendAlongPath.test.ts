@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { PATH_C, PATH_L, PATH_M, PATH_Z } from '../commands';
+import type { PolygonPath } from '../path';
 import { linePath, rectPath } from './builder';
 import { boundsOfPath } from './bounds';
 import { pathFromD } from './pathFromD';
@@ -67,11 +69,24 @@ describe('bendAlongPath and what it leaves out', () => {
     expect(moved.width).toBeCloseTo(100, 6);
     expect(moved.height).toBeCloseTo(4, 6);
   });
+});
 
-  it('leaves a contour of no length out of the box it stretches', () => {
-    const spine = linePath({ x: 0, y: 0 }, { x: 100, y: 0 });
-    const out = bendAlongPath(pathFromD('M0 0 L10 0 L10 4 L0 4 Z M500 500 L500 500'), spine)!;
-    expect(boundsOfPath(out).width).toBeCloseTo(100, 6);
+describe('bendAlongPath and dots', () => {
+  const spine = linePath({ x: 0, y: 0 }, { x: 100, y: 0 });
+
+  it('keeps a contour of no length as a dot, inside the box it stretches', () => {
+    const out = bendAlongPath(pathFromD('M0 0 L100 0 M50 10 L50 10'), spine, { baseline: 0 })!;
+    expect([...out.commands]).toEqual([PATH_M, PATH_C, PATH_M, PATH_L]);
+    expect([...out.coords].slice(-4)).toEqual([50, 10, 50, 10]);
+    const beyond = bendAlongPath(pathFromD('M0 0 L50 0 M100 10 L100 10'), spine)!;
+    expect(boundsOfPath(beyond).width).toBeCloseTo(100, 6);
+  });
+
+  it('bends a dot alone, one drawn by its close staying closed', () => {
+    const dot = bendAlongPath(pathFromD('M50 10 L50 10'), spine)!;
+    expect([[...dot.commands], [...dot.coords]]).toEqual([[PATH_M, PATH_L], [0, 0, 0, 0]]);
+    expect([...bendAlongPath(pathFromD('M5 5 Z'), spine)!.commands]).toEqual([PATH_M, PATH_L, PATH_Z]);
+    expect(bendAlongPath(pathFromD('M5 5'), spine)).toBeNull();
   });
 });
 
@@ -116,7 +131,7 @@ describe('bendAlongPath at spine corners and gaps', () => {
     expect(Math.max(...tracePoints(out).map((p) => p.y))).toBeGreaterThan(3.5);
   });
 
-  it('follows a bump too gentle to be a corner that falls between even samples', () => {
+  it('follows a gentle bump that falls between even samples', () => {
     const bump = pathFromD('M0 0 L100 0 L105 0.75 L110 0 L10000 0');
     const out = bendAlongPath(pathFromD('M0 0 L100 0'), bump)!;
     expect(Math.max(...tracePoints(out).map((p) => p.y))).toBeGreaterThan(0.4);
@@ -128,5 +143,78 @@ describe('bendAlongPath at spine corners and gaps', () => {
     for (const p of tracePoints(out)) {
       expect(Math.min(Math.abs(p.y), Math.abs(p.y - 50), Math.abs(p.x - 50))).toBeLessThan(1e-3);
     }
+  });
+});
+
+/** Every anchor and curve sample of `out` within `tol` of the closed polygon `exact`, and every corner of `exact` met. */
+const expectOutline = (out: PolygonPath, exact: [number, number][], tol = 1e-3) => {
+  const pts = tracePoints(out);
+  for (const p of pts) expect(toOutline(p, exact)).toBeLessThan(tol);
+  for (const [x, y] of exact) expect(Math.min(...pts.map((p) => Math.hypot(p.x - x, p.y - y)))).toBeLessThan(tol);
+};
+
+describe('bendAlongPath where the shape meets a spine corner at an anchor', () => {
+  const spine = pathFromD('M0 0 L50 0 L50 50');
+  // A strip 10 either side of the spine: outer corner (60, -10), inner corner (40, 10).
+  const strip: [number, number][] = [[0, -10], [60, -10], [60, 50], [40, 50], [40, 10], [0, 10]];
+
+  it.each([
+    ['on the outer side', 'M0 0 L50 0 L100 0 L100 20 L0 20 Z'],
+    ['on the inner side', 'M0 0 L100 0 L100 20 L50 20 L0 20 Z'],
+    ['on both, wound the other way', 'M0 0 L0 20 L50 20 L100 20 L100 0 L50 0 Z'],
+    ['at the start, outer', 'M50 0 L100 0 L100 20 L0 20 L0 0 Z'],
+    ['at the start, inner', 'M50 20 L0 20 L0 0 L100 0 L100 20 Z'],
+    ['where the inner legs cross', 'M0 0 L100 0 L100 20 L60 20 L40 20 L0 20 Z'],
+    ['near the corner, inside its trim', 'M0 0 L100 0 L100 20 L55 20 L45 20 L0 20 Z'],
+  ])('joins the legs as an undivided edge does, with an anchor %s', (_name, d) => {
+    expectOutline(bendAlongPath(pathFromD(d), spine)!, strip);
+  });
+
+  it('keeps a side standing on the corner on the leg its edges lie on', () => {
+    const at = (d: string) => bendAlongPath(pathFromD(d), spine, { fit: 'natural', baseline: 0 })!;
+    expectOutline(at('M0 0 L50 0 L50 10 L0 10 Z'), [[0, 0], [50, 0], [50, 10], [0, 10]]);
+    expectOutline(at('M50 10 L50 0 L0 0 L0 10 Z'), [[0, 0], [50, 0], [50, 10], [0, 10]]);
+    // Off the spine's start by the same length, the side the shape starts from stands on the corner.
+    const after = bendAlongPath(pathFromD('M0 0 L0 10 M50 0 L90 0 L90 10 L50 10 Z'), spine, { fit: 'natural', baseline: 0 })!;
+    const pts = tracePoints(after).filter((p) => p.x > 1);
+    for (const p of pts) expect(toOutline(p, [[50, 0], [50, 40], [40, 40], [40, 0]])).toBeLessThan(1e-3);
+  });
+
+  it('bridges a pen lift at an anchor straight', () => {
+    const gapped = pathFromD('M0 0 L50 0 M50 50 L100 50');
+    for (const d of ['M0 0 L50 0 L100 0', 'M100 0 L50 0 L0 0']) {
+      const out = bendAlongPath(pathFromD(d), gapped)!;
+      for (const p of tracePoints(out)) {
+        expect(Math.min(Math.abs(p.y), Math.abs(p.y - 50), Math.abs(p.x - 50))).toBeLessThan(1e-3);
+      }
+    }
+  });
+
+  it('joins across the seam of a closed spine, and ends a stretched shape on either side of it', () => {
+    const ring = pathFromD('M0 0 L40 0 L40 40 L0 40 Z');
+    const lap = tracePoints(bendAlongPath(pathFromD('M0 0 L160 0'), ring, { baseline: 0 })!);
+    expect(Math.max(...lap.map((p) => toOutline(p, [[0, 0], [40, 0], [40, 40], [0, 40]])))).toBeLessThan(1e-3);
+    const band = tracePoints(bendAlongPath(pathFromD('M0 0 L160 0 L160 5 L0 5 Z'), ring, { baseline: 1 })!);
+    for (const [x, y] of [[0, -5], [-5, 0]]) expect(Math.min(...band.map((p) => Math.hypot(p.x - x!, p.y - y!)))).toBeLessThan(1e-3);
+    // A shape that runs on past the seam, with an anchor on it, turns the corner there.
+    const past = tracePoints(bendAlongPath(pathFromD('M0 0 L160 0 L170 0 M0 5 L1 5'), ring, { fit: 'natural', baseline: 1 })!);
+    expect(past.some((p) => Math.hypot(p.x + 5, p.y + 5) < 1e-3)).toBe(true);
+  });
+});
+
+describe('bendAlongPath where a curve turns back near a spine corner', () => {
+  it('follows two crossings of the corner that fall inside one sample interval', () => {
+    const out = bendAlongPath(pathFromD('M0 0 Q10 0 2 0 M0 10 L2 10'), pathFromD('M0 0 L5.553 0 L5.553 20'), { fit: 'natural', baseline: 1 })!;
+    // Ten to the outside of the spine, the excursion lies past the miter at (15.553, -10).
+    expect(Math.max(...tracePoints(out).map((p) => p.x))).toBeCloseTo(15.553, 3);
+    expect(Math.max(...tracePoints(out).filter((p) => p.x > 15).map((p) => p.y))).toBeCloseTo(5 / 0.9 - 5.553, 3);
+  });
+
+  it('keeps a curve that touches the corner and turns back on its own leg', () => {
+    const spine = pathFromD('M0 0 L75 0 L75 75');
+    const out = bendAlongPath(pathFromD('M0 0 Q150 0 0 0 M0 10 L10 10'), spine, { fit: 'natural', baseline: 1, tolerance: 0.001 })!;
+    const pts = tracePoints(out);
+    expect(Math.max(...pts.map((p) => p.x))).toBeCloseTo(75, 3);
+    for (const p of pts) expect(Math.min(Math.abs(p.y + 10), Math.abs(p.y))).toBeLessThan(1e-3);
   });
 });

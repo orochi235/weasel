@@ -82,18 +82,18 @@ describe('an action carrying settings, in the palette', () => {
   });
 });
 
-describe('a variant carrying settings with an unnamed form, in the palette', () => {
+describe('an action carrying settings with an unnamed form, in the palette', () => {
   it('titles its dialog as the row that opened it', async () => {
     const action: Action = {
       ...snapAction(vi.fn()),
-      variants: [{ key: 'grid', label: 'Grid', params: { to: 'grid' } }],
+      variants: undefined,
       settings: { ...snapAction(vi.fn()).settings!, schema: { ...FORM, name: '' } },
     };
     renderWithIcons(<PaletteHarness action={action} />);
     fireEvent.click(screen.getByText('open'));
-    fireEvent.click(screen.getByRole('option', { name: 'Snap: Grid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Snap' }));
     await act(async () => {});
-    expect(screen.getByRole('dialog', { name: 'Snap: Grid' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Snap' })).toBeInTheDocument();
   });
 });
 

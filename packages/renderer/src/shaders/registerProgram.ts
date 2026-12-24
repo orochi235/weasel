@@ -35,8 +35,9 @@ export interface ShaderProgramHandle {
  * `Int32Array` or `Uint32Array` fills the array from slot 0 in one
  * `uniform*v` call chosen by the declared element type (`vec3` →
  * `uniform3fv`, `ivec2` → `uniform2iv`, `mat4` → `uniformMatrix4fv`, …).
- * Its length must be a whole number of elements and at most the declared
- * size; a shorter value leaves the remaining slots as they were. Per-slot
+ * Its length must be a whole number of elements (partial elements throw in development).
+ * A shorter value fills the remaining slots with zeros. Extra elements are dropped with
+ * a development warning at the linked active length on WebGL or the declared length on WebGPU. Per-slot
  * keys (`u_ripples[2]`) keep working and take the table above.
  */
 export type ShaderUniform =
@@ -54,7 +55,8 @@ export type ShaderUniform =
 /** A shading language a program's source can be written in: GLSL ES 3.0 for WebGL 2, WGSL for WebGPU. */
 export type ShaderLanguage = 'glsl' | 'wgsl';
 
-/** One language's stages of a program. No `vert` means the kit's default vertex shader. */
+/** One language's stages of a program. No `vert` means the kit's default vertex shader.
+ *  A whole WGSL module in `frag` declares its own vertex entry point and takes no `vert`. */
 export interface ShaderSource {
   vert?: string;
   frag: string;
@@ -67,7 +69,9 @@ export interface ShaderSource {
  * A WGSL `frag` supplies `fn fragment(in: Varyings) -> vec4f`, and `vert`,
  * where set, `fn vertex(v: KitVertex) -> Varyings`; the kit's prelude
  * declares both types and the entry points (`gpu/webgpu/wgsl/customPrelude.ts`).
- * A `frag` declaring entry points of its own is compiled as it is.
+ * A `frag` containing a whole module with both `@vertex` and `@fragment`
+ * entry points is compiled as is, and `vert` is ignored. Other sources must
+ * provide `fn fragment`.
  */
 export type ProgramSource =
   | { glsl: ShaderSource; wgsl?: ShaderSource }
@@ -85,10 +89,21 @@ export function sameProgramSource(a: ProgramSource, b: ProgramSource): boolean {
 export type ProgramSourceRegistry = ExtensionRegistry<ProgramSource>;
 
 const registry = createExtensionRegistry<ProgramSource>({ kind: 'shader program', same: sameProgramSource });
+const registerSource = registry.register;
+registry.register = (id, source, options) => {
+  const { glsl, wgsl } = source;
+  const snapshot = glsl
+    ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
+    : { wgsl: Object.freeze({ ...source.wgsl! }) };
+  return registerSource(id, Object.freeze(snapshot), options);
+};
 
 /** Every registered program's source, keyed by program id. `register` on it returns the release
  *  `registerProgram` does not. */
 export const programSourceRegistry: ProgramSourceRegistry = registry;
+
+/** @internal Whether another owner holds the shader source. */
+export const programHasOtherHolders = registry.hasOtherHolders;
 
 /** @internal Test helper — do not call from product code. */
 export function _resetProgramRegistryForTests(): void {
@@ -114,8 +129,12 @@ export function getProgramSource(id: string): ProgramSource | null {
  * ```
  *
  * The kit's GLSL vertex shader exposes `v_uv`, `v_screen`, `v_world`
- * and `v_worldLocal` varyings plus `u_bounds`, `u_view` and `u_worldOrigin`
- * uniforms. Far from the origin `v_world` is as coarse as any float32 that
+ * and `v_worldLocal` varyings plus `u_bounds`, `u_view`, `u_screenToLocal`, and
+ * `u_worldOrigin` uniforms. Declare the kit uniforms your fragment shader reads
+ * with the vertex shader's type and precision: `uniform highp vec4 u_bounds;`, or
+ * without the qualifier under `precision highp float;`. A program declaring one
+ * at any other precision does not link. The renderer supplies their values.
+ * Far from the origin `v_world` is as coarse as any float32 that
  * size; `v_worldLocal` is the same point measured from `u_worldOrigin`, a
  * world point near the bounds, and stays exact, so a shader drawing detail
  * there reads it (a periodic one, `mod(u_worldOrigin, P) + v_worldLocal`).
@@ -126,7 +145,7 @@ export function getProgramSource(id: string): ProgramSource | null {
  * it. A fragment shader reading it declares `uniform vec2 u_fragOrigin;` and
  * reads `gl_FragCoord.xy - u_fragOrigin`, the device pixel from the bottom
  * left of the renderer's own drawing buffer. A retained layer holding a
- * program that reads `gl_FragCoord` without declaring `u_fragOrigin` is drawn
+ * program that reads device-pixel components of `gl_FragCoord` without directly subtracting `u_fragOrigin` from each read is drawn
  * straight through rather than retained.
  *
  * **IMPORTANT — Premultiplied alpha:**
@@ -144,16 +163,17 @@ export function getProgramSource(id: string): ProgramSource | null {
  *   renderer that compiled the old source recompiles on its next frame and
  *   deletes the program it replaces; a `<Canvas shaders>` naming the id repaints
  *   to show it. If the new source fails to compile, the renderer logs the error
- *   once and keeps drawing the old one. WebGPU reports a WGSL failure only after
- *   the frame that compiled it, so there the program logs the error once and
- *   draws nothing from then on.
+ *   once and keeps drawing the old one. WebGPU answers for a WGSL source only
+ *   after the frame that compiled it, so there the old one also draws until the
+ *   GPU has accepted the new one in every state the old one is drawn in.
  * - The registration lasts for the module's lifetime. To remove it later,
  *   register through `programSourceRegistry.register`, which returns the release.
  *
  * Nothing compiles here. A renderer compiles the source the first time it
  * draws with it and reports a failure to the console, drawing nothing for
  * that command; `WeaselRenderer.registerProgram()` compiles ahead of that and
- * throws `ShaderCompileError`.
+ * throws `ShaderCompileError` for GLSL failures. WGSL compilation failures are logged asynchronously.
+ * Missing registrations or source for the active backend throw immediately.
  */
 export function registerProgram(id: string, source: ProgramSource, options?: ExtensionRegisterOptions): ShaderProgramHandle {
   if (!source.glsl && !source.wgsl) {

@@ -48,7 +48,7 @@ function resolveValues(doc: Document, names: Iterable<string>, root: Element): M
     else missing.push(name);
   }
   const under = root === doc.documentElement ? (doc.body ?? root) : root;
-  for (const el of missing.length > 0 ? Array.from(under.querySelectorAll('*')) : []) {
+  for (const el of missing.length > 0 ? [...(under === root ? [] : [under]), ...under.querySelectorAll('*')] : []) {
     const style = view.getComputedStyle(el);
     for (let i = missing.length - 1; i >= 0; i--) {
       const value = style.getPropertyValue(missing[i]!).trim();

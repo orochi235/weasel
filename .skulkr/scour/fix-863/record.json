@@ -1,0 +1,195 @@
+{
+ "run": 863,
+ "areas": [
+  {
+   "area": "font.outline.tables",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cffCheck.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cffCheck.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/dataFork.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/dataFork.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/closeContours.test.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cmapCheck.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/fontFiles.fixture.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Truncated GPOS lists bypass the parse budget (scour) — fixed `2d0671fda9`. Verified with a throwaway reproduction.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Aliased GPOS lookups multiply work on kerning cache misses (scour) — fixed `3ff6f83166`. Verified with a throwaway reproduction and recorded the budget rule in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] GPOS kerning ignores glyph filtering (scour) — fixed `cc2f539453`.",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] GPOS offsets can read beyond the table (scour) — fixed `ebd3a1d989`.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Negative CFF charset and encoding selectors pass validation (scour) — fixed `c3c71eedf1`. Verified with a throwaway reproduction.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Overlapping CFF Private DICT ranges repeat scans (scour) — fixed `97a5259d4d`. Verified with a throwaway reproduction and recorded the byte limit in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Padding before the resource map prevents datafork detection (scour) — fixed `f223548078`.",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Datafork overlap checks omit resource length words (scour) — fixed `bce82a9a23`.",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Closing a contour can consume an implicit lineto coordinate (scour) — fixed `d09495cdaf`.",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] `cmap` groups can name code points outside Unicode (scour) — fixed `880ecdbf4d`. Verified with a throwaway reproduction.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Reusing payload bytes aliases datafork fixture references (scour) — fixed `ea8a919559`.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Variable GPOS kerning skips feature substitutions (scour) — fixed `5703607e61`.",
+       "sha": null
+      }
+     ],
+     "commits": 15,
+     "branch": "scour863-font.outline.tables-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4185,
+       "total": 4185
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5207915,
+     "minutes": 14.529783333333333
+    }
+   ]
+  }
+ ],
+ "commit": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+ "on": "main",
+ "started": "2026-12-22T14:56:18.165Z"
+}

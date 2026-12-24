@@ -5,7 +5,7 @@ import {
 } from './measure';
 import { cutPlacesIn, groupsOf, type CutGroup, type CutPlace, type RowSpan } from './cuts';
 import {
-  cutBarSize, cutPartMetrics, headContent, placeCutBar, wrapWords,
+  cutBarSize, cutPartMetrics, headContent, placeCutBar, listContent,
   type CutBarBox, type CutBarFace, type CutPartMetrics, type GroupHeadBox, type RowListHeadFace,
 } from './rowListParts';
 
@@ -65,7 +65,7 @@ export interface RowListCutsFace {
 export interface RowListFace {
   readonly rows: readonly RowFace[];
   /** Shown in place of the rows when there are none. Default an em dash, as ui's `ItemList` shows. */
-  readonly empty?: string;
+  readonly empty?: RowListHeadFace;
   /** Which way the rows run: `y` stacks them, each as wide as the list; `x` lays them in a line, each as wide as its
    *  content. Default `y`. */
   readonly axis?: 'x' | 'y';
@@ -210,18 +210,26 @@ function rowBoxOf(r: RowFace, box: Rect, m: RowListMetrics): RowBox {
 
 /** The empty state: its message wrapped in the padded box. */
 function measureEmpty(face: RowListFace, c: Constraints, env: MeasureEnv, m: RowListMetrics): Measured<RowListLayout> {
-  const message = collapseLabelWhitespace(face.empty ?? '—');
-  const t = env.text(message, m.emptyFont);
-  const line = m.lineHeight;
-  const width = clamp(t.width + m.padX * 2, c.minWidth, c.maxWidth);
+  const message = face.empty ?? '—';
+  const natural = listContent(message, m.emptyFont, m.lineHeight, env, Infinity);
+  const width = clamp(natural.width + m.padX * 2, c.minWidth, c.maxWidth);
   const lineWidth = Math.max(0, width - m.padX * 2);
-  const emptyLines = wrapWords(message, m.emptyFont, lineWidth, env);
-  const contentHeight = line * emptyLines.length;
-  const height = clamp(contentHeight + m.emptyPadY * 2, c.minHeight, c.maxHeight);
-  const empty = { x: m.padX, y: m.emptyPadY, width: lineWidth, height: contentHeight };
+  // Wrapped even where it fits: the wrap also drops the soft hyphens a line does not break at.
+  const content = typeof message === 'string'
+    ? listContent(message, m.emptyFont, m.lineHeight, env, lineWidth)
+    : natural;
+  const height = clamp(content.height + m.emptyPadY * 2, c.minHeight, c.maxHeight);
+  const empty = { x: m.padX, y: m.emptyPadY, width: typeof message === 'string' ? lineWidth : content.width, height: content.height };
+  const firstLine = content.lines?.[0];
+  const baseline = firstLine === undefined
+    ? height
+    : m.emptyPadY + centeredBaseline(m.lineHeight, m.lineHeight, env.text(firstLine, m.emptyFont));
   return {
-    width, height, baseline: m.emptyPadY + centeredBaseline(line, line, t),
-    layout: { axis: face.axis ?? 'y', direction: env.direction?.() ?? 'ltr', rows: [], cuts: [], heads: [], empty, emptyLines, metrics: m },
+    width, height, baseline,
+    layout: {
+      axis: face.axis ?? 'y', direction: env.direction?.() ?? 'ltr', rows: [], cuts: [], heads: [], empty,
+      ...(content.lines ? { emptyLines: content.lines } : {}), metrics: m,
+    },
   };
 }
 
@@ -237,7 +245,8 @@ export function measureRowList(face: RowListFace, c: Constraints, env: MeasureEn
   const m = rowListMetrics(env);
   if (face.rows.length === 0) return measureEmpty(face, c, env, m);
   const axis = face.axis ?? 'y';
-  const extents = face.rows.map((r) => env.text(collapseLabelWhitespace(r.label), m.font));
+  const labels = face.rows.map((r) => collapseLabelWhitespace(r.label));
+  const extents = labels.map((label) => env.text(label, m.font));
   const side = (r: RowFace) => (r.leadingWidth != null ? r.leadingWidth + m.gap : 0)
     + (r.trailingWidth != null ? r.trailingWidth + m.gap : 0);
   const parts = partsOf(face, m, env, (i) => m.padX * 2 + side(face.rows[i]!) + extents[i]!.width);
@@ -253,24 +262,38 @@ export function measureRowList(face: RowListFace, c: Constraints, env: MeasureEn
   const cuts: CutBarBox[] = [];
   const heads: GroupHeadBox[] = [];
   let at = 0;
+  let baseline: number | undefined;
   for (const p of parts) {
     const along = alongOf(p);
     // A row keeps its control height across a line of rows; a bar and a head stretch across the list.
     const across = axis === 'y' ? width : p.kind === 'row' ? m.rowHeight : height;
     const rect = axis === 'y' ? { x: 0, y: at, width, height: along } : { x: at, y: 0, width: along, height: across };
     at += along + ROW_GAP;
-    if (p.kind === 'row') rows.push(rowBoxOf(face.rows[p.index]!, rect, m));
-    else if (p.kind === 'cut') cuts.push({ cut: p.place.cut, slot: p.place.slot, gap: p.place.gap, rect, ...placeCutBar(p.bar, m.parts, axis, env, rect) });
+    if (p.kind === 'row') {
+      rows.push(rowBoxOf(face.rows[p.index]!, rect, m));
+      if (labels[p.index]) baseline ??= rect.y + centeredBaseline(m.rowHeight, m.lineHeight, extents[p.index]!);
+    }
+    else if (p.kind === 'cut') {
+      const bar = placeCutBar(p.bar, m.parts, axis, env, rect);
+      cuts.push({ cut: p.place.cut, slot: p.place.slot, gap: p.place.gap, rect, ...bar });
+      if (axis === 'y' && bar.label && bar.labelText) {
+        const font = m.parts.labelFont;
+        baseline ??= bar.label.y + centeredBaseline(font.size, font.size, env.text(bar.labelText, font));
+      }
+    }
     else {
       const pad = m.parts;
       const content = { x: rect.x + pad.headPadX, y: rect.y + pad.headPadTop, width: Math.max(0, rect.width - pad.headPadX * 2), height: Math.max(0, rect.height - pad.headPadTop) };
       const lines = headText(p).lines;
+      if (lines?.[0]) {
+        const { headLineHeight, headFont } = pad;
+        baseline ??= content.y + centeredBaseline(headLineHeight, headLineHeight, env.text(lines[0], headFont));
+      }
       heads.push({ group: p.group, rect, content, ...(lines ? { lines } : {}) });
     }
   }
-  const baseline = rows[0]!.rect.y + centeredBaseline(m.rowHeight, m.lineHeight, extents[0]!);
   const layout: RowListLayout = { axis, direction: 'ltr', rows, cuts, heads, metrics: m };
-  return { width, height, baseline, layout: env.direction?.() === 'rtl' ? mirroredLayout(layout, width) : layout };
+  return { width, height, baseline: baseline ?? height, layout: env.direction?.() === 'rtl' ? mirroredLayout(layout, width) : layout };
 }
 
 /** Index of the row under list-local `y`, or null between rows and past either end. For a list along `y`. */

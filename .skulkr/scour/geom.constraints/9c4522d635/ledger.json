@@ -4,6 +4,7 @@
  "files": [
   "packages/geom/src/constraints/check.ts",
   "packages/geom/src/constraints/conflicts.ts",
+  "packages/geom/src/constraints/groups.ts",
   "packages/geom/src/constraints/index.ts",
   "packages/geom/src/constraints/pathConstraints.ts",
   "packages/geom/src/constraints/pathsEdit.ts",
@@ -11,7 +12,9 @@
   "packages/geom/src/constraints/residuals.ts",
   "packages/geom/src/constraints/solve.ts",
   "packages/geom/src/constraints/sparse.ts",
-  "packages/geom/src/constraints/types.ts"
+  "packages/geom/src/constraints/system.ts",
+  "packages/geom/src/constraints/types.ts",
+  "packages/geom/src/constraints/unfold.ts"
  ],
  "occasions": [
   {
@@ -244,6 +247,61 @@
    "at": "2026-12-05T18:41:14.368Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.36393280000000006,
+   "minutes": 1.7096833333333334,
+   "at": "2026-12-22T21:30:56.979Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.3124792,
+   "minutes": 1.1304666666666667,
+   "at": "2026-12-22T21:32:06.728Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.303047,
+   "minutes": 1.0814,
+   "at": "2026-12-22T21:33:17.139Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.377911,
+   "minutes": 1.795316666666667,
+   "at": "2026-12-22T21:35:13.428Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.3357835,
+   "minutes": 1.3816666666666666,
+   "at": "2026-12-22T21:36:38.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -380,9 +438,7 @@
     3,
     5,
     6,
-    10,
-    16,
-    18
+    10
    ],
    "sources": {
     "claude": [
@@ -391,12 +447,12 @@
      5,
      6,
      10
-    ],
-    "codex": [
-     16,
-     18
     ]
-   }
+   },
+   "late": [
+    16,
+    18
+   ]
   },
   {
    "id": "D6",
@@ -409,21 +465,19 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   },
+   "late": [
     11,
     12,
     14,
     15
-   ],
-   "sources": {
-    "claude": [
-     3,
-     11,
-     12,
-     14,
-     15
-    ]
-   }
+   ]
   },
   {
    "id": "D7",
@@ -778,18 +832,21 @@
     16,
     17,
     19,
-    20
+    20,
+    22
    ],
    "sources": {
     "codex": [
      16,
      17,
      19,
-     20
+     20,
+     22
     ]
    },
    "fix": [
-    "packages/geom/src/constraints/pathsEdit.ts"
+    "packages/geom/src/constraints/pathsEdit.ts",
+    "packages/geom/src/constraints/pathConstraints.ts"
    ],
    "size": "design"
   },
@@ -1251,6 +1308,321 @@
      21
     ]
    }
+  },
+  {
+   "id": "D42",
+   "claim": "Opening a closed path can remap a two-segment constraint onto a nonexistent segment",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:140 (remapConstraintsJoining)",
+   "severity": "medium",
+   "scenario": "Open the closed triangle A → B → C → A at A, giving A₀ → B → C → A₁. A perpendicular constraint comparing A–B and C–A should retain both incident edges. The first pair selects A₀, and the second pair finds C–A₁ but cannot replace the shared choice, so the constraint instead measures C–A₀ across the open ends. Moving one copy then measures the wrong segment.",
+   "fix": [
+    "packages/geom/src/constraints/pathConstraints.ts"
+   ],
+   "size": "design",
+   "cause": "one duplicate choice per old anchor across distinct segment occurrences",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A link listing one path twice loses the second reference transform",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:159 (projectionsOf)",
+   "severity": "medium",
+   "scenario": "Use paths [0,0] to link anchor 0 from one occurrence and anchor 1 from the second occurrence of a two-anchor path. With anchors at x=0 and x=10 and a second projection translating x by -10, the projected coincidence already holds. Both anchors instead take the first map, so the link is marked broken before the edit and skipped.",
+   "fix": [
+    "packages/geom/src/constraints/pathsEdit.ts",
+    "packages/geom/src/constraints/residuals.ts",
+    "packages/geom/src/constraints/solve.ts"
+   ],
+   "size": "design",
+   "cause": "projections indexed by item identity rather than link occurrence",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Opening a one-anchor curve loop drops a constraint on its surviving curve",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:141 (remapConstraintsJoining)",
+   "severity": "medium",
+   "scenario": "Attach another anchor to the curved segment [A,A] of a one-anchor closed subpath, then cut the loop at A using openSubpathAt. The same cubic now runs from copy A₀ to copy A₁. The remapper finds those two endpoints but records only one choice for A, yielding [A₀,A₀]. constrainPathsEdit then discards the onPath constraint because the open subpath has no self-segment.",
+   "fix": [
+    "packages/geom/src/constraints/pathConstraints.ts"
+   ],
+   "size": "function",
+   "cause": "repeated endpoint indices cannot resolve to distinct copies",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "An identity reference transform makes an intentional coincidence fail collapse detection",
+   "where": "packages/geom/src/constraints/check.ts:59 (collapsedBy)",
+   "severity": "medium",
+   "scenario": "Solve a nonzero horizontal segment with both horizontal and coincident constraints on its endpoints. Supply an identity projection on each endpoint of coincident, as when a reference view has the same transform as the world. The endpoints meet as requested, but the presence of the map stops the coincidence from exempting the horizontal constraint. The solver flags a conflict that disappears if the identical coordinate maps are omitted. An empty projection map causes the same discrepancy.",
+   "fix": [
+    "packages/geom/src/constraints/check.ts"
+   ],
+   "size": "function",
+   "cause": "map presence used as a proxy for different endpoint frames",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A stationary path moves even when the dragged anchor alone can satisfy its link",
+   "where": "packages/geom/src/constraints/solve.ts:103 (solveConstraints)",
+   "severity": "medium",
+   "scenario": "Drag one endpoint of an initially coincident cross-path link by 1000 units and leave the other path untouched with yields unset. The firm pass cannot restore coincidence while both endpoints are held. The relaxed pass frees both with a 1000:1 mobility ratio, moving the stationary endpoint about one unit even though moving the dragged endpoint alone satisfies the link. PathsEditItem promises stationary anchors give way only when the edited path cannot satisfy the constraints.",
+   "fix": [
+    "packages/geom/src/constraints/solve.ts"
+   ],
+   "size": "function",
+   "cause": "held and still tiers relax in the same pass",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Perpendicular equal-size edges can stall the solve when both lengths are constrained",
+   "where": "packages/geom/src/constraints/solve.ts:138 (solveWith)",
+   "severity": "medium",
+   "scenario": "Start with segments (0, 0) to (10, 0) and (0, 20) to (10, 20). Request perpendicularity and length 10 on each. Every y derivative is zero, so the solve preserves the y coordinates and only shrinks the edges. The length residuals oppose that shrinkage and the solve stalls at nonzero lengths, so the turn retry never runs. Rotating either edge while preserving length satisfies all three constraints.",
+   "fix": [
+    "packages/geom/src/constraints/unfold.ts"
+   ],
+   "size": "function",
+   "cause": "symmetry-breaking retry requires near-total collapse",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Remapping can reverse an on-path constraint's curve",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:103 (remapConstraints)",
+   "severity": "medium",
+   "scenario": "Reverse an open cubic with an onPath constraint and remap using its tracked anchor origins. The endpoints map in the old order because the adjacency check accepts either direction. The solver then samples the reversed path's unused outgoing and incoming handles instead of the cubic's actual handles.",
+   "fix": [
+    "packages/geom/src/constraints/pathConstraints.ts",
+    "packages/geom/src/constraints/pathsEdit.ts"
+   ],
+   "size": "function",
+   "cause": "adjacency check discards segment direction",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Link reference frames are ignored for axis and segment comparisons",
+   "where": "packages/geom/src/constraints/residuals.ts:251 (writeResiduals)",
+   "severity": "medium",
+   "scenario": "A horizontal link compares anchors on two items with different y projection offsets. Anchors with equal world y pass even when their projected y differs. Length, equalLength, parallel, and perpendicular also read world coordinates despite PathLink declaring projections into the link frame.",
+   "fix": [
+    "packages/geom/src/constraints/residuals.ts",
+    "packages/geom/src/constraints/pathsEdit.ts"
+   ],
+   "size": "design",
+   "cause": "segment residuals bypass projection and its derivative",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A held point shared by multiple on-path constraints is pre-snapped to the last curve",
+   "where": "packages/geom/src/constraints/system.ts:201 (settle)",
+   "severity": "medium",
+   "scenario": "Drag a point originally at the intersection of a horizontal and a vertical segment, with onPath constraints to both and unheld endpoints. The firm solve snaps the held point to each curve in turn, so the second snap can undo the first. It then solves by moving free endpoints around the displaced point. Swapping the two constraints can change the held point's final position.",
+   "size": "function",
+   "cause": "sequential single-curve initialization overwrites shared held coordinates",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/geom/src/constraints/solve.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "An edit can pass using the old origin's rounding allowance",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:244 (constrainPathsEdit)",
+   "severity": "medium",
+   "scenario": "Start with a horizontal segment from (0,0) to (10,0), then supply a locked after path from (0,1000000) to (10,1000000.05), built with PathBuilder's origin near the new segment. The solve cannot move either anchor, yet reports the horizontal constraint satisfied because it calculates about 0.119 units of y slack using the old origin. Checking the already-stored after path from its actual origin gives about 0.001 units of tolerance and flags the 0.05 miss. This discrepancy exists before any solver output is encoded.",
+   "size": "function",
+   "cause": "changed anchors are judged against the old storage origin",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Opening a closed subpath can turn an on-path constraint into a tautology",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:138 (remapConstraintsJoining)",
+   "severity": "low",
+   "scenario": "Attach an anchor to its own one-anchor cubic loop, then open the loop at that anchor. The old index has two endpoint copies and the segment search finds the pair of distinct copies, but chosen stores only one copy per old index. The remapped segment therefore names the same endpoint twice, and constrainPathsEdit drops the attachment even though the original cubic survives between the copies.",
+   "size": "design",
+   "cause": "remapping by old index loses distinct endpoint occurrences",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Opening a two-anchor loop can move an on-path attachment to the opposite curve",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:138 (remapConstraintsJoining)",
+   "severity": "medium",
+   "scenario": "A lens runs from A to B along its upper cubic and from B to A along its lower cubic. An anchor on the lower cubic has an onPath segment [B, A]. Cut at A to get [A-start, B, A-end]. The search accepts [B, A-start] because the upper cubic connects them in the opposite order. constrainPathsEdit then orients that pair to [A-start, B] and solves against the upper cubic, although the lower cubic survives as [B, A-end].",
+   "fix": [
+    "packages/geom/src/constraints/pathsEdit.ts"
+   ],
+   "size": "function",
+   "cause": "undirected adjacency used to choose a directed curve",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "An unrelated failure discards a successful collapse retry",
+   "where": "packages/geom/src/constraints/solve.ts:142 (solveWith)",
+   "severity": "medium",
+   "scenario": "Solve perpendicularity between two initially parallel nonzero segments, with one segment fixed and the other free, alongside an unrelated fixed constraint naming a removed anchor. The first perpendicularity solve can shrink the free segment because its initial angular derivative is zero. The turned restart can make the free segment perpendicular at its original length, but the invalid fixed constraint stays unsatisfied and causes the successful restart to be discarded. The free segment is returned collapsed even though its constraint could be satisfied independently.",
+   "size": "function",
+   "cause": "retry acceptance requires unrelated constraints to pass",
+   "confidence": "likely",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
   }
  ],
  "lines": 1448,
@@ -1304,7 +1676,61 @@
    "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
    "to": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
    "changed": false
+  },
+  {
+   "id": "D28",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "916323c844d98b8ee12ce84863f8d26b14af0932",
+   "to": "cb6953ce6aa8abaa425215ad00757115703de27c",
+   "changed": false
+  },
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "cb6953ce6aa8abaa425215ad00757115703de27c",
+   "to": "cb6953ce6aa8abaa425215ad00757115703de27c",
+   "changed": false
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "6dfc799021536d7adefc0d196f2b2d8c88d3234f",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": true
+  },
+  {
+   "id": "D46",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "17680a465421069f957a5bd749a6cff835ca4507",
+   "to": "17680a465421069f957a5bd749a6cff835ca4507",
+   "changed": false
   }
  ],
- "reviewAt": "8f6aa8a188bb14ace510f1539c0831c279a1d15b"
+ "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
+ "fixMoves": [
+  {
+   "run": 727,
+   "after": 21,
+   "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
+   "to": "916323c844d98b8ee12ce84863f8d26b14af0932",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 21,
+   "from": "cb6953ce6aa8abaa425215ad00757115703de27c",
+   "to": "6dfc799021536d7adefc0d196f2b2d8c88d3234f",
+   "kept": 1,
+   "gained": 3
+  }
+ ]
 }

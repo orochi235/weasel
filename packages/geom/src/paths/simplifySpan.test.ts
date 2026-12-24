@@ -46,3 +46,39 @@ describe('simplifySubpath', () => {
     expect(out.filter((a) => a.x === 0 && a.y === 0)).toHaveLength(1);
   });
 });
+
+it('carries a corner spec across an interior coincident stop', () => {
+  const sub: PenAnchor[] = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 0, corner: ROUND }, { x: 10, y: 10 }];
+  for (const result of [simplifySpan(sub, false, 0, 3, 0.5), simplifySubpath(sub, false, 0.5)]) {
+    expect(result.find((a) => a.x === 10 && a.y === 0)?.corner).toEqual(ROUND);
+  }
+});
+
+it('carries a corner spec from a skipped closing stop onto the seam', () => {
+  const sub: PenAnchor[] = [
+    { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 0, corner: ROUND },
+  ];
+  expect(simplifySubpath(sub, true, 0.5)[0].corner).toEqual(ROUND);
+});
+
+it('keeps a collinear anchor holding a corner shape picked before its radius', () => {
+  const zero = { shape: 'round' as const, radius: 0 };
+  const sub: PenAnchor[] = [{ x: 0, y: 0 }, { x: 10, y: 0, corner: zero }, { x: 20, y: 0 }];
+  for (const result of [simplifySpan(sub, false, 0, 2, 0.5), simplifySubpath(sub, false, 0.5)]) {
+    expect(result).toHaveLength(3);
+    expect(result[1]).toMatchObject({ x: 10, y: 0, corner: zero });
+  }
+});
+
+it('folds a straight run through a repeated point into one segment', () => {
+  const sub: PenAnchor[] = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }];
+  expect(simplifySubpath(sub, false, 0.5)).toEqual([{ x: 0, y: 0 }, { x: 20, y: 0 }]);
+  expect(simplifySpan(sub, false, 0, 3, 0.5)).toEqual([{ x: 0, y: 0 }, { x: 20, y: 0 }]);
+});
+
+it("never gives a span's first anchor the corner of a repeated anchor inside the span", () => {
+  const sub: PenAnchor[] = [{ x: 0, y: -20 }, { x: 0, y: 0 }, { x: 0, y: 0, corner: ROUND }, { x: 10, y: 0 }, { x: 20, y: 0 }];
+  const out = simplifySpan(sub, false, 1, 4, 0.01);
+  expect(out[0]).toEqual({ x: 0, y: 0 });
+  expect(out.every((a) => !a.corner)).toBe(true);
+});

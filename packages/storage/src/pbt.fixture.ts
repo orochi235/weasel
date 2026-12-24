@@ -4,6 +4,7 @@
  * Test-only: nothing in the package imports it.
  */
 import * as fc from 'fast-check';
+import { getOwn } from '@weasel-js/registry';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
 export function runs(n: number): { numRuns: number } {
@@ -94,6 +95,6 @@ export function same(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) && (a as unknown[]).length !== (b as unknown[]).length) return false;
   const ka = Object.keys(a);
   const kb = Object.keys(b);
-  return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k)
-    && same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+  return ka.length === kb.length && ka.every((k, i) => k === kb[i]
+    && same(getOwn(a as Record<string, unknown>, k), getOwn(b as Record<string, unknown>, k)));
 }

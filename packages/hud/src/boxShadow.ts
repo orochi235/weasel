@@ -42,7 +42,8 @@ export function boxShadowCommands(
 ): { under: DrawCommand[]; over: DrawCommand[] } {
   const under: DrawCommand[] = [];
   const over: DrawCommand[] = [];
-  const innerRadius = Math.max(0, radius - (padding.x - b.x));
+  // The border comes off the corner the box draws, which is never past half a side.
+  const innerRadius = Math.max(0, Math.min(radius, b.width / 2, b.height / 2) - (padding.x - b.x));
   for (const s of [...layers].reverse()) {
     const color = resolveCurrentColor(s.color, current);
     if (s.inset) over.push(inset(padding, innerRadius, s, color));

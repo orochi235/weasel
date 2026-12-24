@@ -91,17 +91,12 @@ function ownerOf(id: string): TextureIdOwner | undefined {
  */
 export function getTexture(id: string): TextureEntry | null {
   const owner = owners.length > 0 ? ownerOf(id) : undefined;
-  const own = owner?.entry?.(id);
+  if (!owner) return registry.get(id) ?? null;
+  const own = owner.entry?.(id);
   if (own) return own;
-  const hit = registry.get(id);
-  if (hit) {
-    if (!owner?.touched) return hit;
-    owner.touched(id);
-    return registry.get(id) ?? null;
-  }
-  if (!owner) return null;
-  owner.revive(id);
-  return registry.get(id) ?? null;
+  if (registry.has(id)) owner.touched?.(id);
+  else owner.revive(id);
+  return owner.entry?.(id) ?? registry.get(id) ?? null;
 }
 
 /**
@@ -155,4 +150,9 @@ export function registerTextureAs(
  */
 export function unregisterTexture(handle: TextureHandle): boolean {
   return registry.delete(handle.id);
+}
+
+/** Invalidate retained texture consumers when no registry entry changed. */
+export function invalidateTextureConsumers(): void {
+  registry.bump();
 }

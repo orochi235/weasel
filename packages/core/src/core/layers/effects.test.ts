@@ -11,9 +11,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
-import { WeaselRenderer } from '@weasel-js/renderer';
-import { registerEffect } from '@weasel-js/renderer';
-import { registerProgram } from '@weasel-js/renderer';
+import { registerEffect, WeaselRenderer } from '@weasel-js/renderer';
 import { _resetProgramRegistryForTests } from '@weasel-js/renderer/test-seams';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { drawLayers, type LayerGroup } from './render';
@@ -33,8 +31,8 @@ const RECT: DrawCommand = {
   fill: { paint: { color: '#f00' } },
 };
 
-function setup(effectIds: string[]) {
-  const recorder = createGLRecorder();
+function setup(effectIds: string[], activeUniforms: readonly WebGLActiveInfo[] = []) {
+  const recorder = createGLRecorder({ activeUniforms });
   const renderer = new WeaselRenderer({ gl: recorder.gl, width: 100, height: 50, dpr: 2 });
   const effects = effectIds.map((id) => ({ program: registerEffect(id, { glsl: TINT_FRAG }) }));
   return { recorder, renderer, effects };
@@ -137,7 +135,7 @@ describe('group effects', () => {
     const { recorder, renderer } = setup([]);
     // Registered as a source, never compiled onto this renderer, and the
     // fragment shader is nonsense so `ensureProgram` cannot rescue it.
-    const program = registerProgram('fx-broken', { glsl: { vert: 'not glsl', frag: 'not glsl' } });
+    const program = registerEffect('fx-broken', { glsl: 'not glsl' });
     renderer.render([{ kind: 'group', effects: [{ program }], children: [RECT] }]);
     // The rect still reached the buffer, and the frame ended on the default one.
     expect(recorder.calls.some((c) => c.name === 'drawElements')).toBe(true);
@@ -207,7 +205,7 @@ describe('a group shared by several layers', () => {
   });
 
   it('fades a group with alpha and no effects as one surface', () => {
-    const { recorder, renderer } = setup([]);
+    const { recorder, renderer } = setup([], [{ name: 'u_alpha', type: 0x1406, size: 1 }]);
     const cmds = drawLayers(
       IDS.map(plain), null, {}, undefined, undefined,
       { width: 100, height: 50, dpr: 1 }, undefined, undefined,

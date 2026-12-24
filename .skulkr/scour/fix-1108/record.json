@@ -1,0 +1,234 @@
+{
+ "run": 1108,
+ "areas": [
+  {
+   "area": "editing.actions.resize",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/resize/frame.ts",
+        "packages/editing/src/actions/resize/commit.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/frame.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/session.ts",
+        "packages/editing/src/actions/resize/frame.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/resize/frame.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/resize/landed.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/landed.ts",
+        "packages/editing/src/actions/resize/minimum.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/landed.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/action.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/resize/replay.ts",
+        "packages/editing/src/actions/resize/action.ts",
+        "packages/core/src/interactions/actions/transform-again/memory.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/selectionSubtree.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/held.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/poseDescriptor.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/aspect.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] nested written frames rebase their contents through the previous frame (scour): fixed ac8a3b4517",
+       "sha": "ac8a3b4517"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] aspect-locked edge resizes can round the free axis below its minimum (scour): fixed 54e2482a5c",
+       "sha": "54e2482a5c"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] grid landing compares a derived owner's box with its sources' union (scour): fixed 341fc42239",
+       "sha": "341fc42239"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] the reported quantized box folds selected children through the old parent frame (scour): fixed ac8a3b4517",
+       "sha": "ac8a3b4517"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] minimum recovery can finish below the minimum on an output grid (scour): fixed 54e2482a5c",
+       "sha": "54e2482a5c"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] a shared box's union hides a member short of its own minimum (scour): fixed 54e2482a5c",
+       "sha": "54e2482a5c"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] rounding a turned or skewed resize to the grid moves the pinned corner (scour): fixed e527ff087a",
+       "sha": "e527ff087a"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] a host commit skips both constraint cleanup callbacks (scour): fixed 52b9739102",
+       "sha": "52b9739102"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] reopening a flat shape records a repeat that drops the reopened dimension (scour): fixed 1dea53d403",
+       "sha": "1dea53d403"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] a derived target drops a source stored inside another source's frame (scour): fixed a366d3439a",
+       "sha": "a366d3439a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] normalizing a flipped container at commit moves its selected child (scour): fixed ac8a3b4517",
+       "sha": "ac8a3b4517"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] reopening a flat skewed rectangle discards its skew (scour): fixed 1b339fc775",
+       "sha": "1b339fc775"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] a stroked corner drag loses its locked aspect past the anchor (scour): fixed 7502369360",
+       "sha": "7502369360"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1108-editing.actions.resize-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2901,
+       "total": 2901
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.5433298,
+     "minutes": 48.670433333333335
+    }
+   ]
+  }
+ ],
+ "commit": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+ "on": "main",
+ "started": "2026-12-23T03:58:17.104Z",
+ "landing": "left out: scour1108-editing.actions.resize-b1 is not in main; red: the preflight failed on batch/2026-12-23-scour1108, which is kept; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-1108; capstone repair: unattributed: scripts/core-inventory.test.ts; nothing to retest",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 38,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2902,
+     "total": 2902
+    },
+    "gui": true
+   },
+   "costUsd": 0.1783276,
+   "at": "2026-12-23T07:41:42.444Z"
+  }
+ ]
+}

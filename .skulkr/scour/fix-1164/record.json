@@ -1,0 +1,336 @@
+{
+ "run": 1164,
+ "areas": [
+  {
+   "area": "forge.vite.watch",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts",
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts",
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/json.ts",
+        "packages/forge/src/vite/typedoc/collect.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/json.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] a silently recreated module is never noticed — scour — fixed ac8b9cfa5e",
+       "sha": "ac8b9cfa5e"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] a request replays a deletion with no grace period — scour — fixed ab9bd4f286",
+       "sha": "ab9bd4f286"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] a future mtime delays request recovery — scour — fixed ab9bd4f286",
+       "sha": "ab9bd4f286"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] unmatched request URLs pile up for the server's life — scour — fixed 1f8f6c350f",
+       "sha": "1f8f6c350f"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] cached URL miss survives a successful load — scour — fixed 1f8f6c350f. The failed-transform test passes before and after: vite 8.4.4 graphs the failed module with its file, so no miss gets cached there. A 404 before the file exists is cached by vite itself. The miss cache that allowed the defect is gone.",
+       "sha": "1f8f6c350f"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] a reported unlink keeps the cached transform with HMR off — scour — fixed ac8b9cfa5e",
+       "sha": "ac8b9cfa5e"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] watcher listeners stay attached after stop — scour — fixed 871a826b76",
+       "sha": "871a826b76"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] former dependencies keep being recovered — scour — fixed a11c7cecdf",
+       "sha": "a11c7cecdf"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] a dependency already deleted when first seen never gets its unlink — scour — fixed ac8b9cfa5e",
+       "sha": "ac8b9cfa5e"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] a second save inherits the first one's deadline — scour — fixed ab9bd4f286",
+       "sha": "ab9bd4f286"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] probe tests the temp filesystem, not the workspace — scour — fixed f79b0e7c8e",
+       "sha": "f79b0e7c8e"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] probe settles on a report made before its write — scour — fixed 5c0f9a6834",
+       "sha": "5c0f9a6834"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] synchronous watch report leads to a write after cleanup — scour — fixed 5c0f9a6834",
+       "sha": "5c0f9a6834"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] `CHOKIDAR_USEPOLLING` and a mac without fsevents misread — scour — fixed 2d268aa89c (one `watchBackend` follows vite 8.4.4's bundled chokidar)",
+       "sha": "2d268aa89c"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] re-export id links but its props are not found — scour — fixed d70e1f1924",
+       "sha": "d70e1f1924"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] bracketed string property printed as a computed key — scour — fixed 73e3b02cc0 (TypeDoc 0.28.20's JSON names `'[draft]'` exactly as a computed `[draft]`; that one form still prints computed, noted on `nameText`)",
+       "sha": "73e3b02cc0"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1164-forge.vite.watch-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 3.893292,
+     "minutes": 26.3995
+    },
+    {
+     "n": 2,
+     "on": "ddd3647c633d20958a0ea276f7c2b803381af383",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/print.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/print.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/print.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/wrappers.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/foreignStories.ts",
+        "packages/forge/src/vite/wrappers.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchSettle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] setter-only accessor printed as a readable property (scour): fixed 1778465a9a",
+       "sha": "1778465a9a"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] defaulted parameter before a required one loses its undefined input (scour): fixed 8334a8eb3c. It now prints `retries: number | undefined`, as TypeScript's declaration output does, and adds nothing when the type already takes undefined.",
+       "sha": "8334a8eb3c"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] brackets in a link label break the Markdown link (scour): fixed 1c9615392a. A `{@linkplain}` label's `[`, `]` and `\\` are escaped. A `{@link}` label's code span is now fenced past any backticks in it, which broke the link the same way.",
+       "sha": "1c9615392a"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] a source entry and a built forge entry in one package directory are treated as one installation (scour): fixed 4914f8424e",
+       "sha": "4914f8424e"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] a linked helper's own forge is missed when the helper's function returns a story (scour): fixed 4914f8424e. The change follows the ruling. `trace.target` records every file `@weasel-js/forge` resolves to as `forgeEntries`. A single lazy `forgeKinds(trace)` question traces `meta` and `story` once per entry file, and keeps 8ea950a764's rule for a binding declared inside a package named `@weasel-js/forge`. `wrappers.ts` and `foreignStories.ts` (`exported`, `wrappersIn`) both ask it. Every callee is traced before any is judged, so the order they are visited in doesn't change the answer. Two tests in `indexStory.test.ts` cover the nested-forge-through-a-local-barrel case and the source-beside-built case. Both failed on the old code and pass now.",
+       "sha": "4914f8424e"
+      },
+      {
+       "id": "D52",
+       "verdict": "not a defect",
+       "line": "- [D52] macOS without usable fsevents gets no write settling (scour): not a defect (no longer applies). 09a63a1031 added `watchBackend` in `watchSettle.ts`: it asks whether fsevents loads from vite's own location and reads `CHOKIDAR_USEPOLLING`, and `settledWatch` and `warnWhenWatchIsSilent` both use it.",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1164-forge.vite.watch-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 1.3469196000000003,
+     "minutes": 7.75745
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T13:03:47.816Z",
+ "finished": "2026-12-23T13:55:42.616Z",
+ "stopped": true,
+ "landing": "main merged 4082bf98d8 by hand"
+}

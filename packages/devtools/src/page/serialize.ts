@@ -5,11 +5,17 @@
  * A string, a finite number, a boolean, null and undefined arrive as themselves. A function, an odd number, a bigint,
  * a symbol, a date, a map, a set and a typed array arrive as an object whose `$type` names it ({@link SerializedTag}).
  * Any other object arrives with its own keys, and `$class` names its class or built-in kind: an `Error` adds its
- * `name` and `message`, a `RegExp` its `source` and `flags`, a buffer or `DataView` its `byteLength`. A plain object's own
+ * `name` and `message`, a `RegExp` its `source` and `flags`, a buffer or `DataView` its `byteLength`, a boxed primitive
+ * its `value`, a `URLSearchParams`, `Headers`, or `FormData` its `entries`, and a `URL`, `Blob`, `File`, `DOMRect`,
+ * `DOMPoint`, `DOMQuad`, or `DOMMatrix` the fields its accessors read. A plain object's own
  * keys that start with `$` arrive with one more `$` in front ({@link escapeKey}), so the only unescaped `$` keys
- * are the serializer's own: `$type`, `$class` (an instance's class) and `$more` (how many keys were cut).
+ * are the serializer's own: `$type`, `$class` (an instance's class), `$symbols` (its enumerable symbol keys, as
+ * `[symbol, value]` pairs) and `$more` (how many keys were cut, symbols included).
  */
 import { codePointFloor, getOwn, setOwn } from '@weasel-js/registry';
+import {
+  builtinState, collectionOf, Entries, isOrdinary, tagOf, Threw, timeOf, type BuiltinState,
+} from './builtins';
 
 /** What {@link serialize} produces: JSON-safe apart from `undefined`, which structured clone carries. */
 export type SerializedValue =
@@ -29,8 +35,11 @@ export type SerializedTag =
   | { $type: 'threw'; value: string }
   /** Nesting past the depth limit. */
   | { $type: 'depth' }
-  /** The entries of an array, map or set past the item limit. */
-  | { $type: 'more'; count: number }
+  /** An array, map, set, or object met once the whole call had written as many values as it may. */
+  | { $type: 'cut' }
+  /** The entries of an array, map, set or other collection past the item limit. `count` is absent when only reading
+   *  them all would tell. */
+  | { $type: 'more'; count?: number }
   | { $type: 'Date'; value: string }
   | { $type: 'Map' | 'Set'; size: number; entries: SerializedValue[] }
   /** A typed array, by its constructor's name. */
@@ -42,8 +51,13 @@ export interface SerializeLimits {
   depth?: number;
   /** Array, map, set and object entries past this many are cut, with a note of how many. */
   items?: number;
-  /** Strings longer than this many UTF-16 units are cut, ending in `…`, never inside a surrogate pair. */
+  /** Strings longer than this many UTF-16 units are cut, ending in `…`, never inside a surrogate pair. Object keys,
+   *  class and function names, symbol descriptions, and a bigint's digits count as strings. Keys that read the same
+   *  once cut are told apart by a number: `long…`, `long… (2)`. */
   chars?: number;
+  /** Values the whole call writes before each further array, map, set, or object is written as a `cut` tag, 10,000 by
+   *  default: what bounds an object the value refers to many times over, which is written out each time. */
+  values?: number;
 }
 
 /** A plain object's own key as {@link serialize} writes it: one more `$` in front of a key that starts with `$`. */
@@ -62,14 +76,9 @@ export function serializedNumber(value: SerializedValue): number {
   return tag?.$type === 'number' && typeof tag.value === 'string' ? Number(tag.value) : Number.NaN;
 }
 
-/** What a getter threw, as the value it stands for: an app's `data` may compute a field that is not ready yet. */
-class Threw {
-  constructor(readonly error: unknown) {}
-}
-
-function read(obj: object, key: string): unknown {
+function read(obj: object, key: PropertyKey): unknown {
   try {
-    return getOwn(obj as Record<string, unknown>, key);
+    return getOwn(obj as Record<PropertyKey, unknown>, key);
   } catch (error) {
     return new Threw(error);
   }
@@ -84,35 +93,22 @@ export function describeThrown(error: unknown): string {
   }
 }
 
-const tagOf = (value: object): string => Object.prototype.toString.call(value).slice(8, -1);
+const symbolKeysOf = (obj: object): symbol[] =>
+  Object.getOwnPropertySymbols(obj).filter((key) => Object.prototype.propertyIsEnumerable.call(obj, key));
 
 function isTyped(value: object): value is ArrayBufferView {
   return ArrayBuffer.isView(value) && tagOf(value) !== 'DataView';
 }
 
-/** `obj`'s time if it is a real date, from any realm, whatever its `toStringTag`; otherwise null. */
-function timeOf(obj: object): number | null {
-  try {
-    return Date.prototype.getTime.call(obj);
-  } catch {
-    return null;
-  }
-}
-
 const tagged = (tag: SerializedTag): SerializedValue => tag as SerializedValue;
 
-type Getter = (this: object) => unknown;
-const sizeGetter = (proto: object): Getter => Object.getOwnPropertyDescriptor(proto, 'size')!.get as Getter;
-const MAP_SIZE = sizeGetter(Map.prototype);
-const SET_SIZE = sizeGetter(Set.prototype);
-
-/** Whether `obj` holds the internal slot `get` reads: a real map or set, from any realm, whatever its `toStringTag`. */
-function hasSlot(get: Getter, obj: object): boolean {
+/** A function's or class's name, or null for none: a class's static `name` can be anything, a throwing getter included. */
+function nameOf(fn: unknown): string | null {
   try {
-    get.call(obj);
-    return true;
+    const name = (fn as { name?: unknown } | undefined)?.name;
+    return typeof name === 'string' && name ? name : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -120,95 +116,130 @@ function hasSlot(get: Getter, obj: object): boolean {
 function classOf(obj: object, tag: string): string | null {
   const proto = Object.getPrototypeOf(obj) as object | null;
   if (proto !== null && proto !== Object.prototype) {
-    const name = (proto.constructor as { name?: unknown } | undefined)?.name;
-    if (typeof name === 'string' && name && name !== 'Object') return name;
+    const name = nameOf(proto.constructor);
+    if (name && name !== 'Object') return name;
   }
   return tag === 'Object' ? null : tag;
 }
 
-/** What a built-in holds outside its own keys, which is what tells one apart from another. */
-function builtinFields(obj: object, tag: string): [string, unknown][] {
-  const at = (key: 'name' | 'message' | 'source' | 'flags' | 'byteLength'): unknown => {
-    try {
-      return (obj as Partial<Record<typeof key, unknown>>)[key];
-    } catch (error) {
-      return new Threw(error);
+/** One {@link serialize} call: the limits it holds to, and the objects it is inside. */
+class Writer {
+  private readonly depth: number;
+  private readonly items: number;
+  private readonly chars: number;
+  private readonly values: number;
+  private written = 0;
+  private readonly open = new Set<object>();
+
+  constructor(limits: SerializeLimits) {
+    this.depth = limits.depth ?? 6;
+    this.items = limits.items ?? 100;
+    this.chars = limits.chars ?? 1000;
+    this.values = limits.values ?? 10_000;
+  }
+
+  walk(v: unknown, level: number): SerializedValue {
+    const spent = this.written++ >= this.values;
+    switch (typeof v) {
+      case 'string': return this.clip(v);
+      case 'number':
+        return Number.isFinite(v) ? v : tagged({ $type: 'number', value: String(v) as 'NaN' | 'Infinity' | '-Infinity' });
+      case 'boolean': return v;
+      case 'undefined': return undefined;
+      case 'bigint': return tagged({ $type: 'bigint', value: this.clip(v.toString()) });
+      case 'symbol': return tagged({ $type: 'symbol', value: `Symbol(${this.clip(v.description ?? '')})` });
+      case 'function': return tagged({ $type: 'function', name: this.clip(nameOf(v) ?? 'anonymous') });
     }
-  };
-  if (obj instanceof Error || tag === 'Error') return [['name', at('name')], ['message', at('message')]];
-  switch (tag) {
-    case 'RegExp': return [['source', at('source')], ['flags', at('flags')]];
-    case 'ArrayBuffer':
-    case 'SharedArrayBuffer':
-    case 'DataView': return [['byteLength', at('byteLength')]];
-    default: return [];
+    if (v === null) return null;
+    if (v instanceof Threw) return tagged({ $type: 'threw', value: this.clip(describeThrown(v.error)) });
+    const obj = v as object;
+    if (this.open.has(obj)) return tagged({ $type: 'cycle' });
+    if (level >= this.depth) return tagged({ $type: 'depth' });
+    if (isTyped(obj)) return tagged({ $type: this.clip(tagOf(obj)), length: (obj as unknown as { length: number }).length });
+    if (obj instanceof Entries) return this.list(obj, level);
+    const ordinary = isOrdinary(obj);
+    const time = ordinary ? undefined : timeOf(obj);
+    if (time !== undefined) {
+      return tagged({ $type: 'Date', value: Number.isNaN(time) ? 'Invalid Date' : new Date(time).toISOString() });
+    }
+    if (spent) return tagged({ $type: 'cut' });
+    this.open.add(obj);
+    try {
+      if (Array.isArray(obj)) return this.array(obj, level);
+      const collection = ordinary ? null : collectionOf(obj);
+      if (collection) {
+        const { kind, entries } = collection;
+        return tagged({ $type: kind, size: entries.size, entries: this.list(entries, level) });
+      }
+      return this.object(obj, level, ordinary);
+    } finally {
+      this.open.delete(obj);
+    }
+  }
+
+  private clip(s: string): string {
+    return s.length > this.chars ? `${s.slice(0, codePointFloor(s, this.chars))}…` : s;
+  }
+
+  /** The key `out` takes for an own key: clipped, then escaped, and numbered when another key already reads the same. */
+  private keyIn(out: { [key: string]: SerializedValue }, key: string): string {
+    const clipped = this.clip(key);
+    let free = escapeKey(clipped);
+    for (let n = 2; Object.hasOwn(out, free); n++) free = escapeKey(`${clipped} (${n})`);
+    return free;
+  }
+
+  private array(obj: readonly unknown[], level: number): SerializedValue[] {
+    const out = Array.from({ length: Math.min(obj.length, this.items) }, (_, i) => this.walk(read(obj, String(i)), level + 1));
+    if (obj.length > this.items) out.push(tagged({ $type: 'more', count: obj.length - this.items }));
+    return out;
+  }
+
+  private list({ iterator, paired, size }: Entries, level: number): SerializedValue[] {
+    const out: SerializedValue[] = [];
+    while (out.length < this.items) {
+      const step = iterator.next();
+      if (step.done) return out;
+      if (!paired) out.push(this.walk(step.value, level + 1));
+      else if (level + 1 >= this.depth) out.push(tagged({ $type: 'depth' }));
+      else {
+        const [key, value] = step.value as [unknown, unknown];
+        out.push([this.walk(key, level + 2), this.walk(value, level + 2)]);
+      }
+    }
+    // Only a collection of unknown size has to be read past the limit to tell whether it holds more.
+    if (size === undefined) {
+      if (!iterator.next().done) out.push(tagged({ $type: 'more' }));
+    } else if (size > this.items) out.push(tagged({ $type: 'more', count: size - this.items }));
+    return out;
+  }
+
+  private object(obj: object, level: number, ordinary: boolean): SerializedValue {
+    const tag = tagOf(obj);
+    const out: { [key: string]: SerializedValue } = {};
+    const name = classOf(obj, tag);
+    if (name) out.$class = this.clip(name);
+    const { props = [], held }: BuiltinState = ordinary ? {} : builtinState(obj, tag);
+    for (const [key, value] of held ? [...props, held] : props) setOwn(out, key, this.walk(value, level + 1));
+    // A boxed string's characters are own keys, listed first.
+    const keys = Object.keys(obj).slice(typeof held?.[1] === 'string' ? held[1].length : 0);
+    for (const key of keys.slice(0, this.items)) {
+      const repeats = props.some(([prop]) => prop === key);
+      setOwn(out, repeats ? key : this.keyIn(out, key), this.walk(read(obj, key), level + 1));
+    }
+    const symbols = symbolKeysOf(obj);
+    const kept = symbols.slice(0, Math.max(0, this.items - keys.length));
+    if (kept.length > 0) {
+      const pairs = kept.map((key) => [key, read(obj, key)]);
+      out.$symbols = this.list(new Entries(pairs.values(), true, pairs.length), level);
+    }
+    const count = keys.length + symbols.length;
+    if (count > this.items) out.$more = count - this.items;
+    return out;
   }
 }
 
 /** `value` as plain data: anything JSON cannot say tagged, cycles marked, and every size capped. */
 export function serialize(value: unknown, limits: SerializeLimits = {}): SerializedValue {
-  const depth = limits.depth ?? 6;
-  const items = limits.items ?? 100;
-  const chars = limits.chars ?? 1000;
-  const open = new Set<object>();
-
-  const more = (count: number): SerializedValue => tagged({ $type: 'more', count: count - items });
-  const clip = (s: string): string => (s.length > chars ? `${s.slice(0, codePointFloor(s, chars))}…` : s);
-
-  const walk = (v: unknown, level: number): SerializedValue => {
-    switch (typeof v) {
-      case 'string': return clip(v);
-      case 'number':
-        return Number.isFinite(v) ? v : tagged({ $type: 'number', value: String(v) as 'NaN' | 'Infinity' | '-Infinity' });
-      case 'boolean': return v;
-      case 'undefined': return undefined;
-      case 'bigint': return tagged({ $type: 'bigint', value: v.toString() });
-      case 'symbol': return tagged({ $type: 'symbol', value: v.toString() });
-      case 'function': return tagged({ $type: 'function', name: v.name || 'anonymous' });
-    }
-    if (v === null) return null;
-    if (v instanceof Threw) return tagged({ $type: 'threw', value: clip(describeThrown(v.error)) });
-    const obj = v as object;
-    if (open.has(obj)) return tagged({ $type: 'cycle' });
-    if (level >= depth) return tagged({ $type: 'depth' });
-    if (isTyped(obj)) return tagged({ $type: tagOf(obj), length: (obj as unknown as { length: number }).length });
-    const time = timeOf(obj);
-    if (time !== null) {
-      return tagged({ $type: 'Date', value: Number.isNaN(time) ? 'Invalid Date' : new Date(time).toISOString() });
-    }
-    open.add(obj);
-    try {
-      if (Array.isArray(obj)) {
-        const out = Array.from({ length: Math.min(obj.length, items) }, (_, i) => walk(read(obj, String(i)), level + 1));
-        if (obj.length > items) out.push(more(obj.length));
-        return out;
-      }
-      const kind = hasSlot(MAP_SIZE, obj) ? 'Map' : hasSlot(SET_SIZE, obj) ? 'Set' : null;
-      if (kind) {
-        const size = (kind === 'Map' ? MAP_SIZE : SET_SIZE).call(obj) as number;
-        const iter: Iterator<unknown> = kind === 'Map'
-          ? Map.prototype.entries.call(obj as Map<unknown, unknown>)
-          : Set.prototype.values.call(obj as Set<unknown>);
-        const entries: SerializedValue[] = [];
-        for (let step = iter.next(); !step.done && entries.length < items; step = iter.next()) {
-          entries.push(walk(step.value, level + 1));
-        }
-        if (size > items) entries.push(more(size));
-        return tagged({ $type: kind, size, entries });
-      }
-      const tag = tagOf(obj);
-      const out: { [key: string]: SerializedValue } = {};
-      const name = classOf(obj, tag);
-      if (name) out.$class = name;
-      for (const [key, field] of builtinFields(obj, tag)) setOwn(out, key, walk(field, level + 1));
-      const keys = Object.keys(obj);
-      for (const key of keys.slice(0, items)) setOwn(out, escapeKey(key), walk(read(obj, key), level + 1));
-      if (keys.length > items) out.$more = keys.length - items;
-      return out;
-    } finally {
-      open.delete(obj);
-    }
-  };
-
-  return walk(value, 0);
+  return new Writer(limits).walk(value, 0);
 }

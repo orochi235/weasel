@@ -26,16 +26,17 @@ export function useFullscreenFit(stage: RefObject<HTMLElement | null>, active: b
       clearTimeout(pending);
       pending = setTimeout(fit, 0);
     };
-    // The story's boxes, not the stage: a story that fills it resizes with it, and `max()` in the CSS follows the
-    // trial's height for one that does not.
-    let unwatch = watchResize(el.children, schedule);
-    // A child added or removed changes what the story needs even when no remaining box resizes, as when it empties.
-    const children = new MutationObserver(() => {
-      unwatch();
-      unwatch = watchResize(el.children, schedule);
-      schedule();
+    const watchContent = () => watchResize(el.querySelectorAll('*'), schedule);
+    let unwatch = watchContent();
+    const children = new MutationObserver((records) => {
+      if (records.some(({ type }) => type === 'childList')) {
+        unwatch();
+        unwatch = watchContent();
+      }
+      if (records.some(({ target, type }) => target !== el || type === 'childList')) schedule();
     });
-    children.observe(el, { childList: true });
+    children.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
+    schedule();
     return () => {
       clearTimeout(pending);
       children.disconnect();

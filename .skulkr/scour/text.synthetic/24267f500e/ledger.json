@@ -98,6 +98,83 @@
    "at": "2026-12-07T02:29:35.134Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4808719,
+   "minutes": 2.122333333333333,
+   "at": "2026-12-20T04:52:29.059Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3765631,
+   "minutes": 1.2355,
+   "at": "2026-12-20T04:53:44.056Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4437063,
+   "minutes": 1.7418333333333333,
+   "at": "2026-12-20T04:55:30.116Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.42376870000000005,
+   "minutes": 1.7282666666666668,
+   "at": "2026-12-20T04:57:14.880Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4797843,
+   "minutes": 1.8477166666666667,
+   "at": "2026-12-20T04:59:06.639Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.35869570000000006,
+   "minutes": 1.3848,
+   "at": "2026-12-20T05:00:31.206Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.31555669999999997,
+   "minutes": 0.9455666666666667,
+   "at": "2026-12-20T05:01:31.895Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -674,6 +751,259 @@
      8
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "A pending lazy atlas can make loaded glyph outlines disappear",
+   "where": "packages/text/src/textToPath.ts:131 (walkOutlines)",
+   "severity": "medium",
+   "scenario": "Use fallback policy 'none' and register a family with a lazy atlas and outlines for the same regular variant. Await loadTextOutlines, then convert 'Hello' while the atlas fetch is still pending. The outline check passes because the outlines are ready, but variant resolution keeps the pending atlas ahead of the outline tier. Layout produces blank cells, so conversion succeeds with an empty path until the atlas lands. The call should provide the loaded geometry or signal that extraction must wait.",
+   "fix": [
+    "packages/text/src/glyphOutlines.ts",
+    "packages/text/src/textToPath.test.ts"
+   ],
+   "size": "design",
+   "cause": "readiness checks the outline bytes while layout waits on the atlas",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A backward pen movement can drop an underline outside earlier slots",
+   "where": "packages/text/src/textClusters.ts:119 (ruleCutter)",
+   "severity": "medium",
+   "scenario": "Lay out three glyphs with successive steps 8, -12, and 10 from line x=0. Use tight tracking on the middle run and underline only the last run. The slot intervals are [0,8], [8,-4], and [-4,6]. The last glyph's rule extends from -4 to 6, but the first slot gets only [0,6] and the scalar frontier rejects the whole last slot. The [-4,0] part should survive in the last slot because no earlier slot covered it.",
+   "fix": [
+    "packages/text/src/textClusters.test.ts",
+    "packages/text/src/textClusters.ts"
+   ],
+   "size": "design",
+   "cause": "maximum right edge treated as continuous coverage",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Each cluster allocates and scans buckets for every paint on the node",
+   "where": "packages/text/src/textClusters.ts:197 (clustersOf)",
+   "severity": "medium",
+   "scenario": "Outline a long rich-text line with a different fill on each letter. Each one-letter slot initializes and visits all the node's paint buckets, making extraction quadratic even though each slot has just one outline. Paints on dropped lines also inflate the cost of every returned slot.",
+   "fix": [
+    "packages/text/src/textClusters.test.ts"
+   ],
+   "size": "function",
+   "cause": "dense global paint buckets rebuilt per slot",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Text outline preloading misses per-character fallback faces",
+   "where": "packages/text/src/textToPath.ts:215 (loadTextOutlines)",
+   "severity": "medium",
+   "scenario": "A loaded Latin face is used for \"A漢\" and the CJK character is served by a fallback face with registered but unloaded outlines. Both preload passes query the Latin run's requested and resolved faces only. The subsequent textToPath can still throw outlines-loading for the CJK glyph and only then start its outline load.",
+   "size": "design",
+   "cause": "preload enumerates run faces rather than the faces of placed glyphs",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    15
+   ],
+   "sources": {
+    "codex": [
+     10,
+     15
+    ]
+   },
+   "fix": [
+    "packages/text/src/glyphOutlines.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Text stroke documentation omits supported screen-pixel widths",
+   "where": "packages/text/src/textStyle.ts:205 (TextPaint)",
+   "severity": "low",
+   "scenario": "A caller looking for a zoom-invariant text outline is told the stroke width is in world units. TextPaint.stroke accepts Stroke, whose width accepts a screen length such as { px: 2 }, alongside world-unit widths.",
+   "size": "line",
+   "cause": "text-specific documentation describes only one supported stroke width unit",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "First-line cluster extraction requires outlines for runs that fall only on later wrapped lines",
+   "where": "packages/text/src/textClusters.ts:162 (clustersOf)",
+   "severity": "medium",
+   "scenario": "Set an outlinable run containing \"Hello \" followed by \"world\" in a canvas-measurable face without registered outlines, and wrap in a box that fits only \"Hello\" on the first line. The preflight throws for the second run because there is no hard break. The first laid line can be extracted without the second run's outlines.",
+   "fix": [
+    "packages/text/src/glyphOutlines.ts"
+   ],
+   "size": "function",
+   "cause": "hard-break cutoff used for a laid-line result",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A lazy atlas variant hides the outline face from the preload, so its outlines are not loaded",
+   "where": "packages/text/src/textToPath.ts:77 (facesOf)",
+   "severity": "medium",
+   "scenario": "Register a regular atlas lazily and register its regular outlines. Request bold text and await loadTextOutlines. Variant resolution starts the regular atlas load but reports the requested bold variant while the atlas is pending. Both outline passes can finish before the atlas, without loading the regular outlines. After the atlas lands, textToPath resolves to the regular face and throws outlines-loading despite the completed preload.",
+   "fix": [
+    "packages/font/src/resolveFontVariant.ts",
+    "packages/font/src/resolveResult.ts"
+   ],
+   "size": "design",
+   "cause": "pending atlas result omits the selected variant",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Grouping outlines by paint flattens overlaps between translucent decorations and glyphs",
+   "where": "packages/text/src/textToPath.ts:157 (walkOutlines)",
+   "severity": "medium",
+   "scenario": "Convert a half-opacity filled \"H\" with strikethrough using textToPathsByPaint. The glyph and strike share one fill group, so filling the compound path paints their overlap once at 50% opacity. The renderer paints the strike over the glyph as a separate draw, producing 75% opacity at the intersection.",
+   "fix": [
+    "packages/text/src/glyphOutlines.ts"
+   ],
+   "size": "design",
+   "cause": "glyph and decoration draws coalesced by paint",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A spaces-only label can throw instead of returning the empty path the contract promises",
+   "where": "packages/text/src/textToPath.ts:130 (walkOutlines)",
+   "severity": "low",
+   "scenario": "Convert a single undecorated ASCII space in the default sans-serif family with no registered outlines. The run has length one, so validation throws no-outlines before discovering there are no glyph contours or rules to extract. The textToPath documentation expressly says spaces with no decoration rule return an empty path.",
+   "size": "function",
+   "cause": "outline availability checked before distinguishing text from ink",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The resolved style's type is writable although the defaults it can return are frozen, so a write that typechecks fails at runtime",
+   "where": "packages/text/src/textStyle.ts:230 (resolveTextStyle)",
+   "severity": "low",
+   "scenario": "A style editor resolves an optional authored style and assigns a new fontSize to the resulting ResolvedTextStyle. The same assignment succeeds for resolveTextStyle({}) and throws a TypeError for resolveTextStyle(undefined). The latter returns the frozen shared defaults through the mutable return type. The documented requirement to copy the result before editing is invisible to TypeScript.",
+   "size": "design",
+   "cause": "a mutable return type exposes a frozen singleton",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Outline preloading collects faces from empty runs, so it waits for fonts no glyph uses",
+   "where": "packages/text/src/textToPath.ts:75 (facesOf)",
+   "severity": "low",
+   "scenario": "Take the two-run input covered by textToPath.test.ts, a visible “H” followed by an empty run with its own family. Register the empty run's family with a slow outline URL. textToPath already succeeds with just the first face loaded, but awaiting loadTextOutlines starts and waits for the empty run's unrelated load. A face belonging only to an empty run supplies no outlines to the conversion and should be skipped.",
+   "size": "line",
+   "cause": "preload enumerates faces of empty runs",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -693,8 +1023,54 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4235
  },
  "lines": 820,
- "firstArea": "text_5"
+ "firstArea": "text_5",
+ "reviewAt": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+ "fixMoves": [
+  {
+   "run": 329,
+   "after": 8,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "b4c9736ac1ff1e406b8240e83cdd334b326cda66",
+   "changed": true
+  },
+  {
+   "run": 819,
+   "after": 15,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b4c9736ac1ff1e406b8240e83cdd334b326cda66",
+   "to": "64e5c636a2a02b137a761c90cb2aa3953e59cffd",
+   "changed": false
+  },
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "64e5c636a2a02b137a761c90cb2aa3953e59cffd",
+   "to": "64e5c636a2a02b137a761c90cb2aa3953e59cffd",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "64e5c636a2a02b137a761c90cb2aa3953e59cffd",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  }
+ ]
 }

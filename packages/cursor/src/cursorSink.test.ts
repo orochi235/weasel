@@ -208,3 +208,106 @@ describe('createCursorSink', () => {
     expect(painted.getOverride()).toBe('none');
   });
 });
+
+it('clears the first painted override from a synchronous subscriber', () => {
+  const { el, painted, sink } = harness('help');
+  painted.subscribe(() => {
+    if (painted.getOverride() === ring) sink.setOverride(null);
+  });
+  sink.setOverride(ring);
+  expect(painted.getOverride()).toBeNull();
+  expect(el.style.cursor).toBe('help');
+});
+
+describe('a painted target that changes', () => {
+  const big = { kind: 'painted', glyph: 'rotate', angle: 0, size: 200 } as const;
+  const stores = () => {
+    const [a, b, c] = [createPaintedCursorState(), createPaintedCursorState(), createPaintedCursorState()];
+    for (const store of [a, b, c]) store.setPointer(5, 5);
+    const to = { now: a };
+    const sink = createCursorSink({ element: () => undefined, painted: () => to.now });
+    return { a, b, c, to, sink };
+  };
+
+  it('leaves alone a base the sink never wrote on the old state, though it writes one on the new', () => {
+    const { a, b, to, sink } = stores();
+    a.setBase(ring);
+    sink.setOverride(big);
+    to.now = b;
+    sink.setBase(big);
+    expect(a.getOverride()).toBeNull();
+    expect(a.current()?.cursor).toEqual(ring);
+    expect(b.current()?.cursor).toEqual(big);
+  });
+
+  it.each(['old', 'new'] as const)('follows a retarget made by a subscriber of the %s state', (when) => {
+    const { a, b, c, to, sink } = stores();
+    sink.setBase(ring);
+    sink.setOverride(big);
+    let once = true;
+    (when === 'old' ? a : b).subscribe(() => {
+      if (!once) return;
+      once = false;
+      to.now = c;
+      sink.setBase(ring);
+    });
+    to.now = b;
+    sink.setBase(ring);
+    for (const store of [a, b]) expect([store.active(), store.getOverride()]).toEqual([false, null]);
+    expect(c.current()?.cursor).toEqual(big);
+    sink.setOverride(null);
+    expect(c.current()?.cursor).toEqual(ring);
+    sink.release!();
+    for (const store of [a, b, c]) expect(store.active()).toBe(false);
+  });
+
+  it('comes back to the old state from its own clearing notification, without taking its own override for a prior', () => {
+    const { a, b, to, sink } = stores();
+    a.setOverride(ring);
+    sink.setOverride(big);
+    let once = true;
+    a.subscribe(() => {
+      if (!once) return;
+      once = false;
+      to.now = a;
+      sink.setOverride(big);
+    });
+    to.now = b;
+    sink.setOverride(big);
+    expect(a.getOverride()).toEqual(big);
+    expect(b.active()).toBe(false);
+    sink.setOverride(null);
+    expect(a.getOverride()).toEqual(ring);
+  });
+});
+
+it.each(['clear', 'release', 'swap', 'replace'])('restores inline cursor priority on %s', (operation) => {
+  let cursor = 'crosshair';
+  let priority = 'important';
+  const style = {
+    get cursor() { return cursor; },
+    set cursor(value: string) { cursor = value; priority = ''; },
+    getPropertyPriority: () => priority,
+    setProperty: (_name: string, value: string, nextPriority: string) => {
+      cursor = value;
+      priority = nextPriority;
+    },
+  };
+  let el: { style: { cursor: string } } = { style };
+  const sink = createCursorSink({ element: () => el, painted: () => undefined });
+  const grab = { kind: 'css', css: 'grab' } as const;
+  if (operation === 'release') {
+    sink.setBase(grab);
+    sink.release!();
+  } else {
+    sink.setOverride(grab);
+    if (operation === 'swap') el = { style: { cursor: '' } };
+    if (operation === 'replace') {
+      style.setProperty('cursor', 'grab', 'important');
+      sink.setOverride({ kind: 'css', css: 'wait' });
+    }
+    sink.setOverride(null);
+  }
+  expect(style.cursor).toBe(operation === 'replace' ? 'grab' : 'crosshair');
+  expect(priority).toBe('important');
+});

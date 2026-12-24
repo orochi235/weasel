@@ -11,7 +11,8 @@
  */
 
 import { isHardLineBreak, type StyledRun } from '@weasel-js/text';
-import { CELLS, isBlock, isUndisplayed, isVisible, shownChildren, spaceMode, UNSEEN, type SpaceMode } from './pasteElements';
+import { createPasteCells, type PasteCells } from './pasteCells';
+import { boxOf, isVisible, shownChildren, spaceMode, type Box, type SpaceMode } from './pasteElements';
 import { BREAK_ATTR, restoreBreak } from './overlayBreaks';
 import { SHOWS_ATTR } from './overlayLines';
 import { createPasteWriter, type PasteWriter } from './pasteWriter';
@@ -25,42 +26,66 @@ import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle'
 export function htmlToRuns(html: string): StyledRun[] {
   const body = new DOMParser().parseFromString(html, 'text/html').body;
   const out = createPasteWriter();
-  visit(out, body, EMPTY_STYLE, 'collapse', true);
+  const cells = createPasteCells(out, false);
+  // The body's edges are the fragment's, so they end no line.
+  if (boxOf(body) !== 'none') visitChildren(out, body, { style: EMPTY_STYLE, mode: 'collapse', visible: true }, cells);
+  cells.finish();
   return mergedRuns(out.finish());
 }
 
-function visit(out: PasteWriter, node: Node, style: StyleState, mode: SpaceMode, visible: boolean): void {
-  if (node.nodeType === Node.TEXT_NODE) {
-    if (visible) out.text(toLineFeeds((node as Text).data), style, mode);
-    return;
+/** What a node takes from the element it is in. */
+interface Inherited { style: StyleState; mode: SpaceMode; visible: boolean }
+
+/** Write the children of `el`, which fall in `cells`. */
+function visitChildren(out: PasteWriter, el: HTMLElement, outer: Inherited, cells: PasteCells): void {
+  const inherited: Inherited = {
+    style: styleStateFromElement(el, outer.style),
+    mode: spaceMode(el, outer.mode),
+    visible: isVisible(el, outer.visible),
+  };
+  for (const child of shownChildren(el)) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      const { data } = child as Text;
+      if (cells.between() && /^[ \t\r\n\f]*$/.test(data)) continue;
+      cells.enter('inline');
+      if (inherited.visible) out.text(toLineFeeds(data), inherited.style, inherited.mode);
+    } else if (child instanceof HTMLElement) {
+      const box = boxOf(child);
+      if (box === 'none') continue;
+      if (box === 'contents') { visitChildren(out, child, inherited, cells); continue; }
+      cells.enter(box);
+      visitElement(out, child, box, inherited);
+      cells.leave(box);
+    }
   }
-  if (!(node instanceof HTMLElement) || UNSEEN.has(node.tagName) || isUndisplayed(node)) return;
-  if (node.tagName === 'BR') {
+}
+
+function visitElement(out: PasteWriter, el: HTMLElement, box: Box, inherited: Inherited): void {
+  const { style, visible } = inherited;
+  if (el.tagName === 'BR') {
     // Chrome ends a copied fragment with one that stands for no text. A hidden one is left out, as `innerText` leaves it.
-    if (!node.classList.contains('Apple-interchange-newline') && isVisible(node, visible)) out.lineBreak(style);
+    if (!el.classList.contains('Apple-interchange-newline') && isVisible(el, visible)) out.lineBreak(style);
     return;
   }
   // The overlay's own stand-in for a hard break the browser would not break at, copied from it.
-  const code = node.hasAttribute(BREAK_ATTR) ? parseInt(node.getAttribute(BREAK_ATTR)!, 16) : NaN;
+  const code = el.hasAttribute(BREAK_ATTR) ? parseInt(el.getAttribute(BREAK_ATTR)!, 16) : NaN;
   if (Number.isInteger(code) && code !== 10 && isHardLineBreak(code)) {
-    if (visible) out.text(restoreBreak(node), style, 'keep');
+    if (visible) out.text(restoreBreak(el), style, 'keep');
     return;
   }
   // The overlay's stand-in for a character the canvas draws as other text: the character, not what it shows.
-  if (node.hasAttribute(SHOWS_ATTR)) {
-    if (visible) out.text(node.firstChild?.textContent ?? '', style, 'keep');
+  if (el.hasAttribute(SHOWS_ATTR)) {
+    if (visible) out.text(el.firstChild?.textContent ?? '', style, 'keep');
     return;
   }
-  const block = isBlock(node);
-  if (block) out.boundary(node);
-  const closeRow = node.tagName === 'TR' ? out.openRow() : undefined;
-  if (CELLS.has(node.tagName)) out.openCell(node);
-  const next = styleStateFromElement(node, style);
-  const childMode = spaceMode(node, mode);
-  const childVisible = isVisible(node, visible);
-  for (const child of shownChildren(node)) visit(out, child, next, childMode, childVisible);
+  const ownLines = box === 'block' || box === 'row';
+  if (ownLines) out.boundary();
+  const closeRow = box === 'row' ? out.openRow() : undefined;
+  const cells = createPasteCells(out, box === 'row');
+  visitChildren(out, el, inherited, cells);
+  cells.finish();
   closeRow?.();
-  if (block) out.boundary(node);
+  if (ownLines) out.boundary();
 }
 
 /** `runs` with neighbors alike in what was kept joined, since they differed only in what was not. */

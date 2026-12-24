@@ -1,5 +1,5 @@
 import {
-  linePath, type Rect
+  linePath, poseLinearOf, type Rect
 } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/NodeShape';
@@ -28,9 +28,10 @@ export function drawnSize(
   pixelScale: number | undefined,
 ): ImageRasterSize | undefined {
   if (!(pixelScale && pixelScale > 0)) return undefined;
+  const [a, b, c, d] = poseLinearOf(pose) ?? [1, 0, 0, 1];
   return {
-    width: Math.abs(pose.width) * pixelScale / (source?.width || 1),
-    height: Math.abs(pose.height) * pixelScale / (source?.height || 1),
+    width: Math.abs(pose.width) * Math.hypot(a, b) * pixelScale / (source?.width || 1),
+    height: Math.abs(pose.height) * Math.hypot(c, d) * pixelScale / (source?.height || 1),
   };
 }
 

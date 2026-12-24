@@ -33,6 +33,17 @@ describe('requestRendererDevice', () => {
     warn.mockRestore();
   });
 
+  it('returns null when the request fulfills with an already-lost device', async () => {
+    const healthy = { lost: new Promise(() => {}) };
+    const requestDevice = vi.fn().mockResolvedValueOnce({ lost: Promise.resolve({}) }).mockResolvedValueOnce(healthy);
+    vi.stubGlobal('navigator', {
+      gpu: { requestAdapter: async () => ({ limits: { maxTextureDimension2D: 8192 }, requestDevice }) },
+    });
+    const { requestRendererDevice } = await import('./requestRendererDevice');
+    expect(await requestRendererDevice()).toBeNull();
+    expect(await requestRendererDevice()).toBe(healthy);
+  });
+
   it('asks again after finding no adapter, as while a lost GPU restarts', async () => {
     const requestAdapter = vi.fn()
       .mockResolvedValueOnce(null)

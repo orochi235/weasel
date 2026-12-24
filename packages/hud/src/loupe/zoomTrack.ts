@@ -50,8 +50,9 @@ export function createZoomTrack(id: string, host: ZoomTrackHost): Widget {
   /** The press in hand: its edit of the factor, and where the thumb was last put. */
   let press: { edit: Edit<number>; at: { x: number; y: number } } | null = null;
   const end = () => {
-    edits.end();
+    const active = press;
     press = null;
+    active?.edit.cancel();
   };
   /** Puts the thumb at the stop nearest (`x`, `y`). At the one it is drawn on, a factor between stops stays as it is. */
   const dragTo = ({ edit, at }: NonNullable<typeof press>, x: number, y: number) => {
@@ -114,11 +115,12 @@ export function createZoomTrack(id: string, host: ZoomTrackHost): Widget {
         if (press) dragTo(press, x, y);
         return;
       }
-      if (!press) return;
-      if (placed && (x !== press.at.x || y !== press.at.y)) dragTo(press, x, y);
-      if (evt.type !== 'up') return;
-      press.edit.commit();
+      const active = press;
+      if (!active) return;
+      if (placed && (x !== active.at.x || y !== active.at.y)) dragTo(active, x, y);
+      if (evt.type !== 'up' || press !== active) return;
       press = null;
+      active.edit.commit();
     },
   };
 }

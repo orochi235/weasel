@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } 
 import type { IconRef } from '@weasel-js/icons';
 import type { ColorSource } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
-import { dropSide, moveItems, nudgeOf, soloChanges } from '@weasel-js/ui-input';
+import { dropSide, imeKey, moveItems, nudgeOf, soloChanges } from '@weasel-js/ui-input';
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { useReorderDragList } from '../../useReorderDragList';
 import { useRemovedRowFocus } from '../../useRemovedRowFocus';
@@ -21,6 +21,17 @@ export interface EffectListItem {
   on: boolean;
 }
 
+/** A list edit can change the name and enabled state of any item. */
+export type EffectListEdited<T extends EffectListItem> = {
+  [K in keyof T]: K extends 'name' ? string : K extends 'on' ? boolean : T[K];
+};
+
+type EffectEdit = Partial<Pick<EffectListItem, 'name' | 'on'>>;
+
+function edited<T extends EffectListItem>(item: T, patch?: EffectEdit): EffectListEdited<T> {
+  return (patch ? { ...item, ...patch } : item) as EffectListEdited<T>;
+}
+
 /** How a {@link EffectList} draws one kind of operation. */
 export interface EffectKind {
   label: string;
@@ -35,7 +46,7 @@ export interface EffectListProps<T extends EffectListItem> extends HoldProps {
   items: readonly T[];
   kinds: Readonly<Record<string, EffectKind>>;
   /** The whole list after a move, a switch, a rename, a duplicate, or a removal. */
-  onChange(next: T[]): void;
+  onChange: (next: EffectListEdited<T>[]) => void;
   /** The id of the card that is open. */
   selected?: string | null;
   /** A press on a card's number that does not drag it: its id, or `null` when it was the open card. */
@@ -103,7 +114,7 @@ export function EffectList<T extends EffectListItem>({
     selectedIds: [],
     onReorder: ([id], to) => {
       const from = items.findIndex((it) => it.id === id);
-      if (from >= 0) onChange(moveItems(items, [from], to));
+      if (from >= 0) onChange(moveItems(items, [from], to).map((item) => edited(item)));
     },
     onPress: (id) => onSelectionChange?.(selected === id ? null : id),
   });
@@ -119,29 +130,32 @@ export function EffectList<T extends EffectListItem>({
 
   const nudge = (e: KeyboardEvent, item: T, i: number): void => {
     // A list nested in a card's body has already taken the keys for its own card, held or not.
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || imeKey(e.nativeEvent) || !e.currentTarget.contains(e.target as Node)) return;
     const by = nudgeOf(e);
     if (by === null) return;
     e.preventDefault();
     if (held) return;
     if (drag.nudge(item.id, i, by)) refocus(e.target as HTMLElement);
   };
-  const patch = (id: string, next: Partial<EffectListItem>): void => {
-    onChange(items.map((it) => (it.id === id ? { ...it, ...next } : it)));
+  const patch = (id: string, next: EffectEdit): void => {
+    onChange(items.map((it) => edited(it, it.id === id ? next : undefined)));
   };
   const solo = (id: string): void => {
     const changes = soloChanges(new Map(items.map((it) => [it.id, it.on])), new Set([id]));
-    onChange(items.map((it) => (Object.hasOwn(changes, it.id) ? { ...it, on: changes[it.id]! } : it)));
+    onChange(items.map((it) => {
+      const on = getOwn(changes, it.id);
+      return edited(it, on === undefined ? undefined : { on });
+    }));
   };
   const remove = (item: T): void => {
     // Read-only still folds the open card, which a refused removal must not.
     if (held) return;
-    onChange(items.filter((it) => it.id !== item.id));
+    onChange(items.filter((it) => it.id !== item.id).map((it) => edited(it)));
     if (selected === item.id) onSelectionChange?.(null);
   };
   const duplicate = onDuplicate
     ? (item: T, i: number): void => {
-      onChange([...items.slice(0, i + 1), onDuplicate(item), ...items.slice(i + 1)]);
+      onChange([...items.slice(0, i + 1), onDuplicate(item), ...items.slice(i + 1)].map((it) => edited(it)));
     }
     : undefined;
 
@@ -171,6 +185,7 @@ export function EffectList<T extends EffectListItem>({
             drop={side}
             onGripDown={held ? undefined : drag.rowProps(item.id, i).onPointerDown}
             onToggleOpen={() => onSelectionChange?.(selected === item.id ? null : item.id)}
+            focusNumber={() => numbers.current.get(item.id)?.focus()}
             onKeyDown={(e) => nudge(e, item, i)}
             onPatch={(next) => patch(item.id, next)}
             onSolo={() => solo(item.id)}

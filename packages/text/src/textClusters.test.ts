@@ -333,6 +333,19 @@ describe('textClusters', () => {
     expect(pieces.reduce((sum, [a, b]) => sum + b - a, 0)).toBeCloseTo(9, 6);
   });
 
+  it('keeps rule ink left of all earlier forward slots', async () => {
+    registerFontOutlines('backtracking', {}, new ArrayBuffer(4), {
+      parser: () => ({ ...ALL, advanceOf: () => 0.1 }),
+    });
+    await loadFontOutlines('backtracking');
+    const cs = textClusters({
+      text: 'abc', style: { fontFamily: 'backtracking', fontSize: 100 }, fill: INK,
+      runs: [{ text: 'a', letterSpacing: -2 }, { text: 'b', letterSpacing: -22 }, { text: 'c', underline: true }],
+    });
+    expect(cs.map(({ x, advance }) => [x, advance])).toEqual([[0, 8], [8, -12], [-4, 10]]);
+    expect(cs.map(({ rules }) => rules.map(({ x0, x1 }) => [x0, x1]))).toEqual([[[0, 6]], [], [[0, 4]]]);
+  });
+
   it('fills a rule alone, and draws none for an unfilled run', () => {
     const stroke = { width: 2, paint: BLUE };
     const style = { fontFamily: 'outline-inter', fontSize: 100, underline: true };

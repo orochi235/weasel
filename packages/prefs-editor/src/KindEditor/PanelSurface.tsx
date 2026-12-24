@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { deepEqual } from '@weasel-js/registry';
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type NodeRoutingEntry, type Scene } from '@weasel-js/core';
 import type { PrefLeaf } from '@weasel-js/prefs';
@@ -41,15 +41,18 @@ export function PanelSurface({ leaf, value, mixed, renderers, onValue }: {
     for (const id of [FIRST, SECOND]) made.add({ id, kind: 'mark', layer: 'default', pose: {}, data: {} });
     return made;
   });
-  const other = differingValue(leaf, value);
-  useEffect(() => {
+  const other = useMemo(() => mixed ? differingValue(leaf, value) : undefined, [leaf, mixed, value]);
+  const [revision, refresh] = useState(0);
+  useLayoutEffect(() => {
     hold(scene, FIRST, value);
-    hold(scene, SECOND, mixed && other !== undefined ? other : value);
-  }, [scene, value, mixed, other]);
-  useEffect(() => scene.subscribe(() => {
-    const now = sampleOf(scene, FIRST);
-    if (!deepEqual(now, value)) onValue(now);
-  }), [scene, value, onValue]);
+    const second = mixed && other !== undefined ? other : value;
+    hold(scene, SECOND, second);
+    return scene.subscribe(() => {
+      const now = sampleOf(scene, FIRST);
+      if (!deepEqual(now, value)) onValue(now);
+      else if (!deepEqual(sampleOf(scene, SECOND), second)) refresh((n) => n + 1);
+    });
+  }, [scene, value, mixed, other, onValue, revision]);
   return (
     <SelectionPanel scene={scene} selection={mixed ? BOTH : ONE} properties={[{ name: KIND, schema }]} routing={ROUTING}
       renderers={renderers} kindLabel={() => leaf.name || leaf.kind} />

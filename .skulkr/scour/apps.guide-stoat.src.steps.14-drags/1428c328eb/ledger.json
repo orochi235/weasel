@@ -1,0 +1,664 @@
+{
+ "area": "apps.guide-stoat.src.steps.14-drags",
+ "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "files": [
+  "apps/guide-stoat/src/steps/14-drags/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/14-drags/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/14-drags/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/14-drags/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/14-drags/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/14-drags/StartColor.tsx",
+  "apps/guide-stoat/src/steps/14-drags/Stoat.css",
+  "apps/guide-stoat/src/steps/14-drags/Stoat.tsx",
+  "apps/guide-stoat/src/steps/14-drags/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/14-drags/bindings.ts",
+  "apps/guide-stoat/src/steps/14-drags/commands.ts",
+  "apps/guide-stoat/src/steps/14-drags/drawBox.ts",
+  "apps/guide-stoat/src/steps/14-drags/edits.ts",
+  "apps/guide-stoat/src/steps/14-drags/file.ts",
+  "apps/guide-stoat/src/steps/14-drags/menus.ts",
+  "apps/guide-stoat/src/steps/14-drags/move.ts",
+  "apps/guide-stoat/src/steps/14-drags/paint.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1800426,
+   "minutes": 1.3097,
+   "at": "2026-12-20T06:55:27.606Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5442921999999999,
+   "minutes": 1.9897,
+   "at": "2026-12-20T06:57:27.945Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5553426,
+   "minutes": 2.26475,
+   "at": "2026-12-20T06:59:44.383Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.43638810000000006,
+   "minutes": 2.412183333333333,
+   "at": "2026-12-22T23:39:14.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4510323,
+   "minutes": 2.2994000000000003,
+   "at": "2026-12-22T23:41:37.106Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3854107,
+   "minutes": 1.6481999999999999,
+   "at": "2026-12-22T23:43:17.202Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4277769,
+   "minutes": 2.0745666666666667,
+   "at": "2026-12-22T23:45:26.166Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4489702,
+   "minutes": 2.075483333333333,
+   "at": "2026-12-22T23:47:33.077Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Deleting an early added box makes the next box overlap a surviving box",
+   "where": "apps/guide-stoat/src/steps/14-drags/edits.ts:30 (addBox)",
+   "severity": "medium",
+   "scenario": "Add Box 1 and Box 2, delete Box 1, then Add box again → the surviving count is one, so the new box uses Box 2's position and label instead of filling the vacant first slot.",
+   "size": "function",
+   "cause": "occupancy inferred from box count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The color slider reports blue when Start has a gradient or custom color",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.tsx:210 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Click Recolor on the initial scene → Start receives Done's gradient, but the slider and its accessible value still report the first palette blue. Selecting and painting Start with the initial pale-yellow paint color has the same mismatch.",
+   "size": "function",
+   "cause": "out-of-palette sentinel mapped to a real color",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The Boxes list loses indentation at the fourth nesting level",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.css:85 (depth selectors)",
+   "severity": "low",
+   "scenario": "Add boxes and repeatedly group the current group with another box → rows with four ancestors return to the top-level indentation instead of appearing deeper than rows with three ancestors.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/Stoat.css",
+    "apps/guide-stoat/src/steps/14-drags/SelectionList.tsx"
+   ],
+   "size": "function",
+   "cause": "hard-coded depth selectors",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Move group and Turn group remain enabled after the group is locked",
+   "where": "apps/guide-stoat/src/steps/14-drags/commands.ts:35 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Lock the opening group in Paint order, then choose Arrange → Turn group or Move group → the existence check still enables the command and its scene.setPose throws on the locked group instead of the command refusing.",
+   "size": "line",
+   "cause": "enablement ignores scene lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Start's color slider attempts to edit a locked box",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.tsx:211 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock Start or its Boxes layer in Paint order, then press Right on the color slider → the enabled control attempts scene.update on a locked node and throws. Deleting Start also leaves the slider enabled even though its edits are discarded.",
+   "size": "function",
+   "cause": "editable control ignores target availability and lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Canceling a color drag leaves the preview color and its history entry applied",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.tsx:211 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Drag Start's color slider to another color and press Escape → Slider cancels the edit without onChange, but onInput has already written the color to the document and history. The canceled edit remains applied and unsealed, allowing the next color drag to fold into it.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/Stoat.tsx",
+    "apps/guide-stoat/src/steps/14-drags/edits.ts"
+   ],
+   "size": "function",
+   "cause": "preview writes recorded with no cancel path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Failed history restore can replace the open document despite the failure message",
+   "where": "apps/guide-stoat/src/steps/14-drags/file.ts:24 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a document with a valid scene and matching paired history containing an operation this step cannot rebuild → loadState replaces the current scene and clears its history before strict restore throws. The status says the file could not open even though the live document has changed.",
+   "size": "function",
+   "cause": "live scene replaced before fallible history restore",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Duplicating opening boxes can fill an empty Add box row",
+   "where": "apps/guide-stoat/src/steps/14-drags/edits.ts:24 (addedBoxesOf)",
+   "severity": "medium",
+   "scenario": "Duplicate Start four times while leaving the lower row empty. The four copies have new ids, so Add box reports that the row is full despite no Add box slots having been used.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "all non-opening box ids counted as Add box allocations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Start's color slider accepts edits after the Start box has been deleted",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.tsx:210 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Recolor once from the opening scene to give Start Done's gradient. The slider reports the first palette color as Start's current color. Delete Start and the same slider remains operable, although its handler discards edits. The control should represent the off-palette state and be unavailable when its target is gone.",
+   "size": "function",
+   "cause": "missing and off-palette fill states collapsed to the first palette index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Boxes' own move moves a selected member twice when its group is also selected",
+   "where": "apps/guide-stoat/src/steps/14-drags/move.ts:19 (moveBoxesAction start)",
+   "severity": "medium",
+   "scenario": "Select the opening Group and add Work to the selection using the Boxes list. With Boxes' own move selected, drag the selection right. Work inherits the group's translation and receives the same translation in its local pose, so it moves twice as far as Done even with the group unrotated.",
+   "size": "function",
+   "cause": "selected descendants retained alongside selected ancestors",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A lock applied during Boxes' own move makes release attempt a forbidden write",
+   "where": "apps/guide-stoat/src/steps/14-drags/move.ts:40 (moveBoxesAction onEnd)",
+   "severity": "low",
+   "scenario": "Start dragging selected Start with Boxes' own move. With the pointer still held, activate its Paint order lock with the keyboard, then release the pointer. The lock drops Start from the live selection, but onEnd still calls scene.setPose on the captured id and the lock guard throws. The release should finish without trying to write the newly locked node.",
+   "size": "function",
+   "cause": "drag commit uses captured operands without revalidation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Alt-clicking an eye or lock splits one Paint order operation across undo entries",
+   "where": "apps/guide-stoat/src/steps/14-drags/TreePanel.tsx:42 (TreePanel write)",
+   "severity": "medium",
+   "scenario": "Alt-click Work's visibility checkbox to solo it. LayerList passes one change map covering other visible rows. Each setter records its own undo entry, so one Undo only backs out the last toggle and leaves an intermediate visibility state. Undo should restore the state before the Alt-click.",
+   "size": "function",
+   "cause": "multi-row change applied outside a scene batch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Add box is offered while its destination layer is locked",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.tsx:154 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer with slots still free. Add box stays enabled in the toolbar and menu. Activating it reaches scene.add, which refuses insertion into the locked layer by throwing. The action should show that the layer is locked before invocation.",
+   "size": "line",
+   "cause": "enabled predicate checks capacity alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Recolor submits writes to locked boxes",
+   "where": "apps/guide-stoat/src/steps/14-drags/edits.ts:48 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work through Paint order and choose Recolor. The action includes Work in its rotation batch and passes its data mutation through the scene adapter, whose update rejects edits to locked nodes. The menu offers the command without surfacing the lock conflict.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/commands.ts"
+   ],
+   "size": "function",
+   "cause": "recolor targets every box without checking effective locks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Opening a document leaves the previous document's last history step on screen",
+   "where": "apps/guide-stoat/src/steps/14-drags/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Save the initial document, add a box, then open the saved file. The list resets to the loaded history, but Last step continues to say Add box. Open reuses the same scene object, and clearing or restoring history does not emit the observed step event.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/Stoat.tsx",
+    "apps/guide-stoat/src/steps/14-drags/file.ts"
+   ],
+   "size": "function",
+   "cause": "readout lifetime follows the scene instance across document replacement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Stoat's custom move sends a rotated group's child away from the pointer",
+   "where": "apps/guide-stoat/src/steps/14-drags/move.ts:34 (movedPose)",
+   "severity": "medium",
+   "scenario": "Choose Boxes' own move, turn the original group, select Work in the Boxes list, and drag it horizontally → both preview and commit add the horizontal world delta to the child's parent-local x, so Work travels diagonally instead of following the pointer.",
+   "size": "function",
+   "cause": "world delta applied in parent coordinates",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The panel resize range puts the panels outside the chapter's viewport",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.css:57 (sidebar sizing)",
+   "severity": "medium",
+   "scenario": "Open the guide's 832px-wide Chapter 14 embed and widen Panels to 480px → the sidebar alone and the fixed 560px stage need 1040px before the handle and app padding. The host acquires horizontal overflow, so a substantial part of the sidebar requires scrolling sideways. Widening the sidebar should allocate space within the visible editor as the seam moves.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/Stoat.tsx",
+    "apps/guide-stoat/src/steps/14-drags/Stoat.css"
+   ],
+   "size": "design",
+   "cause": "fixed canvas width and sidebar limits ignore available width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Open installs box data that the editor cannot read",
+   "where": "apps/guide-stoat/src/steps/14-drags/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a Stoat JSON whose Start node still has `data.role: \"box\"` but has lost its `fill` field during an external edit → the generic decoder accepts the scene because it checks the envelope and common node fields. Open replaces the live scene, then Start's color control reads `data.fill.paint` and throws. Open should report the invalid file and preserve the current document.",
+   "size": "function",
+   "cause": "missing validation of application node data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/edits.ts",
+    "apps/guide-stoat/src/steps/14-drags/file.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Recolor stays enabled when there are too few boxes to rotate their fills",
+   "where": "apps/guide-stoat/src/steps/14-drags/edits.ts:51 (canRecolor)",
+   "severity": "low",
+   "scenario": "Delete all but one box and open Edit. Recolor is enabled, but invoking it gives the remaining box its existing fill. With no boxes the command is also enabled and produces no changes. Both cases should refuse the action with a reason.",
+   "size": "line",
+   "cause": "availability checks locks but omits minimum operand count",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A box hidden during a custom drag still moves on release",
+   "where": "apps/guide-stoat/src/steps/14-drags/move.ts:29 (moveBoxesAction.start)",
+   "severity": "medium",
+   "scenario": "Hold a Boxes' own move drag on Start and use the Paint order visibility control with the keyboard to hide Start before releasing. The scene drops Start from the live selection, but the captured id still passes canMove because hiding changes neither its incarnation nor its lock. Releasing moves the hidden box and adds a Move history entry, so showing it again reveals an unintended edit.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/move.ts"
+   ],
+   "size": "line",
+   "cause": "captured drag targets are rechecked for locks only",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The dispatch log can collapse to zero height",
+   "where": "apps/guide-stoat/src/steps/14-drags/Stoat.css:95 (.stoat-dispatches)",
+   "severity": "medium",
+   "scenario": "In a short window or a narrow frame where the toolbar wraps, leave less than 320 CSS pixels below the toolbar and drag Start. The fixed-height stage consumes all the available space and the log shrinks to zero height. Scrolling the outer step can reveal the overflowing stage but cannot reveal the log's records because the log's own scroll viewport has collapsed.",
+   "size": "function",
+   "cause": "Dispatch log has no minimum viewport height",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An older Open that finishes late can overwrite a newer document",
+   "where": "apps/guide-stoat/src/steps/14-drags/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a large saved document, then open a smaller local document while the first file's text is still being read. If the smaller read finishes first, the first request can subsequently replace both the newer document and its status. The latest Open should determine the result.",
+   "fix": [
+    "apps/guide-stoat/src/steps/14-drags/commands.ts",
+    "apps/guide-stoat/src/steps/14-drags/file.ts"
+   ],
+   "size": "design",
+   "cause": "Asynchronous loads have no request ownership",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An in-progress custom move can overwrite a newer pose edit",
+   "where": "apps/guide-stoat/src/steps/14-drags/move.ts:33 (movedPose)",
+   "severity": "medium",
+   "scenario": "In Boxes' own move mode, drag Start and invoke Nudge right 10 while the drag is held, for example with a second pointer on the toolbar. The nudge keeps the same node incarnation, so release passes canMove and writes the press-time pose plus pointer travel, erasing the nudge from the resulting position. The drag should preserve the intervening edit or stop when its starting pose is superseded.",
+   "size": "function",
+   "cause": "Commit checks node identity but uses a stale base pose",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "lines": 1122,
+ "reviewAt": "ba95d06fa2d6ca3793eece4fbb1e24b134a03202",
+ "fixMoves": [
+  {
+   "run": 838,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "0465dac3b6aa33d122d5cbcb483f6183bbcc7ed1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "0465dac3b6aa33d122d5cbcb483f6183bbcc7ed1",
+   "to": "ba95d06fa2d6ca3793eece4fbb1e24b134a03202",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "ba95d06fa2d6ca3793eece4fbb1e24b134a03202",
+   "to": "ba95d06fa2d6ca3793eece4fbb1e24b134a03202",
+   "changed": false
+  }
+ ]
+}

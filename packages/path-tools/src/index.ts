@@ -47,7 +47,7 @@ export { releaseCompoundAction } from './pathCommands/releaseCompound';
 export { DEFAULT_SIMPLIFY_TOLERANCE, OFFSET_PATH_PARAMS, SIMPLIFY_PATH_PARAMS } from './pathCommands/simplifyOffset';
 export { createLivePathEditAction, type LivePathEditSpec } from './pathCommands/livePathEdit';
 export {
-  applyCreateOutlines, type CreateOutlinesAdapter, type CreateOutlinesResult, type OutlinePathSpec,
+  applyCreateOutlines, type CreateOutlinesAdapter, type CreateOutlinesReads, type CreateOutlinesResult, type OutlinePathSpec,
 } from './outlines/createOutlines';
 export { applyOutlineStroke, type OutlineStrokeResult } from './outlines/outlineStroke';
 export { useCreateOutlinesAdapter } from './outlines/useCreateOutlinesAdapter';
@@ -199,7 +199,7 @@ export {
   type PathEditToolId, type PathToolId,
 } from './toolSets';
 export {
-  createPathEditHost, type PathEditHostOptions, type PathEditModes, type PathEditStore, type PathEditModeTarget,
+  createPathEditHost, type PathEditHostOptions, type PathEditModeReader, type PathEditModes, type PathEditStore, type PathEditModeTarget,
 } from './host/createPathEditHost';
 export { createMachinePathEditHost, type MachinePathEditHostOptions } from './host/createMachinePathEditHost';
 export { usePathEditMode, type PathEditMode, type UsePathEditModeOptions } from './host/usePathEditMode';

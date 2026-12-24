@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -26,6 +27,7 @@ function colorAt(canvas: HTMLCanvasElement, x: number, y: number): string {
 
 /** Stoat at 100%, where a world unit is a CSS pixel, once the canvas has registered its actions. */
 async function atHome() {
+  await page.viewport(1280, 800);
   const view = render(<Stoat />);
   const canvas = view.container.querySelector('canvas')!;
   const button = (name: string) => view.getByRole('button', { name });
@@ -42,6 +44,7 @@ async function atHome() {
   const list = view.getByRole('listbox', { name: 'Boxes' });
   const row = (name: string) => within(list).getByRole('option', { name });
   const status = view.getByRole('status', { name: 'File status' });
+  const lastStep = () => view.getByRole('status', { name: 'Last step' }).textContent;
   // The kit's select is a button named for its value and its label ("20 Grid"); its list opens in a layer over
   // the page, outside the app's own element.
   const grid = {
@@ -51,11 +54,11 @@ async function atHome() {
       fireEvent.click(within(document.body).getByRole('option', { name: spacing }));
     },
   };
-  return { canvas, button, row, status, grid };
+  return { canvas, button, row, status, lastStep, grid };
 }
 
 it('reopens a saved file with the history it was saved with', async () => {
-  const { canvas, button, row, status } = await atHome();
+  const { canvas, button, row, status, lastStep } = await atHome();
   fireEvent.click(row('Start'));
   fireEvent.click(button('Paint'));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#ffeda0');
@@ -65,8 +68,10 @@ it('reopens a saved file with the history it was saved with', async () => {
   // Undone after saving: Open brings the painted box back.
   fireEvent.click(button('Undo'));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#9ecae1');
+  expect(lastStep()).toMatch(/undo/i);
   fireEvent.click(button('Open'));
   await expect.poll(() => status.textContent).toBe('Opened stoat.json, history restored');
+  expect(lastStep()).toBe('Last step: none');
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#ffeda0');
 
   // Loading cleared the history, so this undo steps the restored one.
@@ -86,4 +91,24 @@ it('carries the grid spacing in the document', async () => {
   fireEvent.click(button('Open'));
   await expect.poll(() => status.textContent).toBe('Opened stoat.json, history restored');
   expect(grid.shows('50')).toBe(true);
+});
+
+it('keeps the panels in a narrow frame, and fits the whole page beside them', async () => {
+  await page.viewport(600, 700);
+  const view = render(<div style={{ height: 700 }}><Stoat /></div>);
+  const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
+  const canvas = stage.querySelector('canvas')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  await expect.poll(() => canvas.getBoundingClientRect().width).toBe(stage.clientWidth);
+  expect(stage.clientWidth).toBeLessThan(560);
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(600);
+
+  // Just inside each of the page's corners the canvas shows the page, and in its margin it shows nothing.
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  const { width, height } = canvas.getBoundingClientRect();
+  const scale = (width - 32) / 600;
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((y) => (
+    { x: width / 2 + x * (300 * scale - 4), y: height / 2 + y * (150 * scale - 4) })));
+  const onPage = () => corners.map(({ x, y }) => colorAt(canvas, x, y) !== colorAt(canvas, 4, height / 2));
+  await expect.poll(onPage).toEqual([true, true, true, true]);
 });

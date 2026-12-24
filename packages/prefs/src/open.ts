@@ -55,8 +55,9 @@ export function openPrefsSync<S extends PrefGroup>(
  *  its version watch. */
 export function openPrefsCacheSync(
   options: PrefsOptions & { storage: SyncStorageAdapter },
+  onWritesDrained?: () => void,
 ): { cache: OwnedRecordCache; stop: () => void } {
-  const cache = openRecordsSync({ storage: options.storage, prefix: options.prefix });
+  const cache = openRecordsSync({ storage: options.storage, prefix: options.prefix }, onWritesDrained);
   const { stop, migrated } = watchAndMigrate(cache, options);
   if (migrated) void cache.flush();
   return { cache, stop };

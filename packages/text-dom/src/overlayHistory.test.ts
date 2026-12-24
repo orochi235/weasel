@@ -102,3 +102,20 @@ it('clears Redo for a composition that commits text', () => {
   history.redo();
   expect(state.runs).toEqual([{ text: 'aか' }]);
 });
+
+it('redoes to the text an undo began on, though the browser had made its own undo first', () => {
+  const at = { start: 1, end: 1 };
+  const a: OverlayState = { runs: [{ text: 'a' }], selection: at, style: null };
+  const ab: OverlayState = { runs: [{ text: 'ab' }], selection: at, style: null };
+  let state: OverlayState = a;
+  const history = overlayHistory({ read: () => state, write: (s) => { state = s; } });
+  history.before('other');
+  state = ab;
+  history.after();
+  history.before('history');
+  state = { runs: [{ text: 'browser' }], selection: at, style: null };
+  history.undo();
+  expect(state).toEqual(a);
+  history.redo();
+  expect(state).toEqual(ab);
+});

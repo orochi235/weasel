@@ -1,5 +1,4 @@
-import { createLatest, type Latest } from '@weasel-js/registry';
-import { createRecordCache, type OwnedRecordCache, type StorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage';
+import type { OwnedRecordCache, StorageAdapter, SyncStorageAdapter } from '@weasel-js/storage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { prefLeaves, type PrefGroup } from '@weasel-js/prefs-schema';
 import { openPrefsCacheSync, type PrefsOptions } from './open';
@@ -15,7 +14,6 @@ interface Held {
 interface Shared {
   open: { cache: OwnedRecordCache; stop: () => void } | null;
   bySchema: Map<PrefGroup, Held>;
-  retirement: Latest;
 }
 
 /** The store options `usePrefsStore` takes: a store's, with the synchronous storage it reads at once. */
@@ -27,7 +25,7 @@ function sharedAt(storage: StorageAdapter, prefix: string): Shared {
   let byPrefix = shared.get(storage);
   if (!byPrefix) shared.set(storage, (byPrefix = new Map()));
   let entry = byPrefix.get(prefix);
-  if (!entry) byPrefix.set(prefix, (entry = { open: null, bySchema: new Map(), retirement: createLatest() }));
+  if (!entry) byPrefix.set(prefix, (entry = { open: null, bySchema: new Map() }));
   return entry;
 }
 
@@ -39,14 +37,13 @@ function heldOf(at: Shared, schema: PrefGroup): Held {
 
 /** `cache` for one store among several: closing it sends queued writes and leaves the cache open for the others,
  *  and the store then reads and writes a copy of its own, which reaches neither storage nor the others. */
-const lent = (cache: OwnedRecordCache, storage: StorageAdapter): OwnedRecordCache => {
+const lent = (cache: OwnedRecordCache): OwnedRecordCache => {
   let at = cache;
   const close = (): Promise<boolean> => {
     // Closed already: the copy holds this store's own writes since, which a second copy would lose.
     if (at !== cache) return at.close();
     const sent = cache.flush();
-    at = createRecordCache({ storage, prefix: cache.prefix, initial: cache.entries(), writable: false });
-    void at.close();
+    at = cache.detached();
     return sent;
   };
   return new Proxy(cache, {
@@ -67,21 +64,18 @@ function closeUnheldSoon(storage: StorageAdapter, prefix: string, schema: PrefGr
     if (!at || !byPrefix) return;
     if (at.bySchema.get(schema) === entry) at.bySchema.delete(schema);
     if (at.bySchema.size > 0) return;
-    void closeSharedOnceFlushed(byPrefix, prefix, at);
+    // The flush retires the cache once every write has landed.
+    if (at.open) void at.open.cache.flush();
+    else byPrefix.delete(prefix);
   });
 }
 
-/** Close the prefix's cache once its writes have landed, so a cache opened next lists them; a store held again
- *  meanwhile reuses it, pending writes and all, and it stays open. */
-async function closeSharedOnceFlushed(byPrefix: Map<string, Shared>, prefix: string, at: Shared): Promise<void> {
-  const holds = at.retirement.take();
-  const current = () => holds() && at.bySchema.size === 0 && byPrefix.get(prefix) === at;
-  let flushed = await at.open?.cache.flush();
-  if (flushed === false && current()) flushed = await at.open?.cache.flush();
-  if (flushed === false || !current()) return;
+function retireUnheld(storage: StorageAdapter, prefix: string, at: Shared): void {
+  const byPrefix = shared.get(storage);
+  if (at.bySchema.size > 0 || byPrefix?.get(prefix) !== at) return;
+  byPrefix.delete(prefix);
   at.open?.stop();
   void at.open?.cache.close();
-  byPrefix.delete(prefix);
 }
 
 function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions): PrefsStore<S> {
@@ -91,17 +85,20 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
   const entry = heldOf(at, schema);
   // A store a holder closed through its public `close` persists nothing more; the next to ask gets a fresh one.
   if (!entry.store || entry.store.closed) {
-    at.open ??= openPrefsCacheSync(options);
-    entry.store = createPrefsStore(
-      schema,
-      lent(at.open.cache, storage),
-      options.validators,
-      undefined,
-      options.migrations?.length ?? 0,
-      options.blends,
-    ) as unknown as PrefsStore<PrefGroup>;
-    // Opened by a render that may never mount.
-    if (entry.holders === 0) closeUnheldSoon(storage, prefix, schema, entry);
+    try {
+      at.open ??= openPrefsCacheSync(options, () => retireUnheld(storage, prefix, at));
+      entry.store = createPrefsStore(
+        schema,
+        lent(at.open.cache),
+        options.validators,
+        undefined,
+        options.migrations?.length ?? 0,
+        options.blends,
+      ) as unknown as PrefsStore<PrefGroup>;
+    } finally {
+      // Opened by a render that may never mount, as one that throws here never does.
+      if (entry.holders === 0) closeUnheldSoon(storage, prefix, schema, entry);
+    }
   }
   return entry.store as unknown as PrefsStore<S>;
 }

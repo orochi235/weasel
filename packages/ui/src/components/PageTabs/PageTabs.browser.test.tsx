@@ -93,8 +93,9 @@ test('the strip is one bar-high row, its tabs filling it, with the + beside them
   const strip = screen.getByRole('tablist').parentElement!.parentElement!.getBoundingClientRect();
   expect(new Set(tabs.map((r) => Math.round(r.top))).size).toBe(1);
   expect(strip.height).toBe(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--wzl-tb-height')));
-  // The strip's top border is the only part of it a tab does not cover.
-  expect(tabs[0]!.height).toBeCloseTo(strip.height - 1, 0);
+  // A tab covers the strip's top border too, so the lit one's marker is drawn over it.
+  expect(tabs[0]!.top).toBeCloseTo(strip.top, 0);
+  expect(tabs[0]!.height).toBeCloseTo(strip.height, 0);
   expect(add.left).toBeGreaterThanOrEqual(tabs[2]!.right - 1);
   // Nothing of a tab hangs below the list, which would make the list scroll up and down.
   const list = screen.getByRole('tablist');

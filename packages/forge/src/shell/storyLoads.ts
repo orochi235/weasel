@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { FrameSetup } from '../frame/FrameController';
 import type { FrameImporters } from '../frame/mountFrame';
 import { loadIndexBundle } from '../story/indexBundle';
-import { indexId, isIndexId } from '../story/indexPages';
+import { isIndexId, pageIds } from '../story/indexPages';
 import type { Libraries } from '../story/library';
 import type { StoryLoader } from '../story/load';
 import type { IndexEntry } from '../story/types';
@@ -177,8 +177,11 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
     (file: string) => {
       imports.current.delete(file);
       fileLoads.current.delete(file);
-      const affected = liveRef.current.index.filter((e) => e.file === file || (isIndexId(e.id) && liveRef.current.index.some((s) => s.file === file && indexId(s.title) === e.id)));
-      const ids = new Set(affected.map((e) => e.id));
+      const { index } = liveRef.current;
+      const stories = index.filter((e) => e.file === file);
+      const pages = pageIds(index);
+      const read = new Set(stories.map((e) => pages.get(e.title)));
+      const ids = new Set([...stories, ...index.filter((e) => read.has(e.id))].map((e) => e.id));
       drop(ids);
       regenerate(null, ids);
     },

@@ -116,7 +116,18 @@ const ongoing = defineAction({
       const read: Equal<typeof p, Partial<Stamp> | undefined> = true;
       const fromBegin: Equal<typeof ctx.params, Partial<Stamp> | undefined> = true;
       void fromBinding; void read; void fromBegin; void p;
-      return { replay: (again) => { void again.size; } };
+      return {
+        replay: (again) => { void again.size; },
+        // Each update of a UI-driven edit hands its params over there, typed as the start's are.
+        onMove: (moved) => {
+          const update: Equal<typeof moved.params, Partial<Stamp> | undefined> = true;
+          // @ts-expect-error a size is a number
+          const label: string | undefined = moved.params?.size;
+          void update; void label;
+        },
+        onEnd: (ended) => { const n: number | undefined = ended.params?.size; void n; },
+        onWheel: (turned) => { const n: number | undefined = turned.params?.size; void n; },
+      };
     },
   },
 });

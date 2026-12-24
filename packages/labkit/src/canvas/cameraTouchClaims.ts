@@ -1,4 +1,5 @@
 import { useLatest } from '@weasel-js/core';
+import { useCommittedElement } from '@weasel-js/react';
 import { type RefObject, useEffect } from 'react';
 
 /** What {@link useTouchClaims} keeps from the browser. */
@@ -20,8 +21,8 @@ export interface TouchClaims {
 export function useTouchClaims(hostRef: RefObject<HTMLElement | null>, claims: TouchClaims): void {
   const { scrolls, pinch, claimAt } = claims;
   const live = useLatest({ pinch, claimAt });
+  const el = useCommittedElement(hostRef);
   useEffect(() => {
-    const el = hostRef.current;
     if (!el || !scrolls) return;
     const onTouch = (e: TouchEvent) => {
       if (!e.cancelable) return;
@@ -37,5 +38,5 @@ export function useTouchClaims(hostRef: RefObject<HTMLElement | null>, claims: T
       el.removeEventListener('touchstart', onTouch);
       el.removeEventListener('touchmove', onTouch);
     };
-  }, [hostRef, scrolls, live]);
+  }, [el, scrolls, live]);
 }

@@ -31,6 +31,7 @@ export const attrOf = (p: string): string => {
 export interface FormShows {
   /** The key and the path it is stored under. */
   keyed: boolean;
+  renameable: boolean;
   /** The Kind picker. */
   leaf: boolean;
   /** The Entry panel, for a list's or a map's entry. */
@@ -46,7 +47,7 @@ export function formRowsFor(schema: AttributeSchema, shows: FormShows): Record<s
     // First, the name and what it says, which a node's glyph stands beside; the key follows the name from under them.
     ...(shared.name ? { name: { ...shared.name, kind: NAME_KIND } as PrefLeaf } : {}),
     ...(shared.description ? { description: shared.description } : {}),
-    ...(shows.keyed ? { [KEY]: { kind: KEY_KIND, name: 'Key', description: 'The name its value is stored under.', default: '' } as PrefLeaf } : {}),
+    ...(shows.keyed && shows.renameable ? { [KEY]: { kind: KEY_KIND, name: 'Key', description: 'The name its value is stored under.', default: '' } as PrefLeaf } : {}),
     ...(shows.keyed ? { [PATH]: { kind: PATH_KIND, name: 'Path', description: 'Where its value is stored: its key, under the key of each group around it.', default: '' } as PrefLeaf } : {}),
     ...(shows.leaf ? { [KIND]: { kind: KIND_KIND, name: 'Kind', description: 'The type of value it holds, which decides the control that edits it.', default: '' } as PrefLeaf } : {}),
     ...Object.fromEntries(Object.entries(shared).filter(([k]) => k !== 'name' && k !== 'description')),

@@ -1,6 +1,7 @@
 import { drawn, emphasisStyle, headed, withMotifClass, twistySides } from '../root';
 import type { Motif } from '../types';
 import s from './stereo.module.css';
+import actionStyles from './actions.module.css';
 
 /** Params for {@link stereo}. */
 export interface StereoParams {
@@ -29,6 +30,7 @@ export function stereo(params: StereoParams = {}): Motif<StereoParams> {
     params,
     render({ heading, body, root }) {
       const { title, titleId, inline, note, twisty, twistyAt, leading, actions } = heading;
+      const horizontal = side === 'top' || side === 'bottom';
       const fold = twistySides({ twisty, twistyAt });
       return (
         <div {...withMotifClass(root, s.stereo)} data-side={side} data-invert={invert || undefined}>
@@ -42,7 +44,7 @@ export function stereo(params: StereoParams = {}): Motif<StereoParams> {
                 </span>
               )}
               {inline}
-              {actions}
+              {horizontal ? (drawn(actions) && <span className={actionStyles.actions}>{actions}</span>) : actions}
               {fold.end}
             </div>
           )}

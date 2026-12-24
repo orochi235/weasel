@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LensCapture } from '@weasel-js/labkit/loupe';
 import { type Bitmap, closed, endpoint, hosts, payload, request, revisions, settle, shown, stubBitmaps } from './pixels.fixture';
 import { LENS_REST_MS } from '@weasel-js/labkit/loupe';
-import { createPixelsSource, LOOSE_SHOTS } from './pixelsSource';
+import { TAKE_DEADLINE_MS } from './captureClient';
+import { LOOSE_SHOTS, STORY_CHANGED } from './captureShots';
+import { createPixelsSource } from './pixelsSource';
 import type { TrialHit } from './trialAt';
 
 const payloadFor = (hit: TrialHit) => payload(`story-of-${hit.trialId}`);
@@ -58,6 +60,58 @@ describe('createPixelsSource', () => {
     handle.detach();
   });
 
+  it('captures again for a config that differs only in the order of its keys, which a story can render in', async () => {
+    hosts();
+    const { fetch, posts } = endpoint();
+    const configs: Record<string, unknown> = { 'trial-a': { list: { x: 1, y: 2 } }, 'trial-b': { list: { y: 2, x: 1 } } };
+    const source = createPixelsSource({ base: '/', payloadFor: (hit) => ({ ...payload('s'), config: configs[hit.trialId] }), fetch, ...revisions() });
+    void source.capture!(request(50));
+    await settle();
+    posts[0]!.answer();
+    await settle();
+    void source.capture!(request(150));
+    await settle();
+    expect(posts.map((p) => JSON.stringify(p.body.config))).toEqual(['{"list":{"x":1,"y":2}}', '{"list":{"y":2,"x":1}}']);
+  });
+
+  it('answers a capture of a fractional host with the box its bitmap covers, so each pixel spans 1 / dpr', async () => {
+    hosts();
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 642, height: 202, close() {} }));
+    const { fetch, posts } = endpoint();
+    const source = createPixelsSource({
+      base: '/',
+      payloadFor: () => ({ ...payload('s'), box: { width: 320.25, height: 100.5 }, dpr: 2 }),
+      fetch,
+      ...revisions(),
+    });
+    const got = source.capture!(request(50));
+    await settle();
+    posts[0]!.answer();
+    expect(await got).toMatchObject({ dpr: 2, box: { width: 321, height: 101 } });
+  });
+
+  it('captures a changed target once it has rested, however often it is measured meanwhile', async () => {
+    vi.useFakeTimers();
+    hosts();
+    const { fetch, posts } = endpoint();
+    let state = 1;
+    const source = createPixelsSource({ base: '/', payloadFor: () => ({ ...payload('s'), state }), fetch, ...revisions() });
+    const handle = source.attach(document.createElement('div'), request(50));
+    await vi.advanceTimersByTimeAsync(0);
+    posts[0]!.answer();
+    await settle();
+    state = 2;
+    source.remeasure();
+    for (let waited = 0; waited < LENS_REST_MS; waited += 50) {
+      expect(posts).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(50);
+      source.remeasure();
+      handle.update(request(50));
+    }
+    expect(posts.map((p) => p.body.state)).toEqual([1, 2]);
+    handle.detach();
+  });
+
   it('drops its last image on a revision bump', async () => {
     vi.useFakeTimers();
     hosts();
@@ -88,8 +142,8 @@ describe('createPixelsSource', () => {
     handle.detach();
   });
 
-  it('captures again when the host under it is resized, with no window resize to say so', async () => {
-    vi.useFakeTimers();
+  /** Records what each `ResizeObserver` watches. `resize` tells those watching `el`. */
+  function resizes() {
     const observers: { fn: () => void; watched: Set<Element> }[] = [];
     vi.stubGlobal(
       'ResizeObserver',
@@ -107,11 +161,24 @@ describe('createPixelsSource', () => {
         disconnect() {}
       },
     );
+    const watching = (el: Element) => observers.filter((o) => o.watched.has(el));
+    return { watching, resize: (el: Element) => watching(el).forEach((o) => o.fn()) };
+  }
+
+  /** One trial host whose width the test sets. */
+  function resizableHost(width: number) {
     const host = document.body.appendChild(document.createElement('div'));
     host.dataset.fgHost = 'trial-a';
-    let width = 100;
-    Object.defineProperty(host, 'offsetWidth', { configurable: true, get: () => width });
+    const size = { width };
+    Object.defineProperty(host, 'offsetWidth', { configurable: true, get: () => size.width });
     document.elementsFromPoint = () => [host];
+    return { host, size };
+  }
+
+  it('captures again when the host under it is resized, with no window resize to say so', async () => {
+    vi.useFakeTimers();
+    const { watching, resize } = resizes();
+    const { host, size } = resizableHost(100);
     const { fetch, posts } = endpoint();
     const sized = (hit: TrialHit) => ({ ...payload('s'), box: { width: hit.width, height: 100 } });
     const source = createPixelsSource({ base: '/', payloadFor: sized, fetch, ...revisions() });
@@ -119,12 +186,31 @@ describe('createPixelsSource', () => {
     await vi.advanceTimersByTimeAsync(0);
     posts[0]!.answer();
     await settle();
-    width = 300;
-    for (const o of observers) if (o.watched.has(host)) o.fn();
+    size.width = 300;
+    resize(host);
     await vi.advanceTimersByTimeAsync(LENS_REST_MS);
     expect(posts.map((p) => p.body.box.width)).toEqual([100, 300]);
     handle.detach();
-    expect(observers.some((o) => o.watched.has(host))).toBe(false);
+    expect(watching(host)).toEqual([]);
+  });
+
+  it('captures a host that was too large once it is resized to fit', async () => {
+    vi.useFakeTimers();
+    const { resize } = resizes();
+    const { host, size } = resizableHost(9000);
+    const { fetch, posts } = endpoint();
+    const limited = (hit: TrialHit) =>
+      hit.width > 5000 ? { unavailable: 'too large' } : { ...payload('s'), box: { width: hit.width, height: 100 } };
+    const source = createPixelsSource({ base: '/', payloadFor: limited, fetch, ...revisions() });
+    const slot = document.createElement('div');
+    const handle = source.attach(slot, request(50));
+    expect(slot.textContent).toBe('Pixels unavailable: too large');
+    size.width = 400;
+    resize(host);
+    await settle();
+    expect(posts.map((p) => p.body.box.width)).toEqual([400]);
+    expect(slot.textContent).toBe('');
+    handle.detach();
   });
 
   it('keeps a bounded number of shots for lenses that capture without attaching, as Difference does', async () => {
@@ -175,6 +261,25 @@ describe('createPixelsSource', () => {
     expect(shown(slot)).toBe(true);
     const shot = await source.capture!(request(50));
     expect(((shot as LensCapture).bitmap as unknown as Bitmap).from).toBe('png story-of-trial-a #2');
+    handle.detach();
+  });
+
+  it('says a stalled capture failed, and asks again at the next measure', async () => {
+    vi.useFakeTimers();
+    hosts();
+    const { fetch, posts } = endpoint();
+    const source = createPixelsSource({ base: '/', payloadFor, fetch, ...revisions() });
+    const slot = document.createElement('div');
+    const handle = source.attach(slot, request(50));
+    await vi.advanceTimersByTimeAsync(TAKE_DEADLINE_MS);
+    expect(slot.textContent).toBe(`Capture failed: no answer within ${TAKE_DEADLINE_MS / 1000} s`);
+    handle.update(request(60));
+    await vi.advanceTimersByTimeAsync(LENS_REST_MS);
+    expect(posts).toHaveLength(2);
+    posts[1]!.answer();
+    await settle();
+    expect(shown(slot)).toBe(true);
+    expect(slot.textContent).toBe('');
     handle.detach();
   });
 
@@ -263,6 +368,95 @@ describe('createPixelsSource', () => {
     });
   });
 
+  describe('keeps nothing for a side no lens is attached for, beyond its shot', () => {
+    const start = () => {
+      hosts();
+      const { fetch, posts } = endpoint();
+      const rev = revisions();
+      return { posts, rev, source: createPixelsSource({ base: '/', payloadFor, fetch, ...rev }) };
+    };
+
+    it('once its capture is refused, or fails', async () => {
+      const { posts, rev, source } = start();
+      const refused = source.capture!(request(50));
+      await settle();
+      expect(rev.heard()).toBe(true);
+      posts[0]!.refuse();
+      expect(await refused).toEqual({ reason: expect.stringContaining('busy') });
+      expect(rev.heard()).toBe(false);
+
+      vi.stubGlobal('createImageBitmap', async () => Promise.reject(new Error('not an image')));
+      const failed = source.capture!(request(50));
+      await settle();
+      posts[1]!.answer();
+      await expect(failed).rejects.toThrow('not an image');
+      expect(rev.heard()).toBe(false);
+    });
+
+    it('once the story is edited, which closes the shot, and drops a capture still being taken', async () => {
+      const { posts, rev, source } = start();
+      const got = source.capture!(request(50));
+      await settle();
+      posts[0]!.answer();
+      await got;
+      expect(rev.heard()).toBe(true);
+      rev.bump();
+      expect(closed).toEqual(['png story-of-trial-a #1']);
+      expect(rev.heard()).toBe(false);
+
+      const late = source.capture!(request(50));
+      await settle();
+      rev.bump();
+      posts[1]!.answer();
+      expect(await late).toEqual({ reason: STORY_CHANGED });
+      expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-a #2']);
+      expect(rev.heard()).toBe(false);
+    });
+  });
+
+  it('paints a lens as soon as a capture-only request for its side lands, and shares one capture between them', async () => {
+    vi.useFakeTimers();
+    hosts();
+    const { fetch, posts } = endpoint();
+    const rev = revisions();
+    const source = createPixelsSource({ base: '/', payloadFor, fetch, ...rev });
+    const slot = document.createElement('div');
+    const handle = source.attach(slot, request(50));
+    // Asked while the lens's own capture is on its way: the same one answers both.
+    const reading = source.capture!(request(50));
+    await settle();
+    expect(posts).toHaveLength(1);
+    posts[0]!.answer();
+    expect(await reading).toHaveProperty('bitmap');
+    expect(shown(slot)).toBe(true);
+    expect(closed).toEqual([]);
+
+    // Asked while the lens still waits for the reticle to rest.
+    rev.bump();
+    expect(shown(slot)).toBe(false);
+    void source.capture!(request(50));
+    await settle();
+    posts[1]!.answer();
+    await settle();
+    expect(shown(slot)).toBe(true);
+    await vi.advanceTimersByTimeAsync(LENS_REST_MS * 2);
+    expect(posts).toHaveLength(2);
+    handle.detach();
+  });
+
+  it('does not ask again for a lens whose capture was refused', async () => {
+    vi.useFakeTimers();
+    hosts();
+    const { fetch, posts } = endpoint();
+    const source = createPixelsSource({ base: '/', payloadFor, fetch, ...revisions() });
+    const handle = source.attach(document.createElement('div'), request(50));
+    await settle();
+    posts[0]!.refuse();
+    await vi.advanceTimersByTimeAsync(LENS_REST_MS * 4);
+    expect(posts).toHaveLength(1);
+    handle.detach();
+  });
+
   describe('closes each bitmap it lets go of, once, and none it still holds', () => {
     const from = (got: LensCapture | { reason: string }) => ((got as LensCapture).bitmap as unknown as Bitmap).from;
     const once = () => expect(new Set(closed).size).toBe(closed.length);
@@ -286,8 +480,9 @@ describe('createPixelsSource', () => {
       expect(from(await source.capture!(request(150)))).toBe(from(second));
       expect(closed).toEqual(['png story-of-trial-a #1']);
 
-      // A shot taken before an edit goes at the next write; with no lens attached, nothing else drops it.
+      // An edit drops a shot no lens is attached for.
       rev.bump();
+      expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2']);
       await take({ ...request(50), lensId: 'lens-1' });
       expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2']);
 

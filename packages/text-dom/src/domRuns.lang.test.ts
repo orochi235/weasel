@@ -18,12 +18,12 @@ describe('domRuns — lang', () => {
     expect(domToRuns(parent)).toEqual(runs);
   });
 
-  it('reads a lang on pasted markup as inherited, and an empty one as none', () => {
+  it('reads a lang on pasted markup as inherited, and keeps an explicit unknown language', () => {
     parent.innerHTML = '<span lang="tr">a<b>b</b><span lang="">c</span></span>';
     expect(domToRuns(parent)).toEqual([
       { text: 'a', lang: 'tr' },
       { text: 'b', bold: true, lang: 'tr' },
-      { text: 'c' },
+      { text: 'c', lang: '' },
     ]);
   });
 
@@ -31,5 +31,13 @@ describe('domRuns — lang', () => {
     parent.lang = 'tr';
     runsToDom([{ text: 'i' }], parent);
     expect(domToRuns(parent)).toEqual([{ text: 'i' }]);
+  });
+
+  it('keeps an explicit unknown language inside a Turkish overlay', () => {
+    parent.lang = 'tr';
+    const runs: StyledRun[] = [{ text: 'i', lang: '' }];
+    runsToDom(runs, parent);
+    expect(parent.firstElementChild?.getAttribute('lang')).toBe('');
+    expect(domToRuns(parent)).toEqual(runs);
   });
 });

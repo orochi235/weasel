@@ -1,5 +1,5 @@
 import type { FontStyle } from './fontStyle';
-import { hasFontOutlines } from './outline/outlineRegistry';
+import { outlineStatus } from './outline/outlineRegistry';
 
 /** The face the within-family chain lands on, and what the shader fakes to close the gap. */
 export interface ChainPick {
@@ -43,13 +43,12 @@ function pick(f: Face | null, bold: boolean, italic: boolean): ChainPick | null 
 }
 
 /**
- * The variant key, among a family's `keys`, that the within-family chain
+ * The variant key, among a family's faces, that the within-family chain
  * serves `(weight, style)` from: the requested style and the weight's own
  * bucket (600 and up is bold) first, then its 400 and its upright faces,
  * faking the bold or the italic they lack. Null when none of those will do.
  */
-export function chainPick(keys: Iterable<string>, weight: number, style: FontStyle): ChainPick | null {
-  const faces = parse(keys);
+function chainPick(faces: readonly Face[], weight: number, style: FontStyle): ChainPick | null {
   const at = (w: number, s: FontStyle) => faces.find((f) => f.weight === w && f.style === s) ?? null;
   const slant = style === 'italic';
   return pick(at(weight, style), false, false)
@@ -61,21 +60,28 @@ export function chainPick(keys: Iterable<string>, weight: number, style: FontSty
 }
 
 /**
- * The face a family with any of `keys` falls back to once {@link chainPick},
+ * The face a family falls back to once {@link chainPick},
  * the outline tier and canvas enrollment have all come up empty, so that, as
  * in CSS font matching, a family with a face never draws in another family's:
  * the nearest weight in the requested style, then in the other. An italic face
  * set upright stays italic.
  */
-export function farPick(keys: Iterable<string>, weight: number, style: FontStyle): ChainPick | null {
-  const faces = parse(keys);
+function farPick(faces: readonly Face[], weight: number, style: FontStyle): ChainPick | null {
   const other: FontStyle = style === 'italic' ? 'normal' : 'italic';
   const f = nearest(faces, weight, style, false) ?? nearest(faces, weight, other, false);
   return pick(f, f !== null && weight >= 600 && f.weight < 600, style === 'italic' && f?.style === 'normal');
 }
 
-/** Whether `near` fakes a bold or italic the variant's own outline face, registered in the same family, draws for
- *  real; the outline tier then outranks it. */
-export function fakesOverOutlines(near: ChainPick, family: string, weight: number, style: FontStyle): boolean {
-  return (near.bold || near.italic) && hasFontOutlines(family, weight, style);
+/** Which atlas face can serve the request, and where it ranks against the outline and explicit canvas tiers. */
+export function pickFamilyAtlas(
+  keys: ReadonlySet<string>, family: string, weight: number, style: FontStyle,
+): { tier: 'near' | 'far'; face: ChainPick } | null {
+  const faces = parse(keys);
+  const near = chainPick(faces, weight, style);
+  if (near) {
+    const outline = near.bold || near.italic ? outlineStatus(family, weight, style) : null;
+    if (outline === null || outline === 'failed') return { tier: 'near', face: near };
+  }
+  const far = farPick(faces, weight, style);
+  return far && { tier: 'far', face: far };
 }

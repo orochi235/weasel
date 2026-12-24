@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { checkTableRecords, isDataForkFont, isFontCollection, sfntFromCollection } from './sfnt';
 import { createOpenTypeParser } from './opentypeParser';
-import { synthesizeCollection } from './fontFiles.fixture';
+import { synthesizeCollection, tablesUnadjusted, wrongChecksums } from './fontFiles.fixture';
 import { writeFont } from './writtenFont.fixture';
 
 // packages/font/src/outline -> repo root
@@ -17,19 +17,6 @@ function interBytes(): ArrayBuffer {
 function tag(view: DataView, at: number): string {
   return String.fromCharCode(
     view.getUint8(at), view.getUint8(at + 1), view.getUint8(at + 2), view.getUint8(at + 3));
-}
-
-function tableMap(bytes: ArrayBuffer): Map<string, Uint8Array> {
-  const view = new DataView(bytes);
-  const n = view.getUint16(4);
-  const out = new Map<string, Uint8Array>();
-  for (let i = 0; i < n; i++) {
-    const at = 12 + i * 16;
-    const offset = view.getUint32(at + 8);
-    const length = view.getUint32(at + 12);
-    out.set(tag(view, at), new Uint8Array(bytes, offset, length));
-  }
-  return out;
 }
 
 /** A minimal Macintosh resource fork: the 16-byte header's four offsets,
@@ -92,14 +79,14 @@ describe.skipIf(!existsSync(INTER_TTF))('sfnt collection unpacking', () => {
     const out = sfntFromCollection(collection).bytes!;
     expect(isFontCollection(out)).toBe(false);
 
-    // Table *bytes* must survive exactly — they are copied, never re-encoded,
-    // which is what lets the directory's original checksums stay valid.
-    const before = tableMap(single);
-    const after = tableMap(out);
+    // Table bytes are copied, never re-encoded; only the checksums are the standalone file's own.
+    const before = tablesUnadjusted(single);
+    const after = tablesUnadjusted(out);
     expect([...after.keys()].sort()).toEqual([...before.keys()].sort());
     for (const [name, data] of before) {
       expect(Array.from(after.get(name)!)).toEqual(Array.from(data));
     }
+    expect(wrongChecksums(out)).toEqual([]);
   });
 
   it('refuses a collection cut off before the end of a table', () => {

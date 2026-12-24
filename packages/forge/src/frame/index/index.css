@@ -107,8 +107,8 @@
 
 .fg-index-cell__stage {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: safe center;
+  justify-content: safe center;
   min-height: 96px;
   padding: var(--wzl-space-2);
   background: var(--wzl-surface);
@@ -138,6 +138,12 @@
   box-sizing: border-box;
   height: max(100cqb, var(--fg-cell-fit, 0px));
   padding: 0;
+}
+
+.fg-index-cell__apart {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--wzl-fg-muted);
 }
 
 .fg-index-cell__label {

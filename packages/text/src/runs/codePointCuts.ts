@@ -30,7 +30,7 @@ export function snapToCodePoints(runs: readonly { text: string }[], lo: number, 
 }
 
 /** What {@link rejoinSplitPairs} reads and rewrites of a run. */
-interface PairRun { text: string; srcMap?: RunSourceMap; sizeMap?: readonly number[] }
+export interface PairRun { text: string; srcMap?: RunSourceMap; sizeMap?: readonly number[] }
 
 /**
  * `runs` with every surrogate pair a run boundary splits moved whole into the

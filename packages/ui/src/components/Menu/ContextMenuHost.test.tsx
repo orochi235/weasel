@@ -278,21 +278,16 @@ describe('menu rows that are links', () => {
     expect(ran).toEqual([]);
   });
 
-  it('a release with Meta, Ctrl or Shift held opens the link in a new tab with no opener and closes', () => {
+  it.each(['metaKey', 'ctrlKey', 'shiftKey'] as const)('passes %s from an armed release to the link click', (modifier) => {
     ran.length = 0;
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    try {
-      for (const mod of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }]) {
-        const close = panels([item('docs', { href: '/docs' })], { releaseRuns: true });
-        fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'docs' }), mod);
-        expect(open).toHaveBeenLastCalledWith('/docs', '_blank', 'noopener');
-        expect(close).toHaveBeenCalledTimes(1);
-        cleanup();
-      }
-      expect(ran).toEqual([]);
-    } finally {
-      open.mockRestore();
-    }
+    const close = panels([item('docs', { href: '/docs' })], { releasePointer: 0 });
+    const row = screen.getByRole('menuitem', { name: 'docs' });
+    const clicked = vi.fn((ev: MouseEvent) => { ev.preventDefault(); });
+    row.addEventListener('click', clicked);
+    fireEvent.pointerUp(row, { [modifier]: true });
+    expect(clicked).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ [modifier]: true }));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(ran).toEqual([]);
   });
 
   it('marks the current row', () => {
@@ -324,59 +319,63 @@ describe('a row that keeps the menu open', () => {
 });
 
 describe('OpenPanels bar hooks', () => {
-  it('releaseRuns: a pointerup over a row presses it', () => {
+  it('only the armed pointer can choose a row or disarm the release', () => {
     ran.length = 0;
-    panels([item('a'), item('b')], { releaseRuns: true });
-    fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'b' }));
+    panels([item('a'), item('b')], { releasePointer: 7 });
+    const row = screen.getByRole('menuitem', { name: 'b' });
+    fireEvent.pointerUp(document.body, { pointerId: 8 });
+    fireEvent.pointerUp(row, { pointerId: 8 });
+    expect(ran).toEqual([]);
+    fireEvent.pointerUp(row, { pointerId: 7 });
     expect(ran).toEqual(['b']);
   });
 
-  it('releaseRuns: a pointerup over a disabled row runs nothing and still disarms', () => {
+  it('releasePointer: a pointerup over a disabled row runs nothing and still disarms', () => {
     ran.length = 0;
-    panels([item('a', { disabled: true }), item('c')], { releaseRuns: true });
+    panels([item('a', { disabled: true }), item('c')], { releasePointer: 0 });
     fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'a' }));
     fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'c' }));
     expect(ran).toEqual([]);
   });
 
-  it('releaseRuns: a new menu through the same OpenPanels re-arms while the prop stays true', () => {
+  it('releasePointer: a new menu through the same OpenPanels re-arms for the same pointer', () => {
     ran.length = 0;
     const close = vi.fn();
     const mk = (seq: number, entries: MenuEntry[]) => ({ seq, entries, client: { x: 0, y: 0 }, source: 'pointer' as const });
-    const { rerender } = render(<OpenPanels open={mk(1, [item('a')])} close={close} releaseRuns />);
+    const { rerender } = render(<OpenPanels open={mk(1, [item('a')])} close={close} releasePointer={0} />);
     fireEvent.pointerUp(document.body);
-    rerender(<OpenPanels open={mk(2, [item('x')])} close={close} releaseRuns />);
+    rerender(<OpenPanels open={mk(2, [item('x')])} close={close} releasePointer={0} />);
     fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'x' }));
     expect(ran).toEqual(['x']);
   });
 
-  it('releaseRuns: flipping it on a rerender keeps the same row elements', () => {
+  it('releasePointer: flipping it on a rerender keeps the same row elements', () => {
     const close = vi.fn();
     const open = { seq: 1, entries: [item('a')], client: { x: 0, y: 0 }, source: 'pointer' as const };
     const { rerender } = render(<OpenPanels open={open} close={close} />);
     const before = screen.getByRole('menuitem', { name: 'a' });
-    rerender(<OpenPanels open={open} close={close} releaseRuns />);
+    rerender(<OpenPanels open={open} close={close} releasePointer={0} />);
     expect(screen.getByRole('menuitem', { name: 'a' })).toBe(before);
   });
 
-  it('releaseRuns: the release that presses a row disarms, so a second one runs nothing', () => {
+  it('releasePointer: the release that presses a row disarms, so a second one runs nothing', () => {
     ran.length = 0;
     const more: MenuEntry = { kind: 'submenu', key: 'more', label: 'More', entries: [item('inner')] };
-    panels([more], { releaseRuns: true });
+    panels([more], { releasePointer: 0 });
     fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'More' }));
     fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'inner' }));
     expect(ran).toEqual([]);
   });
 
-  it('releaseRuns: a pointercancel disarms', () => {
+  it('releasePointer: a pointercancel disarms', () => {
     ran.length = 0;
-    panels([item('a')], { releaseRuns: true });
+    panels([item('a')], { releasePointer: 0 });
     fireEvent.pointerCancel(document.body);
     fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'a' }));
     expect(ran).toEqual([]);
   });
 
-  it('without releaseRuns a pointerup presses nothing', () => {
+  it('without an armed pointer a pointerup presses nothing', () => {
     ran.length = 0;
     panels([item('a')]);
     fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'a' }));

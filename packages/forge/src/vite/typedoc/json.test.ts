@@ -34,6 +34,8 @@ describe('a link by reflection id', () => {
     };
     expect(linkTo(project, 31)).toBe('[`it`](ref:index/Dial)');
     expect(linkTo(project, 21)).toBe('[`it`](ref:index/Dial)');
+    const { byId } = indexProject(project);
+    expect([byId.get(31)?.id, byId.get(21)?.id]).toEqual([11, 11]);
   });
 
   it('reaches a member of an object type a type operator takes', () => {

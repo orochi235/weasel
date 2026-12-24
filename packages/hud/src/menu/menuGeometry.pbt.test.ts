@@ -12,7 +12,7 @@ import { measurePanel, rowAt } from './panelCommands';
 import { envOf, menuTheme, lineBy } from './menu.fixture';
 import { startEdit, type HudTextEdit } from './textEdit';
 import { clusterStops } from './segments';
-import { caretAt, caretX, chipAt, numberChips, typingCommands } from './valueRows';
+import { caretAt, caretX, chipAt, chipInSpans, numberChips, numberChipsInColumn, typingCommands } from './valueRows';
 
 const RUNS = 300;
 
@@ -75,10 +75,11 @@ describe('menu hit tests', () => {
     await fc.assert(fc.property(menuLevel(2), fc.array(fc.nat(), { maxLength: 3 }), menuTheme, fc.nat(), fc.nat(), (entries, path, { m, tokens }, px, py) => {
       const c = createMenuController({ entries, onClose: () => {} });
       openPath(c, path);
-      const panels = c.stack().map((_, level) => {
+      const views = c.stack().map((_, level) => {
         const size = measurePanel(c.entriesAt(level), envOf(tokens, (t) => t.length * 6));
-        return { x: level * (size.width - 20), y: level * 30, width: size.width, height: size.height };
+        return { rect: { x: level * (size.width - 20), y: level * 30, width: size.width, height: size.height }, layout: size.layout, scroll: 0, height: size.height };
       });
+      const panels = views.map((v) => v.rect);
       const top = panels.at(-1)!;
       const deepest = c.entriesAt(panels.length - 1);
       const rows = menuRowSpans(deepest, m);
@@ -86,7 +87,7 @@ describe('menu hit tests', () => {
       const row = numbers[py % Math.max(1, numbers.length)];
       const x = top.x + top.width - m.padX - (px % (4 * m.rowHeight + 4));
       const y = row ? top.y + row.y + (py % row.h) : top.y + (py % (top.height + 1));
-      const chip = chipUnder(c, panels.map((rect) => ({ rect, scroll: 0, height: rect.height })), m, x, y);
+      const chip = chipUnder(c, views, m, x, y);
       const level = levelAt(panels, x, y);
       if (!chip) { seen.hit('none'); return; }
       seen.hit('chip');
@@ -95,7 +96,11 @@ describe('menu hit tests', () => {
       expect(chip.entry).toBe(entry);
       expect(entry.kind).toBe('number');
       expect(entry.disabled).toBe(false);
-      expect(chip.dir).toBe(chipAt(panels[level]!.width, m, x - panels[level]!.x));
+      const box = views[level]!.layout.rows[index]!;
+      expect(box.kind).toBe('row');
+      if (box.kind !== 'row') return;
+      const spans = numberChipsInColumn(panels[level]!.width, m, box.trailing?.width ?? 0);
+      expect(chip.dir).toBe(chipInSpans(x - panels[level]!.x, spans));
     }), runs(RUNS));
     seen.atLeast('chip', 5);
     seen.atLeast('none', 10);

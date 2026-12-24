@@ -4,6 +4,7 @@ import type { Supervisor, SupervisorFactory, WatchCompletion } from './superviso
 import type {
   AnimationHandle,
   Animator,
+  CancelOptions,
   StaggerBuilder,
   StaggerDelay,
   StaggerFactory,
@@ -45,8 +46,9 @@ class CompositeHandle implements AnimationHandle {
   /** Children started and not yet done. */
   private running = 0;
   private finished = false;
-  /** While its first items start: one already done then does not end it before the rest start. */
+  /** While its first items start: neither one already done then nor a backward rate ends it. */
   private opening = true;
+  private dispatching = false;
 
   constructor(
     private supervisor: Supervisor,
@@ -54,7 +56,7 @@ class CompositeHandle implements AnimationHandle {
   ) {
     this.id = supervisor.id;
     this.outstanding = totalItems;
-    supervisor.setOnCancel(() => this.handleSupervisorCancel());
+    supervisor.setOnCancel((o) => this.handleSupervisorCancel(o));
     supervisor.setOnRate((paused, timeScale) => {
       if (paused) this.applyPause();
       else this.applyResume();
@@ -65,7 +67,7 @@ class CompositeHandle implements AnimationHandle {
 
   /** Invoked when the supervisor is canceled externally (animator.cancel /
    *  cancelKey) OR via this composite's own `cancel`. */
-  private handleSupervisorCancel(): void {
+  private handleSupervisorCancel(opts: CancelOptions): void {
     if (this.canceled) return;
     this.canceled = true;
     this.pending = [];
@@ -74,23 +76,24 @@ class CompositeHandle implements AnimationHandle {
     // would mutate this.children mid-iteration. Every child is canceled though one throws.
     const kids = this.children.slice();
     this.children = [];
-    each(kids, (c) => c.cancel());
+    each(kids, (c) => c.cancel(opts));
   }
 
   noteChildDone(h: AnimationHandle): void {
     if (this.canceled || this.finished) return;
     const at = this.children.indexOf(h);
     if (at >= 0) this.children.splice(at, 1);
+    this.supervisor.doneWith(h);
     this.outstanding -= 1;
     this.running -= 1;
     if (this.outstanding <= 0) this.finish();
-    else if (!this.opening) this.rewound();
+    else if (!this.dispatching) this.rewound();
   }
 
-  /** Its first items have started: from here a backward run ends once none is running. */
+  /** Its first items have started: from its next frame a backward run ends once none is running.
+   *  Not at once, as whoever started it has yet to give it its time scale. */
   opened(): void {
     this.opening = false;
-    if (!this.canceled && !this.finished) this.rewound();
   }
 
   private finish(): void {
@@ -103,7 +106,8 @@ class CompositeHandle implements AnimationHandle {
   /** Played backward, it ends once every item running has run back to its start: the items
    *  still waiting are not reached going that way. */
   private rewound(): void {
-    if (this.running <= 0 && this.supervisor.rate() < 0) this.finish();
+    if (this.opening) return;
+    if (this.running <= 0 && !(this.supervisor.atEnd && this.pending.length > 0) && this.supervisor.rate() < 0) this.finish();
   }
 
   /** Whether it has been canceled or has finished: it starts nothing more. */
@@ -118,6 +122,7 @@ class CompositeHandle implements AnimationHandle {
     }
     this.running += 1;
     this.children.push(h);
+    this.supervisor.waitOn(h);
     if (this.paused_) h.pause();
     if (this.timeScale_ !== 1) h.setTimeScale(this.timeScale_);
   }
@@ -127,24 +132,35 @@ class CompositeHandle implements AnimationHandle {
     this.pending.push({ at: delayMs, fire });
   }
 
-  private fireDue(virtualNow: number): void {
+  fireDue(virtualNow: number): void {
     if (this.canceled || this.finished) return;
-    this.rewound();
-    if (this.finished || this.pending.length === 0) return;
-    const due = this.pending.filter((p) => p.at <= virtualNow).sort((a, b) => a.at - b.at);
-    this.pending = this.pending.filter((p) => p.at > virtualNow);
-    // Each starts as far in as it came due before this frame. One an earlier item's start paused
-    // the stagger waits again, for the resume.
+    const { atEnd } = this.supervisor;
+    if (!atEnd || this.pending.length === 0) this.rewound();
+    if (this.finished) return;
+    const due = atEnd ? this.pending : this.pending.filter((p) => p.at <= virtualNow).sort((a, b) => a.at - b.at);
+    this.pending = atEnd ? [] : this.pending.filter((p) => p.at > virtualNow);
+    this.dispatching = true;
+    try {
+      this.startDue(due, virtualNow);
+    } finally {
+      this.dispatching = false;
+    }
+    if (this.pending.length === 0) this.rewound();
+    this.waitFrom(virtualNow);
+  }
+
+  private startDue(due: PendingEntry[], virtualNow: number): void {
+    const { atEnd } = this.supervisor;
     for (let k = 0; k < due.length; k++) {
-      if (this.canceled) return;
-      if (this.paused_) {
-        this.pending.push(...due.slice(k));
+      if (this.ended()) return;
+      const rate = this.supervisor.rate();
+      if (rate === 0 || (!atEnd && rate < 0)) {
+        this.pending = this.pending.concat(due.slice(k));
         break;
       }
       const p = due[k]!;
-      this.supervisor.starting(false, p.fire, virtualNow - p.at);
+      this.supervisor.starting(atEnd, p.fire, atEnd ? 0 : virtualNow - p.at);
     }
-    this.waitFrom(virtualNow);
   }
 
   /** Sleeps until the next item waiting is due, its clock at `virtualNow`: a frame between has
@@ -156,11 +172,11 @@ class CompositeHandle implements AnimationHandle {
     this.supervisor.sleep(next - virtualNow);
   }
 
-  cancel(): void {
+  cancel(opts?: CancelOptions): void {
     // Route through the supervisor so the animator's id table is kept in
     // sync. The supervisor's onCancel forwards back to
     // handleSupervisorCancel which actually tears down children + waiting items.
-    this.supervisor.cancel();
+    this.supervisor.cancel(opts);
   }
 
   pause(): void {
@@ -270,27 +286,30 @@ function runStagger<TItem>(
       if (composite.ended()) return;
       let child: AnimationHandle;
       try {
-        child = factory(item, i);
+        child = supervisor.cancelStartsOnError(() => {
+          const handle = factory(item, i);
+          if (supervisor.closesRing(handle)) {
+            throw new Error(`animator.stagger: item ${i}'s factory returned its own stagger, or one waiting on it`);
+          }
+          if (!supervisor.owns(handle)) {
+            throw new Error(`animator.stagger: item ${i}'s factory returned another animator's animation; start each item on the stagger's own animator`);
+          }
+          return handle;
+        });
       } catch (err) {
         // An item that cannot start ends the stagger, the items started before it with it: left
         // registered, it would wait on that item for good.
-        composite.cancel();
+        try { composite.cancel(); } catch { /* Preserve the start's error. */ }
         throw err;
-      }
-      if (!supervisor.owns(child)) {
-        composite.cancel();
-        throw new Error(`animator.stagger: item ${i}'s factory returned another animator's animation; start each item on the stagger's own animator`);
       }
       // Added before it is watched: a child that has already left is heard done at once.
       composite.addChild(child);
       watchCompletion(child.id, () => composite.noteChildDone(child));
     };
-    if (atEnd) supervisor.starting(true, fire);
-    else if (ms <= ahead) supervisor.starting(false, fire, ahead - Math.max(ms, 0));
-    else composite.schedule(ms, fire);
+    composite.schedule(atEnd ? ahead : ms, fire);
   });
+  composite.fireDue(ahead);
   composite.opened();
-  composite.waitFrom(ahead);
   return composite;
 }
 

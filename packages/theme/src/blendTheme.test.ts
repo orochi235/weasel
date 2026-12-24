@@ -47,6 +47,17 @@ describe('blendTheme', () => {
     expect(blendTheme(theme, { mode: { dark: 0.4, light: 0.6 } })['--wzl-backdrop']).toBe('linear-gradient(red, blue)');
   });
 
+  it('mixes the alpha of colors that follow currentColor, and leaves them following it', () => {
+    expect(blendTheme(weaselTheme, { mode: { dark: 1, light: 1 } })['--wzl-fg-muted']).toBe('rgb(from currentColor r g b / 0.74)');
+    const pin = (dark: string, light: string) => {
+      const theme = defineTheme({ name: 'x', pins: { info: { by: 'mode', dark, light } } });
+      return blendTheme(theme, { mode: { dark: 3, light: 1 } })['--wzl-info'];
+    };
+    expect(pin('currentColor', 'color-mix(in srgb, currentColor 20%, transparent)')).toBe('color-mix(in srgb, currentColor 80%, transparent)');
+    expect(pin('rgb(from currentColor r g b / 0.5)', 'currentColor')).toBe('rgb(from currentColor r g b / 0.5)');
+    expect(pin('currentColor', '#ff0000')).toBe('currentColor');
+  });
+
   it('blends an alias in one mode with a literal in the other like any two colors', () => {
     const theme = defineTheme({ name: 'x', pins: { surface: { by: 'mode', dark: '{gray-900}', light: '#ffffff' } } });
     const mid = blendTheme(theme, { mode: { dark: 1, light: 1 } })['--wzl-surface'];

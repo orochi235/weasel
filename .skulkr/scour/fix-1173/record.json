@@ -1,0 +1,225 @@
+{
+ "run": 1173,
+ "areas": [
+  {
+   "area": "editing.engine",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "78a6962eb001f8c5f2243c78161ae890675b8652",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/svgHandler.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/svgHandler.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/ingestion/contentHandlers.ts",
+        "packages/editing/src/ingest/svgHandler.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/ingest/weaselJsonHandler.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/weaselJsonHandler.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/weaselJsonHandler.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/selection/useSelection.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/selection/useSelection.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/sceneLeaves.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/ghost.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/vocabulary.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] Pasted SVG whose DOCTYPE has an internal subset was refused (scour): fixed 9467fa82be",
+       "sha": "9467fa82be"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] SVG strings typed `image/svg+xml` or `web image/svg+xml` were ignored (scour): fixed 8f6bf19820. An arrival carrying the markup in several flavors now lands it once.",
+       "sha": "8f6bf19820"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] With clipboard paste off, the embedded SVG fallback was lost (scour): fixed b181f3b5d1. A predicate `match` is now handed the arrival's ctx. The raw JSON flavors are still claimed and land nothing. The SVG-vs-raw-JSON split is recorded in `docs/unruled.md`.",
+       "sha": "b181f3b5d1"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] A bad first clipboard flavor hid a usable copy in a later one (scour): fixed 3f1c8e8294",
+       "sha": "3f1c8e8294"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] A drop restarted the next paste cascade from its drop point (scour): fixed 5ddab43bd7",
+       "sha": "5ddab43bd7"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] With a deferred adapter, repeated OS paste read page-local poses as world (scour): fixed 5ddab43bd7. Same commit as D9: the memory of a paste now lives in one helper beside `materializePaste`, and both `useClipboardOps` and the handler use it.",
+       "sha": "5ddab43bd7"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] The binding sweep missed group enter/leave made by the select preset's build (scour): fixed 1869351afe",
+       "sha": "1869351afe"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] The binding sweep left out the opacity scrub tool (scour): fixed 1869351afe",
+       "sha": "1869351afe"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] The binding sweep left out the image tool (scour): fixed 1869351afe. Same commit as D7 and D8: the sweep now runs every preset's `build`, records each maker it calls, and a new `kitSweep.test` fails on any exported maker it neither calls nor names a covering one for. The wider sweep found no new id, phase or collision problems.",
+       "sha": "1869351afe"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] After an undo, a range click started from a stale anchor (scour): fixed c8d30ed2a1. This finding recurs, so I replaced the rule that decides it rather than adding a case: the anchor is kept only while the store's array is the same object, and `sameIds` is deleted.",
+       "sha": "c8d30ed2a1"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] A newly handed scene was seeded from the hook's original `initial` (scour): fixed 2c47e1a445",
+       "sha": "2c47e1a445"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] A locked outlined mark stayed a Pathfinder operand (scour): fixed 6cd7aeb3d9. `sourceOf` now refuses any locked leaf, so Create Outlines skips it too. e45c191a6c is a follow-up that only fixes the test's types.",
+       "sha": "6cd7aeb3d9"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] SVG text was dropped when a file nothing handles came with it (scour): fixed cdcc35b43a. `runIngest` now records which items a handler took (`IngestCtx.claimed`), so kit:svg gives way only to a file that will actually land, which is what the ghost already showed.",
+       "sha": "cdcc35b43a"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] `selection.get()` handed out the store's array as mutable (scour): fixed 4e554dd071. `get`, `getSelection` and the setters on the routing/core selection contracts now use `readonly` arrays, and the casts that stripped readonly are gone. This breaks types, so the changeset is `major` with a migration snippet, and the readonly-over-copy choice is recorded in `docs/unruled.md`.",
+       "sha": "4e554dd071"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1173-editing.engine-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2942,
+       "total": 2942
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 6.3883670000000015,
+     "minutes": 40.6649
+    }
+   ]
+  }
+ ],
+ "commit": "78a6962eb001f8c5f2243c78161ae890675b8652",
+ "on": "main",
+ "started": "2026-12-23T15:44:12.522Z",
+ "ready": "scour1173-editing.engine-b1",
+ "finished": "2026-12-23T16:24:55.024Z",
+ "landing": "main merged 13a264fe26 by hand"
+}

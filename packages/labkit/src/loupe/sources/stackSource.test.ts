@@ -15,6 +15,7 @@ const request: LensSourceRequest<null> = {
   reticle: { x: 130, y: 70 },
   factor: 4,
   size: { width: 80, height: 60 },
+  slotScale: { x: 1, y: 1 },
   conditions: null,
   dpr: 2,
 };
@@ -112,7 +113,7 @@ describe('createStackSource', () => {
     frames.shift()?.();
     expect(vi.mocked(drawCanvasLens).mock.calls[0][1]).toMatchObject({
       aim: { x: 30, y: 20 },
-      factor: 4,
+      factor: { x: 4, y: 4 },
       mode: 'vector',
       dpr: 2,
     });
@@ -165,7 +166,8 @@ describe('createStackSource', () => {
     frames.shift()?.();
     expect(vi.mocked(drawCanvasLens).mock.calls[0][1]).toMatchObject({
       mode: 'pixel',
-      dpr: 2,
+      // The screen's, which the pixel grid is drawn at too, whatever DPR the lens asks for.
+      dpr: 1,
       sourceDpr: 3,
     });
   });
@@ -273,6 +275,24 @@ describe('createStackSource', () => {
     source.refresh?.();
     for (const fn of tickers) fn();
     expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('notifies readers when a static stack mounts, hides a layer, and detaches', () => {
+    let stack: CanvasStackContextValue | null = null;
+    const source = createStackSource({ onFrame: () => {}, stack: () => stack, mode: 'pixel' });
+    const heard = vi.fn();
+    source.subscribe(heard);
+    stack = stackAt(0, 0);
+    const surface = stack.surface as NonNullable<typeof stack.surface>;
+    source.refresh?.();
+    expect(heard).toHaveBeenCalledTimes(1);
+    surface.layers = surface.layers.map((layer) => ({ ...layer, visible: false }));
+    source.refresh?.();
+    expect(heard).toHaveBeenCalledTimes(2);
+    surface.element.current = null;
+    source.refresh?.();
+    expect(source.status()).toBe('no canvas stack here');
+    expect(heard).toHaveBeenCalledTimes(3);
   });
 
   it('says why when there is no stack', () => {

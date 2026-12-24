@@ -7,13 +7,14 @@ import type { SerializedDoc } from './docValues';
 import { sceneChanges } from './sceneChanges';
 import { createSceneTouches, type SceneTouchesEnv } from './sceneTouches';
 import { createTouchJournal } from './touchJournal';
-import { createPoseWriteLog, type ShownNode } from './poseWrites';
-import { effectivePose } from './effectivePose';
+import { createPoseWriteLog } from './poseWrites';
+import type { RemovalView } from './poseRemovals';
+import { definesFrame, effectivePose, type PoseSource } from './effectivePose';
 import { nodeAsShown } from './nodeAsShown';
 import { createEditMode } from './editMode';
 import { createSceneEdits } from './sceneEdits';
 import { createSceneRecording } from './sceneRecording';
-import { createSessionHost, type SessionHost } from './sessionHost';
+import { createSessionHost, type SessionHost, type SessionState } from './sessionHost';
 import { createSceneState } from './sceneState';
 import { systemLayerRecord } from './layerStack';
 import { layerFromSerialized, specsFromSerialized, type SpecsFromSerializedOptions } from './serialization';
@@ -40,21 +41,45 @@ import {
   type UseSceneOptions,
 } from './types';
 
-/** A node still in `scene`, as it is shown. */
-function shownNode<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>, id: NodeId,
-): ShownNode<TPose, Node<TData, TLayer, TPose>> | undefined {
-  const node = scene.get(id);
-  if (!node) return undefined;
-  const scroll = scene.scroll.get(id);
-  const shown = nodeAsShown(scene.overrides, node);
-  const alpha = scene.overrides.read(id)?.alpha;
-  return {
-    node, pose: effectivePose(scene, node),
-    ...(scroll ? { scroll } : {}),
-    ...(shown !== node ? { data: shown.data } : {}),
-    ...(alpha !== undefined && alpha !== 1 ? { alpha } : {}),
+function removalView<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, session: SessionState,
+): RemovalView<TPose, Node<TData, TLayer, TPose>> {
+  const overrides = session.overrides as Scene<TData, TLayer, TPose>['overrides'];
+  const source: PoseSource<TPose> = {
+    overrides, composition: scene.composition,
+    get: (id) => scene.get(id), childrenOf: (id) => scene.childrenOf(id),
   };
+  return {
+    parent: (id) => scene.get(id)?.parent,
+    definesFrame,
+    shown(id) {
+      const node = scene.get(id);
+      if (!node) return undefined;
+      const scroll = session.scroll.get(id);
+      const shown = nodeAsShown(overrides, node);
+      const alpha = overrides.read(id)?.alpha;
+      return {
+        node, pose: effectivePose(source, node),
+        ...(scroll ? { scroll } : {}),
+        ...(shown !== node ? { data: shown.data } : {}),
+        ...(alpha !== undefined && alpha !== 1 ? { alpha } : {}),
+      };
+    },
+  };
+}
+
+function scenePoseWrites<TData, TLayer extends string, TPose>(
+  scene: () => Scene<TData, TLayer, TPose>, sessions: SessionHost, changes: Notifier,
+  untracked: () => boolean, composition: PoseComposition<TPose>, stored: (id: NodeId) => { pose: TPose } | undefined,
+) {
+  const views = new WeakMap<SessionState, RemovalView<TPose, Node<TData, TLayer, TPose>>>();
+  return createPoseWriteLog({
+    untracked, changes, composition, stored,
+    view() {
+      const acting = sessions.acting();
+      return views.get(acting) ?? views.set(acting, removalView(scene(), acting)).get(acting)!;
+    },
+  });
 }
 
 let defaultIdCounter = 0;
@@ -169,7 +194,9 @@ function buildScene<TData, TLayer extends string, TPose>(
   const { state, locks, reads } = doc;
   const notifier = createNotifier();
   const mode = createEditMode();
-  const poseWrites = createPoseWriteLog({ untracked: mode.untracked, changes: notifier, shown: (id) => shownNode(scene, id) });
+  const sessions = sceneSessions(doc, notifier);
+  const composition = options.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
+  const poseWrites = scenePoseWrites(() => scene, sessions, notifier, mode.untracked, composition, (id) => state.nodes.get(id));
   const writePose = (id: string, pose: unknown): void => poseWrites.layout(() => scene.setPose(asNodeId(id), pose as TPose));
 
   const layoutFrame = resolveLayoutFrame(options.layoutFrame);
@@ -183,7 +210,6 @@ function buildScene<TData, TLayer extends string, TPose>(
 
   // `recording` is assigned below, before anything mints an id.
   const generateId = freshIds(options.generateId ?? defaultGenerateId, (id) => state.nodes.has(id) || recording.namesNode(id));
-  const sessions = sceneSessions(doc, notifier);
   const { selection } = sessions.own;
   const { journal, touches } = sceneTouchesOver(doc, sessions);
 
@@ -229,7 +255,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     ...reads,
 
     mintId: generateId, quantize: options.quantize,
-    composition: options.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>),
+    composition,
 
     ...placingOnPageRunWrite(() => scene, edits.methods),
     ...recording.methods,

@@ -2,34 +2,28 @@
  * A stroke's marker heads as placed geometry, and how far they reach.
  */
 
-import type { MarkerRef, Stroke } from '@weasel-js/paint';
-import { type Path, type PolygonPath, boundsOfPath } from '@weasel-js/geom';
+import type { MarkerPaint, MarkerRef, Stroke } from '@weasel-js/paint';
+import { type Path, type PolygonPath, asPolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
 import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { createPart, createWarnOnce } from '@weasel-js/registry';
 import { markerOf, type MarkerEntry } from './strokeMarkers';
 import { markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
-import { markerSites, type MarkerSite } from './markerSites';
+import { markerSites } from './markerSites';
 import { strokeFlattening } from './tessellate/flattening';
 import { ribbonAligns } from './tessellate/stroke';
 import { widestStrokeWidth } from './tessellate/vertexWidths';
 import { windowTrim } from './trim/windowPolylines';
 import {
-  coordsOutOfMetric, polylineIntoMetric, type ScreenSpace, type StrokeSpaces,
+  polylineIntoMetric, type ScreenSpace, type StrokeSpaces, type StrokeMetric,
 } from './tessellate/metric';
 
-/** Rotate + translate a marker's geometry onto its site, measured from
- *  `origin`, the stroked path's, as the site is. */
-function placed(path: Path, site: MarkerSite, origin: PolygonPath['origin']): PolygonPath {
-  const { origin: _own, ...src } = path as PolygonPath;
-  const cos = Math.cos(site.angle);
-  const sin = Math.sin(site.angle);
-  const coords = new Float32Array(src.coords.length);
-  for (let i = 0; i < src.coords.length; i += 2) {
-    const x = src.coords[i], y = src.coords[i + 1];
-    coords[i] = site.x + x * cos - y * sin;
-    coords[i + 1] = site.y + x * sin + y * cos;
-  }
-  return origin ? { ...src, coords, origin } : { ...src, coords };
+/** A marker's shape carried through its placement, its corners as the curves the placement makes of them,
+ *  measured from `origin`, the stroked path's, as the placement is. */
+function placed(shape: PolygonPath, at: MarkerPlacement, origin: PolygonPath['origin']): PolygonPath {
+  const head = transformPath(asPolygonPath(shape), markerPlacementMap(at), { expandCorners: true, autoOrigin: false }) as PolygonPath;
+  if (!origin) return head;
+  const own = head.origin;
+  return { ...head, origin: own ? { x: origin.x + own.x, y: origin.y + own.y } : origin };
 }
 
 /** One head's placed geometry, before any paint is applied. */
@@ -67,7 +61,7 @@ export function markerShape(entry: MarkerEntry, size: number, stroke: Stroke, to
 /**
  * `placement` as the affine map `[a, b, c, d, tx, ty]` (x' = a·x + c·y + tx)
  * taking its shape into the stroked path's coordinates — what `markerHeads`
- * applies to the shape's points.
+ * applies to the shape.
  */
 export function markerPlacementMap(placement: MarkerPlacement): [number, number, number, number, number, number] {
   const cos = Math.cos(placement.angle), sin = Math.sin(placement.angle);
@@ -95,11 +89,13 @@ export function markerHeads(
   strokeWidth: number,
   flattenTolerance: number | undefined,
   spaces: StrokeSpaces = {},
+  metric = spaces.ribbon?.metric,
 ): MarkerHead[] {
   const origin = path.kind === 'polygon' ? path.origin : undefined;
-  return markerPlacements(path, stroke, strokeWidth, flattenTolerance, spaces).map((at) => {
+  return markerPlacements(
+    path, stroke, strokeWidth, flattenTolerance, spaces, markerPolylines(path, stroke, strokeWidth, flattenTolerance, metric),
+  ).map((at) => {
     const head = placed(markerShape(at.entry, at.size, stroke, flattenTolerance), at, origin);
-    if (at.space) coordsOutOfMetric(head.coords, at.space.metric);
     const { entry, size, space } = at;
     return space ? { entry, size, path: head, space } : { entry, size, path: head };
   });
@@ -116,7 +112,7 @@ export function markerPlacements(
   strokeWidth: number,
   flattenTolerance: number | undefined,
   spaces: StrokeSpaces = {},
-  polylines: readonly Polyline[] = markerPolylines(path, stroke, strokeWidth, flattenTolerance),
+  polylines: readonly Polyline[] = markerPolylines(path, stroke, strokeWidth, flattenTolerance, spaces.ribbon?.metric),
 ): MarkerPlacement[] {
   const refs = { start: stroke.markerStart, mid: stroke.markerMid, end: stroke.markerEnd };
   if (refs.start === undefined && refs.mid === undefined && refs.end === undefined) return [];
@@ -166,8 +162,9 @@ function warnUnknownMarker(key: string): void {
  *  aligned stroke cut from a ribbon twice as wide flattens at that width, as the ribbon does. */
 export function markerPolylines(
   path: Path, stroke: Stroke, strokeWidth: number, flattenTolerance: number | undefined,
+  metric?: StrokeMetric,
 ): Polyline[] {
-  const k = ribbonAligns(path, stroke) ? 1 : 2;
+  const k = ribbonAligns(path, stroke, metric) ? 1 : 2;
   return extractPolylines(path, strokeFlattening(flattenTolerance, k * widestStrokeWidth(strokeWidth, stroke.vertexWidths)));
 }
 
@@ -188,7 +185,12 @@ function headRuns(
 export function markerReadsKey(entry: MarkerEntry, stroke: Stroke): string | null {
   if (entry.reads === undefined) return null;
   let key = '';
-  for (const field of entry.reads) key += `${JSON.stringify(stroke[field]) ?? ''}|`;
+  try {
+    for (const field of entry.reads) key += `${JSON.stringify(stroke[field]) ?? ''}|`;
+  } catch {
+    // A paint can carry an application's own data, which JSON may refuse: a cycle, a BigInt.
+    return null;
+  }
   return key;
 }
 
@@ -224,6 +226,21 @@ function unitReach(entry: MarkerEntry, stroke: Stroke): number {
     byReading.set(key, (reach = measureUnitReach(entry, stroke)));
   }
   return reach;
+}
+
+/** The parts of a head {@link paintedMarkerParts} says paint. */
+export interface PaintedMarkerParts {
+  readonly fill: boolean;
+  readonly outline: boolean;
+}
+
+/**
+ * Which of `entry`'s fill and outline put ink down under `stroke`, as the renderer paints them: a `'none'` paint
+ * never does, a `'line'` one, the default, only while the stroke has a paint, and a head's own always.
+ */
+export function paintedMarkerParts(entry: MarkerEntry, stroke: Stroke): PaintedMarkerParts {
+  const paints = (paint: MarkerPaint = 'line') => (paint === 'line' ? stroke.paint != null : paint !== 'none');
+  return { fill: paints(entry.fill), outline: !!entry.outline && paints(entry.outline.paint) };
 }
 
 /**

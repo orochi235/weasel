@@ -2,9 +2,9 @@
  * fast-check arbitraries shared by cursor's property tests. Test-only: nothing in the package imports it.
  */
 import * as fc from 'fast-check';
-import { GLYPHS, MARKS, type CursorGlyphName, type CursorMarkName } from './glyphs';
+import { GLYPHS, MARKS, type CursorGlyphName, type CursorGlyphSelection, type CursorMarkName, type SlottedCursorGlyphName } from './glyphs';
 import { cursorGlyph } from './registry';
-import { rotationFitsInBox, type CursorGlyph } from './types';
+import { rotationFitsInBox } from './types';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when set: a deep run on the fleet raises every property's at once. */
 export function runs(n: number): { numRuns: number } {
@@ -30,14 +30,14 @@ export function tally(): { count(what: string): void; atLeast(what: string, n: n
 
 export const GLYPH_NAMES = Object.keys(GLYPHS) as CursorGlyphName[];
 export const MARK_NAMES = Object.keys(MARKS) as CursorMarkName[];
-const SLOTTED = GLYPH_NAMES.filter((g) => (GLYPHS[g] as CursorGlyph).mark !== undefined);
+const SLOTTED = GLYPH_NAMES.filter((g): g is SlottedCursorGlyphName => 'mark' in GLYPHS[g]);
 
 /** Whether a variant fits its box at every rotation, which a nonzero angle needs. */
-export const turns = (v: { glyph: CursorGlyphName; mark?: CursorMarkName }): boolean =>
-  rotationFitsInBox(cursorGlyph(v.glyph, v.mark === undefined ? {} : { mark: v.mark }));
+export const turns = (v: CursorGlyphSelection): boolean =>
+  rotationFitsInBox(v.mark === undefined ? cursorGlyph(v.glyph) : cursorGlyph(v.glyph, { mark: v.mark }));
 
 /** A glyph, and a mark it has a slot for, or none. */
-export const variant: fc.Arbitrary<{ glyph: CursorGlyphName; mark?: CursorMarkName }> = fc.oneof(
+export const variant: fc.Arbitrary<CursorGlyphSelection> = fc.oneof(
   fc.constantFrom(...GLYPH_NAMES).map((glyph) => ({ glyph })),
   fc.tuple(fc.constantFrom(...SLOTTED), fc.constantFrom(...MARK_NAMES)).map(([glyph, mark]) => ({ glyph, mark })),
 );

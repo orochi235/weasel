@@ -71,7 +71,7 @@ axes. Make one per node: two targets over one node do not add.
 
 **`createWrittenPoseTarget(opts)`** keeps the committed pose itself while the node moves and writes the store the
 pose on screen each frame; at rest the store holds the committed pose again. A write to the store mid-flight is
-not seen, and the next frame writes over it. It answers `null` for a node the store does not hold (`read()` is
+not seen, and the next frame writes over it. A node deleted from the store mid-flight is not written back. It answers `null` for a node the store does not hold (`read()` is
 `undefined`) or a pose with no axes.
 
 | `WrittenPoseTargetOptions<TPose>` | Meaning |
@@ -79,7 +79,7 @@ not seen, and the next frame writes over it. It answers `null` for a node the st
 | `read()` | The store's pose, or `undefined` once the node is gone. |
 | `write(pose)` | Writes the store. |
 | `descriptor` | As `createPoseTarget`'s. |
-| `onRest()` | Called each time the node comes to rest. |
+| `onRest()` | Called each time the node comes to rest after moving. |
 
 ## Moving poses
 
@@ -106,6 +106,7 @@ as a whole) with `items`, `delay` (a `StaggerDelay`), `to(item, index)`, `from(i
 `geometry`, `recordOp`, `opLabel`, and `rewind`; each item is a node id or carries a string `id`, or it throws an
 `Error`. With `from`, an item on an adapter with `poseTarget` is shown there from the call and through its delay, by a
 hold its spring takes over; a stagger canceled while it waits commits it where it stands, as a canceled spring does.
+A stagger that throws as it starts lets go of every item and commits nothing.
 On an adapter without one, the item starts at `from` once its delay is over.
 
 **On an adapter with `poseTarget`:**
@@ -142,24 +143,27 @@ any wrapper above it that copies the adapter.
 
 | `AnimateOnSetPoseOptions<TPose>` | Default | Meaning |
 |---|---|---|
-| `ms` | `200`, or `0` under `prefers-reduced-motion` | The tween's duration. Ignored under `spring`. |
-| `easing` | the animator's (`easeOutQuad`) | Ignored under `spring`. |
-| `spring` | none | `{ preset?, stiffness?, damping?, mass? }`: spring instead of tween. |
+| `ms` | `200`, or `0` under `prefers-reduced-motion` | The tween's duration. |
+| `easing` | the animator's (`easeOutQuad`) | The tween's easing. |
+| `spring` | none | `{ preset?, stiffness?, damping?, mass? }`: spring instead of tween. Takes neither `ms` nor `easing`; the type refuses both together. |
 | `geometry` | the adapter's | As `tweenPose`'s. |
 | `shouldAnimate(id, from, to)` | none | `false` writes through at once. |
 | `skipDuringGesture` | `false` | Write through at once for an id in `gestureScope`. Ignored when `shouldAnimate` is set. |
 | `gestureScope` | none | The ids a gesture is moving. |
 | `opLabel` | `'animate'` | The recorded op's label. |
 
-- **A write from inside another animation's tick** (`animator.isTicking()`) passes straight through.
+- **A write from inside another animation's tick** (`animator.isTicking()`) passes straight through. Over a pose
+  target it ends the node's glide.
+- **A write passed through** for a gesture, or refused by `shouldAnimate`, ends the glide and stands at once.
 - **Over a pose target**, the document takes each pose as it is written and only the shown node glides; writing a
   node again while it glides bends the glide toward the new pose, or under `spring` carries its velocity.
-- **Over an adapter with no `poseTarget`**, a second write ends the glide and stands at once, and so does a write
-  passed through for a gesture or refused by `shouldAnimate`.
+- **Over an adapter with no `poseTarget`**, a second write ends the glide and stands at once.
 
 ### `animateLifecycle`
 
-`adapter` is a `LifecycleAdapter`: a `PoseAnimationAdapter` with `insertNode(node, index?)` and `removeNode(id)`.
+`adapter` is a `LifecycleAdapter`: a `PoseAnimationAdapter` with `insertNode(node, index?)` and `removeNode(id)`,
+and an optional `incarnation(id)`: a token that stays the same while a node is in the document and differs each time its
+id enters again, as `Scene.incarnation` answers. `sceneToAdapter`'s adapter has one.
 
 | `LifecycleAnimation<TPose>` | Default | Meaning |
 |---|---|---|
@@ -169,12 +173,16 @@ any wrapper above it that copies the adapter.
 | `easing`, `geometry` | as `tweenPose`'s | |
 
 - Neither tween records an op.
-- **A removal** keeps the node until its exit tween ends, is canceled, or is interrupted, then puts the node back
-  at the pose it was removed from and removes it, so undo restores that pose. A second `removeNode` of a leaving
-  node does nothing.
+- **A removal** keeps the node until its exit ends, is canceled, or is interrupted, then removes it at its own pose,
+  so undo restores that pose. A second `removeNode` of a leaving node does nothing.
+- **Over a pose target an exit is only shown.** It ends whatever is moving the node, starts from the pose on screen, and
+  writes nothing: the document holds the node's own pose until the node goes.
+- **A node that goes some other way mid-exit** (an undo, a `scene.remove`) ends its exit, and one put back under its id
+  is left alone. This needs `incarnation`; without it, the exit ends by removing whatever has the id.
 - **An insert of a leaving id** removes the leaving node at once and inserts the new one.
 - Without a pose target, the start pose of an entering node is written with the non-animating write, and an error
-  from the tween puts the final pose back before it is rethrown.
+  from the tween puts the final pose back before it is rethrown. A `setPose` ends the entrance and stands, and a node
+  removed partway in is removed at the pose it was inserted at.
 
 ### Pose transitions
 

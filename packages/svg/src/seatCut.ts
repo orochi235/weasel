@@ -6,7 +6,7 @@ import { markerInset, type Path } from '@weasel-js/core';
 import { pathLengthTable, pointAtLength, splitByClosure, splitSubpaths } from '@weasel-js/geom';
 import { trimPathEnds } from '@weasel-js/stroke';
 import { seats } from './markerDefs';
-import { writesOutline } from './strokeOutlineSvg';
+import { writesOutlineOn } from './outlinedStroke';
 import type { SvgStroke } from './types';
 
 /** A shaft cut back for its seated heads: `path` is `null` where they eat the whole line. `startShaft` and
@@ -35,7 +35,7 @@ function insetOf(ref: SvgStroke['markerStart'], width: number): number {
 /** `path` cut back for `stroke`'s seated heads, or `null` when it seats none: no head that seats, an
  *  outlined stroke, or a path that is not one open subpath. */
 export function seatCutOf(path: Path, stroke: SvgStroke): SeatCut | null {
-  if (path.kind !== 'polygon' || writesOutline(stroke)) return null;
+  if (path.kind !== 'polygon' || writesOutlineOn(path, stroke)) return null;
   const width = typeof stroke.width === 'number' ? stroke.width : stroke.width.px;
   const start = insetOf(stroke.markerStart, width);
   const end = insetOf(stroke.markerEnd, width);

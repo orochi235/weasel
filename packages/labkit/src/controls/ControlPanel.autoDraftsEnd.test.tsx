@@ -67,6 +67,42 @@ describe('<ControlPanel> ending the drafts of a row it keeps auto itself', () =>
     expect(pinned('A')).toBe(false);
   });
 
+  it('puts back what a canceled draft of a pinned setting wrote over, unset included', () => {
+    const schema = f.schema({
+      gap: f.number(4).clearable().label('Gap'),
+      size: f.number(1).label('Size'),
+    });
+    const drafts = vi.fn();
+    render(<Drafting schema={schema} start={{ gap: undefined, size: 3 }} drafts={drafts} />);
+    fireEvent.keyDown(edit('Gap', '7'), { key: 'Escape' });
+    expect(drafts.mock.calls.at(-1)).toEqual(['gap', undefined]);
+    expect(screen.getByRole('spinbutton', { name: 'Gap' })).toHaveValue('');
+    fireEvent.keyDown(edit('Size', '7'), { key: 'Escape' });
+    expect(drafts.mock.calls.at(-1)).toEqual(['size', 3]);
+  });
+
+  it('starts a new snapshot on a schema returned to after another', () => {
+    const auto = () =>
+      f
+        .number(1)
+        .auto(() => 10)
+        .initial(AUTO)
+        .label('A');
+    const first = f.schema({ a: auto() });
+    const second = f.schema({ a: auto(), b: f.number(2).label('B') });
+    const drafts = vi.fn();
+    const panel = (schema: ReturnType<typeof f.schema>) => (
+      <Drafting schema={schema} start={{ a: 3 }} drafts={drafts} />
+    );
+    const { rerender } = render(panel(first));
+    edit('A', '7');
+    rerender(panel(second));
+    rerender(panel(first));
+    fireEvent.keyDown(edit('A', '9'), { key: 'Escape' });
+    expect(drafts.mock.calls).not.toContainEqual(['a', 3]);
+    expect(drafts.mock.calls.at(-1)).toEqual(['a', 7]);
+  });
+
   it('ends every draft when the schema holds other leaves', () => {
     const first = f.schema({
       a: f

@@ -21,6 +21,83 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3894278,
+   "minutes": 1.0342,
+   "at": "2026-12-20T04:16:49.512Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4411242,
+   "minutes": 1.3841833333333333,
+   "at": "2026-12-20T04:18:14.420Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.324518,
+   "minutes": 1.6674166666666665,
+   "at": "2026-12-23T00:31:33.366Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.330689,
+   "minutes": 1.6939,
+   "at": "2026-12-23T00:33:28.979Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5801613999999999,
+   "minutes": 3.3428666666666667,
+   "at": "2026-12-23T00:36:55.825Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.35538499999999995,
+   "minutes": 1.86285,
+   "at": "2026-12-23T00:39:20.939Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3567878,
+   "minutes": 1.8952833333333334,
+   "at": "2026-12-23T00:41:34.619Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -302,6 +379,752 @@
      10
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Requests queued by a replaced panel run under its successor's session",
+   "where": "packages/devtools/src/page/protocol.ts:27 (DevtoolsRequest)",
+   "severity": "medium",
+   "scenario": "Two window panels share the transport. B queues its handshake and A queues a selection request before A receives the replacement notice. The page accepts B's handshake first, then executes A's request under B's session and tags the result as B's. Both clients start their request IDs at the same counter, so that reply can also resolve B's unrelated pending request. Requests need to carry the connection identity just as the handshake and close do.",
+   "fix": [
+    "packages/devtools/src/client.ts",
+    "packages/devtools/src/page/messageShape.ts",
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "design",
+   "cause": "requests omit the session identifier",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The registry reports a tool's original offhand key after it has been rebound",
+   "where": "packages/devtools/src/page/registry.ts:62 (toolOf)",
+   "severity": "medium",
+   "scenario": "Rebind the hand tool's Space hold to Shift, as exercised in packages/routing/src/contributions/assemble.test.ts. Routing uses the override, but get-registry still reports Space as the key that engages the tool. Removing the binding also leaves Space displayed.",
+   "size": "function",
+   "cause": "hotkey reads authored eligibility directly",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/toolOffhand.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Map entries lose their values when the serializer's item cap is one",
+   "where": "packages/devtools/src/page/serialize.ts:194 (serialize)",
+   "severity": "low",
+   "scenario": "Serialize new Map([['width', 640]]) with { items: 1 }. The one entry fits the map's cap, but its generated two-element tuple is treated as another collection and becomes ['width', { $type: 'more', count: 1 }]. The cap should retain one complete key-value pair.",
+   "size": "function",
+   "cause": "the generated map tuple is subject to the collection cap",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A closing notification that fails to send leaves the session attached",
+   "where": "packages/devtools/src/page/session.ts:97 (openSession.close)",
+   "severity": "medium",
+   "scenario": "A panel connects over a caller-provided transport and enables an overlay. The transport disconnects, then the host calls the documented close function with a reason. If transport.send throws on the disconnected channel, close exits before removing listeners, stopping trace watches or dropping the overlay. Those resources should be released even when the closing error cannot be delivered.",
+   "size": "function",
+   "cause": "notification precedes teardown without a finally",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A tagged goodbye from an old panel can close an untagged replacement session",
+   "where": "packages/devtools/src/page/session.ts:136 (openSession.receive)",
+   "severity": "medium",
+   "scenario": "A tagged client on the window transport is replaced by a compatible panel that sends the supported untagged handshake. When the old client closes, its goodbye still names its former session. The new session has an undefined tag, bypasses the mismatch check and closes, dropping its overrides and trace watches.",
+   "fix": [
+    "packages/devtools/src/inPageTransport.ts"
+   ],
+   "size": "line",
+   "cause": "tagged goodbye only checks identity when the current session is also tagged",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Coordinate-only changes leave the Dispatch panel stale",
+   "where": "packages/devtools/src/page/root.ts:103 (createDevtoolsRoot)",
+   "severity": "medium",
+   "scenario": "With coordinate tracing visible, a pointer conversion records coordinates without producing a dispatch record, such as a move with no matching hover action. The coordinate ring advances, but the root only subscribes to dispatch trace changes, so DispatchView waits for another trace notice before showing the conversion.",
+   "fix": [
+    "packages/devtools/src/page/attach.ts"
+   ],
+   "size": "function",
+   "cause": "coordinate ring changes do not increment the trace version",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Different browser URL values serialize to identical inspector data",
+   "where": "packages/devtools/src/page/serialize.ts:131 (builtinFields)",
+   "severity": "low",
+   "scenario": "An app stores URL objects in node data for two different image resources. In a browser, URL stores its address internally and exposes href through its prototype, so both serialize as only a URL class marker. The inspector cannot show which resource either node references.",
+   "fix": [
+    "packages/devtools/src/page/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "the built-in field list omits the URL payload",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A synchronously delivered close notification lets the session close twice",
+   "where": "packages/devtools/src/page/session.ts:95 (close)",
+   "severity": "medium",
+   "scenario": "A panel using createInPageTransports responds to a terminal error by sending its normal bye in its message callback. Close with a reason sends the error while the session still accepts messages. The bye closes it and calls onClose, then the outer close resumes and calls onClose again. A transport that throws while sending that terminal error also prevents teardown altogether.",
+   "fix": [
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "function",
+   "cause": "terminal notification precedes the closed flag and cleanup is unprotected",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The window transport delivers envelopes that have no valid sender side",
+   "where": "packages/devtools/src/page/transport.ts:68 (windowTransport)",
+   "severity": "low",
+   "scenario": "A same-window post carries the exported devtools source marker but omits side or uses an unrecognized side. The envelope predicate accepts the marker alone, then both ends treat the missing or unrecognized side as the opposite one. A public onMessage subscriber receives the payload as a typed protocol message even if it is undefined.",
+   "fix": [
+    "packages/devtools/src/page/transport.ts"
+   ],
+   "size": "function",
+   "cause": "opposite-side filtering uses inequality against an unvalidated side",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "String limits are not applied to serialized symbol descriptions, so a long description passes through uncut",
+   "where": "packages/devtools/src/page/serialize.ts:167 (serialize)",
+   "severity": "low",
+   "scenario": "An app uses Symbol(label) as node data or a Map key, with label taken from a long imported string. The panel receives the entire symbol description despite the serializer's string limit, while the same label as a string is clipped.",
+   "size": "design",
+   "cause": "symbol tag bypasses string clipping",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/page/serialize.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Boxed primitive values serialize without their contents",
+   "where": "packages/devtools/src/page/serialize.ts:208 (serialize)",
+   "severity": "low",
+   "scenario": "Inspect node data containing two Number objects wrapping different measurements, such as new Number(1) and new Number(2). Both arrive as the same class-only object because the wrapped number has no enumerable key. The inspector should distinguish their values.",
+   "size": "function",
+   "cause": "boxed primitive slots are omitted",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Requests carrying no session tag are applied to a tagged session",
+   "where": "packages/devtools/src/page/session.ts:148 (openSession receive)",
+   "severity": "medium",
+   "scenario": "An untagged client sends a selection request while a tagged client owns the window connection, for example after the tagged client replaces it with a yo. The active session applies the selection and tags the reply for the replacement client. At a shared channel boundary the request should stay with its originating session, as an untagged bye already does.",
+   "size": "line",
+   "cause": "missing session tags bypass the request filter",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/page/session.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "An override reset that throws during release leaves the other canvases overridden after disconnect",
+   "where": "packages/devtools/src/page/session.ts:92 (openSession release)",
+   "severity": "medium",
+   "scenario": "A host registers two roots through createDevtoolsRoot. Both have panel overrides and the first root's setOverride rejects its reset because the host has already disposed that canvas's backing view. Closing aborts before dropping the second override, and a subsequent close returns immediately because the session is already closed. The second canvas should still have its override cleared.",
+   "size": "function",
+   "cause": "teardown stops at the first failed override reset",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The window transport delivers unchecked payloads as typed protocol messages",
+   "where": "packages/devtools/src/page/transport.ts:70 (windowTransport onMessage)",
+   "severity": "low",
+   "scenario": "A consumer uses createWindowPanelTransport directly and reads roots from a sup reply in its typed onMessage callback. A page bridge posting a sup envelope with the roots field missing passes the object-only envelope check and reaches that callback as PageMessage, so reading roots throws. The transport should validate the incoming payload or expose it as unchecked data instead of granting a typed callback contract.",
+   "size": "design",
+   "cause": "an envelope-only check is treated as payload validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/page/hook.ts",
+    "packages/devtools/src/page/session.ts",
+    "packages/devtools/src/client.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "The registry omits held tool keys that are declared in tool bindings",
+   "where": "packages/devtools/src/page/registry.ts:112 (describeRegistry)",
+   "severity": "medium",
+   "scenario": "A tool binds held X to the offhand action with `params: { toolId: 'select' }`, as in `packages/routing/src/tools/describeShortcuts.test.ts`. The shortcut sheet lists X for Select, but the registry reports no held key because it scans only bindings owned by the offhand action and infers the tool ID from an optional binding ID.",
+   "size": "function",
+   "cause": "incomplete offhand binding lookup",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   },
+   "fix": [
+    "packages/routing/src/tools/describeShortcuts.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A session loses the reply tag when rejecting a request that arrives before hello",
+   "where": "packages/devtools/src/page/session.ts:147 (openSession.receive)",
+   "severity": "low",
+   "scenario": "A caller using the typed transport sends a tagged get-state request before yo. The page emits the intended send-yo error without the request's session tag, so a receiver filtering for its tag cannot associate the refusal with its request. The protocol mismatch path already addresses refusals using the incoming tag.",
+   "size": "line",
+   "cause": "request refusal uses unset connection tag",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "String limits are not applied to serialized property names, so a long key passes through uncut",
+   "where": "packages/devtools/src/page/serialize.ts:167 (serialize)",
+   "severity": "low",
+   "scenario": "A node carries a dictionary keyed by pasted text or a symbol named from that text. Even with a small chars limit, the serialized object key or Symbol(...) value contains the full text. A large value can therefore overwhelm the inspector and cross the wire in full despite the documented string cap.",
+   "size": "design",
+   "cause": "clipping only runs for primitive string values",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "URLSearchParams values serialize without their contents",
+   "where": "packages/devtools/src/page/serialize.ts:139 (builtinFields)",
+   "severity": "low",
+   "scenario": "A node stores a browser URLSearchParams value for a link or filter. Changing it from page=1 to page=2 leaves the inspector showing the same class-only object because its entries are internal and Object.keys returns none. The serialized view should expose the parameter pairs so the two states can be distinguished.",
+   "size": "function",
+   "cause": "internal collection data is never read",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/page/serialize.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "Registry rows can describe a shadowed contribution under a live entry's ID",
+   "where": "packages/devtools/src/page/registry.ts:120 (describeRegistry)",
+   "severity": "medium",
+   "scenario": "A canvas supplies a tool and an ambient entry with the same ID, or a preset and an ambient entry with the same ID. The canvas dispatcher builds its ID map in tool, preset, ambient order with later entries replacing earlier ones. The registry retains the first entry in tool, ambient, preset order, so its label, eligibility and bindings can describe a different entry from the one the dispatcher resolves.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+    "packages/devtools/src/page/attach.ts"
+   ],
+   "size": "function",
+   "cause": "first-wins inspector deduplication disagrees with dispatcher's last-wins lookup",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Offhand key reflection loses a tool's additional offhand bindings",
+   "where": "packages/devtools/src/page/registry.ts:115 (describeRegistry)",
+   "severity": "medium",
+   "scenario": "A keymap adds a second held-key binding for the registered tool.offhand action with params.toolId set to hand. The action can engage Hand with that key even if the binding has a custom ID, and the shortcut sheet resolves its target from params. The registry ignores IDs outside its generated naming pattern or attributes them to the wrong entry, and if several IDs resolve to Hand it retains only the last binding.",
+   "size": "function",
+   "cause": "binding identity used as invocation target and one map value per tool",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/page/registry.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Offhand key reflection reads the target tool from the binding ID",
+   "where": "packages/devtools/src/page/registry.ts:115 (describeRegistry)",
+   "severity": "medium",
+   "scenario": "A keymap adds a second held-key binding for the registered tool.offhand action with params.toolId set to hand. The action can engage Hand with that key even if the binding has a custom ID, and the shortcut sheet resolves its target from params. The registry ignores IDs outside its generated naming pattern or attributes them to the wrong entry, and if several IDs resolve to Hand it retains only the last binding.",
+   "size": "function",
+   "cause": "binding identity used as invocation target and one map value per tool",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/routing/src/tools/describeShortcuts.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "The registry displays one action-wide availability value for independently gated variants",
+   "where": "packages/devtools/src/page/registry.ts:78 (stateOf)",
+   "severity": "low",
+   "scenario": "At maximum zoom, LabZoom’s Zoom In variant is disabled while Zoom Out can still run. The registry calls enabled without params, which LabZoom treats as available, then lists each variant with no per-variant state. The registry cannot tell which of the listed commands the action registry actually admits.",
+   "fix": [
+    "packages/devtools/src/page/protocol.ts",
+    "packages/devtools/src/views/RegistryEntryDetail.tsx"
+   ],
+   "size": "design",
+   "cause": "availability evaluated without the variant's arguments",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A reentrant first subscription can leak the root's source subscriptions",
+   "where": "packages/devtools/src/page/root.ts:126 (createDevtoolsRoot.subscribe)",
+   "severity": "low",
+   "scenario": "A custom DevtoolsRootSource.subscribe immediately publishes its current state to the supplied listener. When the first root listener responds by adding another root listener, detach is still null, so the second subscribe attaches another set of trace, coord, history and source listeners. The outer attach overwrites the inner cleanup and the extra listeners survive after both subscribers leave.",
+   "size": "function",
+   "cause": "attached state is published after calling source subscription code",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/devtools/src/page/root.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A scene published together with a late inspection can remain unwatched",
+   "where": "packages/devtools/src/page/root.ts:74 (createDevtoolsRoot.notify)",
+   "severity": "medium",
+   "scenario": "A panel starts following an attached canvas before the scene or inspection dep is available. When the scene and then the inspection become available, the replacement callback in subscribeCanvas reports tool and registry only. Unless the inspection emits a separate scene event afterward, the root remains subscribed to no scene and subsequent scene edits produce no scene version or notice.",
+   "fix": [
+    "packages/devtools/src/page/canvasSubscribe.ts"
+   ],
+   "size": "line",
+   "cause": "inspection replacement does not trigger scene following",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Serialized Map and Set reads consume an entry past the configured item cap",
+   "where": "packages/devtools/src/page/serialize.ts:194 (serialize)",
+   "severity": "low",
+   "scenario": "At items: 2, inspecting a large map or set calls next three times, constructing one extra map entry pair and immediately discarding it. Even an items: 0 display reads the first entry. The serializer’s own test describes reading only the retained entries but allows six pulls for two collections capped at two.",
+   "fix": [
+    "packages/devtools/src/page/serialize.test.ts"
+   ],
+   "size": "line",
+   "cause": "iterator advanced before the item-count check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Tagged text bypasses the serializer's character limit",
+   "where": "packages/devtools/src/page/serialize.ts:166 (serialize)",
+   "severity": "low",
+   "scenario": "A node stores a symbol created from an imported label, or an exact integer parsed from a large decimal string. Even with chars: 20, the serializer puts the full description or decimal expansion in the tag value and sends it to the panel. The limit applies when the same label or decimal arrives as a string.",
+   "size": "function",
+   "cause": "generated textual tag fields bypass clipping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Symbol-keyed metadata silently disappears from node inspection",
+   "where": "packages/devtools/src/page/serialize.ts:210 (serialize)",
+   "severity": "low",
+   "scenario": "A consumer puts enumerable metadata under a symbol key on its node data object to avoid a collision with ordinary string properties. get-node drops the metadata entirely and its omission does not contribute to the truncation count, although the serializer describes displaying the object’s own keys.",
+   "fix": [
+    "packages/devtools/src/views/ValueView.tsx"
+   ],
+   "size": "design",
+   "cause": "object enumeration covers only enumerable string keys",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "An iframe window passed to the panel transport cannot complete its handshake",
+   "where": "packages/devtools/src/page/transport.ts:84 (createWindowPanelTransport)",
+   "severity": "low",
+   "scenario": "A host mounts a panel in its own document and calls createWindowPanelTransport(iframe.contentWindow) to inspect a same-origin embedded demo. The yo is delivered to the iframe with the host window as its source, so the iframe side rejects it as foreign and the client times out. The exposed Window argument accepts this use without reporting that sending must execute in the target realm.",
+   "fix": [
+    "packages/devtools/src/page/hook.ts",
+    "packages/devtools/src/page/transport.ts"
+   ],
+   "size": "design",
+   "cause": "target window argument and self-post-only delivery contract disagree",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Window envelope types allow a message for one side to enter the other side's typed listener",
+   "where": "packages/devtools/src/page/transport.ts:25 (DevtoolsEnvelope)",
+   "severity": "low",
+   "scenario": "A custom bridge assembling a DevtoolsEnvelope can pair side: 'page' with a 'yo' PanelMessage and still typecheck. isDevtoolsEnvelope accepts it, and createWindowPanelTransport passes the 'yo' to a callback declared to receive only PageMessage. The built-in client checks again, but a transport consumer using its declared type can route the message to a handler that does not exist.",
+   "fix": [
+    "apps/devtools-extension/src/envelope.ts"
+   ],
+   "size": "design",
+   "cause": "sender side and message union are independent",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "In-page and window transports disagree on duplicate subscriptions",
+   "where": "packages/devtools/src/page/transport.ts:44 (pair)",
+   "severity": "low",
+   "scenario": "Two owners install the same stable onMessage callback on one endpoint. One message calls it once in the in-page transport through createEmitter, and twice in the window transport through two distinct DOM wrappers. Switching the transport changes observable delivery for the same subscription sequence.",
+   "size": "function",
+   "cause": "different listener identity rules",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An optional overlay value can produce a request the page rejects",
+   "where": "packages/devtools/src/page/protocol.ts:24 (DevtoolsOverlays)",
+   "severity": "low",
+   "scenario": "Under the repository's TypeScript settings, a panel can send `{ [feature]: preference }` where preference reads an optional saved boolean and is currently undefined. The object typechecks as DevtoolsOverlays and both transports preserve the own undefined property. messageShape.isOverlays rejects the entire request, even if other features carry valid toggles. The wire type and the validation should agree on whether an undefined property is legal.",
+   "fix": [
+    "packages/devtools/src/page/messageShape.ts",
+    "packages/devtools/src/page/handlers.ts"
+   ],
+   "size": "function",
+   "cause": "optional property contract differs from wire validation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Serializer expands repeated references to the same object up to the full branching depth, so shared references multiply the output",
+   "where": "packages/devtools/src/page/serialize.ts:173 (serialize)",
+   "severity": "medium",
+   "scenario": "Inspect a probe that shows a 20 by 20 grid of repeated references to a shared nested tile template, whose layers each contain reused children and style objects. Each occurrence is walked and copied independently. Across five levels of 20 repeated references the serializer can produce millions of objects from a small source graph, blocking the page and then making the bridge clone the expanded result. Per-container limits need a total output budget to bound this work.",
+   "fix": [
+    "packages/devtools/src/page/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "per-container caps with no total traversal budget",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A synchronous re-handshake while a request is being handled can relabel the in-flight reply with the new session's tag",
+   "where": "packages/devtools/src/page/session.ts:157 (openSession)",
+   "severity": "low",
+   "scenario": "On the synchronous in-page transport, a get-state probe remounts the inspector and the replacement sends yo during the probe. The old get-state returns after the new greeting and send reads the replacement tag. A listener on the replacement panel sees a result for a request it never issued. The previous greeting's reply should be discarded once a new greeting replaces it.",
+   "fix": [
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "function",
+   "cause": "replies use mutable session identity after calling application code",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -419,8 +1242,58 @@
     "matcher": "claude-opus-5-5",
     "findings": 7
    }
-  ]
+  ],
+  "lines": 1544
  },
  "lines": 922,
- "firstArea": "devtools.page_2"
+ "firstArea": "devtools.page_2",
+ "reviewAt": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+ "fixMoves": [
+  {
+   "run": 600,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+   "changed": true
+  },
+  {
+   "run": 874,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "d8f99df1bd70eb7d50888401e9c18d92e40a9bbc",
+   "changed": true
+  },
+  {
+   "run": 893,
+   "after": 3,
+   "from": "d8f99df1bd70eb7d50888401e9c18d92e40a9bbc",
+   "to": "1cf65d6884d490445c840bd33e41af32d09d5b62",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.998
+  },
+  {
+   "after": 3,
+   "from": "1cf65d6884d490445c840bd33e41af32d09d5b62",
+   "to": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 8,
+   "from": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+   "to": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+   "changed": false
+  }
+ ]
 }

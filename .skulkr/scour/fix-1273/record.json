@@ -1,0 +1,313 @@
+{
+ "run": 1273,
+ "areas": [
+  {
+   "area": "forge.shell.cssVars",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4b19ffdd37d56631bb4b2ae795d76d34b55d8e60",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useVarsEdits.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/saveScales.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/themeScales.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/themeScales.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeTokens.ts",
+        "packages/forge/src/shell/cssVars/themeScales.ts",
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/cssVars/saveTokens.ts",
+        "packages/forge/src/shell/cssVars/saveScales.ts",
+        "packages/forge/src/shell/cssVars/useThemeSave.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/themeScales.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/varsHistory.ts",
+        "packages/forge/src/shell/cssVars/useVarsEdits.ts",
+        "packages/forge/src/shell/cssVars/useThemeSave.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+        "packages/forge/src/shell/cssVars/varsHistory.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/varsHistory.ts",
+        "packages/forge/src/shell/cssVars/useThemeSave.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeSave.ts",
+        "packages/labkit/src/state/usePersistedState.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/SectionJump.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/SectionJump.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/SectionJump.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/TokenPanel/TokenPanel.tsx",
+        "packages/ui/src/components/TokenPanel/Scale.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/TrialHost.tsx",
+        "packages/forge/src/shell/trialFrames.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] a value filter cancels the drag editing the value it matches (scour): fixed 795af6e1ac",
+       "sha": "795af6e1ac"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] changing a font scale rule writes it into every density (scour): fixed 9273fff6c4 (the save is refused and names the axis; recorded in `docs/unruled.md`)",
+       "sha": "9273fff6c4"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] a pinned base step shows as the scale's base (scour): fixed 4a139bef0c",
+       "sha": "4a139bef0c"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] saving a scale changes steps the trial left unset (scour): fixed 698b542875",
+       "sha": "698b542875"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] saving from a Win9x trial writes the Weasel file (scour): fixed f28089352c (new `ShellConfig.trialTheme`; recorded in `docs/unruled.md`)",
+       "sha": "f28089352c"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] saving a scale restores a step's old pin (scour): fixed ad300bbb39 (recorded in `docs/unruled.md`)",
+       "sha": "ad300bbb39"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] an in-flight save turns the next scale edit into token pins (scour): fixed e17f8280b4",
+       "sha": "e17f8280b4"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] a save finishing mid-drag keeps a canceled preview (scour): fixed e17f8280b4",
+       "sha": "e17f8280b4"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] a history shortcut with no step strands a preview (scour): fixed e17f8280b4",
+       "sha": "e17f8280b4"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] a save finishing while its panel is hidden overwrites later edits (scour): fixed e17f8280b4 (same rule as D1; the unmounted path now reads the trial's current records, through labkit's new `useKeptValues`)",
+       "sha": "e17f8280b4"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] a save finishing after its trial closes recreates its records (scour): fixed e17f8280b4",
+       "sha": "e17f8280b4"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] section jump goes stale when manual input does not scroll (scour): fixed d92da757f4 (by the ruling's rule, a wheel that moves nothing leaves the pick lit, and the next real scroll re-reads it)",
+       "sha": "d92da757f4"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] the lit category goes stale on resize (scour): fixed d92da757f4",
+       "sha": "d92da757f4"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] scrolling outside the list changes the lit category (scour): fixed d92da757f4",
+       "sha": "d92da757f4"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] a filtered group's reset leaves hidden overrides (scour): fixed 795af6e1ac",
+       "sha": "795af6e1ac"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] the panel saves to the lab's branch over a story's own globals (scour): fixed 86ac968a4b",
+       "sha": "86ac968a4b"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1273-forge.shell.cssVars-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 7141,
+       "total": 7141
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.4556418,
+     "minutes": 39.99061666666667
+    },
+    {
+     "n": 2,
+     "on": "340fa95dbf50864b311e42a6644c4afa9f35b4b6",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/reveal.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/FrameView.tsx",
+        "packages/forge/src/shell/frameLink.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] revealing a token can scroll the lab outside the CSS Vars list (scour): fixed 312d564e2e",
+       "sha": "312d564e2e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] cross-tab variable edits leave a connected iframe stale (scour): fixed 3b379ae1ca",
+       "sha": "3b379ae1ca"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1273-forge.shell.cssVars-b2",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 7141,
+       "total": 7141
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.5175497999999998,
+     "minutes": 10.7683
+    }
+   ]
+  }
+ ],
+ "commit": "4b19ffdd37d56631bb4b2ae795d76d34b55d8e60",
+ "on": "main",
+ "started": "2026-12-24T00:10:00.775Z",
+ "ready": "scour1273-forge.shell.cssVars-b2",
+ "finished": "2026-12-24T01:14:52.722Z",
+ "landing": "main merged 57897d090e by hand",
+ "landedAt": "2026-12-24T01:00:51.000Z"
+}

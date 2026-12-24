@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { PathBuilder, withCorner, type PolygonPath } from '@weasel-js/geom';
 import type { PathDrawCommand } from '../DrawCommand';
 import { strokeMesh } from '../cache/strokeMeshCache';
@@ -22,4 +22,19 @@ describe('withCornersResolved', () => {
     expect(second.stroke!.vertexColors).toBe(first.stroke!.vertexColors);
     expect(strokeMesh(second.path, second.stroke!, undefined)).toBe(strokeMesh(first.path, first.stroke!, undefined));
   });
+
+  it('leaves empty per-anchor arrays empty, as every reader takes them for absent', () => {
+    const bare = { kind: 'path', path, fill: { paint: { color: '#fff' } }, vertexColors: [], stroke: { paint: { color: '#000' }, vertexColors: [], vertexWidths: [] } };
+    const out = withCornersResolved(bare as unknown as PathDrawCommand);
+    expect(out.path).not.toBe(path);
+    expect(out.vertexColors).toEqual([]);
+    expect(out.stroke).toMatchObject({ vertexColors: [], vertexWidths: [] });
+  });
+});
+
+it('requires a painted fill for path vertex colors', () => {
+  type Colored = { kind: 'path'; path: PolygonPath; vertexColors: number[] };
+  expectTypeOf<Colored>().not.toExtend<PathDrawCommand>();
+  expectTypeOf<Colored & { fill: { paint?: undefined } }>().not.toExtend<PathDrawCommand>();
+  expectTypeOf<Colored & { fill: { paint: { color: string } } }>().toExtend<PathDrawCommand>();
 });

@@ -19,10 +19,7 @@
   "packages/ui/src/components/PageTabs/PageTabs.stories.module.css",
   "packages/ui/src/components/PageTabs/PageTabs.stories.tsx",
   "packages/ui/src/components/PageTabs/PageTabs.tsx",
-  "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
-  "packages/ui/src/components/PageTabs/RenameField.tsx",
-  "packages/ui/src/components/PageTabs/index.ts",
-  "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+  "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
  ],
  "occasions": [
   {
@@ -79,6 +76,105 @@
    "at": "2026-12-06T03:58:18.618Z",
    "matcher": "gpt-6.2-sol",
    "findings": 15
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4012412,
+   "minutes": 1.6026,
+   "at": "2026-12-20T16:05:55.934Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4377218,
+   "minutes": 1.7643000000000002,
+   "at": "2026-12-20T16:07:42.905Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3871453,
+   "minutes": 1.55485,
+   "at": "2026-12-20T16:09:17.918Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.42118579999999994,
+   "minutes": 1.8443166666666668,
+   "at": "2026-12-20T16:11:09.846Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3978975,
+   "minutes": 1.4721833333333334,
+   "at": "2026-12-20T16:12:38.868Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4824835,
+   "minutes": 2.3767666666666667,
+   "at": "2026-12-20T16:15:02.261Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4972634,
+   "minutes": 1.9996833333333333,
+   "at": "2026-12-20T16:17:03.212Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4417625,
+   "minutes": 1.9087666666666667,
+   "at": "2026-12-20T16:18:58.450Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.41571220000000003,
+   "minutes": 1.8168833333333334,
+   "at": "2026-12-20T16:20:50.901Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -110,7 +206,11 @@
    "confidence": "sure",
    "fix": [
     "packages/ui/src/components/PageTabs/usePageTabs.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D37"
+   }
   },
   {
    "id": "D2",
@@ -351,6 +451,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D38"
    }
   },
   {
@@ -379,7 +483,11 @@
    },
    "fix": [
     "packages/ui/src/components/PageTabs/usePageTabs.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D39"
+   }
   },
   {
    "id": "D12",
@@ -400,6 +508,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D43"
    }
   },
   {
@@ -428,7 +540,11 @@
    },
    "fix": [
     "packages/ui/src/components/PageTabs/RenameField.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D44"
+   }
   },
   {
    "id": "D14",
@@ -452,7 +568,11 @@
    },
    "fix": [
     "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D45"
+   }
   },
   {
    "id": "D15",
@@ -473,6 +593,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D46"
    }
   },
   {
@@ -509,24 +633,30 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     7
     ]
    },
    "fix": [
     "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
     "packages/ui/src/useReorderDragList.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D47"
+   }
   },
   {
    "id": "D18",
    "claim": "Alt+arrow reorders in the wrong direction on a reversed curved track.",
    "where": "packages/ui/src/components/PageTabs/usePageTabs.tsx:158 (createKeyCapture)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "In an LTR document, lay pages along an arc that runs from screen right to screen left. Alt+Left on a middle tab decrements its page index, moving it toward screen right. The chord should move the tab toward the arrow, as it does on the straight strip.",
    "fix": [
     "packages/ui/src/components/PageTabs/usePageTabs.tsx",
@@ -537,12 +667,22 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    9,
+    10,
+    12
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     9,
+     10,
+     12
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D40"
    }
   },
   {
@@ -588,6 +728,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D41"
    }
   },
   {
@@ -610,6 +754,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D42"
    }
   },
   {
@@ -633,9 +781,593 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Dragging to select text in a page name can scroll the curved tab strip.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:48 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Use an overflowing curved strip with onRename and without onMove, open a rename field, then drag across the text to select it. The outer capture handler starts a run-scroll session before the input can stop bubbling. Crossing the scroll threshold takes pointer capture and scrolls the strip during the text selection. The field should keep the pointer gesture.",
+   "size": "line",
+   "cause": "scroll capture includes rename input",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part5_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D14",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The navigation-only story cannot switch pages.",
+   "where": "packages/ui/src/components/PageTabs/PageTabs.stories.tsx:51 (NavigateOnly)",
+   "severity": "low",
+   "scenario": "Open NavigateOnly and choose Page 1 by click or keyboard. The supplied callback discards the choice and current stays hardcoded to \"b\", so Page 2 stays selected. The story says the strip navigates and should demonstrate its controlled selection changing.",
+   "size": "function",
+   "cause": "controlled selection never updated",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part5_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D15",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Curved PageTabs reorder jumps across the seam of a closed track.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:42 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Drag a page near the end of a circle past the closure by a few pixels → the pointer measurement wraps back to the start and the drop gap jumps to the first tab. The pointer should stay unwrapped around its previous position, as it does when scrolling the same run.",
+   "size": "function",
+   "cause": "closed-track projection has no previous position",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
+    "packages/ui/src/useReorderDragList.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part5_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D17",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A corner drag can write an edge control into the wrong point after a patch changes type mid-drag.",
+   "where": "packages/ui/src/components/MeshEditor/MeshHandles.tsx:126 (handleEdit)",
+   "severity": "medium",
+   "scenario": "Drag a corner shared by two Coons patches and let the caller write back a preview. While the drag is open, replace the first patch with a tensor patch preserving its boundary. Its new interior point lands between the two patches' carried controls in the recalculated refs. DragPoint calls the latest place with the original edit.from, and the open edit writes the result using the original refs. The first newly inserted interior position is now written into the second patch's edge-control slot, instead of preserving or safely ending the original edit.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "function",
+   "cause": "live placement changes the ordering of the captured edit part",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    13
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The patch swatch overstates mesh opacity.",
+   "where": "packages/ui/src/components/MeshEditor/MeshEditor.tsx:167 (previewOf)",
+   "severity": "medium",
+   "scenario": "Set a solid-colored mesh to 50% with the opacity slider in PaintInput. The preview helper fades its base and four radial layers independently before CSS composites them. At the center, the partially opaque radials stack over the already 50%-opaque base, making the swatch more than 50% opaque. The mesh shader applies opacity once to the finished surface.",
+   "fix": [
+    "packages/paint/src/paintPreview.ts"
+   ],
+   "size": "design",
+   "cause": "opacity applied to each compositing layer",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     6,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The horizontal scrollport clips the selected page marker at the strip border.",
+   "where": "packages/ui/src/components/PageTabs/PageTabs.module.css:21 (.strip .list)",
+   "severity": "low",
+   "scenario": "Select a page in the straight strip, including the ManyPages story. The selected tab's two-pixel marker starts at top: -1px to cover the strip border. Horizontal auto overflow makes the list a scrollport on both axes, so the pixel that should cover the border is clipped even when all pages fit.",
+   "size": "function",
+   "cause": "tab marker extends outside the list's overflow clip",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     11,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabs.module.css"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Switching the enclosing track between straight and curved drops tab focus.",
+   "where": "packages/ui/src/components/PageTabs/PageTabs.tsx:49 (PageTabs)",
+   "severity": "medium",
+   "scenario": "A keyboard user focuses a page tab and changes a track-shape setting from a line to an arc while the page strip remains present. React replaces the straight component subtree with the curved one, removing the focused tab. Neither branch restores focus to the same page, so subsequent tab navigation resumes outside the strip.",
+   "fix": [
+    "packages/ui/src/components/PageTabs/PageTabsAlong.tsx",
+    "packages/ui/src/components/PageTabs/usePageTabs.tsx"
+   ],
+   "size": "design",
+   "cause": "layout variants remount all tab elements",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    13
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Changing blend space leaves every mesh swatch unchanged",
+   "where": "packages/ui/src/components/MeshEditor/MeshEditor.tsx:167 (previewOf)",
+   "severity": "medium",
+   "scenario": "Give a patch contrasting saturated corner colors and use the editor's switch to change sRGB to OKLab. The artwork's interior changes, but the patch swatch returns the same CSS string because its preview helper uses only the corner colors and overall alpha. The swatch should reflect the blend space the editor is showing.",
+   "fix": [
+    "packages/paint/src/paintPreview.ts"
+   ],
+   "size": "design",
+   "cause": "mesh swatch ignores interpolation space",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     7,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Dragging a merged mesh handle back to its start can still change the mesh.",
+   "where": "packages/ui/src/components/MeshEditor/MeshHandles.tsx:126 (handleEdit)",
+   "severity": "medium",
+   "scenario": "Two independently positioned patches meet with corners within the renderer's merge tolerance but with slightly different coordinates. Drag the shared corner away and back to its original displayed center. The placement assigns that center to both copies and translates the second copy's controls, committing a change where returning to the start should restore every captured point exactly.",
+   "fix": [
+    "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "start position is recomputed through seam snapping",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Removing the dragged mesh patch mid-drag can redirect the edit to a surviving patch.",
+   "where": "packages/ui/src/components/MeshEditor/MeshHandles.tsx:113 (handleEdit)",
+   "severity": "medium",
+   "scenario": "Start dragging a corner of patch 1 in a two-patch mesh. While the pointer is captured, the controlled value removes patch 1 and retains patch 2. The saved refs still resolve at index 0, and frozen handles keep the same keys, so moving or canceling the gesture can write patch 1's coordinates into the surviving patch. Removing the target should end the edit without writing those coordinates.",
+   "fix": [
+    "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "edit validates point existence without checking patch-list shape",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An open MenuButton can invoke a row after the caller disables that row.",
+   "where": "packages/ui/src/components/MenuButton/MenuButton.tsx:96 (MenuButton)",
+   "severity": "medium",
+   "scenario": "Open a static items menu while Export is enabled, then update items to disable Export while background work runs. The open menu retains its enabled entry and choosing it still invokes the latest onAction for Export, even though the current item says it cannot be chosen.",
+   "fix": [
+    "packages/ui/src/components/MenuButton/MenuButton.tsx",
+    "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+   ],
+   "size": "design",
+   "cause": "menu snapshots item permissions while dispatching the current callback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A read-only opacity slider keeps the visual affordance of an editable one.",
+   "where": "packages/ui/src/components/OpacityRange/OpacityRange.module.css:19 (.range:is(:disabled, [data-disabled]))",
+   "severity": "low",
+   "scenario": "Set readOnly in the OpacityRange story. InlineRange refuses edits and marks the slider aria-readonly, but the opacity styling only matches disabled attributes, leaving the accent fill, thumb and pointer cursor visible on a track the user cannot move.",
+   "fix": [
+    "packages/ui/src/components/OpacityRange/OpacityRange.module.css"
+   ],
+   "size": "function",
+   "cause": "inert-track selectors omit the read-only state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Adding a mesh patch during a drag leaves new seam points outside the edit.",
+   "where": "packages/ui/src/components/MeshEditor/MeshHandles.tsx:67 (MeshHandles)",
+   "severity": "low",
+   "scenario": "Start dragging the right corner of a patch, then append a neighboring patch through the controlled value with a corner at the same position. All the original edit refs still exist, so the edit stays open and the frozen grouping excludes the newly shared corner. Continuing the drag moves only the original corner and tears the seam. The topology change should end the drag or reconcile the shared points.",
+   "size": "function",
+   "cause": "edit validity checks point indices without checking topology",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A held menu trigger still evaluates its entries factory.",
+   "where": "packages/ui/src/components/MenuButton/MenuButton.tsx:131 (MenuButton)",
+   "severity": "low",
+   "scenario": "Give a current MenuButton an entries factory that reads the currently selected document and place the button in a read-only scope. The trigger stays focusable, and Enter still calls build() before useMenuTrigger checks the hold in show(). The factory runs although the menu cannot open, contrary to the documented invocation timing.",
+   "fix": [
+    "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+   ],
+   "size": "line",
+   "cause": "hold checked after eager factory evaluation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A straight page tab's drop mark replaces its keyboard focus ring.",
+   "where": "packages/ui/src/components/PageTabs/PageTabs.module.css:51 (dropBefore and dropAfter)",
+   "severity": "low",
+   "scenario": "Leave keyboard focus on a tab and drag a different tab toward its insertion edge while the focused tab remains in focus. The drop target's more specific box-shadow replaces the focus ring, and the normal focus outline is transparent. The drop mark and focus indicator should both remain visible.",
+   "size": "function",
+   "cause": "drop and focus paint through competing box shadows",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Straight page tabs compute drag destinations backward in RTL.",
+   "where": "packages/ui/src/components/PageTabs/PageTabs.tsx:53 (PageTabsLine)",
+   "severity": "medium",
+   "scenario": "Put three movable pages in a right-to-left strip and drag the rightmost page toward the left. The default horizontal reorder line supplies increasing screen x as the pointer coordinate, but its midpoints are collected in DOM order from right to left. The midpoint search expects the opposite ordering, so it can choose an end gap when the pointer is over an intermediate gap. Alt+arrow already treats the strip as RTL.",
+   "size": "function",
+   "cause": "straight strip uses a physical x coordinate with logical tab order",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Completed drags keep the old mesh's handle groups alive.",
+   "where": "packages/ui/src/components/MeshEditor/MeshHandles.tsx:101 (MeshHandles)",
+   "severity": "low",
+   "scenario": "Drag a point on a large mesh, finish the drag, and replace its value with a small mesh in the same mounted editor. The old groups and their coordinate objects stay in state until another drag or unmount, even though the rendered handles now come from the small mesh.",
+   "size": "function",
+   "cause": "frozen groups have no cleanup at edit end",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Opening a mesh with a missing patch list crashes its color editor.",
+   "where": "packages/ui/src/components/MeshEditor/MeshEditor.tsx:128 (MeshEditor)",
+   "severity": "medium",
+   "scenario": "Open the paint inspector for a document mesh whose patch list is missing. The renderer's patchesOf and the mesh paint kind explicitly accept this document case as an empty mesh, and the mesh discriminator still accepts it. MeshEditor calls value.patches.map and throws instead of drawing an empty patch list.",
+   "size": "function",
+   "cause": "editor bypasses the mesh patch accessor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The opacity draft hides an authoritative update that falls in the same percent bucket.",
+   "where": "packages/ui/src/components/OpacityRange/OpacityRange.tsx:28 (percentPart)",
+   "severity": "low",
+   "scenario": "Use a commit-only slider with 8-bit alpha 127/255, which displays 50%. Drag it to 70%, then let the owner replace its value with 128/255 while the drag is held. Both owner values read as 50 in the edit part, so the draft stays at 70 and release can commit it over the authoritative update. The edit protocol says an owner write supersedes the displayed draft.",
+   "size": "function",
+   "cause": "the edit observes rounded percent instead of owner alpha",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Straight page tabs lose their drop marker in forced colors.",
+   "where": "packages/ui/src/components/PageTabs/PageTabs.module.css:51 (.dropBefore and .dropAfter)",
+   "severity": "low",
+   "scenario": "Drag a page in the straight strip with forced colors active. Its only insertion indicator is an inset box shadow, which forced colors suppresses. The curved strip's SVG drop stroke explicitly uses Highlight and remains visible in the same setting.",
+   "size": "function",
+   "cause": "shadow-only insertion indicator",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Wheel scrolling during a curved tab drag leaves the drop preview at the old destination.",
+   "where": "packages/ui/src/components/PageTabs/PageTabsAlong.tsx:53 (PageTabsAlong)",
+   "severity": "medium",
+   "scenario": "Drag a tab on an overflowing curved strip, hold the pointer still, and wheel-scroll enough to move another tab's midpoint past it. The run updates its slot positions, but the SVG marker is still drawn at the stored target index from the last pointer move. Release at that same pointer position and the reorder handler recalculates the destination from the scrolled rows, so the tab can land somewhere other than the gap shown before release.",
+   "fix": [
+    "packages/ui/src/useReorderDragList.ts"
+   ],
+   "size": "function",
+   "cause": "drop preview is refreshed by pointer movement alone",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Appending an unrelated mesh patch can leave a canceled corner preview in the paint.",
+   "where": "packages/ui/src/components/MeshEditor/MeshEditor.tsx:30 (cornerPart)",
+   "severity": "medium",
+   "scenario": "Preview a color change on the first patch using onInput, then append another patch to the latest paint while the color control is still editing. The first patch remains in place, but the count check makes its edit part disappear. The edit sends onCancel without restoring the first patch's original color, so a controlled caller that keeps the emitted paint retains the canceled preview. A surviving corner must either keep its edit or restore its starting color when the edit ends.",
+   "fix": [
+    "packages/ui/src/components/MeshEditor/MeshEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "total patch count used as a corner-existence check",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Changing a mesh patch from Coons to tensor during a drag leaves the new interior control behind.",
+   "where": "packages/ui/src/components/MeshEditor/MeshHandles.tsx:113 (handleEdit)",
+   "severity": "medium",
+   "scenario": "Drag a corner of a 12-point patch, then replace the patch in place with its 16-point tensor form while keeping the corner and edge controls. The original edit part still reads successfully because all its refs exist. The next pointer move uses the latest place function and includes the new interior neighbor in its output, but the original edit part only writes its original refs. The interior neighbor stays behind while the corner moves, despite the tensor corner carrying it. The edit should keep a consistent point set throughout or end when the patch changes form.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+   ],
+   "size": "design",
+   "cause": "placement and edit use different point sets after a topology change",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "ui.components.part5",
- "lines": 1215
+ "lines": 1215,
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 317,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "56aa2045eae1e252892cf117b9b3a568319d2a3a",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "56aa2045eae1e252892cf117b9b3a568319d2a3a",
+   "to": "91d067677607f898939e95dd5af7202b2f017d32",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "91d067677607f898939e95dd5af7202b2f017d32",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.865,
+   "lost": 3
+  }
+ ]
 }

@@ -195,7 +195,7 @@ export function unitSpellings(text: string): readonly string[] {
  *  the catalog does not know. */
 export function unitTexts(text: string): readonly string[] {
   const u = catalogUnit(text);
-  return u === undefined ? [text] : [...new Set([text, ...keysOf(u)])];
+  return u === undefined ? [text] : [...new Set([text, ...keysOf(u).filter((key) => catalogUnit(key) === u)])];
 }
 
 /** Number text followed by the unit `text` names, as {@link unitSymbol} writes it: spaced when asked, unless the form attaches. */

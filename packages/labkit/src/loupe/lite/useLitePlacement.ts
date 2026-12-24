@@ -1,3 +1,4 @@
+import { subscribePortalHosts } from '@weasel-js/gestures';
 import { watchDevicePixelRatio } from '@weasel-js/react';
 import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
@@ -19,6 +20,8 @@ export interface LitePlacement {
   /** Host px per `into`'s px on each axis: what the lens's host-px width and height are multiplied by to draw it at
    *  the size the host shows it, under an ancestor scale the host and the portal do not share. */
   scale: LoupePoint;
+  /** Client px per `into`'s px on each axis. */
+  slotScale: LoupePoint;
   dpr: number;
   /** The theme the bubble carries when seated past its host's themed ancestor, which clipped it. */
   theme: LiteTheme | null;
@@ -38,13 +41,13 @@ function ratioOf(host: LoupePoint, into: LoupePoint): LoupePoint {
 }
 
 /** Where a lens over `host` centered on `center` and showing `shows` (both host px) is drawn, at `density`, the last
- *  one the display reported, or the host window's own before any report. */
+ *  one the display reported, or the host window's own before any report. Null while a transform flattens what it would be drawn in. */
 function placementOf(
   host: HTMLElement,
   center: LoupePoint,
   shows: LoupePoint,
   density: number | null,
-): LitePlacement {
+): LitePlacement | null {
   const client = clientPointIn(host, center);
   const reticle = clientPointIn(host, shows);
   const dpr = density ?? host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
@@ -53,10 +56,11 @@ function placementOf(
   if (body) {
     // The bubble is positioned absolutely in the body: from inside its border, in its scrolled content.
     const box = layoutBoxOf(body);
-    const [x, y] = clientToCanvasRect(box, client.x, client.y);
+    const at = clientToCanvasRect(box, client.x, client.y);
+    if (!at) return null;
     const aim = {
-      x: x - body.clientLeft + body.scrollLeft,
-      y: y - body.clientTop + body.scrollTop,
+      x: at[0] - body.clientLeft + body.scrollLeft,
+      y: at[1] - body.clientTop + body.scrollTop,
     };
     return {
       into: body,
@@ -65,17 +69,22 @@ function placementOf(
       reticle,
       dpr,
       scale: ratioOf(hostScale, box.scale),
+      slotScale: box.scale,
       theme: null,
     };
   }
   const seat = liteSeatOf(host);
-  const aim = { x: (client.x - seat.left) / seat.scale.x, y: (client.y - seat.top) / seat.scale.y };
+  const aim = seat.toLocal(client.x, client.y);
   const scale = ratioOf(hostScale, seat.scale);
-  return { into: seat.host, fixed: true, aim, reticle, dpr, scale, theme: seat.theme };
+  // Negative along an axis a reflection runs backward: the lens is drawn at the same size there.
+  const slotScale = { x: Math.abs(seat.scale.x), y: Math.abs(seat.scale.y) };
+  const { host: into, theme } = seat;
+  return { into, fixed: true, aim, reticle, dpr, scale, slotScale, theme };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
- *  when the display's density changes or the host moves under a still lens. */
+ *  when the display's density changes, the host moves under a still lens, or an element above it gains, loses, or
+ *  changes a theme. */
 export function useLitePlacement(
   host: RefObject<HTMLElement | null>,
   visible: boolean,
@@ -97,7 +106,11 @@ export function useLitePlacement(
       setDensity(null);
     };
   }, [host, visible]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves, each of which re-places the lens
+  useEffect(() => {
+    const el = host.current;
+    return visible && el ? subscribePortalHosts(el, moved) : undefined;
+  }, [host, visible]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves and theme changes, each of which re-places the lens
   useLayoutEffect(() => {
     const el = host.current;
     const placed =

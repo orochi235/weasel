@@ -1,4 +1,5 @@
 import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type Context, type CSSProperties, type RefObject } from 'react';
+import { useListenOn } from '@weasel-js/react';
 import type { RunAlign, TrackRun } from '@weasel-js/geom';
 import { createEmitter } from '@weasel-js/registry';
 import { ownMatches } from '@weasel-js/gestures';
@@ -135,12 +136,12 @@ export function useRunSlotHost({ slots, root, run, gap, align, overflow, ownsPre
   // Re-rendered with the parts it publishes to, so it reads them again once they carry their keys.
   useSyncExternalStore(slots.subscribe, slots.current, slots.current);
   // A part that renders elsewhere, as React Aria renders a tab, may take its key in a commit of its own.
-  useLayoutEffect(() => {
-    const el = root.current;
-    if (el === null || typeof MutationObserver === 'undefined') return;
+  useListenOn(root, (el) => {
+    if (typeof MutationObserver === 'undefined') return () => {};
     const look = (): void => setSeen((prev) => seenUnder(root.current, prev));
+    look();
     const watch = new MutationObserver(look);
-    watch.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: [RUN_SLOT] });
+    watch.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: [RUN_SLOT, RUN_HOST] });
     if (typeof ResizeObserver !== 'undefined') {
       sizes.current = { observer: new ResizeObserver(look), watched: new Set() };
       rewatch(sizes.current, slotItems(el));
@@ -150,9 +151,9 @@ export function useRunSlotHost({ slots, root, run, gap, align, overflow, ownsPre
       sizes.current?.observer.disconnect();
       sizes.current = null;
     };
-  }, [root]);
+  });
   const lengths = useItemLengths(root, seen.keys, keyOf, slotItems);
-  const row = useRunRow({ root, keyOf, itemsOf: slotItems, run, lengths: seen.keys.map((key) => lengths.get(key) ?? 0), gap, align, overflow, ownsPress });
+  const row = useRunRow({ root, keyOf, keys: seen.keys, itemsOf: slotItems, run, lengths: seen.keys.map((key) => lengths.get(key) ?? 0), gap, align, overflow, ownsPress });
   const index = new Map(seen.keys.map((key, i) => [key, i]));
   const placeOf = (key: string): RunItemPlace | undefined => {
     const i = index.get(key);
@@ -162,7 +163,7 @@ export function useRunSlotHost({ slots, root, run, gap, align, overflow, ownsPre
   const places = new Map<string, RunSlotProps>();
   for (const key of seen.keys) {
     const at = placeOf(key)!;
-    places.set(key, { [RUN_SLOT]: key, className: at.className, style: at.style, 'data-clipped': at.clipped, 'data-run-at': at.at * run.length, 'data-inside': insideOf(run, at.at) });
+    places.set(key, { [RUN_SLOT]: key, className: at.className, style: at.style, 'data-clipped': at.clipped, 'data-run-at': at.at * run.length, 'data-inside': insideOf(run, at.at, at.past) });
   }
   useLayoutEffect(() => slots.publish(places));
   useLayoutEffect(() => () => slots.publish(null), [slots]);

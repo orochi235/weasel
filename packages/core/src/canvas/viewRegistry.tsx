@@ -29,8 +29,8 @@ import { createViewIdClaims } from './viewIdClaims';
  */
 export interface SurfaceHandle {
   /** A client point in the surface's own world — the conversion the surface
-   *  itself makes, its `clientToWorld` override included. */
-  clientToWorld(clientX: number, clientY: number): [number, number];
+   *  itself makes, its `clientToWorld` override included. Null where it has none. */
+  clientToWorld(clientX: number, clientY: number): [number, number] | null;
   /** The outer camera. */
   view(): View;
   /** The canvas's CSS-pixel size. */
@@ -56,10 +56,12 @@ export interface SurfaceHandle {
      *  the wrong pixels. `data`'s `getIsVisible` is the chrome predicate. */
     only?: readonly RenderLayer<unknown>[],
   ): { layerId: string; hit: LayerHit } | null;
+  /** Those of `layers`, on the surface's stack, that it paints, in the order it paints them. */
+  painted(layers: readonly RenderLayer<unknown>[]): readonly RenderLayer<unknown>[];
   /** Whether a registered layer claims a canvas-local point on the surface's
-   *  own frame. Registered layers paint over every view, so such a point is
-   *  theirs even inside a view's rect. */
-  claimsAbove(x: number, y: number): boolean;
+   *  own frame, so that it is theirs even inside a view's rect. With `view`,
+   *  the layer of a view the surface paints, only those painted over it. */
+  claimsAbove(x: number, y: number, view?: RenderLayer<unknown>): boolean;
   /** The root camera's input write: clamped, forwarded when controlled, and ending a glide. */
   setView?(next: View): void;
 }
@@ -67,7 +69,7 @@ export interface SurfaceHandle {
 /**
  * A client point in the surface's CSS pixels, from its top-left: the surface's
  * own world point put back through its camera, so a `clientToWorld` override
- * reaches every view declared on it.
+ * reaches every view declared on it. Null where the surface maps no point.
  *
  * @internal
  */
@@ -75,10 +77,10 @@ export function surfaceLocal(
   surface: Pick<SurfaceHandle, 'clientToWorld' | 'view'> | null,
   clientX: number,
   clientY: number,
-): { x: number; y: number } {
+): { x: number; y: number } | null {
   if (!surface) return { x: clientX, y: clientY };
-  const [worldX, worldY] = surface.clientToWorld(clientX, clientY);
-  return viewWorldToScreen(surface.view(), { x: worldX, y: worldY });
+  const world = surface.clientToWorld(clientX, clientY);
+  return world && viewWorldToScreen(surface.view(), { x: world[0], y: world[1] });
 }
 
 /**
@@ -103,6 +105,8 @@ export interface ViewRegistration {
   layer: ViewportLayer<unknown>;
   /** `false` keeps input over the view on the canvas beneath it. */
   interactive: boolean;
+  /** Whether this view draws from another view and is skipped by source lookup. */
+  followsView?(): boolean;
   /** `false` leaves `layer` for a host to draw — a HUD window's interior — so
    *  the surface does not paint it too. */
   paint: boolean;
@@ -112,6 +116,8 @@ export interface ViewRegistration {
    *  reaches a view without a dispatch — hover — so it judges this view's
    *  paint rather than the surface's. */
   layerIsPainted(layerId: string): boolean;
+  /** Where this view paints each scene layer, higher being nearer the top, or null for the document's order. */
+  layerRanks(): ReadonlyMap<string, number> | null;
   /** The layers this view draws, in order — what a view nested in it paints
    *  from. */
   drawnLayers(): readonly RenderLayer<unknown>[];
@@ -136,8 +142,7 @@ export interface ViewRegistry extends ViewMarkerRegistry {
   list(): readonly ViewRegistration[];
   /** The live registration with `id`, if any. */
   get(id: string): ViewRegistration | undefined;
-  /** The innermost view painted under a canvas-local point, whether or not it
-   *  takes input, passing over `except` and the views nested in it. */
+  /** The source view painted under a canvas-local point, including noninteractive views. */
   viewAt(at: { x: number; y: number }, opts?: { except?: string }): ViewAt;
   /** What view `id` shows (`null`: the surface's root), or `null` while there is no such view. */
   aimOf(id: string | null): ViewAim | null;
@@ -177,15 +182,26 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
     const ordered = (): ViewRegistration[] => nestedOrder([...entriesRef.current.keys()].sort((a, b) => (
       a.order - b.order || entriesRef.current.get(a)! - entriesRef.current.get(b)!
     )));
+    /** The views on screen, in the order they are painted. The surface judges the ones it paints; a view a host
+     *  draws keeps its place among them. */
+    const onScreen = (): ViewRegistration[] => {
+      const all = ordered();
+      const surface = surfaceRef.current;
+      if (!surface) return all;
+      const byLayer = new Map(all.filter((r) => r.paint).map((r) => [r.layer as RenderLayer<unknown>, r]));
+      const painted = surface.painted([...byLayer.keys()]).map((l) => byLayer.get(l)!);
+      const shown = new Set(painted);
+      let next = 0;
+      return all.filter((r) => !r.paint || shown.has(r)).map((r) => (r.paint ? painted[next++]! : r));
+    };
     const get = (id: string): ViewRegistration | undefined => {
       for (const r of entriesRef.current.keys()) if (r.id === id) return r;
       return undefined;
     };
-    /** Whether `r` is `id` or nested in it, however deep. */
-    const within = (r: ViewRegistration, id: string): boolean => {
+    const excludedFromLookup = (r: ViewRegistration, except: string | undefined): boolean => {
       const seen = new Set<ViewRegistration>();
       for (let at: ViewRegistration | undefined = r; at && !seen.has(at); at = at.parent === undefined ? undefined : get(at.parent)) {
-        if (at.id === id) return true;
+        if (at.id === except || at.followsView?.()) return true;
         seen.add(at);
       }
       return false;
@@ -195,11 +211,14 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
         const surface = surfaceRef.current;
         const view = surface?.view() ?? IDENTITY_VIEW;
         const dims = surface?.dims() ?? UNMEASURED_DIMS;
-        return ordered().filter((r) => r.interactive).map((r) => r.layer.resolvable(view, dims));
+        return onScreen().filter((r) => r.interactive).map((r) => r.layer.resolvable(view, dims));
       },
       root: () => surfaceRef.current?.view() ?? IDENTITY_VIEW,
       toLocal: (clientX, clientY) => surfaceLocal(surfaceRef.current, clientX, clientY),
-      occluded: (x, y) => surfaceRef.current?.claimsAbove(x, y) ?? false,
+      occluded: (x, y, { id }) => {
+        const over = get(id);
+        return surfaceRef.current?.claimsAbove(x, y, over?.paint ? over.layer as RenderLayer<unknown> : undefined) ?? false;
+      },
     });
     const registry: ViewRegistry = {
       resolver,
@@ -218,13 +237,13 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
         const surface = surfaceRef.current;
         const view = surface?.view() ?? IDENTITY_VIEW;
         const dims = surface?.dims() ?? UNMEASURED_DIMS;
-        const except = opts?.except;
-        const list = ordered();
+        const list = onScreen();
         for (let i = list.length - 1; i >= 0; i--) {
           const r = list[i]!;
-          if (except !== undefined && within(r, except)) continue;
-          const v = r.layer.resolvable(view, dims);
-          if (viewContains(v, x, y)) return { id: v.id, view: v.view, rect: v.rect };
+          if (excludedFromLookup(r, opts?.except)) continue;
+          const { layer } = r;
+          const v = layer.resolveAt ? layer.resolveAt(view, dims, x, y) : layer.resolvable(view, dims);
+          if (v && viewContains(v, x, y)) return { id: v.id, view: v.view, rect: v.rect };
         }
         return { id: null, view, rect: { x: 0, y: 0, width: dims.width, height: dims.height } };
       },

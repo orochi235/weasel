@@ -186,8 +186,8 @@ these to drop the copies into a container. The clone's commit is labeled `'Clone
 - The written nodes' own minimum sizes are a floor under every constraint, and the scene's output grid shapes the
   poses after the snap and the constraints.
 - `ctx.current` holds one entry, under `draggedIds[0]`: the box the frame landed.
-- `createResizeAction({ commit })` runs `commit` in place of the scene commit, and asks the constraints for no
-  `onEnd` answer.
+- `createResizeAction({ commit })` runs `commit` in place of the scene commit, after every constraint's `onEnd`,
+  which is told `answered: true` and whose answer is ignored.
 
 ### Rotate
 
@@ -353,6 +353,7 @@ An action that takes behaviors runs them with core's helpers, as the editing act
 |---|---|
 | `runBehaviorStart(behaviors, ctx)` | Every `onStart` in order; on a throw, cancels and settles those already started, then rethrows. |
 | `reduceBehaviorEnd(behaviors, ctx, own?)` | Every `onEnd` in order; returns the first answer, `undefined` when all deferred. `own` is what `TEnd` adds to `BehaviorEnd` (`OwnEndFields`), required exactly when it adds something. |
+| `runBehaviorEnd(behaviors, ctx)` | Every `onEnd`, told `answered: true`, for a commit the host claimed. |
 | `runBehaviorCancel(behaviors, ctx)` | Every `onCancel`. |
 | `runBehaviorSettled(behaviors, ctx, committed)` | Every `onSettled`. |
 | `readRunLifecycle(source, defaultLabel, behaviors?)` | A `RunLifecycle` (`label`, `labelFor(ops)`, `transient`, `start(ids)`, `end(committed)`), `start` and `end` each firing at most once, `end` only after `start`. |

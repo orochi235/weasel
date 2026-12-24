@@ -1,3 +1,7 @@
+import { mat3 } from '@weasel-js/geom';
+import { contentBox } from '../retain/contentBounds';
+import { retainStampFor } from '../retain/retainStamp';
+import { holdsRawFragShader } from '../paintedBounds';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from './ShaderProgram';
@@ -97,6 +101,64 @@ describe('CustomPrograms re-registration', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
+  it('retries a failed source after release and registration', () => {
+    const { gpu, state } = countingDevice();
+    const programs = new CustomPrograms(gpu);
+    const source = { glsl: { frag: FRAG } };
+    const release = programSourceRegistry.register('fx', source);
+    state.lost = true;
+    expect(programs.ensure('fx')).toBeNull();
+    release();
+    programs.refresh();
+    programSourceRegistry.register('fx', source);
+    state.lost = false;
+    expect(programs.ensure('fx')).not.toBeNull();
+  });
+
+  it('invalidates retained output when a skipped program becomes drawable', () => {
+    const { gpu } = countingDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', { glsl: { frag: 'BROKEN' } });
+    expect(programs.ensure('fx')).toBeNull();
+    const epoch = programs.epoch;
+    registerProgram('fx', { glsl: { frag: FRAG } }, { replace: true });
+    programs.register('fx');
+    expect(programs.epoch).toBeGreaterThan(epoch);
+  });
+
+  it('leaves retained output alone when a program nothing was skipped for first compiles', () => {
+    const programs = new CustomPrograms(countingDevice().gpu);
+    registerProgram('fx', { glsl: { frag: FRAG } });
+    const epoch = programs.epoch;
+    expect(programs.ensure('fx')).not.toBeNull();
+    expect(programs.epoch).toBe(epoch);
+  });
+
+  it('leaves a retained surface stale once a program it skipped has a new source to compile', () => {
+    const programs = new CustomPrograms(countingDevice().gpu);
+    registerProgram('fx', { glsl: { frag: 'BROKEN' } });
+    expect(programs.ensure('fx')).toBeNull();
+    programs.refresh();
+    const stamp = retainStampFor([programs.epoch]);
+    expect(retainStampFor([programs.epoch])).toEqual(stamp);
+    registerProgram('fx', { glsl: { frag: FRAG } }, { replace: true });
+    programs.refresh();
+    expect(retainStampFor([programs.epoch])).not.toEqual(stamp);
+    expect(programs.ensure('fx')).not.toBeNull();
+  });
+
+  it('leaves a retained surface stale once a failed source compiles on an explicit retry', () => {
+    const { gpu, state } = countingDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', { glsl: { frag: FRAG } });
+    state.lost = true;
+    expect(programs.ensure('fx')).toBeNull();
+    state.lost = false;
+    const stamp = retainStampFor([programs.epoch]);
+    programs.register('fx');
+    expect(retainStampFor([programs.epoch])).not.toEqual(stamp);
+  });
+
   it('compiles nothing again for a program already built from its registered source', () => {
     const { gpu, state } = countingDevice();
     const programs = new CustomPrograms(gpu);
@@ -133,6 +195,26 @@ describe('CustomPrograms re-registration', () => {
     expect(programs.epoch).toBeGreaterThan(epoch);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(programs.ensure('fx')).toBeNull();
+  });
+
+  it('uses the drawn source for bounds and raw fragment reads after a failed replacement', () => {
+    const { gpu } = countingDevice();
+    const programs = new CustomPrograms(gpu);
+    const program = registerProgram('fx', {
+      glsl: { vert: 'void main() {}', frag: FRAG.replace('1.0', 'gl_FragCoord.x') },
+    });
+    expect(programs.ensure('fx')).not.toBeNull();
+    registerProgram('fx', { glsl: { frag: `${FRAG}// BROKEN\n` } }, { replace: true });
+    programs.refresh();
+    const commands = [{
+      kind: 'shader' as const, program, uniforms: {}, bounds: { x: 10, y: 20, width: 30, height: 40 },
+    }];
+    expect(contentBox(commands, mat3.identity(), [], 1, programs.drawnSource).x0).toBe(-Infinity);
+    expect(holdsRawFragShader(commands, programs.drawnSource, programs.epoch)).toBe(true);
+    registerProgram('fx', { glsl: { frag: FRAG } }, { replace: true });
+    programs.refresh();
+    expect(contentBox(commands, mat3.identity(), [], 1, programs.drawnSource).x0).toBe(9);
+    expect(holdsRawFragShader(commands, programs.drawnSource, programs.epoch)).toBe(false);
   });
 
   it('keeps drawing the previous source across a context restore when the re-registered one fails', () => {
@@ -192,6 +274,24 @@ describe('CustomPrograms re-registered with WGSL the GPU answers for later', () 
     expect(made[0].deleted).toBe(false);
   });
 
+  it('reports compilation readiness without settling a replacement', () => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', source('vec4f(1.0)'));
+    const working = programs.ensure('fx');
+    expect(programs.programsReady()).toBe(false);
+    made[0].ready = true;
+    expect(programs.programsReady()).toBe(true);
+    registerProgram('fx', source('undeclared'), { replace: true });
+    programs.register('fx');
+    expect(programs.programsReady()).toBe(false);
+    made[1].ready = true;
+    made[1].failure = new Error('unresolved identifier');
+    expect(programs.programsReady()).toBe(true);
+    expect(programs.ensure('fx')).toBe(working);
+    expect(made[1].deleted).toBe(false);
+  });
+
   it('swaps the replacement in once it compiles', () => {
     const { gpu, made } = wgslDevice();
     const programs = new CustomPrograms(gpu);
@@ -205,5 +305,64 @@ describe('CustomPrograms re-registered with WGSL the GPU answers for later', () 
     expect(made[0].deleted).toBe(true);
     expect(programs.epoch).toBe(epoch + 1);
     expect(made).toHaveLength(2);
+  });
+
+  it('keeps drawing the first source, compiling nothing, once it is registered again over a replacement that had compiled', () => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', source('vec4f(1.0)'));
+    const working = programs.ensure('fx');
+    registerProgram('fx', source('vec4f(0.5)'), { replace: true });
+    programs.refresh();
+    const epoch = programs.epoch;
+    made[1].ready = true;
+    registerProgram('fx', source('vec4f(1.0)'), { replace: true });
+    programs.refresh();
+    expect(programs.ensure('fx')).toBe(working);
+    expect(made.map((p) => p.deleted)).toEqual([false, true]);
+    expect(programs.epoch).toBe(epoch);
+  });
+
+  it.each([null, new Error('unresolved identifier')])('drops a finished replacement (%s) for a newer one, reporting nothing', (failure) => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', source('vec4f(1.0)'));
+    const working = programs.ensure('fx');
+    registerProgram('fx', source('vec4f(0.5)'), { replace: true });
+    programs.refresh();
+    made[1].ready = true;
+    made[1].failure = failure;
+    registerProgram('fx', source('vec4f(0.25)'), { replace: true });
+    vi.mocked(console.error).mockClear();
+    programs.refresh();
+    expect(programs.ensure('fx')).toBe(working);
+    expect(made.map((p) => p.deleted)).toEqual([false, true, false]);
+    expect(console.error).not.toHaveBeenCalled();
+    made[2].ready = true;
+    programs.refresh();
+    expect(made.map((p) => p.deleted)).toEqual([true, true, false]);
+  });
+
+  it('bounds a shader by the source it draws until its replacement takes over', () => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    const placed = { wgsl: { ...source('vec4f(1.0)').wgsl, vert: 'fn vertex(v: KitVertex) -> Varyings { return place(v); }' } };
+    const program = registerProgram('fx', placed);
+    const bounds = () => contentBox([{
+      kind: 'shader', program, uniforms: {}, bounds: { x: 10, y: 20, width: 30, height: 40 },
+    }], mat3.identity(), [], 1, programs.drawnSource).x0;
+    programs.ensure('fx');
+    registerProgram('fx', source('vec4f(1.0)'), { replace: true });
+    programs.refresh();
+    expect(bounds()).toBe(-Infinity);
+    made[1].ready = true;
+    programs.refresh();
+    expect(bounds()).toBe(9);
+    registerProgram('fx', placed, { replace: true });
+    programs.refresh();
+    expect(bounds()).toBe(9);
+    made[2].ready = true;
+    programs.refresh();
+    expect(bounds()).toBe(-Infinity);
   });
 });

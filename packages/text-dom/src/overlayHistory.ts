@@ -17,8 +17,8 @@ export interface OverlayState {
 
 /** How a change joins the one before it: typing and deleting each join a run of their own kind that the caret
  *  has not left, one composition joins itself, a drop joins the drag that took its text out wherever it lands, and
- *  anything else is a step alone. */
-export type ChangeKind = 'type' | 'delete' | 'compose' | 'drag' | 'drop' | 'other';
+ *  anything else is a step alone. A `history` change is an undo or redo of the browser's that could not be canceled. */
+export type ChangeKind = 'type' | 'delete' | 'compose' | 'drag' | 'drop' | 'history' | 'other';
 
 /** The kind of change an `InputEvent` of `inputType` makes. A script's plain `beforeinput` `Event` has none. */
 export function changeKind(inputType: string | undefined): ChangeKind {
@@ -86,7 +86,8 @@ export function overlayHistory(host: {
   let composition: { state: OverlayState; redos: OverlayState[]; stepped: boolean } | null = null;
 
   const step = (from: OverlayState[], to: OverlayState[]): void => {
-    const now = host.read();
+    // The browser's own undo may have changed the text since.
+    const now = pending?.kind === 'history' ? pending.state : host.read();
     const target = now && from.pop();
     if (!now || !target) return;
     to.push(now);

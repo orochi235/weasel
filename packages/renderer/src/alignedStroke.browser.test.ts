@@ -7,10 +7,10 @@
  * edge of its triangles. Nothing else may differ.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { pathFromD, polygonFromPoints, type Path, type PolygonPath } from '@weasel-js/geom';
-import { tessellate } from '@weasel-js/geom/tessellate';
+import { pathFromD, polygonFromPoints, type Path } from '@weasel-js/geom';
 import { tessellateStroke } from '@weasel-js/stroke';
-import { stencilledEvenOdd } from '@weasel-js/renderer/testing/stencilledEvenOdd';
+import { tessellate } from '@weasel-js/geom/tessellate';
+import { stencilledOutline } from '@weasel-js/renderer/testing/stencilledOutline';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import type { DrawCommand } from './DrawCommand';
 import { rendererParts } from './rendererParts';
@@ -186,7 +186,8 @@ describe('an aligned stroke on a fill that is not convex, cut to its triangles',
   }
 
   it('keeps the stencil for a fill that draws through the stencil itself', () => {
-    const own = stencilledEvenOdd(NOT_CONVEX[0][1] as PolygonPath);
+    const own = stencilledOutline(50, 50, 40);
+    expect(tessellate(own).requiresStencil).toBe(true);
     expect(paint(frame(own, 'inner', 5), false).draws).toBeGreaterThan(1);
   });
 });

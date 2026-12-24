@@ -6,7 +6,7 @@ import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import { isRigid, pxExtentIn, targetCorners } from 'core/geometry/targetFrame';
 import type { DebugSink } from '../debug/types';
-import { boundsOfPath, PATH_M, PATH_L, PATH_Z, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, polygonFromPoints, type Path, type Rect } from '@weasel-js/geom';
 import { annulusCommands } from './annulusPaint';
 import {
   angleOf,
@@ -16,7 +16,7 @@ import {
   pointRegionAnchor,
   pointRegionFrame,
   pointRegionLive,
-  pointRegionScreenQuad,
+  pointRegionScreenArea,
   regionShown,
   transformOf,
   type TargetTransform,
@@ -65,7 +65,7 @@ export function composeAffordanceLayer(
       const t = viewToTransform(view);
       for (const a of affordances) {
         if (isVisible && !isVisible(a.id)) continue;
-        for (const region of a.regions(state)) {
+        for (const region of a.regions(state, view)) {
           if (!regionShown(region, isVisible)) continue;
           const xf = transformOf(state, region.targetId);
           if (region.shape.kind === 'point' && !pointRegionLive(region.shape, xf, view)) continue;
@@ -79,7 +79,7 @@ export function composeAffordanceLayer(
       return out;
     },
     // The walk lives in `hitAffordanceRegions` so this layer and `buildAffordanceAt` share one
-    // implementation. This wrapper lifts the region's declared cursor and claim onto the binding.
+    // implementation. This wrapper lifts the region's declared kind, cursor, and claim onto the binding.
     hitTest: (wx, wy, data, view, _dims, isVisible): LayerHit | null => {
       const state = asChromeState(data);
       if (!state) return null;
@@ -88,9 +88,10 @@ export function composeAffordanceLayer(
       );
       if (!hit) return null;
       const { cursor } = hit;
-      const { strength, claimedKinds } = hit.region;
+      const { hitKind, strength, claimedKinds } = hit.region;
       return {
         ...hit.binding,
+        ...(hitKind !== undefined ? { kind: hitKind } : {}),
         ...(cursor !== undefined ? { cursor } : {}),
         ...(strength !== undefined ? { strength } : {}),
         ...(claimedKinds !== undefined ? { claimedKinds } : {}),
@@ -128,13 +129,12 @@ function recordRegionHitbox(
   view: View,
 ): void {
   if (region.shape.kind === 'point') {
-    // The hit square is a square on *screen* — turned with the target when the
-    // region asks — so in world it is a parallelogram, recorded as one.
+    // The hit area is measured on *screen*, so in world it is its image back through the view.
     const f = pointRegionFrame(region.shape, xf, view);
-    const quad = pointRegionScreenQuad(region.shape, xf, view, (x, y) => [x, y]);
+    const area = pointRegionScreenArea(region.shape, xf, view, (x, y) => [x, y]);
     debug.recordHitbox(affordanceId, 'handle', {
       kind: 'polygon',
-      points: quad.map((q) => ({
+      points: area.map((q) => ({
         x: f.x + (q.x - f.x) / view.scale.x,
         y: f.y + (q.y - f.y) / view.scale.y,
       })),
@@ -177,6 +177,17 @@ function recordLocalRect(
   });
 }
 
+/** A convex area as a path to paint: a rect while it is one square to the screen. */
+function areaPath(area: readonly { x: number; y: number }[]): Path {
+  const xs = area.map((p) => p.x), ys = area.map((p) => p.y);
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  const [right, bottom] = [Math.max(...xs), Math.max(...ys)];
+  if (area.length === 4 && area.every((p) => (p.x === x || p.x === right) && (p.y === y || p.y === bottom))) {
+    return { kind: 'rect', x, y, width: right - x, height: bottom - y };
+  }
+  return polygonFromPoints(area);
+}
+
 function paintRegion(
   region: AffordanceRegion,
   xf: TargetTransform,
@@ -191,32 +202,15 @@ function paintRegion(
       // 'square' only makes sense over a point shape.
       return;
     }
-    // Same frame the hit-test reads, at the paint's own size.
-    const f = pointRegionFrame(region.shape, xf, view);
-    const [sx, sy] = worldToScreen(f.x, f.y, viewT);
-    const half = paint.sizePx / 2;
-    const [left, right] = [f.u[0] < 0 ? -half : 0, f.u[1] > 0 ? half : 0];
-    const [top, bottom] = [f.v[0] < 0 ? -half : 0, f.v[1] > 0 ? half : 0];
-    const fill = paint.fill ? { fill: paint.fill } : {};
-    const stroke = paint.stroke ? { stroke: paint.stroke } : {};
-    if (f.angle === 0) {
-      out.push({
-        kind: 'path',
-        path: { kind: 'rect', x: sx + left, y: sy + top, width: right - left, height: bottom - top },
-        ...fill, ...stroke,
-      });
-      return;
-    }
-    const c = Math.cos(f.angle), sn = Math.sin(f.angle);
-    const coords = new Float32Array(8);
-    [[left, top], [right, top], [right, bottom], [left, bottom]].forEach(([u, v], i) => {
-      coords[i * 2] = sx + c * u - sn * v;
-      coords[i * 2 + 1] = sy + sn * u + c * v;
-    });
+    // Same area the hit-test reads, at the paint's own size.
+    const { x, y, area } = pointRegionFrame(region.shape, xf, view, paint.sizePx / 2);
+    if (area.length < 3) return;
+    const [sx, sy] = worldToScreen(x, y, viewT);
     out.push({
       kind: 'path',
-      path: { kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]), coords, fillRule: 'nonzero' },
-      ...fill, ...stroke,
+      path: areaPath(area.map((p) => ({ x: sx + p.x, y: sy + p.y }))),
+      ...(paint.fill ? { fill: paint.fill } : {}),
+      ...(paint.stroke ? { stroke: paint.stroke } : {}),
     });
     return;
   }

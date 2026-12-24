@@ -1,33 +1,33 @@
+import { createPart } from '@weasel-js/registry';
 import { createContext, createElement, type ReactNode, useContext, useState } from 'react';
-import type { TrialRecord } from '../state/types';
+import type { LabStore } from '../state/store';
 
-// The records a Reset wrote. A Reset can leave the state as it found it, so its record is the only mark it leaves.
-const resetRecords = new WeakSet<TrialRecord>();
+/** How many times each trial of a store has been Reset, by its id. */
+const resetsOf = createPart((_store: LabStore) => new Map<string, number>());
 
-/** Marks `record` as written by a Reset of its trial. */
-export function markTrialReset(record: TrialRecord): void {
-  resetRecords.add(record);
+function resetCount(store: LabStore, id: string): number {
+  return resetsOf(store).get(id) ?? 0;
+}
+
+export function markTrialReset(store: LabStore, id: string): void {
+  resetsOf(store).set(id, resetCount(store, id) + 1);
 }
 
 /** How many times the trial around a component has been Reset while mounted; `0` outside a trial. */
 export const TrialResetsContext = createContext(0);
 
-/** Counts the Resets of the trial holding `record` while it is mounted, one more each time a record a Reset wrote
- *  arrives, and provides the count {@link useTrialResets} reads to `children`. */
 export function TrialResets({
-  record,
+  store,
+  trialId,
   children,
 }: {
-  record: TrialRecord;
+  store: LabStore;
+  trialId: string;
   children: ReactNode;
 }): ReactNode {
-  const [seen, setSeen] = useState({ record, count: 0 });
-  let current = seen;
-  if (seen.record !== record) {
-    current = { record, count: seen.count + (resetRecords.has(record) ? 1 : 0) };
-    setSeen(current);
-  }
-  return createElement(TrialResetsContext.Provider, { value: current.count }, children);
+  const count = resetCount(store, trialId);
+  const [initial] = useState(count);
+  return createElement(TrialResetsContext.Provider, { value: count - initial }, children);
 }
 
 /** A number that changes each time the trial around the caller is Reset, whether or not its state changed. */

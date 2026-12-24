@@ -44,9 +44,8 @@ containers in [Chapter 23](../../23-containers-layout-and-pages.md).
 - **`setClip`, `setUnits`, and `setLod` are one undo step each** (`SceneDeclaredFieldSetters`). `null`
   clears the field, and a value equal to the one held records nothing. Each throws on a locked node, and on
   an id the scene does not hold.
-- **The two function fields have no setter.** A node takes them at `add`. `reconcileSpecs` replaces a node
-  whose `clipFromPose` or `copiesFromPose` changes by identity: it removes it and adds it again, and the
-  node stays selected and scrolled.
+- **The two function fields have no setter.** A node takes them at `add`. `reconcileSpecs` updates
+  `clipFromPose` and `copiesFromPose` when their identities change, preserving the node and its connections.
 - **A function field saves by its registry key.** `toJSON` throws on a `clipFromPose` or `copiesFromPose`
   that no entry of the scene's `registry` holds. Loading a key the registry lacks throws `SnapshotKeyError`
   unless the load passes `unknownKeys: 'skip'`. An op replayed with an unknown key warns and restores the
@@ -253,7 +252,7 @@ interface ScrollOffset { readonly x: number; readonly y: number; readonly z?: nu
 |---|---|
 | `createScrollOffsets()` | An empty `ScrollOffsets`. |
 | `scrolledFrames(scene)` | The view-side fold's `childFrame`, `(id, world) => frame`, moving each scrolled container's frame by its offset. `undefined` when the scene has no scroll store, its composition cannot scroll, or it is a `documentOf` view. |
-| `viewPoseAdapter(scene, adapter)` | `adapter` with `scrolledFrames(scene)` as its `childFrame`; the same adapter when nothing can scroll. |
+| `viewPoseAdapter(scene, adapter)` | A view of the unscrolled adapter that applies offsets to its child frames. When nothing can scroll, returns the original adapter. |
 
 ### Wheel scrolling
 

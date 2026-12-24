@@ -82,6 +82,18 @@ describe('drawn boxes', () => {
     expect(siblingBounds(scene, [a], { includeStroke: false })).toEqual([box(200, 0, 100, 100)]);
   });
 
+  it('measures a screen-px stroke at the scale its plane is drawn at', () => {
+    const scene = createScene<object, 'main', Pose>({ systemLayers: [{ id: 'main', visible: true, locked: false }] });
+    const a = scene.add({
+      kind: 'mark', layer: 'main', pose: box(0, 0, 100, 100),
+      data: { shape: 'rect', stroke: { paint: { kind: 'solid', color: '#f00' }, width: { px: 4 } } },
+    });
+    // A plane that does not zoom, under a camera at 2: 100 units draw 100px wide, and the stroke 2px past each side.
+    const planeOf = () => ({ scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } });
+    expect(worldBoundsOf(scene, [a], { scale: 2, planeOf })).toEqual([box(-1, -1, 52, 52)]);
+    expect(worldBoundsOf(scene, [a], { scale: 2 })).toEqual([box(-1, -1, 102, 102)]);
+  });
+
   it('reads each node through its descriptor\'s forNode specialization', () => {
     const { scene, a, b } = fixture();
     const base = { getBounds: (p: Pose) => p, remapBounds: (p: Pose) => p, fromBounds: (r: Pose) => ({ ...r }) };

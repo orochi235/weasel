@@ -10,19 +10,26 @@ import type { ActionsRegistry } from '../actions/registry';
 
 afterEach(cleanup);
 
-function Canvas({ keyboard, seen }: { keyboard: boolean; seen: (r: ActionsRegistry) => void }): ReactNode {
-  const registry = useActionsRegistry()!;
-  seen(registry);
-  const ref = useRef<HTMLCanvasElement | null>(null);
-  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: new Map(), keyboard });
-  return <canvas ref={ref} />;
+interface CanvasProps {
+  keyboard?: boolean;
+  seen?: (r: ActionsRegistry) => void;
+  /** The canvas's key, a new one replacing the element under the ref; `null` renders none. */
+  element?: string | null;
 }
 
-function Scope({ keyboard, seen }: { keyboard: boolean; seen: (r: ActionsRegistry) => void }): ReactNode {
+function Canvas({ keyboard = true, seen, element = 'a' }: CanvasProps): ReactNode {
+  const registry = useActionsRegistry()!;
+  seen?.(registry);
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: new Map(), keyboard });
+  return element === null ? null : <canvas key={element} ref={ref} />;
+}
+
+function Scope({ children, ...canvas }: CanvasProps & { children?: ReactNode }): ReactNode {
   return (
     <DepRegistryProvider>
       <ActionsProvider>
-        <ActiveToolContextProvider><Canvas keyboard={keyboard} seen={seen} /></ActiveToolContextProvider>
+        <ActiveToolContextProvider><Canvas {...canvas} />{children}</ActiveToolContextProvider>
       </ActionsProvider>
     </DepRegistryProvider>
   );
@@ -38,5 +45,21 @@ describe('the key lease', () => {
     expect(registry.holdsKeys()).toBe(true);
     rerender(<Scope keyboard={false} seen={(r) => { registry = r; }} />);
     expect(registry.holdsKeys()).toBe(false);
+  });
+
+  describe('when the element under a ref that stays changes', () => {
+    const held = (element: string | null, other?: ReactNode): boolean => {
+      let registry!: ActionsRegistry;
+      const seen = (r: ActionsRegistry): void => { registry = r; };
+      const { rerender } = render(<Scope seen={seen}>{other}</Scope>);
+      act(() => { document.querySelector('canvas')!.dispatchEvent(press()); });
+      expect(registry.holdsKeys()).toBe(true);
+      rerender(<Scope seen={seen} element={element}>{other}</Scope>);
+      return registry.holdsKeys();
+    };
+
+    it('is given up when the only canvas is removed', () => { expect(held(null)).toBe(false); });
+    it('is kept when another element replaces it', () => { expect(held('b')).toBe(true); });
+    it('is kept for a second canvas on the registry', () => { expect(held(null, <Canvas />)).toBe(true); });
   });
 });

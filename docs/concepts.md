@@ -380,11 +380,14 @@ the next animation given a destination. Under one `cancelKey` a new
 animation still interrupts the old, and a spring starts at the velocity of what
 it interrupts; `interrupt: false` shares the key and adds. When something else
 writes the committed value mid-flight, call `target.stop({ commit: false })` so
-the writer wins.
+the writer wins. To drop one animation and leave the target's others going,
+call its handle's `cancel({ commit: false })`.
 
 A pose move can follow an undo instead: `tweenPose` and `springPose` given
 `rewind: true` travel back to where they began when the move is undone mid-flight,
-and forward again if it is redone on the way.
+and forward again if it is redone on the way. It goes back along the path it
+drew, at the pace it was playing. Given a `from` away from the node's own pose, it
+runs back to that `from`, then rests on the undone pose.
 
 A time scale below 0 plays an animation back to its start, where it ends as it would at its
 end going forward: a tween on a target commits its start value, and `onDone` runs. The
@@ -589,7 +592,7 @@ rect-driven machinery:
 - `remapBounds(pose, src, dst) → pose` — affine remap on resize.
 - `fromBounds(bounds, template) → pose` — a pose filling `bounds`.
 - Optional: `translate` (move and snap), `lerp`, and the rotation trio
-  `getRotation`, `supportsRotation`, `withRotation`.
+  `getRotation`, `supportsRotation`, `withRotation`, `withTransform`.
 
 `RECT_POSE_DESCRIPTOR` is the identity for rect poses; `pathPoseDescriptor`
 is the implementation for `Path`. `<SceneCanvas poseDescriptor>` gives the
@@ -1089,7 +1092,7 @@ at the cost of a 1 to 2× resample. A tiled layer is never retained.
 
 **Opting in.** It is a view's choice, not the document's: `<SceneCanvas tiles={{ backdrop: {} }}>`
 for a scene layer (also `layers={{ scene: { tiles } }}`), or `tiles: TileOptions` on a consumer
-`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects` draws live.
+`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects` or commands that blend against the layer’s backdrop draws live.
 
 | `TileOptions` | Default | |
 |---|---|---|
@@ -1109,11 +1112,12 @@ the tile and records nothing for the view (its level-of-detail record, for one).
 
 **A frame.** The level is the coarsest at least as sharp as the screen, `ceil(log2(px per unit))`,
 held until `log2` passes a boundary by 1/16. A frame bakes, under the canvas's budget (10 ms and 4
-tiles, always at least one), the floor, then missing tiles on screen nearest the center, then stale
+tiles, always at least one when baking is enabled), the floor, then missing tiles on screen nearest the center, then stale
 ones, then the level a zoom out lands on and a ring past the screen leaning the way the view moves. A
 missing tile is drawn from the nearest held tile up to 8 levels above, sampling its part, with held
 tiles up to 2 levels below drawn over that. When the screen and the floor would break the byte bound,
-the screen drops a level. While anything is wanted or fading, the host asks for another frame.
+the screen drops a level. Layers waiting for bake time take turns receiving the first bake allowance.
+While tiles are wanted and baking is enabled, or while tiles are fading, the host asks for another frame.
 
 **A change of level.** The level on screen stays, its tiles resampled, until every tile of the next one
 that was on screen when the zoom asked for it is in; then the whole view fades from one to the other, so

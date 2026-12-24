@@ -10,7 +10,7 @@
 import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
 import { type Affine, mat3, type Path, type PolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
 import {
-  markerHeads, markerPlacementMap, markerPlacements, markerShape, type MarkerEntry, type MarkerHead, type MarkerPaint,
+  markerPlacementMap, markerPlacements, markerShape, type MarkerEntry, type MarkerPaint,
   type MarkerPlacement, type StrokeSpaces,
 } from '@weasel-js/stroke';
 import type { GroupDrawCommand, PathDrawCommand } from './DrawCommand';
@@ -26,32 +26,6 @@ function resolvePaint(
   if (v === 'none') return undefined;
   if (v === 'line') return stroke.paint;
   return commandPaint(v, boundsOfPath(head));
-}
-
-/** `heads` as draw commands in `stroke`'s paint. A head whose fill and outline
- *  both resolve to no paint is dropped. */
-export function headCommands(heads: readonly MarkerHead[], stroke: CommandStroke): PathDrawCommand[] {
-  const out: PathDrawCommand[] = [];
-  for (const { entry, path, size, space } of heads) {
-    const fill = resolvePaint(entry.fill, stroke, 'line', path) ?? undefined;
-    // A head built in a screen space is in world once placed, but its outline
-    // width is still in that space's units — so it goes out as the screen
-    // width it stands for, and is stroked as exactly as the line.
-    const width = entry.outline ? entry.outline.width * size : 0;
-    const outline = entry.outline
-      ? { paint: resolvePaint(entry.outline.paint, stroke, 'line', path) ?? undefined, width: space ? { px: width * space.pxPerUnit } : width }
-      : null;
-    if (fill === undefined && (outline === null || outline.paint === undefined)) continue;
-    out.push({
-      kind: 'path',
-      path,
-      ...(fill ? { fill: { paint: fill } } : {}),
-      ...(outline && outline.paint
-        ? { stroke: { paint: outline.paint, width: outline.width, cap: 'round', join: 'round' } }
-        : {}),
-    });
-  }
-  return out;
 }
 
 /** One draw of a head's unplaced shape: its fill, its outline, or both where
@@ -110,7 +84,7 @@ function drawsFor(
   }];
 }
 
-/** Every marker command for `path` under `stroke`; see `markerHeads`. A head `spaces` puts in a
+/** Every marker command for `path` under `stroke`; A head `spaces` puts in a
  *  screen space is built there, as `resolveStrokeLengths` reports the spaces for a `{ px }` size. */
 export function markerDrawCommands(
   path: Path,
@@ -118,8 +92,8 @@ export function markerDrawCommands(
   strokeWidth: number,
   flattenTolerance: number | undefined,
   spaces: StrokeSpaces = {},
-): PathDrawCommand[] {
-  return headCommands(markerHeads(path, stroke, strokeWidth, flattenTolerance, spaces), stroke);
+): (PathDrawCommand | GroupDrawCommand)[] {
+  return placedMarkerCommands(path, stroke, strokeWidth, flattenTolerance, spaces);
 }
 
 /**
@@ -152,9 +126,9 @@ export function placedMarkerCommands(
 }
 
 /** A draw in the line's paint with its shape placed by `map`. An outline placed out of a screen space
- *  goes out as the screen width it stands for, as `headCommands` writes it. */
+ *  goes out as the screen width it stands for. */
 function placedDraw(cmd: PathDrawCommand, map: Affine, space: MarkerPlacement['space']): PathDrawCommand {
-  const placed = { ...cmd, path: transformPath(cmd.path, map) };
+  const placed = { ...cmd, path: transformPath(cmd.path, map, { expandCorners: true }) };
   if (!cmd.stroke || !space) return placed;
   return { ...placed, stroke: { ...cmd.stroke, width: { px: (cmd.stroke.width as number) * space.pxPerUnit } } };
 }

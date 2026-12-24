@@ -5,11 +5,11 @@ import {
   type ReactNode,
   useContext,
   useMemo,
-  useRef,
+  useState,
 } from 'react';
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
 import type { CameraView } from '../canvas/CameraInput';
-import { CameraWheelContext, type CameraWheelSlot } from '../canvas/CameraWheelContext';
+import { CameraWheelContext, createCameraWheels } from '../canvas/CameraWheelContext';
 import {
   CameraPublishContext,
   type CameraPublishOptions,
@@ -18,6 +18,7 @@ import {
 import { TrialClockContext, TrialRootContext } from '../clock/contexts';
 import type { Instrument } from '../instrument/types';
 import { TrialIdProvider, type TrialWriters } from '../state/context';
+import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
 import { LoupeDropper } from './LoupeDropper';
 import { type LoupeSwitch, LoupeSwitchContext } from './loupeSwitch';
@@ -42,7 +43,7 @@ export interface TrialContextsProps {
 }
 
 /** What a trial hands everything inside it, its chrome among them: its id and writes, orbit, clock, root element,
- *  marks, and the slot its camera's wheel binds through. */
+ *  marks, and its mounted cameras, for a wheel that lands outside them. */
 export function TrialContexts({
   trialId,
   writes,
@@ -53,14 +54,14 @@ export function TrialContexts({
   annotations,
   children,
 }: TrialContextsProps) {
-  const wheelSlot = useRef<CameraWheelSlot['current']>(null);
+  const [cameraWheels] = useState(createCameraWheels);
   return (
     <TrialIdProvider trialId={trialId} writes={writes}>
       <TrialOrbitProvider orbit={orbit} instrument={instrument} root={root}>
         <TrialClockContext.Provider value={clock}>
           <TrialRootContext.Provider value={root}>
             <AnnotationsContext.Provider value={annotations}>
-              <CameraWheelContext.Provider value={wheelSlot}>
+              <CameraWheelContext.Provider value={cameraWheels}>
                 {children}
               </CameraWheelContext.Provider>
             </AnnotationsContext.Provider>
@@ -74,6 +75,7 @@ export function TrialContexts({
 /** Props for `TrialBodyScope`. */
 export interface TrialBodyScopeProps {
   record: TrialRecord;
+  store: LabStore;
   pointer: ReturnType<typeof createPointerStore>;
   actions: TrialActions;
   loupeSwitch: LoupeSwitch;
@@ -86,6 +88,7 @@ export interface TrialBodyScopeProps {
  *  used. The pointer store is the trial's, shared by every camera. */
 export function TrialBodyScope({
   record,
+  store,
   pointer,
   actions,
   loupeSwitch,
@@ -107,7 +110,7 @@ export function TrialBodyScope({
       <CameraPublishContext.Provider value={publishCamera}>
         <LoupeSwitchContext.Provider value={loupeSwitch}>
           <TrialHistoryProvider mounted={mounted}>
-            <TrialResets record={record}>
+            <TrialResets store={store} trialId={trialId}>
               <LoupeDropper>{children}</LoupeDropper>
             </TrialResets>
           </TrialHistoryProvider>

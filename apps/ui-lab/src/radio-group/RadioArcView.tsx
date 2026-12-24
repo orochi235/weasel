@@ -1,4 +1,5 @@
-import { useState, type CSSProperties, type ReactElement } from 'react';
+import { useOffered } from '../common/useOffered';
+import { type CSSProperties, type ReactElement } from 'react';
 import { Along, type AlongArc } from '@weasel-js/ui/components/Along';
 import { Radio, RadioGroup } from '@weasel-js/ui/components/RadioGroup';
 import { Readouts } from '../common/Readouts';
@@ -35,19 +36,12 @@ function Group({ arc, name, value, onChange, choices, invalid }: { arc: AlongArc
   );
 }
 
-/** A pick held among `offered`: one they drop moves onto the last they still offer, and stays there when it returns. */
-function useOffered(initial: string, offered: readonly string[]): [string, (v: string) => void] {
-  const [picked, setPicked] = useState(initial);
-  if (!offered.includes(picked)) setPicked(offered[offered.length - 1]!);
-  return [offered.includes(picked) ? picked : offered[offered.length - 1]!, setPicked];
-}
-
 /** A radio group along the top of a circle and another along its bottom, so the inward side shows on both. */
 export function RadioArcView({ config }: { config: RadioArcConfig }): ReactElement {
   const { top, bottom } = radioArcs(config);
   const offered = SIZES.slice(0, Math.max(1, config.choices));
-  const [upper, setUpper] = useOffered(SIZES[0]!, offered);
-  const [lower, setLower] = useOffered(SIZES[1]!, offered);
+  const [upper, setUpper] = useOffered(SIZES[0]!, offered, offered.at(-1)!);
+  const [lower, setLower] = useOffered(SIZES[1]!, offered, offered.at(-1)!);
   const box = { '--box': `${config.size}px` } as CSSProperties;
   return (
     <div className={lab.lab}>

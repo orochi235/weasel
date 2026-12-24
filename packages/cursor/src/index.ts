@@ -6,7 +6,7 @@ export { markedGlyph, placeCursorPath } from './mark';
 export { cursorCss, resolveCursor } from './resolve';
 export { brushRing } from './brushRing';
 export type { BrushRingUnit } from './brushRing';
-export type { CursorSpec, CursorGlyphSpec, ResolvedCursor } from './resolve';
+export type { CursorSpec, CursorGlyphSpec, CursorSizing, ResolvedCursor } from './resolve';
 export {
   chromeLineWidthScale,
   cursorPaintMatrix,
@@ -15,7 +15,7 @@ export {
 } from './paint';
 export type { CursorMatrix, CursorPaintOp, PaintOptions, PaintPlacement } from './paint';
 export { GLYPHS, MARKS } from './glyphs';
-export type { CursorGlyphName, CursorMarkName } from './glyphs';
+export type { CursorGlyphName, CursorGlyphSelection, CursorMarkName, SlottedCursorGlyphName } from './glyphs';
 export {
   CURSOR_ANGLE_STEPS,
   CURSOR_HALO,

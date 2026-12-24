@@ -2,18 +2,18 @@
 // that, and not the stored form: a person writes "is on" about an Italic
 // toggle, whatever string the toggle stores.
 
-import { getOwn } from '@weasel-js/registry';
 import type { PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { prefLeavesHolding, prefLeavesHoldingIn, prefSchemaHolding, UNSEEN, type PrefLeavesFound } from './holding';
-import { prefObjectOf } from './object';
+import { prefLeavesHolding, prefLeavesHoldingIn, prefSchemaHolding, type PrefHeld } from './holding';
+import { isPlainObject } from '@weasel-js/registry';
+import { prefObjectField, prefObjectOf } from './object';
 import type { PrefBoolean, PrefEnum, PrefLeaf, PrefObject } from './schema';
 
 type Siblings = Record<string, unknown> | undefined;
 
 /** The tag `value`, a union's value, holds at `tag`. */
 export const prefVariantField = (value: unknown, tag: string): unknown =>
-  typeof value === 'object' && value !== null ? getOwn(value as Record<string, unknown>, tag) : undefined;
+  typeof value === 'object' && value !== null ? prefObjectField(value as Record<string, unknown>, tag) : undefined;
 
 /** What the control over `leaf` shows for `stored`: what its `encoding` reads it as, else `stored` itself.
  *  `siblings` is the object the leaf is a field of. */
@@ -50,13 +50,17 @@ export function shownReaderOver(
     const stored = read(path, from);
     const holder = prefSchemaHolding(schema, path, over);
     const context: PrefConditionReader = from !== 'item' && holder === over && readOver ? (at) => readOver(at) : read;
-    const found = from === 'item' ? item && prefLeavesHoldingIn(item, path) : prefLeavesHolding(holder, path);
-    if (found === undefined || found === UNSEEN) return stored;
-    const held = found.find((each) => (each.variants ?? []).every((v) => prefVariantField(context(v.at, from), v.tag) === v.key));
-    if (held === undefined || !(held.entries ?? []).every(({ at, key }) => holdsKey(context(at, from), key))) return stored;
+    /** What describes the value at `at` as things are held: its variants and its entries all there. */
+    const activeAt = (at: string): PrefHeld | undefined => {
+      const found = from === 'item' ? item && prefLeavesHoldingIn(item, at) : prefLeavesHolding(holder, at);
+      if (!Array.isArray(found)) return undefined;
+      return found.find(({ variants = [], entries = [] }) =>
+        variants.every((v) => prefVariantField(context(v.at, from), v.tag) === v.key) && entries.every((e) => holdsKey(context(e.at, from), e.key)));
+    };
+    const held = activeAt(path);
+    if (held === undefined) return stored;
     if (held.within === undefined) return prefDecodedValue(held.leaf, stored);
-    const leaves = from === 'item' ? item && prefLeavesHoldingIn(item, held.within) : prefLeavesHolding(holder, held.within);
-    return prefDecodedValue(held.leaf, stored, siblingsOf(context(held.within, from), leaves));
+    return prefDecodedValue(held.leaf, stored, siblingsOf(context(held.within, from), activeAt(held.within)?.leaf));
   };
 }
 
@@ -64,10 +68,9 @@ export function shownReaderOver(
 const holdsKey = (collection: unknown, key: string): boolean =>
   typeof collection === 'object' && collection !== null && Object.hasOwn(collection, key);
 
-/** The object `held`, the value of the leaf among `leaves` a field sits in, reads as: a scalar lifted as the field's
- *  own read lifts it, so the field and its siblings come from one object. */
-function siblingsOf(held: unknown, leaves: PrefLeavesFound): Siblings {
-  if (typeof held === 'object' && held !== null) return held as Siblings;
-  const object = Array.isArray(leaves) ? leaves.find(({ leaf }) => leaf.kind === 'object') : undefined;
-  return object === undefined || held === undefined ? undefined : prefObjectOf(object.leaf as PrefObject, held);
+/** The object `held`, the value of the `object` or `union` leaf a field sits in, reads as: lifted as the field's own
+ *  read lifts it, so the field and its siblings come from one object. */
+function siblingsOf(held: unknown, within: PrefLeaf | undefined): Siblings {
+  if (within?.kind === 'object') return prefObjectOf(within as PrefObject, held);
+  return isPlainObject(held) ? held : undefined;
 }

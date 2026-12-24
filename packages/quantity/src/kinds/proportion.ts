@@ -33,6 +33,7 @@ export const percentKind: DisplayKind<PercentDisplay> = {
           ...(d.fixed ? { minimumFractionDigits: d.places ?? 0 } : {}),
         }),
       ),
+      ctx.locale,
     ),
   parse: (text, _d, ctx) => parseNumberIn(withoutPercentSign(text, ctx.locale), undefined, ctx.locale) / 100,
 };
@@ -48,7 +49,7 @@ function withoutPercentSign(text: string, locale: string): string {
   const sign = /^[-+\u2212]/.test(t) ? t[0]! : '';
   t = t.slice(sign.length).trimStart();
   if (/^[%٪]/.test(t)) t = t.slice(1).trimStart();
-  if (/[%٪]$/.test(t)) t = t.slice(0, -1).trimEnd();
+  else if (/[%٪]$/.test(t)) t = t.slice(0, -1).trimEnd();
   return sign + t;
 }
 
@@ -169,17 +170,20 @@ function fractionPieces(value: number, d: FractionDisplay) {
 }
 
 /** A fraction typed inline (`1 1/2`) or diagonally (`1¹⁄₂`), else a plain number in `locale`'s form. */
-function parseFraction(typed: string, locale: string): number {
-  const text = latinDigits(typed, locale);
+function parseFraction(text: string, locale: string, constant?: NamedConstant): number {
   // Matched on trimmed text: a `\s*` either side of an optional sign backtracks in time quadratic in a run of spaces.
   const trimmed = text.trim();
   const inline = /^([-−+]?)\s*(?:(\d+)\s+)?(\d+)\s*[/⁄]\s*(\d+)$/.exec(trimmed);
-  const diagonal = /^([-−+]?)\s*(\d+)?\s*([⁰¹²³⁴⁵⁶⁷⁸⁹]+)\s*[/⁄]\s*([₀₁₂₃₄₅₆₇₈₉]+)$/.exec(trimmed);
+  const diagonal = /^([-−+]?)\s*(?:(\d+)\s*)?([⁰¹²³⁴⁵⁶⁷⁸⁹]+)\s*[/⁄]\s*([₀₁₂₃₄₅₆₇₈₉]+)$/.exec(trimmed);
+  const factor = constant?.value ?? 1;
   let magnitude: number;
-  if (inline) magnitude = Number(inline[2] ?? 0) + Number(inline[3]) / Number(inline[4]);
+  if (inline) magnitude = Number(inline[2] ?? 0) + (Number(inline[3]) * factor) / Number(inline[4]);
   else if (diagonal) {
-    magnitude = Number(diagonal[2] ?? 0) + fromDigits(diagonal[3]!, SUPERSCRIPT) / fromDigits(diagonal[4]!, SUBSCRIPT);
-  } else return parseNumberIn(text, undefined, locale);
+    magnitude = Number(diagonal[2] ?? 0) + (fromDigits(diagonal[3]!, SUPERSCRIPT) * factor) / fromDigits(diagonal[4]!, SUBSCRIPT);
+  } else {
+    const number = parseNumberIn(text, undefined, locale);
+    return constant === undefined ? number : finiteOrNaN(number * factor);
+  }
   const sign = (inline ?? diagonal)![1];
   return finiteOrNaN(sign === '-' || sign === MINUS_SIGN ? -magnitude : magnitude);
 }
@@ -229,7 +233,8 @@ export const fractionKind: DisplayKind<FractionDisplay> = {
     ].filter(Boolean);
     return `${negative ? 'minus ' : ''}${words.join(' ')}`;
   },
-  parse: (text, d, ctx) => {
+  parse: (typed, d, ctx) => {
+    const text = latinDigits(typed, ctx.locale);
     const constant = constantOf(d);
     if (!constant) return parseFraction(text, ctx.locale);
     const spellings = [constant.symbol, ...(constant.names ?? [])].sort((a, b) => b.length - a.length);
@@ -242,7 +247,7 @@ export const fractionKind: DisplayKind<FractionDisplay> = {
     const sign = /^[-−+]/.test(rest) ? rest[0]! : '';
     const body = rest.slice(sign.length).trimStart();
     const coefficient = body === '' || /^[/⁄]/.test(body) ? `${sign}1${body}` : rest;
-    return finiteOrNaN(parseFraction(coefficient, ctx.locale) * constant.value);
+    return parseFraction(coefficient, ctx.locale, constant);
   },
   mathml: (value, d) => {
     if (!Number.isFinite(value)) return undefined;
@@ -299,19 +304,20 @@ export const ratioKind: DisplayKind<RatioDisplay> = {
   },
 };
 
-/** A factor with a times sign: `2.5×`, spoken `2.5 times`. Typed `x` reads too. */
-export type MultiplierDisplay = {
-  kind: 'multiplier';
-  /** Most decimals. Default 2. */
-  places?: number;
-  /** Most significant figures, in place of `places`: for a factor that runs from far below 1 to far above it. */
-  figures?: number;
+/** What {@link multiplier} takes: at most `places` decimals (default 2), or at most `figures` significant figures. */
+export type MultiplierOptions = (
+  | { places?: number; figures?: never }
+  | { places?: never; figures: number }
+) & {
   /** Default `×`. */
   symbol?: string;
 };
 
+/** A factor with a times sign: `2.5×`, spoken `2.5 times`. Typed `x` reads too. */
+export type MultiplierDisplay = { kind: 'multiplier' } & MultiplierOptions;
+
 /** A {@link MultiplierDisplay}. */
-export function multiplier(options: Omit<MultiplierDisplay, 'kind'> = {}): MultiplierDisplay {
+export function multiplier(options: MultiplierOptions = {}): MultiplierDisplay {
   return { kind: 'multiplier', ...options };
 }
 
@@ -325,7 +331,7 @@ export const multiplierKind: DisplayKind<MultiplierDisplay> = {
     numberPart(value, ctx.locale, multiplierDigits(d)),
     { type: 'symbol', value: d.symbol ?? '×' },
   ],
-  speak: (value, d, ctx) => spokenSign(`${numberPart(value, ctx.locale, multiplierDigits(d)).value} times`),
+  speak: (value, d, ctx) => spokenSign(`${numberPart(value, ctx.locale, multiplierDigits(d)).value} times`, ctx.locale),
   parse: (text, d, ctx) => {
     const t = text.trimEnd();
     const own = d.symbol && t.endsWith(d.symbol)
@@ -370,10 +376,11 @@ export const zoomKind: DisplayKind<ZoomDisplay> = {
       zoomParts(value, ctx.locale)
         .map((p) => (p.type === 'percentSign' ? ' percent' : p.type === 'symbol' ? ' times' : p.value))
         .join(''),
+      ctx.locale,
     ),
   parse: (text, _d, ctx) => {
     const t = text.trim();
     if (/[x×X]$/.test(t)) return parseNumberIn(t.slice(0, -1), undefined, ctx.locale);
-    return parseNumberIn(t.replace(/[%٪]$/, ''), undefined, ctx.locale) / 100;
+    return percentKind.parse!(t, { kind: 'percent' }, ctx);
   },
 };

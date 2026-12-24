@@ -14,7 +14,7 @@ describe("the paths guide's nearestOnPath example", () => {
       line!.slice(4, -2).trim().split(', ').map((kv) => kv.split(': ')).map(([k, v]) => [k, Number(v)]),
     );
     const triangle = pathFromD('M0 0 L100 0 L50 80 Z');
-    expect(nearestOnPath(triangle.commands, triangle.coords, 50, -10)).toEqual(written);
+    expect(nearestOnPath(triangle.commands, triangle.coords, 50, -10, { x: 0, y: 0 })).toEqual(written);
   });
 
   it('names the hit tests\' flattening option as they take it', () => {

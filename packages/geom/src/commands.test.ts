@@ -22,7 +22,7 @@ describe('forEachSegment', () => {
     const commands = Uint8Array.of(PATH_M, PATH_L, PATH_Z);
     const coords = Float64Array.of(0, 0, 10, 0);
     const seen: Array<[number, number, number, number]> = [];
-    forEachSegment(commands, coords, (cmd, ci, px, py) => { seen.push([cmd, ci, px, py]); });
+    forEachSegment(commands, coords, (cmd, ci, px, py) => { seen.push([cmd, ci, px, py]); }, { x: 0, y: 0 });
     expect(seen).toEqual([
       [PATH_M, 0, 0, 0],   // pen at origin before M consumes
       [PATH_L, 2, 0, 0],   // pen still at 0,0 entering the L
@@ -43,7 +43,7 @@ describe('forEachSegment pen bookkeeping', () => {
     const commands = Uint8Array.of(PATH_M, PATH_L, PATH_Z, PATH_L);
     const coords = Float64Array.of(0, 0, 10, 0, 5, 5);
     const seen: Array<[number, number, number]> = [];
-    forEachSegment(commands, coords, (cmd, _ci, px, py) => { seen.push([cmd, px, py]); });
+    forEachSegment(commands, coords, (cmd, _ci, px, py) => { seen.push([cmd, px, py]); }, { x: 0, y: 0 });
     expect(seen).toEqual([
       [PATH_M, 0, 0],
       [PATH_L, 0, 0],
@@ -56,7 +56,7 @@ describe('forEachSegment pen bookkeeping', () => {
     const commands = Uint8Array.of(PATH_M, PATH_C, PATH_Z);
     const coords = Float64Array.of(0, 0, 1, 1, 2, 2, 3, 3);
     const seen: Array<[number, number]> = [];
-    forEachSegment(commands, coords, (_cmd, ci, _px, _py, i) => { seen.push([i, ci]); });
+    forEachSegment(commands, coords, (_cmd, ci, _px, _py, i) => { seen.push([i, ci]); }, { x: 0, y: 0 });
     expect(seen).toEqual([[0, 0], [1, 2], [2, 8]]);
   });
 
@@ -67,14 +67,14 @@ describe('forEachSegment pen bookkeeping', () => {
     forEachSegment(commands, coords, (_cmd, ci) => {
       seen.push(ci);
       return ci < 2;
-    });
+    }, { x: 0, y: 0 });
     expect(seen).toEqual([0, 2]);
   });
 
   it('throws on a code PATH_COMMANDS does not declare, since it cannot know how far to advance', () => {
     const commands = Uint8Array.of(PATH_M, 99, PATH_L);
     const coords = Float64Array.of(0, 0, 1, 1);
-    expect(() => forEachSegment(commands, coords, () => {})).toThrow(/forEachSegment: unknown command code 99/);
+    expect(() => forEachSegment(commands, coords, () => {}, { x: 0, y: 0 })).toThrow(/forEachSegment: unknown command code 99/);
   });
 
   it('lets the visitor name the unknown code first', () => {
@@ -82,6 +82,6 @@ describe('forEachSegment pen bookkeeping', () => {
     const coords = Float64Array.of(0, 0);
     expect(() => forEachSegment(commands, coords, (cmd) => {
       if (cmd === 99) throw new Error('mine: 99');
-    })).toThrow(/mine: 99/);
+    }, { x: 0, y: 0 })).toThrow(/mine: 99/);
   });
 });

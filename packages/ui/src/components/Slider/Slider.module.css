@@ -4,6 +4,9 @@
    * Slider.tsx is the same geometry for painters. */
   --rp-thumb-inset: calc(var(--rp-thumb-size, 14px) / 2);
   --rp-track-border: 1px;
+  /* Set below for the slider they measure; cleared here, or one nested in a region would inherit them. */
+  --rp-thumb-hang: initial;
+  --rp-stop-labels-h: initial;
   position: relative;
   user-select: none;
   -webkit-user-select: none;
@@ -18,9 +21,8 @@
 /* Under `snap: 'strict'` every stop is a detent the thumb rests on: the marks run
  * the full height of the track, so they read as notches rather than as tally
  * marks beside it, and a press anywhere on the track picks one. */
-.strict {
+.strict > .row > .track > .rail > .ticks {
   --rp-tick-inset: 0;
-  --rp-track-cursor: pointer;
 }
 
 .row {
@@ -44,6 +46,12 @@
   /* No `overflow: hidden` here — thumbs at extreme values would get
    * clipped at the track edges. The gradient/track-paint clip is
    * applied to `.trackInner` instead, which lets thumbs spill freely. */
+}
+
+/* Not through `--rp-track-cursor`, which a slider nested in a region would inherit. */
+.strict > .row > .track,
+.strict > .band > .bandSlop {
+  cursor: var(--_held-cursor, var(--rp-track-cursor, pointer));
 }
 
 /* A notched thumb draws no border, so its slop needs no 1px back. */
@@ -136,8 +144,9 @@
   outline-offset: 1px;
 }
 
+/* The focused or dragged thumb draws over any it shares its place with, so its ring shows. */
+.thumb:focus,
 .thumbActive {
-  /* Visual marker for the dragging/focused thumb; subclass-overridable. */
   z-index: 2;
 }
 
@@ -222,7 +231,7 @@
  * height (the tallest label's, measured, `--rp-stop-labels-h`) and anything
  * after it — the below-thumb readouts — clears them.
  * Padding, not margin: a margin would collapse into whatever follows. */
-.withStopLabels .row {
+.withStopLabels > .row {
   padding-bottom: calc(var(--rp-thumb-hang, 0px) + var(--wzl-space-xs) + var(--rp-stop-labels-h, var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
 }
 
@@ -239,7 +248,12 @@
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   position: absolute;
   transform: translateX(-50%);
-  white-space: nowrap;
+  /* One line until it is as wide as the track, then wrapped. `max-content`, or a label near the right end would
+   * wrap at the room left beside it. */
+  width: max-content;
+  max-width: calc(100% + 2 * var(--rp-thumb-inset));
+  white-space: normal;
+  overflow-wrap: break-word;
   font-size: var(--wzl-font-size-xs);
   line-height: var(--wzl-leading-tight);
   color: var(--wzl-fg-subtle);
@@ -352,6 +366,8 @@
 
 /* Down the run's normal, past the band: outside the circle on a bottom arc. Its near edge there, however many lines. */
 .curved .stopLabel {
+  max-width: none;
+  white-space: nowrap;
   transform: var(--on-run) translateY(calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs))) translateY(50%) var(--upright);
 }
 
@@ -375,9 +391,9 @@
   transform: var(--on-run) translateY(calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + var(--drop, 0px))) translateY(50%) var(--upright);
 }
 
-/* Never seen: as tall as the readouts' offset off the run, so a change to the track's metrics resizes it and
- * `ReadoutsAlong` restacks them. */
-.readoutsReach {
+/* Never seen: as tall as the readouts' offset off the run, so a change to the track's metrics resizes it, and what
+ * hangs off the run is measured again. */
+.reachProbe {
   position: absolute;
   visibility: hidden;
   width: 1px;

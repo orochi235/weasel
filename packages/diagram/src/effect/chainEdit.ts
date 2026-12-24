@@ -72,35 +72,44 @@ export function moveRunInChain(doc: EffectDoc, first: string, last: string, to: 
   const gone = new Set([wIn, wOut, wAB].filter((k): k is number => k !== undefined));
   const kept = p.wires.filter((_, k) => !gone.has(k));
   const open = (ref: Ref) => takesMany(p, ref) || !kept.some((w) => w.to.stage === ref.stage && w.to.port === ref.port);
-  // A main-line port carries data: a control port is never picked, and one the neighbor's type fixes must match it.
-  const pick = (id: string, side: 'inputs' | 'outputs', type?: string) =>
-    portsOf(p, id, side).find((port) => !isControl(p, port.type) && (type === undefined || port.type === type)
-      && (side === 'outputs' || open({ stage: id, port: port.id })))?.id;
-  const typeOf = (id: string | undefined, side: 'inputs' | 'outputs', port: string | undefined) =>
-    id === undefined ? undefined : portsOf(p, id, side).find((x) => x.id === port)?.type;
+  const candidates = (stage: string, side: 'inputs' | 'outputs', fixed: string | undefined) =>
+    portsOf(p, stage, side).filter((port) => !isControl(p, port.type) && (fixed === undefined || fixed === port.id));
+  const joints = (reuse: number | undefined, source: string, target: string, output?: string, input?: string): Joint[] =>
+    candidates(source, 'outputs', output).flatMap((out) => candidates(target, 'inputs', input).flatMap((into) => {
+      const from = { stage: source, port: out.id };
+      const to = { stage: target, port: into.id };
+      return open(to) && canWire(p, from, to) ? [{ reuse, from, to }] : [];
+    }));
 
-  const made: { reuse: number | undefined; from: Ref; to: Ref }[] = [];
+  const bridge: Joint[] = [];
   const prev = chain[i - 1];
   const next = chain[j + 1];
-  if (prev !== undefined && next !== undefined) made.push({ reuse: wIn, from: p.wires[wIn!]!.from, to: p.wires[wOut!]!.to });
+  if (prev !== undefined && next !== undefined) bridge.push({ reuse: wIn, from: p.wires[wIn!]!.from, to: p.wires[wOut!]!.to });
   const a = chain[to - 1];
   const b = chain[to];
   const aKnown = a === undefined ? undefined : wAB !== undefined ? p.wires[wAB]!.from.port : mainOut.get(a);
   const bKnown = b === undefined ? undefined : wAB !== undefined ? p.wires[wAB]!.to.port : mainIn.get(b);
-  const sIn = mainIn.get(first) ?? pick(first, 'inputs', typeOf(a, 'outputs', aKnown));
-  const sOut = mainOut.get(last) ?? pick(last, 'outputs', typeOf(b, 'inputs', bKnown));
-  if (a !== undefined) {
-    const aOut = aKnown ?? pick(a, 'outputs', typeOf(first, 'inputs', sIn));
-    if (aOut === undefined || sIn === undefined) return null;
-    made.push({ reuse: wAB, from: { stage: a, port: aOut }, to: { stage: first, port: sIn } });
+  const before = a === undefined ? [null] : joints(wAB, a, first, aKnown, mainIn.get(first));
+  const after = b === undefined ? [null] : joints(wOut, last, b, mainOut.get(last), bKnown);
+  const want = moveItems(chain, run, to);
+  for (const left of before) {
+    for (const right of after) {
+      const made = [...bridge, ...[left, right].filter((joint) => joint !== null)];
+      const moved = rewireChain(doc, gone, kept, made, want);
+      if (moved !== null) return moved;
+    }
   }
-  if (b !== undefined) {
-    const bIn = bKnown ?? pick(b, 'inputs', typeOf(last, 'outputs', sOut));
-    if (bIn === undefined || sOut === undefined) return null;
-    made.push({ reuse: wOut, from: { stage: last, port: sOut }, to: { stage: b, port: bIn } });
-  }
+  return null;
+}
+
+type Joint = { reuse: number | undefined; from: Ref; to: Ref };
+
+function rewireChain(
+  doc: EffectDoc, gone: ReadonlySet<number>, kept: readonly EffectWire[], made: readonly Joint[], want: readonly string[],
+): EffectDoc | null {
+  const p = doc.pipeline;
   if (made.some((m) => !canWire(p, m.from, m.to) || inputFed(p, kept, m.from, m.to))) return null;
-  if (new Set(made.map((m) => `${m.to.stage}\u0000${m.to.port}`)).size !== made.length) return null;
+  if (new Set(made.map((m) => JSON.stringify([m.to.stage, m.to.port]))).size !== made.length) return null;
 
   const wires: EffectWire[] = p.wires.flatMap((w, k) => {
     if (!gone.has(k)) return [w];
@@ -114,7 +123,6 @@ export function moveRunInChain(doc: EffectDoc, first: string, last: string, to: 
     wires.push({ id: nextWireId({ ...p, wires }), from: m.from, to: m.to });
   }
   const pipeline = { ...p, wires };
-  const want = moveItems(chain, run, to);
   const got = mainChain(pipeline);
   if (got.length !== want.length || got.some((id, k) => id !== want[k])) return null;
   return { ...pruned, pipeline };

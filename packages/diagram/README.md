@@ -226,8 +226,8 @@ wherever two connectors cross, the one later in render order bows over the other
 in a half circle of radius `size`. Hops are on or off for the whole document.
 A hop bulges toward −y on a horizontal run and −x on a vertical one, whichever
 way the connector travels, and to the left of travel on a diagonal. A crossing
-within `2 × size` of either connector's ends or within `size` of a bend makes no
-hop, nor does a collinear overlap; hops closer than `2 × size` merge into one
+within `2 × size` of either connector's ends or within `size` of a bend of the
+hopping connector makes no hop, nor does a touch or a collinear overlap; hops closer than `2 × size` merge into one
 longer hop. A connector split across pages takes no part: its stubs are too
 short to hold a hop clear of their ends, and the run between them is not drawn. A hidden
 connector takes no part either.
@@ -248,7 +248,7 @@ hopping over them draw without hops; the release puts them back.
 `diagram.toggleHops` (`TOGGLE_HOPS_ACTION_ID`, carried by `createDiagramWaypointsContribution`) toggles the
 value, at radius 5 (`DEFAULT_HOP_SIZE`). A data-backed `DiagramView` takes
 `hops={radius}`, applied after `router`; `createSpecHops` is that step on its
-own. `edgeHops`, which finds the hops over plain polylines, is in
+own, given the `composition` `diagramScene` was where that is not the default. `edgeHops`, which finds the hops over plain polylines, is in
 `@weasel-js/diagram/layout`.
 
 ### Edge labels
@@ -302,7 +302,7 @@ useLabelPlacement(scene);
 
 A data-backed `DiagramView` takes `labels="dodge"`, placed after any
 `router`, and never reports a placement; `createSpecLabelPlacer` is that step
-on its own. The arithmetic, `placeLabels`, reads plain boxes and routes and is
+on its own, given `composition` likewise. The arithmetic, `placeLabels`, reads plain boxes and routes and is
 in `@weasel-js/diagram/layout`.
 
 ### Connectors between pages
@@ -578,13 +578,16 @@ A `DiagramTheme` is a document's colors and face: a style per role (`DIAGRAM_ROL
 Accent, Muted, Positive, Warning, Negative), the connector and label colors, the container and
 lane looks, the page color, a font, and a `series` of colors for things it cannot name ahead,
 such as a look's value types. `DIAGRAM_THEMES` ships `paper`, `night`, `blueprint`, `pastel`, and
-`mono`; `diagramThemeFromTokens(read)` builds one from a host's resolved `--wzl-*` values.
+`mono`; `diagramThemeFromTokens(read)` builds one from a host's resolved `--wzl-*` values. Pass
+`rootFontSize`, in px, where the host's `--wzl-font-size` is in `rem`.
 
 A theme writes literal colors into the scene, so whatever draws or exports the scene needs no
 theme. A shape or connector names its role in its trait's `style`, and lists the colors its
 author set by hand in `ownStyle`; a theme leaves those. A theme whose font size differs from the
 one the scene was in moves every text by the step between them, keeping a title or label's offset
-from the body size, except text whose owner lists `'size'` in `ownFont`. A body whose text changes
+from the body size, except text whose owner lists `'size'` in `ownFont`, and the title of a container, pool, or lane, which is 13px in every theme. Each text records the theme size it was
+last set against as `themeFontSize`, so text that was locked through a theme change catches up at the next one. A lock on any
+row of a body holds the font of all its rows, since the body cannot be laid out around it. A body whose text changes
 size is laid out again in the same undo entry: it grows to what its rows need, never shrinks, and a
 body the author made larger keeps its size. A body built from text rows alone records how it
 stacks them (`DiagramNode.body`, each row's text node carrying `bodyRow`), which is what
@@ -769,8 +772,8 @@ data — with `{ image: { src } }`, say. An edge can name `fromPort`/`toPort`, i
 gives.
 
 A node, an edge, a container, or a lane can carry `colors` of its own: a node's `fill`, `stroke`,
-and `text`, an edge's `stroke`, `label`, `width`, `dash`, and markers. `diagramScene` draws them
-over the theme and lists the colors in the trait's `ownStyle`, so a later theme change leaves
+and `text`, an edge's `stroke`, `label`, `width`, `dash`, `trim`, and markers. `diagramScene` draws them
+over the theme and lists the colors in the trait's `ownStyle` and the rest of an edge's in its `ownLine`, so a later theme change leaves
 them, as it leaves a color set by hand. `dataNodeStyle`, `dataEdgeStyle`, and `dataRegionStyle`
 give the style an item is drawn in, for a writer that needs it without drawing; where a style gives
 no width, `NODE_STROKE_WIDTH`, `LANE_STROKE_WIDTH`, and `EDGE_STROKE_WIDTH` are what is drawn. `layer` puts every

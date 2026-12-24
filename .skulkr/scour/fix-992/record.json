@@ -1,0 +1,290 @@
+{
+ "run": 992,
+ "areas": [
+  {
+   "area": "svg.paintServers",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "441a2c031ed51fa1f195e1f84ae00a90dcbfa466",
+     "defects": [
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serialize.ts",
+        "packages/svg/src/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serialize.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serialize.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/serialize.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/namespaceMeta.ts",
+        "packages/svg/src/readMeta.ts",
+        "packages/svg/src/metaXml.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/namespaceMeta.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readMeta.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/openSubpathFill.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/openSubpathFill.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/markerDefs.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/markerDefs.ts",
+        "packages/svg/src/readMarkers.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paintServers.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paintServers.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/textWhitespace.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/readRuns.ts",
+        "packages/svg/src/readText.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/own.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D53",
+       "verdict": "question",
+       "line": "[D53] Overlapping translucent stroke shafts, scour | question (Still applies. Marked subpaths still composite separately.)",
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Reframed inherited gradients, scour | fixed 9087ec0891",
+       "sha": "9087ec0891"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Explicit no-fill on generated stroke pieces, scour | fixed 9087ec0891",
+       "sha": "9087ec0891"
+      },
+      {
+       "id": "D55",
+       "verdict": "question",
+       "line": "[D55] Metadata ID collisions with paint servers, scour | question (Still applies. The registry reserves scene-node IDs without reserving IDs emitted in metadata.)",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] Metadata sibling order across namespaces, scour | question (Still applies. Export still writes siblings in namespace order.)",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "question",
+       "line": "[D45] Text-only metadata buckets, scour | question (Still applies. The public type accepts text in bucket content, and export skips buckets without elements.)",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Preserved spaces between metadata children, scour | fixed 890bf55ca0",
+       "sha": "890bf55ca0"
+      },
+      {
+       "id": "D50",
+       "verdict": "question",
+       "line": "[D50] Trimmed zero-length stroke subpaths, scour | question (Still applies. Per-piece trim projection requires a positive-length intersection and drops covered dots.)",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "question",
+       "line": "[D60] Repeated whole-path trim measurements, scour | question (Still applies. Each emitted piece still resolves trim and measures the original path.)",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Escaped fragments in marker keys, scour | fixed df91f122cb",
+       "sha": "df91f122cb"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Registered keys for renamed custom markers, scour | fixed 7ec0e05e07",
+       "sha": "7ec0e05e07"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Open subpaths in exported clips, scour | fixed 9cef5b6ae6",
+       "sha": "9cef5b6ae6"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Alpha in paint fallback colors, scour | fixed ab05140726",
+       "sha": "ab05140726"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Text position counts after preserved spaces, scour | fixed 0aa2052112",
+       "sha": "0aa2052112"
+      },
+      {
+       "id": "D47",
+       "verdict": "question",
+       "line": "[D47] Nesting limit for nested tspans, scour | question (Still applies. Recursive text walks still bypass the parser’s nesting limit.)",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Warnings for unsupported clip transforms, scour | fixed 9343ba8934",
+       "sha": "9343ba8934"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour992-svg.paintServers-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 787,
+       "total": 787
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7220785,
+     "minutes": 7.44315
+    },
+    {
+     "n": 2,
+     "on": "727442b3e72e55ab8a0b808130558b32a5b3ae58",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/use.ts",
+        "packages/svg/src/parse.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Explicit `inherit` follows the SVG `<use>` instance parent (scour) | fixed a468afc1e7",
+       "sha": "a468afc1e7"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour992-svg.paintServers-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 787,
+       "total": 787
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.6612851,
+     "minutes": 4.83545
+    }
+   ]
+  }
+ ],
+ "commit": "441a2c031ed51fa1f195e1f84ae00a90dcbfa466",
+ "on": "main",
+ "started": "2026-12-22T22:05:11.986Z"
+}

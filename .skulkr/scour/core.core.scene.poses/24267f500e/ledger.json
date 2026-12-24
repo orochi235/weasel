@@ -11,9 +11,10 @@
   "packages/core/src/core/scene/poseRemovals.ts",
   "packages/core/src/core/scene/poseSnapshot.ts",
   "packages/core/src/core/scene/poseWrites.ts",
+  "packages/core/src/core/scene/proposedNodes.ts",
+  "packages/core/src/core/scene/readOnlyGate.ts",
   "packages/core/src/core/scene/reconcileSpecs.ts",
-  "packages/core/src/core/scene/recorder.ts",
-  "packages/core/src/core/scene/registeredOp.ts"
+  "packages/core/src/core/scene/recorder.ts"
  ],
  "occasions": [
   {
@@ -39,6 +40,29 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.29774520000000004,
+   "minutes": 0.31793333333333335,
+   "at": "2026-12-20T03:25:03.397Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5382764,
+   "minutes": 2.03815,
+   "at": "2026-12-20T03:27:06.538Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
   }
  ],
  "defects": [
@@ -101,6 +125,299 @@
      2
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Replacing a node during spec reconciliation (e.g. a changed pickable flag) deletes its whole removal closure, permanently losing scene-authored children and dependent edges absent from the specs, with no undo entry",
+   "where": "packages/core/src/core/scene/reconcileSpecs.ts:32",
+   "severity": "high",
+   "scenario": "A supplied node's pickable flag changes while it has a child or dependent edge created interactively in the scene; the child or edge is removed and never rebuilt.",
+   "cause": "removeMany deletes the entire live closure but the rebuild loop visits only the next specs",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Replacing a node during spec reconciliation appends it at the end of its siblings, changing its stacking order, and reorderToSpecs skips the parent because the spec id lists are unchanged",
+   "where": "packages/core/src/core/scene/reconcileSpecs.ts:120",
+   "severity": "medium",
+   "scenario": "With supplied roots [a, b], changing only a.pickable leaves the roots as [b, a], so a different overlapping node paints and picks on top.",
+   "cause": "reorderToSpecs compares previous and next spec id lists, not the live order after a replacement",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D6",
+   "claim": "An override entry shared across two nodes reuses the first node's claim timestamp, so on the second node it can land below an older writer even when newly installed",
+   "where": "packages/core/src/core/scene/plyStacks.ts:31 (claim)",
+   "severity": "medium",
+   "scenario": "One override entry is installed on one node and then newly on a second node that has an older writer; it lands below that writer. Clearing it on one node drops the timestamp for both.",
+   "cause": "claims is keyed only by entry reference, not per node",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D7",
+   "claim": "Releasing an override entry deletes its claim timestamp before checking that the entry is installed on the requested node, erasing ordering another node needs",
+   "where": "packages/core/src/core/scene/plyStacks.ts:31 (release)",
+   "severity": "medium",
+   "scenario": "One override entry is installed on one node and then newly on a second node that has an older writer; it lands below that writer. Clearing it on one node drops the timestamp for both.",
+   "cause": "claims is keyed only by entry reference, not per node",
+   "recurs": "D3",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A caught failure of scene.untracked inside scene.batch leaves the failed edit's external op applied and recorded in the batch's undo entry",
+   "where": "packages/core/src/core/scene/recorder.ts:209 (untracked)",
+   "severity": "high",
+   "scenario": "Inside scene.batch, an untracked callback applies a joined op that changes only external state, then throws; the caller catches it and the batch completes, so the external change stays applied and undo acts on a stale op.",
+   "cause": "untracked rolls back through the kit-op log, which holds neither external ops nor the batch's collection bookkeeping",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The pose feed does not report a change to a node's document pose while an override holds its effective pose steady, so a feed-driven renderer keeps a stale node.pose",
+   "where": "packages/core/src/core/scene/poseFeed.ts:51",
+   "severity": "medium",
+   "scenario": "A new document pose is committed while an override holds the shown pose steady; no changed entry is produced and the renderer keeps drawing the document pose from before the commit.",
+   "cause": "the snapshot compares only effective pose, data and layer, not node.pose",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Pose removals keep the removed node's pose by reference, so a writer reusing its override buffer moves the exit animation's starting point",
+   "where": "packages/core/src/core/scene/poseRemovals.ts:76 (seeOff)",
+   "severity": "medium",
+   "scenario": "A writer removes a node in a batch and then reuses its in-place override pose buffer before the batch settles; the exit animation starts at the buffer's new coordinates.",
+   "cause": "seeOff retains s.pose by reference while the writer still owns the buffer",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/poseSnapshot.ts"
+   ],
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D11",
+   "claim": "Undo and redo of coalesced pose edits report the wrong from pose, taken from historical op payloads instead of the stored pose before replay",
+   "where": "packages/core/src/core/scene/poseWrites.ts:168",
+   "severity": "medium",
+   "scenario": "Edits A to B and B to C coalesce; undo restores A but reports B to A, and redo restores C but reports B to C, so a listener can start an animation at the intermediate pose.",
+   "cause": "the reporting wrappers source from out of op payloads and never read the stored pose before replay",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D12",
+   "claim": "A removed child can inherit a parent's later transform in the departure report",
+   "where": "packages/core/src/core/scene/poseRemovals.ts:119 (drain)",
+   "severity": "medium",
+   "scenario": "In one batch, remove a child, move its surviving group, then remove that group. The child's saved local pose is nested under the group's later removal pose, so drawing the departure tree starts the child at the moved location instead of where it disappeared.",
+   "size": "design",
+   "cause": "merging removals captured in different parent frames",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Removing a temporary group reports its existing children in the wrong frame",
+   "where": "packages/core/src/core/scene/poseRemovals.ts:92 (seeOff)",
+   "severity": "medium",
+   "scenario": "In one batch add a group with a translation, move an existing mark into it, then remove the group. The report correctly omits the temporary group but promotes the removed mark using its group-local pose as a root pose. A departure drawn from that report loses the group's translation.",
+   "size": "design",
+   "cause": "parent changed without converting the stored-frame pose",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Negative insertion indices put the preview and the committed node in different sibling slots",
+   "where": "packages/core/src/core/scene/proposedNodes.ts:63 (childrenOf)",
+   "severity": "low",
+   "scenario": "Propose insertion with index -1 among three siblings. Preview splices before the last sibling, while Scene.add clamps the same index to the first slot.",
+   "size": "line",
+   "cause": "splice index normalization differs from slotIndex",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Relayering a parent during spec reconciliation can erase the live layers of its unspecced children",
+   "where": "packages/core/src/core/scene/reconcileSpecs.ts:48 (reconcileSpecs)",
+   "severity": "medium",
+   "scenario": "A gesture adds a child on a high layer under a group supplied by specs. A subsequent spec update lowers the group's layer. Scene.setLayer also lowers the child, and reconciliation saves and restores layers only for nodes named in next. The gesture-authored child should keep its higher, still legal layer.",
+   "size": "function",
+   "cause": "subtree relayer preservation scoped to incoming specs",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Replacing a node during spec reconciliation discards its live edits to fields unchanged between spec lists",
+   "where": "packages/core/src/core/scene/reconcileSpecs.ts:36 (reconcileSpecs)",
+   "severity": "medium",
+   "scenario": "Drag a mark from x=0 to x=50, then supply new specs that only replace its derivePath function and still declare x=0. The replacement resets it to x=0 because live state is restored only for nodes indirectly removed. The documented spec-against-spec merge should retain the drag.",
+   "size": "function",
+   "cause": "replacements excluded from live-state restoration",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A throwing edit-pass op leaves earlier external effects from the same pass applied",
+   "where": "packages/core/src/core/scene/recorder.ts:160 (applyCapturing)",
+   "severity": "medium",
+   "scenario": "On the scene.applyBatch path, an edit pass returns two ops. The first updates an external model and has an inverse, and the second throws. applyCapturing never returns the first op in outer, so editPass.run cannot unwind it and the atomic kit log cannot restore that external state.",
+   "size": "function",
+   "cause": "rollback list lost on a partial pass failure",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Session removals report the document view's pose instead of the acting session's preview",
+   "where": "packages/core/src/core/scene/poseWrites.ts:124 (createPoseWriteLog)",
+   "severity": "medium",
+   "scenario": "Open an editing session, show a mark at x=80 with its override table while its document pose is x=0, then remove it through that session. The shared write log reads shownNode against the root scene, so the reported departure starts at x=0. The same routing drops session-specific scroll, data and alpha from the removal.",
+   "fix": [
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "design",
+   "cause": "removal capture bound to the document view",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -119,8 +436,36 @@
     "at": "2026-11-25T21:14:25.542Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4542
  },
  "lines": 1545,
- "firstArea": "core.core.scene.part2_3"
+ "firstArea": "core.core.scene.part2_3",
+ "reviewAt": "7da00e373caa5465ed6fd7e020bfd0999a62855d",
+ "fixMoves": [
+  {
+   "run": 446,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+   "changed": true
+  },
+  {
+   "run": 854,
+   "after": 4,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "7da00e373caa5465ed6fd7e020bfd0999a62855d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
+   "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 0.856,
+   "gained": 2,
+   "lost": 1
+  }
+ ]
 }

@@ -27,6 +27,13 @@ describe('insertMessage', () => {
     expect(insertMessage(data, { from: 'a', to: 'b', at: top(0), id: 'n1' })).toBe(data);
   });
 
+  it('copies arrow styling from an existing message', () => {
+    const arrow = findStep(data.steps, 'm1');
+    if (arrow?.kind !== 'message') throw new Error('Expected a message');
+    const next = insertMessage(data, { from: 'c', to: 'a', at: top(0), arrow });
+    expect(next.steps[0]).toEqual({ kind: 'message', id: 'm6', from: 'c', to: 'a', line: arrow.line, head: arrow.head });
+  });
+
   it('clamps the index to the list', () => {
     expect(ids(insertMessage(data, { from: 'a', to: 'b', at: top(99) }).steps).at(-1)).toBe('m6');
   });
@@ -45,8 +52,11 @@ describe('insertStep', () => {
 describe('insertNote and insertMark', () => {
   it('inserts a note over a span, or beside one participant', () => {
     expect(insertNote(data, { over: ['a', 'c'], at: top(0) }).steps[0]).toEqual({ kind: 'note', id: 'n2', over: ['a', 'c'], text: 'Note' });
-    expect(insertNote(data, { over: ['b', 'c'], side: 'left', at: top(0), text: 'x' }).steps[0])
+    expect(insertNote(data, { over: ['b'], side: 'left', at: top(0), text: 'x' }).steps[0])
       .toEqual({ kind: 'note', id: 'n2', over: ['b'], side: 'left', text: 'x' });
+    // @ts-expect-error A side note takes exactly one participant.
+    expect(insertNote(data, { over: ['b', 'c'], side: 'left', at: top(0) })).toBe(data);
+    // @ts-expect-error An over-note takes at least one participant.
     expect(insertNote(data, { over: [], at: top(0) })).toBe(data);
   });
 
@@ -77,7 +87,7 @@ describe('removing marks', () => {
   it('removes marks by their places as given, skips a place holding a step, and clears message flags', () => {
     let d = insertMark(data, { kind: 'activate', participant: 'c' }, top(0));
     d = insertMark(d, { kind: 'deactivate', participant: 'c' }, top(3));
-    const next = removeMarks(d, [{ place: top(0) }, { place: top(3) }, { place: top(1) }, { message: 'm1', flag: 'activate' }]);
+    const next = removeMarks(d, [{ place: top(0) }, { place: top(0) }, { place: top(3) }, { place: top(1) }, { message: 'm1', flag: 'activate' }]);
     expect(ids(next.steps)).toEqual(ids(data.steps));
     expect('activate' in findStep(next.steps, 'm1')!).toBe(false);
   });

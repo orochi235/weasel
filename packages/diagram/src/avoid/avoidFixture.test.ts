@@ -1,5 +1,6 @@
+import { obstacleKey } from './types';
 import { describe, expect, it } from 'vitest';
-import { nearEdges, randomShapes, seeded } from './avoidFixture';
+import { entersBox, nearEdges, randomShapes, routeContext, seeded } from './avoidFixture';
 
 describe('nearEdges', () => {
   it('joins two distinct shapes when the last shape starts a row of its own', () => {
@@ -17,5 +18,19 @@ describe('nearEdges', () => {
 
   it('refuses fewer than two shapes, which no connector can join', () => {
     expect(() => nearEdges(seeded(1), randomShapes(seeded(1), 1), 1)).toThrow(/two shapes/);
+  });
+});
+
+describe('fixture obstacles', () => {
+  it('uses the default label clearance', () => {
+    const box = { x: 0, y: 0, width: 20, height: 20 };
+    const { index } = routeContext([{ id: 'label', kind: 'label', edge: 'other', box }]);
+    expect(index.get(obstacleKey({ id: 'label' }))?.box).toEqual({ x: -4, y: -4, width: 28, height: 28 });
+  });
+
+  it('distinguishes overlapping bounds from a diagonal crossing', () => {
+    const box = { x: 1, y: 7, width: 2, height: 2 };
+    expect(entersBox({ x: 0, y: 0 }, { x: 10, y: 10 }, box)).toBe(false);
+    expect(entersBox({ x: 0, y: 6 }, { x: 4, y: 10 }, box)).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import earcut from 'earcut';
 import { forEachSegment, PATH_M, PATH_L, PATH_Z, PATH_C, PATH_Q } from '../commands';
-import { resolveCorners } from '../paths/corners';
+import { resolveCornersWithSources } from '../paths/corners';
 import { coordsFrom, originFor } from '../paths/pathOrigin';
 import { rectToContour } from '../box';
 import type { Path, PolygonPath, RectPath } from '../path';
@@ -10,9 +10,10 @@ import {
   flattenCubicWithArcLen,
   flattenQuadraticWithArcLen,
 } from '../flatten';
-import type { Mesh } from './mesh';
+import { withAuthoredAnchors, type Mesh } from './mesh';
 import { IMPLICIT_ANCHOR } from './polyline';
 import { nonzeroContours, resolveEvenOdd, type FlattenedContours } from './crossings';
+import { splitJunctions, type MeshParts } from './junctions';
 import { nestRings, type Ring } from './nesting';
 import { evenOddRings } from './evenOdd';
 
@@ -28,7 +29,8 @@ export interface TessellateOptions {
  *  line segments, then the resulting polygon triangulated. */
 export function tessellate(path: Path, opts: TessellateOptions = {}): Mesh {
   if (path.kind === 'rect') return tessellateRect(path);
-  const mesh = tessellatePolygon(resolveCorners(path), opts);
+  const { path: resolved, anchorSources } = resolveCornersWithSources(path);
+  const mesh = withAuthoredAnchors(tessellatePolygon(resolved, opts), anchorSources);
   return path.origin ? { ...mesh, origin: path.origin } : mesh;
 }
 
@@ -156,7 +158,7 @@ function flattenContours(p: PolygonPath, tolerance: number, closed: Set<number>)
       default:
         throw new Error(`tessellate: unknown command code ${cmd}`);
     }
-  });
+  }, { x: 0, y: 0 });
 
   return { coords: out, contourStarts, anchorA, anchorB, anchorT };
 }
@@ -192,52 +194,40 @@ function tessellateNonzero(flat: FlattenedContours, rings: Ring[]): Mesh {
   });
 
   if (shapes.length <= 1 && (shapes[0] ?? 0) === 0 && rings.every((r) => r.area !== 0)) {
-    const tri = earcut(coords, contourStarts.length > 1 ? contourStarts.slice(1) : undefined);
-    return {
-      vertices: new Float32Array(coords),
-      indices: new Uint32Array(tri),
-      anchorA: new Uint32Array(anchorA),
-      anchorB: new Uint32Array(anchorB),
-      anchorT: new Float32Array(anchorT),
-    };
+    const indices = earcut(coords, contourStarts.length > 1 ? contourStarts.slice(1) : undefined);
+    return meshFrom(splitJunctions({ coords, indices, anchorA, anchorB, anchorT }, flat, (v) => v));
   }
 
-  const finalCoords: number[] = [];
-  const finalAnchorA: number[] = [];
-  const finalAnchorB: number[] = [];
-  const finalAnchorT: number[] = [];
-  const finalIndices: number[] = [];
+  const mesh: MeshParts = { coords: [], indices: [], anchorA: [], anchorB: [], anchorT: [] };
+  const meshOf = new Int32Array(coords.length / 2).fill(-1);
   for (const pos of shapes) {
-    const holes = holesByShape.get(pos) ?? [];
-    const offset = finalCoords.length / 2;
+    const offset = mesh.coords.length / 2;
     const groupCoords: number[] = [];
-    const groupStarts: number[] = [0];
-    for (let i = rings[pos].start; i < rings[pos].end; i++) {
-      groupCoords.push(coords[i * 2], coords[i * 2 + 1]);
-      finalAnchorA.push(anchorA[i]);
-      finalAnchorB.push(anchorB[i]);
-      finalAnchorT.push(anchorT[i]);
-    }
-    for (const h of holes) {
+    const groupStarts: number[] = [];
+    for (const ring of [pos, ...(holesByShape.get(pos) ?? [])]) {
       groupStarts.push(groupCoords.length / 2);
-      for (let i = rings[h].start; i < rings[h].end; i++) {
+      for (let i = rings[ring].start; i < rings[ring].end; i++) {
+        meshOf[i] = offset + groupCoords.length / 2;
         groupCoords.push(coords[i * 2], coords[i * 2 + 1]);
-        finalAnchorA.push(anchorA[i]);
-        finalAnchorB.push(anchorB[i]);
-        finalAnchorT.push(anchorT[i]);
+        mesh.anchorA.push(anchorA[i]);
+        mesh.anchorB.push(anchorB[i]);
+        mesh.anchorT.push(anchorT[i]);
       }
     }
     const tri = earcut(groupCoords, groupStarts.length > 1 ? groupStarts.slice(1) : undefined);
-    for (const v of groupCoords) finalCoords.push(v);
-    for (const idx of tri) finalIndices.push(idx + offset);
+    for (const v of groupCoords) mesh.coords.push(v);
+    for (const idx of tri) mesh.indices.push(idx + offset);
   }
+  return meshFrom(splitJunctions(mesh, flat, (v) => meshOf[v]));
+}
 
+function meshFrom({ coords, indices, anchorA, anchorB, anchorT }: MeshParts): Mesh {
   return {
-    vertices: new Float32Array(finalCoords),
-    indices: new Uint32Array(finalIndices),
-    anchorA: new Uint32Array(finalAnchorA),
-    anchorB: new Uint32Array(finalAnchorB),
-    anchorT: new Float32Array(finalAnchorT),
+    vertices: new Float32Array(coords),
+    indices: new Uint32Array(indices),
+    anchorA: new Uint32Array(anchorA),
+    anchorB: new Uint32Array(anchorB),
+    anchorT: new Float32Array(anchorT),
   };
 }
 

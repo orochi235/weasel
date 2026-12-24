@@ -1,0 +1,396 @@
+{
+ "run": 782,
+ "areas": [
+  {
+   "area": "ui.components.Menu",
+   "ledgerCommit": "cd10d283d884d05e19c1feb55ddb848c42749ffa",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6b44539a5b19e62f5fc1c15bd381133b9cac6698",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx",
+        "packages/routing/src/menus/menuHost.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx",
+        "packages/ui/src/components/Menu/MenuRow.tsx",
+        "packages/ui/src/components/MenuBar/MenuBar.tsx",
+        "packages/ui/src/components/MenuBar/MenuBarTitle.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Menu/MenuRow.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/Menu.module.css"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/Menu.module.css"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/ContextMenuHost.stories.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuColorValue.tsx",
+        "packages/ui/src/components/Menu/menuParts.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui-logic/src/menuPanel.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuValue.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Ordinary links navigate the opener (scour) | fixed d3b3cbcd61",
+       "sha": "d3b3cbcd61"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Context menus lack accessible names (scour) | fixed 6360cd7ea5, 7b89d713ba",
+       "sha": "6360cd7ea5"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Closing a context menu steals focus from another menu (scour) | fixed da9a244245",
+       "sha": "da9a244245"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Throwing draft setters skip controller disposal (scour) | fixed ac3a8b713a",
+       "sha": "ac3a8b713a"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Removing a focused value row drops keyboard focus (scour) | fixed 4c85e1b9e5",
+       "sha": "4c85e1b9e5"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] An unrelated pointer consumes the menu bar’s armed release (scour) | fixed d18ed71a16",
+       "sha": "d18ed71a16"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Moving a submenu opener commits its field draft early (scour) | fixed e257d0bfb4, f7ddfe3330",
+       "sha": "e257d0bfb4"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A color picker reopens when its row becomes editable (scour) | fixed d5b8577cba",
+       "sha": "d5b8577cba"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Modified link releases open from the opener window (scour) | fixed d3b3cbcd61",
+       "sha": "d3b3cbcd61"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Wide values crowd out menu row labels (scour) | fixed 59b408ea89",
+       "sha": "59b408ea89"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Magnification pushes menu controls outside the viewport (scour) | fixed 47ff97f0ff",
+       "sha": "47ff97f0ff"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] The context-menu story lacks a keyboard target (scour) | fixed 972cafa05e",
+       "sha": "972cafa05e"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Closing a submenu with an active picker strands focus (scour) | fixed 4c85e1b9e5",
+       "sha": "4c85e1b9e5"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Menus overflow viewports narrower than 180 px (scour) | fixed 47ff97f0ff",
+       "sha": "47ff97f0ff"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Enter in a text row submits the surrounding form (scour) | fixed 175081948d",
+       "sha": "175081948d"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] WebKit popouts miss keyboard context-menu highlighting (scour) | fixed f38bb3129b",
+       "sha": "f38bb3129b"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour782-ui.components.Menu-b1",
+     "verify": {
+      "ok": true,
+      "files": 48,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6948,
+       "total": 6948
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7707506999999999,
+     "minutes": 7.4745333333333335
+    },
+    {
+     "n": 2,
+     "on": "e76c88c16eb2e7be0295d719465101fff9510967",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx",
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx",
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/MenuPanel.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/menuDom.ts",
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/menuDom.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/useMenuTrigger.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Menu/ContextMenuHost.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Portaled menu reading direction (scour) | fixed 9d06bee186",
+       "sha": "9d06bee186"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Submenu detaches on page scroll (scour) | fixed 90e74e9268",
+       "sha": "90e74e9268"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Submenu stays open after its row scrolls out of a shadow-root panel (scour) | fixed 90e74e9268",
+       "sha": "90e74e9268"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Closed shadow root misclassifies an inside press (scour) | fixed 78758e2639, 69177e49eb",
+       "sha": "78758e2639"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A trigger becoming current drops focus (scour) | fixed 0b62e47a0c, 80f44ca6fe",
+       "sha": "0b62e47a0c"
+      },
+      {
+       "id": "D58",
+       "verdict": "not a defect",
+       "line": "[D58] Outside-wheel dismissal steals focus (scour) | not a defect (no longer applies). The existing close path checks whether focus belongs to the menu before restoring it to the button.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Button menu stalls on shadow-root scroll (scour) | fixed 90e74e9268",
+       "sha": "90e74e9268"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Button menu stalls after a layout shift (scour) | fixed 90e74e9268",
+       "sha": "90e74e9268"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A cross-shadow portal loses the menu name (scour) | fixed 5929a76f90",
+       "sha": "5929a76f90"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour782-ui.components.Menu-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 48,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6948,
+       "total": 6948
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 2.626119,
+     "minutes": 7.098116666666667
+    }
+   ]
+  }
+ ],
+ "commit": "6b44539a5b19e62f5fc1c15bd381133b9cac6698",
+ "on": "main",
+ "started": "2026-12-22T04:39:17.982Z"
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 import { ellipsePath } from './builder';
 import { isAnchorSmooth, pathToAnchors } from './anchors';
@@ -6,7 +7,8 @@ import { pathFromD } from './pathFromD';
 import { pointAlongPath } from './pathAt';
 import { pathDistanceToPoint } from './pathDistance';
 import { arcRun } from './arcRun';
-import { resamplePath } from './resamplePath';
+import { resamplePath, resamplePathTracked } from './resamplePath';
+import { remapPointValues } from './anchorOrigins';
 
 function polygon(d: string): PolygonPath {
   const path = pathFromD(d);
@@ -138,4 +140,72 @@ describe('resamplePath on a one-anchor loop', () => {
     expect(anchors[0]).toHaveLength(8);
     expect(deviation(loop, out)).toBeLessThan(0.5);
   });
+});
+
+it.each([
+  ['open controls', polygon('M0 0 C10 20 20 20 30 0'), 2],
+  ['closing controls and vertex', polygon('M0 0 C10 0 10 10 0 10 C-10 10 -10 0 0 0 Z'), 2],
+  ['implicit start', { ...polygon('M0 0 L100 0'), commands: Uint8Array.of(PATH_L), coords: Float32Array.of(100, 0) }, 3],
+] as const)('tracks every stored point for %s', (scenario, source, count) => {
+  const { path, origins } = resamplePathTracked(source, { count });
+  expect(origins).toHaveLength(path.coords.length / 2);
+  for (const origin of origins) {
+    expect(origin).not.toBeNull();
+    for (const index of [origin!.a, origin!.b]) {
+      expect(index).toBeGreaterThanOrEqual(0);
+      expect(index).toBeLessThan(source.coords.length / 2);
+    }
+  }
+  if (scenario === 'closing controls and vertex') expect(origins.at(-1)?.a).toBe(source.coords.length / 2 - 1);
+  if (scenario === 'open controls') expect(origins.map((origin) => origin!.a)).toEqual(
+    Array.from({ length: source.coords.length / 2 }, (_, i) => i),
+  );
+});
+
+it('carries the weight of the moveto a subpath restarts at after a Z', () => {
+  // M0 0 L0 10 Z L100 0: the open line starts at the first subpath's moveto, which no command stores again.
+  const source = { ...polygon('M0 0 L0 10'), commands: Uint8Array.of(PATH_M, PATH_L, PATH_Z, PATH_L), coords: Float32Array.of(0, 0, 0, 10, 100, 0) };
+  const { origins } = resamplePathTracked(source, { spacing: 50 });
+  expect(remapPointValues([10, 20, 30], origins)).toEqual([10, 20, 10, 20, 30]);
+});
+
+it('approaches a reversal inside a curve the way the curve does', () => {
+  // M0 0 C10 0 10 0 0 0 turns back at x = 7.5, where the middle station lands.
+  const out = resamplePath(polygon('M0 0 C10 0 10 0 0 0'), { count: 3 });
+  const [, , out1, , in1, , mid, , out2, , in2] = Array.from(out.coords);
+  expect(mid).toBeCloseTo(7.5, 6);
+  expect(in1).toBeLessThan(mid);
+  expect(in1).toBeCloseTo(out2, 6);
+  expect(out1).toBeCloseTo(in2, 6);
+});
+
+it('retains fixed corners beyond the spacing budget', () => {
+  const points = Array.from({ length: 10_001 }, (_, i) => `${i} ${i % 2}`);
+  const source = polygon(`M${points.join(' L')}`);
+  expect(resamplePath(source, { spacing: 0.1 }).coords).toEqual(source.coords);
+});
+
+it('retains both handles at a smooth collinear cubic join', () => {
+  const source = polygon('M0 0 C10 0 20 0 30 0 C40 0 50 0 60 0');
+  expect(isAnchorSmooth(pathToAnchors(resamplePath(source, { count: 3 })).anchors[0][1])).toBe(true);
+});
+
+it('fits collinear reversals in their original travel order', () => {
+  const source = polygon('M0 0 L100 0 L20 0 L120 0');
+  const result = resamplePath(source, { count: 2, keepCorners: false });
+  expect(gaps(result).reduce((sum, length) => sum + length, 0)).toBeGreaterThan(275);
+});
+
+it("blends an anchor put on a closing curve toward the curve's own end, not the first point it lands on", () => {
+  const { origins } = resamplePathTracked(polygon('M0 0 C10 0 10 10 0 10 C-10 10 -10 0 0 0 Z'), { count: 4 });
+  const made = origins.filter((o) => o!.made && o!.a === 3);
+  expect(made.length).toBeGreaterThan(0);
+  for (const o of made) expect(o!.b).toBe(6);
+});
+
+it('splits a piece that misses at the corner inside it, however far the corner sits from where halving cuts', () => {
+  const src = pathFromD('M0 0 L10000 0 L10000 7000');
+  const out = resamplePath(src, { count: 2, keepCorners: false, tolerance: 0.01 });
+  expect(pathToAnchors(out).anchors[0].map(({ x, y }) => ({ x, y })))
+    .toEqual([{ x: 0, y: 0 }, { x: 10000, y: 0 }, { x: 10000, y: 7000 }]);
 });

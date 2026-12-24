@@ -55,6 +55,15 @@ describe('<TokenLayer>', () => {
     expect(nextDef(onChange).pins?.['brand-ink']).toBeUndefined();
   });
 
+  it('drops every pin of a group in one step when the group is reset', () => {
+    const size = (value: string) => ({ value, type: 'dimension' });
+    const pins = { 'dim-a': size('4px'), 'dim-b': size('8px'), 'dim-c': size('16px') };
+    const onChange = renderLayer('pins', { ...tiny, pins } as ThemeDefinition);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset dim' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(nextDef(onChange).pins).toBeUndefined();
+  });
+
   it('keeps a pinned alpha when the value beneath it is edited', () => {
     const def = { ...tiny, pins: { hairline: { value: '{fg}', type: 'color', alpha: 0.1 } } } as ThemeDefinition;
     const onChange = renderLayer('pins', def);

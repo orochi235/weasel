@@ -17,7 +17,8 @@ export interface ArcTrackSpec {
 export type ArcTrackShape = TrackShape & { readonly arc: ArcTrackSpec };
 
 /** An arc track; its normal points away from the center, whichever way it runs. */
-export function arcShape(spec: ArcTrackSpec): ArcTrackShape {
+export function arcShape(input: ArcTrackSpec): ArcTrackShape {
+  const spec = { ...input, center: { ...input.center } };
   const { center, radius, start } = spec;
   const sign = spec.direction === 'ccw' ? -1 : 1;
   const raw = wrapPositive(sign * (spec.end - start), 360);

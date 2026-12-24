@@ -1,0 +1,182 @@
+{
+ "run": 843,
+ "areas": [
+  {
+   "area": "path-tools.part2_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a78b8bddebd682ca0df6ccf2608907bfe47d314",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/reach/reachToMeet.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/reach/reachToMeet.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/sand/sand.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/sand/sand.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/retarget.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/settingsForm.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/poiseHandles.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/poise/poiseMarks.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/shared/scenePaths.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/reachPath.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/resamplePath.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Reach extends unrelated contours (scour) | fixed `98a23b6a6e`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Reach skips the hidden guide open in path edit (scour) | fixed `633cadb967`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Sand misses the release span (scour) | fixed `b71db421aa`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Sand tolerance replay changes the brush footprint (scour) | fixed `d6d06b8bd0`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Nested effect release depends on selection order (scour) | fixed `d7adfcdf02`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Tween settings show the wrong spacing mode (scour) | fixed `6caee6658d`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Poise scales incorrectly after an off-center grab (scour) | fixed `435b6cdd8a`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] A custom Poise grip radius misses presses (scour) | fixed `1c2428deaa`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Reach accepts presses outside its screen radius (scour) | fixed `608c425200`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Reach redraws the curve after finding the crossing (scour) | fixed `11db046e2a`, `6b299612f0`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Resample misplaces per-anchor stroke data (scour) | fixed `3e0ded3315`",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour843-path-tools.part2_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5475,
+       "total": 5475
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6206775,
+     "minutes": 21.077366666666666
+    }
+   ]
+  }
+ ],
+ "commit": "3a78b8bddebd682ca0df6ccf2608907bfe47d314",
+ "on": "main",
+ "started": "2026-12-22T12:17:47.783Z"
+}

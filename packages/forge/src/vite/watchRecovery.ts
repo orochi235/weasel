@@ -1,5 +1,5 @@
 import { isAbsolute, relative } from 'node:path';
-import { normalizePath, type Plugin, type ViteDevServer } from 'vite';
+import { type EnvironmentModuleNode, normalizePath, type Plugin, type ViteDevServer } from 'vite';
 import { fileTimeOf, type MissedEvent, pendingReads, servedFiles, WATCH_LATENCY_MS, withoutQuery } from './watchServed.ts';
 
 /** The plugin's name; a server with two copies runs only the first, ahead of forge's own a config names one. */
@@ -35,28 +35,97 @@ export function recoveryIn(plugins: readonly Plugin[]): Plugin<WatchRecoveryApi>
   return copies.find((p) => !fallbacks.has(p)) ?? copies[0];
 }
 
+type Environments = ViteDevServer['environments'];
+
+/** The imports each module had as its last transform started. */
+type ImportsBefore = WeakMap<EnvironmentModuleNode, EnvironmentModuleNode['importedModules']>;
+
+/**
+ * The files `file`'s finished transforms pulled in, or undefined while none has finished: a module mid-transform, or
+ * invalidated, has not settled what it imports.
+ */
+function pulledInBy(environments: Environments, file: string, before: ImportsBefore, skipped: (file: string) => boolean): Set<string> | undefined {
+  let current: Set<string> | undefined;
+  for (const environment of Object.values(environments)) {
+    for (const mod of environment.moduleGraph.getModulesByFile(file) ?? []) {
+      if (!mod.transformResult) continue;
+      current ??= new Set();
+      // Vite makes a new set for each transform that imports anything; a stylesheet that imports nothing keeps its old one.
+      if (before.get(mod) === mod.importedModules) continue;
+      // Only a file-only entry, as a stylesheet's `@import` makes: a virtual module's id can look like a path.
+      for (const dep of mod.importedModules) if (dep.type === 'asset' && dep.file && !skipped(dep.file)) current.add(dep.file);
+    }
+  }
+  return current;
+}
+
+const graphed = (environments: Environments, file: string) =>
+  Object.values(environments).some((environment) => environment.moduleGraph.getModulesByFile(file)?.size);
+
+/** The path a request URL names under `base`, decoded; undefined for a malformed one, which is vite's to answer. */
+function requestPathOf(raw: string, base: string): string | undefined {
+  let url = withoutQuery(raw);
+  if (base !== '/' && url.startsWith(base)) url = url.slice(base.length - 1);
+  try {
+    return decodeURI(url);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Runs `sweep` every `quietMs`, and again `WATCH_LATENCY_MS` after one that found a change not yet due, since that
+ * waits out the watcher's latency rather than another quiet interval.
+ */
+function sweepEvery(quietMs: number, sweep: () => boolean) {
+  let recheck: ReturnType<typeof setTimeout> | undefined;
+  const run = () => {
+    if (!sweep() || quietMs <= WATCH_LATENCY_MS || recheck !== undefined) return;
+    recheck = setTimeout(() => {
+      recheck = undefined;
+      run();
+    }, WATCH_LATENCY_MS);
+    recheck.unref();
+  };
+  const timer = setInterval(run, quietMs);
+  timer.unref();
+  return {
+    stop() {
+      clearInterval(timer);
+      clearTimeout(recheck);
+    },
+  };
+}
+
 /** One dev server's recovery: what it served, its timers, and the listeners that feed them. */
 function startRecovery(server: ViteDevServer, quietMs: number) {
   const read = pendingReads();
   const served = servedFiles();
+  const importsBefore: ImportsBefore = new WeakMap();
   const cacheDir = `${normalizePath(server.config.cacheDir)}/`;
-  /** Request URLs that name no module, so a later request skips looking them up again. */
-  const unnamed = new Set<string>();
   let lastEvent = 0;
   let replaying = false;
-  let timer: ReturnType<typeof setInterval> | undefined;
-  let recheck: ReturnType<typeof setTimeout> | undefined;
+
+  const invalidate = (file: string) => {
+    for (const environment of Object.values(server.environments)) environment.moduleGraph.onFileChange(file);
+  };
+
+  /** A deletion, reported or replayed. Vite's own unlink only unhooks importers: with HMR off the transform would stay. */
+  const deleted = (file: string) => {
+    invalidate(file);
+    served.gone(file);
+  };
 
   const recover = (file: string, event: MissedEvent, outcome: string) => {
     const name = relative(server.config.root, file);
-    // Vite's own unlink only unhooks importers, so with HMR off a deleted module's transform would still answer.
-    for (const environment of Object.values(server.environments)) environment.moduleGraph.onFileChange(file);
+    const { logger } = server.config;
     if (event === 'unlink') {
-      served.forget(file);
-      server.config.logger.warn(`[watch] ${name} was deleted with no file event; dropping it from the page`, { timestamp: true });
+      deleted(file);
+      logger.warn(`[watch] ${name} was deleted with no file event; dropping it from the page`, { timestamp: true });
     } else {
+      invalidate(file);
       served.restamp(file);
-      server.config.logger.warn(`[watch] ${name} changed with no file event; ${outcome}`, { timestamp: true });
+      logger.warn(`[watch] ${name} ${event === 'add' ? 'was created' : 'changed'} with no file event; ${outcome}`, { timestamp: true });
     }
     replaying = true;
     try {
@@ -68,91 +137,79 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
 
   const skipped = (file: string) => !isAbsolute(file) || file.includes('/node_modules/') || file.startsWith(cacheDir);
 
-  /** Stamps what `file`'s transform pulled in, which vite enters in the module graph only after every plugin's. */
+  /** Learns what `file`'s transform pulled in, which vite enters in the module graph only after every plugin's. */
   const learnDepsOf = (file: string) => {
-    for (const environment of Object.values(server.environments)) {
-      for (const mod of environment.moduleGraph.getModulesByFile(file) ?? []) {
-        for (const dep of mod.importedModules) if (dep.file && !skipped(dep.file)) served.stampDep(file, dep.file);
-      }
-    }
+    const current = pulledInBy(server.environments, file, importsBefore, skipped);
+    if (current) served.pulledIn(file, current);
   };
 
-  const sweep = () => {
+  const sweep = (): boolean => {
     const now = Date.now();
-    if (now - lastEvent < quietMs) return;
+    if (now - lastEvent < quietMs) return false;
+    for (const file of served.goneFiles()) if (!graphed(server.environments, file)) served.drop(file);
     for (const file of served.files()) learnDepsOf(file);
     const { due, waiting } = served.sweep(now);
     for (const [file, event] of due) recover(file, event, 'pushing it to the page');
-    // A change found waits out the watcher's latency, not another quiet interval.
-    if (waiting && quietMs > WATCH_LATENCY_MS && recheck === undefined) {
-      recheck = setTimeout(() => {
-        recheck = undefined;
-        sweep();
-      }, WATCH_LATENCY_MS);
-      recheck.unref();
-    }
+    return waiting;
   };
 
-  /** Replays what a request finds missed; a change younger than the watcher's latency is left to the watcher. */
+  /** Replays what a request finds missed and due, leaving to the watcher what its own event may still report. */
   const check = (file: string) => {
     learnDepsOf(file);
+    const now = Date.now();
     for (const each of [file, ...served.depsOf(file)]) {
-      const missed = served.missed(each);
-      if (!missed || (missed.event === 'change' && Date.now() - missed.mtime < WATCH_LATENCY_MS)) continue;
-      recover(each, missed.event, 'serving the new text');
+      const owed = served.owed(each, now, true);
+      if (owed?.due) recover(each, owed.event, 'serving the new text');
     }
   };
 
   /** Learns the file a request URL that is not its module's own names, once vite has served it. */
   const learn = (url: string) => {
-    if (served.fileAt(url) !== undefined || unnamed.has(url)) return;
+    if (served.fileAt(url) !== undefined) return;
     server.environments.client.moduleGraph.getModuleByUrl(url).then(
-      (mod) => (mod?.file ? served.alias(url, mod.file) : unnamed.add(url)),
-      () => unnamed.add(url),
+      (mod) => mod?.file && served.alias(url, mod.file),
+      () => {},
     );
   };
 
-  for (const event of ['add', 'change', 'unlink'] as const) {
-    server.watcher.on(event, (path: string) => {
+  const heard = (['add', 'change', 'unlink'] as const).map((event) => {
+    const listener = (path: string) => {
       if (replaying) return;
       lastEvent = Date.now();
       const file = normalizePath(path);
-      if (event === 'add') unnamed.clear();
-      if (event === 'unlink') served.forget(file);
+      if (event === 'unlink') deleted(file);
       else served.restamp(file);
-    });
-  }
+    };
+    server.watcher.on(event, listener);
+    return [event, listener] as const;
+  });
   const { base } = server.config;
   server.middlewares.use(function weaselWatchRecovery(req, res, next) {
-    let url = withoutQuery(req.url ?? '');
-    if (base !== '/' && url.startsWith(base)) url = url.slice(base.length - 1);
-    try {
-      url = decodeURI(url);
-    } catch {
-      // A malformed URL is vite's to answer.
+    const url = requestPathOf(req.url ?? '', base);
+    if (url === undefined) {
       next();
       return;
     }
     const file = served.fileAt(url);
     if (file !== undefined) check(file);
-    else if (req.method === 'GET') res.once('finish', () => learn(url));
+    else if (req.method === 'GET') {
+      // Only a response that served something can name a module; a miss leaves nothing behind to go stale.
+      res.once('finish', () => (res.statusCode === 304 || (res.statusCode >= 200 && res.statusCode < 300)) && learn(url));
+    }
     next();
   });
-  if (quietMs <= LONGEST_TIMER_MS) {
-    timer = setInterval(sweep, quietMs);
-    timer.unref();
-  }
+  const timers = quietMs <= LONGEST_TIMER_MS ? sweepEvery(quietMs, sweep) : undefined;
 
   return {
     read,
     served,
     skipped,
+    transforming: (mod: EnvironmentModuleNode) => void importsBefore.set(mod, mod.importedModules),
     stop() {
-      clearInterval(timer);
-      clearTimeout(recheck);
+      for (const [event, listener] of heard) server.watcher.off(event, listener);
+      timers?.stop();
       read.clear();
       served.clear();
-      unnamed.clear();
     },
   };
 }
@@ -199,9 +256,10 @@ export function watchRecovery({ quietMs = QUIET_MS }: WatchRecoveryOptions = {})
         if (!recovery) return;
         const key = keyOf(this.environment.name, id);
         const read = recovery.read.take(key);
-        if (read === undefined || this.environment.mode !== 'dev') return;
+        if (this.environment.mode !== 'dev') return;
         const mod = this.environment.moduleGraph.getModuleById(id);
-        if (!mod?.file) return;
+        if (mod) recovery.transforming(mod);
+        if (read === undefined || !mod?.file) return;
         // Only the client's modules are asked for by URL; the rest are found by the quiet check.
         const url = this.environment.name === 'client' && mod.url ? withoutQuery(mod.url) : undefined;
         recovery.served.stamp(mod.file, key, read.mtime, read.at, url);

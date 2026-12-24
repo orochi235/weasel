@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import { cameraEye, createCamera } from '../camera';
+import { HEAD } from './head';
 import {
   ahead, camera, depthOf, disposePasses, drawLines, inked, lerp3, level, offset, screen, unit, type P,
 } from './testing/drawLines';
@@ -57,8 +58,23 @@ describe('the line pass’s head', () => {
     const px = drawLines([{ runs: [{ points }], color: INK, width: 4 }], { cam: level });
     const sc = screen(corner, level);
     const back = unit(sc, screen(points[0]!, level));
-    // The shaft stops 10.4 px before the corner; the head, aimed along the bend, takes over from there.
     for (const along of [6, 8]) expect(inked(px, offset(sc, back, along, 0)), `${along} px before the corner`).toBe(true);
+  });
+
+  it.each([
+    { name: 'a vertical retrace', coordinates: [[0, -35], [0, 8], [0, 0]], length: 16, samples: [[4, -13, true]] },
+    { name: 'a right angle', coordinates: [[-35, 0], [0, 0], [0, 6]], length: 10, samples: [[-8, 2, true]] },
+    { name: 'a horizontal reversal', coordinates: [[-20, 0], [8.5, 0], [1, 0]], length: 16,
+      samples: [[1.6, 0, false], [-12, 4, true]] },
+  ])('lays the arrowhead on the path at $name', ({ coordinates, length, samples }) => {
+    const origin = screen(ahead(6, 0), level);
+    const pxPerUnit = screen(ahead(6, 1), level).x - origin.x;
+    const points = coordinates.map(([x, y]) => ahead(6, x! / pxPerUnit, y! / pxPerUnit));
+    const head = { ...HEAD, lenRatio: length / 2 };
+    const px = drawLines([{ runs: [{ points }], color: INK, width: 4, head }], { cam: level });
+    for (const [x, y, expected] of samples) {
+      expect(inked(px, { x: origin.x + Number(x), y: origin.y - Number(y) })).toBe(expected);
+    }
   });
 
   it('depth-tests the head’s base at the arrow’s depth there, not the tip’s', () => {

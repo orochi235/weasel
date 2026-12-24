@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { renderWithIcons } from '../../testing/withIcons';
 import type { SampledTrack, TimelineTrack, Track } from '@weasel-js/animator';
 import { Timeline } from './Timeline';
+import { keyPart } from './keyPart';
 
 beforeAll(() => {
   Element.prototype.getBoundingClientRect = function getBoundingClientRect() {
@@ -211,6 +212,33 @@ describe('Timeline key drags released while the lane has no width', () => {
   });
 });
 
+describe('Timeline key drags over a window with no length', () => {
+  const empty = { from: 500, to: 500 };
+  const late = (): Track[] => [{ kind: 'sampled', label: 'x', keys: [{ t: 0, value: 0 }, { t: 800, value: 10 }], onTick: () => {} } as Track];
+  const secondKey = () => document.querySelectorAll('[data-keyframe-index]')[1]!;
+
+  it.each(['dope', 'graph'] as const)('leaves the key\'s time alone where the window is empty at the press (%s)', (mode) => {
+    const onChange = vi.fn();
+    renderWithIcons(<Timeline {...base} mode={mode} window={empty} tracks={late()} onChange={onChange} />);
+    fireEvent.pointerDown(secondKey(), { clientX: 0, clientY: 1.6, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 100, clientY: 1.6 });
+    fireEvent.pointerUp(document, { clientX: 100, clientY: 1.6 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each(['dope', 'graph'] as const)('lands the key where the drag last had it once the window empties (%s)', (mode) => {
+    const onChange = vi.fn();
+    const props = { ...base, mode, tracks: late(), onChange };
+    const { rerender } = renderWithIcons(<Timeline {...props} />);
+    fireEvent.pointerDown(secondKey(), { clientX: 400, clientY: 1.6, button: 0, altKey: true });
+    fireEvent.pointerMove(document, { clientX: 350, clientY: 1.6, altKey: true });
+    rerender(<Timeline {...props} window={empty} />);
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 1.6, altKey: true });
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 1.6, altKey: true });
+    expect(keyTimes(onChange.mock.calls[0]![0] as Track[])).toEqual([0, 700]);
+  });
+});
+
 describe('Timeline key drags while the host edits the dragged track\'s other keys', () => {
   const keysOf = (out: Track[]) => (out[0] as SampledTrack<number>).keys.map((k) => [k.t, k.value]);
 
@@ -263,3 +291,66 @@ function EchoInserting({ start, inserted, host, onChange }: {
   host.insert = () => setTracks((now) => [inserted, ...now]);
   return <Timeline {...base} tracks={tracks} onChange={onChange} onInput={setTracks} />;
 }
+
+describe('Timeline key drags on a key its owner changes or shares', () => {
+  type Keys = SampledTrack<number>['keys'];
+  const lane = (keys: Keys, more: object = {}): Track => ({ kind: 'sampled', keys, onTick: () => {}, ...more }) as Track;
+  const three = (): Keys => [{ t: 0, value: 0 }, { t: 500, value: 1 }, { t: 900, value: 2 }];
+  const press = (mark: Element, x = 250): void => { fireEvent.pointerDown(mark, { clientX: x, clientY: 10, button: 0 }); };
+  const move = (x: number): void => { fireEvent.pointerMove(document, { clientX: x, clientY: 10, altKey: true }); };
+  const release = (x: number): void => { fireEvent.pointerUp(document, { clientX: x, clientY: 10, altKey: true }); };
+  const mark = (i: number): HTMLElement => screen.getAllByTestId('timeline-key')[i]!;
+
+  /** The commit of a drag of the second key of `from`'s first track to 700, the tracks set to `next` before its release. */
+  const dragThrough = (from: Track[], next: Track[]) => {
+    const onChange = vi.fn<(next: Track[]) => void>();
+    const { rerender, unmount } = renderWithIcons(<Timeline {...base} tracks={from} onChange={onChange} />);
+    press(mark(1));
+    move(350);
+    rerender(<Timeline {...base} tracks={next} onChange={onChange} />);
+    release(350);
+    unmount();
+    return onChange.mock.calls[0]?.[0];
+  };
+
+  it('ends without an edit once a track animating another target takes the place of the dragged one', () => {
+    expect(dragThrough([lane(three(), { targetName: 'opacity' })], [lane(three(), { targetName: 'scale' })])).toBeUndefined();
+  });
+
+  it('ends without an edit once another key takes the place of the dragged one, and not for one clamped or revalued', () => {
+    const [a, b, c] = three();
+    const put = (key: Keys[number]) => [lane([a!, key, c!])];
+    expect(dragThrough(put(b!), put({ t: 600, value: 9 }))).toBeUndefined();
+    expect(keyTimes(dragThrough(put(b!), put({ t: 600, value: 1 }))!)).toEqual([0, 700, 900]);
+    expect(keyTimes(dragThrough(put(b!), put({ t: 500, value: 9 }))!)).toEqual([0, 700, 900]);
+  });
+
+  it('keeps to its own lane after a preview, though another shares the key it began from', () => {
+    const shared = three();
+    const onChange = vi.fn<(next: Track[]) => void>();
+    let set: (next: (now: Track[]) => Track[]) => void = () => {};
+    function Host() {
+      const [tracks, setTracks] = useState(() => [lane(shared), lane(shared)]);
+      set = setTracks;
+      return <Timeline {...base} tracks={tracks} onInput={setTracks} onChange={onChange} />;
+    }
+    renderWithIcons(<Host />);
+    press(mark(4));
+    move(300);
+    act(() => set((now) => [now[0]!, { ...now[1]! }]));
+    move(350);
+    release(350);
+    const out = onChange.mock.calls[0]![0];
+    expect([keyTimes(out), keyTimes(out, 1)]).toEqual([[0, 500, 900], [0, 700, 900]]);
+  });
+
+  it('leaves keys at one time in the order the owner put them in while an easing or value is dragged', () => {
+    const [p, q] = [{ t: 500, value: 1, easing: { bezier: [0.4, 0, 0.2, 1] } }, { t: 500, value: 2 }] as Keys;
+    const track = lane([{ t: 0, value: 0 }, p!, q!], { label: 'x' });
+    const swapped = { ...track, keys: [{ t: 0, value: 0 }, q!, p!] } as Track;
+    const part = (fields: ('t' | 'value' | 'easing')[]) => keyPart([track], { trackPath: [0], keyIndex: 1 }, fields);
+    const values = (out: readonly Track[]) => (out[0] as SampledTrack<number>).keys.map((k) => k.value);
+    expect(values(part(['easing']).write([swapped], { easing: 'linear' }))).toEqual([0, 2, 1]);
+    expect(values(part(['t', 'value']).write([swapped], { t: 500, value: 7 }))).toEqual([0, 2, 7]);
+  });
+});

@@ -1,4 +1,4 @@
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, getOwn } from '@weasel-js/registry';
 import type { KitSettings } from './index';
 
 /** A value a settings leaf can hold. */
@@ -35,8 +35,8 @@ export interface WritableKitSettingsStore<T = KitSettings> extends KitSettingsSt
 function leafAt(tree: unknown, path: string): unknown {
   let at = tree;
   for (const key of path.split('.')) {
-    if (at === null || typeof at !== 'object' || !Object.hasOwn(at, key)) return undefined;
-    at = (at as Record<string, unknown>)[key];
+    if (at === null || typeof at !== 'object') return undefined;
+    at = getOwn(at as Record<string, unknown>, key);
   }
   return at;
 }
@@ -54,6 +54,15 @@ function flatten(tree: unknown, prefix: string, out: Map<string, unknown>): Map<
 
 const sameLeaves = (a: Map<string, unknown>, b: Map<string, unknown>): boolean =>
   a.size === b.size && [...a].every(([path, value]) => b.has(path) && Object.is(b.get(path), value));
+
+export function mergeKitSettings(
+  parent: ReadonlyMap<string, unknown>,
+  overrides: KitSettingsOverrides,
+  previous: Map<string, unknown>,
+): Map<string, unknown> {
+  const next = flatten(overrides, '', new Map(parent));
+  return sameLeaves(previous, next) ? previous : next;
+}
 
 /**
  * A settings store holding `overrides`, reading through to `parent` for any

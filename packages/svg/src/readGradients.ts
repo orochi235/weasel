@@ -34,16 +34,13 @@ function localName(tag: string): string {
   return (i < 0 ? tag : tag.slice(i + 1)).toLowerCase();
 }
 
-/** {@link tagOf}, with an element in weasel's own namespace named by its usual prefix whatever prefix the document
- *  binds it to, since the namespace, not the prefix, says what it is. */
-function gradientTagOf(el: Element): string {
-  return el.namespaceURI === WEASEL_NS ? `${WEASEL_NS_PREFIX}:${el.localName.toLowerCase()}` : tagOf(el);
-}
-
 const GRADIENT_TAGS = new Set([
   'lineargradient', 'radialgradient', 'conicgradient', `${WEASEL_NS_PREFIX}:conicgradient`,
   'meshgradient', `${WEASEL_NS_PREFIX}:meshgradient`,
 ]);
+
+/** The names a mesh's patch is written under: weasel's namespace, or none in a document without `xmlns`. */
+const PATCH_TAGS = new Set(['patch', `${WEASEL_NS_PREFIX}:patch`]);
 
 type ViewportReader = (viewport: Element) => Paint | null;
 
@@ -69,9 +66,9 @@ const withinOf = createPart((table: GradientTable) => createPart((viewport: Elem
 export function collectGradients(svg: Element, onWarn?: (m: string) => void): GradientTable {
   const out: GradientTable = new Map();
   const readers = viewportReadersOf(out);
-  const elements = collectElementsByTag(svg, GRADIENT_TAGS, gradientTagOf);
+  const elements = collectElementsByTag(svg, GRADIENT_TAGS, tagOf);
   for (const [id, el] of elements) {
-    const tag = localName(gradientTagOf(el));
+    const tag = localName(tagOf(el));
     const read = (viewport: Element, warn?: (m: string) => void): Paint | null => (tag === 'lineargradient'
       ? readLinearGradient(el, elements, viewport, warn)
       : tag === 'conicgradient'
@@ -102,7 +99,7 @@ function warnUnsupportedDefsChildren(svg: Element, onWarn?: (m: string) => void)
   for (const defs of taggedIn(svg, 'defs')) {
     for (const child of Array.from(defs.children)) {
       const tag = tagOf(child);
-      if ((child.namespaceURI !== null && child.namespaceURI !== SVG_NS) || GRADIENT_TAGS.has(gradientTagOf(child)) || DEFS_READ.has(tag) || IGNORED_TAGS.has(tag) || SUPPORTED_LEAF_TAGS.has(tag)) continue;
+      if ((child.namespaceURI !== null && child.namespaceURI !== SVG_NS) || GRADIENT_TAGS.has(tagOf(child)) || DEFS_READ.has(tag) || IGNORED_TAGS.has(tag) || SUPPORTED_LEAF_TAGS.has(tag)) continue;
       onWarn?.(`unsupported <defs> child: <${child.tagName}>`);
     }
   }
@@ -257,7 +254,7 @@ function readMeshGradient(el: Element, onWarn?: (m: string) => void): Paint | nu
   const patches: { points: { x: number; y: number }[]; colors: string[] }[] = [];
   for (let i = 0; i < el.children.length; i++) {
     const child = el.children[i];
-    if (localName(tagOf(child)) !== 'patch') continue;
+    if (!PATCH_TAGS.has(tagOf(child))) continue;
     const points = (child.getAttribute('points') ?? '').trim().split(/\s+/)
       .filter(Boolean)
       .map((pair) => {

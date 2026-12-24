@@ -8,7 +8,7 @@ import { toPercent, windowRun, type TimeWindow } from './timeScale';
 import { arrowMove } from '@weasel-js/quantity';
 import { steppedWithin } from '../CurveEditor/keyframeEdits';
 import { LaneGraph } from './LaneGraph';
-import { nestedSpan, rowTimes, type LaneRow } from './lanes';
+import { nestedSpan, playedWindow, rowTimes, type LaneRow } from './lanes';
 import { keyBounds, toRuler } from './rulerMap';
 import { keepPress, useKeyDrag } from './useKeyDrag';
 import { useDrawn, type LaneEdits } from './useTrackEdits';
@@ -115,7 +115,7 @@ export function Lane(props: LaneProps): ReactElement {
             window={win}
             map={row.map}
             limit={limit}
-            played={{ from: row.start, to: row.end }}
+            played={playedWindow(row)}
             snapTimes={snapTimes}
             selection={selection}
             selectedSegment={selectedSegment}

@@ -69,6 +69,13 @@ describe('Slider stops', () => {
     expect(lastValue(onInput)).toBe(40);
   });
 
+  it('leaves a value the step grid rounds past the end at the end, a stop near that end out of reach', () => {
+    const { thumb, onInput } = renderWithStops({ max: 10, step: 6, stops: [9.9], stopSnapPx: 4, thumbs: [{ value: 0 }] });
+    // 182px is 9.1, 16px short of the stop, which rounds to 12.
+    fireEvent.pointerDown(thumb.parentElement as HTMLElement, { clientX: 182, clientY: 12, button: 0 });
+    expect(lastValue(onInput)).toBe(10);
+  });
+
   it('keeps a stop inside a thumb bound', () => {
     const { thumb, onInput } = renderWithStops({ thumbs: [{ value: 10, bounds: [0, 40] }] });
     fireEvent.pointerDown(thumb, { clientX: 20, clientY: 12, button: 0 });

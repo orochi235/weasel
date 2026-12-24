@@ -20,5 +20,7 @@ describe('HistoryList Default story', () => {
     expect(selected()).toBe('Move');
     view.rerender(story(1));
     expect(selected()).toBe('Draw rectangle');
+    view.rerender(story(2));
+    expect(selected()).toBe('Fill');
   });
 });

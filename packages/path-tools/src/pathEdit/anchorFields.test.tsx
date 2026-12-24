@@ -26,6 +26,7 @@ function setup(path: PolygonPath = polygonFromPoints(SQUARE)) {
   let selected: ReadonlySet<number> = new Set();
   const state: EditAnchorsStateRef = {
     getEditingId: () => id,
+    getStoredId: () => id,
     setEditingId: () => {},
     getSelectedAnchors: () => selected,
     setSelectedAnchors: (next) => { selected = next; },

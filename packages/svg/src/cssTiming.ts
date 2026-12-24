@@ -4,6 +4,7 @@
  */
 import type { ClipKey } from '@weasel-js/animator';
 import { breakpointsOf } from './animate/easing';
+import { nameOf, splitTopLevel } from './cssScan';
 
 type Bezier = [number, number, number, number];
 /** What eases into a key: a bezier or steps, as a clip writes it; undefined is linear. */
@@ -33,7 +34,6 @@ const NAMED: Readonly<Record<string, Bezier | 'linear'>> = {
 };
 export const DIRECTIONS = new Set<string>(['normal', 'reverse', 'alternate', 'alternate-reverse']);
 export const FILLS = new Set<string>(['none', 'forwards', 'backwards', 'both']);
-const TOKEN = /[\w-]+\([^)]*\)|[^\s,]+/g;
 
 /** A CSS `<time>` in ms, or null for none. */
 export function cssTime(raw: string): number | null {
@@ -99,7 +99,7 @@ const WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 /** A shorthand item's parts as written, as `animation` lets them come in any order: the first time is the duration, the second the delay. */
 function shorthandParts(item: string): Partial<Record<Longhand, string>> {
   const out: Partial<Record<Longhand, string>> = {};
-  for (const token of item.match(TOKEN) ?? []) {
+  for (const token of splitTopLevel(item.replace(/[\t\n\r\f]/g, ' '), ' ').filter(Boolean)) {
     const word = token.toLowerCase();
     if (cssTime(token) !== null) out[out.duration === undefined ? 'duration' : 'delay'] = token;
     else if (iterationCount(word) !== null) out['iteration-count'] = token;
@@ -126,7 +126,7 @@ export function animationLonghands(value: string): [string, string][] {
 export const COMPOSITIONS: ReadonlySet<string> = new Set(['replace', 'add', 'accumulate']);
 /** How each longhand reads one item of its list; null where the item is not one. */
 const READERS: Readonly<Record<string, (raw: string) => unknown>> = {
-  'animation-name': (v) => (/^[\w-]+$|^"[^"]*"$|^'[^']*'$/.test(v) ? v : null),
+  'animation-name': nameOf,
   'animation-duration': nonNegativeTime,
   'animation-timing-function': cssEasing,
   'animation-delay': cssTime,
@@ -164,20 +164,9 @@ export function iterationCount(raw: string): number | null {
 
 export const NAMED_EASE: CssEasing = { bezier: [0.25, 0.1, 0.25, 1] };
 
+/** The items of a comma list, less empty ones. */
 export function splitList(raw: string): string[] {
-  const out: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < raw.length; i++) {
-    if (raw[i] === '(') depth++;
-    else if (raw[i] === ')') depth--;
-    else if (raw[i] === ',' && depth === 0) {
-      out.push(raw.slice(start, i).trim());
-      start = i + 1;
-    }
-  }
-  out.push(raw.slice(start).trim());
-  return out.filter(Boolean);
+  return splitTopLevel(raw, ',').map((item) => item.trim()).filter(Boolean);
 }
 
 /** `e` run backward, for an alternate pass: the segment it shapes is traveled the other way. */

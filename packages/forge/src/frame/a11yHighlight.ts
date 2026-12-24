@@ -18,9 +18,10 @@ const CSS = `[data-fg-a11y-highlight] {
 
 /** The element an axe target reaches: each entry after the first steps into the frame or shadow root before it. */
 export function resolveTarget(doc: Document, target: readonly string[]): Element | null {
-  let scope: Document | ShadowRoot = doc;
+  let scope: Document | ShadowRoot | null | undefined = doc;
   let found: Element | null = null;
   for (const selector of target) {
+    if (!scope) return null;
     try {
       found = scope.querySelector(selector);
     } catch {
@@ -29,7 +30,7 @@ export function resolveTarget(doc: Document, target: readonly string[]): Element
     if (!found) return null;
     const inner: Document | ShadowRoot | null | undefined =
       found.shadowRoot ?? (found as HTMLIFrameElement).contentDocument;
-    if (inner) scope = inner;
+    scope = inner;
   }
   return found;
 }
@@ -48,16 +49,19 @@ function framesBetween(doc: Document, el: Element): Element[] {
 
 /** `el`'s rect in `doc`'s viewport: an element inside a frame is offset by each frame's content box. */
 function rectIn(doc: Document, el: Element): { left: number; top: number; width: number; height: number } {
-  const { left, top, width, height } = el.getBoundingClientRect();
-  let x = left;
-  let y = top;
+  let { left, top, width, height } = el.getBoundingClientRect();
   for (const frame of framesBetween(doc, el)) {
     const at = frame.getBoundingClientRect();
     const style = frame.ownerDocument.defaultView?.getComputedStyle(frame);
-    x += at.left + frame.clientLeft + (parseFloat(style?.paddingLeft ?? '') || 0);
-    y += at.top + frame.clientTop + (parseFloat(style?.paddingTop ?? '') || 0);
+    const { offsetWidth, offsetHeight } = frame as HTMLElement;
+    const scaleX = offsetWidth ? at.width / offsetWidth : 1;
+    const scaleY = offsetHeight ? at.height / offsetHeight : 1;
+    left = at.left + (left + frame.clientLeft + (parseFloat(style?.paddingLeft ?? '') || 0)) * scaleX;
+    top = at.top + (top + frame.clientTop + (parseFloat(style?.paddingTop ?? '') || 0)) * scaleY;
+    width *= scaleX;
+    height *= scaleY;
   }
-  return { left: x, top: y, width, height };
+  return { left, top, width, height };
 }
 
 export function createA11yHighlighter(doc: Document): A11yHighlighter {
@@ -65,6 +69,9 @@ export function createA11yHighlighter(doc: Document): A11yHighlighter {
   let boxes: { el: Element; box: HTMLElement }[] = [];
   /** `doc`'s window and every frame's a box's element sits in: a scroll in any of them moves the element. */
   let views: Window[] = [];
+  const observers: (ResizeObserver | MutationObserver)[] = [];
+  const view = doc.defaultView;
+  let frame: number | null = null;
 
   const place = () => {
     for (const { el, box } of boxes) {
@@ -76,7 +83,18 @@ export function createA11yHighlighter(doc: Document): A11yHighlighter {
     }
   };
 
+  const schedule = () => {
+    if (!view || frame !== null) return;
+    frame = view.requestAnimationFrame(() => {
+      frame = null;
+      place();
+    });
+  };
+
   const clear = () => {
+    for (const observer of observers.splice(0)) observer.disconnect();
+    if (frame !== null) view?.cancelAnimationFrame(frame);
+    frame = null;
     for (const { box } of boxes) box.remove();
     boxes = [];
     for (const view of views) {
@@ -109,6 +127,24 @@ export function createA11yHighlighter(doc: Document): A11yHighlighter {
       for (const el of elements) {
         docs.add(el.ownerDocument);
         for (const frame of framesBetween(doc, el)) docs.add(frame.ownerDocument);
+      }
+      for (const owner of docs) {
+        if (typeof ResizeObserver !== 'undefined') {
+          const resize = new ResizeObserver(schedule);
+          if (owner.body) resize.observe(owner.body);
+          for (const el of elements) {
+            if (el.ownerDocument === owner) resize.observe(el);
+            for (const frame of framesBetween(doc, el)) {
+              if (frame.ownerDocument === owner) resize.observe(frame);
+            }
+          }
+          observers.push(resize);
+        }
+        const mutations = new MutationObserver((records) => {
+          if (records.some(({ target }) => !boxes.some(({ box }) => box === target))) schedule();
+        });
+        mutations.observe(owner, { subtree: true, attributes: true, childList: true, characterData: true });
+        observers.push(mutations);
       }
       views = [...docs].map((d) => d.defaultView).filter((v) => v !== null);
       for (const view of views) {

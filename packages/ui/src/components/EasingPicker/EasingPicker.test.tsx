@@ -122,6 +122,15 @@ describe('EasingPicker', () => {
     }
   });
 
+  it('cancels touch activation without focusing a held menu', () => {
+    const { rerender } = render(<EasingPicker value={undefined} onChange={() => {}} readOnly />);
+    const menu = screen.getByRole('combobox');
+    expect(fireEvent.touchEnd(menu)).toBe(false);
+    expect(menu).not.toHaveFocus();
+    rerender(<EasingPicker value={undefined} onChange={() => {}} />);
+    expect(fireEvent.touchEnd(menu)).toBe(true);
+  });
+
   it('opens an unheld menu as usual', () => {
     render(<EasingPicker value="easeInQuad" onChange={() => {}} />);
     const menu = screen.getByRole('combobox');

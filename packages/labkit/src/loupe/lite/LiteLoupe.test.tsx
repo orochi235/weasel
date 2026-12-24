@@ -232,11 +232,32 @@ describe('<LiteLoupe>', () => {
         )}
       />,
     );
-    screen.getByTestId('themed').style.overflow = 'hidden';
+    screen.getByTestId('themed').setAttribute('style', 'overflow: hidden; transform: scale(1)');
     move(40, 25);
     const b = bubble() as HTMLElement;
     expect(b.parentElement).toBe(document.body);
     expect(b.getAttribute('data-wzl-theme')).toBe('dusk');
     expect(b.getAttribute('data-wzl-mode')).toBe('dark');
+  });
+
+  it('carries a mode its themed ancestor changes to under a still lens', async () => {
+    const { source } = recordingSource();
+    render(
+      <Host
+        source={source}
+        enabled
+        wrap={(c) => (
+          <div data-wzl-mode="light" data-testid="themed">
+            {c}
+          </div>
+        )}
+      />,
+    );
+    const themed = screen.getByTestId('themed');
+    themed.setAttribute('style', 'contain: paint');
+    move(40, 25);
+    expect(bubble()?.getAttribute('data-wzl-mode')).toBe('light');
+    await act(async () => themed.setAttribute('data-wzl-mode', 'dark'));
+    expect(bubble()?.getAttribute('data-wzl-mode')).toBe('dark');
   });
 });

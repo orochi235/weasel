@@ -6,8 +6,10 @@ export interface GLMeshHandle {
   readonly geometry: GpuGeometry;
   /** The positions, two floats a vertex at `POSITION_ATTRIBUTE_LOCATION`, and
    *  the indices: what a draw adding an attribute of its own builds on. */
-  readonly vertices: GpuBuffer;
-  readonly indices: GpuBuffer;
+  readonly vertices: GpuBuffer<'vertex'>;
+  readonly indices: GpuBuffer<'index'>;
+  /** The buffer of the {@link MeshAttribute} it was uploaded with. */
+  readonly extra?: GpuBuffer<'vertex'>;
   readonly indexCount: number;
   readonly requiresStencil: boolean;
   readonly anchorA?: Uint32Array;
@@ -26,9 +28,9 @@ export interface MeshAttribute {
 /** Resources to release when a Mesh is reclaimed by GC. */
 interface MeshResources {
   geometry: GpuGeometry;
-  vbo: GpuBuffer;
-  ibo: GpuBuffer;
-  extra?: GpuBuffer;
+  vbo: GpuBuffer<'vertex'>;
+  ibo: GpuBuffer<'index'>;
+  extra?: GpuBuffer<'vertex'>;
 }
 
 /**
@@ -189,33 +191,45 @@ export class GLMeshCache {
 
   private upload(mesh: Mesh, attribute?: MeshAttribute): { handle: GLMeshHandle; resources: MeshResources } {
     const gpu = this.gpu;
-    const vbo = gpu.createBuffer('vertex', mesh.vertices, 'static');
-    const extra = attribute ? gpu.createBuffer('vertex', attribute.data, 'static') : undefined;
-    const ibo = gpu.createBuffer('index', mesh.indices, 'static');
-    const vertexBuffers: GpuVertexBufferLayout[] = [
-      { buffer: vbo, stride: 0, attributes: [{ location: POSITION_ATTRIBUTE_LOCATION, components: 2, offset: 0 }] },
-    ];
-    if (attribute && extra) {
-      vertexBuffers.push({ buffer: extra, stride: 0, attributes: [{ location: attribute.location, components: attribute.size, offset: 0 }] });
-    }
-    const geometry = gpu.createGeometry({
-      vertexBuffers,
-      indexBuffer: ibo,
-      indexFormat: 'uint32',
-    });
-    return {
-      handle: {
-        geometry,
-        vertices: vbo,
-        indices: ibo,
-        indexCount: mesh.indices.length,
-        requiresStencil: mesh.requiresStencil ?? false,
-        anchorA: mesh.anchorA,
-        anchorB: mesh.anchorB,
-        anchorT: mesh.anchorT,
-      },
-      resources: { geometry, vbo, ibo, ...(extra ? { extra } : {}) },
+    const buffers: GpuBuffer[] = [];
+    const allocate = <K extends GpuBuffer['kind']>(kind: K, data: ArrayBufferView): GpuBuffer<K> => {
+      const buffer = gpu.createBuffer(kind, data, 'static');
+      buffers.push(buffer);
+      return buffer;
     };
+    try {
+      const vbo = allocate('vertex', mesh.vertices);
+      const extra = attribute ? allocate('vertex', attribute.data) : undefined;
+      const ibo = allocate('index', mesh.indices);
+      const vertexBuffers: GpuVertexBufferLayout[] = [
+        { buffer: vbo, stride: 0, attributes: [{ location: POSITION_ATTRIBUTE_LOCATION, components: 2, offset: 0 }] },
+      ];
+      if (attribute && extra) {
+        vertexBuffers.push({ buffer: extra, stride: 0, attributes: [{ location: attribute.location, components: attribute.size, offset: 0 }] });
+      }
+      const geometry = gpu.createGeometry({
+        vertexBuffers,
+        indexBuffer: ibo,
+        indexFormat: 'uint32',
+      });
+      return {
+        handle: {
+          geometry,
+          vertices: vbo,
+          indices: ibo,
+          extra,
+          indexCount: mesh.indices.length,
+          requiresStencil: mesh.requiresStencil ?? false,
+          anchorA: mesh.anchorA,
+          anchorB: mesh.anchorB,
+          anchorT: mesh.anchorT,
+        },
+        resources: { geometry, vbo, ibo, ...(extra ? { extra } : {}) },
+      };
+    } catch (error) {
+      for (const buffer of buffers) gpu.deleteBuffer(buffer);
+      throw error;
+    }
   }
 }
 

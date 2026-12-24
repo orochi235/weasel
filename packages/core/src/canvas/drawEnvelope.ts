@@ -57,8 +57,15 @@ export function sceneLayerPaintedFrom(
   return (id) => shown.has(id) && paintsLayer(view, id);
 }
 
-/** This view's chrome-caps predicate, or `null` when the caller passed plain
- *  data — the layer then paints unconditionally. */
+/** Where each scene layer comes in the order the drawing view paints them (`ChromeState.layerRank`), or
+ *  `null` when it paints them in the scene's own, as plain data reads. */
+export function sceneLayerRankFrom(data: unknown): ((id: string) => number | undefined) | null {
+  const view = chromeStateFrom(data);
+  return view?.layerRank ? (id) => view.layerRank!(id) : null;
+}
+
+/** Whether the view a layer's `data` came from shows a chrome element, asked by its id (`ChromeId`), or `null` when the
+ *  caller passed plain data — the layer then paints unconditionally. */
 export function isVisibleFrom(data: unknown): ((id: string) => boolean) | null {
   return thunk(data, 'getIsVisible')?.() ?? null;
 }

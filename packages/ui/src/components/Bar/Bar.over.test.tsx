@@ -106,4 +106,16 @@ describe('a condition of a Bar\'s own node that reads a pref of `over`', () => {
     expect(screen.getByText('Own bold')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Italic' })).toBeInTheDocument();
   });
+
+  it("asks its renderers for an alias by the alias's own path, then by its target's, on the line and in a popover", () => {
+    const at = (words: string) => () => <span>{words}</span>;
+    const values = { on: true, open: true };
+    const { unmount } = render(<PrefsBar schema={bar} over={dialog} values={values} renderers={{ grid: at('own'), 'view.grid': at('target') }} />);
+    expect(screen.getByText('own')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByText('target')).toBeInTheDocument();
+    unmount();
+    render(<PrefsBar schema={bar} over={dialog} values={values} renderers={{ 'view.grid': at('target') }} />);
+    expect(screen.getByText('target')).toBeInTheDocument();
+  });
 });

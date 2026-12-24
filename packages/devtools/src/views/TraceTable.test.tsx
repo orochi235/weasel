@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { bareDragSelect, nothingMatched } from './FallthroughDiagram.fixtures';
+import type { TraceLogEntry } from '@weasel-js/core/routing';
 import { sequenced } from './sequenced';
 import { TraceTable } from './TraceTable';
 
@@ -40,4 +41,20 @@ it('opens a new live prediction closed, though the last one was open', () => {
   rerender(<TraceTable {...props} live={null} />);
   rerender(<TraceTable {...props} live={{ ...live, ts: 1 }} />);
   expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('leaves the open rows open when another is opened by its row, and gives a mode row no tab stop', () => {
+  const mode: TraceLogEntry = { kind: 'mode', ts: 0, mode: 'crop', from: null, to: 'crop' };
+  renderWithIcons(
+    <TraceTable
+      entries={sequenced([mode, bareDragSelect, bareDragSelect, bareDragSelect], 4)}
+      live={null} now={bareDragSelect.ts} showHandled showUnhandled empty="none"
+    />,
+  );
+  const [first, second] = screen.getAllByRole('button', { name: 'Show details' });
+  fireEvent.click(first!);
+  fireEvent.click(second!);
+  fireEvent.click(screen.getByRole('button', { name: 'Show details' }).closest('tr')!);
+  expect(screen.getAllByRole('button', { name: 'Hide details' })).toHaveLength(3);
+  expect(screen.getByText('∅').closest('tr')).not.toHaveAttribute('tabindex');
 });

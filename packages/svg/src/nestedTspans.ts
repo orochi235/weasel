@@ -11,6 +11,7 @@ import { tagOf } from './svgTag';
 import { undisplayed } from './hiddenElement';
 import { KeptChars, preservesSpace } from './textWhitespace';
 import { emsPer } from './fontSize';
+import { nested } from './nestingLimit';
 
 const LISTS = ['x', 'y', 'dx', 'dy', 'rotate'] as const;
 type ListName = (typeof LISTS)[number];
@@ -28,11 +29,12 @@ export interface TspanStretch {
 /** Whether `node` is text: a text node or a CDATA section, which XML reads as the same characters. */
 export const isCharacterData = (node: Node): boolean => node.nodeType === 3 || node.nodeType === 4;
 
-/** The text of `node` SVG lays out: its character data, less what an element under `display: none` holds. */
-export function shownText(node: Node): string {
+/** The text of `node` SVG lays out: its character data, less what an element under `display: none` holds and
+ *  what nests past the limit, which `onWarn` hears of. */
+export function shownText(node: Node, onWarn?: (m: string) => void): string {
   if (isCharacterData(node)) return node.textContent ?? '';
   if (node.nodeType !== 1 || undisplayed(node as Element)) return '';
-  return Array.from(node.childNodes, shownText).join('');
+  return nested(onWarn, () => Array.from(node.childNodes, (child) => shownText(child, onWarn)).join('')) ?? '';
 }
 
 /** The size an `em` in an element's own lists is of, where its document ancestors' is not. */
@@ -117,13 +119,13 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void, sizeOf?
   const out: TspanStretch[] = [];
   // A list names the characters SVG keeps, so white space it collapses takes no place in one.
   const kept = keptBefore(sp);
-  const walk = (el: Element, chain: readonly Element[], lists: Lists): void => {
+  const walk = (el: Element, chain: readonly Element[], lists: Lists): void => void nested(onWarn, () => {
     let at = 0;
     // Its line count goes on its first stretch, where nothing of its text came before.
     let first = true;
     for (const child of Array.from(el.childNodes)) {
       if (child.nodeType === 1 && undisplayed(child as Element)) continue;
-      const text = shownText(child);
+      const text = shownText(child, onWarn);
       const isTspan = child.nodeType === 1 && tagOf((child as Element)) === 'tspan';
       if (isTspan) {
         const inner = child as Element;
@@ -142,7 +144,7 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void, sizeOf?
         at += n;
       }
     }
-  };
+  });
   walk(sp, [sp], listsOf(sp, null, keptIn(kept.copy(), sp), sizeOf));
   return out;
 }
@@ -150,12 +152,14 @@ export function tspanStretches(sp: Element, onWarn: (m: string) => void, sizeOf?
 /** How many of `el`'s shown characters `kept` keeps, each text read in the `xml:space` of the element it sits in. */
 function keptIn(kept: KeptChars, el: Element): number {
   if (undisplayed(el)) return 0;
-  let n = 0;
-  for (const child of Array.from(el.childNodes)) {
-    if (child.nodeType === 1) n += keptIn(kept, child as Element);
-    else if (isCharacterData(child)) n += kept.take(child.textContent ?? '', preservesSpace(el));
-  }
-  return n;
+  return nested(undefined, () => {
+    let n = 0;
+    for (const child of Array.from(el.childNodes)) {
+      if (child.nodeType === 1) n += keptIn(kept, child as Element);
+      else if (isCharacterData(child)) n += kept.take(child.textContent ?? '', preservesSpace(el));
+    }
+    return n;
+  }) ?? 0;
 }
 
 /** The count of kept characters in `sp`'s text element up to `sp`. */

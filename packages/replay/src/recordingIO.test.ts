@@ -68,6 +68,7 @@ describe('recordingIO', () => {
       deserializeRecording(new Blob([JSON.stringify({ ...sample, events: [sample.events[0], event] })], { type: 'application/json' }));
     const down = { type: 'pointerdown', t: 0, clientX: 1, clientY: 2, target: 'canvas' };
     await expect(read({ ...down, clientX: null, clientY: null })).rejects.toThrow('its event 2 has no position');
+    await expect(read({ ...down, ctrlKey: 'false' })).rejects.toThrow('ctrlKey that is not true or false');
     await expect(read({ ...down, buttons: '1' })).rejects.toThrow('its event 2 has a buttons that is not a number');
     await expect(read({ ...down, pointerType: 3 })).rejects.toThrow('its event 2 has a pointerType that is not text');
     await expect(read({ ...down, target: undefined })).rejects.toThrow('its event 2 has no target');
@@ -79,6 +80,14 @@ describe('recordingIO', () => {
     const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
     expect((await read({ ...sample, origin: { left: 4, top: 8 } })).origin).toEqual({ left: 4, top: 8 });
     await expect(read({ ...sample, origin: { left: 4 } })).rejects.toThrow('it has no canvas origin a replay can read');
+  });
+
+  it('requires recording metadata while accepting legacy empty timestamps', async () => {
+    const read = (recording: unknown) => deserializeRecording(new Blob([JSON.stringify(recording)]));
+    await expect(read({ ...sample, startedAt: undefined })).rejects.toThrow('start timestamp');
+    await expect(read({ ...sample, startedAt: 0 })).rejects.toThrow('start timestamp');
+    await expect(read({ ...sample, profile: 'unknown' })).rejects.toThrow('known profile');
+    await expect(read({ ...sample, startedAt: '' })).resolves.toMatchObject({ startedAt: '' });
   });
 
   it('deserializeRecording reads a viewport saved as w/h', async () => {

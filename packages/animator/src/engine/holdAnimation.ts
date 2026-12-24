@@ -33,7 +33,7 @@ export function startHold<T>(ctx: AnimationContext, o: HoldOptions<T>): HoldHand
     fixed,
     onError: (error) => ctx.fail(id, error),
   });
-  seed.onCancel = () => held.leave(true);
+  seed.onCancel = (commit = true) => held.leave(commit);
   seed.tick = () => {
     if (!ctx.tripwire()) return false;
     held.leave(true);

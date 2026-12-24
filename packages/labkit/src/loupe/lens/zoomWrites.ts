@@ -20,6 +20,8 @@ export function createZoomWrites(): ZoomWrites {
   // first: then the step on top is this edit's, and holds all of it.
   let edit: {
     scene: LensScene<unknown>;
+    lensId: string;
+    from: number;
     key: string;
     version: number;
     alone: boolean;
@@ -34,6 +36,8 @@ export function createZoomWrites(): ZoomWrites {
       const { history } = scene;
       edit ??= {
         scene: scene as LensScene<unknown>,
+        lensId,
+        from: now.factor,
         key: `lens-zoom:${lensId}:${++edits}`,
         version: history.getVersion(),
         alone: true,
@@ -50,9 +54,17 @@ export function createZoomWrites(): ZoomWrites {
     cancel() {
       const was = edit;
       edit = null;
-      if (!was?.alone || was.version !== was.scene.history.getVersion()) return;
-      was.scene.history.undo();
-      was.scene.history.dropRedo();
+      if (was === null) return;
+      const { scene, lensId, from } = was;
+      if (was.alone && was.version === scene.history.getVersion()) {
+        scene.history.undo();
+        scene.history.dropRedo();
+      } else {
+        const current = settingsOf(scene, lensId);
+        if (current !== null && current.factor !== from) {
+          applyLensOps(scene, setLensOps(scene, lensId, { factor: from }));
+        }
+      }
     },
   };
 }

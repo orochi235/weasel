@@ -1,0 +1,371 @@
+{
+ "run": 1189,
+ "areas": [
+  {
+   "area": "devtools.page.transport",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4bdafe5aaff95c7e99cebaedf61e58d78052709a",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/transport.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/hook.ts",
+        "packages/devtools/src/page/session.ts",
+        "packages/devtools/src/client.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/hook.ts",
+        "packages/devtools/src/page/transport.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/describeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/registry.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/describeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/messageShape.ts",
+        "packages/devtools/src/page/handlers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] `URLSearchParams` contents missing (scour): fixed 45c6c8d029",
+       "sha": "45c6c8d029"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] Tagged text bypasses the character limit (scour): fixed cf784c633b",
+       "sha": "cf784c633b"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Symbol descriptions uncut (scour): fixed cf784c633b",
+       "sha": "cf784c633b"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] Long keys uncut (scour): fixed cf784c633b. Keys that read the same once cut are numbered (`long…`, `long… (2)`), recorded in `docs/unruled.md`.",
+       "sha": "cf784c633b"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] Shared references multiply the output (scour): fixed b07340be50. `serialize` has a new `values` limit, 10,000 by default, and a `cut` tag past it. Trace and frame reads are exempt.",
+       "sha": "b07340be50"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Boxed primitives without contents (scour): fixed 45c6c8d029",
+       "sha": "45c6c8d029"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] A throwing override reset leaves other canvases overridden (scour): fixed 8b73642da5. Teardown errors now go to `console.error`; `close` no longer rethrows them.",
+       "sha": "8b73642da5"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Reply tag lost before `yo` (scour): fixed 7303c416f3",
+       "sha": "7303c416f3"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] A second `yo` during a request relabels its reply (scour): fixed 7303c416f3",
+       "sha": "7303c416f3"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] Transports disagree on duplicate subscriptions (scour): fixed d80da25af9",
+       "sha": "d80da25af9"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Window transport types unchecked payloads as messages (scour): fixed 966d2aeed9. This is a breaking type change, with a `major` changeset, recorded in `docs/unruled.md`.",
+       "sha": "966d2aeed9"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] An iframe window cannot complete the handshake (scour): fixed 536c1d0998. The `target` parameter is gone, which is breaking, with a `major` changeset, recorded in `docs/unruled.md`.",
+       "sha": "536c1d0998"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Registry omits held keys declared by tools (scour): fixed 7da5132dbe. Routing now exports `heldToolBindings`, which the shortcut sheet and the registry share.",
+       "sha": "7da5132dbe"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] Registry loses a tool's additional held keys (scour): fixed 7da5132dbe",
+       "sha": "7da5132dbe"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] Registry reads the held tool from the binding id (scour): fixed 7da5132dbe",
+       "sha": "7da5132dbe"
+      },
+      {
+       "id": "D43",
+       "verdict": "not a defect",
+       "line": "- [D43] An undefined overlay flag is rejected (scour): not a defect (no longer applies). 8eb2214af5 already accepts undefined flags and drops them before merging, and a session test sends an undefined flag beside a valid one.",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1189-devtools.page.transport-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4090,
+       "total": 4090
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.6031722,
+     "minutes": 24.785983333333334
+    },
+    {
+     "n": 2,
+     "on": "ec3d78db12e0e3357953e6d5cd5825a20b104de3",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/protocol.ts",
+        "packages/devtools/src/views/RegistryEntryDetail.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+        "packages/devtools/src/page/attach.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/canvasSubscribe.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/root.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.test.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/ValueView.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/devtools-extension/src/envelope.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] The registry shows one availability value for all of an action's variants (scour): fixed 14636a3b23. Each variant now carries its own `enabled` and `active`, asked with its own params. The panel shows no state for a page that omits them.",
+       "sha": "14636a3b23"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A registry row can describe a shadowed entry under a live entry's id (scour): fixed 36356d8b84. The dispatcher hook and `describeRegistry` now share one merge, `routedEntries`, exported from `@weasel-js/routing/internal`.",
+       "sha": "36356d8b84"
+      },
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] A scene published together with a late inspection stays unwatched (scour): not a defect (no longer applies). b99f6c7872 already announces the scene, selection, tool, and registry on every inspection handoff, and that moves the root's scene subscription. I added only the test the ruling asked for, in edc9db6316, and it passed with no source change.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] A reentrant first subscription leaks source subscriptions (scour): fixed b0e137e18e. A subscription that throws also releases those already made and drops the listener. I did not add the ruling's handling for a detach while attaching is still running. The first listener is held until `subscribe` returns, so the listener count cannot reach zero during that time.",
+       "sha": "b0e137e18e"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Serialized map and set reads consume an entry past the cap (scour): fixed 0a327b696d. A collection of unknown size (`FormData`, for example) is still read one entry past the cap, the only way to tell whether it holds more. There is no changeset, since a consumer sees no difference.",
+       "sha": "0a327b696d"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Symbol-keyed metadata disappears from node inspection (scour): fixed af5b9e097c. Enumerable symbol keys arrive under `$symbols`, count toward `items` and `$more`, and show in the panel. The format is recorded in `docs/unruled.md`. An object's own enumerable `Symbol.toStringTag` now appears there too, so I updated the existing tests that use one.",
+       "sha": "af5b9e097c"
+      },
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "[D41] Window envelope types let one side's message reach the other side's typed listener (scour): not a defect (no longer applies). 59c554099f already pairs each side with its messages, narrows a received message to `unknown`, and delivers `unknown` to listeners. Its type tests and the malformed-request test are in `transport.test.ts`.",
+       "sha": null
+      }
+     ],
+     "commits": 6,
+     "branch": "scour1189-devtools.page.transport-b2",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4090,
+       "total": 4090
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.9347277999999997,
+     "minutes": 9.037583333333334
+    }
+   ]
+  }
+ ],
+ "commit": "4bdafe5aaff95c7e99cebaedf61e58d78052709a",
+ "on": "main",
+ "started": "2026-12-23T18:35:34.897Z",
+ "ready": "scour1189-devtools.page.transport-b2",
+ "finished": "2026-12-23T19:19:58.824Z",
+ "landing": "main merged f189a59681 by hand"
+}

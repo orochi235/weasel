@@ -1,8 +1,9 @@
 /** Builds the `InvocationCtx` an action's invoker is handed for one event. */
 import type { ActionDeps, AffordanceHit, InvocationCtx, Point2 } from '../actions/invoker';
 import { resolveRoles } from '../actions/modifierRoles';
+import type { DispatcherContext } from './dispatcherApi';
 import type { GestureFacts } from './gestureFacts';
-import { worldPointOf } from './inputFacts';
+import { arrivalOf, gatePointOf, worldPointOf } from './inputFacts';
 import type { InputEvent } from './matcher';
 
 /** A context for an invocation no pointer event drives, where world and
@@ -18,7 +19,7 @@ export function uiInvocationCtx(deps: ActionDeps, params?: Record<string, unknow
 
 // The pointer in client pixels, where the event carries it. Not every kind
 // does, which is why `ctx.screen` is optional.
-function clientPoint(ev: InputEvent): Point2 | undefined {
+export function clientPoint(ev: InputEvent): Point2 | undefined {
   // A wheel's and a pinch's `clientX`/`clientY` are view-local.
   if (ev.kind === 'wheel' || ev.kind === 'pinch') return ev.screen;
   const cx = (ev as { clientX?: number }).clientX;
@@ -45,13 +46,14 @@ function pressDrag(
   };
 }
 
-type ToLocal = ((clientX: number, clientY: number) => Point2) | undefined;
+type ToLocal = DispatcherContext['toLocal'];
 
 // Both ends mapped now, so a host whose rect moved mid-drag still measures the pointer's travel.
-function localDelta(toLocal: ToLocal, fromX: number, fromY: number, toX: number, toY: number): Point2 {
+function localDelta(toLocal: ToLocal, fromX: number, fromY: number, toX: number, toY: number): Point2 | undefined {
   if (!toLocal) return { x: toX - fromX, y: toY - fromY };
   const a = toLocal(fromX, fromY);
   const b = toLocal(toX, toY);
+  if (!a || !b) return undefined;
   return { x: b.x - a.x, y: b.y - a.y };
 }
 
@@ -75,15 +77,15 @@ function pumpDrag(
   const hasClient =
     eventClientX !== undefined && eventClientY !== undefined
     && origin?.clientX !== undefined && origin?.clientY !== undefined;
+  const screenDelta = hasClient
+    ? localDelta(toLocal, origin!.clientX!, origin!.clientY!, eventClientX!, eventClientY!) ?? facts.screenDelta : undefined;
   return {
     world: { x: cx, y: cy },
     drag: {
       start: { x: ox, y: oy },
       current: { x: cx, y: cy },
       delta: { x: cx - ox, y: cy - oy },
-      ...(hasClient
-        ? { screenDelta: localDelta(toLocal, origin!.clientX!, origin!.clientY!, eventClientX!, eventClientY!) }
-        : {}),
+      ...(screenDelta ? { screenDelta } : {}),
       ...(points !== undefined ? { points } : {}),
     },
   };
@@ -130,16 +132,6 @@ export function endingCtx(ctx: InvocationCtx): InvocationCtx {
   return points === undefined ? ctx : { ...ctx, drag: { ...ctx.drag!, points: [...points] } };
 }
 
-/** `ctx`, a release's, with its point at the end of its trail: a release heard as a move (a drag threshold first
- *  crossed there) draws to where it lifted, as a move to that point would have. */
-export function withReleaseSampled(ctx: InvocationCtx): InvocationCtx {
-  const drag = ctx.drag;
-  if (drag?.points === undefined) return ctx;
-  const last = drag.points.at(-1);
-  if (last !== undefined && last.x === drag.current.x && last.y === drag.current.y) return ctx;
-  return { ...ctx, drag: { ...drag, points: [...drag.points, { x: drag.current.x, y: drag.current.y }] } };
-}
-
 /**
  * The context for `event`. `viewId` is the view the input landed in, left
  * off when `undefined`; `facts` are what the dispatcher remembers of the
@@ -150,7 +142,7 @@ export function buildInvocationCtx(
   deps: ActionDeps,
   viewId: string | null | undefined,
   facts: GestureFacts = {},
-  toLocal?: (clientX: number, clientY: number) => Point2,
+  toLocal?: ToLocal,
 ): InvocationCtx {
   const base: InvocationCtx = {
     world: worldPointOf(event) ?? { x: 0, y: 0 },
@@ -158,6 +150,8 @@ export function buildInvocationCtx(
     deps,
     ...(viewId !== undefined ? { viewId } : {}),
   };
+  const gatePoint = gatePointOf(event);
+  if (gatePoint) base.gatePoint = gatePoint;
   const screen = clientPoint(event);
   if (screen) base.screen = screen;
   // `'mod'` was resolved when the gesture began, so the platform is moot here.
@@ -186,6 +180,8 @@ export function buildInvocationCtx(
     base.multiTouch = multiTouchOf(event, facts);
   } else if (event.kind === 'carry') {
     base.carry = { type: event.type, value: event.value };
+  } else if (event.kind === 'drop' || event.kind === 'paste') {
+    base.arrival = arrivalOf(event);
   }
   return base;
 }

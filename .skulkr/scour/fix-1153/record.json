@@ -1,0 +1,338 @@
+{
+ "run": 1153,
+ "areas": [
+  {
+   "area": "geom.paths.simplify",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/simplifyPath.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/simplifyPath.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/simplifyPath.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/simplifyPath.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/simplifyPath.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/reachPath.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/reachPath.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/reachPath.ts",
+        "packages/geom/src/intersect/segmentIntersections.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/schneiderFit.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/schneiderFit.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/schneiderFit.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathOrigin.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathOrigin.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/resamplePath.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/resamplePath.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathStructure.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Simplifying many selected runs rescans the whole subpath for each run (scour): fixed 72f5c9bbe2",
+       "sha": "72f5c9bbe2"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Simplify drops a corner shape picked before its radius was set (scour): fixed 1dfdfbb9d2",
+       "sha": "1dfdfbb9d2"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] A selected span's first anchor takes a corner spec from a repeated anchor inside the span (scour): fixed 0d46ee63d5",
+       "sha": "0d46ee63d5"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Simplify enlarges a rounded corner held small by a short segment (scour): fixed 31968822ce",
+       "sha": "31968822ce"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Simplify keeps an unneeded anchor at a repeated point (scour): fixed 0d46ee63d5",
+       "sha": "0d46ee63d5"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Reach misses a nearby stroke of its own path after re-encoding drops the path's origin (scour): fixed 4267353a36",
+       "sha": "4267353a36"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Reach misses a crossing just past the end on a long own segment (scour): fixed 4b03536a9b",
+       "sha": "4b03536a9b"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Reach goes on to the far edge of a stroke the end already lies along (scour): fixed 773be14dbe",
+       "sha": "773be14dbe"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] The schneiderFit doc promises one cubic for collinear samples (scour): fixed 1b0ead9a7d",
+       "sha": "1b0ead9a7d"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] A `params` list shorter than its samples poisons the fit (scour): fixed 40b89570c2",
+       "sha": "40b89570c2"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] The tangent fitter throws away the full-rank solution because its determinant threshold is absolute (scour): fixed bde511bb87",
+       "sha": "bde511bb87"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] An implicit subpath start loses its position when paths are joined (scour): fixed c456756d57",
+       "sha": "c456756d57"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Joining open paths makes part order decide whether an explicit `openFill` survives (scour): fixed 6d80b706aa",
+       "sha": "6d80b706aa"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Resampling makes a kept rounded corner sharper (scour): fixed 31968822ce",
+       "sha": "31968822ce"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Resample emits a piece that still fails the tolerance after six halvings (scour): fixed ab29775a80",
+       "sha": "ab29775a80"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Direction marks point across a slow cubic's travel (scour): fixed feee266c32",
+       "sha": "feee266c32"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1153-geom.paths.simplify-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5648,
+       "total": 5648
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.501691000000001,
+     "minutes": 20.40865
+    },
+    {
+     "n": 2,
+     "on": "85e44361270129b9f752e42926e8c15d7ebc19b5",
+     "defects": [
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/poiseHandles.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/place.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorOrigins.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/arcRun.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/fitRun.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Retracting a poise grip leaves the segment counted as a curve (scour): fixed 33e9cafad4",
+       "sha": "33e9cafad4"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Repeats place extra copies past one lap on a closed path shorter than 1e-9 (scour): fixed 514bd4fdd3",
+       "sha": "514bd4fdd3"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Resampling loses the source weight at a restart after `Z` (scour): fixed bc08966d09",
+       "sha": "bc08966d09"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] The resampler reads the direction leaving an interior cusp as the direction arriving at it (scour): fixed d27bdda977",
+       "sha": "d27bdda977"
+      },
+      {
+       "id": "D71",
+       "verdict": "question",
+       "line": "[D71] Simplifying a straight run erases a reversal inside the chord (scour): question (two rulings conflict). The defect is real: before any change, `simplifyPath('M0 0 L10 0 L5 0 L15 0', 0.1, { cornerAngle: Math.PI })` collapses to `0→15`. The ruling assumed the cubic check (`cubicWithin`/`worstFromPolyline`) already walks the samples in order, but it doesn't. Since 8139244201 (D43) it matches samples against the whole curve, on purpose, and `fitHandles.test.ts` pins that a cubic may hold \"a run that doubles back along\" it, with a 6-unit backtrack at tol 0.5. With only `withinLine` made order-aware, the scenario falls through to a cubic that still drops the backtrack (arc length about 21.4 instead of 25), which is no better, so I left it uncommitted. To keep a backtrack longer than the tolerance, `cubicWithin` itself would have to check the samples in order, which reverses D43 and its test. Which rule should hold?",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1153-geom.paths.simplify-b2",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5648,
+       "total": 5648
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.1463924000000008,
+     "minutes": 13.028066666666666
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T11:09:08.718Z",
+ "landing": "main merged ec3bd5a521 by hand"
+}

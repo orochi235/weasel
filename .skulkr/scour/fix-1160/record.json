@@ -1,0 +1,301 @@
+{
+ "run": 1160,
+ "areas": [
+  {
+   "area": "lottie_2",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/shapes.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/shapes.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/shapes.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/shapes.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/styles.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/lottie/src/read/shapes.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/styles.ts",
+        "packages/lottie/src/read/shapes.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/lottie/src/read/styles.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/styles.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/lottie/src/write.ts",
+        "packages/lottie/src/shape.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/write.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/write.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/write.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/write.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/write.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/transform.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] trim edges crossing between keys go undetected on import (scour): fixed 99bffef71a",
+       "sha": "99bffef71a"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] reordered trim edges turn held steps into sweeps (scour): fixed 99bffef71a",
+       "sha": "99bffef71a"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] whole-turn trim offset not reduced (scour): fixed 99bffef71a",
+       "sha": "99bffef71a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] full-length trim with a partial-turn offset is cut (scour): fixed 99bffef71a",
+       "sha": "99bffef71a"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] keyed stroke width stops at the first subgroup (scour): fixed 1c8981763d",
+       "sha": "1c8981763d"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] simultaneous trim starts over in each subgroup (scour): fixed 66017e6e6a. The installed lottie-web lays shapes first listed first, so the order inside one leaf is reversed to match. A leaf whose shapes surround another group's gets a piecewise share.",
+       "sha": "66017e6e6a"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] inherited gradient moves with each child group (scour): fixed 1c8981763d",
+       "sha": "1c8981763d"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] hard gradient edges disappear (scour): fixed b21ad19a68",
+       "sha": "b21ad19a68"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] paint opacity rising from zero never shows (scour): fixed 42f33ea3da",
+       "sha": "42f33ea3da"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] round-capped dots disappear on export (scour): fixed 5123bf426e. A closed dot stays one vertex with `c: true`; lottie-web writes it as a closed zero-length curve.",
+       "sha": "5123bf426e"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] export turns a collapsed group into a visible line (scour): fixed cefc7479e9",
+       "sha": "cefc7479e9"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] crossing inside one frame is never checked (scour): fixed 1b40accad6",
+       "sha": "1b40accad6"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] trim tracks dropped silently with a skipped stroke (scour): fixed 8caf380b28",
+       "sha": "8caf380b28"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] anchor-paced trim exported as distance-paced (scour): fixed dcdc08abbc. The conversion runs before both the CSS/SMIL and Lottie writers. It also measures a framed path in its own coordinates, for resting edges too.",
+       "sha": "dcdc08abbc"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] default canvas crops paths written unclipped (scour): fixed 9ed63fd6c9",
+       "sha": "9ed63fd6c9"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] scale animation from zero opens at full size (scour): fixed 80450c537e",
+       "sha": "80450c537e"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1160-lottie_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 786,
+       "total": 786
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.8396122000000004,
+     "minutes": 13.758883333333333
+    },
+    {
+     "n": 2,
+     "on": "d5de980ed2855f3fbfbbd2b8494ab265277ac740",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/json.ts",
+        "packages/lottie/src/read/vocabulary.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/lottie/src/read/vocabulary.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` a stroke with a moving `ml2` drew with `ml`, though the warning said it held the first value (scour): fixed 182820c37d. `ml2` now sets the miter limit wherever it is present, still or moving, else `ml`, else 4. A moving one still warns.",
+       "sha": "182820c37d"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- `[D21]` a layer's masks were dropped without a warning when `hasMask` was absent (scour): fixed b98c704cda. One predicate, `hasMasks` in `read/layers.ts`, now decides both the warning and whether a precomposition is clipped to its size. A layer has masks when `masksProperties` is a non-empty list and `hasMask` is not `false`. As a result, a precomposition with `hasMask: true` but an empty or missing mask list is now clipped to its size; before, it was not. No test covers that clipping change.",
+       "sha": "b98c704cda"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1160-lottie_2-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 786,
+       "total": 786
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.907541,
+     "minutes": 1.67225
+    }
+   ]
+  }
+ ],
+ "commit": "b5b81ba5f582d31c74238c18af38d531a084fa2c",
+ "on": "main",
+ "started": "2026-12-23T12:31:44.254Z",
+ "landing": "main merged a11bf2c07d by hand"
+}

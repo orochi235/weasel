@@ -15,8 +15,12 @@
  */
 import {
   constrainPathsEdit,
+  constraintAnchors,
+  constraintFitsPaths,
   pathAnchorPoints,
-  unsatisfiedConstraints,
+  segmentBetween,
+  unsatisfiedPathConstraints,
+  type AnchorPair,
   type ConstraintPoint,
   type PathConstraint,
   type PathLink,
@@ -41,6 +45,7 @@ import {
   type AnyScene,
 } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
+import { segmentsOf } from './constraintMarkLayout';
 import { constraintAxisOf, constraintsOf } from './pathConstraints';
 
 /** What a link node keeps in `data`. */
@@ -74,7 +79,7 @@ export function registerConstraintLinkShape(): void {
 }
 
 /** Options for {@link constraintLinkNode}. */
-export interface ConstraintLinkNodeOptions<TPose> {
+export type ConstraintLinkNodeOptions<TPose> = {
   layer: string;
   /** The nodes it ties, in the order its anchors number them. */
   nodes: readonly string[];
@@ -82,9 +87,15 @@ export interface ConstraintLinkNodeOptions<TPose> {
   /** Optional reference frame for links between independently rendered planes. */
   projections?: readonly (ConstraintProjection | null)[];
   id?: string;
-  /** Default: an empty box at the origin. */
-  pose?: TPose;
-}
+} & (RectPose extends TPose
+  ? {
+    /** Default: an empty box at the origin. */
+    pose?: TPose;
+  }
+  : {
+    /** Required in a scene whose poses an empty box is not one of. */
+    pose: TPose;
+  });
 
 /** A link node, ready for `scene.add`. Registers the painter that keeps link nodes from drawing. */
 export function constraintLinkNode<TPose = RectPose>(
@@ -94,6 +105,7 @@ export function constraintLinkNode<TPose = RectPose>(
   return {
     kind: 'mark',
     layer: opts.layer,
+    // The options leave `pose` out only where an empty box is a `TPose`.
     pose: opts.pose ?? ({ x: 0, y: 0, width: 0, height: 0 } as TPose),
     data: { constraintLink: opts.constraint, ...(opts.projections ? { constraintLinkFrame: opts.projections } : {}) },
     dependsOn: opts.nodes as NodeId[],
@@ -148,7 +160,8 @@ export interface LinkedEdit {
  * other nodes and links that change with it. `own`, when given, stands in for
  * the edited node's constraints, and the other nodes give way to the edit as
  * they do to a whole-node transform. Undefined when no link reaches it; null
- * when the constraints cannot hold.
+ * when the constraints cannot hold, or when the edit would renumber or drop a
+ * locked link, which cannot be written.
  */
 export function finishLinkedEdit(
   ctx: PathEditFinishCtx,
@@ -169,7 +182,7 @@ export function finishLinkedEdit(
       constraints: k === 0 && own ? own : constraintsOf(node.data),
       axisAngle: constraintAxisOf(node),
       locked: ctx.locked?.(id),
-      ...(k === 0 ? { origins } : own ? { yields: true } : {}),
+      ...(k === 0 ? { origins, replaces: own !== undefined } : own ? { yields: true } : {}),
     });
   }
   const pathLinks: PathLink[] = links.map((l) => ({ constraint: l.constraint, paths: l.nodes.map((n) => nodes.indexOf(n)), projections: l.projections }));
@@ -184,14 +197,16 @@ export function finishLinkedEdit(
       others.push({ id: nodes[k], path: item.path, ...(changed ? { data: { constraints: item.constraints } } : {}) });
     }
   });
-  done.links.forEach((l, k) => {
+  for (const [k, { constraint }] of done.links.entries()) {
     const link = links[k];
-    if (ctx.locked?.(link.id)) return;
-    if (!l.constraint) others.push({ id: link.id, remove: true });
-    else if (!deepEqual(l.constraint, link.constraint)) {
-      others.push({ id: link.id, data: { constraintLink: l.constraint } });
+    if (constraint && deepEqual(constraint, link.constraint)) continue;
+    if (ctx.locked?.(link.id)) {
+      // One that named nothing its paths have loses nothing to the edit.
+      if (constraintFitsPaths(link.nodes.map((n) => ctx.path(n)!), link.constraint)) return null;
+      continue;
     }
-  });
+    others.push(constraint ? { id: link.id, data: { constraintLink: constraint } } : { id: link.id, remove: true });
+  }
   const had = own ?? constraintsOf(ctx.node(ctx.id)?.data);
   const [first] = done.items;
   return { path: first.path, constraints: deepEqual(had, first.constraints) ? had : first.constraints, others };
@@ -235,23 +250,20 @@ export interface BrokenConstraintLink {
   constraint: PathConstraint;
   /** Their anchors one after another in the link's reference frame, as its constraint numbers them; null when one of them has no path. */
   points: ConstraintPoint[] | null;
+  /** The segments its constraint measures that the paths draw, numbered as `points` and in the order their path runs them; the rest are measured straight. */
+  segments?: readonly AnchorPair[];
   /** The node whose plane contains the reference frame of a cross-plane link. */
   referenceNode?: string;
 }
 
-/** Test a link in its creation frame while retaining each path's float32 rounding tolerance. */
+/** Whether a link holds on the paths of the nodes it ties, read in its creation frame. */
 export function linkHolds(
   paths: readonly PolygonPath[], constraint: PathConstraint, projections?: Link['projections'],
 ): boolean {
-  const maps = new Map<number, ConstraintProjection>();
-  const points: ConstraintPoint[] = [];
-  const storedFrom = paths.flatMap((path, i) => pathAnchorPoints(path).map((point) => {
-    const map = projections?.[i];
-    if (map) maps.set(points.length, map);
-    points.push(point);
-    return path.origin;
-  }));
-  return unsatisfiedConstraints(points, [constraint], { projections: [maps], float32: true, storedFrom }).length === 0;
+  const maps = paths.flatMap((path, i) => pathAnchorPoints(path).map(() => projections?.[i]));
+  return unsatisfiedPathConstraints(paths, [constraint], {
+    projections: [constraintAnchors(constraint).map((a) => maps[a])],
+  }).length === 0;
 }
 
 function pointsInLinkFrame(path: PolygonPath, map: ConstraintProjection | null | undefined): ConstraintPoint[] {
@@ -263,6 +275,19 @@ function pointsInLinkFrame(path: PolygonPath, map: ConstraintProjection | null |
   } : p);
 }
 
+/** The segments `c` measures that one of `paths` draws, numbered over them all. */
+function drawnSegments(paths: readonly PolygonPath[], c: PathConstraint): AnchorPair[] {
+  let base = 0;
+  return paths.flatMap((path) => {
+    const from = base;
+    base += pathAnchorPoints(path).length;
+    return segmentsOf(c).flatMap(([a, b]) => {
+      const s = segmentBetween(path, a - from, b - from);
+      return s ? [[from + s[0], from + s[1]] as const] : [];
+    });
+  });
+}
+
 /** Link node `id` when its constraint does not hold, else null — null too when `id` is no link. */
 export function brokenConstraintLink(scene: AnyScene, id: string, extensions: readonly PathEditExtension[] = []): BrokenConstraintLink | null {
   const link = linkAt({ node: (nid) => scene.get(nid as NodeId) ?? null, dependents: () => [] }, id);
@@ -272,7 +297,7 @@ export function brokenConstraintLink(scene: AnyScene, id: string, extensions: re
   if (present.length !== paths.length) return { ...link, points: null };
   if (linkHolds(present, link.constraint, link.projections)) return null;
   const points = present.flatMap((p, i) => pointsInLinkFrame(p, link.projections?.[i]));
-  return { ...link, points, ...(link.projections ? { referenceNode: link.nodes[0] } : {}) };
+  return { ...link, points, segments: drawnSegments(present, link.constraint), ...(link.projections ? { referenceNode: link.nodes[0] } : {}) };
 }
 
 /** Every link in `scene` whose constraint does not hold. */

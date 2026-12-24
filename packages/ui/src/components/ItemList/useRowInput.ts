@@ -1,12 +1,18 @@
-import { useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
-import { isInControlWithin, modHeld, pressedElementOf } from '@weasel-js/gestures';
+import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { isElement, isInControlWithin, modHeld, pressedElementOf } from '@weasel-js/gestures';
 import type { ListMode } from '@weasel-js/ui-logic';
 import { modsOf } from '../../useReorderDragList';
 import { useRowNavigation } from '../../useRowNavigation';
+import { activeNear, focusIsNowhere } from '../../focusNear';
 import { walkControls } from '../../rowControls';
 import { inlineDirection } from '../../useRovingTabIndex';
 import type { ItemListProps, ItemListRow } from './ItemList';
 import s from './ItemList.module.css';
+import { CUT_SLOT_ATTR } from './cutDrag';
+
+export function trailingCellOf(row: HTMLElement | null): HTMLElement | null {
+  return row?.querySelector<HTMLElement>(`:scope > .${s.trailing}`) ?? null;
+}
 
 const ROW_KEYS_Y = ['ArrowUp', 'ArrowDown'] as const;
 const ROW_KEYS_X = ['ArrowLeft', 'ArrowRight'] as const;
@@ -36,6 +42,14 @@ export interface RowInputs extends Pick<ItemListProps, 'onAction' | 'onNudge' | 
 export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, onNudge, onSelectRange, onCutAbove }: RowInputs) {
   /** The element of each row that takes focus: the row itself, or in a grid its label cell. */
   const targets = useRef(new Map<string, HTMLElement>());
+  const detachedFocus = useRef<{ id: string; el: HTMLElement } | null>(null);
+  useLayoutEffect(() => {
+    const previous = detachedFocus.current;
+    detachedFocus.current = null;
+    if (!previous) return;
+    const next = targets.current.get(previous.id);
+    if (next && next !== previous.el && (activeNear(next) === previous.el || focusIsNowhere(next))) next.focus();
+  });
   const indexOf = (id: string): number => rows.findIndex((r) => r.id === id);
   const nav = useRowNavigation<HTMLDivElement>({
     rows,
@@ -68,7 +82,7 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
     if (!target) return;
     const onTarget = e.target === target;
     const controlCell = mode === 'grid'
-      ? e.currentTarget.querySelector<HTMLElement>(`.${s.trailing}`)
+      ? trailingCellOf(e.currentTarget)
       : null;
     if (!onTarget && !controlCell?.contains(e.target as Node)) return;
 
@@ -91,21 +105,30 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
 
   const onClick = (row: ItemListRow, i: number) => (e: MouseEvent<HTMLDivElement>) => {
     row.rowProps?.onClick?.(e);
-    if (e.defaultPrevented || isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) return;
+    const pressed = pressedElementOf(e.nativeEvent);
+    if (e.defaultPrevented || isInControlWithin(pressed, e.currentTarget)) return;
     // React bubbles a click from a portal its controls opened (a menu) through the row; it is not a press on it.
     if (!e.currentTarget.contains(e.target as Node)) return;
+    const nested = isElement(pressed) && pressed.closest(
+      `.${s.row}:is([role="row"], [role="option"]), [${CUT_SLOT_ATTR}][tabindex]`,
+    );
+    if (nested && nested !== e.currentTarget && e.currentTarget.contains(nested)) return;
     nav.anchor.current = row.id;
     if (looks) onAction?.(row.id, i, modsOf(e));
   };
 
   const onFocus = (row: ItemListRow) => (e: FocusEvent<HTMLDivElement>) => {
     row.rowProps?.onFocus?.(e);
-    if (e.target === targets.current.get(row.id)) nav.onFocus(row.id);
+    if (!e.defaultPrevented && e.target === targets.current.get(row.id)) nav.onFocus(row.id);
   };
 
   const targetRef = (id: string) => (el: HTMLElement | null) => {
     if (el) targets.current.set(id, el);
-    else targets.current.delete(id);
+    else {
+      const previous = targets.current.get(id);
+      if (previous && activeNear(previous) === previous) detachedFocus.current = { id, el: previous };
+      targets.current.delete(id);
+    }
   };
 
   return { nav, targets: targets.current, tabStop: nav.tabStop, rowRef: nav.rowRef, targetRef, onKeyDown, onClick, onFocus };

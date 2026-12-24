@@ -15,6 +15,7 @@ import {
   pinnedSet,
   plannerPlan,
   movesFrom,
+  siteToward,
   type Bounds,
   type Graph,
   type LayoutDirection,
@@ -26,15 +27,16 @@ import {
 } from '@weasel-js/diagram/layout';
 import { nearestOnSegment } from '@weasel-js/geom';
 import type { ELK } from 'elkjs/lib/elk-api.js';
-import { dedupe, fromElk, type ElkPlacement } from './fromElk';
-import { drawnEdges, portPoints, toElk, type DrawnEdge } from './toElk';
+import { fromElk, type ElkPlacement } from './fromElk';
+import { settledRoute, type RouteEnd } from './elkEnds';
+import { drawnEdges, hasSites, portPoints, portSites, toElk, type DrawnEdge, type EndSites } from './toElk';
 
 /** Anything with ELK's `layout`: the bundled instance, or one on a worker. */
 export type ElkRunner = Pick<ELK, 'layout'>;
 
 /** {@link elkPlan}'s options: the diagram's own, read as ELK's nearest
  *  equivalents, and a way through to everything else ELK takes. */
-export interface ElkLayoutOptions extends Omit<LayoutOptions, 'order' | 'chain' | 'chainSide'> {
+export interface ElkLayoutOptions extends Omit<LayoutOptions, 'order' | 'chain' | 'chainSide' | 'grid'> {
   /** The ELK to run on. Default: elkjs's bundled build, loaded on first use
    *  and run on the calling thread. Pass one built on `elk-worker` to keep a
    *  large layout off it. */
@@ -52,8 +54,10 @@ export interface ElkPlan extends LayoutPlan {
   /** Each cluster's box, in world coordinates. The diagram derives a box from
    *  its members, so nothing writes these; they are what ELK left room for. */
   clusters: ReadonlyMap<string, Bounds>;
-  /** Each routed edge end to end, keyed by the edge as drawn. `waypoints` is
-   *  the same route without its two ends. */
+  /** Each routed edge end to end, keyed by the edge as drawn: ELK's route
+   *  with each node end brought onto the port in `ports`, at the box `moves`
+   *  leaves the node at, so it is the line the applied plan draws.
+   *  `waypoints` is the same route without its two ends. */
   routes: ReadonlyMap<string, readonly Vec2[]>;
   /** Pinned nodes ELK put somewhere else. Only the first pin holds: the
    *  layout is translated onto it, and ELK has no way to be told the rest.
@@ -123,12 +127,43 @@ export async function elkPlan(graph: Graph, opts: ElkLayoutOptions = {}): Promis
   return (await plannerPlan({ plan: (laid) => elkPlanOf(laid, graph, opts) }, graph)) as ElkPlan;
 }
 
-/** {@link elkPlan} over `laid`, `graph` with each node at its footprint. */
+/** {@link elkPlan} over `laid`, `graph` with each node at its footprint. An edge end at a port with `sites` takes the
+ *  place facing where its route goes, which ELK cannot choose among: a first run routes it to the node, and a second
+ *  fixes it at the place that run picks. A graph with no such end runs once. */
 async function elkPlanOf(laid: Graph, graph: Graph, opts: ElkLayoutOptions): Promise<ElkPlan> {
-  const { root, index } = toElk(laid, elkRootOptions(opts));
+  const options = elkRootOptions(opts);
   const elk = opts.elk ?? (await defaultElk());
-  const placement = fromElk(await elk.layout(root), index);
+  const run = async (sites?: ReadonlyMap<string, EndSites>) => {
+    const { root, index } = toElk(laid, options, sites);
+    return fromElk(await elk.layout(root), index);
+  };
+  let placement = await run();
+  const sites = sitesFacing(laid, placement);
+  if (sites.size > 0) placement = await run(sites);
   return planFrom(laid, placement, opts, graph);
+}
+
+/** For each edge end at a port with `sites`, the place the diagram's rule picks for the route `placed` gives it: facing
+ *  its next point, or the first point past it some place faces, since a route ELK took to the node itself can leave
+ *  square to a face no place is on. */
+function sitesFacing(graph: Graph, placed: ElkPlacement): Map<string, EndSites> {
+  const out = new Map<string, EndSites>();
+  for (const edge of drawnEdges(graph)) {
+    const route = placed.routes.get(edge.id);
+    if (route === undefined || route.length < 2) continue;
+    const pick = (id: string, port: string | undefined, onward: readonly Vec2[]): number | undefined => {
+      const node = graph.node(id);
+      const at = placed.nodes.get(id);
+      if (node === undefined || at === undefined || port === undefined || !hasSites(node, port)) return undefined;
+      const sites = portSites(node, at, port);
+      const faced = (p: Vec2) => sites.some((s) => s.normal !== null && s.normal.x * (p.x - s.point.x) + s.normal.y * (p.y - s.point.y) > 0);
+      return sites.indexOf(siteToward(sites, onward.find(faced) ?? onward[0]!)!);
+    };
+    const from = pick(edge.from, edge.fromPort, route.slice(1));
+    const to = pick(edge.to, edge.toPort, route.slice(0, -1).reverse());
+    if (from !== undefined || to !== undefined) out.set(edge.id, { ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}) });
+  }
+  return out;
 }
 
 /** {@link elkPlan}'s moves alone. */
@@ -146,30 +181,15 @@ export interface ElkPlanner extends LayoutPlanner {
  *  undefined keeps the run's. */
 export function elkPlanner(opts: ElkLayoutOptions = {}): ElkPlanner {
   const set = Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined));
-  return { plan: (graph, layout) => elkPlan(graph, { ...layout, ...set }) };
+  return { plan: (graph, layout) => elkPlan(graph, { ...layout, ...set }), ownsMargins: true };
 }
 
 function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, real: Graph): ElkPlan {
   const pinned = pinnedSet(graph, opts);
-  const tolerance = opts.tolerance ?? 1e-6;
   const d = anchorOffset(graph, placed.nodes, pinned);
   const shift = (p: Vec2): Vec2 => ({ x: p.x + d.x, y: p.y + d.y });
-  // Where a node with a margin really is, inside the footprint ELK placed.
-  const boxOf = (id: string): Bounds | undefined => {
-    const node = real.node(id);
-    const at = placed.nodes.get(id);
-    if (node?.margin === undefined || at === undefined) return undefined;
-    const to = shift(at);
-    return { x: to.x + node.margin.left, y: to.y + node.margin.top, width: node.bounds.width, height: node.bounds.height };
-  };
-
-  const unheld = new Set<string>();
-  for (const node of graph.nodes) {
-    const at = placed.nodes.get(node.id);
-    if (!pinned.has(node.id) || at === undefined) continue;
-    const to = shift(at);
-    if (Math.abs(to.x - node.bounds.x) > tolerance || Math.abs(to.y - node.bounds.y) > tolerance) unheld.add(node.id);
-  }
+  const moves = movesFrom(graph, placed.nodes, pinned, opts.tolerance ?? 1e-6);
+  const unheld = unheldPins(graph, placed, pinned, shift);
 
   const clusters = new Map<string, Bounds>();
   for (const [id, box] of placed.clusters) clusters.set(id, { ...box, ...shift(box) });
@@ -179,6 +199,8 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, re
   const displaced = new Set(unheld);
   for (const g of graph.clusters ?? []) if (g.members.some((m) => unheld.has(m))) displaced.add(g.id);
 
+  const endAt = drawnEnds(graph, real, moves);
+  const clearance = (opts.nodeGap ?? DEFAULT_NODE_GAP) / 4;
   const routes = new Map<string, Vec2[]>();
   const waypoints = new Map<string, Vec2[]>();
   const labels = new Map<string, Vec2>();
@@ -187,28 +209,43 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, re
     const elkRoute = placed.routes.get(edge.id);
     if (edge.authored || elkRoute === undefined || elkRoute.length < 2 || drawnBySelfLoop(edge)) continue;
     if (displaced.has(edge.from) || displaced.has(edge.to)) continue;
-    const shifted = elkRoute.map(shift);
-    const route = dedupe([
-      ...pulledOnto(shifted[0]!, shifted[1]!, boxOf(edge.from)),
-      ...shifted.slice(1, -1),
-      ...pulledOnto(shifted.at(-1)!, shifted.at(-2)!, boxOf(edge.to)).reverse(),
-    ]);
+    const settled = settledRoute(elkRoute.map(shift), endAt(edge.from, edge.fromPort), endAt(edge.to, edge.toPort), clearance);
+    const route = settled.route;
     routes.set(edge.id, route);
     if (route.length > 2) waypoints.set(edge.id, route.slice(1, -1));
     const box = placed.labels.get(edge.id);
     if (box !== undefined) labels.set(edge.id, nearestOnRoute(route, shift({ x: box.x + box.width / 2, y: box.y + box.height / 2 })));
-    const named = endPorts(graph, edge, route, placed, shift, boxOf);
+    const named = { ...(settled.from !== undefined ? { from: settled.from } : {}), ...(settled.to !== undefined ? { to: settled.to } : {}) };
     if (named.from !== undefined || named.to !== undefined) ports.set(edge.id, named);
   }
 
-  return {
-    moves: movesFrom(graph, placed.nodes, pinned, tolerance),
-    waypoints,
-    labels,
-    ports,
-    clusters,
-    routes,
-    unheld,
+  return { moves, waypoints, labels, ports, clusters, routes, unheld };
+}
+
+/** Pinned nodes ELK put anywhere but where they are. */
+function unheldPins(graph: Graph, placed: ElkPlacement, pinned: ReadonlySet<string>, shift: (p: Vec2) => Vec2): Set<string> {
+  const unheld = new Set<string>();
+  for (const node of graph.nodes) {
+    const at = placed.nodes.get(node.id);
+    if (!pinned.has(node.id) || at === undefined) continue;
+    const to = shift(at);
+    if (Math.abs(to.x - node.bounds.x) > 1e-6 || Math.abs(to.y - node.bounds.y) > 1e-6) unheld.add(node.id);
+  }
+  return unheld;
+}
+
+/** Each node end as the applied plan draws it: the node's own box where `moves` leaves it, inside the footprint `graph`
+ *  lays out, and the ports there it may take, the one an edge names or else any. A cluster end has none. */
+function drawnEnds(graph: Graph, real: Graph, moves: LayoutResult): (id: string, port: string | undefined) => RouteEnd | undefined {
+  return (id, port) => {
+    const node = real.node(id);
+    const laid = graph.node(id);
+    if (node === undefined || laid === undefined) return undefined;
+    const at = moves.get(id) ?? laid.bounds;
+    const m = node.margin;
+    const topLeft = m === undefined ? { x: at.x, y: at.y } : { x: at.x + m.left, y: at.y + m.top };
+    const ports = port === undefined ? portPoints(node, topLeft) : portSites(node, topLeft, port);
+    return { box: { ...topLeft, width: node.bounds.width, height: node.bounds.height }, ports };
   };
 }
 
@@ -217,85 +254,6 @@ function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, re
  *  port at both ends and draw the loop as a notch there. */
 function drawnBySelfLoop(edge: DrawnEdge): boolean {
   return edge.from === edge.to && (edge.fromPort === undefined || edge.toPort === undefined);
-}
-
-/** The port an edge leaves and arrives by: the one it names, or else the
- *  declared port nearest where ELK met the node, among those on the face it
- *  met when there are any. Nearest overall can sit on another face of a wide
- *  box, and the wire then runs across the box to reach it. A cluster end has
- *  none. */
-function endPorts(
-  graph: Graph,
-  edge: DrawnEdge,
-  route: readonly Vec2[],
-  placed: ElkPlacement,
-  shift: (p: Vec2) => Vec2,
-  boxOf: (id: string) => Bounds | undefined,
-): LayoutPorts {
-  const nearest = (id: string, point: Vec2): string | undefined => {
-    const node = graph.node(id);
-    const at = placed.nodes.get(id);
-    if (node === undefined || at === undefined) return undefined;
-    // A footprint's faces are not the node's: a port on the box's bottom can sit nearer the footprint's top.
-    const box = boxOf(id) ?? { ...shift(at), width: node.bounds.width, height: node.bounds.height };
-    const ports = portPoints(node, shift(at));
-    const met = faceOf(box, point);
-    const onFace = ports.filter((p) => faceOf(box, p.point) === met);
-    let best: string | undefined;
-    let bestDist = Infinity;
-    for (const port of onFace.length > 0 ? onFace : ports) {
-      const dist = Math.hypot(port.point.x - point.x, port.point.y - point.y);
-      if (dist < bestDist) [best, bestDist] = [port.id, dist];
-    }
-    return best;
-  };
-  const from = edge.fromPort ?? nearest(edge.from, route[0]!);
-  const to = edge.toPort ?? nearest(edge.to, route.at(-1)!);
-  return { ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}) };
-}
-
-/** A route's `end` carried onto `box`, as the points from the box back to `end`: ELK ends a route at a node's
- *  footprint, which a margin keeps clear of the box. A straight last leg runs on along its line; an axis-aligned one
- *  that would miss the box jogs across the margin to the box's nearest edge, and any other ends with a leg to the box. */
-function pulledOnto(end: Vec2, next: Vec2, box: Bounds | undefined): Vec2[] {
-  if (box === undefined) return [end];
-  const clamp = (v: number, lo: number, size: number) => Math.min(Math.max(v, lo), lo + size);
-  const onBox = { x: clamp(end.x, box.x, box.width), y: clamp(end.y, box.y, box.height) };
-  if (end.x === next.x) return onBox.x === end.x ? [onBox] : [onBox, { x: onBox.x, y: end.y }, end];
-  if (end.y === next.y) return onBox.y === end.y ? [onBox] : [onBox, { x: end.x, y: onBox.y }, end];
-  const hit = entryOnto(next, end, box);
-  return hit !== undefined ? [hit] : [onBox, end];
-}
-
-/** Where the line from `from` through `to`, carried on past `to`, first meets `box`, if it does. */
-function entryOnto(from: Vec2, to: Vec2, box: Bounds): Vec2 | undefined {
-  const d = { x: to.x - from.x, y: to.y - from.y };
-  let enter = 0;
-  let leave = Infinity;
-  for (const [p, dp, lo, hi] of [
-    [to.x, d.x, box.x, box.x + box.width],
-    [to.y, d.y, box.y, box.y + box.height],
-  ] as const) {
-    if (dp === 0) {
-      if (p < lo || p > hi) return undefined;
-      continue;
-    }
-    const [a, b] = [(lo - p) / dp, (hi - p) / dp];
-    enter = Math.max(enter, Math.min(a, b));
-    leave = Math.min(leave, Math.max(a, b));
-  }
-  return enter <= leave ? { x: to.x + d.x * enter, y: to.y + d.y * enter } : undefined;
-}
-
-/** The side of `box` nearest `p`. */
-function faceOf(box: Bounds, p: Vec2): 'top' | 'right' | 'bottom' | 'left' {
-  const sides = [
-    ['top', Math.abs(p.y - box.y)],
-    ['right', Math.abs(p.x - box.x - box.width)],
-    ['bottom', Math.abs(p.y - box.y - box.height)],
-    ['left', Math.abs(p.x - box.x)],
-  ] as const;
-  return sides.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
 }
 
 function nearestOnRoute(route: readonly Vec2[], probe: Vec2): Vec2 {

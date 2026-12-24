@@ -4,6 +4,7 @@ import { createScene } from '../../core/scene/scene';
 import { effectivePose } from '../../core/scene/effectivePose';
 import type { NodeId, RectPose } from '../../core/scene/types';
 import { bindRig } from './bindRig';
+import { remapSkin } from './skinBinding';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
 
@@ -156,6 +157,49 @@ describe('bindRig with skins', () => {
       restPath: (node) => (node.data as Data).outline ?? null,
     }).pose(BENT);
     expect(shown(scene, id)).toEqual([100, 100, 150, 150]);
+  });
+
+  describe('with a path kept outside `data.path`', () => {
+    const outlined = () => {
+      const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      const outline = polygonFromPoints([{ x: 100, y: 100 }, { x: 200, y: 100 }]);
+      const id = scene.add({ kind: 'mark', layer: 'main', pose: BOX, data: { outline, fill: '#c33' } });
+      const options = {
+        scene, skeleton: ARM, skins: { [id]: { upper: [1, 0], lower: [0, 1] } },
+        restPath: (node: { data?: unknown }) => (node.data as Data).outline ?? null,
+      };
+      return { scene, id, outline, options };
+    };
+
+    it('bakes through `storePath`, and a rig bound afterwards rests on the baked path', () => {
+      const { scene, id, options } = outlined();
+      const paired = { ...options, storePath: (node: { data?: unknown }, path: Path) => ({ ...(node.data as Data), outline: path }) };
+      const rig = bindRig(paired);
+      rig.pose(BENT);
+      rig.bake();
+      const { data } = scene.get(id)!;
+      expect(data).toMatchObject({ fill: '#c33' });
+      expect(data.path).toBeUndefined();
+      bindRig(paired).pose({});
+      expect(shown(scene, id)).toEqual([100, 100, 150, 150]);
+    });
+
+    it('throws from a bake with no `storePath`, writing nothing', () => {
+      const { scene, id, outline, options } = outlined();
+      const rig = bindRig(options);
+      rig.pose(BENT);
+      expect(() => rig.bake()).toThrow(/storePath/);
+      expect(scene.get(id)).toMatchObject({ pose: BOX, data: { outline, fill: '#c33' } });
+    });
+  });
+
+  it('reads no weights from a skin\'s prototype, when it binds one or remaps it', () => {
+    const { scene, sleeve } = sleeveScene();
+    const skin: Skin = Object.assign(Object.create({ knee: [1, 1, 1, 1] }) as Skin, SLEEVE);
+    bindRig({ scene, skeleton: ARM, skins: { [sleeve]: skin } }).pose(BENT);
+    expect(shown(scene, sleeve)).toEqual([100, 95, 155, 150, 145, 150, 100, 105]);
+    const kept = remapSkin(skin, [0, 1, 2, 3].map((i) => ({ a: i, b: i, t: 0 })));
+    expect(kept).toEqual(SLEEVE);
   });
 
   it('throws on a skin it cannot bind', () => {

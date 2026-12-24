@@ -24,6 +24,11 @@ export function layoutMeasured(layout: TextPoseLayout, text: string): boolean {
   return layout.laid.bounds.width > 0 || text.trim() === '';
 }
 
+/** `layout` where `textXml` writes from it: given and {@link layoutMeasured}; null where it writes unlaid lines. */
+export function usableLayout(layout: TextPoseLayout | null | undefined, text: string): TextPoseLayout | null {
+  return layout && layoutMeasured(layout, text) ? layout : null;
+}
+
 function anchorX(cells: readonly LaidOutCell[], { anchor, rtl }: ChunkAnchor): number {
   const left = minOf(cells, (c) => c.x);
   const right = maxOf(cells, (c) => c.x + c.advance);

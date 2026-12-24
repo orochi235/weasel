@@ -56,3 +56,13 @@ describe('defineShellConfig', () => {
     expect(() => defineShellConfig({})).not.toThrow();
   });
 });
+
+it('rejects global names that are split into multiple pin path segments', () => {
+  const globals = { 'color.mode': { label: 'Color mode', options, default: 'a' } };
+  expect(() => defineShellConfig({ globals })).toThrow(/path separator/);
+});
+
+it('rejects options sharing one stored value', () => {
+  const globals = { d: { label: 'D', options: [...options, { label: 'Also A', value: 'a' }], default: 'a' } };
+  expect(() => defineShellConfig({ globals })).toThrow(/duplicate option value "a"/);
+});

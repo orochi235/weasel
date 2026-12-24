@@ -8,6 +8,9 @@ import type { SerializedValue } from './serialize';
 /** Bumped on any change a panel built against the previous number would misread. */
 export const DEVTOOLS_PROTOCOL = 2;
 
+/** An `error` reply's `code` when the request names a node the scene does not hold. */
+export const NO_NODE = 'no-node';
+
 /** The areas of a root a `changed` notice reports. */
 export type DevtoolsArea = 'scene' | 'selection' | 'view' | 'tool' | 'trace' | 'registry' | 'history';
 
@@ -20,11 +23,12 @@ export interface DevtoolsRootInfo {
   dimension: '2d' | '3d';
 }
 
-/** Debug overlay features a panel turns on or off over the canvas's own `debug` prop. */
+/** Debug overlay features a panel turns on or off over the canvas's own `debug` prop. A flag left undefined
+ *  keeps whatever the panel set it to before, as an absent one does. */
 export type DevtoolsOverlays = Partial<Record<DebugFeature, boolean>>;
 
 /** A request a panel sends about one root. */
-export type DevtoolsRequest = { protocol: number; requestId: number; rootId: string } & (
+export type DevtoolsRequest = { protocol: number; requestId: number; rootId: string; session?: string } & (
   | { type: 'get-children'; nodeId?: string }
   | { type: 'get-node'; nodeId: string }
   | { type: 'get-state' }
@@ -43,7 +47,7 @@ export type DevtoolsRequest = { protocol: number; requestId: number; rootId: str
 /**
  * Every message a panel sends the page. `session` names the connection a `yo` opens: the page tags every message
  * it sends that connection with it, so a panel sharing a channel with another hears only its own, and a `bye`
- * naming another connection closes nothing. A `yo` or `bye` without one is any panel's, as before.
+ * naming another connection closes nothing. An untagged `bye` closes only an untagged connection.
  */
 export type PanelMessage =
   | { type: 'yo'; protocol: number; session?: string }
@@ -59,8 +63,9 @@ export type PageMessage = { session?: string } & (
   /** Each changed area with its new version. At most one per root per frame. */
   | { type: 'changed'; protocol: number; rootId: string; areas: Partial<Record<DevtoolsArea, number>> }
   | { type: 'result'; protocol: number; requestId: number; result: DevtoolsResult }
-  /** `requestId` is null for a message that was not a request. */
-  | { type: 'error'; protocol: number; requestId: number | null; message: string }
+  /** `requestId` is null for a message that was not a request. `code` names a refusal a panel acts on, such as
+   *  {@link NO_NODE}; a page that predates codes sends none, and a newer one may send others. */
+  | { type: 'error'; protocol: number; requestId: number | null; message: string; code?: string }
 );
 
 /** One child row of the scene tree. `nodeId` absent asks for the top level. */
@@ -69,8 +74,10 @@ export interface DevtoolsNodeSummary {
   kind: 'mark' | 'group';
   layer: string;
   childCount: number;
+  /** Whether the canvas hides or locks the node, through its own flag, an ancestor's, or its layer's. */
   hidden: boolean;
   locked: boolean;
+  /** The node's own flag: pickability does not pass down a subtree. */
   pickable: boolean;
 }
 
@@ -124,7 +131,7 @@ export interface DevtoolsToolEntry {
   icon: string | null;
   group: string | null;
   shortcut: string | null;
-  /** The key that holds it engaged while pressed. */
+  /** Every key that holds it engaged while pressed, joined with ` / `. */
   hotkey: string | null;
   hidden: boolean;
   cursor: SerializedValue;
@@ -135,6 +142,18 @@ export interface DevtoolsToolEntry {
   /** Names of the deps it registers. */
   deps: string[];
   hasOverlay: boolean;
+}
+
+/** One of the ways an action runs, as a menu or a palette lists it. */
+export interface DevtoolsActionVariant {
+  key: string;
+  label: string;
+  icon: string | null;
+  params: SerializedValue;
+  /** `true`, or the reason it is disabled, asked with `params`. Absent from a page that asked the action alone. */
+  enabled?: true | string;
+  /** Whether it reads as pressed, asked with `params`; null for an action with no pressed state. Absent as `enabled` is. */
+  active?: boolean | null;
 }
 
 /** A registered action. `enabled` and `active` are asked when the registry is read. */
@@ -149,10 +168,10 @@ export interface DevtoolsActionEntry {
   scope: 'hotkey' | 'ambient';
   invoker: 'immediate' | 'ongoing' | null;
   requires: string[];
-  variants: { key: string; label: string; icon: string | null; params: SerializedValue }[];
-  /** `true`, or the reason it is disabled. */
+  variants: DevtoolsActionVariant[];
+  /** `true`, or the reason it is disabled, asked with no params: a variant may answer differently. */
   enabled: true | string;
-  /** Null for an action with no pressed state. */
+  /** Asked with no params, as `enabled` is. Null for an action with no pressed state. */
   active: boolean | null;
   hasPreview: boolean;
   /** The eligibility rule, or null for always eligible. */
@@ -182,8 +201,10 @@ export interface DevtoolsRegistry {
 export interface DevtoolsHistoryOp {
   /** The op's registered name, `'kit:setPose'` and the like; `'?'` for an op with none. */
   kind: string;
-  /** The node ids its args address. */
+  /** The node ids its args address, up to `HISTORY_RECORD_LIMITS.targets`. */
   targets: string[];
+  /** How many node ids its args address: `targets` may hold fewer. Absent from a page that never cut them. */
+  targetCount?: number;
   summary: SerializedValue;
 }
 
@@ -191,7 +212,9 @@ export interface DevtoolsHistoryOp {
 export interface DevtoolsHistoryRecord {
   ts: number;
   step: 'push' | 'coalesce' | 'undo' | 'redo' | 'goto' | 'branch' | 'prune' | 'drop' | 'clear' | 'restore';
-  /** The entries the step pushed, merged into or walked across, in the order it touched them. */
+  /** The entries the step pushed, merged into or walked across, in the order it touched them. For a step that applies
+   *  something (a push, a coalesce, an undo, a redo, a goto), each entry's ops are what the step applied for it: a
+   *  coalesce's own, an undo's inverses. For the rest, they are the entry's forward ops. */
   entries: { id: string; label: string; opCount: number; ops: DevtoolsHistoryOp[] }[];
   /** How many entries the step touched, and ops among them: `entries` and each entry's `ops` may hold fewer. */
   entryCount: number;
@@ -208,6 +231,9 @@ export interface DevtoolsHistorySlice {
   position: { index: number; total: number; canUndo: boolean; canRedo: boolean };
   /** Every entry on the stacks, oldest applied first, then the redoable ones. */
   historyEntries?: { id: string; label: string }[];
+  /** Which scene the steps belong to: a count the page moves on each scene swap. A reader holding steps read under
+   *  another value drops them, since they belong to a scene the canvas no longer shows. */
+  scene?: number;
 }
 
 /** The body of a `result` reply; which one depends on the request it answers. */

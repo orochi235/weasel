@@ -133,6 +133,23 @@ describe('planPixelRender', () => {
     expect(() => planPixelRender({ scene: fakeScene([]), sourceRect: RECT, scale: { x: 1e300, y: 1 } })).toThrow(/at most/);
   });
 
+  it('keeps the screen transform it was planned with, for renderPlan to measure screen units in', () => {
+    const screen = new Float32Array([2, 0, 0, 0, 2, 0, 7, 9, 1]) as never;
+    const p = planPixelRender({ scene: fakeScene([]), sourceRect: RECT, scale: { x: 2, y: 2 }, pixelRatio: 2, screen });
+    expect(p.screen).toBe(screen);
+  });
+
+  it('clips the scene to the source rect on an axis whose size rounds up, leaving the background whole', () => {
+    const plan = (width: number, height: number) => planPixelRender({
+      scene: fakeScene([leaf('a', { x: 0, y: 0, width: 50, height: 50 }, null)]),
+      sourceRect: { x: 0, y: 0, width, height }, scale: { x: 1, y: 1 }, background: '#fff',
+    }).commands;
+    const [ground, scene] = plan(10.75, 5.25);
+    expect(ground).toMatchObject({ kind: 'path', path: { width: 11, height: 5 } });
+    expect(scene).toMatchObject({ kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: 10.75, height: 5 } });
+    expect(plan(10.25, 5)[1]).not.toHaveProperty('clip');
+  });
+
   it('honors pose rotation — a rotated node plans differently from an upright one', () => {
     const box = { x: 10, y: 20, width: 40, height: 20 };
     const upright = planPixelRender({ scene: fakeScene([leaf('r', box, { fill: { paint: { color: '#000' } } })]), sourceRect: RECT, scale: { x: 1, y: 1 } });

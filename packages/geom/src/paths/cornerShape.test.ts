@@ -40,6 +40,11 @@ function trace(pieces: CornerPiece[], from: Point, steps = 2000): Point[] {
 
 const near = (pts: Point[], q: Point) => Math.min(...pts.map((p) => Math.hypot(p.x - q.x, p.y - q.y)));
 
+it.each([1023, 1024, -1024])('keeps both endpoints at parameter %s', (k) => {
+  expect(cornerShapePoint(k, FRAME, 0)).toEqual(FRAME.start);
+  expect(cornerShapePoint(k, FRAME, 1)).toEqual(FRAME.end);
+});
+
 describe('corner-shape keywords', () => {
   it('are the points CSS puts them on the superellipse parameter', () => {
     expect(['square', 'squircle', 'round', 'bevel', 'scoop', 'notch'].map((w) => cornerShapeK(w as never)))

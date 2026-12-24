@@ -120,4 +120,36 @@ describe('an object leaf holding a switch', () => {
     const schema = pref.group('', { options: options({ enableIf: { path: 'options.enabled', is: true } }) });
     expect(fieldsOf(schema, { options: { enabled: false, opacity: 1 } })).toEqual([false, true]);
   });
+
+  describe('reached through an alias', () => {
+    const alias = (own: object = {}) => ({ kind: 'alias', name: '', description: '', default: undefined, of: 'at.options', ...own }) as unknown as PrefLeaf;
+    const held = (enabled: boolean) => ({ at: { options: { enabled, opacity: 1 } }, ok: false });
+    const viaAlias = (leaf: PrefLeaf, group: Partial<PrefGroup> = {}, own: object = {}) =>
+      pref.group('', { quick: alias(own), at: pref.group('', { options: leaf }, group) });
+
+    it("keeps the switch the target's own enableIf reads live", () => {
+      const leaf = options({ enableIf: { path: 'at.options.enabled', is: true } });
+      expect(fieldsOf(viaAlias(leaf), held(false))).toEqual([false, true]);
+      expect(fieldsOf(viaAlias(leaf), held(true))).toEqual([false, false]);
+    });
+
+    it("keeps the switch its target's group reads live, and the rest of the target disabled", () => {
+      expect(fieldsOf(viaAlias(options(), { enableIf: { path: 'at.options.enabled', is: true } }), held(false))).toEqual([false, true]);
+    });
+
+    it("keeps a union's switch live", () => {
+      const union = {
+        kind: 'union', name: 'Options', description: '', tag: 'type', default: { type: 'a', enabled: false, opacity: 1 },
+        enableIf: { path: 'at.options.enabled', is: true },
+        variants: { a: { name: 'A', children: { enabled: pref.boolean('Enabled', false), opacity: pref.number('Opacity', 1) } } },
+      } as unknown as PrefLeaf;
+      const values = { at: { options: { type: 'a', enabled: false, opacity: 1 } } };
+      expect(fieldsOf(viaAlias(union), values)).toEqual([true, false, true]);
+    });
+
+    it('disables every field while the alias itself is disabled', () => {
+      const leaf = options({ enableIf: { path: 'at.options.enabled', is: true } });
+      expect(fieldsOf(viaAlias(leaf, {}, { enableIf: { path: 'ok', is: true } }), held(false))).toEqual([true, true]);
+    });
+  });
 });

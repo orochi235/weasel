@@ -139,7 +139,7 @@ describe('GradientHandles', () => {
     kind: 'radial-gradient', center: { x: 50, y: 50 }, radius: 25, stops: STOPS,
   };
 
-  it('derives a radial radius from the distance dragged, in gradient space', () => {
+  it('derives a radial radius from the drag along its gradient-space arm', () => {
     const onChange = vi.fn();
     render(<GradientHandles value={radial} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
     // Screen (230, 120) is local (110, 50) — 60 from the center at (50, 50).

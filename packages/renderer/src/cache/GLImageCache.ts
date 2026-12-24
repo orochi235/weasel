@@ -14,6 +14,7 @@
 import type { GpuDevice, GpuFilter, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import type { TextureWrap } from './GLTextureCache';
+import { createMippedTexture } from './createMippedTexture';
 
 /**
  * MIN_FILTER strategy for uploaded textures: `'linear'` never mipmaps,
@@ -65,6 +66,28 @@ export function imageSourceInLatestFrame(key: object): boolean {
   return false;
 }
 
+/** A frame count per renderer, as {@link markFramesBegun} last left it. */
+export type FrameMarks = WeakMap<object, number>;
+
+/** Set `marks` to the frames each live renderer has begun by now. */
+export function markFramesBegun(marks: FrameMarks): void {
+  for (const cache of liveCaches()) cache.markFrame(marks);
+}
+
+/** How many frames have begun since `marks` was set: the fewest any live renderer began whose latest frame drew
+ *  `key`, so one that sits still with it on screen holds the count, or the most any began when none drew it.
+ *  `undefined` when no renderer is live. */
+export function framesBegunSince(marks: FrameMarks, key: object | undefined): number | undefined {
+  let most: number | undefined;
+  let fewestDrawing: number | undefined;
+  for (const cache of liveCaches()) {
+    const begun = cache.framesSince(marks);
+    most = Math.max(most ?? 0, begun);
+    if (key !== undefined && cache.drewInLatestFrame(key)) fewestDrawing = Math.min(fewestDrawing ?? begun, begun);
+  }
+  return fewestDrawing ?? most;
+}
+
 /** The largest texture side every live renderer can hold: the smallest
  *  `MAX_TEXTURE_SIZE` among them, or a conservative default when none is live. */
 export function maxImageTextureSide(): number {
@@ -85,7 +108,8 @@ export class GLImageCache {
   private readonly pendingDeletes: GpuTexture[] = [];
   /** Under `'auto'`, the sources whose mipmaps are built. */
   private mipped = new WeakSet<object>();
-  private readonly drawn: DrawnRecord;
+  private drawn: DrawnRecord;
+  private offscreenDepth = 0;
   private readonly ref = new WeakRef(this);
 
   /** `minification` selects the MIN_FILTER strategy for uploaded textures.
@@ -124,10 +148,23 @@ export class GLImageCache {
     return this.drawn.at.get(key) === this.drawn.frame;
   }
 
+  /** Set this renderer's entry in `marks` to the frames it has begun. */
+  markFrame(marks: FrameMarks): void { marks.set(this.drawn, this.drawn.frame); }
+
+  /** The frames begun since {@link markFrame}, or every one for a renderer made since. */
+  framesSince(marks: FrameMarks): number { return this.drawn.frame - (marks.get(this.drawn) ?? 0); }
+
+  beginOffscreen(): void { this.offscreenDepth++; }
+
+  endOffscreen(): void { this.offscreenDepth--; }
+
   /** Count `key` as drawn this frame though another cache holds its texture: a registered
    *  texture's source, which is the image cache's own bitmap for an image pattern. */
   noteDrawn(key: object): void {
-    this.drawn.at.set(key, this.drawn.frame);
+    if (this.offscreenDepth === 0) {
+      this.reopen();
+      this.drawn.at.set(key, this.drawn.frame);
+    }
   }
 
   /** Delete the textures of sources collected since the last call. */
@@ -137,19 +174,19 @@ export class GLImageCache {
     this.pendingDeletes.length = 0;
   }
 
-  /** Delete `key`'s texture, if it has one. */
+  /** Forget the draw record and delete any texture owned for `key`. */
   release(key: object): void {
+    this.drawn.at.delete(key);
     const tex = this.map.get(key);
     if (!tex) return;
     this.gpu.deleteTexture(tex);
     this.textures.delete(tex);
     this.finalizer.unregister(key);
     this.map.delete(key);
-    this.drawn.at.delete(key);
     this.mipped.delete(key);
   }
 
-  /** Delete every texture this cache uploaded, forget them, and, until it uploads again, stop answering
+  /** Delete every texture this cache uploaded, forget them, and, until it uploads or records a draw again, stop answering
    *  {@link releaseImageSource} and {@link maxImageTextureSide}. Idempotent. */
   dispose(): void {
     for (const tex of this.textures) this.gpu.deleteTexture(tex);
@@ -169,23 +206,34 @@ export class GLImageCache {
     live.delete(this.ref);
   }
 
-  upload(key: object, source: TexSource): GpuTexture {
-    this.drawn.at.set(key, this.drawn.frame);
-    const existing = this.map.get(key);
-    if (existing) return existing;
+  /** Answer the module-level queries again after a dispose. The draw history starts over: until then the old one
+   *  stays for a cache made in place of this one. */
+  private reopen(): void {
+    if (live.has(this.ref)) return;
+    live.add(this.ref);
+    this.drawn = { frame: 0, at: new WeakMap() };
+  }
 
-    const tex = this.gpu.createTexture('rgba8', { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' },
-      { source, premultiply: true });
-    if (this.minification === 'mipmap') {
-      this.gpu.generateMipmaps(tex);
-      this.mipped.add(key);
+  upload(key: object, source: TexSource): GpuTexture {
+    const existing = this.map.get(key);
+    if (existing) {
+      this.noteDrawn(key);
+      return existing;
     }
+
+    const mips = this.minification === 'mipmap';
+    const sampling = { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' } as const;
+    const data = { source, premultiply: true };
+    const tex = mips
+      ? createMippedTexture(this.gpu, 'rgba8', sampling, data)
+      : this.gpu.createTexture('rgba8', sampling, data);
+    if (mips) this.mipped.add(key);
 
     this.map.set(key, tex);
     this.textures.add(tex);
-    // A disposed cache uploading again answers the module-level queries again.
-    live.add(this.ref);
+    this.reopen();
     this.finalizer.register(key, tex, key);
+    this.noteDrawn(key);
     return tex;
   }
 
@@ -220,7 +268,7 @@ export class GLImageCache {
   texture(key: object): GpuTexture {
     const tex = this.map.get(key);
     if (!tex) throw new Error('GLImageCache: image not uploaded; call upload() first');
-    this.drawn.at.set(key, this.drawn.frame);
+    this.noteDrawn(key);
     return tex;
   }
 

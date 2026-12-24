@@ -154,6 +154,12 @@ describe('the seam', () => {
     expect(seamHit(api.scene, preview, seamX, 150, ONE)).toEqual({ lensId });
   });
 
+  it('is claimed nowhere while the lens draws no divider, as with no sources', () => {
+    const { api } = splitLens();
+    const undrawn = { rider: null, seams: false };
+    expect(seamHit(api.scene, undefined, 300, 200, ONE, undrawn)).toBeNull();
+  });
+
   it('gives a press on a reticle over the seam to the reticle, not the seam', () => {
     const api = lensApiFixture();
     const lensId = api.add({ x: 300, y: 150 }) as string;
@@ -196,17 +202,29 @@ describe('the seam', () => {
       },
     ]);
     if (action.invoker?.timing !== 'ongoing') throw new Error('the seam is a drag');
-    const handle = action.invoker.start(ctxAt(LEFT + BODY_SIZE / 2, lensId));
-    handle.onMove?.(ctxAt(LEFT + BODY_SIZE * 0.75));
+    const handle = action.invoker.start(ctxAt(LEFT + BODY_SIZE / 2 + 3, lensId));
+    handle.onMove?.(ctxAt(LEFT + BODY_SIZE * 0.75 + 3));
     expect(preview.get(lensId)).toBeCloseTo(0.75);
     expect(settingsOf(api.scene, lensId)?.seam).toBe(0.5);
     expect(applied).toEqual([]);
-    handle.onEnd?.(ctxAt(LEFT + BODY_SIZE * 0.75), 'commit');
+    handle.onEnd?.(ctxAt(LEFT + BODY_SIZE * 0.8 + 3), 'commit');
     expect(applied).toHaveLength(1);
     expect(applied[0]).toHaveLength(1);
     expect(applied[0]?.[0]?.name).toBe('setData');
-    expect(settingsOf(api.scene, lensId)?.seam).toBeCloseTo(0.75);
+    expect(settingsOf(api.scene, lensId)?.seam).toBeCloseTo(0.8);
     expect(preview.get(lensId)).toBeUndefined();
+  });
+
+  it('follows the pointer across a mirrored camera, whose world runs right to left', () => {
+    const { api, lensId } = splitLens();
+    const preview = createSeamPreview();
+    const mirrored = { x: 0, y: 0, scale: { x: -2, y: 2 } };
+    const action = seamAction(api, preview, () => mirrored);
+    if (action.invoker?.timing !== 'ongoing') throw new Error('the seam is a drag');
+    const handle = action.invoker.start(ctxAt(300, lensId));
+    // A quarter of the lens leftward in the scene is a quarter rightward on screen.
+    handle.onMove?.(ctxAt(300 - BODY_SIZE / 4));
+    expect(preview.get(lensId)).toBeCloseTo(0.75);
   });
 
   it('clamps the seam to [0.05, 0.95]', () => {

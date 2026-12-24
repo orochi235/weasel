@@ -15,6 +15,19 @@ describe('expandVars', () => {
     expect(expandVars('var(--a, red)', tokens)).toBe('#fff');
   });
 
+  it('reads var() in any case, and only as a whole function name outside a string', () => {
+    expect(expandVars('0 1px VAR(--a) Var(--missing, 2px)', tokens)).toBe('0 1px #fff 2px');
+    expect(expandVars('my-var(--a) "var(--a)"', tokens)).toBe('my-var(--a) "var(--a)"');
+    expect(expandVars('var(--missing, ")") 1px', tokens)).toBe('")" 1px');
+  });
+
+  it('takes a fallback when the property named is present but invalid', () => {
+    expect(expandVars('var(--b, #000)', { '--b': 'var(--missing)' })).toBe('#000');
+    const loop = { '--b': 'var(--c, red)', '--c': 'var(--b, blue)' };
+    expect(expandVars('var(--b, #000)', loop)).toBe('#000');
+    expect(() => expandVars('var(--b)', loop)).toThrow(/--b refers to itself/);
+  });
+
   it('throws on a reference with neither a token nor a fallback, and on a cycle', () => {
     expect(() => expandVars('var(--missing)', tokens)).toThrow(/no fallback/);
     expect(() => expandVars('var(--x)', { '--x': 'var(--x)' })).toThrow(/itself/);

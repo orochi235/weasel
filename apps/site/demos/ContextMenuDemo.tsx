@@ -43,7 +43,7 @@ function Demo() {
   const selection = useSelection({ scene, mode: 'single' });
   useMenus(MENUS);
 
-  const openRowMenu = useContextMenu('demo.row');
+  const { ref, onContextMenu: openRowMenu } = useContextMenu('demo.row');
   const onRowMenu = useCallback((id: NodeId, e: MouseEvent) => {
     selection.set([id]);
     openRowMenu(e);
@@ -61,7 +61,7 @@ function Demo() {
           selection={selection}
         />
       </DemoStage>
-      <ul>
+      <ul ref={ref}>
         {[...scene.nodes.keys()].map((id) => (
           <li key={id} onContextMenu={(e) => onRowMenu(id, e)}>{id}</li>
         ))}

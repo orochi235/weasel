@@ -61,13 +61,13 @@ type Overrides = ReturnType<ActionsRegistry['bindingOverrides']>;
  *  it (`Loupe ▸ L`), its leader bound to a key or not, so they never read as the plain key. */
 function keymapChips(defs: readonly KeymapDef[], overrides: Overrides | undefined, chips: RowChips): void {
   for (const def of defs) {
-    const path = `${def.label}${SHORTCUT_LEADER_SEPARATOR}`;
     for (const [id, shortcuts] of keymapShortcuts(def, overrides)) {
       for (const chip of shortcuts) {
         const text = formatShortcut(chip);
-        if (text) chips.add('keys', id, chip.leader ? text : `${path}${text}`);
+        if (text) chips.add('keys', id, text);
       }
     }
+    const path = `${def.label}${SHORTCUT_LEADER_SEPARATOR}`;
     // What a chip cannot draw: a pointer gesture, a held key, a key needing Ctrl or Meta.
     for (const b of overriddenBindings(def.bindings, def.id, overrides)) {
       if (b.spec.kind !== 'key' || !keySpecShortcut(b.spec)) chips.add('others', b.actionId, `${path}${describeBinding(b.spec)}`);

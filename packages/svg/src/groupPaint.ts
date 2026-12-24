@@ -7,6 +7,7 @@
 import type { StyleContext } from './cascade';
 import { isPlacedInCoordinates, needsBox, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
 import { readPaint, readStroke, setsOwnFill, setsOwnStroke } from './readPaint';
+import { withNonFiniteDash } from './strokeOutlineSvg';
 import { isIdentity } from './transform';
 import type { GradientTable } from './readGradients';
 import type { Paint } from '@weasel-js/core';
@@ -28,6 +29,8 @@ export interface LeafBake {
   stroke?: Paint;
   /** Whether its stroke holds its width on screen, where its group's scales. */
   nonScaling?: boolean;
+  /** Whether its `pathLength` measured its dashes, where its group's are in user units. */
+  ownDashes?: boolean;
 }
 
 /** The bake of an element whose `own` transform went into its geometry, `fill`, and `stroke`. */
@@ -42,12 +45,12 @@ export function leafBakeOf(own: Matrix, fill: SvgPaint | undefined, stroke: SvgS
 /** What an element takes from the group around it, as the node's
  *  `inherits` — an empty object when it takes nothing. `style` is `el`'s own.
  *  A paint the leaf resolved differently from its group's stays the leaf's own:
- *  a stroke that does not scale, and, through `bake`, a stroke whose width the
+ *  a stroke that does not scale, one whose dashes its `pathLength` measures, and, through `bake`, a stroke whose width the
  *  leaf's transform scaled or a paint placed in coordinates it moved. */
 export function inheritsFrom(el: Element, from: GroupPaintFrom, style: StyleContext, bake?: LeafBake): { inherits?: SvgInherits } {
   const moved = (paint: Paint | undefined): boolean => bake != null && paint != null && isPlacedInCoordinates(paint) && !isIdentity(bake.own);
   const fill = from.fill && !setsOwnFill(el, style) && !moved(bake?.fill);
-  const stroke = from.stroke && !setsOwnStroke(el, style) && bake?.nonScaling !== true
+  const stroke = from.stroke && !setsOwnStroke(el, style) && bake?.nonScaling !== true && bake?.ownDashes !== true
     && !(bake && Math.abs(uniformScaleOf(bake.own) - 1) > 1e-9) && !moved(bake?.stroke);
   return fill || stroke ? { inherits: { ...(fill ? { fill: true } : {}), ...(stroke ? { stroke: true } : {}) } } : {};
 }
@@ -86,12 +89,14 @@ export function groupPaint(
   const children = { fill: from.fill || setsOwnFill(el, style), stroke: from.stroke || setsOwnStroke(el, style) };
   const paint: Pick<SvgGroupNode, 'fill' | 'stroke' | 'inherits'> = {};
   // A box-relative paint `ctm` turns or skews lands differently in each child's box, so each keeps its own.
+  // What `ctm` costs a paint is for each child to say, which may keep it in a frame.
   const fill = children.fill ? readPaint(style, 'fill', gradients, onWarn) : undefined;
   if (fill?.kind === 'gradient' && needsBox(fill.paint, ctm)) children.fill = false;
-  else if (fill) paint.fill = paintThroughMatrix(fill, ctm, onWarn);
-  const stroke = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
+  else if (fill) paint.fill = paintThroughMatrix(fill, ctm);
+  const read = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
+  const stroke = read && withNonFiniteDash(el, read);
   if (stroke?.paint.kind === 'gradient' && needsBox(stroke.paint.paint, ctm)) children.stroke = false;
-  else if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm, onWarn);
+  else if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm);
   // A stroke `own` scales, or a paint it moves, is the group's own, as a leaf's is.
   return { paint: { ...paint, ...inheritsFrom(el, from, style, leafBakeOf(own, fill, stroke)) }, children };
 }

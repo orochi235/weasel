@@ -102,8 +102,8 @@ export interface CurveLayer<S> {
   /** The context-menu gesture (a right-click, a long press, the menu key)
    *  on a positive hit-test. `e.preventDefault()` keeps the browser's menu
    *  shut; publish a one-shot edit with `extra.commit(next)`, which is one
-   *  undo step like any other. Only the topmost layer claiming the point is
-   *  asked. */
+   *  undo step like any other. Pointer menus go to the topmost layer claiming the point.
+   *  Keyboard menus go to the layer containing the focused mark. */
   onContextMenu?(
     state: S,
     hit: LayerHit,

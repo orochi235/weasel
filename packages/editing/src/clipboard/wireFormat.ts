@@ -29,9 +29,9 @@ const isPayload = (parsed: Partial<WeaselClipboardPayload> | null): parsed is We
   !!parsed && parsed.weaselClipboard === 1 && Array.isArray(parsed.nodes);
 
 /** Cheap check: is this text a payload {@link parseWeaselClipboardText}
- *  accepts? Substring pre-check, then a guarded parse. */
+ *  accepts? A JSON-object pre-check, then a guarded parse. */
 export function sniffWeaselClipboardText(text: string): boolean {
-  if (!text.includes('"weaselClipboard"')) return false;
+  if (!/^\s*\{/.test(text)) return false;
   try {
     return isPayload(JSON.parse(text) as Partial<WeaselClipboardPayload> | null);
   } catch {
@@ -77,12 +77,13 @@ export function extractWeaselClipboardFromSvg(svgText: string): string | null {
   let at = open.index + open[0].length;
   for (;;) {
     const cdata = svgText.indexOf('<![CDATA[', at);
-    const close = svgText.slice(at).search(/<\/metadata>/i);
-    if (close < 0) return null;
-    if (cdata < 0 || cdata > at + close) {
+    // Only the text before the next section is searched, so each character is scanned once.
+    const close = svgText.slice(at, cdata < 0 ? undefined : cdata).search(/<\/metadata>/i);
+    if (close >= 0) {
       plain += svgText.slice(at, at + close);
       break;
     }
+    if (cdata < 0) return null;
     const end = svgText.indexOf(']]>', cdata + 9);
     if (end < 0) return null;
     plain += svgText.slice(at, cdata);

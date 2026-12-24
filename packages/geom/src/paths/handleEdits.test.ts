@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { handleAlongItsAngle, handleAtItsLength, makeHandlesSymmetric, retractHandles } from './handleEdits';
 import { anchorsToPath, isAnchorSmooth, pathToAnchors } from './anchors';
+import { pathFromD } from './pathFromD';
 import { PATH_L } from '../commands';
 import type { AnchorSet } from './anchorEdits';
 
@@ -37,6 +38,17 @@ describe('retractHandles', () => {
   it('reports no change when there was nothing to retract', () => {
     const set: AnchorSet = { anchors: [[{ x: 0, y: 0 }, { x: 10, y: 0 }]], closed: [false] };
     expect(retractHandles(set, [0, 1, 7])).toBe(false);
+  });
+
+  it('reports a curve turned straight, its handles already on their anchors', () => {
+    const set = pathToAnchors(pathFromD('M0 0 C0 0 10 0 10 0'));
+    expect(retractHandles(set, [0])).toBe(false);
+    expect(retractHandles(set, [1])).toBe(true);
+    const closing: AnchorSet = {
+      anchors: [[{ x: 0, y: 0, inHandle: { x: 0, y: 0 } }, { x: 10, y: 0 }, { x: 10, y: 10, outHandle: { x: 10, y: 10 } }]],
+      closed: [true],
+    };
+    expect(retractHandles(closing, [0, 2])).toBe(true);
   });
 
   it('counts a handle already sitting on its anchor as retracted', () => {

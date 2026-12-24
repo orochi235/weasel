@@ -1,0 +1,339 @@
+{
+ "run": 861,
+ "areas": [
+  {
+   "area": "core.canvas.nodeShapes.outlines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/rectFallbackPainter.ts",
+        "packages/core/src/canvas/nodeShapes/shapePainter.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/flattenTolerance.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Screen-sized marker outline bounds, scour | fixed `03f23b3ed0`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Square-cap bounds on sheared rectangles, scour | fixed `309ad77ec4`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Marker registry invalidation for cached bounds, scour | fixed `d619c3fd66`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Marker bounds at authored trim endpoints, scour | fixed `ed6ff12b5f`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Vertex colors on rectangular paths, scour | fixed `65486686f0`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "question",
+       "line": "[D12] Dash gaps pick unfilled shapes, scour | question (Should point picking use the renderer’s visible stroke runs? Sharing that decision requires carrying the local outline and screen metric through the pick path so dash placement agrees under transforms and trims.)",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Curve flattening tolerance in drawn bounds, scour | fixed `ad128d634f`",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour861-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3442,
+       "total": 3442
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.4135051125,
+     "minutes": 5.80280625
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.deps_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/hitTestArea.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/hitTestArea.ts",
+        "packages/core/src/core/geometry/regionHit.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/enteredGroup.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/insertFactories.ts",
+        "packages/core/src/canvas/SceneCanvas/props.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Stale marquee writes to a different path, scour | fixed `28cc6a0431`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Canceled marquee reappears after reselection, scour | fixed `28cc6a0431`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Editable-path reads use transient poses, scour | fixed `3303c284e2`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Marquee misses clipped text overflow, scour | fixed `d86b144b22`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Marquee selects blank text layout space, scour | fixed `d86b144b22`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Leaving deleted groups fails to clear isolation, scour | fixed `abc3244b4b`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "question",
+       "line": "[D10] Factory registration accepts a mismatched custom kind, scour | question (Can the published `SceneCanvas` factory types require a consumer-declared kind-to-extras map? This changes how consumers register custom factories.)",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour861-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3442,
+       "total": 3442
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.4135051125,
+     "minutes": 5.80280625
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.nodeShapes.painters",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/imagePainter.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Invisible derived paths contribute drawn bounds, scour | fixed `cde529422d`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Derived parts ignore animated vertex colors, scour | fixed `7fc39a8a49`",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Transformed SVGs rasterize at their untransformed size, scour | fixed `be15e7df52`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Overrides cannot clear vertex colors, scour | fixed `3fa882fa95`",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour861-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3442,
+       "total": 3442
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.275670075,
+     "minutes": 3.8685375
+    }
+   ]
+  }
+ ],
+ "commit": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T14:32:33.232Z"
+}

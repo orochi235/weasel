@@ -2,10 +2,10 @@ import '@weasel-js/labkit/styles.css';
 import '../shell.css';
 import './live.browser.test.css';
 import { createMemoryAdapter, Lab, TrialIdContext } from '@weasel-js/labkit';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { Callout } from '@weasel-js/ui/components/Callout';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { FrameSetup } from '../../frame/FrameController';
@@ -14,7 +14,7 @@ import { StoryGlobalsContext, StoryTrial, Workshop } from '@weasel-js/forge/shel
 import { loadNativeModule } from '@weasel-js/forge/testing/frame';
 import type { IndexEntry } from '../../story/types';
 import { createAnswerBook, storyInstrument } from '@weasel-js/forge/testing/shell';
-import { createLiveLenses, createLiveSource, LiveLensesContext, resolveComparison, topmostIn } from '@weasel-js/forge/testing/loupe';
+import { createLiveLenses, createLiveSource, LiveLensesContext, resolveComparison, stackIn } from '@weasel-js/forge/testing/loupe';
 
 // Where a copy lands, what a hit test inside a lens finds, and where a popover is placed are layout, scrolling and
 // hit-testing: a real browser's.
@@ -93,12 +93,63 @@ it('shows the patch under the reticle in a story scrolled inside its host', asyn
     if (!el) throw new Error('no copy yet');
     return el;
   });
+  // A copy fades in from opacity 0 once it is no longer pending, and a probe reads past what is not drawn yet.
+  const copy = copyMarker.closest('[data-fg-copy]')!;
+  await Promise.all(copy.getAnimations().map((a) => a.finished));
+  expect(getComputedStyle(copy).opacity).toBe('1');
   const layer = document.querySelector<HTMLElement>('.lk-lens-layer')!;
   const at = center(document.querySelector('.lk-lens-interior .lk-lens-cell')!);
   // The readouts' own probe, which stands the copy up for one look. Outside `waitFor`, which would re-run on the
   // probe's own mutations.
-  expect(topmostIn(document.querySelector('.fg-lens-copy')!, at)).toBe(copyMarker);
+  expect(stackIn(document.querySelector('.fg-lens-copy')!, at)[0]).toBe(copyMarker);
   expect(layer.hasAttribute('data-probe')).toBe(false);
+});
+
+/** One setter per mounted render of the growing story, in mounting order. */
+const growers: (() => void)[] = [];
+function Growing() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => void growers.push(() => setOpen(true)), []);
+  return open ? <div className="fg-live-test-tall" /> : <p className="fg-live-test-short">Loading</p>;
+}
+
+it('stands a copy where the story does once content of its own that was loading has grown', async () => {
+  growers.length = 0;
+  const entry: IndexEntry = { id: 'l--growing', title: 'L', name: 'Growing', exportName: 'Growing', file: '/g.stories.tsx' };
+  const module = { default: meta({ title: 'L' }), Growing: story({ layout: 'fullscreen', render: () => <Growing /> }) };
+  history.replaceState(null, '', `${location.pathname}#/l--growing`);
+  const { container } = renderWithIcons(
+    <div className="fg-live-test-workshop">
+      <Workshop
+        index={[entry]}
+        frameUrl="/frame.html"
+        importers={{ '/g.stories.tsx': () => Promise.resolve(module as unknown as Record<string, unknown>) }}
+        setup={setup}
+        storage={createMemoryAdapter()}
+      />
+    </div>,
+  );
+  const scroller = await waitFor(() => {
+    const el = container.querySelector<HTMLElement>('[data-fg-host]:not([data-fg-copy]):not([data-pending]) > .fg-story__scroll');
+    if (!el?.querySelector('.fg-live-test-short')) throw new Error('no story yet');
+    return el;
+  });
+  act(() => growers[0]!());
+  scroller.scrollTop = 300;
+  await waitFor(() => expect(scroller.scrollTop).toBe(300));
+
+  await userEvent.hover(scroller);
+  press(container.querySelector('.lk-lab__body')!, { code: 'KeyL', key: 'l', altKey: true });
+  expect(await screen.findByRole('status', { name: 'Loupe' })).toBeVisible();
+  press(container.querySelector('.lk-lab__body')!, { code: 'KeyL', key: 'l' });
+  const copy = await waitFor(() => {
+    const el = document.querySelector<HTMLElement>('.fg-lens-copy [data-fg-copy]:not([data-pending]) > .fg-story__scroll');
+    if (!el?.querySelector('.fg-live-test-short')) throw new Error('no copy yet');
+    return el;
+  });
+  expect(copy.scrollTop).toBe(0);
+  act(() => growers.at(-1)!());
+  await expect.poll(() => copy.scrollTop).toBe(300);
 });
 
 function Menu() {
@@ -166,6 +217,7 @@ it('clips a popover opened in the copy to the lens, and paints it in the copy’
     reticle: center(open),
     factor: 2,
     size: { width: 200, height: 200 },
+    slotScale: { x: 1, y: 1 },
     conditions: { kind: 'custom', globals: { mode: 'dark' } },
     dpr: 1,
   });
@@ -235,6 +287,7 @@ it('backs a copy of an isolated story with the compared mode’s background, not
     reticle: center(host),
     factor: 2,
     size: { width: 200, height: 200 },
+    slotScale: { x: 1, y: 1 },
     conditions: { kind: 'opposite-mode' },
     dpr: 1,
   });

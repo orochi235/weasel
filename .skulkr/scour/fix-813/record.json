@@ -1,0 +1,210 @@
+{
+ "run": 813,
+ "areas": [
+  {
+   "area": "ui.components.tooltip-zoom",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6ed6475ca698832f4dcb2806c27c4d25f3030b34",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tooltip/buttonTooltip.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tooltip/escapePassesThrough.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tooltip/escapePassesThrough.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ZoomControl/ZoomControl.test.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.tsx",
+        "packages/ui/src/components/ZoomControl/ZoomControl.test.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/appearance.test.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/heldItem.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Select/Select.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/inkOn.browser.test.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tooltip/buttonTooltip.test.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Tooltip/Tooltip.tsx",
+        "packages/ui/src/components/Tooltip/escapePassesThrough.test.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ZoomControl/ZoomControl.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Held-button cancellation handlers (scour) | fixed `ee6e499a19`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Held-button drop handlers (scour) | fixed `ee6e499a19`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Whitespace in tooltip description IDs (scour) | fixed `6d94acb0c7`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Escape restoration after interrupted dispatch (scour) | fixed `11fe4092e4`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "question",
+       "line": "[D13] Zoom drag cancellation after the range narrows (scour) | question (Should Slider expose a separate cancellation value? Its edit protocol uses the displayed thumb position as the restore value, while ZoomControl needs the caller’s original zoom.)",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "question",
+       "line": "[D9] Typed zoom cancellation (scour) | question (Should `onZoomCancel` expand from its documented slider-only behavior to cover typed edits? NumberField would need to distinguish canceled drafts from unchanged commits.)",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Whitespace in accent references (scour) | fixed `1db9bd53f8`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Closed Select stepping through `disabledKeys` (scour) | fixed `2fe30a194e`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Closed Select losing the arrow key during native dispatch (scour) | fixed `a3c4ba1419`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Insufficient black-ink contrast on saturated red (scour) | fixed `ea9c51c182`, with the luminance conversion refined in `a938429561`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Held button losing its accessible description (scour) | fixed `da8995acfc`",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Two tooltips restoring Escape out of order (scour) | fixed `11fe4092e4`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Fractional zoom minimum shifting typed percentages (scour) | fixed `1551b3411e`",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour813-ui.components.tooltip-zoom-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1797,
+       "total": 1797
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7329915,
+     "minutes": 17.25845
+    }
+   ]
+  }
+ ],
+ "commit": "6ed6475ca698832f4dcb2806c27c4d25f3030b34",
+ "on": "main",
+ "started": "2026-12-22T08:54:23.638Z"
+}

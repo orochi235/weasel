@@ -1,6 +1,6 @@
 import type { PolygonPath } from '../path';
 import type { Point } from './cubicMath';
-import { anchorsToPath, nearestSegmentT, pathToAnchors, type PenAnchor } from './anchors';
+import { anchorsToPath, pathToAnchors, type PenAnchor } from './anchors';
 import { insertAnchorOnSegment } from './anchorEdits';
 import { cornerCuts, type CornerCut } from './corners';
 
@@ -15,36 +15,44 @@ export interface PathAwayFromAnchors {
 }
 
 /** An open run of `sub` from anchor `from` through `count` segments, its
- *  outer handles dropped. An end anchor the path cuts a corner at ends the run
- *  where that cut meets the run's edge, as the whole path draws it: an open
- *  run's end resolves no corner. */
+ *  outer handles dropped, or null when the corners at its ends take all of it.
+ *  An end anchor the path cuts a corner at ends the run where that cut meets
+ *  the run's edge, as the whole path draws it: an open run's end resolves no corner. */
 function run(
   sub: readonly PenAnchor[], from: number, count: number, cutAt: (i: number) => CornerCut | undefined,
-): PenAnchor[] {
+): PenAnchor[] | null {
   const out: PenAnchor[] = [];
   for (let j = 0; j <= count; j++) out.push({ ...sub[(from + j) % sub.length] });
   delete out[0].inHandle;
   delete out[out.length - 1].outHandle;
-  const last = cutAt((from + count) % sub.length);
-  if (out[out.length - 1].corner && last) trimTo(out, out.length - 2, last.start, false);
-  const first = cutAt(from % sub.length);
-  if (out[0].corner && first) trimTo(out, 0, first.end, true);
-  return out;
+  const last = out[out.length - 1].corner ? cutAt((from + count) % sub.length) : undefined;
+  const first = out[0].corner ? cutAt(from % sub.length) : undefined;
+  let headT = first?.endT ?? 0;
+  if (last) {
+    if (count === 1) {
+      if (headT >= last.startT) return null;
+      headT = last.startT > 0 ? headT / last.startT : 0;
+    }
+    trimTail(out, last.startT);
+  }
+  if (first) trimHead(out, headT);
+  return out.length < 2 ? null : out;
 }
 
-/** Cut `out`'s segment `segIdx` at the point nearest `at` and drop its outer
- *  part: the head when `head`, else the tail. */
-function trimTo(out: PenAnchor[], segIdx: number, at: Point, head: boolean): void {
-  const hit = nearestSegmentT([[out[segIdx], out[segIdx + 1]]], at.x, at.y);
-  if (!hit || hit.t <= 0 || hit.t >= 1) return;
-  insertAnchorOnSegment({ anchors: [out], closed: [false] }, { sub: 0, segIdx, t: hit.t });
-  if (head) {
-    out.shift();
-    delete out[0].inHandle;
-  } else {
-    out.pop();
-    delete out[out.length - 1].outHandle;
-  }
+/** Cut `out`'s last segment at `t` and drop what follows it, the whole segment at `t` 0. */
+function trimTail(out: PenAnchor[], t: number): void {
+  if (t >= 1) return;
+  if (t > 0) insertAnchorOnSegment({ anchors: [out], closed: [false] }, { sub: 0, segIdx: out.length - 2, t });
+  out.pop();
+  delete out[out.length - 1].outHandle;
+}
+
+/** Cut `out`'s first segment at `t` and drop what comes before it, the whole segment at `t` 1. */
+function trimHead(out: PenAnchor[], t: number): void {
+  if (t <= 0) return;
+  if (t < 1) insertAnchorOnSegment({ anchors: [out], closed: [false] }, { sub: 0, segIdx: 0, t });
+  out.shift();
+  delete out[0].inHandle;
 }
 
 /**
@@ -83,8 +91,11 @@ export function pathAwayFromAnchors(path: PolygonPath, moving: Iterable<number>)
         const kept = j < segs && !moves(k) && !moves(k + 1);
         if (kept && runFrom < 0) runFrom = k;
         if (!kept && runFrom >= 0) {
-          subs.push(run(sub, runFrom % n, k - runFrom, cutAt));
-          closed.push(false);
+          const piece = run(sub, runFrom % n, k - runFrom, cutAt);
+          if (piece) {
+            subs.push(piece);
+            closed.push(false);
+          }
           runFrom = -1;
         }
       }

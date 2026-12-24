@@ -1,0 +1,75 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Op } from 'core/ops/types';
+import { createScene } from './scene';
+
+const POSE = { x: 0, y: 0, width: 10, height: 10 };
+
+/** A scene, and a value beside it whose ops re-read what they replace each time they apply, as a guide's do. */
+function setup() {
+  const scene = createScene<object, 'main'>({ systemLayers: [{ id: 'main' }] });
+  const id = scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: {} });
+  scene.history.clear();
+  const beside = { at: 80 };
+  const move = (to: number): Op => {
+    let held = beside.at;
+    return {
+      label: 'Move Guide',
+      apply: () => { held = beside.at; beside.at = to; },
+      invert: () => move(held),
+    };
+  };
+  const applied = (to: number): Op => {
+    const op = move(to);
+    op.apply(undefined);
+    return op;
+  };
+  return { scene, id, beside, applied, x: () => scene.get(id)!.pose.x };
+}
+
+describe('scene.history.recordEntry inside scene.batch', () => {
+  it('joins the batch as one step, applying nothing again', () => {
+    const { scene, id, beside, applied, x } = setup();
+    scene.batch('Edit', () => {
+      scene.setPose(id, { ...POSE, x: 5 });
+      scene.history.recordEntry([applied(140)], 'Move Guide');
+      scene.setPose(id, { ...POSE, x: 9 });
+    });
+    expect(scene.historyEntries().map((e) => e.label)).toEqual(['Edit']);
+    scene.undo();
+    expect([beside.at, x()]).toEqual([80, 0]);
+    scene.redo();
+    expect([beside.at, x()]).toEqual([140, 9]);
+  });
+
+  it('tells subscribers of a batch that records and writes nothing itself', () => {
+    const { scene, applied } = setup();
+    const heard = vi.fn();
+    scene.subscribe(heard);
+    scene.batch('Edit', () => scene.history.recordEntry([applied(140)], 'Move Guide'));
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(scene.canUndo()).toBe(true);
+  });
+
+  it('is taken back with the batch when it throws', () => {
+    const { scene, id, beside, applied, x } = setup();
+    expect(() => scene.batch('Edit', () => {
+      scene.setPose(id, { ...POSE, x: 5 });
+      scene.history.recordEntry([applied(140)], 'Move Guide');
+      throw new Error('refused');
+    })).toThrow('refused');
+    expect([beside.at, x()]).toEqual([80, 0]);
+    expect(scene.canUndo()).toBe(false);
+  });
+
+  it.each(['history', 'journal'] as const)('joins the batch on an open journal, recorded through the %s', (through) => {
+    const { scene, id, beside, applied, x } = setup();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    scene.batch('Edit', () => {
+      scene.setPose(id, { ...POSE, x: 5 });
+      (through === 'history' ? scene.history : journal).recordEntry([applied(140)], 'Move Guide');
+    });
+    expect(journal.entries().undo.map((e) => e.label)).toEqual(['Edit']);
+    journal.undo();
+    expect([beside.at, x()]).toEqual([80, 0]);
+  });
+});

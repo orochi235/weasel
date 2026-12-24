@@ -45,8 +45,7 @@ export function preferViewScoped<M extends { binding: GestureBinding }>(
 
 /** The routed view's rule context, carrying the view id. */
 export function ruleCtxOf(ctx: DispatcherContext): RuleCtx | undefined {
-  const r = ctx.getRuleCtx?.();
-  return r ? { ...r, viewId: ctx.viewId ?? null } : undefined;
+  return inView(ctx.getRuleCtx?.(), ctx.viewId ?? null);
 }
 
 /**
@@ -66,10 +65,18 @@ export function isEligible(action: Action, ruleCtx: RuleCtx): boolean {
 
 /** Whether `action` may run under what a `ruleCtx` dep answers now. With no
  *  dep, or one answering `undefined`, every action may, as the dispatcher
- *  reads a missing rule context. */
-export function eligibleNow(action: Action, ruleCtx: (() => RuleCtx | undefined) | undefined): boolean {
-  const r = ruleCtx?.();
+ *  reads a missing rule context. `viewId`, where given, is the view the rule
+ *  is asked about, in place of any the dep names. */
+export function eligibleNow(
+  action: Action, ruleCtx: (() => RuleCtx | undefined) | undefined, viewId?: string | null,
+): boolean {
+  const r = inView(ruleCtx?.(), viewId);
   return r === undefined || isEligible(action, r);
+}
+
+/** `ctx` asked about the view `viewId`, or as published where none is given. */
+export function inView(ctx: RuleCtx | undefined, viewId: string | null | undefined): RuleCtx | undefined {
+  return ctx === undefined || viewId === undefined ? ctx : { ...ctx, viewId };
 }
 
 /** Render an `eligible` rule for display. `evaluate()` returns a bare
@@ -188,11 +195,20 @@ export interface Ranking {
   eligible(m: MatchResult): boolean;
 }
 
+/** One candidate a walk came to and what it did with it. */
+export interface WalkedStep {
+  match: MatchResult;
+  step: WalkStep;
+  /** For a `'duplicate'`, the step it repeats: this walk's, or an earlier pass's. */
+  of?: WalkedStep;
+}
+
 export interface Walked {
   /** Survivors of both filters, best first, each with what the walk did. */
-  steps: Array<{ match: MatchResult; step: WalkStep }>;
-  /** Why the walk ended: a candidate fired (or would), or every candidate was exhausted. */
+  steps: WalkedStep[];
+  /** Why the walk ended: a candidate fired (or would), or every candidate was exhausted, as a broadcast input's always
+   *  are. */
   stop: 'fired' | 'exhausted';
-  /** The candidate that fired, or would. */
+  /** The candidate that fired, or would: the first, where a broadcast input fires several. */
   winner: { match: MatchResult; action: Action; params: Record<string, unknown> | undefined } | null;
 }

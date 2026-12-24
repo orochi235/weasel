@@ -69,6 +69,20 @@ it.each([
   expect(turned[0]!.textContent).toContain('Left');
 });
 
+// The resize-loop setup fails this test when measuring one field leaves the next field's observer a bar it did not settle to.
+it('measures a turned field without the fields after it seeing the bar resize', async () => {
+  const { size, align } = fields.children;
+  renderWithIcons(<PrefsBar schema={{ ...fields, children: { align, size, again: align } } as PrefGroup} values={{}} orientation="vertical" label="Type" />);
+  const heights: number[] = [];
+  const bar = screen.getByRole('toolbar', { name: 'Type' });
+  const observer = new ResizeObserver(() => heights.push(bar.offsetHeight));
+  observer.observe(bar);
+  for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+  observer.disconnect();
+  expect(bar.querySelectorAll('[data-turned]')).toHaveLength(2);
+  expect(new Set(heights).size).toBe(1);
+});
+
 it('scrolls a framed vertical bar too long for its room', () => {
   render(
     <div style={{ display: 'flex', flexDirection: 'column', height: 80 }}>

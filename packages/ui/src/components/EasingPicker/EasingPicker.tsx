@@ -1,6 +1,7 @@
-import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactElement, TouchEvent } from 'react';
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
+import { useFieldControl } from '../Field/fieldSemantics';
 import { usePropertyRow } from '../Properties/rowScope';
 import {
   EASING_NAMES, easingBezier, easingDataOf, easingLabel, sampleEasing, type EasingName, type EasingSpec,
@@ -25,6 +26,12 @@ function refuseMenuKey(e: KeyboardEvent<HTMLSelectElement>): void {
   if (MENU_KEYS.has(e.key) || e.key.length === 1) e.preventDefault();
 }
 
+const HELD_MENU_HANDLERS = {
+  onMouseDown: refuseMenuPress,
+  onKeyDown: refuseMenuKey,
+  onTouchEnd: (e: TouchEvent<HTMLSelectElement>): void => e.preventDefault(),
+};
+
 /** Props for {@link EasingPicker}. `undefined` is linear. Disabled or read-only, by its own props or a scope, it
  *  changes nothing. */
 export interface EasingPickerProps extends HoldProps {
@@ -39,12 +46,15 @@ export interface EasingPickerProps extends HoldProps {
  *  curve to its cubic-bezier control points, and a plot of the curve. */
 export function EasingPicker(props: EasingPickerProps): ReactElement {
   const { value } = props;
-  const hold = useNativeHold(props);
-  const convertHold = useNativeHold(props, { readonlyRole: false, changes: true });
-  const { onChange } = hold.callbacks({ onChange: props.onChange });
   const row = usePropertyRow();
   const shown = props.label ?? (row ? false : 'Easing');
-  const name = shown !== false ? shown : typeof row?.label === 'string' && row.label !== '' ? row.label : 'Easing';
+  const field = useFieldControl({
+    labeled: shown !== false,
+    'aria-label': props.label === false ? 'Easing' : undefined,
+  });
+  const hold = useNativeHold({ ...props, 'aria-describedby': field['aria-describedby'] });
+  const convertHold = useNativeHold(props, { readonlyRole: false, changes: true });
+  const { onChange } = hold.callbacks({ onChange: props.onChange });
   const bezier = easingBezier(value);
   const label = easingLabel(value);
   const named = bezier === null && (EASING_NAMES as string[]).includes(label);
@@ -63,12 +73,11 @@ export function EasingPicker(props: EasingPickerProps): ReactElement {
 
   const menu = (
     <select
+      {...field}
       {...hold.attrs}
       className={s.menu}
-      aria-label={shown === false ? name : undefined}
       value={selectValue}
-      onMouseDown={hold.refuses ? refuseMenuPress : undefined}
-      onKeyDown={hold.refuses ? refuseMenuKey : undefined}
+      {...(hold.refuses ? HELD_MENU_HANDLERS : undefined)}
       onChange={(e) => onChange(e.target.value === 'linear' ? undefined : e.target.value as EasingSpec)}
     >
       <option value="linear">linear</option>

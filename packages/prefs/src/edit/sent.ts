@@ -1,7 +1,7 @@
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { readLocal, sameStored, writeLocal } from '@weasel-js/storage';
 import { carry } from './carry';
-import { FROM, packDraft, unpackDraft, upgradePacked, type DraftStorage } from './draft';
+import { DATA, FROM, packDraft, unpackDraft, upgradePacked, type DraftStorage } from './draft';
 import type { SchemaRoot } from './schemaEdit';
 import type { PrefTypes } from './types';
 
@@ -33,6 +33,16 @@ export function dropSent(draftKey: string, storage?: DraftStorage): void {
 function originsTaken(sent: unknown, now: unknown, out = new Map<string, unknown>()): Map<string, unknown> {
   if (Array.isArray(sent) && Array.isArray(now)) for (const [i, v] of sent.entries()) originsTaken(v, now[i], out);
   if (!isPlainObject(sent) || !isPlainObject(now)) return out;
+  if (Object.hasOwn(sent, DATA) || Object.hasOwn(now, DATA)) {
+    const left = Object.hasOwn(sent, DATA) ? sent[DATA] : sent;
+    const right = Object.hasOwn(now, DATA) ? now[DATA] : now;
+    if (isPlainObject(left) && isPlainObject(right)) {
+      for (const [key, value] of Object.entries(left)) {
+        if (Object.hasOwn(right, key)) originsTaken(value, getOwn(right, key), out);
+      }
+    }
+    return out;
+  }
   if (Object.hasOwn(sent, FROM) && Object.hasOwn(now, FROM)) {
     const was = JSON.stringify(sent[FROM]);
     if (!out.has(was)) out.set(was, now[FROM]);
@@ -46,6 +56,9 @@ function originsTaken(sent: unknown, now: unknown, out = new Map<string, unknown
 function withOrigins(packed: unknown, taken: ReadonlyMap<string, unknown>): unknown {
   if (Array.isArray(packed)) return packed.map((v) => withOrigins(v, taken));
   if (!isPlainObject(packed)) return packed;
+  if (Object.hasOwn(packed, DATA) && isPlainObject(packed[DATA])) {
+    return { [DATA]: Object.fromEntries(Object.entries(packed[DATA]).map(([key, value]) => [key, withOrigins(value, taken)])) };
+  }
   if (Object.hasOwn(packed, FROM)) {
     const to = taken.get(JSON.stringify(packed[FROM]));
     return to === undefined ? packed : { ...packed, [FROM]: to };

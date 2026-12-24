@@ -17,11 +17,15 @@ const RUNS = 300;
 const opt = <T>(a: fc.Arbitrary<T>) => fc.option(a, { nil: undefined });
 const glyphSpec: fc.Arbitrary<CursorGlyphSpec> = fc.record({
   v: variant,
-  size: opt(fc.oneof(anyNumber, bakedSize, fc.double({ min: 128, max: 1e4, noNaN: true }))),
-  worldRadius: opt(anyNumber),
+  sizing: fc.oneof(
+    fc.oneof(anyNumber, bakedSize, fc.double({ min: 128, max: 1e4, noNaN: true })).map((size) => ({ size, worldRadius: undefined })),
+    anyNumber.map((worldRadius) => ({ worldRadius, size: undefined })),
+  ),
   angle: opt(fc.oneof(angle, anyNumber)),
   fallback: opt(fc.constantFrom('default', 'crosshair', 'pointer', 'none')),
-}).map(({ v, ...rest }) => Object.fromEntries(Object.entries({ ...v, ...rest }).filter(([, x]) => x !== undefined)) as unknown as CursorGlyphSpec);
+}).map(({ v, sizing, angle, fallback }) => ({
+  ...v, ...sizing, ...(angle === undefined ? {} : { angle }), ...(fallback === undefined ? {} : { fallback }),
+}));
 
 const positive = (n: number | undefined) => (n !== undefined && Number.isFinite(n) && n > 0 ? n : undefined);
 
@@ -29,15 +33,16 @@ const positive = (n: number | undefined) => (n !== undefined && Number.isFinite(
 function model(spec: CursorGlyphSpec): ResolvedCursor | null {
   if (spec.size === Infinity || spec.worldRadius === Infinity) return null;
   const raw = spec.angle !== undefined && Number.isFinite(spec.angle) ? spec.angle : 0;
-  const mark = spec.mark === undefined ? {} : { mark: spec.mark };
+  const selection = spec.mark === undefined ? { glyph: spec.glyph } : { glyph: spec.glyph, mark: spec.mark };
+  const glyph = spec.mark === undefined ? cursorGlyph(spec.glyph) : cursorGlyph(spec.glyph, { mark: spec.mark });
   if (quantizeCursorAngle(raw) !== 0 && !turns(spec)) return null;
   const angle = turns(spec) ? raw : 0;
   const worldRadius = positive(spec.worldRadius);
   const size = positive(spec.size);
-  if (worldRadius !== undefined && !Number.isFinite(worldCursorPx(cursorGlyph(spec.glyph, mark), worldRadius, 1))) return null;
-  if (worldRadius !== undefined) return { kind: 'painted', glyph: spec.glyph, ...mark, angle, worldRadius, fallback: spec.fallback ?? 'default' };
-  if (size !== undefined && size > CURSOR_MAX_CSS_PX) return { kind: 'painted', glyph: spec.glyph, ...mark, angle, size, fallback: spec.fallback ?? 'default' };
-  return { kind: 'css', css: bakeCursor(cursorGlyph(spec.glyph, { mark: spec.mark }), { size: size ?? 24, angle, fallback: spec.fallback ?? 'default' }) };
+  if (worldRadius !== undefined && !Number.isFinite(worldCursorPx(glyph, worldRadius, 1))) return null;
+  if (worldRadius !== undefined) return { kind: 'painted', ...selection, angle, worldRadius, fallback: spec.fallback ?? 'default' };
+  if (size !== undefined && size > CURSOR_MAX_CSS_PX) return { kind: 'painted', ...selection, angle, size, fallback: spec.fallback ?? 'default' };
+  return { kind: 'css', css: bakeCursor(glyph, { size: size ?? 24, angle, fallback: spec.fallback ?? 'default' }) };
 }
 
 describe('resolveCursor', () => {
@@ -76,12 +81,15 @@ describe('cursorFor', () => {
     const t = tally();
     await fc.assert(fc.property(variant, bakedSize, angle, angle, (v, size, turnA, turnB) => {
       const [a, b] = turns(v) ? [turnA, turnB] : [0, 0];
-      const opts = { ...(v.mark ? { mark: v.mark } : {}), size };
-      const css = cursorFor(v.glyph, { ...opts, angle: a });
-      expect(css).toBe(bakeCursor(cursorGlyph(v.glyph, { mark: v.mark }), { size, angle: a }));
+      const bake = (angle: number): string => v.mark === undefined
+        ? cursorFor(v.glyph, { size, angle })
+        : cursorFor(v.glyph, { size, angle, mark: v.mark });
+      const glyph = v.mark === undefined ? cursorGlyph(v.glyph) : cursorGlyph(v.glyph, { mark: v.mark });
+      const css = bake(a);
+      expect(css).toBe(bakeCursor(glyph, { size, angle: a }));
       if (quantizeCursorAngle(a) === quantizeCursorAngle(b)) {
         t.count('same step');
-        expect(cursorFor(v.glyph, { ...opts, angle: b })).toBe(css);
+        expect(bake(b)).toBe(css);
       }
     }), runs(RUNS));
     t.atLeast('same step', 30);
@@ -90,7 +98,7 @@ describe('cursorFor', () => {
   it('bakes every variant it lists, and keys each by its glyph and mark', () => {
     for (const v of cursorVariants()) {
       expect(v.key).toBe(v.mark ? `${v.glyph}+${v.mark}` : v.glyph);
-      expect(() => cursorFor(v.glyph, v.mark ? { mark: v.mark } : {})).not.toThrow();
+      expect(() => v.mark === undefined ? cursorFor(v.glyph) : cursorFor(v.glyph, { mark: v.mark })).not.toThrow();
     }
   });
 

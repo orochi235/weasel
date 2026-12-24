@@ -1,3 +1,5 @@
+import { fakeTimers } from './fakeTimers';
+import { flush, PASS_MS } from './harnessClock';
 import { createAudioEngine } from '../createAudioEngine';
 import type { AudioEngineOptions } from '../types';
 import { createFakeAudioContext } from './fakeAudioContext';
@@ -9,26 +11,35 @@ export type CatchUp = 'messages first' | 'pass first';
 
 /** An engine with worklet voices and the real mixer on the far side of the port, where the audio clock can move while
  *  the main thread does nothing. One bus's processor is run: the first made. Call `restore` when done. */
-export async function workletHarness(over: AudioEngineOptions) {
+export async function workletHarness(
+  over: Omit<AudioEngineOptions, 'context' | 'setTimer' | 'clearTimer' | 'synthVoices'>,
+) {
   const ctx = createFakeAudioContext();
   const worklet = installFakeWorklet(ctx);
-  let pass: (() => void) | null = null;
-  const engine = createAudioEngine({
-    context: ctx as never,
-    setTimer: (cb) => { pass = cb; return 1; },
-    clearTimer: () => { pass = null; },
-    synthVoices: 'worklet',
-    ...over,
-  });
-  worklet._load();
-  await engine.unlock();
+  const timers = fakeTimers();
+  const engine = await (async () => {
+    try {
+      const engine = createAudioEngine({
+        ...over,
+        context: ctx as never,
+        setTimer: timers.setTimer,
+        clearTimer: timers.clearTimer,
+        synthVoices: 'worklet',
+      });
+      worklet._load();
+      await engine.unlock();
+      return engine;
+    } catch (error) {
+      worklet.restore();
+      throw error;
+    }
+  })();
   let processor: FakeProcessor | null = null;
-  const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
   /** The audio clock moves and the processor renders; the main thread does nothing. */
   const stall = (ms: number) => {
-    for (let t = 0; t < ms; t += 25) {
-      ctx._advance(Math.min(25, ms - t));
+    for (let t = 0; t < ms; t += PASS_MS) {
       if (!processor && worklet.nodes[0]) processor = createFakeProcessor(ctx, worklet.nodes[0]);
+      ctx._advance(Math.min(PASS_MS, ms - t));
       processor?.render();
     }
   };
@@ -36,15 +47,15 @@ export async function workletHarness(over: AudioEngineOptions) {
   const wake = async (order: CatchUp = 'messages first') => {
     if (order === 'messages first') processor?.deliver();
     await flush();
-    pass?.();
+    timers.fire();
     await flush();
     processor?.deliver();
     await flush();
   };
   const run = async (ms: number) => {
     await flush();
-    for (let t = 0; t < ms; t += 25) {
-      stall(25);
+    for (let t = 0; t < ms; t += PASS_MS) {
+      stall(Math.min(PASS_MS, ms - t));
       await wake();
     }
   };

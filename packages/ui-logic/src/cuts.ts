@@ -106,8 +106,8 @@ export function withCutMoved(
   if (!range || !Number.isFinite(gap)) return cuts;
   const to = Math.max(range.min, Math.min(range.max, Math.round(gap)));
   if (to === range.gap) return cuts;
-  const slot = cuts.indexOf(cut);
-  return cuts.map((c, i) => (i === slot ? ids[to] ?? LIST_END : c));
+  const name = ids[to] ?? LIST_END;
+  return cuts.map((c) => (c === cut ? name : c));
 }
 
 /** `cuts` with a cut added above row `at`, or below the last row for {@link LIST_END}; or as they were when that

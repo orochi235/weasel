@@ -1,6 +1,9 @@
 import { layoutBoxOf } from '@weasel-js/core';
 import type { LoupePoint } from '@weasel-js/labkit/loupe';
 
+/** Set on the element a color probe hit-tests inside, for as long as the hit test runs. */
+export const PROBE_ATTR = 'data-fg-color-probe';
+
 /** The trial under a client point: its host, and the point in the host's own px. */
 export interface TrialHit {
   trialId: string;
@@ -29,14 +32,14 @@ export function trialAt(client: LoupePoint, doc: Document = document): TrialHit 
   for (const el of stackAt(client, doc)) {
     const host = el.closest<HTMLElement>('[data-fg-host]');
     if (!host || host.hasAttribute('data-fg-copy')) continue;
-    const { left, top, scale } = layoutBoxOf(host);
+    const { left, top, width, height, scale } = layoutBoxOf(host);
     return {
       trialId: host.dataset.fgHost ?? '',
       host,
       local: { x: (client.x - left) / scale.x, y: (client.y - top) / scale.y },
       scale: scale.x,
-      width: host.offsetWidth,
-      height: host.offsetHeight,
+      width,
+      height,
     };
   }
   return null;

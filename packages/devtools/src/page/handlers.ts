@@ -2,6 +2,7 @@
 import { DEBUG_FEATURES, type AnyNode, type AnyScene, type DebugFlags, type NodeId } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
 import type { DevtoolsRoot } from './root';
+import { NO_NODE } from './protocol';
 import type {
   DevtoolsNodeDetail, DevtoolsNodeSummary, DevtoolsOverlays, DevtoolsRequest, DevtoolsResult,
   DevtoolsRootState, DevtoolsTraceSlice,
@@ -15,34 +16,42 @@ function requireScene(root: DevtoolsRoot): AnyScene {
   return scene;
 }
 
-function summaryOf(node: AnyNode): DevtoolsNodeSummary {
+function summaryOf(scene: AnyScene, node: AnyNode): DevtoolsNodeSummary {
   return {
     id: node.id,
     kind: node.kind,
     layer: node.layer,
     childCount: node.children?.length ?? 0,
-    hidden: node.hidden === true,
-    locked: node.locked === true,
+    hidden: scene.isHidden(node.id),
+    locked: scene.isLocked(node.id),
     pickable: node.pickable !== false,
   };
 }
 
+/** A refusal whose reply carries a `code` beside its message. */
+export class CodedRefusal extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+  }
+}
+
 function requireNode(scene: AnyScene, id: string): AnyNode {
   const node = scene.get(id as NodeId);
-  if (!node) throw new Error(`no node "${id}"`);
+  if (!node) throw new CodedRefusal(NO_NODE, `no node "${id}"`);
   return node;
 }
 
 export function childrenOf(root: DevtoolsRoot, nodeId: string | undefined): DevtoolsNodeSummary[] {
   const scene = requireScene(root);
   const ids = nodeId === undefined ? scene.roots : (requireNode(scene, nodeId), scene.childrenOf(nodeId as NodeId));
-  return ids.map((id) => summaryOf(requireNode(scene, id)));
+  return ids.map((id) => summaryOf(scene, requireNode(scene, id)));
 }
 
 export function nodeDetail(root: DevtoolsRoot, nodeId: string): DevtoolsNodeDetail {
-  const node = requireNode(requireScene(root), nodeId);
+  const scene = requireScene(root);
+  const node = requireNode(scene, nodeId);
   return {
-    ...summaryOf(node),
+    ...summaryOf(scene, node),
     parent: node.parent ?? null,
     pose: serialize(node.pose),
     data: serialize(node.data),
@@ -83,7 +92,7 @@ export function rootState(root: DevtoolsRoot): DevtoolsRootState {
  * Trace records and frame stats are plain data by contract, and nest deeper than a node's data is shown. The views
  * read them as their own types, so nothing in one is cut short.
  */
-const RECORD = { depth: 12, items: Infinity };
+const RECORD = { depth: 12, items: Infinity, values: Infinity };
 
 export function traceSlice(root: DevtoolsRoot, cursor: number, coordCursor: number | undefined): DevtoolsTraceSlice {
   const { trace, coords } = root.source;

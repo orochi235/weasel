@@ -1,0 +1,248 @@
+{
+ "run": 836,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.12-gestures",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f57e5435da0919a8a3d02127190bf1c7547191ef",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/edits.ts",
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/file.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/file.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/GestureLog.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/SelectionList.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "not a defect",
+       "line": "[D11] Duplicates consume Add box slots (scour) | not a defect (no longer applies). Only boxes with reserved row IDs count toward the row.",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "[D1] Reusing an earlier row slot overlaps a surviving box (scour) | not a defect (no longer applies). Add box chooses the lowest vacant slot by ID.",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Narrow frames push the sidebar out of view (scour) | fixed f87aedc198",
+       "sha": "f87aedc198"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Add box stays enabled on a locked layer (scour) | fixed 5a18b0b478",
+       "sha": "5a18b0b478"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] The color slider stays enabled after Start is deleted (scour) | fixed b732dc0d67",
+       "sha": "b732dc0d67"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] The color slider reports blue for off-palette fills (scour) | fixed b732dc0d67",
+       "sha": "b732dc0d67"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] The color slider attempts to edit locked Start (scour) | fixed b732dc0d67",
+       "sha": "b732dc0d67"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Lifting a finger adds a spurious multitouch count (scour) | fixed cdaae58dc8",
+       "sha": "cdaae58dc8"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] The gesture log drops multitouch movement (scour) | fixed cdaae58dc8",
+       "sha": "cdaae58dc8"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Releasing outside the canvas leaves a stale press (scour) | fixed cdaae58dc8",
+       "sha": "cdaae58dc8"
+      },
+      {
+       "id": "D5",
+       "verdict": "not a defect",
+       "line": "[D5] Group commands stay enabled for locked groups (scour) | not a defect (no longer applies). Both commands use the effective-lock check for eligibility and execution.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Recolor tries to write locked boxes (scour) | fixed 6a490ab66f",
+       "sha": "6a490ab66f"
+      },
+      {
+       "id": "D13",
+       "verdict": "question",
+       "line": "[D13] Open accepts incompatible node data (scour) | question (breaking decoder migration). The reported failure still applies. The selected fix changes the published decoder signature and requires migrating every Stoat file-opening step.",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "not a defect",
+       "line": "[D4] Open reports failure after replacing the scene (scour) | not a defect (no longer applies). The status reports that the document opened without its history if history restoration throws.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Replacing the canvas reuses gesture log keys (scour) | fixed 590f2538cb",
+       "sha": "590f2538cb"
+      },
+      {
+       "id": "D16",
+       "verdict": "not a defect",
+       "line": "[D16] Deeply nested rows lose indentation (scour) | not a defect (no longer applies). The stylesheet calculates indentation from each row’s actual depth.",
+       "sha": null
+      }
+     ],
+     "commits": 6,
+     "branch": "scour836-apps.guide-stoat.src.steps.12-gestures-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4716944,
+     "minutes": 19.8589
+    }
+   ]
+  }
+ ],
+ "commit": "f57e5435da0919a8a3d02127190bf1c7547191ef",
+ "on": "main",
+ "started": "2026-12-22T11:32:21.511Z"
+}

@@ -6,7 +6,8 @@
  * replacement takes the node's slot, so stacking order is unchanged.
  */
 import type { Affine, Path, Rect } from '@weasel-js/geom';
-import { NodeOutlineError, type NodeId, type NodeOutline, type Op, type PaintedPath, type PathPaint } from '@weasel-js/core';
+import { NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
+import type { NodeReplaceCommit } from '@weasel-js/editing';
 import { replaceWithPaths } from './replaceWithPaths';
 
 /** What a path minted by an outline action must carry — see
@@ -17,8 +18,8 @@ export interface OutlinePathSpec extends PathPaint {
   parent: string | null;
 }
 
-/** What `applyCreateOutlines` and `applyOutlineStroke` read and write through. */
-export interface CreateOutlinesAdapter {
+/** What `applyCreateOutlines` and `applyOutlineStroke` read. */
+export interface CreateOutlinesReads {
   getSelection(): readonly NodeId[] | readonly string[];
   /** The outline of the node behind `id` — `sceneNodeOutline`, which asks
    *  the node's painter — or `undefined` for a node with none. */
@@ -61,11 +62,10 @@ export interface CreateOutlinesAdapter {
    *  parent's children. */
   getParent(id: string): string | null;
   getChildren(parentId: string | null): string[];
-  applyOps?(ops: Op[], label?: string): void;
-  setSelection?(ids: NodeId[]): void;
-  insertNode?(node: { id: string }, index?: number): void;
-  removeNode?(id: string): void;
 }
+
+/** What `applyCreateOutlines` and `applyOutlineStroke` read and write through. */
+export type CreateOutlinesAdapter = CreateOutlinesReads & NodeReplaceCommit;
 
 declare module '@weasel-js/routing' {
   interface DepSchema {

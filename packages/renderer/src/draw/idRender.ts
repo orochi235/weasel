@@ -7,6 +7,7 @@ import type { IdBuffer, RenderIdsOptions } from '../rendererTypes';
 import { idOfTexel } from '../shaders/idOutput';
 import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
+import type { ProgramLookup } from '../paintedBounds';
 import type { DrawContext } from './drawContext';
 import type { IdFrame } from './idFrame';
 
@@ -20,6 +21,7 @@ export interface IdFrameSpec extends Pick<RenderIdsOptions, 'rect' | 'minAlpha' 
   dpr: number;
   scaleX?: number;
   scaleY?: number;
+  drawnProgramSource?: ProgramLookup;
 }
 
 type RootTarget = NonNullable<DrawContext['renderTarget']>;
@@ -28,6 +30,7 @@ type RootTarget = NonNullable<DrawContext['renderTarget']>;
  *  at least one pixel for a rect of no size, and none for one off the drawing. */
 export function idReadRect(spec: IdFrameSpec): Rect {
   const { width, height, dpr, rect, scaleX = dpr, scaleY = dpr } = spec;
+  if (width <= 0 || height <= 0) return { x: 0, y: 0, width: 0, height: 0 };
   if (!rect) return { x: 0, y: 0, width, height };
   const fx = Math.floor(rect.x * scaleX);
   const fy = Math.floor(rect.y * scaleY);
@@ -64,7 +67,9 @@ export function drawIdFrame(
   const kept = spec.exclude && spec.exclude.size > 0 ? withoutPickIds(commands, spec.exclude) : commands;
   const { scaleX = spec.dpr, scaleY = spec.dpr } = spec;
   const readCss = { x: read.x / scaleX, y: read.y / scaleY, width: read.width / scaleX, height: read.height / scaleY };
-  const culled = spec.rect ? cullDrawCommands(kept, mat3.identity(), readCss, scaleX) : kept;
+  const culled = spec.rect
+    ? cullDrawCommands(kept, mat3.identity(), readCss, { x: scaleX, y: scaleY }, spec.drawnProgramSource)
+    : kept;
   const borrowed = targets.acquire(width, height, true);
   const { target } = borrowed;
   const glRead = { x: read.x, y: height - read.y - read.height, width: read.width, height: read.height };

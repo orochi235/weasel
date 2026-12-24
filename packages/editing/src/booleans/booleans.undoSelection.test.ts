@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { createScene, asNodeId, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { boundsOfPath, type Path, pathInWorld } from '@weasel-js/geom';
 import { applyBooleanOp, type BooleansAdapter } from './booleans';
+import { commitBooleanPieces, resolveBooleanOperands, type BooleanOperands } from './custom';
 
 interface Data { path?: Path; fill?: string }
 type Layer = 'default';
@@ -104,5 +105,47 @@ describe.each(['batch', 'applyBatch'] as const)('undo over a boolean op (%s comm
 
     scene.undo();
     expect(sel()).toEqual([asNodeId('a'), asNodeId('b')]);
+  });
+});
+
+describe('a custom Boolean commit over saved operands', () => {
+  const box = (scene: ReturnType<typeof setup>['scene'], id: string, x: number) =>
+    scene.add({ id: asNodeId(id), kind: 'mark', layer: 'default', pose: { x, y: 0, width: 60, height: 60 }, data: { path: { kind: 'rect', x: 0, y: 0, width: 60, height: 60 } as Path } });
+  const saved = (h: ReturnType<typeof setup>): BooleanOperands => {
+    box(h.scene, 'a', 0);
+    box(h.scene, 'b', 40);
+    box(h.scene, 'c', 200);
+    h.select(['a', 'b']);
+    const operands = resolveBooleanOperands(h.adapter);
+    if ('kind' in operands) throw new Error(operands.kind);
+    return operands;
+  };
+  const piece = (operands: BooleanOperands) => [{ path: operands.sources[0]!.path, source: 0, producedBy: 'union' as const }];
+
+  it('records the selection at the commit for undo, not the one the operands were read from', () => {
+    const h = setup('applyBatch');
+    const operands = saved(h);
+    h.select(['c']);
+    expect(commitBooleanPieces(h.adapter, operands, piece(operands), 'Cut').kind).toBe('applied');
+    h.scene.undo();
+    expect(h.sel()).toEqual([asNodeId('c')]);
+  });
+
+  it('changes nothing when a source moved or was deleted since the operands were read', () => {
+    for (const edit of ['move', 'delete'] as const) {
+      const h = setup('applyBatch');
+      const operands = saved(h);
+      if (edit === 'move') h.scene.setPose(asNodeId('b'), { x: 50, y: 0, width: 60, height: 60 });
+      else h.scene.remove(asNodeId('b'));
+      expect(commitBooleanPieces(h.adapter, operands, piece(operands), 'Cut')).toEqual({ kind: 'noop', reason: 'operands-changed' });
+      expect(h.scene.get(asNodeId('a'))).toBeDefined();
+    }
+  });
+
+  it('still commits after an edit that leaves the geometry and paint alone', () => {
+    const h = setup('applyBatch');
+    const operands = saved(h);
+    h.scene.update(asNodeId('b'), { data: { path: { kind: 'rect', x: 0, y: 0, width: 60, height: 60 } as Path, fill: '#888' } });
+    expect(commitBooleanPieces(h.adapter, operands, piece(operands), 'Cut').kind).toBe('applied');
   });
 });

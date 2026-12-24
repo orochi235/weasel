@@ -31,6 +31,10 @@ export const REACT_FREE_ENTRIES = [
     why: 'unpacks a font collection before any parser runs, for a server or a build step',
   },
   {
+    spec: '@weasel-js/text/line-break',
+    why: 'the Unicode wrap over a width function, which ui-logic breaks its labels with',
+  },
+  {
     spec: '@weasel-js/diagram/layout',
     why: 'measurement, ranking, force and ports, for a server-side layout',
   },

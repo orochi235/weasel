@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { bakeCursor } from './bake';
 import { markedGlyph, placeCursorPath } from './mark';
 import { cursorPaintOps } from './paint';
-import { CURSOR_HALO, CURSOR_INK } from './types';
+import { CURSOR_HALO, CURSOR_INK, haloFitsInBox } from './types';
 import type { CursorGlyph, CursorMark } from './types';
 
 const BASE: CursorGlyph = {
@@ -18,6 +19,10 @@ describe('placeCursorPath', () => {
     expect(placeCursorPath('M 0 0 A 3 3 0 1 0 6 0', 2, 1, 1)).toBe('M 1 1 A 6 6 0 1 0 13 1');
   });
 
+  it('turns an arc half way round for a negative scale, its radii still positive', () => {
+    expect(placeCursorPath('M 6 12 A 6 6 0 0 1 18 12', -1, 24, 24)).toBe('M 18 12 A 6 6 0 0 1 6 12');
+  });
+
   it('refuses a command it would misplace', () => {
     expect(() => placeCursorPath('M 0 0 l 1 1', 1, 0, 0)).toThrow(/'l'/);
   });
@@ -31,6 +36,15 @@ describe('placeCursorPath', () => {
     expect(() => placeCursorPath('M 0 0 A 5 5 0 0 1 5', 1, 0, 0)).toThrow(/'A'/);
   });
 
+  it.each(['M 2 2 L 4 4 ! L 8 8', '! M 2 2 L 4 4', '5 M 2 2 L 4 4', 'L 2 2 L 4 4', 'M 2 2 L 4 4 Z 5', 'M 2 2 L 4 4,'])(
+    'refuses %s, which SVG draws only in part or not at all, in every reader', (d) => {
+      const glyph: CursorGlyph = { box: 24, hotspot: [0, 0], paths: [{ role: 'ink', d }] };
+      expect(() => placeCursorPath(d, 1, 0, 0)).toThrow(/cursor path/);
+      expect(() => haloFitsInBox(glyph)).toThrow(/cursor path/);
+      expect(() => bakeCursor(glyph)).toThrow(/cursor path/);
+    },
+  );
+
   it("reads an arc's flags as SVG does, each one digit needing no separator", () => {
     expect(placeCursorPath('M 0 0 A 5 5 0 015 5', 1, 0, 0)).toBe('M 0 0 A 5 5 0 0 1 5 5');
   });
@@ -42,7 +56,7 @@ describe('markedGlyph', () => {
     expect(g.hotspot).toEqual([10, 11]);
     expect(g.paths[0]!.d).toBe('M 2 3 L 10 3 L 10 11 Z');
     // A 10 box into a slot of 6 centered at (18, 18): (5, 2)..(5, 8) lands at (18, 16.2)..(18, 19.8).
-    expect(g.over).toEqual([{ role: 'stroke', d: 'M 18 16.2 L 18 19.8', width: 1.2 }]);
+    expect(g.over).toEqual([[{ role: 'stroke', d: 'M 18 16.2 L 18 19.8', width: 1.2 }]]);
     expect(g.mark).toBeUndefined();
   });
 
@@ -52,9 +66,12 @@ describe('markedGlyph', () => {
   });
 
   it("keeps the glyph's own over layer, moved by the slot's shift, under the mark", () => {
-    const own = { role: 'ink', d: 'M 6 6 L 8 6 L 8 8 Z' } as const;
-    const out = markedGlyph({ ...BASE, over: [own] }, DOT);
+    const own = { role: 'ink', d: 'M 18 17 L 21 17 L 21 20 Z' } as const;
+    const out = markedGlyph({ ...BASE, over: [[own]] }, DOT);
     expect(out.over).toHaveLength(2);
-    expect(out.over![0]).toEqual({ ...own, d: 'M 4 5 L 6 5 L 6 7 Z' });
+    expect(out.over![0]).toEqual([{ ...own, d: 'M 16 16 L 19 16 L 19 19 Z' }]);
+    expect(cursorPaintOps(out).map((o) => o.fill ?? o.stroke?.color)).toEqual([
+      CURSOR_HALO, CURSOR_INK, CURSOR_HALO, CURSOR_INK, CURSOR_HALO, CURSOR_INK,
+    ]);
   });
 });

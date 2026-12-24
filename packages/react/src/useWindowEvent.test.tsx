@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { render, renderHook } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { useWindowEvent } from './useWindowEvent';
 
@@ -16,6 +16,23 @@ describe('useWindowEvent', () => {
     unmount();
     window.dispatchEvent(new Event('hashchange'));
     expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops events dispatched by layout effects in the unmount commit', () => {
+    const handler = vi.fn();
+    function Listener() {
+      useWindowEvent('resize', handler);
+      return null;
+    }
+    function Host({ mounted }: { mounted: boolean }) {
+      useLayoutEffect(() => {
+        if (!mounted) window.dispatchEvent(new Event('resize'));
+      }, [mounted]);
+      return mounted ? <Listener /> : null;
+    }
+    const { rerender } = render(<Host mounted />);
+    rerender(<Host mounted={false} />);
+    expect(handler).not.toHaveBeenCalled();
   });
 
   it('listens only while enabled', () => {

@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import { eligibleForMode, type ModeRegistry } from '@weasel-js/modes';
+import { eligibleForMode, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import {
   createToolActivateAction,
   buildToolActivateBindings,
@@ -30,7 +30,7 @@ export interface UseKeybindingsOptions {
    *
    * Omit for consumers with no mode registry: every tool stays activatable.
    */
-  modes?: ModeRegistry;
+  modes?: ReadonlyModeRegistry;
 }
 
 /** Wire the single-key tool-activation shortcuts (V, P, T, …) and Escape to
@@ -79,19 +79,13 @@ export function useKeybindings(
     const allTools = toolsRef.current.registry;
     for (const toolId in allTools) {
       const binding = allTools[toolId].keybinding;
-      if (!binding) continue;
-      // `KeyBinding.key` may be an array of aliases: one binding per key.
-      const keys = typeof binding.key === 'string' ? [binding.key] : binding.key;
-      for (const key of keys) {
-        if (!key) continue;
-        specs.push({ toolId, keyOpts: { ...binding, key } });
-      }
+      if (binding) specs.push({ toolId, keyOpts: binding });
     }
 
     const unregisters: Array<() => void> = [];
 
-    if (specs.length > 0) {
-      const bindings = buildToolActivateBindings(specs);
+    const bindings = buildToolActivateBindings(specs);
+    if (bindings.length > 0) {
       unregisters.push(registry.register(createToolActivateAction(
         bindings,
         (toolId) => {

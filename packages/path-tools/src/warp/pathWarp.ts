@@ -13,6 +13,8 @@
  */
 import {
   boundsOfPath,
+  fillsOpenSubpaths,
+  hasCorners,
   rectToRect,
   fitAffine,
   identity,
@@ -24,7 +26,7 @@ import {
   type Affine,
   type PolygonPath,
 } from '@weasel-js/geom';
-import { applyPathWarp, type PathWarp } from '@weasel-js/geom/warp';
+import { applyPathWarp, pathWarpMap, warpPath, type PathWarp } from '@weasel-js/geom/warp';
 import { classifyPathStorage, type EditableShape } from '@weasel-js/core';
 import { createPart, getOwn } from '@weasel-js/registry';
 
@@ -49,22 +51,26 @@ export interface ResolvedPathWarp {
   toWorld: Affine;
 }
 
-const results = new WeakMap<HeldPathWarp, PolygonPath>();
+/** Each result with whether its source's open subpaths filled when it was made, which a pin warp's pull goes through. */
+const results = new WeakMap<HeldPathWarp, { fills: boolean; path: PolygonPath }>();
 
 /** The warped path `held` makes, in its own frame. Cached per held warp. */
 export function heldWarpResult(held: HeldPathWarp): PolygonPath {
-  let out = results.get(held);
-  if (!out) {
-    out = applyPathWarp(held.source, held.warp, held.tolerance);
-    results.set(held, out);
-  }
-  return out;
+  const was = results.get(held);
+  if (was && was.fills === fillsOpenSubpaths(held.source)) return was.path;
+  const path = applyPathWarp(held.source, held.warp, held.tolerance);
+  rememberWarpResult(held, path);
+  return path;
 }
 
 /** Record that `held` makes `result`, so resolving it later skips the warp. */
 export function rememberWarpResult(held: HeldPathWarp, result: PolygonPath): void {
-  results.set(held, result);
+  results.set(held, { fills: fillsOpenSubpaths(held.source), path: result });
 }
+
+/** What builds that kept a source's corner specs through a warp made of `held`, and so what a save of theirs stores. */
+const keptCornersResult = createPart((held: HeldPathWarp): PolygonPath =>
+  warpPath(held.source, pathWarpMap(held.warp, held.source), { tolerance: held.tolerance }));
 
 const WARP_KINDS: Readonly<Record<PathWarp['kind'], true>> = { plane: true, cloth: true, pin: true };
 
@@ -149,13 +155,17 @@ export function resolvePathWarp(node: EditableShape | null | undefined): Resolve
   if (!held) return null;
   const stored = storedPathOf(node);
   if (!stored) return null;
-  const made = heldWarpResult(held);
-  let toStorage: Affine | null = held.frame;
-  if (!sameUnder(made, toStorage, stored.path)) {
-    toStorage = made.coords.length === stored.path.coords.length ? fitAffine(worldCoords(made), worldCoords(stored.path)) : null;
-    if (!toStorage || !sameUnder(made, toStorage, stored.path)) return null;
-  }
-  return { held, toWorld: multiply(stored.toWorld, toStorage) };
+  const toStorage = storageMapOf(heldWarpResult(held), held.frame, stored.path)
+    ?? (hasCorners(held.source) ? storageMapOf(keptCornersResult(held), held.frame, stored.path) : null);
+  return toStorage && { held, toWorld: multiply(stored.toWorld, toStorage) };
+}
+
+/** The affine map carrying `made` onto `stored`: `frame` where it does, else one recovered from the points, or null. */
+function storageMapOf(made: PolygonPath, frame: Affine, stored: PolygonPath): Affine | null {
+  if (sameUnder(made, frame, stored)) return frame;
+  if (made.coords.length !== stored.coords.length) return null;
+  const fitted = fitAffine(worldCoords(made), worldCoords(stored));
+  return fitted && sameUnder(made, fitted, stored) ? fitted : null;
 }
 
 /**
