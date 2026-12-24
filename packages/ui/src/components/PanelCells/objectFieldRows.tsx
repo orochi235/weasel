@@ -47,8 +47,9 @@ function pairedRows(rendered: readonly RenderedCell[]): ObjectRow[] {
       prev.selfHeld &&= selfHeld;
       continue;
     }
+    // Keyed as marked, by the pair's first field whether or not it draws, so a neighbor reappearing remounts nothing.
     rows.push({
-      key,
+      key: pair?.first ?? key,
       mark: pair?.first ?? key,
       ...(pair ? { pair: pair.key } : {}),
       label: pair?.label ?? leaf.name,

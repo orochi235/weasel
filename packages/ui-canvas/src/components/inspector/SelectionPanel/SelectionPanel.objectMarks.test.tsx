@@ -33,6 +33,26 @@ describe('SelectionPanel marks on an object leaf\'s paired fields', () => {
   });
 });
 
+describe("SelectionPanel keeps an object leaf's paired row mounted", () => {
+  it('keeps the focused second field of a pair when its first field starts drawing again', () => {
+    const scene = createScene<unknown, 'default', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+    scene.add({ id: asNodeId('n'), kind: 'mark', layer: 'default', pose: {}, data: { o: { a: 1, b: 2 } } });
+    const o = { kind: 'object', name: 'O', description: '', default: {}, block: true, children: { a: num('A', { pair: { with: 'data.o.b' } }), b: num('B') } } as PrefLeaf;
+    const properties: NodePropertiesEntry[] = [{ name: 'thing', schema: { name: 'K', members: { 'data.o': o } } }];
+    const view = (first: boolean) => (
+      <SelectionPanel scene={scene} selection={{ current: [asNodeId('n')] }} properties={properties} routing={routing}
+        renderers={{ 'data.o.a': () => (first ? <span>first</span> : null) }} />
+    );
+    const { rerender } = render(view(false));
+    const field = screen.getByLabelText('B');
+    field.focus();
+    rerender(view(true));
+    expect(screen.getByText('first')).toBeInTheDocument();
+    expect(screen.getByLabelText('B')).toBe(field);
+    expect(document.activeElement).toBe(field);
+  });
+});
+
 describe("SelectionPanel marks on a union's fields", () => {
   const gradient = {
     kind: 'union', name: 'Gradient', description: '', default: { type: 'linear', angle: 0 }, tag: 'type', block: true,
