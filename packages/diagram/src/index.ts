@@ -17,6 +17,7 @@ export {
   measureBody,
   growToBody,
 } from './body';
+export { headerPadOf } from './bodyMeasure';
 export type {
   BodyFloor,
   BodySpec,

@@ -203,11 +203,14 @@ export function stackRows(spec: BodySpec, bounds: Bounds, heights: readonly numb
     const text = band?.text ?? { y: pad, height: Math.max(tall - pad * 2, 0) };
     const inner = Math.max(bounds.width - padding * 2, 0);
     const asideWidth = header.aside === undefined ? undefined : Math.min(band?.aside?.width ?? 0, inner);
-    const y = bounds.y + text.y;
+    const aside = asideWidth === undefined ? undefined : {
+      x: bounds.x + bounds.width - padding - asideWidth, y: bounds.y + (band?.aside?.y ?? text.y),
+      width: asideWidth, height: band?.aside?.height ?? text.height,
+    };
     out.push({
-      row: header, index: 0, x: bounds.x + padding, y, height: text.height,
+      row: header, index: 0, x: bounds.x + padding, y: bounds.y + text.y, height: text.height,
       width: asideWidth === undefined ? inner : Math.max(inner - asideWidth - HEADER_ASIDE_GAP, 0),
-      ...(asideWidth === undefined ? {} : { aside: { x: bounds.x + bounds.width - padding - asideWidth, y, width: asideWidth, height: text.height } }),
+      ...(aside === undefined ? {} : { aside }),
     });
     below = { x: bounds.x, y: bounds.y + tall, width: bounds.width, height: bounds.height - tall };
   }

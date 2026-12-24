@@ -1,5 +1,5 @@
 /** A shape's rows read back from the scene nodes and the records its body was built as. */
-import { HEADER_PAD, type BodyDivider, type BodyLayout, type FixedBody, type HeaderBand, type Row, type RowTextStyle } from '@weasel-js/diagram';
+import { HEADER_PAD, headerPadOf, type BodyDivider, type BodyLayout, type FixedBody, type HeaderBand, type Row, type RowTextStyle } from '@weasel-js/diagram';
 import { dataOf, optional, type Data, type ReadNode, type ReadScene } from './sceneNodes';
 
 /** Text rows and divider rows, each at its place. */
@@ -68,9 +68,9 @@ export function textRow(data: Data, { room, ...own }: RowExtras): Extract<Row, {
     : { kind: 'label', text, ...own };
 }
 
-/** A header row as built: its title, its `aside`, and the pad its band records either side of its text. */
+/** A header row as built: its title, its `aside`, and the pad its band records around the taller of the two. */
 export function headerRow(data: Data, band: HeaderBand, aside: string | undefined, own: RowExtras): Row {
-  const pad = (band.height - band.text.height) / 2;
+  const pad = headerPadOf(band);
   return {
     kind: 'header', text: typeof data.text === 'string' ? data.text : '', ...(pad !== HEADER_PAD ? { pad } : {}), ...(aside !== undefined ? { aside } : {}),
     ...own,

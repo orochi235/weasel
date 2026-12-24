@@ -105,8 +105,9 @@ export interface DiagramNode {
 export interface HeaderBand {
   height: number;
   text: { y: number; height: number };
-  /** Its `aside`'s measured width, which sits on the title's line. */
-  aside?: { width: number };
+  /** Its `aside`'s measured width, and where its line box sits, from the band's top. A band saved
+   *  before `y` and `height` were recorded has its aside on the title's line. */
+  aside?: { width: number; y?: number; height?: number };
 }
 
 /** How a built body stacks its rows: the `BodySpec` fields its layout reads, and how many rows. */

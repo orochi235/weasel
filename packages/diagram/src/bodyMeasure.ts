@@ -32,17 +32,24 @@ export function rowText(row: Row): string {
   return '';
 }
 
-/** A header's band, and where its text's line box sits in it: centered on the caps when the face's
- *  metrics are known, else on the line box. */
+/** A header's band, as tall as the taller of its texts and its pad, and where each text's line box sits in it:
+ *  centered on the caps when the face's metrics are known, else on the line box. */
 export function headerBand(row: Extract<Row, { kind: 'header' }>, measure: MeasureRowText | undefined): { width: number } & HeaderBand {
-  const t = measureText(row.text, row.style, measure);
+  const title = measureText(row.text, row.style, measure);
+  const aside = row.aside === undefined ? undefined : measureText(row.aside, row.style, measure);
   const pad = row.pad ?? HEADER_PAD;
-  const height = t.height + pad * 2;
-  const text = { y: t.capCenter === undefined ? pad : height / 2 - t.capCenter, height: t.height };
-  if (row.aside === undefined) return { width: t.width, height, text };
-  const aside = measureText(row.aside, row.style, measure).width;
-  return { width: t.width + HEADER_ASIDE_GAP + aside, height, text, aside: { width: aside } };
+  const tallest = Math.max(title.height, aside?.height ?? 0);
+  const height = tallest + pad * 2;
+  const lineBox = (t: ReturnType<MeasureRowText>) =>
+    ({ y: t.capCenter === undefined ? pad + (tallest - t.height) / 2 : height / 2 - t.capCenter, height: t.height });
+  const text = lineBox(title);
+  if (aside === undefined) return { width: title.width, height, text };
+  return { width: title.width + HEADER_ASIDE_GAP + aside.width, height, text, aside: { width: aside.width, ...lineBox(aside) } };
 }
+
+/** The pad a header was built with, from the band it left: the room above and below the taller of its texts. */
+export const headerPadOf = (band: HeaderBand): number =>
+  (band.height - Math.max(band.text.height, band.aside?.height ?? 0)) / 2;
 
 /** How many equal slots a `ports` row is cut into, top to bottom: the longer side's count. */
 export const portSlots = (row: Extract<Row, { kind: 'ports' }>): number =>

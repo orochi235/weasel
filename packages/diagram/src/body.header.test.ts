@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HEADER_ASIDE_GAP, HEADER_PAD, bodyTrait, canvasMeasure, layoutBody, measureBody, rowHeights, type BodySpec, type MeasureRowText } from './body';
+import { headerPadOf } from './bodyMeasure';
 import { bodyLayoutOf, recordedLayout } from './bodyRelayout';
 import { faceCapCenter } from './faceCapCenter';
 import { capCenterFrom } from './rowMeasure';
@@ -122,9 +123,36 @@ describe('a header\'s aside', () => {
 
   it('is recorded on the band, and laid out again from it', () => {
     const trait = { ...bodyTrait(s, bounds, measure), ...bodyLayoutOf(s, { outline: 'rect' }, measure) };
-    expect(trait.header?.aside).toEqual({ width: 20 });
+    expect(trait.header?.aside).toEqual({ width: 20, y: HEADER_PAD, height: 20 });
     const wider = { ...bounds, width: 300 };
     expect(recordedLayout(trait, wider)![0]!.aside).toEqual(layoutBody(s, wider, measure)[0]!.aside);
+  });
+});
+
+describe('a header with more lines on one side', () => {
+  const bounds = { x: 0, y: 0, width: 300, height: 200 };
+  const below = { kind: 'label', text: 'a' } as const;
+
+  it.each([
+    ['aside', { text: 'Build', aside: 'Queued\nRetrying' }, { y: HEADER_PAD + 10, height: 20 }, { y: HEADER_PAD, height: 40 }],
+    ['title', { text: 'Build\nTest', aside: 'v2' }, { y: HEADER_PAD, height: 40 }, { y: HEADER_PAD + 10, height: 20 }],
+  ] as const)('is as tall as its %s, each text centered in the band', (_side, texts, title, aside) => {
+    const s = spec([{ kind: 'header', ...texts }, below]);
+    const [head, row] = layoutBody(s, bounds, measure);
+    expect(head).toMatchObject(title);
+    expect(head!.aside).toMatchObject(aside);
+    expect(row!.y).toBe(40 + HEADER_PAD * 2 + 8);
+    const trait = { ...bodyTrait(s, bounds, measure), ...bodyLayoutOf(s, { outline: 'rect' }, measure) };
+    expect(headerPadOf(trait.header!)).toBe(HEADER_PAD);
+    expect(recordedLayout(trait, bounds)![0]).toMatchObject({ ...title, aside });
+  });
+
+  it('puts the aside of a band saved with its width alone on the title\'s line', () => {
+    const s = spec([{ kind: 'header', text: 'T', aside: 'v2' }, below]);
+    const built = { ...bodyTrait(s, bounds, measure), ...bodyLayoutOf(s, { outline: 'rect' }, measure) };
+    const saved = { ...built, header: { ...built.header!, aside: { width: 20 } } };
+    expect(headerPadOf(saved.header)).toBe(HEADER_PAD);
+    expect(recordedLayout(saved, bounds)![0]!.aside).toEqual(layoutBody(s, bounds, measure)[0]!.aside);
   });
 });
 

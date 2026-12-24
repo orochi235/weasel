@@ -8,6 +8,7 @@ import {
   DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, headerOf, layoutBody, rowHeights, stackRows, type BodySpec, type MeasureRowText, type Row, type RowBox, type RowTextStyle,
 } from './body';
 import { growToFit } from './bodyFit';
+import { headerPadOf } from './bodyMeasure';
 import type { Bounds } from './outline';
 import type { BodyDivider, BodyLayout, BodyRoom, DiagramNode, FixedBody, HeaderBand } from './types';
 import { rectsEqual, type Rect } from '@weasel-js/geom';
@@ -95,7 +96,8 @@ const rowStyle = (s: TextData['style']): RowTextStyle => ({
 });
 
 const sameBand = (a: HeaderBand | undefined, b: HeaderBand): boolean =>
-  a !== undefined && a.height === b.height && a.text.y === b.text.y && a.text.height === b.text.height && a.aside?.width === b.aside?.width;
+  a !== undefined && a.height === b.height && a.text.y === b.text.y && a.text.height === b.text.height
+  && a.aside?.width === b.aside?.width && a.aside?.y === b.aside?.y && a.aside?.height === b.aside?.height;
 
 /** A body's text nodes: each row's by its place, and its header's aside. */
 interface BodyTexts { rows: ReadonlyMap<number, string>; aside: string | undefined }
@@ -152,11 +154,10 @@ export function relayoutBodies(scene: RelayoutScene, ids: Iterable<string>, meas
       const data = scene.get(rowNodes.get(i) as never)?.data as TextData | undefined;
       const text = textOf(rowNodes.get(i));
       const style = rowStyle(data?.style);
-      // The band records its text's line box, so the room left either side of it is the header's pad.
       const band = i === 0 ? trait.header : undefined;
       if (band === undefined) return textRow(text, style, data?.bodyField, rooms.get(i));
       const aside = asideNode === undefined ? {} : { aside: textOf(asideNode) };
-      return { kind: 'header', text, style, pad: (band.height - band.text.height) / 2, ...aside };
+      return { kind: 'header', text, style, pad: headerPadOf(band), ...aside };
     });
     const spec: BodySpec = { outline: trait.outline, rows, padding: layout.padding, gap: layout.gap, verticalAlign: layout.verticalAlign };
     const heights = rowHeights(spec, measure);
