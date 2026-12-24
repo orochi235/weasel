@@ -2,11 +2,12 @@ import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@wease
 import { createMemoryAdapter, createRecordCache, type OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
-import { autoRecord, isAutoRecord, isClearable, isEmptyRecord, recordValue } from './stamp';
+import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
 import { createSnapshots, readSelectorsOf, resolveHeld, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { canPinEmpty } from './leafRecord';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
@@ -37,8 +38,10 @@ export interface PrefsStore<S extends PrefGroup> {
   /** On a scoped pref, writes the value the selectors' own values name, or
    *  with `at` the one named with each selector there set to the option given,
    *  making what is stored the shape its `scopes` declare on the way. A
-   *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a clearable leaf
-   *  that is not split pins it empty; only `reset` stores nothing for it. */
+   *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a leaf that may
+   *  read nothing, a clearable one or one whose default is `undefined`, pins it empty; only `reset` stores nothing for
+   *  it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
+   *  nothing with nothing stored. */
   set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection }): void;
   /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
    *  Reads inside it see each write at once. Nests, the outermost telling; a throw keeps and tells of the writes
@@ -55,17 +58,17 @@ export interface PrefsStore<S extends PrefGroup> {
    *  auto or pinned as its schema starts it, and pinned at exactly what holding nothing reads, every scope member
    *  included. With no path, or `''`, the root's, all. */
   isAtReset(path?: string): boolean;
-  /** Whether anything is stored for the leaf: a value it is pinned at, a mark that a clearable leaf is pinned
+  /** Whether anything is stored for the leaf: a value it is pinned at, a mark that it is pinned
    *  empty, or a mark that it is auto where its schema starts it pinned. A mark for a leaf that does not opt into
-   *  auto, or an empty one for a leaf that is not clearable, is read as nothing stored. */
+   *  auto, or an empty one for a leaf that is not clearable and has a default, is read as nothing stored. */
   isSet(path: PrefPath<S>): boolean;
   /** The leaves now auto: unpinned, each reading its `auto.value` (`prefAutoValue`; a store computes nothing
    *  else), never its default. The same set until something changes. */
   auto(): ReadonlySet<string>;
   /** Whether the leaf is auto now. */
   isAuto(path: PrefPath<S>): boolean;
-  /** Unpin the leaf, given true; given false, pin it at the value it reads now, a clearable leaf reading
-   *  nothing pinned empty. A leaf whose schema does not
+  /** Unpin the leaf, given true; given false, pin it at the value it reads now. One reading nothing is
+   *  pinned empty where it is clearable or its default is `undefined`, else at its default. A leaf whose schema does not
    *  declare `auto` is always pinned, and turning it auto warns and does nothing. */
   setAuto(path: PrefPath<S>, next: boolean): void;
   /** Every leaf's value as a nested tree. The same object until something
@@ -76,7 +79,7 @@ export interface PrefsStore<S extends PrefGroup> {
   unset(): ReadonlySet<string>;
   /** Every stored record as a nested tree, unrepaired, including records no
    *  leaf describes. A mark that a leaf is auto holds no value and is left
-   *  out, as is one that a clearable leaf is pinned empty; `auto` names the first. The same object until
+   *  out, as is one that a leaf is pinned empty; `auto` names the first. The same object until
    *  something changes. */
   stored(): Record<string, unknown>;
   /** `changes` is empty when only records no leaf describes changed. A
@@ -228,10 +231,9 @@ export function createPrefsStore<S extends PrefGroup>(
       }
       const now = current();
       if (now.auto.has(path) === next) return;
-      // Only a clearable leaf can pin an empty value.
       if (!next) {
         const held = now.held.get(path);
-        writes.pin(path, leaf, held === undefined && !isClearable(leaf) ? leaf.default : held);
+        writes.pin(path, leaf, held === undefined && !canPinEmpty(leaf) ? leaf.default : held);
       }
       else if (prefStartsAuto(leaf)) cache.delete(path);
       else cache.set(path, autoRecord(version));

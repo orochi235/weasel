@@ -7,8 +7,8 @@ import type { OwnedRecordCache } from '@weasel-js/storage';
 import { blendPref, type PrefBlend } from './blend';
 import { assignPrefValueAt, setOwnPrefValue, prefOverridesLookup, prefStoredSelectors, repairScope, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { isAutoRecord, isClearable, isEmptyRecord, recordValue } from './stamp';
-import { prefCanAuto, prefStartsAuto } from './autoReset';
+import { leafRecordOf } from './leafRecord';
+import { prefStartsAuto } from './autoReset';
 import { repairedOverridesOf } from './repairedOverrides';
 
 export interface Snapshot {
@@ -128,24 +128,21 @@ export function createSnapshots(source: SnapshotSource): { current: () => Snapsh
     const unset = new Set<string>();
     const auto = new Set<string>();
     for (const [path, leaf] of leaves) {
-      const record = cache.get(path);
-      const mark = cache.has(path) && isAutoRecord(record);
-      const empty = cache.has(path) && isEmptyRecord(record);
-      // A mark for a leaf that does not opt into auto, or an empty pin for one that is not clearable, is repaired to nothing stored.
-      const has = cache.has(path) && (mark ? prefCanAuto(leaf) : !empty || isClearable(leaf));
-      if (!has) unset.add(path);
-      if (has ? mark : prefStartsAuto(leaf)) {
+      const stored = leafRecordOf(cache, path, leaf);
+      if (stored.is === 'unset') unset.add(path);
+      if (stored.is === 'auto' || (stored.is === 'unset' && prefStartsAuto(leaf))) {
         held.set(path, autoHeld(path, leaf));
         auto.add(path);
         continue;
       }
-      if (!has || empty) {
-        held.set(path, has ? undefined : unsetHeld(path, leaf));
+      if (stored.is !== 'value') {
+        held.set(path, stored.is === 'empty' ? undefined : unsetHeld(path, leaf));
         continue;
       }
+      const record = cache.get(path);
       raw.set(path, record);
       const same = previous?.raw.has(path) && previous.raw.get(path) === record;
-      held.set(path, same ? previous!.held.get(path) : readStored(source, leaf, recordValue(record), () => unsetHeld(path, leaf)));
+      held.set(path, same ? previous!.held.get(path) : readStored(source, leaf, stored.value, () => unsetHeld(path, leaf)));
     }
     previous = { raw, held };
 
