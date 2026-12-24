@@ -1,0 +1,412 @@
+{
+ "run": 1686,
+ "areas": [
+  {
+   "area": "pdf.objects",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "968c8fbd69f47fbd60259bcc3bbae8a6747827d1",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/drawCommands.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/groupOps.test.ts",
+        "packages/pdf/src/groupOps.ts",
+        "packages/pdf/src/drawCommands.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/groupOps.ts",
+        "packages/pdf/src/color.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/groupOps.ts",
+        "packages/pdf/src/groupOps.test.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/groupOps.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/groupOps.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/groupOps.ts",
+        "packages/pdf/src/groupOps.test.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/pdf/src/groupOps.ts",
+        "packages/pdf/README.md",
+        "packages/pdf/src/color.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/images.ts",
+        "packages/pdf/src/color.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/images.test.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/pdf/src/objects.ts",
+        "packages/pdf/src/rollback.test.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/pbt.fixture.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/writePdf.pbt.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 06e7e09232 (guided)",
+       "sha": "06e7e09232"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed d3f2389e42 (guided)",
+       "sha": "d3f2389e42"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed b6145d801d (guided)",
+       "sha": "b6145d801d"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed b6145d801d (guided)",
+       "sha": "b6145d801d"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed b6145d801d (guided)",
+       "sha": "b6145d801d"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed b6145d801d (guided)",
+       "sha": "b6145d801d"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed b6145d801d (guided)",
+       "sha": "b6145d801d"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 4cd827b633 (guided)",
+       "sha": "4cd827b633"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 4cd827b633 (guided)",
+       "sha": "4cd827b633"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 5b5aa6d6c5 (guided)",
+       "sha": "5b5aa6d6c5"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 3dbaf1e344 (guided)",
+       "sha": "3dbaf1e344"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed c10b142c60 (guided)",
+       "sha": "c10b142c60"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 07f30336f3 (guided)",
+       "sha": "07f30336f3"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1686-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 118.94905,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "pdf.resources",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "968c8fbd69f47fbd60259bcc3bbae8a6747827d1",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/pdfCheck.fixture.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/pdfCheck.fixture.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": true,
+       "files": [
+        "packages/pdf/src/shading.ts",
+        "packages/pdf/src/shading.test.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/shading.ts",
+        "packages/pdf/src/shading.test.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/shading.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/shading.ts",
+        "packages/pdf/src/pdfCheck.fixture.ts",
+        "packages/pdf/src/shading.test.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/shading.ts",
+        "packages/pdf/src/shading.test.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/pdfReader.fixture.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/pdfReader.fixture.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderSceneToPixels.ts",
+        "packages/pdf/src/regionsPdf.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/regionsPdf.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/writePdf.pbt.test.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/objects.pbt.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed a745aaedb6 (guided)",
+       "sha": "a745aaedb6"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 0608d0c14a (guided)",
+       "sha": "0608d0c14a"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 663855722b (guided)",
+       "sha": "663855722b"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 663855722b (guided)",
+       "sha": "663855722b"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 06833194bd (guided)",
+       "sha": "06833194bd"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] (scour): fixed 7816aeecef (guided)",
+       "sha": "7816aeecef"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 8eb0aab634 (guided)",
+       "sha": "8eb0aab634"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed b007c4ecec (guided)",
+       "sha": "b007c4ecec"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 2eece17323 (guided)",
+       "sha": "2eece17323"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 0a38fe96f7 (guided)",
+       "sha": "0a38fe96f7"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 986041fae1 (guided)",
+       "sha": "986041fae1"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 4d7d934afd (guided)",
+       "sha": "4d7d934afd"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed fb24cd3c37 (guided)",
+       "sha": "fb24cd3c37"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1686-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 118.952,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "968c8fbd69f47fbd60259bcc3bbae8a6747827d1",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-24T18:49:49.973Z",
+ "finished": "2026-12-24T20:48:47.096Z",
+ "landing": "main merged 2f37ff96a6 by hand",
+ "landedAt": "2026-12-24T19:31:15.000Z"
+}

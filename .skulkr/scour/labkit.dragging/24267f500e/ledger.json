@@ -70,6 +70,61 @@
    "at": "2026-12-05T22:40:52.023Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2946816,
+   "minutes": 1.0347333333333333,
+   "at": "2026-12-24T06:31:22.814Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.28638969999999997,
+   "minutes": 1.0730833333333334,
+   "at": "2026-12-24T06:32:28.152Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2578061,
+   "minutes": 0.8482000000000001,
+   "at": "2026-12-24T06:33:20.115Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2603208,
+   "minutes": 1.0128,
+   "at": "2026-12-24T06:34:23.610Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2990167,
+   "minutes": 1.0285,
+   "at": "2026-12-24T06:35:26.667Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -286,6 +341,237 @@
      5
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "Undo can make a valid palette placement look occupied",
+   "where": "packages/labkit/src/dragdrop/DragDropRuntime.tsx:147 (useDragDrop)",
+   "severity": "medium",
+   "scenario": "Place a palette item into an empty slot whose onDragOver rejects occupied slots, let the trial render, then undo to the saved pre-drop state and place again. If undo restores the original state reference, the preflight checks the cached occupied state and rejects the placement. The rendered empty state should allow it.",
+   "fix": [
+    "packages/labkit/src/dragdrop/DragDropRuntime.tsx"
+   ],
+   "size": "function",
+   "cause": "speculative drop cache has no render or undo lifetime",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Batched placements can announce an addition that gets rejected",
+   "where": "packages/labkit/src/dragdrop/DragDropRuntime.tsx:148 (useDragDrop)",
+   "severity": "medium",
+   "scenario": "A caller using React state invokes place twice in one event when the center has room for exactly one item. When React defers both updaters until render, both preflight checks see the empty slot and emit canvas.itemAdded. The second updater then sees the occupied slot and rejects it. Only the actual addition should be announced and eligible for an undo snapshot.",
+   "fix": [
+    "packages/labkit/src/dragdrop/DragDropRuntime.tsx",
+    "packages/labkit/src/trial/useTrialDragDrop.tsx"
+   ],
+   "size": "design",
+   "cause": "preflight and commit validate different state snapshots",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "First placement throws for an undefined initial state",
+   "where": "packages/labkit/src/dragdrop/DragDropRuntime.tsx:147 (useDragDrop)",
+   "severity": "medium",
+   "scenario": "A palette consumer uses a state of Item | undefined with undefined representing an empty canvas and mounts the drop target. On the first keyboard placement or pointer drop, droppedRef is null and dropped?.from equals the undefined live state, so the expression dereferences dropped.to and throws before onDrop can create the item.",
+   "fix": [
+    "packages/labkit/src/dragdrop/DragDropRuntime.tsx"
+   ],
+   "size": "line",
+   "cause": "optional chaining makes an absent cache look like a matching state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Drag feedback stays at the old world point after a camera change",
+   "where": "packages/labkit/src/dragdrop/DragDropRuntime.tsx:130 (useDragDrop)",
+   "severity": "medium",
+   "scenario": "Hold a palette drag over an occupied location and zoom or pan the canvas with the pointer stationary so an empty location moves under it. The cached world point and red feedback still describe the occupied location. The release uses the new camera mapping and can accept the drop while the preview says it will be refused.",
+   "fix": [
+    "packages/labkit/src/dragdrop/DragDropRuntime.tsx"
+   ],
+   "size": "design",
+   "cause": "hover stores world coordinates without tracking camera changes",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Long drag labels and refusal reasons are clipped on narrow screens",
+   "where": "packages/labkit/src/dragdrop/DragGhost.less:3 (.lk-drag-ghost)",
+   "severity": "medium",
+   "scenario": "Drag an item on a phone-sized viewport where its label or refusal sentence is wider than the viewport in the current font. The ghost forces a single line. Flipping it to the other side only moves its left edge to zero and leaves the end of the text inaccessible. The ghost should fit the viewport and wrap the text.",
+   "fix": [
+    "packages/labkit/src/dragdrop/DragGhost.tsx",
+    "packages/labkit/src/dragdrop/DragGhost.less"
+   ],
+   "size": "function",
+   "cause": "unbounded nowrap ghost width",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A secondary press starts a drag for standalone Palette consumers",
+   "where": "packages/labkit/src/dragdrop/Palette.tsx:27 (Palette)",
+   "severity": "low",
+   "scenario": "Mount the exported Palette with a custom onDragStart and right-click an item. The component focuses the item and reports a drag start even though the user made a context-menu press. The default hook filters the button later, so the behavior differs for the two supported callback paths.",
+   "fix": [
+    "packages/labkit/src/dragdrop/Palette.tsx"
+   ],
+   "size": "line",
+   "cause": "pointer-button filtering is delegated to the default callback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Moving the pointer can draw an old drop verdict at the new spot",
+   "where": "packages/labkit/src/dragdrop/feedbackLayer.ts:14 (withDragFeedback)",
+   "severity": "medium",
+   "scenario": "With the boundary rule in dragDrop.test.tsx, move from an allowed point to a refused point on the same canvas. The move publishes new screen coordinates immediately and the frame probe replaces feedback later. A paint of the intermediate state draws the previous green verdict at the new point where releasing refuses the drop. The ghost can likewise carry the previous point's refusal reason into an allowed spot.",
+   "fix": [
+    "packages/labkit/src/dragdrop/DragDropRuntime.tsx",
+    "packages/labkit/src/dragdrop/feedbackLayer.ts"
+   ],
+   "size": "design",
+   "cause": "pointer position and its feedback are published independently",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An accepted drop probes the release twice",
+   "where": "packages/labkit/src/dragdrop/DragDropRuntime.tsx:150 (useDragDrop)",
+   "severity": "low",
+   "scenario": "Release over an accepted spot with a trial whose writer applies the updater synchronously, as in dragDropPlace.test.tsx. The hook calls `onDragOver` before emitting and then again inside the updater with the same unchanged state. This doubles release validation work even though the hook documents one probe at release.",
+   "size": "function",
+   "cause": "updater repeats validation even when its state was already checked",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/dragdrop/DragDropRuntime.tsx"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Secondary-button presses on a palette item steal focus from the current control",
+   "where": "packages/labkit/src/dragdrop/Palette.tsx:22 (Palette)",
+   "severity": "low",
+   "scenario": "With a text control focused, right-click a palette item. Palette cancels the press, forcibly focuses the item, and calls onDragStart even though useDragDrop rejects that button. Dismissing the context menu leaves keyboard focus on the palette and subsequent typing goes to the wrong control.",
+   "size": "line",
+   "cause": "focus changes before filtering the pointer button",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -304,8 +590,47 @@
     "at": "2026-11-26T05:11:04.020Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2526
  },
  "lines": 890,
- "firstArea": "labkit.part1_1"
+ "firstArea": "labkit.part1_1",
+ "reviewAt": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+ "fixMoves": [
+  {
+   "run": 692,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "to": "cfe429f6e8d8f9aeeb402f286cc1df96f0d6d181",
+   "kept": 0.981
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "cfe429f6e8d8f9aeeb402f286cc1df96f0d6d181",
+   "to": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+   "changed": true
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+   "to": "a3f68d221a9a57b9a1febaab35a95b30537a35ce",
+   "changed": false
+  }
+ ]
 }
