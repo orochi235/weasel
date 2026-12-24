@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLOT_THEME, seriesColor } from '../theme';
+import { PLOT_THEME, seriesColor, type PlotFont } from '../theme';
+import { CHART_PAD } from '../chartTitle';
 import { compileSankey, formatFlow } from './compile';
 import { renameSankeyNode, setSankeyValue } from './edit';
 import { sankeyEditor } from './editor';
@@ -105,6 +106,30 @@ describe('compileSankey', () => {
     const keys = byKey(ENERGY).marks.map((m) => m.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(byKey(setSankeyValue(ENERGY, 0, 99)).marks.map((m) => m.key)).toEqual(keys);
+  });
+
+  it('sets a node label or value too wide for the room beside its node smaller until it fits inside the padding', () => {
+    const sized = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize * 0.6), height: Math.ceil(font.fontSize * 1.2) });
+    // At the theme's size the source's name is wider than the whole chart, and so is the target's.
+    const long = 'A source whose name runs on very long';
+    expect(sized(long, PLOT_THEME.font).width).toBeGreaterThan(240);
+    const data: SankeyData = { kind: 'sankey', links: [{ source: long, target: 'A target with a long name too', value: 1234567 }] };
+    const { marks } = compileSankey(data, { width: 240, height: 200 }, PLOT_THEME, sized);
+    const get = (key: string) => marks.find((m) => m.key === key);
+    // The source grows right, the target left: each stays inside the chart's padding.
+    const right = get('node:0:label')!;
+    expect(right.data.text).toBe(long);
+    expect(right.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+    expect(right.pose.x + right.pose.width).toBeLessThanOrEqual(240 - CHART_PAD + 1e-9);
+    const left = get('node:1:label')!;
+    expect(left.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+    expect(left.pose.x).toBeGreaterThanOrEqual(CHART_PAD - 1e-9);
+    for (const value of ['node:0:value', 'node:1:value']) {
+      const mark = get(value);
+      if (mark === undefined) continue;
+      expect(mark.pose.x).toBeGreaterThanOrEqual(CHART_PAD - 1e-9);
+      expect(mark.pose.x + mark.pose.width).toBeLessThanOrEqual(240 - CHART_PAD + 1e-9);
+    }
   });
 
   it('does not throw on an empty chart or a tiny box', () => {

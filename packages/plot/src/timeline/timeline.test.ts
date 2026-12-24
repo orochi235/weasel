@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handlesOf } from '../editing/editors';
-import { PLOT_THEME, seriesColor } from '../theme';
+import { PLOT_THEME, seriesColor, type PlotFont } from '../theme';
 import { compileTimeline, timelineSlotAt } from './compile';
 import { moveTimelinePeriod, setTimelineEvent, setTimelinePeriodLabel, setTimelineSectionName, timelinePeriodAt } from './edit';
 import { timelineEditor } from './editor';
@@ -60,6 +60,31 @@ describe('compileTimeline', () => {
     expect(band.pose.width).toBeCloseTo(2 * layout.columnWidth);
     expect(get('section:0:label')).toBeUndefined();
     expect(get('title')!.data.text).toBe('History');
+  });
+
+  it('sets a period, event, or section name too wide for its box smaller until it fits, whole, in a short chart too', () => {
+    const sized = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize * 0.6), height: Math.ceil(font.fontSize * 1.2) });
+    const data: TimelineData = {
+      kind: 'timeline',
+      sections: [{
+        name: 'The long industrial age of steam',
+        periods: [{ label: 'Industrial revolution begins', events: ['Spinning jenny invented here'] }, { label: 'Railways spread everywhere', events: [] }],
+      }],
+    };
+    for (const height of [400, 90]) {
+      const { marks } = compileTimeline(data, { width: 240, height }, PLOT_THEME, sized);
+      const get = (key: string) => marks.find((m) => m.key === key)!;
+      for (const [label, box] of [['period:0:label', 'period:0:box'], ['period:1:label', 'period:1:box'], ['event:0:0:label', 'event:0:0:box'], ['section:0:label', 'section:0:header']] as const) {
+        const text = get(label);
+        const within = get(box).pose;
+        expect(text.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+        expect(text.pose.x).toBeGreaterThanOrEqual(within.x);
+        expect(text.pose.x + text.pose.width).toBeLessThanOrEqual(within.x + within.width + 1e-9);
+      }
+      expect(get('period:0:label').data.text).toBe('Industrial revolution begins');
+      const [a, b] = [get('period:0:label').pose, get('period:1:label').pose];
+      expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+    }
   });
 
   it('keeps every key unique, and draws nothing but the title for an empty timeline in a tiny box', () => {

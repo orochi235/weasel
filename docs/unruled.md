@@ -7858,3 +7858,8 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): `insertXyRow` given a label on a chart along a range axis throws, as
   `setXyCategory` does, rather than dropping the label or turning the axis to categories, which would lose its ends.
   With no label it inserts the row as before (plot.xychart D26).
+- 2026-12-24 (the ruling's direction): a timeline's period labels and events are set smaller until each fits its own
+  box, and a section name its header, inside a small inset, on top of the shrink a short timeline takes. A sankey's
+  node name and value are set smaller until each fits between its anchor and the chart's padding on the side it grows
+  toward, before the overlap pass. Both are written whole, as a chart title is (2026-12-23 above), through one shared
+  `fittedFont` (plot.xychart D22, D23).
