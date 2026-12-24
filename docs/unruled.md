@@ -7474,3 +7474,6 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): `isPaint` narrows to `{ kind?: string; color?: unknown }`. It claimed a string `color`
   that nothing checks on a registered kind. Refusing a registered paint whose `color` is no string was the alternative
   (`paint.color` D10).
+- 2026-12-24 (the fixer's call): `gradientForBounds` with `units: 'bounds'` ignores the box it is given and answers
+  fractions spanning the painted node's box. Scaling the given box's own coordinates was the alternative, and placed
+  the ramp outside the node (`paint.color` D9).

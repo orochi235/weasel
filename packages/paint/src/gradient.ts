@@ -43,8 +43,8 @@ export function resolveGradientStops(stops: readonly GradStop[]): ResolvedGradie
  * `space` is a gradient's `interpolate`. Alpha is linear in every space —
  * only the color channels travel through OKLab or OKLCh, premultiplied by
  * alpha as in CSS, so a transparent stop lends its neighbor opacity and no
- * color, though an OKLCh hue still turns toward it. Returns transparent black for an empty list; a NaN `t` reads as the
- * first stop.
+ * color, though an OKLCh hue still turns toward it. Returns transparent black
+ * for an empty list; a NaN `t` reads as the first stop.
  */
 export function sampleResolvedStops(
   stops: readonly ResolvedGradientStop[], t: number, space: ColorSpace = 'rgb',
@@ -171,7 +171,9 @@ function conicArmRadius(units: GradientPaint['units']): number {
 /**
  * A gradient spanning a box left edge to right edge through its vertical
  * center (linear) or filling it (radial / conic) — a starting geometry when
- * only the shape's bounds are known.
+ * only the shape's bounds are known. In `'bounds'` units the geometry is in
+ * fractions of the painted node's box, so it spans that box whatever `bounds`
+ * is.
  */
 export function gradientForBounds(
   kind: GradientKind,
@@ -179,12 +181,13 @@ export function gradientForBounds(
   stops: GradStop[],
   units?: GradientPaint['units'],
 ): GradientPaint {
-  const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  const box = units === 'bounds' ? { x: 0, y: 0, width: 1, height: 1 } : bounds;
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   if (kind === 'linear-gradient') {
     return {
       kind: 'linear-gradient',
-      from: { x: bounds.x, y: center.y },
-      to: { x: bounds.x + bounds.width, y: center.y },
+      from: { x: box.x, y: center.y },
+      to: { x: box.x + box.width, y: center.y },
       stops,
       units,
     };
@@ -193,7 +196,7 @@ export function gradientForBounds(
     return {
       kind: 'radial-gradient',
       center,
-      radius: Math.max(bounds.width, bounds.height) / 2,
+      radius: Math.max(box.width, box.height) / 2,
       stops,
       units,
     };

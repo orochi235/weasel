@@ -196,6 +196,13 @@ describe('gradientForBounds', () => {
       angle: 0,
     });
   });
+
+  it("spans the node's own box in 'bounds' units, whatever box it is given", () => {
+    const center = { x: 0.5, y: 0.5 };
+    expect(gradientForBounds('linear-gradient', bounds, BW, 'bounds')).toMatchObject({ from: { x: 0, y: 0.5 }, to: { x: 1, y: 0.5 } });
+    expect(gradientForBounds('radial-gradient', bounds, BW, 'bounds')).toMatchObject({ center, radius: 0.5 });
+    expect(gradientForBounds('conic-gradient', bounds, BW, 'bounds')).toMatchObject({ center, angle: 0 });
+  });
 });
 
 describe('conic conversions respect the unit system', () => {
