@@ -61,7 +61,8 @@ export interface WorkspaceProps {
   /** The workspace's measured size, which the canvas fills. */
   hostDims: { width: number; height: number };
   pages: DocPages;
-  /** The page the grid, the symmetry center and the mode tint go by: the one in view, or the last that was. */
+  /** The page the grid, the symmetry center and the mode tint's strips go by: the one in view, or the last that was.
+   *  The tint leaves every page in `pages` uncovered. */
   shownPage: Pick<PlacedPage, 'x' | 'y' | 'width' | 'height'> & { id?: string };
   /** Fits the view to the shown page, for `viewport.recenter`. */
   recenter: () => void;
@@ -98,14 +99,16 @@ export function Workspace(props: WorkspaceProps): ReactElement {
     () => (groupLabel === null ? null : { label: groupLabel, onExit: leaveAll }),
     [groupLabel, leaveAll],
   );
-  // The mode tint covers the workspace around the page, not the page itself.
+  // The mode tint covers the workspace around the pages, not the pages themselves.
   // Bolder than the modes' own 0.12 so it reads through the stripes.
+  const placedPages = props.pages.placed;
   const workspaceTint = useMemo(() => createWorkspaceTintLayer({
     registry: machine.registry,
     page: () => ({ x: page.x, y: page.y, width: page.width, height: page.height }),
+    pages: () => placedPages,
     intensity: 0.4,
     fallback: group.tint,
-  }), [machine, page.x, page.y, page.width, page.height, group.tint]);
+  }), [machine, page.x, page.y, page.width, page.height, placedPages, group.tint]);
 
   const modeId = useModeId(machine);
   const targetLabel = useModeTargetLabel(machine, scene);
