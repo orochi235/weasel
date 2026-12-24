@@ -1,0 +1,333 @@
+{
+ "run": 1331,
+ "areas": [
+  {
+   "area": "editing.actions",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d2862f52ec2bf3e8347d5099fd1423c480fe6628",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/clone/action.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/clone/action.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/flip/action.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/flip/action.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/lassoSelect/behaviors/selectFromLasso.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/lassoSelect/behaviors/selectFromLasso.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/rotate/session.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/rotate/session.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/swap/swapOps.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/swap/swapOps.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/moveNodes.ts",
+        "packages/editing/src/actions/distribute/action.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/align/action.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/align/align.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/delete/delete.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/copySubtree.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/clone/behaviors.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Clone records one Transform Again offset for copies that moved by different offsets (scour): fixed 79f7ff27ea. When the copied roots sit on layers whose plane scales differ, nothing is recorded for Transform Again to repeat; this holds with or without a placement.",
+       "sha": "79f7ff27ea"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A container can accept a clone at its source position but never receive it (scour): fixed b5cd7ed6a9. Once a move frame is accepted, the behaviors are asked for the commit even at a zero delta; only the default free copy is suppressed there. The transforming reference line is updated.",
+       "sha": "b5cd7ed6a9"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Flip picks a different pivot for the same selection depending on its order (scour): fixed 5351748155, together with D31.",
+       "sha": "5351748155"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Flip mirrors the selected key object (scour): fixed 953152eec2, together with D42.",
+       "sha": "953152eec2"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] A straight two-sample lasso misses shapes on the polygon hit-test path (scour): fixed 333ee23d6f. Core's `polygonRegion` now takes two distinct vertices as a flat region, and geom's `polygonIntersectsPath` reads two vertices as a line. Tested through `hitTestLassoPolygon` with a filled shape, an unfilled one, and a diagonal line. An existing geom test that pinned the old \"under three vertices misses\" behavior was rewritten.",
+       "sha": "333ee23d6f"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A zero-spacing lasso treats repeated stationary samples as a polygon (scour): fixed 98fd345159. `isTinyLasso` now checks for distinct vertices rather than counting them; the default commit and `selectFromLasso` both read it.",
+       "sha": "98fd345159"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] A single-item rotate loses an explicit `each` pivot on replay (scour): fixed 18a636a6fb. The rotate records the pivot the binding asked for.",
+       "sha": "18a636a6fb"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Rotate measures the union pivot from only the members that can turn (scour): fixed b42c9ac13d. Every member counts toward the box; only the turnable ones are turned.",
+       "sha": "b42c9ac13d"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Swap allows a cross-layer exchange that would relayer a locked child (scour): fixed 8aa4f85800. A new core `swapLocked` is checked by `swappable` (so a swap drop never arms) and by the command, which now answers Locked ahead of NotApplicable. `writesLocked` also counts the whole subtree of every `setLayer` op.",
+       "sha": "8aa4f85800"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Swap leaves data-held geometry in the old parent's frame (scour): fixed 6b72e6c1df. Each node the reparent rewrites, envelope children included, has its data worked out once, from the document pose to its final stored pose. This replaces the translation's data op, and the test covers a turned destination parent.",
+       "sha": "6b72e6c1df"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] An unchanged align target can use up a move another target needs (scour): fixed 5351748155. A new core `independentItems` drops any id another selected id holds, carries, or is drawn from, in any order and safely on a cycle. Align, distribute, and flip use it. This reverses an earlier fix (3a50e80bd3), as the ruling asked: a zero-delta entry in `moveEachOps` no longer claims a node ahead of an entry that moves it, and that commit's test was updated to match.",
+       "sha": "5351748155"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Align moves a selected key object away from its reference edge (scour): fixed 953152eec2. A new core `movesKey`, beside `resolveSpatialReference`, says whether moving an item would move the key. Align and flip leave out every item it catches, and when nothing is left `enabled` answers NotApplicable.",
+       "sha": "953152eec2"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Align's hook throws when its saved key node has been deleted (scour): fixed 361a5588b3. `AlignAdapter` and `DistributeAdapter` now require `getNode(id)`, so a deleted selected id is skipped and a deleted key aligns nothing. This is a breaking change; the changeset is `major` and says so, and the adapter table in the arranging reference is updated.",
+       "sha": "361a5588b3"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Cut and Delete pass different operands to the same custom commit (scour): fixed 0e9ac3e6a1. Cut now hands the commit the full operands; only the copy leaves page structure out.",
+       "sha": "0e9ac3e6a1"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Alt-drag previews a path effect at the destination but clones it back at the source (scour): fixed 77a25ff35b. A new core `derivedSources` lists what a derived pose is drawn from. `copyOps` copies those nodes too, under their own parents with their `hidden` flags kept and out of the selection, and `PlaceCopy` gets a fourth argument, `source`. Clone, duplicate, and Transform Again offset the extra copies, and so does a clone dropped into a container. Clone's preview leaves out a derived pose that nothing copied moves, and `copiesLocked` covers the extra copies. A wire copied without its endpoints still follows the originals. The changeset is `minor` because of the new argument, and the reference line is updated.",
+       "sha": "77a25ff35b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A second clone behavior reads poses from before the first behavior's adjustment (scour): fixed f0f7eb0df5. `current` is filled again whenever a behavior returns a transform.",
+       "sha": "f0f7eb0df5"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1331-editing.actions-b1",
+     "verify": {
+      "ok": true,
+      "files": 82,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Keycaps/KeyBank.perf.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 7.484136599999998,
+     "minutes": 32.086933333333334
+    },
+    {
+     "n": 2,
+     "on": "89f63291ceef4a6d66c83265b54ca8d721c00668",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/distribute/plan.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/lassoSelect/action.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/pathfinder/action.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/reorder/index.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Distribute Gaps can move a selection again after spacing it (scour): fixed 7345dabeba. Instead of checking only for a negative advance, the plan now looks at where the boxes would land and refuses unless each start lies past the one before it, counting starts within rounding as equal. I ran the new test on the old code first and it failed. The test plans twice for all 24 selection orders and expects no second move.",
+       "sha": "7345dabeba"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] A lasso leaves its overlay open when its final move callback throws (scour): fixed b23aa4c859. `onEnd` now always clears `open`. If the release sample throws before the behaviors have been told the gesture ended, it cancels them, the same way resize does. Test added.",
+       "sha": "b23aa4c859"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] Pathfinder's lock check misses locked dependents removed with an operand (scour): fixed fe3689a598. The check now uses `reachesLocked` over the whole set of nodes that removing the operands takes, the same check Delete uses. Test added. Other lock checks in the area (group, boolean group, paint) don't delete anything, so this rule doesn't apply to them.",
+       "sha": "fe3689a598"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] Bring Forward can spend a step crossing a sibling on another layer (scour): fixed 9e02f629e0. Core now has a `reorderSiblings` function that splits a parent's children by layer, runs the existing list algorithm on each layer, and writes each result back into the slots that layer already held. `ops.reorder` uses it for all four directions, reading each node's layer through the adapter's `getNode`; an adapter without `getNode` reorders the children as one list, as before. `reorderPlan` calls the same function, so `enabled` and `run` agree. The pure list algorithms and their exports are unchanged. Tests added: a core op test per direction including undo, and action tests for the reported case and for not-applicable.",
+       "sha": "9e02f629e0"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1331-editing.actions-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 82,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Keycaps/KeyBank.perf.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.2981498,
+     "minutes": 7.8019
+    }
+   ]
+  }
+ ],
+ "commit": "d2862f52ec2bf3e8347d5099fd1423c480fe6628",
+ "on": "main",
+ "started": "2026-12-24T02:44:25.242Z",
+ "landing": "main merged d2936da51c by hand",
+ "finished": "2026-12-24T04:54:00.496Z",
+ "landedAt": "2026-12-24T04:25:33.000Z"
+}

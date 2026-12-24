@@ -1,0 +1,318 @@
+{
+ "area": "apps.guide-stoat.src.steps.25-followers_1",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/25-followers/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/25-followers/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/25-followers/GridField.tsx",
+  "apps/guide-stoat/src/steps/25-followers/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/25-followers/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/25-followers/Preferences.tsx",
+  "apps/guide-stoat/src/steps/25-followers/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/25-followers/Stoat.css",
+  "apps/guide-stoat/src/steps/25-followers/Stoat.tsx",
+  "apps/guide-stoat/src/steps/25-followers/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/25-followers/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/25-followers/arrange.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.220264,
+   "minutes": 1.5726333333333333,
+   "at": "2026-12-24T09:16:06.892Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4065531,
+   "minutes": 1.7101833333333334,
+   "at": "2026-12-24T09:17:50.802Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4392887,
+   "minutes": 1.9209166666666668,
+   "at": "2026-12-24T09:19:48.944Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Start color slider reports a swatch that the box does not have",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:212 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select Start and give it a custom fill using the Style panel → colorIndexOf returns -1 and the slider announces the first preset swatch as the current value. The control should indicate that the fill is outside its palette.",
+   "size": "function",
+   "cause": "unknown palette index clamped to first swatch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Deleting Start leaves an enabled color slider that cannot edit anything",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:209 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Select Start and delete it → the Start color slider remains enabled, reports the first swatch and accepts input, while setBoxColor returns immediately because the node is gone. The control should be unavailable while it has no target.",
+   "size": "line",
+   "cause": "missing target availability check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Canceling a Start color drag keeps the preview and leaves its history entry open",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:213 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Move the Start color thumb and press Escape → onInput has already written the new fill into history. Slider calls onCancel without onChange, so the fill stays changed and the next color drag can fold into the canceled drag's unsealed entry. Cancel should restore the pre-drag fill and leave no history entry.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "design",
+   "cause": "durable writes during preview without cancellation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Clicking a hidden or locked box row clears the current selection",
+   "where": "apps/guide-stoat/src/steps/25-followers/SelectionList.tsx:70 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Hide Work in Paint order, select Start, then click Work in Boxes → the row submits a replacement selection containing only Work. The scene rejects hidden nodes and ends up with an empty selection. An unavailable row should leave Start selected.",
+   "size": "function",
+   "cause": "unavailable nodes are passed to the replacement click policy",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Switching canvases leaves dispatches from the previous scope in the active log",
+   "where": "apps/guide-stoat/src/steps/25-followers/DispatchLog.tsx:75 (DispatchLog)",
+   "severity": "low",
+   "scenario": "Trigger a binding on the main canvas, then activate the overview and trigger a binding there → the effect switches to the overview's trace but retains the main canvas's rows. The log presents both without a scope label, including keymap candidates from a scope that is no longer active. The active trace's rows should be shown together.",
+   "size": "function",
+   "cause": "rows outlive the trace that produced them",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The dispatch log collapses to zero height in a short window",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.css:94",
+   "severity": "medium",
+   "scenario": "Shorten the window until the toolbar, palette and 320px canvas consume the app's available height → the log shrinks to zero because it has flex growth with a zero minimum. The outer step can scroll to the canvas overflow, but there is still no log viewport to scroll through the recorded rows.",
+   "size": "function",
+   "cause": "scroll viewport can shrink to zero",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Paint order moves same-layer descendants ahead of earlier painted nodes",
+   "where": "apps/guide-stoat/src/steps/25-followers/TreePanel.tsx:35 (layerRow)",
+   "severity": "low",
+   "scenario": "Open a valid scene with a boxes-layer group whose first child is a backdrop-layer group containing box A and whose second child is box B on the boxes layer → the scene's boxes layer paints A before B in tree preorder. The panel puts B under the first group and A after the whole group as a separate layer root, showing B before A.",
+   "size": "function",
+   "cause": "hierarchy cut at every immediate layer mismatch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Overview resize omits the main canvas's minimum box size",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:264 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select Start and resize it below 60 by 40 using the overview's selection handles. The overview writes the shared scene with the default resize behavior, while the same edit in the main canvas is clamped by DRAG_OPTIONS. The same box should have the same resize floor on both canvases.",
+   "size": "line",
+   "cause": "selectTool options supplied to only one editable canvas",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The Start color slider throws when Start is locked",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:213 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock Start, its page, or the boxes layer in Paint order, then move the Start color thumb. It stays enabled and calls setBoxColor, which calls scene.update. The scene's field edit rejects the inherited or direct lock by throwing. The control should refuse the interaction without throwing.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "line",
+   "cause": "direct slider mutation skips the scene lock check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Hiding a page leaves its paper and caption visible",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:108 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Turn off visibility for Page 1 in Paint order. Its scene contents disappear, but the app still paints its white sheet in both canvases and shows its caption in the main canvas. The visibility toggle should also govern these visual representations of the page. The same mismatch applies when hiding the page run.",
+   "size": "function",
+   "cause": "placed pages feed paper and captions without checking scene visibility",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The dispatch log can skip the first input after switching canvases",
+   "where": "apps/guide-stoat/src/steps/25-followers/DispatchLog.tsx:79 (DispatchLog)",
+   "severity": "low",
+   "scenario": "Scroll to zoom on the overview while the main canvas is active, or return to the main canvas with a wheel gesture. The wheel event activates the other scope and dispatches before the effect subscribes to its trace. If the trace already recorded that event, since(0).cursor skips it. If the trace was unwatched and recording was disabled, the event never enters it. The log should include the input that changed the active canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "trace subscriptions follow active scope after dispatch and discard buffered entries",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Add box remains enabled for a locked lane",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:141 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "With a slot free, lock the Lane in Paint order, then click Add box or press B. The action's enabled predicate still accepts because it checks only lane existence and capacity. The scene rejects adding a child under the locked lane with an exception instead of the action reporting a disabled reason.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "line",
+   "cause": "action eligibility omits effective lane lock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.guide-stoat.src.steps.25-followers",
+ "lines": 1005
+}

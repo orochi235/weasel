@@ -1,0 +1,416 @@
+{
+ "run": 1487,
+ "areas": [
+  {
+   "area": "path-tools.outlines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/actions.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/actions.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/actions.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/actions.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/actions.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEffects/actions.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/pathCommands/releaseCompound.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/releaseCompound.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/releaseCompound.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/releaseCompound.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/releaseCompound.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/cutJoin.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/cutJoin.ts",
+        "packages/geom/src/booleans/snipAtCrossings.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/cutJoin.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/simplifyOffset.ts",
+        "packages/path-tools/src/pathCommands/cutJoin.ts",
+        "packages/geom/src/booleans/snipAtCrossings.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/shared/outlineSession.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Path-effect edits write an effect that is locked (scour): fixed 1fc75faf07",
+       "sha": "1fc75faf07"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Effects can be made from sources with no outline to read (scour): fixed 9996ea9840",
+       "sha": "9996ea9840"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Expand loses paint the effect inherits from its group (scour): fixed 4a16f63740",
+       "sha": "4a16f63740"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Expand deletes an effect that shows nothing, along with its hidden sources (scour): fixed 3a2d5dfba6",
+       "sha": "3a2d5dfba6"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Expanding a source effect deletes an unselected effect that reads it (scour): fixed e46f9753cb",
+       "sha": "e46f9753cb"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Expand can consume a locked hidden source (scour): fixed e46f9753cb",
+       "sha": "e46f9753cb"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Cut at Crossings deletes the cut path's children (scour): fixed e46f9753cb",
+       "sha": "e46f9753cb"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Release Compound Path miscounts a contour's anchors, so its widths and colors shift (scour): fixed 9aeebdd8f7",
+       "sha": "9aeebdd8f7"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] The same miscount for contours that open without a move or follow an empty close (scour): fixed 9aeebdd8f7",
+       "sha": "9aeebdd8f7"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] The compound test misreads how many contours a path opens (scour): fixed acf18e3f37",
+       "sha": "acf18e3f37"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Replaced paths nested inside one another are lost with the outer one (scour): fixed e46f9753cb",
+       "sha": "e46f9753cb"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Join deletes the second path's children (scour): fixed e46f9753cb",
+       "sha": "e46f9753cb"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] A cut piece's anchor data is matched by searching for its source afterward (scour, recurs): fixed 12857e409a. The cut itself now says where each point came from.",
+       "sha": "12857e409a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Same cause as D52, on cut pieces (scour, recurs): fixed 12857e409a",
+       "sha": "12857e409a"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A simplified path's anchor data is matched by position afterward (scour, recurs): fixed 5f4ff6068d. The fit now says where each anchor came from, and `pieceOrigins.ts` is deleted.",
+       "sha": "5f4ff6068d"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Knead silently drops a stroke over text whose font is still loading (scour): fixed 816d74f620",
+       "sha": "816d74f620"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1487-path-tools.outlines-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 7.4934395999999985,
+     "minutes": 28.0332
+    },
+    {
+     "n": 2,
+     "on": "16f18fc89ca6022f2eb78363d02eaec1b1943ca0",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/outlines/createOutlines.ts",
+        "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts",
+        "packages/editing/src/deps/sceneLeaves.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts",
+        "packages/path-tools/src/outlines/outlineStroke.ts",
+        "packages/path-tools/src/outlines/createOutlines.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/outlines/replaceWithPaths.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/outlines/replaceWithPaths.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/joinAnchorData.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/joinAnchorData.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeToPath.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/outlines/outlineStrokeAction.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/outlines/createOutlinesAction.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/pieceOrigins.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathCommands/livePathEdit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Outline Stroke loses the rectangle's stroke geometry after rotation (scour): fixed 27196ee5c2",
+       "sha": "27196ee5c2"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Outline Stroke moves bounds-relative paint (scour): fixed 15909a39d6. Create Outlines on text had the same fault and is covered by the same commit.",
+       "sha": "15909a39d6"
+      },
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] Outline replacement accepts sources whose locked dependents block deletion (scour): not a defect (no longer applies). 16f18fc89c plans every replacement through `planReplace`, which holds back a source with a locked child or reader. `enabled` answers `Locked`, and `replaceNodes.test.ts` covers this for Outline Stroke.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Repeated outline targets insert overlapping replacements (scour): fixed 0427af51cd",
+       "sha": "0427af51cd"
+      },
+      {
+       "id": "D32",
+       "verdict": "not a defect",
+       "line": "[D32] Outline conversion removes nodes that depend on the source (scour): not a defect (no longer applies). 16f18fc89c re-points an unselected reader at the one path that stands in for the source, or leaves the source whole. `replaceNodes.test.ts` covers this, including undo.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Join drops vertex colors when the other path inherits a solid fill (scour): fixed 38a46cdd93",
+       "sha": "38a46cdd93"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Join can discard the second path's variable widths (scour): fixed 38a46cdd93. A first path whose stroke is inherited now takes the widths, with the resolved stroke written out. A first path that shows no stroke still drops them, as the ruling directs; that is tested and recorded in `docs/unruled.md`.",
+       "sha": "38a46cdd93"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Outline Stroke recolors explicitly painted marker heads (scour): fixed 4b75e02a51. I did not add the `markers` option to `strokeRegion`, because it would put a head's line-painted outline underneath its own fill. The new `strokePartsOfLocal` keeps the renderer's order instead. The TODO entry on strokes with no paint still stands.",
+       "sha": "4b75e02a51"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A deferred Outline Stroke uses the zoom from before the font load (scour): fixed b8096f5e9b",
+       "sha": "b8096f5e9b"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Outline Stroke keeps a mutable operand list across font loading (scour): fixed cec3099881",
+       "sha": "cec3099881"
+      },
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] Anchor provenance after a close can refer to an unused endpoint (scour): not a defect (no longer applies). 9b1ac0b4e3 carries each segment's source through the cut and removed `pieceOrigins`. `snipTracked.test.ts` covers a line after a close, a leading close, and an implicit opening.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Offset reassigns vertex paint when a contour starts at a different anchor (scour): fixed af88f20202",
+       "sha": "af88f20202"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1487-path-tools.outlines-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 4.961192800000002,
+     "minutes": 18.186066666666665
+    }
+   ]
+  }
+ ],
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "on": "main",
+ "started": "2026-12-24T08:01:57.785Z",
+ "landing": "main merged b3e5f461ac by hand",
+ "landedAt": "2026-12-24T08:48:18.000Z"
+}

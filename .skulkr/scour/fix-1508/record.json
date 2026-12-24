@@ -1,0 +1,309 @@
+{
+ "run": 1508,
+ "areas": [
+  {
+   "area": "ui.components.Tree",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/TreeRow.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/TreeRow.tsx",
+        "packages/ui/src/components/Tree/treeRowKeys.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeRowKeys.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/TreeRow.tsx",
+        "packages/ui/src/components/Tree/Tree.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/Tree.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/Tree.module.css"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Tree/TreeRowLead.tsx",
+        "packages/ui/src/components/Tree/Tree.module.css"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeGridKeys.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeGridKeys.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/RowTip.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] external drop mark goes stale under a still pointer (scour): fixed 360c5b87a4",
+       "sha": "360c5b87a4"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] hover opens a folder that now refuses the drop (scour): fixed f33e0d5b5e",
+       "sha": "f33e0d5b5e"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] outside drop committed after a release back inside (scour): fixed f33e0d5b5e",
+       "sha": "f33e0d5b5e"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] throwing drop callback leaves the tree stuck in a drag (scour): fixed 6ca0873d5d, in `useReorderDragList` too",
+       "sha": "6ca0873d5d"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] turning off reordering mid-drag still allows an outside drop (scour): fixed f33e0d5b5e. The recurrence of D11 is real; the drag now ends whenever the tree stops taking moves, for any reason.",
+       "sha": "f33e0d5b5e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] drag commits rows that are gone or no longer movable (scour): fixed f33e0d5b5e",
+       "sha": "f33e0d5b5e"
+      },
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] touch scrolling cancels a row reorder (scour): question (should a touch drag of a row start after a hold, or should draggable rows give up touch scrolling?). The defect is real: rows set no `touch-action`. The one-line fix, `touch-action: none`, would stop a finger on any row from scrolling a long tree, such as a layers panel. Starting the drag after a hold avoids that, but it needs new support in `useControlDrags` and has to share the long press with the row's context menu. `ItemList` rows set no `touch-action` either, so one answer should cover both.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] disabled tree runs native row controls (scour): fixed 73823bbf36",
+       "sha": "73823bbf36"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] disabled row leaves its controls operable (scour): fixed 73823bbf36",
+       "sha": "73823bbf36"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] disabled linked rows still navigate (scour): fixed 6fdfc8b32b",
+       "sha": "6fdfc8b32b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] muted selection still dragged and moved by key (scour): fixed 17a78a4d0e",
+       "sha": "17a78a4d0e"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] selected current, muted, or disabled row unreadable in forced colors, fold mark included (scour): fixed ba19679de5 (its browser test has not been run)",
+       "sha": "ba19679de5"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] row link wraps its controls (scour): fixed 34f1ae4614 (the link's layout has a browser test that has not been run)",
+       "sha": "34f1ae4614"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] self-mounting row controls reenter the tab order (scour): fixed f145633786, with one shared hook for `Tree` and `ItemList`",
+       "sha": "f145633786"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] a control's claimed arrow key or Escape still moves focus (scour): fixed 0dc8db0684",
+       "sha": "0dc8db0684"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] tooltip lost when its row's element is replaced (scour): fixed 1d4f21b3de",
+       "sha": "1d4f21b3de"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1508-ui.components.Tree-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 3.0672118,
+     "minutes": 14.438966666666667
+    },
+    {
+     "n": 2,
+     "on": "cf01b077425293eff071678a095adf6376682013",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/Tree.stories.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeKeyboardMove.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeUtils.ts",
+        "packages/ui/src/components/Tree/useTreeNav.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeMoves.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` fixed a949014ccc. The Copyable and DropFromOutside stories allocated ids inside state updaters (scour). Each id is now made once, before the state update is scheduled. This is story code only, so it has no changeset and no permanent test, and I did not run the stories under Strict Mode.",
+       "sha": "a949014ccc"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- `[D34]` fixed db8c616e62. A keyboard move dropped a selected ancestor from the carried selection (scour). Alt+arrows now move what a drag of that row would when those rows share a parent. Otherwise they move only the carried row that is the focused row or holds it. Six new tests cover all four directions; all six fail on the old code. The choice is recorded in `docs/unruled.md`.",
+       "sha": "db8c616e62"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- `[D19]` fixed 7f722464c6. A keyboard indent hid the moved row when controlled expansion was refused (scour).",
+       "sha": "7f722464c6"
+      },
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "- `[D25]` not a defect (no longer applies): a row that becomes immovable during a drag is still moved (scour). 796f45fe70 already filters the carried rows against the current nodes on every move, render, rest, and release, and `Tree.dragUnderChange.test.tsx` covers a lock made mid-drag. I checked a lock made between the press and the first move with a throwaway test, since deleted: nothing moves.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour1508-ui.components.Tree-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 1.113707,
+     "minutes": 6.5678833333333335
+    }
+   ]
+  }
+ ],
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "on": "main",
+ "started": "2026-12-24T08:31:29.107Z",
+ "landing": "main merged cfe3384112 by hand",
+ "landedAt": "2026-12-24T15:14:04.000Z"
+}

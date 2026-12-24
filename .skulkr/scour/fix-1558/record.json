@@ -1,0 +1,389 @@
+{
+ "run": 1558,
+ "areas": [
+  {
+   "area": "icons-plugin",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/collect.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/collect.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/collect.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts",
+        "packages/icons-plugin/src/dev.ts",
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/catalog.ts",
+        "packages/icons-plugin/src/index.ts",
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/rewrite.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts",
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/parse.ts",
+        "packages/icons-plugin/src/rewrite.ts",
+        "packages/icons-plugin/src/collect.ts",
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/pbt.fixture.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/pbt.fixture.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/annotate.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- `[D42]` annotation recovery misses refs split by a line continuation (scour): fixed 274dd9bb82",
+       "sha": "274dd9bb82"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- `[D33]` comment between annotation and literal drops the ref (scour): fixed 3a2824bb9f, in both the parsed and the fallback path",
+       "sha": "3a2824bb9f"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `[D30]` fallback scan drops escaped `${` templates (scour): fixed 38a79b0846",
+       "sha": "38a79b0846"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- `[D38]` dev ignores a declared built table (scour): fixed a4361da4e5. chokidar without fsevents, simulated here as on Linux, reports nothing for a missing path, so the nearest existing directory in the package is watched instead.",
+       "sha": "a4361da4e5"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` a farther regenerated table overrides a nearer one (scour): fixed a4361da4e5. The match with D12 is right: D12 fixed only the startup order. Each table now keeps its file and rank, so one rule decides at startup and while serving.",
+       "sha": "a4361da4e5"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` escaped bare specifier bypasses the bundler (scour): fixed a25f04214d. The match with D13 is right, and one parsed list resolved by the bundler replaces the raw-source regex.",
+       "sha": "a25f04214d"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- `[D27]` relative `icons.gen` resolved to the wrong file (scour): fixed a25f04214d",
+       "sha": "a25f04214d"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- `[D43]` variant named with a query delimiter cannot load (scour): fixed 445e0b9f9a, tested in a build and through a listening dev server",
+       "sha": "445e0b9f9a"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- `[D37]` esbuild's configured loader ignored by the parser (scour): fixed 8e4c7c68f7",
+       "sha": "8e4c7c68f7"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- `[D28]` watch builds reuse calls qualified against an old namespace (scour): fixed 73cfd3d2e3. The new rollup test fails without the fix. rolldown 1.5.1 already passed without it, so nothing here shows whether its transform cache keys on `addWatchFile`.",
+       "sha": "73cfd3d2e3"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- `[D44]` compiled module still holding JSX fails the parse (scour): fixed 62f239a3c5",
+       "sha": "62f239a3c5"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- `[D40]` template fixture changes carriage returns (scour): fixed c24d2ce6ff",
+       "sha": "c24d2ce6ff"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- `[D34]` names the runtime accepts discarded as computed (scour): fixed 5d663a628d",
+       "sha": "5d663a628d"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- `[D25]` JSX attribute re-annotation changes the value (scour): fixed f7be3052ad. The match with D11 is right. The installed oxc-parser leaves entities undecoded, so such refs were missed as well as miswritten. Numeric entities and `amp`, `lt`, `gt`, `quot`, and `apos` are now decoded; other HTML names (`&eacute;`) are not, so a ref spelled with one is still missed.",
+       "sha": "f7be3052ad"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1558-icons-plugin-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 25,
+       "total": 25
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.8291683999999995,
+     "minutes": 19.47935
+    },
+    {
+     "n": 2,
+     "on": "3e88e2090ed840a28df08a9d95bfabc3b79d5e6b",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/rewrite.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/rewrite.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/rewrite.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/rewrite.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/rewrite.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/rewrite.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts",
+        "packages/icons-plugin/src/dev.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/catalog.ts",
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "not a defect",
+       "line": "[D24] a rewritten ref is not escaped as a JavaScript string (scour): not a defect (no longer applies). The ref now goes through `jsString` and the namespace is read decoded; a throwaway test with a quote and a backslash in the namespace passed.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] a type assertion around an `icon()` name leaves its glyph out (scour): fixed 0a105dea30",
+       "sha": "0a105dea30"
+      },
+      {
+       "id": "D48",
+       "verdict": "not a defect",
+       "line": "[D48] a type-only inline icon import reads a table (scour): not a defect (no longer applies). `genUses` skips an import whose specifiers are all type-only; a throwaway test of the reported import found no use recorded.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] a rewritten standalone call can become a directive (scour): fixed 36258b7c5c",
+       "sha": "36258b7c5c"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] a type-only wrapper around the `icon` callee leaves its glyph out (scour): fixed 0a105dea30",
+       "sha": "0a105dea30"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] a module's own `require` is taken for the CommonJS loader (scour): fixed 93189db930. A `createRequire(…)` result, under any import name and in nested scopes too, and an ambient `declare` still warn.",
+       "sha": "93189db930"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] a comment overrides the namespace of the real `scopedIcon` call (scour): fixed e8c04b753b",
+       "sha": "e8c04b753b"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] a half-written `package.json` aborts the dev transform (scour): fixed a4d86c9162. A build still throws on one.",
+       "sha": "a4d86c9162"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] a watch build misses the creation of a declared table (scour): fixed 61afcce37c. An earlier fix worked only for rollup on macOS. A build whose own output goes into the watched directory does not watch it, because it would rebuild forever; this is recorded in `docs/unruled.md`.",
+       "sha": "61afcce37c"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] package ownership stays stale after a nearer `package.json` is added (scour): fixed a4d86c9162",
+       "sha": "a4d86c9162"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour1558-icons-plugin-b2",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 25,
+       "total": 25
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.299342,
+     "minutes": 12.117916666666666
+    }
+   ]
+  }
+ ],
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "on": "main",
+ "started": "2026-12-24T09:48:57.398Z",
+ "ready": "scour1558-icons-plugin-b2",
+ "finished": "2026-12-24T10:23:21.762Z",
+ "landing": "main merged 5cbc09c34b by hand",
+ "landedAt": "2026-12-24T15:14:02.000Z"
+}

@@ -1,0 +1,345 @@
+{
+ "area": "apps.guide-stoat.src.steps.30-kit_2",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/30-kit/Stoat.tsx",
+  "apps/guide-stoat/src/steps/30-kit/StoatMenuBar.tsx",
+  "apps/guide-stoat/src/steps/30-kit/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/30-kit/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/30-kit/arrange.ts",
+  "apps/guide-stoat/src/steps/30-kit/centers.ts",
+  "apps/guide-stoat/src/steps/30-kit/clipboard.ts",
+  "apps/guide-stoat/src/steps/30-kit/commands.ts",
+  "apps/guide-stoat/src/steps/30-kit/connect.ts",
+  "apps/guide-stoat/src/steps/30-kit/document.ts",
+  "apps/guide-stoat/src/steps/30-kit/drawBox.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.21527079999999998,
+   "minutes": 1.5213,
+   "at": "2026-12-24T09:35:43.583Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.45519760000000004,
+   "minutes": 2.1270833333333337,
+   "at": "2026-12-24T09:37:53.527Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.38854690000000003,
+   "minutes": 1.5492833333333333,
+   "at": "2026-12-24T09:39:30.648Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.33679970000000004,
+   "minutes": 1.49665,
+   "at": "2026-12-24T09:41:02.857Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.35024140000000004,
+   "minutes": 1.2784333333333333,
+   "at": "2026-12-24T09:42:22.680Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The overview bypasses the minimum resize size",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.tsx:245 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Resize Start below 60 by 40 in the overview. The overview uses the default resize behavior and can write dimensions that the main canvas's resize behavior rejects, even though both edit the same box.",
+   "size": "line",
+   "cause": "selectTool options passed only to the main canvas",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Hiding a page leaves its paper and caption visible",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.tsx:103 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "In Paint order, turn off page-1. Its scene content disappears, but the white sheet and the caption remain. The paper and captions are both fed the full placed-page array, so hiding the page run or the boxes layer likewise leaves all sheets and captions on screen.",
+   "size": "function",
+   "cause": "page chrome ignores effective scene visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Connection drags snap to hidden boxes",
+   "where": "apps/guide-stoat/src/steps/30-kit/centers.ts:17 (BOX_CENTERS.collect)",
+   "severity": "medium",
+   "scenario": "Hide Work in Paint order, then drag Start's connection near Work's old center. The center snap can pull the endpoint and draw a mark at the hidden box, but releasing there cannot connect to it. Render order and drawn bounds still include that node, whereas picking filters it out.",
+   "size": "function",
+   "cause": "center candidates skip the effective visibility check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/centers.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A modified click on a connection handle falls through the claimed press",
+   "where": "apps/guide-stoat/src/steps/30-kit/connect.ts:116 (connectContribution)",
+   "severity": "low",
+   "scenario": "Hold Shift or Ctrl before pressing a connection handle, then release without moving. The handle claims the pointer and the drag binding supports those modifiers, but the click binding matches only unmodified input. The claimed click falls through and produces the development warning that the grab action is meant to prevent.",
+   "size": "line",
+   "cause": "click binding omits the supported modifier roles",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A clean Paste leaves the previous omission message on screen",
+   "where": "apps/guide-stoat/src/steps/30-kit/clipboard.ts:38 (useStoatClipboard)",
+   "severity": "low",
+   "scenario": "Copy and paste a link without its boxes to get an omission message. Then copy Start and click Paste. Start is pasted successfully, but the file status still says the paste left something out because the clipboard hook only reports nonempty omissions.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/clipboard.ts",
+    "apps/guide-stoat/src/steps/30-kit/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "paste status is only updated on omissions",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Add box stays enabled when the lane is locked",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.tsx:143 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the opening lane in Paint order while it still has free slots, then click Add box or press B. The action’s enabled check only asks whether the lane has space, so it reaches scene.add with a locked parent and throws. It should refuse with a lock reason before invoking the edit.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/edits.ts"
+   ],
+   "size": "line",
+   "cause": "missing destination lock check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Recolor attempts to edit locked boxes",
+   "where": "apps/guide-stoat/src/steps/30-kit/commands.ts:93 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order and choose Recolor. The command is still enabled and constructs a setData op for Work as part of its paint cycle. The scene rejects that write. Recolor should account for locked boxes before applying the cycle.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/edits.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked recolor targets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Resizing an opening box leaves its label centered in the old bounds",
+   "where": "apps/guide-stoat/src/steps/30-kit/document.ts:42 (label)",
+   "severity": "medium",
+   "scenario": "Shrink Start from 120 × 80 to 60 × 40 with its bottom-right handle. Its text is still laid out in a separate 120 × 80 child pose, placing its center at the resized box’s bottom-right corner. The label should remain centered in the resized box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.tsx",
+    "apps/guide-stoat/src/steps/30-kit/edits.ts"
+   ],
+   "size": "design",
+   "cause": "fixed child pose independent of box size",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A non-box hit can block a connection to a box underneath",
+   "where": "apps/guide-stoat/src/steps/30-kit/connect.ts:58 (boxAt)",
+   "severity": "medium",
+   "scenario": "Paste an image over the center of Work, leaving part of Work visible, then drag Start's connector to Work's center snap. The snap offers Work, but the release takes the higher image hit and rejects it, even though Work is the topmost box at that point.",
+   "size": "function",
+   "cause": "role filter applied after choosing the top hit",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The paste status attributes all omissions to the first reason",
+   "where": "apps/guide-stoat/src/steps/30-kit/clipboard.ts:19 (omissionNote)",
+   "severity": "low",
+   "scenario": "Paste a copied selection containing a link whose endpoint was not copied and a child of a container that was omitted. The status counts both omissions but gives only the first reason as the explanation for the total.",
+   "size": "function",
+   "cause": "total count paired with one omission reason",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Setting zoom to 100% jumps away from the current page",
+   "where": "apps/guide-stoat/src/steps/30-kit/commands.ts:76 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Use Next page to view the second page, then click 100%. The command replaces the pan with HOME_VIEW's origin as well as setting scale to one, so the view jumps back toward the first page instead of showing the current area at actual size.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/commands.ts"
+   ],
+   "size": "line",
+   "cause": "home view substituted for a zoom change",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.30-kit",
+ "lines": 960
+}

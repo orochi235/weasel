@@ -1,0 +1,285 @@
+{
+ "run": 1483,
+ "areas": [
+  {
+   "area": "path-tools.girth",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/girth/girthActions.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/girth/widthEdit.ts",
+        "packages/path-tools/src/girth/girthActions.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/girthActions.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/girthActions.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/girthActions.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts",
+        "packages/path-tools/src/girth/girthActions.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/girthActions.ts",
+        "packages/path-tools/src/girth/useGirthTool.ts",
+        "packages/path-tools/src/girth/girthOverlay.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/widthEdit.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/girthOverlay.ts",
+        "packages/path-tools/src/girth/girthActions.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/girthTool.fixture.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] The hover marker keeps the old edge after a stroke changes width (scour): fixed f51e448cdf",
+       "sha": "f51e448cdf"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Finishing a drag overwrites changes made to the stroke during it (scour): fixed 53d29af389",
+       "sha": "53d29af389"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Changing Alt before releasing at the last pointer position is ignored (scour): fixed e6970add2c",
+       "sha": "e6970add2c"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] Cancelling a drag restores markers for a deleted stroke (scour): fixed 53d29af389",
+       "sha": "53d29af389"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] A stroke locked during a drag is still edited (scour): fixed 53d29af389",
+       "sha": "53d29af389"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] The hover dot is off the edge at the tip of a round cap (scour): fixed 5739659b62",
+       "sha": "5739659b62"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] A zoom leaves width marks at the wrong size for a partly inherited pixel width (scour): fixed f51e448cdf",
+       "sha": "f51e448cdf"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] A miter corner's width marker stops short of the outline (scour): fixed cbba76c3e0",
+       "sha": "cbba76c3e0"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] Zooming changes the displayed thickness of a width point on an aligned pixel-width stroke (scour): fixed f51e448cdf",
+       "sha": "f51e448cdf"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] Fixture overlay marks ignore the fixture's current zoom (scour): fixed ec265ff1b6",
+       "sha": "ec265ff1b6"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1483-path-tools.girth-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 4.285073400000001,
+     "minutes": 19.889766666666667
+    },
+    {
+     "n": 2,
+     "on": "431c549fab18d3c949e7b21a1803fc864490ca9b",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/widthEdit.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/widthEdit.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/stroke/src/strokeEdge.ts",
+        "packages/path-tools/src/girth/widthEdit.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/path-tools/src/girth/widthEdit.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/widthEdit.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/girth/widthEdit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] A trim can block Girth on a rounded corner that is still drawn (scour): fixed 2509851922. The scenario as written no longer reproduces. The redundant check still rejected good hits on thick strokes round a curve once zoomed in, so I removed it as ruled and the test covers that case.",
+       "sha": "2509851922"
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "- [D23] Alt-click can clear a width point on a trimmed-away stretch (scour): not a defect (no longer applies). 27ed23f3dc measures each anchor on the stroke itself and answers null where the trim leaves it undrawn, so there is no line to click. A throwaway test confirmed it, and `girthGrab.test.tsx` already pins it.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "not a defect",
+       "line": "- [D37] A cap hit uses the wrong screen scale for grab reach (scour): not a defect (no longer applies). 0c6a249f39 measures the reach on screen to the outline point `nearestStrokeEdge` answers. The reported hover at scale (4, 1) now misses, and `girthReach.test.tsx` already covers the caps.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] Girth can widen the wrong leg of a hairpin (scour): fixed 7ece029ff2. `nearestStrokeEdge` now answers a `segment`, and the reach to an anchor runs along the path.",
+       "sha": "7ece029ff2"
+      },
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "- [D25] A neighboring edge can supply an anchor's overlay width (scour): not a defect (no longer applies). 27ed23f3dc replaced the nearest-edge query with `strokeEdgesAtAnchors`, which reads only the segments meeting at the anchor. A throwaway test of the reported parallel runs drew the line 2 units each way, as it should.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] Alt-click can miss a width line within reach under nonuniform zoom (scour): fixed cf39954bf0",
+       "sha": "cf39954bf0"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Inserting a point on an aligned stroke stores zero on the hidden side (scour): fixed 1db8f72c84",
+       "sha": "1db8f72c84"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] A tangential drag can store a pinch on an edge-on nib (scour): fixed 1db8f72c84",
+       "sha": "1db8f72c84"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1483-path-tools.girth-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 3.2651438,
+     "minutes": 18.7273
+    }
+   ]
+  }
+ ],
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "on": "main",
+ "started": "2026-12-24T07:56:28.908Z",
+ "landing": "main merged de7b82ca51 by hand",
+ "landedAt": "2026-12-24T15:14:03.000Z"
+}

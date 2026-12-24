@@ -106,6 +106,61 @@
    "at": "2026-12-05T17:22:03.680Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3905847,
+   "minutes": 1.7029166666666666,
+   "at": "2026-12-24T04:06:58.996Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.36396340000000005,
+   "minutes": 1.7191999999999998,
+   "at": "2026-12-24T04:09:01.212Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.32482659999999997,
+   "minutes": 1.5038666666666667,
+   "at": "2026-12-24T04:11:01.086Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3330842,
+   "minutes": 1.2158166666666665,
+   "at": "2026-12-24T04:12:25.996Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3566015,
+   "minutes": 1.51955,
+   "at": "2026-12-24T04:14:02.774Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -266,7 +321,8 @@
     2,
     3,
     6,
-    7
+    7,
+    9
    ],
    "sources": {
     "claude": [
@@ -274,6 +330,9 @@
      3,
      6,
      7
+    ],
+    "codex": [
+     9
     ]
    },
    "fix": [
@@ -393,17 +452,561 @@
      5
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A row with both href and controls wraps its controls in a link",
+   "where": "packages/ui/src/components/Tree/TreeRow.tsx:88 (TreeRow)",
+   "severity": "medium",
+   "scenario": "Add a visibility checkbox in controls to a node with an href. The checkbox is nested inside the anchor and the anchor's control-click path leaves default actions enabled, so a click on the control can follow the enclosing link. Controls should operate independently of the row link.",
+   "fix": [
+    "packages/ui/src/components/Tree/TreeRowLead.tsx",
+    "packages/ui/src/components/Tree/Tree.module.css"
+   ],
+   "size": "design",
+   "cause": "the anchor wraps both grid cells",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Row controls that mount independently of the tree can reenter the tab order",
+   "where": "packages/ui/src/components/Tree/treeGridKeys.ts:7 (useUntabbedControls)",
+   "severity": "medium",
+   "scenario": "A control component renders a different button after its own state changes, without a Tree render. The replacement button keeps its default tab stop, so Tab enters the grid again after the roving row.",
+   "size": "design",
+   "cause": "tab stops are reconciled only on Tree commits",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "External drop marks keep the old target when the tree changes under a stationary pointer",
+   "where": "packages/ui/src/components/Tree/useOutsideDrop.ts:33 (useOutsideDrop)",
+   "severity": "medium",
+   "scenario": "Hold an external drag over a row while the host expands a branch above it. The cached mark stays on the old row because the point and stable resolver have not changed. Releasing at that point picks the new row through targetAt, so the highlight and the actual drop disagree.",
+   "fix": [
+    "packages/ui/src/components/Tree/useTreeDrag.ts"
+   ],
+   "size": "design",
+   "cause": "effect dependencies omit drop geometry and policy inputs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An outside drop can be committed after the pointer releases back inside the tree",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:165 (drop)",
+   "severity": "medium",
+   "scenario": "The last move is over an accepting outside shelf, then pointerup arrives at a valid gap inside the tree without an intervening move. The shelf receives onDropOutside with an inside point, and onMove never sees the valid gap. A release that jumps in the opposite direction likewise never asks the shelf to accept it.",
+   "size": "function",
+   "cause": "release reuses outside acceptance from the last move",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Turning off reordering during a drag still allows an outside mutation",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:192 (rowDrag live)",
+   "severity": "medium",
+   "scenario": "Start a row drag toward an outside shelf, then rerender with onMove removed while retaining onDropOutside. The tree no longer offers reordering, but the running drag remains live and releases into the shelf.",
+   "size": "line",
+   "cause": "liveness ignores whether reordering remains enabled",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Muting selection leaves previously selected rows in the drag payload",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:174 (move)",
+   "severity": "medium",
+   "scenario": "Select A and B in multiple mode, then switch to selectionMode none and drag A. The tree exposes no selected rows but still moves A and B from its retained selection.",
+   "fix": [
+    "packages/ui/src/components/Tree/Tree.tsx"
+   ],
+   "size": "line",
+   "cause": "drag receives the retained set even when selection is inactive",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Keyboard indent can hide the moved row when controlled expansion is refused",
+   "where": "packages/ui/src/components/Tree/treeKeyboardMove.ts:41 (handleMoveKey)",
+   "severity": "medium",
+   "scenario": "Render closed folder A followed by B with expandedIds fixed to an empty array, and update nodes in onMove. Alt+Right on B moves it into A and removes B from keyboard focus, although the indent guard says it should decline a move that cannot keep the row visible. useTreeFold.expand reports success even when no controlled expansion handler exists.",
+   "fix": [
+    "packages/ui/src/components/Tree/treeUtils.ts",
+    "packages/ui/src/components/Tree/useTreeNav.ts"
+   ],
+   "size": "design",
+   "cause": "expansion request treated as confirmed",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A tree tooltip does not return after a click while the pointer stays on its row",
+   "where": "packages/ui/src/components/Tree/treeRowPointer.ts:49 (bindRowPointer)",
+   "severity": "low",
+   "scenario": "Hover a tooltip-bearing leaf in the Tooltips story, click it, then rest the pointer over the same row again. Pointerdown clears the tip and timer, and there is no new pointerenter or keyboard focus to restart it. The user must move off the row and back.",
+   "size": "function",
+   "cause": "press cancels the rest without a way to rearm it",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A selected current row can lose readable text in forced colors",
+   "where": "packages/ui/src/components/Tree/Tree.module.css:120 (current and muted row styles)",
+   "severity": "medium",
+   "scenario": "Select a current or muted row under a Windows contrast theme. The selected row opts out of browser color adjustment and gets a Highlight background, but the later current or muted style overrides HighlightText with a theme color that can blend into Highlight.",
+   "size": "line",
+   "cause": "later foreground rules override the forced-color pair",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The copy and outside-drop stories allocate identifiers inside state updaters",
+   "where": "packages/ui/src/components/Tree/Tree.stories.tsx:202 (Copyable and DropFromOutside)",
+   "severity": "low",
+   "scenario": "Use Copyable or DropFromOutside at line 227 under React Strict Mode. React can invoke a state updater twice, advancing made.current twice and producing different node ids from identical updater inputs. The same drop should allocate its identifiers once before scheduling the state update.",
+   "size": "line",
+   "cause": "impure updater mutates the id counter",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Disabled linked rows still expose browser navigation",
+   "where": "packages/ui/src/components/Tree/TreeRowLead.tsx:64 (TreeRowBox)",
+   "severity": "medium",
+   "scenario": "Render a disabled row with an href, or disable the entire tree while its rows have links. Cmd/Ctrl-click or middle-click still follows the native anchor, despite the disabled row's activation contract. The anchor receives no information about either disabled state in the plain tree.",
+   "fix": [
+    "packages/ui/src/components/Tree/TreeRow.tsx",
+    "packages/ui/src/components/Tree/Tree.tsx"
+   ],
+   "size": "function",
+   "cause": "native link actions bypass disabled activation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A disabled tree still runs native row controls",
+   "where": "packages/ui/src/components/Tree/Tree.tsx:176 (Tree)",
+   "severity": "medium",
+   "scenario": "Supply a native button in a row's controls that removes an item, then set disabled or readOnly on Tree. The button still responds to clicks and can remove the item. The hold is conveyed through context read by kit controls, and the documented controls type also accepts native elements.",
+   "fix": [
+    "packages/ui/src/components/Tree/TreeRow.tsx",
+    "packages/ui/src/components/Tree/treeRowKeys.ts"
+   ],
+   "size": "design",
+   "cause": "controls cell has no hold enforcement for native children",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A row that becomes immovable during a drag is still moved",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:173 (move)",
+   "severity": "medium",
+   "scenario": "Begin dragging an unlocked row, then lock it by setting immovable on its replacement node before releasing. The move still sends the locked row to onMove. A lock applied between pointerdown and the first move also fails for a row outside the selection, since draggedIdsFor returns that id directly.",
+   "fix": [
+    "packages/ui/src/components/Tree/treeMoves.ts"
+   ],
+   "size": "function",
+   "cause": "source eligibility is checked only at press",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Hover expansion can open a folder after the drop into it becomes forbidden",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:85 (useHoverExpand)",
+   "severity": "low",
+   "scenario": "Hover over a closed folder long enough to arm expansion, then change canDrop to reject that folder while the pointer remains still. The timer still opens it after the configured delay, even though the current policy rules out that target.",
+   "size": "function",
+   "cause": "timer fires without revalidating the target",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Dragging a selected parent can carry an immovable child away with it",
+   "where": "packages/ui/src/components/Tree/treeMoves.ts:59 (draggedIdsFor)",
+   "severity": "medium",
+   "scenario": "Select a folder and its immovable child, then drag the folder. The child is excluded from the carried IDs but remains inside the carried folder, so the story's applyMove moves the immovable child along with it despite the documented promise that a drag of a selection leaves it behind.",
+   "fix": [
+    "packages/ui/src/components/Tree/treeKeyboardMove.ts",
+    "packages/ui/src/components/Tree/useTreeDrag.ts"
+   ],
+   "size": "design",
+   "cause": "movement guard checks explicit carried IDs only",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A missed pointer release leaves the drag live, so rows can move to wherever the pointer reenters",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:181 (rowDrag end)",
+   "severity": "medium",
+   "scenario": "Drag outside the browser, release where the page receives no pointerup, then move back over a different row. Routing supplies the later point with reason missed, and Tree commits a drop there despite having no release position.",
+   "size": "line",
+   "cause": "missed release treated as a known drop point",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An active drag can commit row ids that no longer exist in the tree",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:194 (rowDrag live)",
+   "severity": "medium",
+   "scenario": "Start dragging a row and have a concurrent document update delete it while other rows remain. The drag keeps its captured IDs and calls onMove with the deleted row when released over a valid gap. A row changed to disabled during the same sequence can still move.",
+   "size": "function",
+   "cause": "captured source validity never rechecked",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A disabled tree row leaves its own embedded controls operable",
+   "where": "packages/ui/src/components/Tree/TreeRow.tsx:102 (TreeRow)",
+   "severity": "medium",
+   "scenario": "Give a disabled row a Checkbox. The row announces aria-disabled, but the Checkbox receives no node-level hold. A pointer click can still change it, and enterControls can focus it from the row.",
+   "fix": [
+    "packages/ui/src/components/Tree/treeRowKeys.ts"
+   ],
+   "size": "function",
+   "cause": "row disablement never reaches control cell",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A control that claims an arrow key still moves focus out of its row",
+   "where": "packages/ui/src/components/Tree/treeGridKeys.ts:18 (controlCellKey)",
+   "severity": "medium",
+   "scenario": "A row button with an open popup handles ArrowDown and calls preventDefault to keep focus in the popup. When the event bubbles through the row, controlCellKey calls go anyway, moving focus to the next row.",
+   "size": "line",
+   "cause": "control-cell dispatch ignores defaultPrevented",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A row tooltip stops working when its anchor is replaced under the same id",
+   "where": "packages/ui/src/components/Tree/RowTip.tsx:17 (RowTip)",
+   "severity": "low",
+   "scenario": "Keep the highlighted row id and its tooltip text while replacing the DOM element for that row. useRowTip clears an open tooltip whose old element detached (or skips the pending open), and RowTip never rests on the replacement because neither dependency changes.",
+   "size": "function",
+   "cause": "tooltip rest only keys on row id and content presence",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Touch scrolling can cancel row reorder before it starts",
+   "where": "packages/ui/src/components/Tree/Tree.module.css:63 (row rule)",
+   "severity": "medium",
+   "scenario": "In a vertically scrollable file tree, touch a draggable row and move upward to reorder it. Rows leave touch-action at its default, so the browser can take over the vertical gesture as scrolling and cancel the pointer stream.",
+   "fix": [
+    "packages/ui/src/components/Tree/TreeRow.tsx"
+   ],
+   "size": "line",
+   "cause": "draggable rows do not declare touch gesture ownership",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Keyboard move drops a selected ancestor from the carried selection",
+   "where": "packages/ui/src/components/Tree/treeKeyboardMove.ts:35 (handleMoveKey)",
+   "severity": "low",
+   "scenario": "In Reorderable, select both src and its visible child index.ts, focus index.ts, and press Alt+Up. The carried set reduces to src, then fails the same-parent check and falls back to index.ts. The result can move index.ts alone, even though the selection's move roots include its ancestor and dragging the same row carries that ancestor. Keyboard handling needs an explicit policy for this selection instead of silently moving the covered child.",
+   "size": "design",
+   "cause": "fallback ignores ancestor deduplication",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A throwing drop callback leaves the tree stuck in drag state",
+   "where": "packages/ui/src/components/Tree/useTreeDrag.ts:179 (rowDrag end)",
+   "severity": "medium",
+   "scenario": "A caller applies a move through a synchronous document command that throws, for example when its destination has been deleted. The exception from onMove exits end before it clears pressed, the hover timer, the outside preview, or drag state. Subsequent presses are refused and the ghost can stay visible. Cleanup should run even when the callback fails.",
+   "size": "function",
+   "cause": "consumer callback runs before unprotected teardown",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 2600,
  "lines": 2103,
- "reviewAt": "407e2dede68ff356756718afdd4a78f819a012eb",
+ "reviewAt": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
  "fixMoves": [
   {
    "run": 597,
    "after": 7,
    "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
    "to": "a38f8454c43cae2b3d25e4681a2eff613d01c5d7",
+   "changed": true
+  },
+  {
+   "run": 737,
+   "after": 7,
+   "from": "407e2dede68ff356756718afdd4a78f819a012eb",
+   "to": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
    "changed": true
   }
  ],
@@ -416,6 +1019,14 @@
    "from": "a38f8454c43cae2b3d25e4681a2eff613d01c5d7",
    "to": "407e2dede68ff356756718afdd4a78f819a012eb",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "to": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
+   "kept": 0.933
   }
  ]
 }

@@ -2,19 +2,24 @@
  "area": "path-tools.outlines",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/path-tools/src/knead/knead.ts",
+  "packages/path-tools/src/knead/kneadTargets.ts",
   "packages/path-tools/src/knead/useKneadTool.ts",
   "packages/path-tools/src/outlines/createOutlines.ts",
   "packages/path-tools/src/outlines/createOutlinesAction.tsx",
   "packages/path-tools/src/outlines/outlineStroke.ts",
   "packages/path-tools/src/outlines/outlineStrokeAction.tsx",
   "packages/path-tools/src/outlines/replaceWithPaths.ts",
+  "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts",
   "packages/path-tools/src/outlines/useCreateOutlinesAdapter.ts",
   "packages/path-tools/src/overlays/showOverlay.ts",
   "packages/path-tools/src/pathCommands/cutJoin.ts",
   "packages/path-tools/src/pathCommands/joinAnchorData.ts",
   "packages/path-tools/src/pathCommands/livePathEdit.ts",
   "packages/path-tools/src/pathCommands/pieceOrigins.ts",
+  "packages/path-tools/src/pathCommands/releaseCompound.ts",
   "packages/path-tools/src/pathCommands/simplifyOffset.ts",
+  "packages/path-tools/src/pathCommands/turnedOrigins.ts",
   "packages/path-tools/src/pathEffects/actions.ts",
   "packages/path-tools/src/pathEffects/effectForms.ts",
   "packages/path-tools/src/pathEffects/hiding.ts",
@@ -87,6 +92,61 @@
    "at": "2026-12-05T14:41:48.490Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.47557489999999997,
+   "minutes": 2.0936666666666666,
+   "at": "2026-12-24T04:13:21.398Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.47173699999999996,
+   "minutes": 2.1557166666666667,
+   "at": "2026-12-24T04:15:35.626Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.42741320000000005,
+   "minutes": 1.9948666666666666,
+   "at": "2026-12-24T04:17:56.530Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5918977999999999,
+   "minutes": 3.2708666666666666,
+   "at": "2026-12-24T04:21:34.679Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4237557,
+   "minutes": 1.8883333333333332,
+   "at": "2026-12-24T04:23:51.017Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -298,23 +358,29 @@
    "id": "D10",
    "claim": "Outline Stroke drops a stroke's per-anchor colors",
    "where": "packages/path-tools/src/outlines/outlineStroke.ts:68 (applyOutlineStroke)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a path whose stroke carries `vertexColors` (a per-anchor color ramp) is outlined. The region is filled with `{ paint: painted.paint }` alone, so the gradient along the stroke turns into the one solid stroke paint. Expected: the result looks as the stroke did, or the loss is refused or stated; nothing carries the colors over to the filled region.",
    "fix": [
     "packages/path-tools/src/outlines/outlineStroke.ts"
    ],
    "size": "design",
    "cause": "only `paint` copied from the stroke into the outline's fill",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
     3,
-    4
+    4,
+    7,
+    8
    ],
    "sources": {
     "claude": [
      3,
      4
+    ],
+    "codex": [
+     7,
+     8
     ]
    }
   },
@@ -356,11 +422,15 @@
    "confidence": "likely",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    10
    ],
    "sources": {
     "claude": [
      4
+    ],
+    "codex": [
+     10
     ]
    }
   },
@@ -479,6 +549,870 @@
      5
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Knead uses a circular world radius from the larger axis extent, so under anisotropic scale it moves points outside the visible brush",
+   "where": "packages/path-tools/src/knead/knead.ts:67 (pxReach)",
+   "severity": "medium",
+   "scenario": "View scale x=4, y=1, brush radius 40px: the world radius becomes 40, so a point 20 world units away horizontally (80px from the center) is deformed",
+   "fix": [
+    "packages/path-tools/src/knead/knead.ts",
+    "packages/path-tools/src/knead/knead.test.ts"
+   ],
+   "size": "function",
+   "cause": "isotropic world radius under anisotropic scale",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "from": {
+     "area": "path-tools.part1",
+     "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+     "id": "D4",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A stationary or zero-strength Knead dab can replace editable text",
+   "where": "packages/path-tools/src/knead/knead.ts:90 (strokeFrom)",
+   "severity": "low",
+   "scenario": "Invoke Knead over a text node with `strength: 0`, then move and commit. The dab converts the text and commits that conversion even though `kneadPath` immediately returns its input. A repeated world point has the same effect if the brush meets text on a zero-motion dab. A dab that applies no deformation should leave editable text in place.",
+   "fix": [
+    "packages/path-tools/src/knead/knead.ts"
+   ],
+   "size": "line",
+   "cause": "outline conversion precedes no-op detection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Knead drops motion between the last move event and release",
+   "where": "packages/path-tools/src/knead/knead.ts:160 (kneadAction)",
+   "severity": "medium",
+   "scenario": "Start a stroke at x=0, get a move at x=10, and release at x=20 before another move arrives. The dispatcher sends x=20 to `onEnd` without a final `onMove`. Knead discards that point, so geometry and last-operation replay both stop at x=10.",
+   "fix": [
+    "packages/path-tools/src/knead/knead.ts"
+   ],
+   "size": "function",
+   "cause": "release coordinates ignored",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A failing Knead commit can leave the text conversion journal open",
+   "where": "packages/path-tools/src/knead/knead.ts:105 (strokeFrom)",
+   "severity": "medium",
+   "scenario": "Knead converts a text node on a move, then the host's `applyOps` throws while committing the deformation. `outlineSession.commit` runs the apply callback before closing the journal. The dispatcher drops the gesture handle before calling `onEnd` and logs the exception, so no subsequent cancel puts the text back or closes the journal.",
+   "fix": [
+    "packages/path-tools/src/shared/outlineSession.ts"
+   ],
+   "size": "function",
+   "cause": "journal cleanup skipped when the apply callback throws",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Knead misses text first reached on the last pointer move",
+   "where": "packages/path-tools/src/knead/knead.ts:90 (strokeFrom.dab)",
+   "severity": "medium",
+   "scenario": "Move the brush from just outside a text box's reach to overlap it, then release without another move → conversion tests only the previous center, so the visible brush reaches the text but it stays live. The documented contact rule calls for outlining as soon as the brush reaches its drawn box.",
+   "size": "function",
+   "cause": "contact checks lag one pointer sample",
+   "confidence": "sure",
+   "fix": [
+    "packages/path-tools/src/knead/knead.text.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D13",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Adjusting one Knead setting rewrites the other setting across the stroke",
+   "where": "packages/path-tools/src/knead/knead.ts:166 (kneadAction replay)",
+   "severity": "medium",
+   "scenario": "Change Strength during a stroke, keeping Size fixed, then adjust Size in the last-operation panel. The original stroke used a different strength on early dabs. Replay passes the final strength to every dab even though the panel only changed Size, so early deformations change in strength too.",
+   "size": "function",
+   "cause": "dab history omits live parameters",
+   "confidence": "sure",
+   "fix": [
+    "packages/path-tools/src/knead/knead.replay.test.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "path-tools.knead",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Cut at Crossings deletes the cut path's children",
+   "where": "packages/path-tools/src/pathCommands/cutJoin.ts:64 (snipAtCrossingsAction)",
+   "severity": "medium",
+   "scenario": "Cut a stroked path that has a child annotation at its intersection with another path. The delete removes the annotation with the original, and the inserts recreate only the cut pieces. Release Compound Path already lifts children so they survive the analogous split.",
+   "size": "design",
+   "cause": "source deletion without lifting children",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pathCommands/releaseCompound.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Join deletes the second path's children",
+   "where": "packages/path-tools/src/pathCommands/cutJoin.ts:150 (createJoinPathsAction)",
+   "severity": "medium",
+   "scenario": "Join two open paths with a child annotation attached to the second one. The geometry moves onto the first path, and the second path’s delete removes the annotation. The child should survive the geometry join.",
+   "size": "function",
+   "cause": "source deletion without preserving children",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Simplify can remap an unchanged contour's colors from a coincident contour",
+   "where": "packages/path-tools/src/pathCommands/pieceOrigins.ts:86 (pieceOrigins)",
+   "severity": "medium",
+   "scenario": "Simplify a compound path with two identical contours carrying different per-anchor colors or widths. Both output contours have the same distance score to both originals. The strict score comparison picks the first original for both, so the second loses its own paint data. The source subpath identity needs to survive the refit.",
+   "fix": [
+    "packages/path-tools/src/pathCommands/simplifyOffset.ts",
+    "packages/path-tools/src/pathCommands/cutJoin.ts",
+    "packages/geom/src/booleans/snipAtCrossings.ts"
+   ],
+   "size": "design",
+   "cause": "nearest geometry used as contour identity",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Knead can convert text on a dab that never reaches its glyph geometry",
+   "where": "packages/path-tools/src/knead/knead.ts:114 (strokeFrom)",
+   "severity": "medium",
+   "scenario": "Drag across the blank side of a wide text box containing one short word, or make a pointer move that brings the brush to a word only at the destination and then release there. The bounds test converts the whole text, but the geometry pass uses the previous pointer as its center and may move none of the glyphs. Commit still lands the destructive conversion.",
+   "size": "function",
+   "cause": "conversion and deformation use different hit regions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/kneadPath.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Knead silently drops a stroke over text whose font is still loading",
+   "where": "packages/path-tools/src/knead/knead.ts:190 (kneadAction)",
+   "severity": "medium",
+   "scenario": "Make a short stroke over text that needs its face parsed for the first time, then release before loading completes. The outline session queues the load, but commit ends the stroke without checking whether text is still waiting. The word stays unchanged and the user gets no notice. The sibling warp action handles this case through the session's drop method.",
+   "size": "function",
+   "cause": "pending outline conversion ignored at commit",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/shared/outlineSession.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Retargeting a marked-hidden source leaves the new source without a hiding owner",
+   "where": "packages/path-tools/src/pathEffects/hiding.ts:51 (takenOps)",
+   "severity": "medium",
+   "scenario": "Create a hiding effect over an already hidden path, so its source index is recorded in foundHidden. Retarget that slot to a visible path. The visible path is hidden, but the old foundHidden entry survives, so sourcesHiddenBy excludes the new path. Releasing it then leaves it hidden.",
+   "size": "function",
+   "cause": "foundHidden index not cleared on replacement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/pathEffects/retarget.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Expanding an effect with zero rendered parts can delete its hidden sources",
+   "where": "packages/path-tools/src/pathEffects/actions.ts:285 (expandOps)",
+   "severity": "medium",
+   "scenario": "Make Repeat Along Path with Hide Sources enabled and set Count to 0, an allowed setting. Expand it. It inserts no paths, deletes the effect, and schedules its hidden sources for deletion. The user loses the original editable objects despite there being no geometry to expand.",
+   "size": "function",
+   "cause": "deletion proceeds with an empty expansion",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Expanding a source effect can delete an unselected effect that reads it",
+   "where": "packages/path-tools/src/pathEffects/actions.ts:287 (expandOps)",
+   "severity": "medium",
+   "scenario": "Roughen a shape, then Zigzag the resulting live effect. Select only the roughen effect and expand it. The delete cascades to the zigzag effect, which is outside the selected list and receives no replacement. Expanding the source should preserve the downstream effect or decline the expansion.",
+   "size": "design",
+   "cause": "cascading delete only accounts for selected dependents",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Outline conversion removes nodes that depend on the source",
+   "where": "packages/path-tools/src/outlines/replaceWithPaths.ts:30 (replaceWithPaths)",
+   "severity": "medium",
+   "scenario": "Apply a live Roughen effect with Hide Sources off, then outline the stroke of its original path. The source delete also removes the Roughen effect. The replacement path receives a fresh ID and the batch neither restores the effect nor rebinds its dependency.",
+   "size": "design",
+   "cause": "fresh replacement ID combined with cascading delete",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Releasing both a compound parent and its compound child uses stale parent and child placements",
+   "where": "packages/path-tools/src/pathCommands/releaseCompound.ts:111 (releaseCompoundAction)",
+   "severity": "medium",
+   "scenario": "Select a compound path and a compound path nested under it, with both at slot zero in their respective sibling lists and the parent first in operand order. The parent is processed first, lifts the child and deletes itself. The child's copies still point at the deleted parent because pathCopy uses the original node snapshot. The batch cannot place both sets of pieces in their intended slots.",
+   "size": "design",
+   "cause": "independent replacement plans for nested operands",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Expand can consume a locked hidden source",
+   "where": "packages/path-tools/src/pathEffects/actions.ts:324 (expandPathEffectAction)",
+   "severity": "medium",
+   "scenario": "Roughen a path with the default Hide Sources setting, then lock the original via the layer tree. Select the roughen effect and Expand. The action is enabled by effect presence alone and requests deletion of the locked original along with the expansion. It should gate the operation on the full removal plan, as Delete does.",
+   "size": "function",
+   "cause": "enabled predicate ignores the hidden-source removal closure",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Outline Stroke keeps a mutable operand list across font loading, so the operands can change before it applies",
+   "where": "packages/path-tools/src/outlines/outlineStrokeAction.tsx:29 (outlineStrokeAction)",
+   "severity": "low",
+   "scenario": "A host's adapter returns its backing selection array and the action falls back to that selection. If the host changes the array in place while a stroked text face loads, the retry converts the new IDs instead of the IDs that started the operation. The adapter's readonly return type permits a mutable backing array.",
+   "fix": [
+    "packages/path-tools/src/outlines/createOutlinesAction.tsx"
+   ],
+   "size": "line",
+   "cause": "uncopied IDs across await",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Anchor provenance after a close can refer to an endpoint the segment does not use",
+   "where": "packages/path-tools/src/pathCommands/pieceOrigins.ts:13 (segmentStarts)",
+   "severity": "medium",
+   "scenario": "Cut the trailing line in a styled SVG path with commands M0 0 L10 0 L10 10 Z L-10 0. The trailing line leaves (0,0), but its start index is recorded as the anchor at (10,10). The cut endpoint interpolates its width or color from that unrelated anchor.",
+   "size": "function",
+   "cause": "closing command leaves the tracked start at the previous endpoint",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Outline Stroke changes the mapping of bounds-relative paint",
+   "where": "packages/path-tools/src/outlines/outlineStroke.ts:75 (applyOutlineStroke)",
+   "severity": "medium",
+   "scenario": "Outline a thick centered stroke on a rectangle with a bounds-relative linear gradient. The same gradient coordinates now resolve against the larger ribbon bounds. Color stops move even though the command is meant to preserve the painted stroke.",
+   "fix": [
+    "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts"
+   ],
+   "size": "function",
+   "cause": "relative paint copied without rebasing its reference bounds",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Outline replacement accepts sources whose locked dependents block their deletion",
+   "where": "packages/path-tools/src/outlines/replaceWithPaths.ts:33 (replaceWithPaths)",
+   "severity": "medium",
+   "scenario": "Select an unlocked path with a stroke that supplies a locked live effect and run Outline Stroke. The scene adapter resolves the path and the action enables, but the delete attempts to take the locked effect too. Scene removal refuses the cascade, so a command offered as applicable fails.",
+   "fix": [
+    "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts",
+    "packages/path-tools/src/outlines/outlineStroke.ts",
+    "packages/path-tools/src/outlines/createOutlines.ts"
+   ],
+   "size": "function",
+   "cause": "applicability checks omit the removal closure",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A deferred Outline Stroke uses the zoom from before the font load",
+   "where": "packages/path-tools/src/outlines/outlineStrokeAction.tsx:27 (outlineStrokeAction)",
+   "severity": "low",
+   "scenario": "Invoke Outline Stroke on cold stroked text with a pixel-sized stroke, then zoom from 1× to 2× before the font lands. The retry builds the path with the original scale, so the baked outline on screen is twice the size of the stroke it replaces at commit.",
+   "size": "line",
+   "cause": "view scale captured before asynchronous retry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Outline Stroke loses the rectangle-specific stroke geometry after rotation",
+   "where": "packages/path-tools/src/outlines/outlineStroke.ts:68 (applyOutlineStroke)",
+   "severity": "medium",
+   "scenario": "Outline an outer-aligned dashed rectangle after rotating it. The world path is already a polygon, and inverse-transforming it cannot recover the rectangle. strokeToPath produces the alignment by clipping a wider centered ribbon along the original contour, while the renderer uses the shifted rectangle, which changes where the dashes land.",
+   "fix": [
+    "packages/path-tools/src/outlines/createOutlines.ts",
+    "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts",
+    "packages/editing/src/deps/sceneLeaves.ts"
+   ],
+   "size": "design",
+   "cause": "world-space adapter discards source path kind",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Cut pieces can inherit widths and colors from the wrong subpath",
+   "where": "packages/path-tools/src/pathCommands/pieceOrigins.ts:50 (nearestOnOneSubpath)",
+   "severity": "medium",
+   "scenario": "Cut two coincident subpaths of a compound path with distinct per-anchor widths or colors using a crossing line. Each piece's anchors have identical distance to both source subpaths. Both pieces pick the first subpath and the second loses its own widths and colors.",
+   "fix": [
+    "packages/path-tools/src/pathCommands/cutJoin.ts",
+    "packages/geom/src"
+   ],
+   "size": "design",
+   "cause": "geometric proximity used in place of source provenance",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Release Compound Path enables for a single contour following an initial close",
+   "where": "packages/path-tools/src/pathCommands/releaseCompound.ts:48 (isCompound)",
+   "severity": "low",
+   "scenario": "Select an imported path with a leading close followed by one contour, such as SVG d data Z M 10 10 L 30 10 L 30 30 Z. The command enables at the move past index zero. splitSubpaths skips the initial close and returns only one piece, so invoking the enabled command does nothing.",
+   "size": "function",
+   "cause": "predicate counts command position instead of emitted contours",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Bend Along Path and Repeat Along Path accept text as a spine",
+   "where": "packages/path-tools/src/pathEffects/actions.ts:77 (sourcesFor)",
+   "severity": "medium",
+   "scenario": "Select a shape followed by an empty text mark and invoke Bend Along Path or Repeat Along Path. Any pair of marks passes enablement and the action inserts and selects an effect even when the second mark has no spine geometry to place anything along.",
+   "size": "function",
+   "cause": "operand validation checks node kind alone",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Editing a path effect can target locked nodes by ID",
+   "where": "packages/path-tools/src/pathEffects/actions.ts:39 (selectedEffects)",
+   "severity": "medium",
+   "scenario": "Open a path effect's settings, lock the effect, and invoke editPathEffect with its explicit ID from the settings form. Both enablement and execution still accept that ID and issue a setData op. The locked effect should be ineligible for edits.",
+   "size": "function",
+   "cause": "explicit target lookup omits lock eligibility",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Repeated outline targets insert overlapping replacements",
+   "where": "packages/path-tools/src/outlines/replaceWithPaths.ts:23 (replaceWithPaths)",
+   "severity": "low",
+   "scenario": "Call applyCreateOutlines(adapter, [textId, textId]) with an ordinary text node. Both entries resolve the same original slot and schedule a delete and replacement. The second insert leaves an extra copy, while the map retains only the last replacement's IDs. The source should be converted once.",
+   "size": "line",
+   "cause": "source IDs are not deduplicated before building replacement ops",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Release Compound loses anchor origins when empty close commands precede the first contour",
+   "where": "packages/path-tools/src/pathCommands/releaseCompound.ts:29 (subpathOrigins)",
+   "severity": "low",
+   "scenario": "Release a compound path built with PathBuilder.close() followed by two ordinary contours with at least two anchors each. The splitter discards the empty prefix, but subpathOrigins advances its command cursor as if every original command occurred in an emitted piece. The second contour's M is treated as synthetic and loses its anchor paint.",
+   "size": "function",
+   "cause": "reconstructed offsets assume first piece never gained a move",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Join drops vertex colors when the other path inherits a solid fill",
+   "where": "packages/path-tools/src/pathCommands/joinAnchorData.ts:19 (fillPaintOf)",
+   "severity": "medium",
+   "scenario": "Join a path with per-anchor fill colors to a path with fill set to 'inherit' inside a group with a solid fill. The inherited paint resolves when drawing but fillPaintOf returns undefined, so joinedArray cannot fill the second path's color entries and the join loses the vertex-color channel. Read the effective fill before deriving its RGBA fallback.",
+   "size": "function",
+   "cause": "only object-form fills provide a base color",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Offset reassigns vertex paint when a generated contour starts at a different anchor",
+   "where": "packages/path-tools/src/pathCommands/simplifyOffset.ts:106 (offsetPathAction)",
+   "severity": "medium",
+   "scenario": "Offset a variable-width polygon with miter corners. When the generated polygon has the same anchor count with a different first anchor or traversal, pathCopy keeps the original arrays by count and assigns widths and colors to unrelated corners. Offset should map the entries through the generated geometry or clear them when correspondence is unavailable.",
+   "fix": [
+    "packages/path-tools/src/pathCommands/livePathEdit.ts"
+   ],
+   "size": "function",
+   "cause": "matching anchor counts treated as matching anchor identity",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Expand to Paths drops paint inherited from a container",
+   "where": "packages/path-tools/src/pathEffects/actions.ts:269 (expandedCopies)",
+   "severity": "medium",
+   "scenario": "Expand a derived part whose fill is 'inherit' when the effect itself inherits a fill from its group. The derived painter resolves the two levels of inheritance, but expansion calls resolvePartPaint without the inherited paint. The inserted path has no fill.",
+   "size": "line",
+   "cause": "missing inherited paint argument",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Outline Stroke recolors explicitly painted marker heads",
+   "where": "packages/path-tools/src/outlines/outlineStroke.ts:75 (applyOutlineStroke)",
+   "severity": "medium",
+   "scenario": "Outline a blue line with an arrowhead whose registered marker fill is red. strokeRegion unions the arrowhead with the blue ribbon, and the action assigns the entire union the blue line paint. Keep separately painted marker regions in their own paint.",
+   "fix": [
+    "packages/stroke/src/strokeToPath.ts"
+   ],
+   "size": "design",
+   "cause": "separately painted stroke components flattened to one painted region",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An overlay disabled by a rule closure requires two clicks to show",
+   "where": "packages/path-tools/src/overlays/showOverlay.ts:23 (overlayShown)",
+   "severity": "low",
+   "scenario": "Set the comb overlay's chrome rule to a when predicate that always returns false. The overlay is hidden, but the toggle shows as active because rulesExclusive treats predicates as opaque. The first click sets never and leaves the overlay hidden. The toggle should check whether the rule currently passes.",
+   "size": "function",
+   "cause": "rule overlap used as a visibility test",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Cut pieces can inherit widths from a different branch of a self-crossing path",
+   "where": "packages/path-tools/src/pathCommands/pieceOrigins.ts:46 (nearestOnOneSubpath)",
+   "severity": "medium",
+   "scenario": "Cut a self-crossing variable-width polyline with another path that passes through its crossing. A piece ending on the later branch at the crossing gets its origin from the earlier branch because nearestOnPath breaks the zero-distance tie by command order even after the correct subpath is chosen. Different widths or colors on those branches therefore appear at the wrong cut end.",
+   "fix": [
+    "packages/path-tools/src/pathCommands/cutJoin.ts",
+    "packages/geom/src/booleans/snipAtCrossings.ts"
+   ],
+   "size": "design",
+   "cause": "projection from position discards segment provenance",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Join can discard the second path's variable widths when the first has no stroke record",
+   "where": "packages/path-tools/src/pathCommands/joinAnchorData.ts:84 (joinedAnchorData)",
+   "severity": "low",
+   "scenario": "Join an open path with absent stroke to an open variable-width stroked path, selecting the unstroked path first. The joined width array is computed, but the keep-side stroke gate drops it. The documented JoinPlan per-anchor data includes both paths' widths, yet the second path's entire width channel disappears.",
+   "size": "design",
+   "cause": "joined channels are gated on first-path stroke storage",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Release Compound misaligns anchor data after an implicit opening segment",
+   "where": "packages/path-tools/src/pathCommands/releaseCompound.ts:29 (subpathOrigins)",
+   "severity": "low",
+   "scenario": "Release a styled path beginning with a drawing command that implicitly opens its first subpath, followed by an explicit move and another contour. splitSubpaths prepends a move to the first piece. The commands > 0 guard means the origin counter treats that synthetic point and command as source entries. Widths and colors are shifted on the first contour and the second contour starts from the wrong stream position.",
+   "size": "function",
+   "cause": "synthetic moves are only recognized after the first piece",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Outline retry can convert nodes newly locked during font loading",
+   "where": "packages/path-tools/src/outlines/createOutlinesAction.tsx:35 (withOutlines)",
+   "severity": "low",
+   "scenario": "Invoke Create Outlines on text whose font is still loading, then lock that text before the load settles. The action retries any surviving id without revalidating editability. A scene that enforces locking refuses the batch, even if other originally targeted text remains editable. The retry should revalidate the targets before planning a replacement.",
+   "fix": [
+    "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts"
+   ],
+   "size": "function",
+   "cause": "retry filters only for existence",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -497,11 +1431,12 @@
     "at": "2026-11-26T05:16:18.535Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 3279
  },
  "lines": 1617,
  "firstArea": "path-tools.part2_1",
- "reviewAt": "2a927cea7b2f4af86fe26b0f5fabcf762b6effea",
+ "reviewAt": "5889fd112ad39b10ea378977755ec092c093600f",
  "fixMoves": [
   {
    "run": 415,
@@ -509,6 +1444,22 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "2a927cea7b2f4af86fe26b0f5fabcf762b6effea",
    "changed": true
+  },
+  {
+   "run": 761,
+   "after": 6,
+   "from": "2a927cea7b2f4af86fe26b0f5fabcf762b6effea",
+   "to": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "to": "5889fd112ad39b10ea378977755ec092c093600f",
+   "kept": 0.986,
+   "gained": 5
   }
  ]
 }

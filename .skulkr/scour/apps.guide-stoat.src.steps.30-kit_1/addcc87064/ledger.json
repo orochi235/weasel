@@ -1,0 +1,321 @@
+{
+ "area": "apps.guide-stoat.src.steps.30-kit_1",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/30-kit/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/30-kit/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/30-kit/CommandDialogs.tsx",
+  "apps/guide-stoat/src/steps/30-kit/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/30-kit/GridField.tsx",
+  "apps/guide-stoat/src/steps/30-kit/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/30-kit/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/30-kit/Panels.tsx",
+  "apps/guide-stoat/src/steps/30-kit/Preferences.tsx",
+  "apps/guide-stoat/src/steps/30-kit/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx",
+  "apps/guide-stoat/src/steps/30-kit/Stoat.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.18758460000000002,
+   "minutes": 1.2208333333333334,
+   "at": "2026-12-24T09:34:12.468Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3594049,
+   "minutes": 1.4479833333333332,
+   "at": "2026-12-24T09:35:40.522Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.43534140000000005,
+   "minutes": 1.9412500000000001,
+   "at": "2026-12-24T09:37:39.069Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.30070549999999996,
+   "minutes": 1.3352166666666665,
+   "at": "2026-12-24T09:39:01.583Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4476668,
+   "minutes": 1.9185833333333333,
+   "at": "2026-12-24T09:40:59.068Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Long box and group names push the page name out of the Boxes row",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.css:176 (.stoat-list-row)",
+   "severity": "medium",
+   "scenario": "Rename a box to a long phrase, or group several named boxes, then open Boxes at the default sidebar width. The name's flex item inherits nowrap and holds its intrinsic minimum width, pushing the page name beyond ItemList's clipped label. The row should keep its page name visible and truncate the node name within the remaining width.",
+   "size": "line",
+   "cause": "flex children retain their automatic minimum widths inside the clipped label",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Escape can cancel a carry and still insert its stencil",
+   "where": "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx:102 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Press a stencil with the mouse, move past the drag threshold, return over the same stencil, press Escape while holding the button, then release there. Cancellation clears the ghost and releases capture. The down and up still resolve to the same row, whose click inserts a box. A cancelled carry should leave the scene unchanged.",
+   "size": "function",
+   "cause": "cancellation clears only the ghost and click suppression runs only on successful pointer-session end",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Drawing a box in an entered group inserts it outside the group",
+   "where": "apps/guide-stoat/src/steps/30-kit/BoxInsert.tsx:31 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Double-click a Stoat group with Select to enter it, then switch to Box and draw on its page. The insert action reads the canvas's entered group through insertInto when choosing the live parent, but BoxInsert commits under the page. Moving the group afterward leaves the new box behind. The commit should use the admitted group and store the box in its frame.",
+   "size": "function",
+   "cause": "custom insert site omits insertInto and canDropInto",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Ending one stencil carry erases the ghost of another",
+   "where": "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx:87 (StencilPalette)",
+   "severity": "low",
+   "scenario": "On a touchscreen, drag Note with one finger and Step with another. Both pointer presses pass isPrimaryPress and each starts its own session. Move Step last and lift Note while holding Step still. Note's completion clears Step's ghost even though Step remains in flight and can still drop. The remaining carry should retain its feedback.",
+   "size": "function",
+   "cause": "independent pointer sessions write and clear one unowned ghost",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Grid spacing documentation promises CSS units the field does not support",
+   "where": "apps/guide-stoat/src/steps/30-kit/GridField.tsx:4 (GridField)",
+   "severity": "low",
+   "scenario": "A reader enters `2rem` based on the claim that any CSS length unit is accepted. The field rejects the entry because its table contains only absolute units. The documentation should describe the supported absolute units.",
+   "size": "line",
+   "cause": "absolute unit table described as all CSS units",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The dispatch log skips the newly active canvas's buffered records",
+   "where": "apps/guide-stoat/src/steps/30-kit/DispatchLog.tsx:79 (DispatchLog)",
+   "severity": "medium",
+   "scenario": "Use the main canvas, then click a box in the overview. Each canvas has its own trace, and the root registry follows the active canvas. The log attaches to the new trace in an effect and starts at its current cursor, so a matching dispatch already recorded by that trace during the switch is skipped. The log should include the dispatch that switched canvases.",
+   "size": "function",
+   "cause": "cursor initialized after the dispatch that can activate a scope",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Narrowing the sidebar clips the overview canvas",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.css:68 (.stoat-side)",
+   "severity": "medium",
+   "scenario": "Drag the panel seam to its supported minimum of 200 px. The overview canvas stays 240 px wide, even before panel padding, so the sidebar shows only part of it and requires horizontal scrolling to reach the rest. The overview should fit the supported sidebar widths.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.tsx",
+    "apps/guide-stoat/src/steps/30-kit/prefs.ts"
+   ],
+   "size": "function",
+   "cause": "sidebar minimum permits less than the fixed overview width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A narrow guide viewport pushes the sidebar out of the app",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.css:61 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open Stoat in a 768 px viewport with the default 260 px sidebar. The 560 px nonshrinking stage and the nonshrinking sidebar already require at least 820 px before padding and the seam. The body provides neither a responsive layout nor its own horizontal scroll, so the sidebar extends beyond the app's right edge.",
+   "size": "function",
+   "cause": "fixed-width children in a single flex row",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Page captions remain visible over the pasteboard after the page leaves the view",
+   "where": "apps/guide-stoat/src/steps/30-kit/PageCaption.tsx:10 (PageCaption)",
+   "severity": "low",
+   "scenario": "Pan a page left until its right edge leaves the canvas, after zooming out so the paper is narrower than its caption plus the caption's inset. The caption still extends into the viewport and appears over the pasteboard. It should be clipped to the projected paper bounds so it disappears with its page.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "caption is clipped only to the stage",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Stencil arrow navigation runs backward in a right-to-left layout",
+   "where": "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx:18 (KEYS)",
+   "severity": "low",
+   "scenario": "Give the guide a right-to-left direction and focus Step, the middle stencil. The flex strip places Risk to its left, but Left moves focus to Note at its right because the horizontal row-key shape omits the direction. Left and Right should follow the visible strip.",
+   "size": "function",
+   "cause": "roving navigation defaults to left-to-right",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The resize seam moves opposite the pointer in right-to-left layout",
+   "where": "apps/guide-stoat/src/steps/30-kit/Panels.tsx:40 (Panels)",
+   "severity": "low",
+   "scenario": "In a right-to-left guide, the flex row puts the sidebar to the left of its seam. Drag the seam right from the default width. The hardcoded invert makes the sidebar narrower, so its seam moves left. Rightward movement should widen the sidebar on that side of the seam. The arrow keys have the same reversed effect.",
+   "size": "function",
+   "cause": "resize direction assumes sidebar is physically on the right",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.30-kit",
+ "lines": 881
+}

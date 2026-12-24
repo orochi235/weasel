@@ -6,6 +6,7 @@
   "packages/icons-plugin/src/bundlers.ts",
   "packages/icons-plugin/src/catalog.ts",
   "packages/icons-plugin/src/collect.ts",
+  "packages/icons-plugin/src/dev.ts",
   "packages/icons-plugin/src/index.ts",
   "packages/icons-plugin/src/parse.ts",
   "packages/icons-plugin/src/pbt.fixture.ts",
@@ -179,6 +180,84 @@
    "at": "2026-11-30T18:21:22.595Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.1573452,
+   "minutes": 0.1062,
+   "at": "2026-12-24T01:09:38.741Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.33290410000000004,
+   "minutes": 1.3929,
+   "at": "2026-12-24T01:11:07.106Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3080676,
+   "minutes": 1.2811,
+   "at": "2026-12-24T01:12:26.997Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.321547,
+   "minutes": 1.5813,
+   "at": "2026-12-24T01:14:10.087Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.32452949999999997,
+   "minutes": 1.5098666666666665,
+   "at": "2026-12-24T01:15:43.592Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.3103085,
+   "minutes": 1.4436,
+   "at": "2026-12-24T01:17:12.114Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.33302370000000003,
+   "minutes": 1.3963833333333333,
+   "at": "2026-12-24T01:18:42.603Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -733,6 +812,616 @@
      14
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Rewriting a bare icon name emits the namespace-qualified ref without escaping it as a JavaScript string, so a valid custom namespace with characters needing escapes breaks the build or resolves the wrong reference",
+   "where": "packages/icons-plugin/src/rewrite.ts (rewriteIconCalls), packages/icons/src/names.ts (refFor)",
+   "severity": "low",
+   "scenario": "A custom table's namespace holds characters that need escaping in a JavaScript literal and a bare icon name is rewritten: the generated output fails to build or resolves the wrong reference",
+   "cause": "the complete qualified reference is not serialized as a JavaScript string literal",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Library re-annotation changes the value of a ref literal in a preserved JSX attribute",
+   "where": "packages/icons-plugin/src/annotate.ts:44 (annotateRefs)",
+   "severity": "medium",
+   "scenario": "A JSX-preserving library chunk has a recorded `ui:close` ref and an attribute written `name=\"ui&#58;close\"`. When the chunk also contains the plain ref spelling, the scan finds the JSX literal by its decoded value, then wraps the original quotes in an expression. The resulting JS string reads `ui&#58;close` instead of `ui:close`. The annotation should preserve the attribute's decoded value.",
+   "size": "function",
+   "cause": "JSX attribute source reused as a JavaScript string",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     21
+    ]
+   },
+   "fix": [
+    "packages/icons-plugin/src/annotate.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Rewriting an icon call used as a standalone expression statement to a bare string can turn it into a directive",
+   "where": "packages/icons-plugin/src/rewrite.ts:109 (rewriteIconCalls)",
+   "severity": "low",
+   "scenario": "A JavaScript module imports the typed `icon` and a function begins with `icon('undo'); 'use strict'; return this;`. The call ends the directive prologue in the original code. After the rewrite, both initial statements are strings and the second becomes a strict-mode directive. In a JavaScript function with a default parameter, the same rewrite instead makes valid input a syntax error.",
+   "size": "function",
+   "cause": "replacement emits an unparenthesized string expression",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A relative icons.gen import can be resolved to the wrong file, so its icon names are qualified with the wrong namespace",
+   "where": "packages/icons-plugin/src/index.ts:41 (genFiles)",
+   "severity": "medium",
+   "scenario": "In a Vite app with colocated `icons.gen.js` and `icons.gen.ts` that publish different namespaces, an extensionless `./icons.gen` import resolves to the JS file under Vite's default extension order. The plugin bypasses that resolution for relative imports and tries TS first. The rewritten icon names the TS namespace although the imported function qualifies it with the JS namespace.",
+   "fix": [
+    "packages/icons-plugin/src/tables.ts",
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "independent extension search for relative imports",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Watch builds reuse icon calls qualified against an older version of the generated module after it changes",
+   "where": "packages/icons-plugin/src/index.ts:159 (transform)",
+   "severity": "medium",
+   "scenario": "In a Rollup watch build, a source module imports `icon` from a generated module and calls it with a local name. Edit the namespace in the generated module and regenerate the table without touching the importing module. The importer has no transform dependency on the namespace file and can reuse its cached literal and recorded refs, which still name the old namespace. App mode can then fail against the fresh table instead of qualifying the call again.",
+   "size": "design",
+   "cause": "untracked transform dependency",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "A comment in a generated module can override the namespace of its actual scopedIcon call",
+   "where": "packages/icons-plugin/src/tables.ts:36 (namespaceIn)",
+   "severity": "low",
+   "scenario": "A consumer uses the documented handwritten `icons.gen.ts` pattern and leaves a commented `scopedIcon<never>('old-app')` above the real declaration. The regex takes the commented namespace. A local icon name is rewritten to the old namespace and app validation can reject it even though the runtime function and table agree.",
+   "size": "function",
+   "cause": "namespace search matches comments",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The fallback scan for icon refs drops templates that contain escaped interpolation syntax",
+   "where": "packages/icons-plugin/src/collect.ts:57 (collectIconRefs)",
+   "severity": "low",
+   "scenario": "A module that the parser rejects contains an annotated template such as `/* @icon */ \\`ui:\\${badge}\\``, with a backslash before the dollar in source. The template is a literal naming the glyph whose name contains the characters dollar, open brace, badge, close brace. The fallback rejects it as a substitution and returns no ref, contrary to the fallback's no-drop behavior.",
+   "size": "function",
+   "cause": "substitution detection ignores escapes",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21,
+     22
+    ]
+   },
+   "fix": [
+    "packages/icons-plugin/src/collect.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "Small property-run overrides make properties that hold fail their coverage assertions",
+   "where": "packages/icons-plugin/src/pbt.fixture.ts:8 (runs)",
+   "severity": "low",
+   "scenario": "Run the existing rewrite property tests with `WEASEL_PBT_RUNS=1` for a quick check. The helper accepts that positive whole number, but the caller still requires more than 60 followed modules after generating exactly one. A successful property assertion still yields a failed test.",
+   "fix": [
+    "packages/icons-plugin/src/rewrite.pbt.test.ts"
+   ],
+   "size": "function",
+   "cause": "absolute coverage thresholds assume the default run count",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Regenerating a farther table in dev can overwrite the glyphs of a nearer table",
+   "where": "packages/icons-plugin/src/dev.ts:80 (createDevTables.watch)",
+   "severity": "medium",
+   "scenario": "Start Vite above two watched workspace source trees that contain copies of the same icon package. The nearer table initially wins for shared glyphs, as the startup scan intends. Regenerate the farther copy's table with a different body for a shared glyph. The watcher accepts it based on namespace and owner alone, and the next virtual load returns the farther glyph. The nearer copy should retain precedence.",
+   "fix": [
+    "packages/icons-plugin/src/catalog.ts",
+    "packages/icons-plugin/src/index.ts",
+    "packages/icons-plugin/src/tables.ts"
+   ],
+   "size": "design",
+   "cause": "startup ordering is discarded when tables enter the catalog",
+   "confidence": "likely",
+   "recurs": "D12",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A comment between an annotation and its literal drops the icon ref",
+   "where": "packages/icons-plugin/src/collect.ts:40 (annotatedLiterals)",
+   "severity": "low",
+   "scenario": "`use(/* @icon */ /* explanation */ 'core:undo')` has a valid literal following the marker, but the lookup stops at the explanation comment. A production used variant can omit the named glyph.",
+   "size": "function",
+   "cause": "skips whitespace only",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Static glyph names the runtime accepts are discarded as computed calls",
+   "where": "packages/icons-plugin/src/rewrite.ts:102 (rewriteIconCalls)",
+   "severity": "low",
+   "scenario": "A consumer with an icon named `o'clock` can declare it in its icon name union, provide a table entry, and call `icon(\"o'clock\")`. The runtime qualifier accepts the name, but the rewrite reports a computed call and the production used variant drops the glyph.",
+   "fix": [
+    "packages/icons-plugin/src/pbt.fixture.ts"
+   ],
+   "size": "function",
+   "cause": "rejects characters that could be escaped when emitting the literal",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A type-only wrapper keeps a statically named glyph out of the used variant",
+   "where": "packages/icons-plugin/src/scope.ts:125 (calleeName)",
+   "severity": "medium",
+   "scenario": "A TypeScript consumer calls `(icon satisfies typeof icon)('undo')` or `icon('undo' as const)`. The first form is counted as a non-call reference and the second as computed, although TypeScript erases the wrappers and each names the same glyph as `icon('undo')`.",
+   "fix": [
+    "packages/icons-plugin/src/rewrite.ts"
+   ],
+   "size": "function",
+   "cause": "only some transparent expression wrappers are unwrapped",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A bare import specifier written with an escape bypasses bundler resolution",
+   "where": "packages/icons-plugin/src/index.ts:33 (genFiles)",
+   "severity": "low",
+   "scenario": "Vite maps `@app/icons.gen` to a generated file via an alias. An import written as `'@\\u0061pp/icons.gen'` resolves to that file in Vite, but the resolution pass keys its result by the raw spelling. The rewrite then looks up the decoded spelling, misses, and attempts filesystem-relative resolution, so its static glyphs are omitted.",
+   "fix": [
+    "packages/icons-plugin/src/rewrite.ts"
+   ],
+   "size": "function",
+   "cause": "raw source regex and AST use different specifier keys",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "esbuild's configured JSX loader is honored only after the icon parser has already rejected the JSX",
+   "where": "packages/icons-plugin/src/index.ts:153 (transform)",
+   "severity": "medium",
+   "scenario": "A library sets esbuild's `loader: { '.js': 'jsx' }` and imports its generated icon helper from a JSX-bearing JS module. The plugin passes the configured JSX loader back to esbuild, but its own earlier rewrite parses the same module as plain JS. The library builds with its original icon calls, and an app consuming the compiled output has no annotated refs to collect.",
+   "fix": [
+    "packages/icons-plugin/src/parse.ts",
+    "packages/icons-plugin/src/rewrite.ts",
+    "packages/icons-plugin/src/collect.ts",
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "design",
+   "cause": "parser grammar is disconnected from the configured loader",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Dev ignores edits to a package's declared built icon table",
+   "where": "packages/icons-plugin/src/dev.ts:39 (watchTables)",
+   "severity": "medium",
+   "scenario": "A Vite app has a local package in its watched workspace that declares a built icon table in its manifest. Its build emits `dist/icons.table.json` beside a bundled entry rather than a separate `icons.gen`. The catalog can load that table through the manifest, but regenerating it while serving is ignored even if the watcher delivers the change. Loaded variants keep the old glyphs.",
+   "fix": [
+    "packages/icons-plugin/src/tables.ts",
+    "packages/icons-plugin/src/dev.ts",
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "design",
+   "cause": "watch handler only recognizes generated-source siblings",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A package watch build misses the creation of the declared table",
+   "where": "packages/icons-plugin/src/tables.ts:56 (declaredTableFiles)",
+   "severity": "medium",
+   "scenario": "An app starts a watch build while an icon package has a source fallback and its manifest's declared dist table has yet to be created. The build registers watches on the source fallback and manifest. Creating the dist table alone does not trigger a rebuild even though that file now takes precedence on the next build.",
+   "fix": [
+    "packages/icons-plugin/src/catalog.ts",
+    "packages/icons-plugin/src/tables.ts"
+   ],
+   "size": "function",
+   "cause": "missing declared destination excluded from watch paths",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The property-test template fixture changes carriage returns in generated names, so the templated source does not hold the name it was generated from",
+   "where": "packages/icons-plugin/src/pbt.fixture.ts:39 (templated)",
+   "severity": "low",
+   "scenario": "When the grapheme name generator supplies a carriage return or CRLF, the template fixture emits it literally. JavaScript cooks both forms to LF, so this fixture supplies a different name from the one it was asked to encode. The rewrite property's whitespace filter masks that mismatch by treating both values as dynamic.",
+   "fix": [
+    "packages/icons-plugin/src/pbt.fixture.ts"
+   ],
+   "size": "line",
+   "cause": "raw template line endings normalize during parsing",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Reading a package manifest while it is being rewritten throws and aborts the dev transform",
+   "where": "packages/icons-plugin/src/tables.ts:54 (declaredTableFiles)",
+   "severity": "low",
+   "scenario": "A package manifest is valid when the dev server starts and is temporarily empty as a tool rewrites it. A first transform of that package reaches declared-table discovery during the write. The manifest parse throws outside the unreadable callback, and the package remains marked seen, so a later transform can also skip that package's table after the manifest is valid again.",
+   "fix": [
+    "packages/icons-plugin/src/tables.ts",
+    "packages/icons-plugin/src/dev.ts"
+   ],
+   "size": "function",
+   "cause": "manifest discovery bypasses the retry callback",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Annotation recovery misses refs split by a template line continuation",
+   "where": "packages/icons-plugin/src/annotate.ts:17 (unannotated)",
+   "severity": "low",
+   "scenario": "A library ref recorded from an annotated template is output as an unannotated template with a backslash-newline between the namespace and glyph. The parsed value still matches the recorded ref, but neither the contiguous text nor a Unicode or hex escape occurs. Both annotation recovery and final bundle validation skip the chunk, so the app trims the glyph.",
+   "fix": [
+    "packages/icons-plugin/src/collect.ts"
+   ],
+   "size": "line",
+   "cause": "incomplete source prefilter",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A custom variant named with a Vite query delimiter cannot load normally",
+   "where": "packages/icons-plugin/src/index.ts:118 (weaselIcons)",
+   "severity": "low",
+   "scenario": "An app configures `variants: { 'picker?raw': {} }` and imports the documented virtual path for that name. Vite also interprets the suffix as its raw-module query, so the ID can be handled as a raw request instead of the configured variant. The option accepts the key and gives no diagnostic for the reserved URL syntax.",
+   "size": "design",
+   "cause": "variant validation ignores module ID syntax",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A post-compiled module that still holds JSX can fail the JavaScript-only parse",
+   "where": "packages/icons-plugin/src/parse.ts:14 (parseModule)",
+   "severity": "low",
+   "scenario": "A compiler for a custom extension emits JSX and leaves JSX lowering to a later transform, or a build preserves JSX. The compiled icon pass uses the original filename, so a module containing a generated import and JSX is parsed as plain JavaScript. A direct literal icon call is skipped, leaving no ref for the used variant.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "parse grammar inferred from original extension after compilation",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Package ownership stays stale after a nearer package.json is added, so files keep resolving to the farther package",
+   "where": "packages/icons-plugin/src/tables.ts:68 (packageDirFinder)",
+   "severity": "low",
+   "scenario": "During a watch session an app moves a feature into its own package by adding a named package.json in the existing directory, then edits an already transformed source file there to use that package's annotated refs. The transform still records the ancestor package from the directory cache and never reads the feature package's declared table. A fresh build resolves the new owner.",
+   "fix": [
+    "packages/icons-plugin/src/index.ts"
+   ],
+   "size": "function",
+   "cause": "directory ownership cache lives across rebuilds",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A locally defined require helper is treated as the CommonJS loader",
+   "where": "packages/icons-plugin/src/scope.ts:223 (unshadowedUses)",
+   "severity": "low",
+   "scenario": "A TypeScript ESM module declares a typed module-level `require` function for its own resource lookup and calls `require('./icons.gen')`. With an icons.gen file present, the transform warns that this is an unsupported loader use that can cause missing glyphs. The same helper declared inside a block is correctly excluded from the warning.",
+   "fix": [
+    "packages/icons-plugin/src/rewrite.ts"
+   ],
+   "size": "function",
+   "cause": "traversal starts without module bindings",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A TypeScript assertion around an icon call's literal argument silently leaves its glyph out",
+   "where": "packages/icons-plugin/src/rewrite.ts:28 (literalArg)",
+   "severity": "medium",
+   "scenario": "A TypeScript app writes `icon('undo' as const)` with the generated named import. The argument is a TSAsExpression, so the call stays in the source as a dynamic use and the default table omits undo even though its name is fixed.",
+   "size": "function",
+   "cause": "literal detection stops at erased syntax",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A type-only inline icon import can read a table and fail an otherwise valid build",
+   "where": "packages/icons-plugin/src/rewrite.ts:64 (rewriteIconCalls)",
+   "severity": "medium",
+   "scenario": "A TypeScript app uses `import { type icon as IconFactory } from './vendor/icons.gen'` solely for a type query, with the vendor module erased from the runtime graph. The plugin resolves and records vendor's generated file before checking its specifier's importKind. Its table can conflict with the real owner of the namespace and fail the app build even though the import carries no runtime icon use.",
+   "size": "function",
+   "cause": "table discovery precedes inline type import filtering",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Library re-annotation can keep glyphs whose icon uses were removed",
+   "where": "packages/icons-plugin/src/annotate.ts:30 (unannotated)",
+   "severity": "low",
+   "scenario": "A library exports an icon-using component and a string-keyed settings map. The component uses `icon('undo')` from core's generated module and is tree-shaken from a library chunk, while the map's unrelated `'core:undo'` key remains. The plugin recorded the component's ref before tree shaking and attaches its annotation to the settings key. The downstream app now ships undo even though it uses only the settings map.",
+   "size": "design",
+   "cause": "annotation recovery matches values without tracking provenance",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
   }
  ],
  "lines": 1172,
@@ -744,10 +1433,35 @@
    "after": 13,
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "e16ed8dc255a4972ad7d27329b35b70a117e1ef9"
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "e16ed8dc255a4972ad7d27329b35b70a117e1ef9",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "884994ed93b6599345a342c882095dec1ea60d70"
   }
  ],
- "reviewAt": "e16ed8dc255a4972ad7d27329b35b70a117e1ef9",
+ "reviewAt": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
  "spotTried": [
   "D4"
+ ],
+ "drifts": [
+  {
+   "after": 15,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
+   "kept": 0.989,
+   "gained": 1
+  }
  ]
 }
