@@ -9,8 +9,9 @@ export interface SpanSnap {
   /** Move the start by `(dx, dy)` from where it was pressed or last carried
    *  to, unsnapped, and snap it there. */
   carry(dx: number, dy: number, mods: SnapMods): SnapOutcome;
-  /** Snap the end. */
-  end(p: Point, mods: SnapMods): SnapOutcome;
+  /** Snap the end. With `about`, it turns about that point for this call
+   *  alone: the start, and the session of an end about it, stay as they are. */
+  end(p: Point, mods: SnapMods, about?: Point): SnapOutcome;
   /** Turn the end about `p`, a start placed by something other than this
    *  snap. Whether that moved the point the end turns about. */
   anchor(p: Point): boolean;
@@ -22,6 +23,9 @@ export interface SpanSnap {
   /** Clears the gesture's marks. */
   close(): void;
 }
+
+/** An open session of the end, and what it was opened with. */
+interface Leg { session: SnapSession; key: string }
 
 /**
  * A `point` session for each end of a span. The end's session has the
@@ -43,29 +47,38 @@ export function createSpanSnap(
   let held = false;
   let startOut: SnapOutcome | null = null;
   let endOut: SnapOutcome | null = null;
-  let live: { session: SnapSession; key: string } | null = null;
+  // The end's session about the start, and the one about the last `about` that differed from it.
+  let live: Leg | null = null;
+  let aside: Leg | null = null;
   // The start's own session, kept open so its marks stay drawn until the end
   // snaps: the end's session drops a point target on its origin, the start.
   let placed: SnapSession | null = null;
 
   const settle = (): void => {
-    placed?.end();
+    const session = placed;
     placed = null;
+    session?.end();
   };
-  const open = (): SnapSession => {
-    settle();
+  const open = (leg: Leg | null, origin: Point): Leg => {
     const c = constrain();
     const each = shared();
-    const key = JSON.stringify([c ?? null, each.parent ?? null]);
-    if (live?.key === key) return live.session;
-    live?.session.end();
-    live = { session: begin({ ...each, gesture: 'point', press: start, origin: start, ...(c ? { constrain: c } : {}) }), key };
-    return live.session;
+    const key = JSON.stringify([c ?? null, each.parent ?? null, origin.x, origin.y]);
+    if (leg?.key === key) return leg;
+    leg?.session.end();
+    return { session: begin({ ...each, gesture: 'point', press: origin, origin, ...(c ? { constrain: c } : {}) }), key };
   };
   const drop = (): void => {
-    settle();
-    live?.session.end();
-    live = null;
+    const legs = [live, aside];
+    live = aside = null;
+    try {
+      settle();
+    } finally {
+      try {
+        legs[0]?.session.end();
+      } finally {
+        legs[1]?.session.end();
+      }
+    }
   };
   const place = (p: Point, mods: SnapMods): SnapOutcome => {
     raw = p;
@@ -83,8 +96,10 @@ export function createSpanSnap(
   return {
     start: place,
     carry: (dx, dy, mods) => place({ x: raw.x + dx, y: raw.y + dy }, mods),
-    end(p, mods) {
-      endOut = open().at(p, mods);
+    end(p, mods, about = start) {
+      settle();
+      const leg = about.x === start.x && about.y === start.y ? (live = open(live, start)) : (aside = open(aside, about));
+      endOut = leg.session.at(p, mods);
       return endOut;
     },
     anchor(p) {

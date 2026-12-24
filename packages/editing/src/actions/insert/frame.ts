@@ -8,12 +8,15 @@ import { effectiveOriginMode } from './geometry';
 import { insertBox } from './shape';
 import { GESTURE_KEY, type InsertFrame, type InsertSession } from './session';
 
+const samePoint = (a: InsertPoint, b: InsertPoint): boolean => a.x === b.x && a.y === b.y;
+
 /**
  * Shape the raw pointer into the drag's endpoints: the snap session (with
  * the line kind's Shift step as its input subspace, about the snapped
  * start), then each behavior's `onMove`, each seeing the points the one
  * before it returned. A point a snap target holds is not moved by a
- * behavior.
+ * behavior. The end the behaviors are handed goes with the start they are
+ * handed; one none of them claims is snapped again about the start they left.
  */
 function shapeEndpoints(
   session: Pick<InsertSession, 'opts' | 'snap' | 'behaviors' | 'gestureCtx'>,
@@ -22,7 +25,8 @@ function shapeEndpoints(
   moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
 ): { start: InsertPoint; current: InsertPoint } {
   const gctx = session.gestureCtx;
-  let start = gctx.origin.get(GESTURE_KEY) as InsertPoint;
+  const origin = gctx.origin.get(GESTURE_KEY) as InsertPoint;
+  let start = origin;
   const end = session.snap.end(raw.pointer, snapMods(moveCtx));
   let current = end.point;
 
@@ -44,7 +48,7 @@ function shapeEndpoints(
       if (r.current && !end.held) { current = r.current; shapedEnd = true; }
     }
     // The end the snap placed turns about the start as drawn, the behaviors' included.
-    if (!shapedEnd && session.snap.anchor(start)) current = session.snap.end(raw.pointer, snapMods(moveCtx)).point;
+    if (!shapedEnd && !samePoint(start, origin)) current = session.snap.end(raw.pointer, snapMods(moveCtx), start).point;
     gctx.current.set(GESTURE_KEY, current);
   }
   return { start, current };

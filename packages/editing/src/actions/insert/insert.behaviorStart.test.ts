@@ -44,6 +44,43 @@ describe('insert: a start a behavior shaped', () => {
     expect(Math.abs(angle / step - Math.round(angle / step))).toBeLessThan(1e-9);
   });
 
+  it('is not the point the end behaviors are handed was snapped about', () => {
+    const s = scope();
+    let shift = 10;
+    const proposed: Array<{ start: InsertPoint; current: InsertPoint }> = [];
+    const shifted: InsertBehavior<unknown> = {
+      onMove: (_g, p) => {
+        proposed.push({ start: p.start, current: p.current });
+        return shift === 0 ? undefined : { start: { x: p.start.x, y: p.start.y + shift } };
+      },
+    };
+    const h = start(s, 'line', shifted, 0, 0);
+    h.onMove?.(s.ctx(100, 5, true));
+    h.onMove?.(s.ctx(101, 5, true));
+    shift = 0;
+    h.onMove?.(s.ctx(102, 5, true));
+    expect(proposed.map((p) => p.start)).toEqual([{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }]);
+    for (const p of proposed) expect(p.current.y).toBeCloseTo(0, 9);
+  });
+
+  it('leaves no stale angle in an end a later behavior claims as it was handed it', () => {
+    const s = scope();
+    let shift = 10;
+    const shifted: InsertBehavior<unknown> = {
+      onMove: (_g, p) => (shift === 0 ? undefined : { start: { x: p.start.x, y: p.start.y + shift } }),
+    };
+    const claims: InsertBehavior<unknown> = { onMove: (_g, p) => ({ current: p.current }) };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const h = insertAction.invoker.start(s.ctx(0, 0), { params: { kind: 'line' }, behaviors: [shifted, claims] });
+    h.onMove?.(s.ctx(100, 5, true));
+    shift = 0;
+    h.onMove?.(s.ctx(102, 5, true));
+    h.onEnd?.(s.ctx(102, 5, true), 'commit');
+    const { a, b } = s.committed[0]!.extras as unknown as { a: InsertPoint; b: InsertPoint };
+    expect(a).toEqual({ x: 0, y: 0 });
+    expect(b.y).toBeCloseTo(0, 9);
+  });
+
   it('keeps its shaping when Space carries it', () => {
     const s = scope();
     const nudged: InsertBehavior<unknown> = {
