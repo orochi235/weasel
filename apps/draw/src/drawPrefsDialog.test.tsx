@@ -60,6 +60,30 @@ describe('SurfacesEditor', () => {
     expect(collapsed()).toEqual([]);
   });
 
+  it('offers Collapsed only for a row shown as a panel, and keeps the stored flag across a switch', () => {
+    const { rerender } = render(<SurfacesEditor ctx={ctxFor({})} />);
+    expect(screen.queryByLabelText('Collapse File')).toBeNull();
+    expect(screen.getByLabelText('Collapse Layers')).toBeTruthy();
+    rerender(<SurfacesEditor ctx={ctxFor({ file: { surface: 'panel', collapsed: true } })} />);
+    expect((screen.getByLabelText('Collapse File') as HTMLInputElement).checked).toBe(true);
+    rerender(<SurfacesEditor ctx={ctxFor({ file: { surface: 'bar', collapsed: true } })} />);
+    expect(screen.queryByLabelText('Collapse File')).toBeNull();
+    rerender(<SurfacesEditor ctx={ctxFor({ layers: { surface: 'bar' } })} />);
+    expect(screen.queryByLabelText('Collapse Layers')).toBeNull();
+  });
+
+  it('solos a collapse over panel rows only, leaving rows on another surface unwritten', () => {
+    let value: unknown = { layers: { surface: 'bar' } };
+    const setValue = vi.fn((next: unknown) => { value = next; });
+    render(<SurfacesEditor ctx={ctxFor(value, setValue)} />);
+    fireEvent.click(screen.getByLabelText('Collapse Colors'), { altKey: true });
+    const next = value as Record<string, { collapsed?: boolean; surface?: string }>;
+    expect(next.colors?.collapsed).toBe(true);
+    expect(next.layers).toEqual({ surface: 'bar' });
+    expect(next.file).toBeUndefined();
+    expect(next.history?.collapsed ?? false).toBe(false);
+  });
+
   it('offers a surface choice only for an asset that allows more than one', () => {
     render(<SurfacesEditor ctx={ctxFor({ path: { surface: 'menu' } })} />);
     expect(screen.getByRole('button', { name: /Show Path as/ }).textContent).toMatch(/Menu/);
