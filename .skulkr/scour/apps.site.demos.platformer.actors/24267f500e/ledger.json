@@ -1,0 +1,424 @@
+{
+ "area": "apps.site.demos.platformer.actors",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "apps/site/demos/platformer/animState.ts",
+  "apps/site/demos/platformer/bed.ts",
+  "apps/site/demos/platformer/boneRig.ts",
+  "apps/site/demos/platformer/callouts.ts",
+  "apps/site/demos/platformer/camera.ts",
+  "apps/site/demos/platformer/clips.ts",
+  "apps/site/demos/platformer/entities.ts",
+  "apps/site/demos/platformer/flagpole.ts",
+  "apps/site/demos/platformer/footsteps.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.12956399999999998,
+   "minutes": 0.058166666666666665,
+   "at": "2026-12-05T00:13:59.341Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "7a506a38d803c1f841e27c8fd0d0091303d27246",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-05T00:35:49.606Z",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1639164,
+   "minutes": 1.28275,
+   "at": "2026-12-24T08:45:46.980Z",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.30298879999999995,
+   "minutes": 1.0822333333333334,
+   "at": "2026-12-24T08:46:53.502Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.31735499999999994,
+   "minutes": 1.2674333333333332,
+   "at": "2026-12-24T08:48:10.630Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2838374,
+   "minutes": 0.9912166666666666,
+   "at": "2026-12-24T08:49:11.184Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.28664259999999997,
+   "minutes": 1.1093,
+   "at": "2026-12-24T08:50:18.721Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The fade contract disagrees with the first switching step",
+   "where": "apps/site/demos/platformer/animState.ts:11 (AnimState)",
+   "severity": "low",
+   "scenario": "The first idle-to-run step at 120 Hz returns a fade of about 0.069. The field promises zero at the switch, while the test explicitly expects the step to count toward the fade.",
+   "size": "line",
+   "cause": "documentation omits elapsed time on the switching step",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The rig's documented anchor raises the feet above the floor",
+   "where": "apps/site/demos/platformer/boneRig.ts:33 (boneLocalPoses)",
+   "severity": "low",
+   "scenario": "Pass the grounded player's center as documented. At bind pose the feet end at that center, 11 units above the floor. syncScene instead passes the player's bottom.",
+   "size": "line",
+   "cause": "foot anchor documented as body center",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The fall clip starts at a different apex pose than the jump clip ends on",
+   "where": "apps/site/demos/platformer/clips.ts:77 (FALL)",
+   "severity": "low",
+   "scenario": "Hold a jump through its apex. The fall target starts with hip y = 0 and right shin rotation = 0.03 while the jump target ends at hip y = -2 and right shin rotation = 0.4. The cross-fade blends between two different poses for zero vertical speed.",
+   "size": "line",
+   "cause": "independently authored apex keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The hurt animation exits halfway through its recovery",
+   "where": "apps/site/demos/platformer/clips.ts:81 (HURT)",
+   "severity": "low",
+   "scenario": "Take an enemy hit. The world sets hurt for the first 200 ms of invulnerability, so the 400 ms clip switches away around its midpoint and skips the latter half of its recovery.",
+   "fix": [
+    "apps/site/demos/platformer/world.ts"
+   ],
+   "size": "line",
+   "cause": "independent state and clip durations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Goal detection reports success before the player covers the goal center",
+   "where": "apps/site/demos/platformer/entities.ts:104 (atGoal)",
+   "severity": "low",
+   "scenario": "With the standard player aligned vertically with the goal and 15 units away horizontally, atGoal returns true. The nearest edge of the 14-unit player box is still 8 units from the goal center.",
+   "size": "line",
+   "cause": "tile overlap substitutes for point containment",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Footsteps resume at an old phase after the run pose restarts",
+   "where": "apps/site/demos/platformer/footsteps.ts:11 (FOOTSTEPS)",
+   "severity": "medium",
+   "scenario": "Stop running 100 ms into a stride and start again. The pose starts a new cycle, while usePlatformerAudio resumes the paused audio timeline from the old phase. Its next sound can land about 150 ms into a stride whose pose contacts are at 0 and 250 ms.",
+   "fix": [
+    "apps/site/demos/platformer/usePlatformerAudio.ts",
+    "apps/site/demos/platformer/animState.ts"
+   ],
+   "size": "design",
+   "cause": "audio follows run speed without following cycle resets",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The run pose and footstep track advance at different rates during slow movement",
+   "where": "apps/site/demos/platformer/animState.ts:53 (advance)",
+   "severity": "medium",
+   "scenario": "While accelerating or decelerating on the ground, both tracks are active above 1 world unit per second, but the pose's minimum rate is 0.15 and the audio track's is 0.2. The footstep playhead advances farther than the pose during that part of the run, and matching their rates at higher speed does not recover the lost alignment.",
+   "fix": [
+    "apps/site/demos/platformer/usePlatformerAudio.ts"
+   ],
+   "size": "function",
+   "cause": "separately computed speed floors",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A descending player can stomp a walker by entering its side",
+   "where": "apps/site/demos/platformer/entities.ts:88 (resolveContacts)",
+   "severity": "medium",
+   "scenario": "Steer toward a walker late in a jump. With the player's feet already four units below the walker's top, a fixed step can bring the two boxes into horizontal overlap for the first time. The feet are still above the walker's center and vertical velocity is positive, so the side collision kills the walker and bounces the player. A stomp should require entering through the top.",
+   "fix": [
+    "apps/site/demos/platformer/world.ts"
+   ],
+   "size": "function",
+   "cause": "overlap depth substitutes for the entry face",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The descending flag extends below the pole base",
+   "where": "apps/site/demos/platformer/flagpole.ts:47 (flagY)",
+   "severity": "low",
+   "scenario": "At the end of a successful slide, the flag's top is clamped 12 units above the base. sceneWorld uses that coordinate as the top of a 14.88-unit-high flag, so the bottom extends 2.88 units below the ground-level pole base.",
+   "fix": [
+    "apps/site/demos/platformer/sceneWorld.ts"
+   ],
+   "size": "line",
+   "cause": "lower clamp omits the flag's drawn height",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The run clip's passing keys hold the contact angles instead of a distinct passing pose",
+   "where": "apps/site/demos/platformer/clips.ts:52 (RUN)",
+   "severity": "low",
+   "scenario": "At full run speed, the 0–125 ms and 250–375 ms intervals keep every limb angle fixed at the preceding footfall while the player moves horizontally. The entire contact pose slides and rises before the legs start exchanging positions. The documented passing poses should carry the limbs between the contact poses.",
+   "size": "line",
+   "cause": "passing keys reuse contact joint angles",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Catching the flagpole low freezes the player in the impact pose",
+   "where": "apps/site/demos/platformer/clips.ts:93 (POLE)",
+   "severity": "medium",
+   "scenario": "Walk into the pole at ground level. The slide begins at its destination and completes on the first ending update. The ending loop then stops advancing the clip, so the rig holds an early cross-fade into the impact pose throughout the ending instead of settling into the authored grip.",
+   "fix": [
+    "apps/site/demos/platformer/world.ts"
+   ],
+   "size": "function",
+   "cause": "landing stops the animation playhead",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Pole catch ignores the dimensions of the body it checks",
+   "where": "apps/site/demos/platformer/flagpole.ts:36 (grabsPole)",
+   "severity": "low",
+   "scenario": "A caller making a 24-unit-wide player for a variant of the demo can approach within 23 units of the pole. Their box and the 13.2-unit grab allowance reach the pole, but the function rejects the catch using the stock 14-unit width. The same mismatch applies to the vertical overlap for a taller or shorter body.",
+   "size": "line",
+   "cause": "default dimensions substituted for the body's dimensions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A coin can be collected without the player touching its visible circle",
+   "where": "apps/site/demos/platformer/entities.ts:96 (resolveContacts)",
+   "severity": "low",
+   "scenario": "Jump past a coin so the closest corner of the player's box is five units right and five units below the coin's center. The pickup fires because both offsets are within six units, although the closest point is about 7.1 units away and the drawn coin has radius six.",
+   "size": "line",
+   "cause": "square pickup region for a circular coin",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.site.demos.platformer",
+ "carried": {
+  "area": "apps.site.demos.platformer",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1638784,
+    "minutes": 0.11386666666666667,
+    "at": "2026-11-25T21:13:07.386Z",
+    "findings": 2
+   }
+  ],
+  "lines": 2198
+ },
+ "lines": 720,
+ "firstArea": "apps.site.demos.platformer_1",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "drifts": [
+  {
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  }
+ ]
+}
