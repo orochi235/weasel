@@ -10,6 +10,7 @@ import {
 } from './gradient';
 import { srgbU8ToOklab, oklabToOklch } from './colorSpaces';
 import { parseColor } from './color';
+import { mixRgba } from './mix';
 import type { GradStop, GradientPaint } from './paint';
 
 const BW: GradStop[] = [
@@ -317,5 +318,11 @@ describe('sampleResolvedStops alpha', () => {
     expect(r).toBeCloseTo(0.75, 12);
     expect(g).toBe(0);
     expect(b).toBeCloseTo(0.25, 12);
+  });
+
+  it('turns an oklch hue as CSS does, unweighted by alpha', () => {
+    const from = [1, 0, 0, 1] as const, to = [0, 0, 1, 0.25] as const;
+    const got = sampleResolvedStops([{ offset: 0, rgba: from }, { offset: 1, rgba: to }], 0.5, 'oklch');
+    mixRgba(from, to, 0.5, 'oklch').forEach((v, i) => expect(Math.abs(got[i]! - v)).toBeLessThanOrEqual(1.01 / 255));
   });
 });

@@ -142,11 +142,13 @@ export function oklchToOklab(L: number, C: number, h: number): [number, number, 
 /** Lerp OKLCh values with shortest-arc hue interpolation. Lightness and
  *  chroma lerp linearly. When chroma is near zero on either endpoint, hue
  *  is taken from the other endpoint (avoids hue snap-from-undefined).
- *  h inputs are in radians. */
+ *  h inputs are in radians. The hue travels `hueT` of its arc, for a
+ *  premultiplied blend, whose alpha weights every channel but the hue. */
 export function lerpOklch(
   from: readonly [number, number, number],
   to: readonly [number, number, number],
   t: number,
+  hueT: number = t,
 ): [number, number, number] {
   const [L1, C1, h1Raw] = from;
   const [L2, C2, h2Raw] = to;
@@ -159,7 +161,7 @@ export function lerpOklch(
   return [
     lerp(L1, L2, t),
     lerp(C1, C2, t),
-    h1 + dh * t,
+    h1 + dh * hueT,
   ];
 }
 
@@ -176,12 +178,14 @@ const u2f = (v: number): number => v / 255;
  *  requested color space. OKLab / OKLCh paths bounce through u8 because
  *  the gamma-correction LUT and gamut-clip routines are byte-keyed —
  *  the round-trip is lossy at <1% per channel, well under the visible
- *  threshold for these animations. */
+ *  threshold for these animations. An OKLCh hue travels `hueT`, as
+ *  {@link lerpOklch}'s does. */
 export function lerpColorArray(
   from: readonly number[],
   to: readonly number[],
   t: number,
   space: ColorSpace = 'rgb',
+  hueT: number = t,
 ): number[] {
   if (from.length !== to.length) {
     throw new Error(`lerpColorArray: length mismatch (from=${from.length}, to=${to.length})`);
@@ -206,7 +210,7 @@ export function lerpColorArray(
       const tLab = srgbU8ToOklab(f2u(to[k]), f2u(to[k + 1]), f2u(to[k + 2]));
       const fLch = oklabToOklch(fLab[0], fLab[1], fLab[2]);
       const tLch = oklabToOklch(tLab[0], tLab[1], tLab[2]);
-      const midLch = lerpOklch(fLch, tLch, t);
+      const midLch = lerpOklch(fLch, tLch, t, hueT);
       const midLab = oklchToOklab(midLch[0], midLch[1], midLch[2]);
       const [r, g, b] = oklabToSrgbU8(midLab[0], midLab[1], midLab[2]);
       out[k] = u2f(r);

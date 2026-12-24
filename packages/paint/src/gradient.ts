@@ -43,7 +43,7 @@ export function resolveGradientStops(stops: readonly GradStop[]): ResolvedGradie
  * `space` is a gradient's `interpolate`. Alpha is linear in every space —
  * only the color channels travel through OKLab or OKLCh, premultiplied by
  * alpha as in CSS, so a transparent stop lends its neighbor opacity and no
- * color. Returns transparent black for an empty list; a NaN `t` reads as the
+ * color, though an OKLCh hue still turns toward it. Returns transparent black for an empty list; a NaN `t` reads as the
  * first stop.
  */
 export function sampleResolvedStops(
@@ -70,7 +70,7 @@ export function sampleResolvedStops(
  * Straight RGBA (0..1), one color each, `t` of the way from `from` to `to`, blended premultiplied
  * as CSS blends gradient stops: alpha is linear, and the color channels travel
  * through `space` weighted by each end's alpha, so a transparent end lends
- * opacity and no color.
+ * opacity and no color. An OKLCh hue is not weighted, as in CSS.
  */
 export function lerpPremultiplied(
   from: readonly number[], to: readonly number[], t: number, space: ColorSpace = 'rgb',
@@ -78,7 +78,7 @@ export function lerpPremultiplied(
   const a = lerp(from[3], to[3], t);
   // Dividing the premultiplied blend by `a` is a plain blend at this weight.
   const weight = a > 0 ? (to[3] * t) / a : t;
-  const [r, g, b] = lerpColorArray(from, to, weight, space);
+  const [r, g, b] = lerpColorArray(from, to, weight, space, t);
   return [r, g, b, a];
 }
 
