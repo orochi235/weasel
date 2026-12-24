@@ -93,7 +93,7 @@ export function VertexColorAnimationDemo() {
     <div className="ckd-demo">
       <div className="ckd-toolbar">
         <Button onClick={() => setCycling((c) => !c)}>
-          {cycling ? 'pause cycle' : 'cycle'}
+          {cycling ? 'stop cycle' : 'cycle'}
         </Button>
         <Checkbox isSelected={oklch} onChange={setOklch}>OKLCh</Checkbox>
         <Button onClick={tween}>tween</Button>
