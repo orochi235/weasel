@@ -69,7 +69,9 @@ describe('useActionSettings', () => {
   it('shows a dep the commit that rendered it published', () => {
     const width = 'width' as DepName;
     const action: Action = {
-      ...ongoingWidth([]),
+      id: 'width',
+      label: 'Width',
+      invoker: { timing: 'immediate', run: () => {} },
       requires: [width],
       settings: {
         schema: { name: 'Width', children: {} },

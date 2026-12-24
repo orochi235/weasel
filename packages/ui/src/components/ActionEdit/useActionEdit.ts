@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { useActionsRegistry, useOngoingAction } from '@weasel-js/routing/react';
 import type { InvokeParams } from '@weasel-js/routing';
@@ -41,16 +41,17 @@ export function useActionEdit<Id extends string, V>(
   const { shown, edits } = useControlEdits<V>(
     value, { onChange: (v) => edit.commit(map.current(v)), onCancel: () => edit.cancel() }, { owner },
   );
+  /** Set while the action's refusal of a first preview is passed on, so the control's edit opens as refused. */
+  const refused = useRef(false);
   const callbacks = useMemo(() => {
     // `mixed`: the control has settled whether its value changed, and `value` may be one of several it stands for.
-    let refused = false;
-    const control = edits.nested<V>(edits, () => (refused ? null : edits.begin(undefined, { mixed: true })));
+    const control = edits.nested<V>(edits, () => (refused.current ? null : edits.begin(undefined, { mixed: true })));
     return {
       onInput: (v: V) => {
         if (control.over) return;
-        refused = !edit.input(map.current(v));
+        refused.current = !edit.input(map.current(v));
         control.onInput(v);
-        refused = false;
+        refused.current = false;
       },
       onChange: control.onChange,
       onCancel: control.onCancel,

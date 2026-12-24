@@ -3,6 +3,7 @@
  * a value opens one, updates it, and ends it. They sit in flight beside the
  * gestures', so an overlay or a cancel-all treats both alike.
  */
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 import type { Action } from '../actions/action';
 import type { ActionDeps, OngoingHandle } from '../actions/invoker';
 import type { UiOngoingControl, UiOngoingStart } from './dispatcherApi';
@@ -50,7 +51,7 @@ export function createUiOngoing(
     notify();
   }
 
-  function control(actionId: string, gestureId: string, handle: OngoingHandle, deps: ActionDeps, left: Set<() => void>): UiOngoingControl {
+  function control(actionId: string, gestureId: string, handle: OngoingHandle, deps: ActionDeps, left: Emitter): UiOngoingControl {
     let ended = false;
     // The dispatcher can end this handle without the control knowing —
     // `cancelAll` on tool switch, Escape, or unmount. Absence from the
@@ -78,7 +79,7 @@ export function createUiOngoing(
         }
         notify();
       },
-      onEnded(listener) { if (live()) left.add(listener); },
+      onEnded(listener) { if (live()) left.subscribe(listener); },
     };
   }
 
@@ -125,10 +126,10 @@ export function createUiOngoing(
         return null;
       }
 
-      const left = new Set<() => void>();
+      const left = createEmitter();
       let open: boolean;
       try {
-        open = inFlight.open(gestureId, handle, null, { action, params: () => params, left: () => { for (const tell of left) tell(); } });
+        open = inFlight.open(gestureId, handle, null, { action, params: () => params, left: () => left.emit() });
       } catch (e) {
         console.error(`weasel dispatcher: action "${actionId}" threw on subscribe`, e);
         release(actionId, gestureId);
