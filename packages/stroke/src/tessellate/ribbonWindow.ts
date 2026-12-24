@@ -1,4 +1,4 @@
-import type { CurvePosition, CurveSpan, LengthRun } from '@weasel-js/geom';
+import { type CurvePosition, type CurveSpan, type LengthRun, lengthTable } from '@weasel-js/geom';
 import type { Polyline } from '@weasel-js/geom/tessellate';
 import { type TrimWindow, windowPolylines, type WindowedRun } from '../trim/windowPolylines';
 import { polylinesLength } from './dash';
@@ -72,7 +72,7 @@ function measuredPhase(
   const inset = run.fromClosed ? undefined : startInset;
   const whole = trimInSpace(withOwnPoints(pl), null, ribbon, inset, undefined);
   const toEnd: CurveSpan = { from: { ...at, run: 0 }, to: { run: 0, segment: Infinity, t: 1 } };
-  const [rest] = windowPolylines([pl], toEnd, runs && [runs[at.run]]);
+  const [rest] = windowPolylines([pl], toEnd, lengthTable([runs?.[at.run] ?? pl], 2));
   const tail = rest ? trimInSpace(withOwnPoints(rest.polyline), null, ribbon, inset, undefined) : null;
   return Math.max(0, lengthOf(whole) - lengthOf(tail));
 }

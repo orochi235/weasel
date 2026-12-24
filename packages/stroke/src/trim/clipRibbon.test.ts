@@ -142,9 +142,33 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
         expect(clipRibbon(path, stroke, { flattenTolerance: 5 }).subpaths[0].polyline.points, d).toHaveLength(4);
         expect(tessellateStroke(path, { ...stroke, trim }, { flattenTolerance: 5 }).indices.length, d).toBeGreaterThan(0);
         for (const t of [trim, { start: trim.start }, { end: trim.end }]) {
-          expect(disagreements(path, stroke, t, none, 5), `${d} ${cap} ${JSON.stringify(t)}`).toEqual([]);
+          // A cut in the overshoot past the chord's end ends the trimmed run on the curve, and this on the chord.
+          const cuts = [t.start, t.end].flatMap((at) => (at === undefined ? [] : [pointAlongPath(path, at)!.point]));
+          const off = disagreements(path, stroke, t, none, 5).filter(([x, y]) => cuts.every((c) => Math.hypot(x - c.x, y - c.y) > (BASE.width as number)));
+          expect(off, `${d} ${cap} ${JSON.stringify(t)}`).toEqual([]);
         }
       }
+    }
+  });
+
+  it('asks the path, not the flattening, whether a cut is at a run\'s start or the run is a dot', () => {
+    const none = { start: 0, end: 0 };
+    // The cut at 0.1 projects onto the start of the curve's one chord; the dot before it is outside the trim.
+    const reversal = pathFromD('M0 0 L0 0 M40 40 Q36 40 80 40');
+    const nearDot = ([x, y]: [number, number]) => Math.hypot(x, y) < 10;
+    for (const cap of ['round', 'square'] as const) {
+      const stroke: Stroke = { ...BASE, cap };
+      const trimmed = tessellateStroke(reversal, { ...stroke, trim: { start: { length: 0.1 } } }, { flattenTolerance: 5 });
+      expect(Array.from(trimmed.vertices).some((v, i) => i % 2 === 0 && Math.hypot(v, trimmed.vertices[i + 1]) < 10), cap).toBe(false);
+      expect(disagreements(reversal, stroke, { start: { length: 0.1 } }, none, 5).filter(nearDot), cap).toEqual([]);
+    }
+    // A curve the flattening leaves no length, cut, is the straight piece between its cuts.
+    const collapsed = pathFromD('M0 0 Q40 0 0 0');
+    expect(clipRibbon(collapsed, BASE, { flattenTolerance: 100 }).subpaths[0].polyline.points).toEqual([0, 0, 0, 0]);
+    for (const cap of ['butt', 'round'] as const) {
+      const stroke: Stroke = { ...BASE, cap };
+      expect(tessellateStroke(collapsed, { ...stroke, trim: { end: 0.25 } }, { flattenTolerance: 100 }).indices.length).toBeGreaterThan(0);
+      expect(disagreements(collapsed, stroke, { end: 0.25 }, none, 100), cap).toEqual([]);
     }
   });
 

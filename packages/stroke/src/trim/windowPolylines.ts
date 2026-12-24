@@ -1,5 +1,6 @@
 import {
-  closingAnchor, curveBefore, lerp, pathLengthTable, type CurvePosition, type CurveSpan, type LengthRun, type Path,
+  closingAnchor, curveBefore, lengthTable, lerp, pathLengthTable, type CurvePosition, type CurveSpan, type LengthRun,
+  type LengthTable, type Path,
 } from '@weasel-js/geom';
 import {
   anchorParamsBetween, cutPolyline, type Polyline, polylineAnchors, polylineAtCurve, type PolylinePlace,
@@ -7,7 +8,7 @@ import {
 import type { StrokeTrim } from '@weasel-js/paint';
 import { polylinesLength } from '../tessellate/dash';
 import { endsOnClose } from '../tessellate/nib';
-import { spanRuns, trimSpan } from './trimSpan';
+import { spanReach, trimSpan } from './trimSpan';
 
 const EPS = 1e-9;
 
@@ -25,35 +26,34 @@ export interface WindowedRun {
 
 /**
  * The parts of `polylines` that `span` draws, one run per subpath it touches,
- * in pen order, each cut on the exact curve point its position names. `runs`
- * is the path's `pathLengthTable` runs, for the curves' control points; the
- * polylines may be any flattening of that path, or a straight-edged copy of it
- * moved elsewhere. A run the window leaves uncut is the input polyline itself,
- * and one it cuts within a bend too small for the flattening to keep is a
- * straight piece between the two curve points.
+ * in pen order, each cut on the exact curve point its position names. `table`
+ * is the path's `pathLengthTable`, which carries the curves' control points and
+ * answers what the span reaches (`spanReach`): which runs are dots, and whether
+ * a cut is at a run's very start or end, which a flattening's projected lengths
+ * cannot tell. Left out, the polylines are measured as they stand, as the
+ * path. The polylines may be any flattening of that path, or a straight-edged
+ * copy of it moved elsewhere. A run the window leaves uncut is the input
+ * polyline itself, and one it cuts within a bend too small for the flattening
+ * to keep is a straight piece between the two curve points.
  */
 export function windowPolylines(
-  polylines: readonly Polyline[], span: CurveSpan, runs?: readonly LengthRun[],
+  polylines: readonly Polyline[], span: CurveSpan, table?: LengthTable,
 ): WindowedRun[] {
   const out: WindowedRun[] = [];
-  const first = Math.max(span.from.run, 0), last = Math.min(span.to.run, polylines.length - 1);
+  const runs = table?.runs;
+  const reach = spanReach(table ?? lengthTable(polylines, 2), span);
   const place = (r: number, at: CurvePosition) => polylineAtCurve(polylines[r], at.segment, at.t, runs?.[r]);
-  const isDot = (r: number) => r >= 0 && r < polylines.length && polylinesLength([polylines[r]]) <= EPS;
-  const [r0, r1] = spanRuns(
-    first, last,
-    first <= last && place(first, span.from).length <= EPS,
-    first <= last && polylinesLength([polylines[last]]) - place(last, span.to).length <= EPS,
-    isDot,
-  );
+  const r0 = Math.max(reach.runs[0], 0), r1 = Math.min(reach.runs[1], polylines.length - 1);
   for (let r = r0; r <= r1; r++) {
     const pl = polylines[r];
     const total = polylinesLength([pl]);
-    if (total <= EPS) {
+    const head = r === span.from.run && !reach.atStart ? place(r, span.from) : null;
+    const tail = r === span.to.run && !reach.atEnd ? place(r, span.to) : null;
+    // A dot, or a run the window covers whole, is drawn as it stands, though its flattening has no length.
+    if (reach.isDot(r) || (!head && !tail && (pl.closed || total <= EPS))) {
       out.push({ polyline: pl, fromClosed: pl.closed, dashPhase: 0 });
       continue;
     }
-    const head = r === span.from.run ? place(r, span.from) : null;
-    const tail = r === span.to.run ? place(r, span.to) : null;
     const lo = head?.length ?? 0;
     const hi = tail?.length ?? total;
     if (hi - lo <= EPS) {
@@ -61,28 +61,27 @@ export function windowPolylines(
       if (polyline) out.push({ polyline, fromClosed: pl.closed, dashPhase: lo });
       continue;
     }
-    if (pl.closed && lo <= EPS && total - hi <= EPS) {
-      out.push({ polyline: pl, fromClosed: true, dashPhase: 0 });
-      continue;
-    }
     const base = pl.closed ? opened(pl) : pl;
     const cut = cutPolyline(base, lo, hi);
     if (!cut) continue;
-    let dashPhase = lo;
-    if (cut !== base) {
-      // The chord a cut lands on only passes near the curve; the curve's own point ends the run.
-      const q = cut.points;
-      const k = q.length - 2;
-      if (head && lo > 0) {
-        // The first chord changes length with its start, so the phase is set by the first vertex kept,
-        // which must fall in the pattern where the untrimmed stroke puts it.
-        const next = (x: number, y: number) => (k >= 2 ? Math.hypot(q[2] - x, q[3] - y) : 0);
-        dashPhase = Math.max(0, lo + next(q[0], q[1]) - next(head.x, head.y));
-        [q[0], q[1]] = [head.x, head.y];
-      }
-      if (tail && total - hi > 0) [q[k], q[k + 1]] = [tail.x, tail.y];
+    if (!head && !tail) {
+      out.push({ polyline: cut, fromClosed: pl.closed, dashPhase: 0 });
+      continue;
     }
-    out.push({ polyline: cut, fromClosed: pl.closed, dashPhase });
+    // The chord a cut lands on only passes near the curve; the curve's own point ends the run, even where the cut
+    // projects onto the chord's very end and leaves it uncut there.
+    const q = cut.points.slice();
+    const k = q.length - 2;
+    let dashPhase = lo;
+    if (head) {
+      // The first chord changes length with its start, so the phase is set by the first vertex kept,
+      // which must fall in the pattern where the untrimmed stroke puts it.
+      const next = (x: number, y: number) => (k >= 2 ? Math.hypot(q[2] - x, q[3] - y) : 0);
+      dashPhase = Math.max(0, lo + next(q[0], q[1]) - next(head.x, head.y));
+      [q[0], q[1]] = [head.x, head.y];
+    }
+    if (tail) [q[k], q[k + 1]] = [tail.x, tail.y];
+    out.push({ polyline: { ...cut, points: q }, fromClosed: pl.closed, dashPhase });
   }
   return out;
 }
@@ -105,8 +104,8 @@ export interface TrimWindow {
 export function windowTrim(polylines: readonly Polyline[], path: Path, trim: StrokeTrim): TrimWindow | null {
   const span = trimSpan(path, trim);
   if (!span) return null;
-  const { runs } = pathLengthTable(path);
-  return { span, runs, windowed: windowPolylines(polylines, span, runs) };
+  const table = pathLengthTable(path);
+  return { span, runs: table.runs, windowed: windowPolylines(polylines, span, table) };
 }
 
 /**

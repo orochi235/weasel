@@ -9,7 +9,7 @@ import { emitCap, makeSeg, stepAt } from '../tessellate/ribbon';
 import { ribbonMesh } from '../tessellate/stroke';
 import { coordsOutOfMetric, polylineIntoMetric } from '../tessellate/metric';
 import type { ClipRibbon, ClipSubpath } from './clipRibbon';
-import { trimSpan } from './trimSpan';
+import { spanReach, trimSpan } from './trimSpan';
 import { shortStretch } from './windowPolylines';
 
 const EPS = 1e-9;
@@ -60,31 +60,30 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
   const first = Math.max(span.from.run, 0);
   const last = Math.min(span.to.run, subs.length - 1);
   if (first > last) return null;
-  const { runs } = pathLengthTable(path);
+  const table = pathLengthTable(path);
+  const authored = spanReach(table, span);
   const placeOf = (r: number, pos: CurvePosition) =>
-    (pos.run === r ? polylineAtCurve(subs[r].polyline, pos.segment, pos.t, runs[r]) : null);
+    (pos.run === r ? polylineAtCurve(subs[r].polyline, pos.segment, pos.t, table.runs[r]) : null);
+  // Whether a cut, not a run's own end, bounds the window there, as the path answers it.
+  const cutsStart = span.from.run === first && !authored.atStart, cutsEnd = span.to.run === last && !authored.atEnd;
   const start = placeOf(first, span.from), end = placeOf(last, span.to);
   const lo = start ? inRibbonMeasure(subs[first], start.length) : 0;
   const hi = end ? inRibbonMeasure(subs[last], end.length) : subs[last].length;
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [] };
   const drawShort = (sub: ClipSubpath, a: PolylinePlace | null, b: PolylinePlace | null, s: number) =>
     drawStretch(sub, shortStretch(sub.polyline, span, a, b), s, ribbon, out);
-  if (first === last && hi - lo <= EPS && subs[first].length > EPS) {
+  if (first === last && (cutsStart || cutsEnd) && hi - lo <= EPS && !authored.isDot(first)) {
     drawShort(subs[first], start, end, lo);
     const ends = meshOf(out, path, ribbon);
     return ends && { ranges: [], ends };
   }
 
   const { startInset, endInset } = ribbon;
-  // A curve position never falls in a subpath of no length, so a dot the window reaches at its very
-  // start or end sits beside the first or last run, not in it; it is drawn whole, as `windowPolylines` draws it.
-  const isDot = (r: number) => r >= 0 && r < subs.length && subs[r].length <= EPS;
-  let r0 = first, r1 = last;
-  if (lo <= EPS) while (isDot(r0 - 1)) r0--;
-  if (subs[last].length - hi <= EPS) while (isDot(r1 + 1)) r1++;
+  // A dot the window reaches at its very start or end is drawn whole, as `windowPolylines` draws it.
+  const r0 = Math.max(authored.runs[0], 0), r1 = Math.min(authored.runs[1], subs.length - 1);
   const head = subs[r0], tail = subs[r1];
-  const cutsHead = lo > EPS;
-  const cutsTail = tail.length - hi > EPS;
+  const cutsHead = cutsStart && r0 === first;
+  const cutsTail = cutsEnd && r1 === last;
   // Uncut, a closed subpath's whole build and an open one's own cap both show.
   let from = cutsHead ? lo + (head.polyline.closed ? 0 : startInset) : -UNCUT;
   let to = cutsTail ? hi - (tail.polyline.closed ? 0 : endInset) : UNCUT;
