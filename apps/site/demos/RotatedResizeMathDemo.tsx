@@ -133,8 +133,8 @@ export function RotatedResizeMathDemo() {
     const wrapper = e.currentTarget;
     const pt = pressCoords(e, wrapper);
     if (!pt) return;
-    // Hit-test handles against the GREEN canonical pose: the four panels start with the same
-    // pose, and the drag is broadcast to all four scenes whichever one started it.
+    // Hit-test handles against the GREEN canonical pose: the drag is broadcast to all four scenes
+    // whichever one started it.
     const ref = greenScene.get(asNodeId('a'));
     if (!ref) return;
     const refPose = ref.pose as Rect;
@@ -147,12 +147,17 @@ export function RotatedResizeMathDemo() {
 
     const hitAnchor = hitCornerAnchor(refPose, local);
 
-    const startPoses: Record<PanelId, Rect> = {
-      green: greenScene.get(asNodeId('a'))!.pose as Rect,
-      orange: orangeScene.get(asNodeId('a'))!.pose as Rect,
-      purple: purpleScene.get(asNodeId('a'))!.pose as Rect,
-      teal: tealScene.get(asNodeId('a'))!.pose as Rect,
+    const own = (scene: typeof greenScene): Rect => scene.get(asNodeId('a'))!.pose as Rect;
+    const ownPoses: Record<PanelId, Rect> = {
+      green: refPose, orange: own(orangeScene), purple: own(purpleScene), teal: own(tealScene),
     };
+    // A resize starts every panel from green's committed rect, so each one compares the four
+    // descriptors on the same rectangle rather than compounding its own earlier error. A body drag
+    // changes no size, so it moves each panel from where it is and keeps the last comparison visible.
+    const startPoses = { ...ownPoses };
+    if (hitAnchor) {
+      for (const panel of PANEL_IDS) startPoses[panel] = { ...refPose, color: ownPoses[panel].color };
+    }
 
     if (!hitAnchor) {
       // Body-translate only from green (canonical) panel.

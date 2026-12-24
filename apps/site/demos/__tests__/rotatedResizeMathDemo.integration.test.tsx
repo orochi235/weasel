@@ -1,6 +1,7 @@
 import { render, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import { rotatePoint } from '@weasel-js/core';
+import { cornerResizeHandles, rotatePoint } from '@weasel-js/core';
+import { INITIAL_GREEN, PROJECTIONS, runResize, type Rect } from '../rotatedResize/math';
 import { RotatedResizeMathDemo } from '../RotatedResizeMathDemo';
 
 /** Parse "(x, y)" out of a panel's "fixed corner: (x, y)" ledger caption. */
@@ -152,6 +153,31 @@ describe('RotatedResizeMathDemo', () => {
       expect(Number(r.getAttribute('height'))).toBeGreaterThanOrEqual(0);
     }
     fireEvent.pointerUp(green, { clientX: past.x, clientY: past.y, pointerId: 1 });
+  });
+
+  it('recovers green\'s size in the median panel across successive resizes', () => {
+    const { container, green } = renderGreen();
+    /** World position of `pose`'s bottom-right handle, and the anchor that handle drags. */
+    const bottomRight = (pose: Rect) => {
+      const h = cornerResizeHandles(pose).find((c) => c.cx === pose.x + pose.width && c.cy === pose.y + pose.height)!;
+      const at = rotatePoint(h.cx, h.cy, pose.x + pose.width / 2, pose.y + pose.height / 2, pose.rotation);
+      return { at, anchor: h.anchor };
+    };
+    const drag = (from: { x: number; y: number }, id: number) => {
+      fireEvent.pointerDown(green, { clientX: from.x, clientY: from.y, pointerId: id, buttons: 1 });
+      fireEvent.pointerMove(green, { clientX: from.x + 40, clientY: from.y, pointerId: id, buttons: 1 });
+      fireEvent.pointerUp(green, { clientX: from.x + 40, clientY: from.y, pointerId: id });
+    };
+    const first = bottomRight(INITIAL_GREEN);
+    drag(first.at, 1);
+    drag(bottomRight(runResize(PROJECTIONS.green, INITIAL_GREEN, first.anchor, 40, 0)).at, 2);
+
+    const svgs = container.querySelectorAll('.rrmd-overlay-svg');
+    const greenRect = [...svgs[0].querySelectorAll('rect')].at(-1)!;
+    const medianRect = svgs[1].querySelector('rect')!;
+    expect(Number(medianRect.getAttribute('width'))).toBeCloseTo(Number(greenRect.getAttribute('width')), 3);
+    expect(Number(medianRect.getAttribute('height'))).toBeCloseTo(Number(greenRect.getAttribute('height')), 3);
+    expect(Number(greenRect.getAttribute('width'))).not.toBeCloseTo(INITIAL_GREEN.width, 0);
   });
 
   it('says what the median panel recovers', () => {
