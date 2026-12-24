@@ -78,7 +78,7 @@ it.each<[string, Mods]>([
   await showHandle('Start', START_HANDLE);
   const before = entries();
   click(START_HANDLE, mods);
-  const log = view.getByRole('list', { name: 'Dispatches' });
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
   await expect.poll(() => log.textContent).toContain('stoat.connect.grab');
   expect(entries()).toEqual(before);
   expect(warn.mock.calls.flat().filter((text) => String(text).includes('exclusive claim'))).toEqual([]);
