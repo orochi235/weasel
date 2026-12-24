@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { createElement, useState, type ReactNode } from 'react';
 import { KitSettingsProvider, type KitSettingsOverrides } from '@weasel-js/react';
 import { renderHook, act } from '@testing-library/react';
-import { usePenTool } from '../usePenTool';
+import { usePenTool, type UsePenToolOptions } from '../usePenTool';
 import { createPenPreviewLayer } from '../penPreviewLayer';
 import type { PolygonPath, Rect } from '@weasel-js/geom';
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
@@ -124,6 +124,25 @@ function sceneDeps(scene: AnyScene, setSelection: (ids: string[]) => void) {
   };
 }
 
+/** Mount the pen, under a provider of `kitSettings` when given, whose settings `setKitSettings` then changes. */
+function renderPen(options: UsePenToolOptions, kitSettings: KitSettingsOverrides | undefined) {
+  let change: ((next: KitSettingsOverrides) => void) | undefined;
+  // Holds the settings itself, so a change to them renders the provider and what reads it, not the pen's host.
+  const wrapper = kitSettings
+    ? ({ children }: { children: ReactNode }) => {
+      const [value, setValue] = useState(kitSettings);
+      change = setValue;
+      return createElement(KitSettingsProvider, { value }, children);
+    }
+    : undefined;
+  const { result } = renderHook(() => usePenTool(options), wrapper ? { wrapper } : undefined);
+  const setKitSettings = (next: KitSettingsOverrides): void => {
+    if (!change) throw new Error('setup was given no kitSettings');
+    act(() => { change!(next); });
+  };
+  return { result, setKitSettings };
+}
+
 /**
  * Drives the pen through its Actions the way the dispatcher does.
  *
@@ -152,16 +171,7 @@ export function setup(over: {
   const { scale = 1, paths = {}, deps: depsOver, noMakeNode, kitSettings, snap, ...toolOpts } = over;
   const scene = seededScene(paths);
   const adapter = makeAdapter((id) => pathIn(scene, id) !== undefined);
-  let changeSettings: ((next: KitSettingsOverrides) => void) | undefined;
-  // Holds the settings itself, so a change to them renders the provider and what reads it, not the pen's host.
-  const wrapper = kitSettings
-    ? ({ children }: { children: ReactNode }) => {
-      const [value, setValue] = useState(kitSettings);
-      changeSettings = setValue;
-      return createElement(KitSettingsProvider, { value }, children);
-    }
-    : undefined;
-  const { result } = renderHook(() => usePenTool(toolOpts), wrapper ? { wrapper } : undefined);
+  const { result, setKitSettings } = renderPen(toolOpts, kitSettings);
   const tool = result.current;
   // The state this pen's overlay paints from.
   const scratch = previewLayers.mock.lastCall![0].state;
@@ -208,7 +218,7 @@ export function setup(over: {
   });
 
   return {
-    tool, adapter, scratch, actionOf, deps, scene: pathsOf(scene), applyEdit, editOps, applyOps, inserted,
+    tool, adapter, scratch, actionOf, deps, scene: pathsOf(scene), applyEdit, editOps, applyOps, inserted, setKitSettings,
 
     /** A plain click — the `pen.placeAnchor` binding. */
     click(x: number, y: number) { fire('pen.placeAnchor', { press: { x, y } }); },
@@ -249,12 +259,6 @@ export function setup(over: {
     /** Escape. Returns false when the action declined — which is what lets
      *  the ambient `escape` ladder take over. */
     escape(): boolean { return fire('pen.cancel'); },
-
-    /** Change the provider's settings, for a pen set up with `kitSettings`. */
-    setKitSettings(next: KitSettingsOverrides) {
-      if (!changeSettings) throw new Error('setup was given no kitSettings');
-      act(() => { changeSettings!(next); });
-    },
 
     deactivate() { act(() => { tool.onDeactivate?.(); }); },
   };

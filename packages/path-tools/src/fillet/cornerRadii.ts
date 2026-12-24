@@ -89,7 +89,7 @@ function writeRadii(
     const radius = radiusOf(f);
     if (!t && radius === (f.spec?.radius ?? 0)) return [];
     const bare = radius <= 0 && t?.shape === undefined && !f.spec;
-    return [{ index: f.index, spec: bare ? null : { shape: t?.shape ?? f.spec?.shape ?? fallback, radius } }];
+    return [{ index: t?.index ?? f.index, spec: bare ? null : { shape: t?.shape ?? f.spec?.shape ?? fallback, radius } }];
   }));
 }
 
