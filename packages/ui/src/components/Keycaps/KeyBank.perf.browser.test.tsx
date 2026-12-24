@@ -19,8 +19,8 @@ const COPIES = 6;
 /** A bank's passes: one as its keys join, one when the web font arrives, and
  *  room for a resize. A pass lays the page out once however many keys it reads. */
 const PASSES_PER_BANK = 4;
-/** A key's measurements: one when it joins, one when the web font arrives, and one when its bank resizes. */
-const MEASURES_PER_KEY = 3;
+/** A key's measurements: one when it joins, and one when the web font arrives, however little it moves the key. */
+const MEASURES_PER_KEY = 2;
 
 // Counted, not timed: a millisecond budget failed whenever another job shared the node, and the
 // cost it stood for, layout work growing with the keys, is the passes and reads counted here.
