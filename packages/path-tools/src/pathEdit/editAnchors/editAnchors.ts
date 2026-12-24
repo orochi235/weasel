@@ -60,54 +60,22 @@ import { pathToAnchors, samePolygon, type PolygonPath } from '@weasel-js/geom';
 import { HANDLE_LOCK_ROLES, lockHandle, locksInForce, type HandlePress } from './handleDrag';
 import { finishPathEditFrame, createPathEditPreview } from './preview';
 import {
-  claimWheel, dragWeights, endExtensionDrags, extensionOverlays, placeHandle, startExtensionDrags, translateWeighted,
+  claimWheel, dragWeights, extensionDragEnds, extensionOverlays, placeHandle, runEach, startExtensionDrags,
+  translateWeighted, unwindAndThrow,
 } from './extensionDrags';
 import { editedPathSymmetries } from './symmetry';
 import { anchorDragSnap } from './dragSnap';
+import {
+  draggedByPress, heldSelection, parseAnchorAffordance, putBackSelection, type AnchorPart,
+} from './anchorPress';
+
+export { selectionAfterAnchorPress } from './anchorPress';
 import type {} from '../../actionParamSchema';
 
 /** Lets the link gesture commit the anchor drag and link together. */
 export interface LinkableAnchorDrag extends OngoingHandle {
   editedPath?(): PolygonPath | null;
   finishLinked?(): void;
-}
-
-/**
- * Parse an anchor affordance kind — `'anchor:N'` | `'controlIn:N'` |
- * `'controlOut:N'`, where N is the flat anchor index — or `null` when the
- * affordance is not an anchor kind.
- */
-function parseAnchorAffordance(
-  kind: string,
-): { anchorIndex: number; part: 'anchor' | 'controlIn' | 'controlOut' } | null {
-  const m = kind.match(/^(anchor|controlIn|controlOut):(\d+)$/);
-  if (!m) return null;
-  return {
-    anchorIndex: parseInt(m[2], 10),
-    part: m[1] as 'anchor' | 'controlIn' | 'controlOut',
-  };
-}
-
-/**
- * Resolve what a press on `anchorIndex` should leave selected.
- *
- * Shift toggles. A bare press on an anchor that's already part of the
- * selection keeps the selection intact (so the drag moves the whole set);
- * a bare press anywhere else collapses to just that anchor.
- */
-export function selectionAfterAnchorPress(
-  current: ReadonlySet<number>,
-  anchorIndex: number,
-  additive: boolean,
-): Set<number> {
-  if (additive) {
-    const next = new Set(current);
-    if (next.has(anchorIndex)) next.delete(anchorIndex);
-    else next.add(anchorIndex);
-    return next;
-  }
-  if (current.has(anchorIndex) && current.size > 1) return new Set(current);
-  return new Set([anchorIndex]);
 }
 
 interface EditAnchorsScratch {
@@ -117,7 +85,7 @@ interface EditAnchorsScratch {
   /** `'anchor'` drags on-curve points (and their handles) by a delta.
    *  `'controlIn'` / `'controlOut'` drag one control point to an absolute
    *  world coord. */
-  part: 'anchor' | 'controlIn' | 'controlOut';
+  part: AnchorPart;
   /** Anchors this drag moves — the pressed one, or the whole anchor
    *  selection when the press landed inside it. Flat indices. */
   dragging: readonly number[];
@@ -196,16 +164,6 @@ function movedAnchors(scratch: EditAnchorsScratch): Set<number> {
   return out;
 }
 
-/** Put back the selection an anchor press replaced, as a canceled marquee does. */
-function restoreSelection(
-  scratch: EditAnchorsScratch,
-  base: { anchors: ReadonlySet<number>; mark: EditAnchorsDep['selectedMark'] },
-): void {
-  if (scratch.part !== 'anchor') return;
-  scratch.dep.setSelectedAnchors(base.anchors);
-  if (base.mark) scratch.dep.setSelectedMark?.(base.mark);
-}
-
 /** The modifiers `editAnchors` reads while it runs: Shift on the press adds
  *  to the anchor selection, Alt breaks a smooth anchor's mirror, the handle
  *  locks, and Shift holds an anchor drag to the axes and diagonals. An anchor
@@ -237,23 +195,6 @@ function moveHandle(scratch: EditAnchorsScratch, ctx: InvocationCtx, pointer: Wo
     ? (set: AnchorSet) => { moveHandleSymmetric(set, scratch.anchorIndex, side, to.x, to.y, alt, scratch.symmetries); }
     : (set: AnchorSet) => { moveHandleTo(set, scratch.anchorIndex, side, to.x, to.y, alt); };
   track(scratch, editAnchorSetTracked(scratch.originPose, move));
-}
-
-/**
- * What a press drags, the selection updated first, before any move: a handle
- * press drags its anchor's handle; an anchor press selects as
- * {@link selectionAfterAnchorPress} says and drags what it left selected —
- * nothing when Shift took the pressed anchor out of it.
- */
-function draggedByPress(
-  dep: EditAnchorsDep,
-  press: { anchorIndex: number; part: EditAnchorsScratch['part'] },
-  shift: boolean,
-): readonly number[] {
-  if (press.part !== 'anchor') return [press.anchorIndex];
-  const next = selectionAfterAnchorPress(dep.selectedAnchors, press.anchorIndex, shift);
-  dep.setSelectedAnchors(next);
-  return next.has(press.anchorIndex) ? [...next] : [];
 }
 
 /** Static descriptor for the `editAnchors` Action. */
@@ -318,23 +259,19 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
       );
       if (!preview) return {};
 
-      const baseSelection = { anchors: new Set(dep.selectedAnchors), mark: dep.selectedMark ?? null };
+      const baseSelection = heldSelection(dep);
       const dragging = draggedByPress(dep, anchorInfo, roleHeld(ctx, 'selection.add'));
       const handlePress = handlePressOf(origin, anchorInfo.part);
       const grabbed = handlePress?.handle ?? origin;
       const pressedAt = ctx.drag?.start ?? ctx.world;
 
-      const scratch: EditAnchorsScratch = {
-        dep,
-        id: editingId,
-        anchorIndex: anchorInfo.anchorIndex,
-        part: anchorInfo.part,
-        dragging,
-        anchorOrigin: { x: origin.x, y: origin.y },
-        handlePress,
-        grab: { x: pressedAt.x - grabbed.x, y: pressedAt.y - grabbed.y },
-        guide: null,
-        drags: startExtensionDrags(dep.extensions, {
+      // What the start opens is undone if a later step of it throws: the extensions' drags it began, and the
+      // anchor selection the press changed.
+      let drags: PathEditDrag[] = [];
+      let scratch: EditAnchorsScratch;
+      let snapAnchor: ReturnType<typeof anchorDragSnap>;
+      try {
+        drags = startExtensionDrags(dep.extensions, {
           id: editingId,
           node: dep.getNodeShape(editingId),
           path: worldPath,
@@ -344,17 +281,32 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
           dragging: anchorInfo.part === 'anchor' ? dragging : [],
           scale: ctx.deps.view?.get().scale,
           ...(ctx.deps.snap ? { snap: ctx.deps.snap } : {}),
-        }),
-        lastMove: null,
-        originPose: worldPath,
-        frame: worldPath,
-        currentPose: worldPath,
-        symmetries: editedPathSymmetries(ctx.deps.pathSymmetry, editingId, decoded),
-        others: [],
-      };
-      const snapAnchor = anchorDragSnap(ctx.deps.snap, {
-        id: editingId, origin: scratch.anchorOrigin, originPose: worldPath, moving: () => movedAnchors(scratch),
-      });
+        });
+        scratch = {
+          dep,
+          id: editingId,
+          anchorIndex: anchorInfo.anchorIndex,
+          part: anchorInfo.part,
+          dragging,
+          anchorOrigin: { x: origin.x, y: origin.y },
+          handlePress,
+          grab: { x: pressedAt.x - grabbed.x, y: pressedAt.y - grabbed.y },
+          guide: null,
+          drags,
+          lastMove: null,
+          originPose: worldPath,
+          frame: worldPath,
+          currentPose: worldPath,
+          symmetries: editedPathSymmetries(ctx.deps.pathSymmetry, editingId, decoded),
+          others: [],
+        };
+        const pressed = scratch;
+        snapAnchor = anchorDragSnap(ctx.deps.snap, {
+          id: editingId, origin: pressed.anchorOrigin, originPose: worldPath, moving: () => movedAnchors(pressed),
+        });
+      } catch (error) {
+        unwindAndThrow(error, [...extensionDragEnds(drags), () => putBackSelection(dep, anchorInfo.part, baseSelection)]);
+      }
 
       const move = (moveCtx: InvocationCtx): void => {
         scratch.lastMove = moveCtx;
@@ -363,10 +315,10 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
         if (scratch.dragging.length > 0) moveAnchors(scratch, snapAnchor.at(pointer, snapMods(moveCtx)));
       };
 
+      // Every step runs even when one before it throws, so an extension's drag is ended whatever the snap does.
       const cleanup = () => {
         active = false;
-        snapAnchor.end();
-        endExtensionDrags(scratch.drags);
+        runEach([() => snapAnchor.end(), ...extensionDragEnds(scratch.drags)]);
       };
       const handle: LinkableAnchorDrag = {
         kind: 'edit-anchors',
@@ -390,7 +342,7 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
         },
         onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           try {
-            if (reason === 'cancel') return restoreSelection(scratch, baseSelection);
+            if (reason === 'cancel') return putBackSelection(dep, scratch.part, baseSelection);
             // A release past the last move takes the drag to where it let go, while the snap session is still open;
             // an end with no drag carries no pointer.
             if (endCtx.drag && finiteThroughout(endCtx.world)) move(endCtx);
