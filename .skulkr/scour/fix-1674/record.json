@@ -1,0 +1,156 @@
+{
+ "run": 1674,
+ "areas": [
+  {
+   "area": "font.outline.parser",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a8ddde81216edcb56b039848cae748846c90cb25",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/outline/namedFace.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/nameTable.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] abbreviated width words let a condensed or wide face take the normal-width slot (scour): fixed 20e378ca81",
+       "sha": "20e378ca81"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] family filter misses CSS caseless matches such as `STRASSE` and `Straße` (scour): fixed 96df89b7f0. `caselessFamily` now folds names in the local-font filter, `familyKey`, and `refreshCanvasFont`. For every assigned single character with a case mapping, it groups names exactly as Unicode default case folding does (throwaway script).",
+       "sha": "96df89b7f0"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] result lists families whose last outline a subscriber removed during registration (scour): fixed e1626cb7ac. `faces` now counts only registrations still current at the end.",
+       "sha": "e1626cb7ac"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a `CFF2` default face loses its embedding when asked for by its instance alias (scour): fixed 0cbade551f",
+       "sha": "0cbade551f"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] registering an already parsed font draws its `.notdef` (scour): fixed 6789dbe79e. The `Path` class now comes from a blank glyph built with the parsed font's own glyph constructor.",
+       "sha": "6789dbe79e"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] the stored default face and its alias kern differently through GDEF deltas (scour): fixed 0cbade551f, in the same commit as D28. As the ruling directs, the alias now opens as the stored face; the stored face gains no delta reader.",
+       "sha": "0cbade551f"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] British English names can lose to translations (scour): fixed 6a4f7ce972",
+       "sha": "6a4f7ce972"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] an odd-length UTF-16 name record passes as a valid name (scour): fixed 83a78ebb34",
+       "sha": "83a78ebb34"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] the kerning fallback brings back GPOS pairs an instance excludes (scour): fixed 57c64f4e1f. The parser and `gen-font.ts` share `legacyPairKerning`.",
+       "sha": "57c64f4e1f"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1674-font.outline.parser-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4476,
+       "total": 4476
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.7123746000000002,
+     "minutes": 18.651266666666668
+    }
+   ]
+  }
+ ],
+ "commit": "a8ddde81216edcb56b039848cae748846c90cb25",
+ "on": "main",
+ "started": "2026-12-24T16:56:01.873Z"
+}

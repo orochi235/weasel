@@ -1,11 +1,11 @@
 # font.outline.parser: saturation
 
-Repeated blind reviews of the area `font.outline.parser` (2 files, 472 lines) at the frozen commit
+Repeated blind reviews of the area `font.outline.parser` (4 files, 472 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: the next defect would cost about $0.30, over the limit of $0.29 (4× the $0.07 going rate). The next defect should cost about $0.30. `skulkr scour report font.outline.parser` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.21. `skulkr scour report font.outline.parser` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        5 |   1 |       15 |   5 |   8 |       16.4 |    1.4 |    13.2% | $0.33 |    $0.33 |     1.3 |
 |  10 | codex  |        3 |   1 |       16 |   6 |   6 |       18.7 |    2.7 |    16.4% | $0.27 |    $0.33 |     1.1 |
 |  11 | codex  |        3 |   0 |       16 |   6 |   5 |       19.3 |    3.3 |    15.6% | $0.28 |    $0.35 |     1.1 |
+|  12 | codex  |        3 |   3 |       19 |   9 |   5 |       26.4 |    7.4 |    22.7% | $0.28 |    $0.31 |     0.9 |
+|  13 | codex  |        3 |   1 |       20 |   8 |   7 |       24.2 |    4.2 |    17.9% | $0.30 |    $0.31 |     0.9 |
+|  14 | codex  |        4 |   3 |       23 |  11 |   6 |       32.4 |    9.4 |    23.6% | $0.28 |    $0.28 |     0.9 |
+|  15 | codex  |        5 |   1 |       24 |  10 |   7 |       30.7 |    6.7 |    18.9% | $0.32 |    $0.28 |     1.2 |
+|  16 | codex  |        3 |   1 |       25 |  10 |   8 |       30.9 |    5.9 |    17.7% | $0.31 |    $0.28 |     1.3 |
+|  17 | codex  |        5 |   2 |       27 |  11 |   8 |       34.1 |    7.1 |    18.0% | $0.31 |    $0.27 |     1.2 |
 
 ## Estimates
 
@@ -34,10 +40,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |        9 |       13.2 |    4.2 |    25.7% |       – |
-| claude         | Chao2     |        11 |       10 |       12.4 |    2.4 |    18.3% |       – |
-| all sources    | Chao2     |        17 |       17 |       11.0 |   27.0 |    61.4% |       – |
-| claude × codex | Chapman   |         – |       16 |       44.0 |   28.0 |        – |       1 |
+| codex          | Chao2     |         6 |       11 |       14.5 |    3.5 |    17.5% |       – |
+| all sources    | Chao2     |        23 |       28 |       17.0 |   71.0 |    71.7% |       – |
+| claude × codex | Chapman   |         – |       27 |       99.0 |   72.0 |        – |       1 |
 
 ## Defects
 
@@ -62,3 +67,14 @@ Each source's column counts the occasions that found the defect.
 | D15 | A synthesized instance name can override an explicit PostScript name                                                                                                   | packages/font/src/outline/opentypeParser.ts:324 (requireInstanceCoordinates)                                           |     8 |      0 |     3 | low      |
 | D16 | Hiragino Sans W0 and W1 map to the same weight, so the two faces compete for one outline slot                                                                          | packages/font/src/outline/localFonts.ts:102 (numberedWeight)                                                           |     9 |      0 |     1 | low      |
 | D17 | Width detection misses an abbreviated width that follows a standalone Demi weight, so the width-qualified face is not recognized as one                                | packages/font/src/outline/localFonts.ts:206 (registerLocalFontOutlines)                                                |    10 |      0 |     1 | low      |
+| D18 | The reported families can include a family whose last outline was removed during registration                                                                          | packages/font/src/outline/localFonts.ts:250 (registerLocalFontOutlines)                                                |    12 |      0 |     4 | medium   |
+| D19 | British English names can lose to translations when deriving an instance's PostScript name                                                                             | packages/font/src/outline/namedFace.ts:47 (nameRank)                                                                   |    12 |      0 |     5 | low      |
+| D20 | The stored default face skips GDEF kerning deltas that apply at the default coordinates                                                                                | packages/font/src/outline/opentypeParser.ts:267 (createOpenTypeParser)                                                 |    12 |      0 |     1 | low      |
+| D21 | Registering an already parsed font eagerly draws its .notdef glyph                                                                                                     | packages/font/src/outline/opentypeParser.ts:249 (createOpenTypeParser)                                                 |    13 |      0 |     2 | low      |
+| D22 | Width detection misses abbreviated width words, so an abbreviated-width face can occupy the family's normal-width slot                                                 | packages/font/src/outline/localFonts.ts:95 (STRETCHED)                                                                 |    14 |      0 |     1 | low      |
+| D23 | An odd-length UTF-16 name record is decoded anyway and can pass as a valid PostScript name                                                                             | packages/font/src/outline/nameTable.ts:47 (decodeName)                                                                 |    14 |      0 |     3 | low      |
+| D24 | The kerning fallback can reactivate GPOS pairs that are excluded for a named instance                                                                                  | packages/font/src/outline/opentypeParser.ts:143 (createOutlineFace)                                                    |    14 |      0 |     2 | medium   |
+| D25 | Width detection misses compound Wide style words, so a compound-Wide face can occupy the family's normal-width outline slot                                            | packages/font/src/outline/localFonts.ts:95 (STRETCHED)                                                                 |    15 |      0 |     2 | low      |
+| D26 | Local family filtering misses some CSS caseless matches, so a family whose name differs only by such a case folding is not matched                                     | packages/font/src/outline/localFonts.ts:161 (spellingsOf)                                                              |    16 |      0 |     1 | low      |
+| D27 | Missing-face errors omit accepted macOS instance aliases from the names they list                                                                                      | packages/font/src/outline/namedFace.ts:123 (noFaceNamed)                                                               |    17 |      0 |     1 | low      |
+| D28 | A CFF2 default face loses embedding when it is selected by its instance alias                                                                                          | packages/font/src/outline/opentypeParser.ts:125 (createOutlineFace)                                                    |    17 |      0 |     1 | low      |

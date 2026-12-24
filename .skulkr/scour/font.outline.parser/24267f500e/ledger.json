@@ -3,6 +3,8 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/font/src/outline/localFonts.ts",
+  "packages/font/src/outline/nameTable.ts",
+  "packages/font/src/outline/namedFace.ts",
   "packages/font/src/outline/opentypeParser.ts"
  ],
  "occasions": [
@@ -127,6 +129,72 @@
    "at": "2026-12-22T22:55:45.189Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.28117709999999996,
+   "minutes": 0.9143166666666667,
+   "at": "2026-12-24T08:39:46.835Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3018223,
+   "minutes": 0.8908,
+   "at": "2026-12-24T08:40:41.455Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.28261230000000004,
+   "minutes": 0.9251166666666666,
+   "at": "2026-12-24T08:41:38.083Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.31831719999999997,
+   "minutes": 1.2233666666666667,
+   "at": "2026-12-24T08:42:52.683Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.31426699999999996,
+   "minutes": 1.3486666666666667,
+   "at": "2026-12-24T08:44:15.135Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3074057,
+   "minutes": 1.1675666666666666,
+   "at": "2026-12-24T08:45:26.273Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -540,6 +608,244 @@
      10
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "The reported families can include a family whose last outline was removed during registration",
+   "where": "packages/font/src/outline/localFonts.ts:250 (registerLocalFontOutlines)",
+   "severity": "medium",
+   "scenario": "A glyph-ready subscriber calls unregisterFontOutlines when a single-face family appears, using the synchronous callback pattern exercised in localFonts.test.ts. The result still lists the family even though it has no outline face when the promise resolves.",
+   "size": "function",
+   "cause": "result tracks attempted families before registry callbacks run",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "British English names can lose to translations when deriving an instance's PostScript name",
+   "where": "packages/font/src/outline/namedFace.ts:47 (nameRank)",
+   "severity": "low",
+   "scenario": "A variable font without explicit instance PostScript names has French and British English Windows subfamily records, with the French record first and no US English or Macintosh English record. The ranking ties the two and picks the French subfamily. A caller requesting the derived name containing the English subfamily, such as Family-Bold, gets a missing-instance error even though the table has the English name.",
+   "size": "function",
+   "cause": "English ranking recognizes only the US Windows locale",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The stored default face skips GDEF kerning deltas that apply at the default coordinates",
+   "where": "packages/font/src/outline/opentypeParser.ts:267 (createOpenTypeParser)",
+   "severity": "low",
+   "scenario": "Open a variable font at its stored default whose GPOS adjustment references a GDEF variation region with zero peak on one axis and nonzero support at the default on another valid region configuration, such as an all-zero neutral region carrying a constant adjustment. The stored face passes no delta reader and loses the adjustment. The same coordinates reached through a named instance with a distinct PostScript name use the reader and apply it.",
+   "size": "function",
+   "cause": "variation reader is initialized only for explicitly selected instances",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Registering an already parsed font eagerly draws its .notdef glyph",
+   "where": "packages/font/src/outline/opentypeParser.ts:249 (createOpenTypeParser)",
+   "severity": "low",
+   "scenario": "A caller registers a lazily parsed CFF font whose .notdef charstring throws when drawn but whose table structure and mapped Latin glyphs are readable. The already-parsed path draws glyph zero to find the Path constructor and rejects the whole face. The bytes-only path gets Path from the module, so the same bad unused glyph need not prevent drawing the mapped glyphs.",
+   "size": "function",
+   "cause": "version probe depends on executing a glyph from the input font",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Width detection misses abbreviated width words, so an abbreviated-width face can occupy the family's normal-width slot",
+   "where": "packages/font/src/outline/localFonts.ts:95 (STRETCHED)",
+   "severity": "low",
+   "scenario": "A family exposes a face with the style \"XCond Bold\" (extra-condensed bold). The qualifier pass leaves \"xcond\", which passes the width filter, and that face can fill the 700/normal slot even though the canvas tier asks for normal width.",
+   "size": "function",
+   "cause": "width filter only recognizes the bare abbreviation",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An odd-length UTF-16 name record is decoded anyway and can pass as a valid PostScript name",
+   "where": "packages/font/src/outline/nameTable.ts:47 (decodeName)",
+   "severity": "low",
+   "scenario": "A collection member has a damaged UTF-16 name ID 6 whose final code unit is cut to one byte, followed by an intact Macintosh record for the same name. The decoder returns the truncated prefix as a nonempty name. The collection lookup accepts that first result and cannot find the member by its intact PostScript name.",
+   "size": "line",
+   "cause": "decoder silently discards a trailing byte",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The kerning fallback can reactivate GPOS pairs that are excluded for a named instance",
+   "where": "packages/font/src/outline/opentypeParser.ts:143 (createOutlineFace)",
+   "severity": "medium",
+   "scenario": "A variable font uses a GPOS FeatureVariations substitution to remove its default pair lookup in a named instance, as exercised by the GPOS reader's feature-substitution test. The instance-aware reader returns null after the removal. The fallback calls opentype.js's GPOS-aware getKerningValue on the default parsed font, so a default type-2 pair can still move glyphs in that instance. The fallback should consult legacy kerning only.",
+   "size": "function",
+   "cause": "GPOS-aware fallback used in place of legacy kerning",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/font/src/outline/gposKerning.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Width detection misses compound Wide style words, so a compound-Wide face can occupy the family's normal-width outline slot",
+   "where": "packages/font/src/outline/localFonts.ts:95 (STRETCHED)",
+   "severity": "low",
+   "scenario": "An installed face advertises the style \"Extra Wide Bold\". The qualifier cleanup leaves \"extrawide\", which the width check accepts. If the family has no plain Bold face, the extra-wide outline fills the 700 normal slot even though outline registration is meant to omit faces with these width qualifiers.",
+   "size": "line",
+   "cause": "wide abbreviation matched only as a complete residual word",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Local family filtering misses some CSS caseless matches, so a family whose name differs only by such a case folding is not matched",
+   "where": "packages/font/src/outline/localFonts.ts:161 (spellingsOf)",
+   "severity": "low",
+   "scenario": "A document requests \"STRASSE\" through the documented families option for an installed font with the family name \"Straße\". CSS family-name matching uses Unicode default caseless matching, which equates the two. Lowercasing the strings produces different map keys, so the installed face is skipped and the requested spelling never gets an outline.",
+   "size": "function",
+   "cause": "lowercasing in place of Unicode caseless matching",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Missing-face errors omit accepted macOS instance aliases from the names they list",
+   "where": "packages/font/src/outline/namedFace.ts:123 (noFaceNamed)",
+   "severity": "low",
+   "scenario": "A Skia-style font accepts `Skia-Regular_Bold` through the third name slot. When a caller mistypes that alias, the error's list of available names always excludes the macOS spelling, even when there are fewer than eight instances.",
+   "size": "line",
+   "cause": "diagnostic reads only the first two name slots",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A CFF2 default face loses embedding when it is selected by its instance alias",
+   "where": "packages/font/src/outline/opentypeParser.ts:125 (createOutlineFace)",
+   "severity": "low",
+   "scenario": "Open a CFF2 variable font whose default-coordinate Regular instance has a name distinct from the stored face's name ID 6. Selecting the stored name exposes embedding. Selecting the Regular instance name supplies a non-null instance and suppresses embedding, even though the unchanged font program draws those same default coordinates and needs no cut.",
+   "size": "function",
+   "cause": "embedding eligibility depends on presence of an instance rather than its coordinates",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -613,13 +919,22 @@
  },
  "lines": 472,
  "firstArea": "font.outline_2",
- "reviewAt": "3439c86b421bdc767d4d81373d7df12c8de9730e",
+ "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "drifts": [
   {
    "after": 7,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "3439c86b421bdc767d4d81373d7df12c8de9730e",
    "kept": 0.645
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 1157,
+   "after": 11,
+   "from": "3439c86b421bdc767d4d81373d7df12c8de9730e",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": true
   }
  ]
 }
