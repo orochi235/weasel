@@ -68,9 +68,11 @@ function normalize(r: Rect): Rect {
 
 function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
   const needsSelection = () => (get().selected.length > 0 ? true : ActionDisabledReason.SelectionRequired);
+  // A click acts on the box its binding matched, which was classified at the press.
   const at = (p?: Record<string, unknown>) => {
-    const world = (p as ImmediateParams | undefined)?.world;
-    return world ? boxAt(get(), world.x, world.y) : undefined;
+    const q = p as ImmediateParams | undefined;
+    const point = q?.press ?? q?.world;
+    return point ? boxAt(get(), point.x, point.y) : undefined;
   };
 
   return [
