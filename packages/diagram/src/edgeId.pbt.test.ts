@@ -1,4 +1,4 @@
-/** `edgeIdOf`: two id-less edges get one id exactly when their ends, ports, and labels all agree. */
+/** `edgeIdOf`: two id-less edges get one id exactly when their ends, ports, labels, and end labels all agree. */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import type { DataEdge } from './dataTypes';
@@ -10,10 +10,13 @@ const RUNS = 2000;
 /** Text built from the separators an id uses, so a collision has every chance. */
 const text = fc.array(fc.constantFrom('a', 'b', '.', '>', '-', ':', '/', '\\', 'edge', '->', ' '), { maxLength: 4 }).map((s) => s.join(''));
 const opt = fc.option(text, { nil: undefined });
-const edge: fc.Arbitrary<DataEdge> = fc.record({ from: text, to: text, fromPort: opt, toPort: opt, label: opt })
-  .map((e) => Object.fromEntries(Object.entries(e).filter(([, v]) => v !== undefined)) as unknown as DataEdge);
+const defined = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+const ends = fc.option(fc.record({ from: opt, to: opt }).map(defined), { nil: undefined });
+const edge: fc.Arbitrary<DataEdge> = fc.record({ from: text, to: text, fromPort: opt, toPort: opt, label: opt, endLabels: ends })
+  .map((e) => defined(e) as unknown as DataEdge);
 
-const key = (e: DataEdge) => JSON.stringify([e.from, e.fromPort ?? null, e.to, e.toPort ?? null, e.label ?? null]);
+const key = (e: DataEdge) => JSON.stringify([e.from, e.fromPort ?? null, e.to, e.toPort ?? null, e.label ?? null,
+  e.endLabels?.from ?? null, e.endLabels?.to ?? null]);
 
 describe('edgeIdOf', () => {
   it('gives id-less edges the same id exactly when they agree', async () => {

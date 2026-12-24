@@ -141,7 +141,7 @@ function withTextColorHeld(specs: DiagramSpec[], id: string, color: string): Dia
  *  other id two specs would share: an edge's `id` given to a different edge, or an
  *  item's id that another item's part is named (`a/1` beside a node `a`). An edge
  *  whose end is not a node is dropped, and so is a repeat of an earlier edge with
- *  the same ends, ports and label: it would draw exactly on top of the first. An
+ *  the same ends, ports, label and end labels: it would draw exactly on top of the first. An
  *  edge end or a member naming an id the data never declares warns in
  *  development, once per id. */
 export function diagramScene<TLayer extends string>(data: DiagramData, opts: DiagramSceneOptions<TLayer> & { layer: TLayer }): DiagramSpec<TLayer>[];
