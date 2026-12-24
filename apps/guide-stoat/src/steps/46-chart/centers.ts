@@ -1,4 +1,4 @@
-import type { SnapSource } from '@weasel-js/core';
+import { nodeGates, type SnapSource } from '@weasel-js/core';
 
 /** How far a box's center pulls, in screen pixels: past the canvas's reach, as a center sits deep in its box. */
 const CENTER_REACH_PX = 24;
@@ -13,8 +13,11 @@ export const BOX_CENTERS: SnapSource = {
   *collect(q) {
     const { scene, drawnBox } = q;
     if (!scene || !drawnBox) return;
+    // The drop picks no hidden or locked box, so neither is offered. A flag on a group or a layer counts.
+    const gates = nodeGates(scene);
     for (const node of scene.renderOrderNodes()) {
       if ((node.data as { role?: string } | undefined)?.role !== 'box' || q.exclude.includes(node.id)) continue;
+      if (gates.hidden(node.id) || gates.locked(node.id)) continue;
       const box = drawnBox(node.id);
       if (!box) continue;
       const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
