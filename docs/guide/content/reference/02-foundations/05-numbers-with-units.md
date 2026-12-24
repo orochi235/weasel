@@ -318,4 +318,4 @@ signatures and doc comments of `present.ts`, `tones.ts`, `infinity.ts`, `bands.t
 
 Not yet covered here, and still to be read from the source: the built-in catalog's unit list, each kind's
 parsing grammar in full, and `instant`'s time-zone handling (`kinds/instantZone.ts`,
-`kinds/instantLocalized.ts`).
+`kinds/instantLocalized.ts`, `kinds/instantShape.ts`).

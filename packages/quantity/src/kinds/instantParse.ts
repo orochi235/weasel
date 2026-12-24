@@ -1,4 +1,4 @@
-import { localizedWall, type InstantReading } from './instantLocalized';
+import { localizedMs, type InstantReading } from './instantLocalized';
 import { instantsFrom, instantsInZone, isValid, utcMs, wallOf, type WallTime } from './instantZone';
 
 const ISO =
@@ -23,8 +23,7 @@ export function instantMsOf(text: string, reading: InstantReading, locale: strin
   if (reading.iso) return Number.NaN;
   const dated = DATE_STRING.exec(t);
   if (dated) return dateStringMs(dated);
-  const wall = localizedWall(t, reading, locale);
-  return wall === undefined ? Number.NaN : instantsInZone(wall, reading.timeZone)[0] ?? Number.NaN;
+  return localizedMs(t, reading, locale);
 }
 
 function isoMs(m: RegExpExecArray, reading: InstantReading): number {
