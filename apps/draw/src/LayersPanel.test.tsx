@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll, beforeEach } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import { solid } from '@weasel-js/paint';
 import { asNodeId, createScene, rectPath } from '@weasel-js/core';
-import { createMeasurements, measureNode } from '@weasel-js/measure';
+import { createMeasurements, measureNode, type Measurements } from '@weasel-js/measure';
 import { ANNOTATION_LAYER, DRAW_LAYERS, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
 import { useState } from 'react';
 import { backgroundRowIdIn, LayersContent, layerSwatch } from './LayersPanel';
@@ -190,5 +190,40 @@ describe('backgroundRowIdIn', () => {
       data: { path: rectPath(0, 0, 10, 10) },
     });
     expect(backgroundRowIdIn(scene)).toBe('__background__1');
+  });
+});
+
+describe('LayersPanel — Background row', () => {
+  beforeEach(() => {
+    drawPrefs().reset();
+    window.localStorage.clear();
+  });
+
+  function DocHost({ scene, measurements }: { scene: ReturnType<typeof makeScene>; measurements: Measurements }) {
+    const selection = useSelection({ mode: 'multiple', scene });
+    const [docSelected, setDocSelected] = useState(false);
+    return (
+      <LayersContent
+        scene={scene}
+        selection={selection}
+        measurements={measurements}
+        backgroundColor="#ffffff"
+        docSelected={docSelected}
+        setDocSelected={setDocSelected}
+      />
+    );
+  }
+
+  it('drops a picked measurement when Background is selected', () => {
+    drawPrefs().set('ui.showAnnotations', true);
+    const measurements = createMeasurements({ layer: ANNOTATION_LAYER });
+    renderWithIcons(<DocHost scene={makeScene()} measurements={measurements} />);
+    fireEvent.click(screen.getByText('Measurement 50.0'));
+    expect(measurements.picked.get()).toBe('m1');
+    fireEvent.click(screen.getByText('Background'));
+    expect(measurements.picked.get()).toBeNull();
+    const row = (label: string) => screen.getByText(label).closest('[role="row"], [role="treeitem"]');
+    expect(row('Background')).toHaveAttribute('aria-selected', 'true');
+    expect(row('Measurement 50.0')).toHaveAttribute('aria-selected', 'false');
   });
 });

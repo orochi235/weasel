@@ -102,7 +102,7 @@ export function LayersContent(props: LayersContentProps): ReactElement {
   const onSelect = (ids: string[]): void => {
     if (ids.includes(backgroundId)) {
       setDocSelected(true);
-      selection.set([]);
+      base.onSelectionChange([]);
     } else {
       setDocSelected(false);
       base.onSelectionChange(ids);
