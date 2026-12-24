@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { instant, parseAs, present, tag, type InstantDisplay } from '../index';
 
 const at = Date.UTC(2026, 10, 26, 14, 32) / 1000;
@@ -21,6 +21,19 @@ describe('instant text read back', () => {
     expect(roundTrip(at, instant({ timeZone: 'UTC' }))).toBe(at);
     expect(roundTrip(at, instant({ iso: 'minute', timeZone: 'UTC' }))).toBe(at);
     expect(roundTrip(at, instant({ iso: 'date', timeZone: 'Asia/Tokyo' }))).toBe(Date.UTC(2026, 10, 26) / 1000 - 9 * 3600);
+  });
+
+  it('follows the viewer\'s zone when it changes', () => {
+    // A test worker cannot move its own runtime's zone, so the runtime is made to report another.
+    const iso = instant({ iso: 'minute' });
+    const real = new Intl.DateTimeFormat().resolvedOptions();
+    const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions');
+    for (const [timeZone, text] of [['America/New_York', '2026-11-26 09:32'], ['America/Los_Angeles', '2026-11-26 06:32']] as const) {
+      spy.mockReturnValue({ ...real, timeZone });
+      expect(present(tag(at, iso), undefined, { locale: 'en-US' }).text).toBe(text);
+      expect(parseAs(text, iso)).toBe(at);
+    }
+    spy.mockRestore();
   });
 
   it('reads an offset or Z the text names over its zone', () => {

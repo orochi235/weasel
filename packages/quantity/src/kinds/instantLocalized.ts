@@ -6,7 +6,7 @@ import { isValid, wallOf, type WallTime } from './instantZone';
 export interface InstantReading {
   fields: Intl.DateTimeFormatOptions;
   iso: boolean;
-  timeZone: string | undefined;
+  timeZone: string;
   /** Epoch milliseconds a reading with no date takes its date from. */
   origin: number;
 }
@@ -28,7 +28,7 @@ const shapes = new Map<string, Shape | undefined>();
 
 /** The wall time `text` names as the display's locale writes it, or undefined where it does not read. */
 export function localizedWall(text: string, reading: InstantReading, locale: string): WallTime | undefined {
-  const key = JSON.stringify([locale, reading.fields, reading.timeZone ?? null]);
+  const key = JSON.stringify([locale, reading.fields, reading.timeZone]);
   const shape = remembered(shapes, key, () => shapeOf(locale, reading));
   if (shape === undefined) return undefined;
   const m = shape.pattern.exec(latinDigits(text, locale));
