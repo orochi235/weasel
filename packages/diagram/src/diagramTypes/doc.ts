@@ -58,10 +58,19 @@ export function diagramTypeOf(scene: DiagramTypeReadable, types: Readonly<Record
 export const diagramNotationOf = (scene: DiagramTypeReadable, types: Readonly<Record<string, DiagramType>> = DIAGRAM_TYPES): string =>
   diagramTypeOf(scene, types).notations?.[0] ?? FLOWCHART_NOTATION;
 
-/** The type whose pages `notation` writes, unset read as a flowchart's; `null` when no type in `types` claims it. */
+/** Whether pages of `type` are written as a flowchart's because it names no notation of its own. */
+const writesFlowchartByDefault = (type: DiagramType): boolean => type.notations?.[0] === undefined;
+
+/** The type whose pages `notation` writes, unset read as a flowchart's: the first in `types` to list it. A flowchart's,
+ *  when none lists it, is a type's that names no notations, the catalog's fallback first. `null` when there is none. */
 export function diagramTypeOfNotation(notation: string | undefined, types: Readonly<Record<string, DiagramType>> = DIAGRAM_TYPES): DiagramType | null {
   const n = notation ?? FLOWCHART_NOTATION;
-  return Object.values(types).find((t) => (t.notations ?? []).includes(n)) ?? null;
+  const all = Object.values(types);
+  const listed = all.find((t) => (t.notations ?? []).includes(n));
+  if (listed !== undefined || n !== FLOWCHART_NOTATION) return listed ?? null;
+  const unnamed = all.filter(writesFlowchartByDefault);
+  const fallback = fallbackTypeIn(types);
+  return unnamed.find((t) => t === fallback) ?? unnamed[0] ?? null;
 }
 
 function write(scene: DiagramTypeScene, value: DiagramTypeDoc, label: string): void {

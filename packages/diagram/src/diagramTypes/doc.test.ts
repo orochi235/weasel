@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createScene, type RectPose } from '@weasel-js/core';
 import { DIAGRAM_TYPES, STENCIL_GROUPS, groupStencilIds, groupStencils } from './catalog';
 import {
-  addStencilGroup, diagramTypeDocOf, diagramTypeDocValue, diagramTypeOf, removeStencilGroup, setDiagramType,
+  addStencilGroup, diagramNotationOf, diagramTypeDocOf, diagramTypeDocValue, diagramTypeOf, diagramTypeOfNotation, removeStencilGroup,
+  setDiagramType,
 } from './doc';
 import { DIAGRAM_TYPE_DOC_KEY, type DiagramType } from './types';
 
@@ -94,6 +95,20 @@ describe('the diagram type a scene holds', () => {
     removeStencilGroup(scene, 'flowchart', { types });
     expect(diagramTypeDocOf(scene, types)).toEqual({ type: 'flowchart', groups: ['containers', 'network'] });
     expect(diagramTypeOf(scene, types)).toBe(DIAGRAM_TYPES.flowchart);
+  });
+});
+
+describe('the type a notation names', () => {
+  it('is the type that wrote it, for a type naming no notations', () => {
+    const types = { org: ORG };
+    expect(diagramTypeOfNotation(diagramNotationOf(newScene(), types), types)).toBe(ORG);
+    expect(diagramTypeOfNotation(undefined, types)).toBe(ORG);
+    expect(diagramTypeOfNotation('er', types)).toBeNull();
+  });
+
+  it('is a type listing it ahead of one naming none', () => {
+    expect(diagramTypeOfNotation('flowchart', { org: ORG, flowchart: DIAGRAM_TYPES.flowchart! })).toBe(DIAGRAM_TYPES.flowchart);
+    expect(diagramTypeOfNotation(undefined)).toBe(DIAGRAM_TYPES.flowchart);
   });
 });
 
