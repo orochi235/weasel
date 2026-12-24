@@ -236,20 +236,19 @@ function visibleInside(leaf: PrefLeaf, keepEmpty: boolean): PrefLeaf {
  * Recursively drop `hidden` leaves (unless `showHidden`), the hidden fields
  * of an object, a union's variants, and a list's or a map's item among them, pruning groups
  * that end up empty (unless `keepEmpty`). Returns null when the entire
- * subtree is pruned.
+ * subtree is pruned. The result is a group or a leaf as `node` is, but not
+ * the type of `node` itself, whose keys may be gone.
  */
-export function visiblePrefSubtree<T extends PrefLeaf | PrefGroup>(
-  node: T,
-  showHidden: boolean,
-  keepEmpty = false,
-): T | null {
+export function visiblePrefSubtree(node: PrefGroup, showHidden: boolean, keepEmpty?: boolean): PrefGroup | null;
+export function visiblePrefSubtree(node: PrefLeaf, showHidden: boolean, keepEmpty?: boolean): PrefLeaf | null;
+export function visiblePrefSubtree(node: PrefLeaf | PrefGroup, showHidden: boolean, keepEmpty?: boolean): PrefLeaf | PrefGroup | null;
+export function visiblePrefSubtree(node: PrefLeaf | PrefGroup, showHidden: boolean, keepEmpty = false): PrefLeaf | PrefGroup | null {
   if (isPrefLeaf(node)) {
     if (node.hidden && !showHidden) return null;
-    return showHidden ? node : (visibleInside(node, keepEmpty) as T);
+    return showHidden ? node : visibleInside(node, keepEmpty);
   }
-  const group = node as PrefGroup;
   const children: Record<string, PrefLeaf | PrefGroup> = {};
-  for (const [key, child] of Object.entries(group.children)) {
+  for (const [key, child] of Object.entries(node.children)) {
     const kept = visiblePrefSubtree(child, showHidden, keepEmpty);
     if (kept) setOwnPrefValue(children, key, kept);
   }
@@ -357,16 +356,16 @@ function prefLeafMatches(pref: PrefLeaf, path: string, query: string): boolean {
  * An alias answers as the row it draws: its target's name and description
  * where it gives none, and `Alias` where it gives no name and shows nothing. That target is looked for in `over`, and in `node`
  * without it; pass the whole schema when `node` is a part of it.
+ *
+ * A leaf comes back as it was; a group comes back as a `PrefGroup`, since the keys its own type names may be gone.
  */
-export function filterPrefSubtree<T extends PrefLeaf | PrefGroup>(
-  node: T,
-  query: string,
-  path = '',
-  over?: PrefGroup | PrefSection,
-): T | null {
+export function filterPrefSubtree(node: PrefGroup, query: string, path?: string, over?: PrefGroup | PrefSection): PrefGroup | null;
+export function filterPrefSubtree<T extends PrefLeaf>(node: T, query: string, path?: string, over?: PrefGroup | PrefSection): T | null;
+export function filterPrefSubtree(node: PrefLeaf | PrefGroup, query: string, path?: string, over?: PrefGroup | PrefSection): PrefLeaf | PrefGroup | null;
+export function filterPrefSubtree(node: PrefLeaf | PrefGroup, query: string, path = '', over?: PrefGroup | PrefSection): PrefLeaf | PrefGroup | null {
   const q = query.trim().toLowerCase();
   if (q === '') return node;
-  const within = over ?? (isPrefLeaf(node) ? undefined : (node as PrefGroup));
+  const within = over ?? (isPrefLeaf(node) ? undefined : node);
   const find = (p: string): PrefLeaf | undefined => within && prefLeafAt(within, p);
   if (isPrefLeaf(node)) {
     const alias = node.kind === 'alias' ? (node as PrefAlias) : undefined;
@@ -374,10 +373,9 @@ export function filterPrefSubtree<T extends PrefLeaf | PrefGroup>(
     const drawn = alias === undefined ? node : target ? prefAliasedLeaf(alias, target.leaf) : { ...alias, name: prefAliasName(alias) };
     return prefLeafMatches(drawn, path, q) ? node : null;
   }
-  const group = node as PrefGroup;
-  if (matchQuery(q, { text: [group.name], tags: group.tags }) !== null) return node;
+  if (matchQuery(q, { text: [node.name], tags: node.tags }) !== null) return node;
   const children: Record<string, PrefLeaf | PrefGroup> = {};
-  for (const [key, child] of Object.entries(group.children)) {
+  for (const [key, child] of Object.entries(node.children)) {
     const kept = filterPrefSubtree(child, q, path === '' ? key : `${path}.${key}`, within);
     if (kept) setOwnPrefValue(children, key, kept);
   }

@@ -7348,3 +7348,10 @@ Calls the lanes made without a ruling:
   that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
   `seed: false`.
 
+
+## Audit scour fix 1318 (2026-12-23): prefs schema conditions and builders
+
+- 2026-12-23 (the fixer's call): `visiblePrefSubtree` and `filterPrefSubtree` return a `PrefGroup` for a group and
+  `visiblePrefSubtree` a `PrefLeaf` for a leaf, not the type they were given, since pruning removes keys that type
+  names. A result type with every key optional was the alternative, and cannot describe nested object fields
+  (`prefs-schema.conditions~b1` D33).
