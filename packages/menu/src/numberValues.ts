@@ -6,6 +6,8 @@ import { createHeld } from './heldValues';
 export interface MenuNumberValues {
   numberValue(e: MenuNumberEntry): number | undefined;
   setNumber(e: MenuNumberEntry, value: number): void;
+  /** Leave a row that has a `clear` with no value. False when it takes no write. */
+  clearNumber(e: MenuNumberEntry): boolean;
   /** Whether the key moved the row, or held it at the bound it heads for; false for a key that does not spin, and
    *  when the row takes no write. */
   spin(e: MenuNumberEntry, key: string): boolean;
@@ -29,7 +31,7 @@ export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined,
 export function createNumberValues(
   changed: () => void, closed: () => boolean,
 ): MenuNumberValues & { carry(moved: ReadonlyMap<object, object>): void } {
-  const { heldValue: numberValue, write, carry } = createHeld<MenuNumberEntry, number>(changed, closed);
+  const { heldValue: numberValue, write, clear, carry } = createHeld<MenuNumberEntry, number>(changed, closed);
   const writeNumber = (e: MenuNumberEntry, value: number): boolean => {
     const next = clampToBounds(value, bounds(e));
     return !Number.isNaN(next) && write(e, next);
@@ -38,5 +40,5 @@ export function createNumberValues(
     const next = spinKey(key, stepFrom(e, numberValue(e)), bounds(e));
     return next !== null && writeNumber(e, next);
   };
-  return { numberValue, setNumber: (e, value) => { writeNumber(e, value); }, spin, carry };
+  return { numberValue, setNumber: (e, value) => { writeNumber(e, value); }, clearNumber: (e) => clear(e, e.clear && (() => e.clear!())), spin, carry };
 }

@@ -1,5 +1,5 @@
 import type { MenuEntry, MenuSide, MenuRect } from '@weasel-js/menu';
-import { mergeMenuDefs, pickMenu } from './pickMenu';
+import { mergeAskedMenu, pickMenu } from './pickMenu';
 import { resolveMenu, type MenuSources } from './resolveMenu';
 import type { MenuDef, MenuHit, MergedMenuDef, OwnedMenuDef } from './types';
 import type { Point } from '@weasel-js/geom';
@@ -41,7 +41,8 @@ export interface OpenMenu {
 /** Holds the declared menus and the one open menu. */
 export interface MenuHost {
   /** Declare a menu; `owner` is a tool id, or `null` for always. Returns a release. Throws, declaring nothing, when the
-   *  open menu it adds to cannot be drawn with it. */
+   *  open menu it adds to cannot be drawn with it. A release whose redraw of the open menu throws closes that menu, then
+   *  rethrows. */
   define(def: MenuDef, owner?: string | null): () => void;
   /** Pick, resolve and show. False when nothing matched or nothing resolved. */
   open(req: MenuOpenRequest): boolean;
@@ -97,10 +98,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     emit();
   };
 
-  const pick = (req: MenuOpenRequest): MergedMenuDef | undefined => {
-    const live = mergeMenuDefs(defs, src.activeTool());
-    return req.menu !== undefined ? live.find((d) => d.id === req.menu) : req.hit ? pickMenu(live, req.hit) : undefined;
-  };
+  const pick = (req: MenuOpenRequest): MergedMenuDef | undefined => mergeAskedMenu(defs, src.activeTool(), req);
   const resolve = (req: MenuOpenRequest): readonly MenuEntry[] => {
     const def = pick(req);
     return def ? resolveMenu(def, src, req.world, req.params) : [];
@@ -117,7 +115,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
   };
   /** The menu of `id` resolved again for `req`, or none once a menu opened from a hit no longer answers it. */
   const resolveAgain = (id: string, req: MenuOpenRequest, from: MenuSources) => {
-    const def = mergeMenuDefs(defs, src.activeTool()).find((d) => d.id === id);
+    const def = mergeAskedMenu(defs, src.activeTool(), { menu: id });
     if (!def || (req.menu === undefined && req.hit && !pickMenu([def], req.hit))) return undefined;
     return { label: def.name, entries: resolveMenu(def, from, req.world, req.params) };
   };
@@ -127,6 +125,8 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     const { open, shown } = store;
     if (!open || !shown) return;
     const resolved = shown.resolve();
+    // A row's resolver is app code: what it closed, opened, or redrew meanwhile is newer than this.
+    if (store.open !== open || store.shown !== shown) return;
     if (!resolved?.entries.length) return close();
     store.open = { ...open, ...resolved };
     emit();
@@ -149,18 +149,29 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
         drop();
         throw error;
       }
-      return () => { if (drop()) changed(def.id); };
+      return () => {
+        if (!drop()) return;
+        const { open } = store;
+        try {
+          changed(def.id);
+        } catch (error) {
+          // The rows on screen include the ones just released.
+          if (store.open === open) close();
+          throw error;
+        }
+      };
     },
     open(req) {
       const def = pick(req);
-      const seq = store.seq + 1;
+      const seq = ++store.seq;
       const from = sourcesOf(seq);
       const entries = def ? resolveMenu(def, from, req.world, req.params) : [];
+      // A row's resolver opened another menu, which is newer than this one.
+      if (store.open && store.open.seq > seq) return false;
       if (!def || !entries.length) {
         close();
         return false;
       }
-      store.seq = seq;
       store.shown = { id: def.id, resolve: () => resolveAgain(def.id, req, from) };
       store.open = {
         seq, label: def.name, entries, client: req.client, world: req.world,

@@ -9,6 +9,38 @@ function matches(when: MenuWhen, hit: MenuHit): boolean {
   return oneOf(when.bodyTarget, hit.bodyTarget) && oneOf(when.bodyKind, hit.bodyKind);
 }
 
+/** The contributions live now by menu id, in order: ambient, then the active tool's, each def object once. */
+function liveById(defs: readonly OwnedMenuDef[], activeTool: string | null): Map<string, OwnedMenuDef[]> {
+  const seen = new Set<MenuDef>();
+  const byId = new Map<string, OwnedMenuDef[]>();
+  for (const d of [...defs.filter((o) => o.owner === null), ...defs.filter((o) => o.owner !== null && o.owner === activeTool)]) {
+    if (seen.has(d.def)) continue;
+    seen.add(d.def);
+    const same = byId.get(d.def.id);
+    if (same) same.push(d);
+    else byId.set(d.def.id, [d]);
+  }
+  return byId;
+}
+
+const whenOf = (contributions: readonly OwnedMenuDef[]): MenuWhen | undefined => contributions.find((c) => c.def.when)?.def.when;
+
+/** One id's contributions as one menu. Throws on a key two of them declare. */
+function mergeOne(id: string, contributions: readonly OwnedMenuDef[]): MergedMenuDef {
+  const from = new Map<string, string | null>();
+  for (const { def, owner } of contributions) {
+    for (const k of Object.keys(def.menu.children)) {
+      if (from.has(k)) {
+        throw new Error(`mergeMenuDefs: menu "${id}" has key "${k}" from both ${ownerName(from.get(k) ?? null)} and ${ownerName(owner)}`);
+      }
+      from.set(k, owner);
+    }
+  }
+  const when = whenOf(contributions);
+  const parts = contributions.map((c) => c.def.menu);
+  return { id, name: parts[0]?.name ?? '', parts, ...(when ? { when } : {}) };
+}
+
 /** The menus live now: ambient defs, then the active tool's. Defs that share an id become one menu, each contribution
  *  a part of its own: its children keep their keys, and its root's conditions hold for them alone, so one contribution
  *  hidden or disabled leaves the others be. A key two contributions to one menu both declare throws,
@@ -17,29 +49,19 @@ function matches(when: MenuWhen, hit: MenuHit): boolean {
  *  id-only menu open on that hit while the tool is active. One def object declared more than once (by each canvas
  *  under one provider) counts once, where it is first live. */
 export function mergeMenuDefs(defs: readonly OwnedMenuDef[], activeTool: string | null): MergedMenuDef[] {
-  const seen = new Set<MenuDef>();
-  const live = [
-    ...defs.filter((d) => d.owner === null),
-    ...defs.filter((d) => d.owner !== null && d.owner === activeTool),
-  ].filter(({ def }) => !seen.has(def) && Boolean(seen.add(def)));
-  const byId = new Map<string, { merged: MergedMenuDef; parts: PrefGroup[]; from: Map<string, string | null> }>();
-  for (const { def, owner } of live) {
-    let into = byId.get(def.id);
-    if (!into) {
-      const parts: PrefGroup[] = [];
-      into = { merged: { id: def.id, name: def.menu.name, parts }, parts, from: new Map() };
-      byId.set(def.id, into);
-    }
-    for (const k of Object.keys(def.menu.children)) {
-      if (into.from.has(k)) {
-        throw new Error(`mergeMenuDefs: menu "${def.id}" has key "${k}" from both ${ownerName(into.from.get(k) ?? null)} and ${ownerName(owner)}`);
-      }
-      into.from.set(k, owner);
-    }
-    into.parts.push(def.menu);
-    if (!into.merged.when && def.when) into.merged.when = def.when;
-  }
-  return [...byId.values()].map((m) => m.merged);
+  return [...liveById(defs, activeTool)].map(([id, contributions]) => mergeOne(id, contributions));
+}
+
+/** The live menu `want` asks for: the one of its `menu` id, else the first whose `when` matches its `hit`; given both,
+ *  the id's. Only that menu is merged, so a key declared twice in another does not throw here. */
+export function mergeAskedMenu(
+  defs: readonly OwnedMenuDef[], activeTool: string | null, want: { menu?: string; hit?: MenuHit },
+): MergedMenuDef | undefined {
+  const live = liveById(defs, activeTool);
+  const id = want.menu
+    ?? (want.hit && pickMenu([...live].map(([key, contributions]) => ({ id: key, when: whenOf(contributions) })), want.hit)?.id);
+  const contributions = id === undefined ? undefined : live.get(id);
+  return id !== undefined && contributions ? mergeOne(id, contributions) : undefined;
 }
 
 /** The key of the separator ahead of each part but the first, none of them one a part authors. */

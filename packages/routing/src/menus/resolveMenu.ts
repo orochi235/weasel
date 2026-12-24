@@ -1,15 +1,12 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
   isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt, prefLeafLacks,
-  prefOwnerAt, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolveOrder, resolvePrefGroupConditions,
-  type PrefConditionJudge, type PrefOwner,
-  type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefConditionReader, type PrefEnum, type PrefGroup,
+  prefLeafPathsIn, prefOwnerAt, prefSectionOwner, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolveOrder, resolvePrefGroupConditions,
+  type PrefOwner, type PrefStatus,
+  type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefEnum, type PrefGroup,
   type PrefField, type PrefGroupAs, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
   type PrefPaint, type PrefSection, type PrefString, type PrefUnion,
 } from '@weasel-js/prefs-schema';
-import type { Action } from '../interactions/actions/action';
-import type { ActionDeps } from '../interactions/actions/invoker';
-import type { UiOngoingControl } from '../interactions/dispatcher/dispatcherApi';
 import type { ImmediateParams } from '../interactions/dispatcher/inputFacts';
 import { actionItems, type ActionItem } from '../interactions/actions/actionItems';
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
@@ -22,61 +19,12 @@ import { booleanRows, colorRows, enumRows, numberRows, stringRows } from './valu
 import { partSeparators } from './pickMenu';
 import type { MenuDef, MergedMenuDef } from './types';
 import {
-  fieldRows, listRows, mapRows, objectRows, paintRows, unionRows, type MenuAccess, type MenuDraw,
+  fieldRows, listRows, mapRows, objectRows, paintRows, submenu, unionRows, type MenuDraw,
 } from './compoundRows';
+import { holdsIn, through, type Ctx, type MenuSources } from './menuContext';
 import type { Point } from '@weasel-js/geom';
 
-/** What resolving reads: the registered actions, each one's deps, how to run
- *  one, and the values behind the schema's value leaves. */
-export interface MenuSources {
-  actions(): readonly Action[];
-  depsFor(action: Action): ActionDeps | undefined;
-  /** Whether `action`'s `eligible` rule lets it run now, in the view `viewId` where the row's params name one. A row it
-   *  refuses is disabled. Absent, every action may. */
-  eligible?(action: Action, viewId?: string | null): boolean;
-  trigger(id: string, params?: Record<string, unknown>): boolean;
-  /** Opens an ongoing action as the registry's `begin` does, which `trigger` never runs: a change in such an action's
-   *  settings submenu opens it here and commits at once. Absent, that change goes to `trigger`. */
-  begin?(id: string, params?: Record<string, unknown>): UiOngoingControl | null;
-  /** The value at a leaf's dotted path. Booleans, enums, and numbers are left
-   *  out of a menu without both this and `onChange`; colors, strings, objects,
-   *  lists, maps, unions, fields and paints without this; and `showIf`/`enableIf`
-   *  are checked only with it. */
-  values?(path: string): unknown;
-  onChange?(path: string, value: unknown): void;
-  /** Told after a change in an action's settings submenu, which runs the action rather than `onChange`. What draws the
-   *  menu resolves it again after either, since a value written can add or take away rows. */
-  valuesChanged?(): void;
-  /** The schema an `alias` leaf's `of` is read in. Default: the menu's own. */
-  over?: PrefGroup | PrefSection;
-  /** The rows of an app-defined leaf, which a menu otherwise leaves out. `values` and `onChange` read and write
-   *  where the leaf sits, inside an object or a list entry as at the top. */
-  customRows?(leaf: PrefLeaf, at: MenuCustomAt): readonly MenuEntry[];
-}
-
-/** Where {@link MenuSources.customRows} draws a leaf: the row key, the value's path, and how to reach it. */
-export interface MenuCustomAt extends MenuAccess {
-  key: string;
-  path: string;
-  disabled: boolean;
-}
-
-type Ctx = {
-  src: MenuSources;
-  byId: Map<string, Action>;
-  /** The schemas drawn, each a contribution to the menu; an alias or a `field` in one may name a leaf of another. */
-  roots: readonly PrefGroup[];
-  read?: PrefConditionReader;
-  at?: Point;
-  params?: Record<string, unknown>;
-  /** The path of the list or map entry the rows sit in, which a condition reading `from: 'item'` names its paths under. */
-  entry?: string;
-  /** The entry's item as the owner of the fields it draws, so its `enableIf` spares a field it reads. */
-  itemOwner?: PrefOwner;
-  /** The leaf drawn now as the owner of its fields, by its path: its own `enableIf` spares the field it reads, and
-   *  where it is spared only on the way to an outer owner's switch, everything else in it stays disabled. */
-  leafOwner?: { path: string; owner: PrefOwner };
-};
+export type { MenuCustomAt, MenuSources } from './menuContext';
 
 type Children = Record<string, PrefLeaf | PrefGroup | PrefSection>;
 
@@ -139,7 +87,7 @@ function settingsOf(
   const settings = it.action.settings!;
   const ongoing = it.action.invoker?.timing === 'ongoing';
   const read = () => readActionSettings(it.action, ctx.src.depsFor(it.action));
-  const state = off ? null : read();
+  const state = off || ctx.forms.has(it.action.id) ? null : read();
   // Read again after each change, so a later edit to a compound value builds on the earlier one.
   let now = state;
   let mixed = new Set(now?.mixed ?? []);
@@ -156,6 +104,9 @@ function settingsOf(
   };
   const form: Ctx = {
     ...ctx,
+    entry: undefined,
+    inside: new Set(),
+    forms: new Set([...ctx.forms, it.action.id]),
     src: { ...ctx.src, values, onChange, over: settings.schema },
     roots: [settings.schema],
     read: (path, from) => (from === 'item' ? undefined : values(path)),
@@ -186,20 +137,32 @@ function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): Menu
   return items.map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off, all));
 }
 
+/** What tells `it`'s row from every other action's: its action's id, a `/` in it escaped, then its variant's part. Its
+ *  `key` does not, where an action is registered under another's variant key. */
+function itemRowKey({ key, action }: ActionItem): string {
+  const id = action.id.replace(/[~/]/g, (c) => (c === '/' ? '~1' : '~0'));
+  return key === action.id ? id : `${id}/${key.slice(action.id.length + 1)}`;
+}
+
 /** The items of an `actions` leaf's group, in registry order but for the keys its `order` names, which lead. */
 function groupItems(ctx: Ctx, leaf: PrefActions): ActionItem[] {
   const items = ctx.src.actions().filter((a) => a.group === leaf.group).flatMap(actionItems);
   return resolveOrder(items, leaf.order, 'end', (it) => it.key);
 }
 
+/** The schemas an alias or a `field` leaf names a leaf of. */
+const schemasOf = ({ src, roots }: Ctx): readonly (PrefGroup | PrefSection)[] => (src.over ? [src.over] : roots);
+
 /** `key` names the row; `path` is where its value lives, which differs from
- *  `key` only for a leaf reached through an alias. */
-function leafRows(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolean): MenuEntry[] {
-  const rows = rowsOf(ctx, leaf, key, path, off);
+ *  `key` only for a leaf reached through an alias. `owner` is the leaf, as the owner of what it holds. */
+function leafRows(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: PrefOwner): MenuEntry[] {
+  const off = ctx.readout === true || !owner.status.enabled;
+  const rows = rowsOf(ctx, leaf, key, path, owner, off);
   return off ? withReason(rows, leaf.disabledReason) : rows;
 }
 
-function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolean): MenuEntry[] {
+function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: PrefOwner, off: boolean): MenuEntry[] {
+  const compound = (rows: (draw: MenuDraw) => MenuEntry[]) => (ctx.src.values ? rows(drawIn({ ...ctx, inside: new Set([...ctx.inside, path]) }, ctx.src.values, leaf, path, owner)) : []);
   const lacks = prefLeafLacks(leaf);
   if (lacks !== undefined) {
     if (isDev()) console.warn(`weasel: menu row "${key}" is a leaf of kind "${leaf.kind}" with no "${lacks}", so it does nothing`);
@@ -207,36 +170,40 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolea
   }
   switch (leaf.kind) {
     case 'action': return actionRows(ctx, leaf as PrefAction, key, off);
-    case 'actions': return groupItems(ctx, leaf as PrefActions).map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));
+    case 'actions': return groupItems(ctx, leaf as PrefActions).map((it) => itemOf(ctx, it, `${key}/${itemRowKey(it)}`, it.label, off));
     case 'boolean': return booleanRows(ctx.src, leaf as PrefBoolean, key, path, off);
-    case 'enum': return enumRows(ctx.src, leaf as PrefEnum, key, path, off);
+    case 'enum': {
+      const rows = enumRows(ctx.src, leaf as PrefEnum, key, path, off);
+      // Radio rows carry no name, so an entry's sit in a submenu that says which entry they set.
+      return key === ctx.entry && !(leaf as PrefEnum).readout ? submenu(key, leaf, rows) : rows;
+    }
     case 'number': return numberRows(ctx.src, leaf as PrefNumber, key, path, off);
     case 'color': return colorRows(ctx.src, leaf as PrefColor, key, path, off);
     case 'string': return stringRows(ctx.src, leaf as PrefString, key, path, off);
-    case 'object': return compound(ctx, (draw) => objectRows(draw, leaf as PrefObject, key, path, off));
-    case 'list': return compound(ctx, (draw) => listRows(draw, leaf as PrefList, key, path, off));
-    case 'map': return compound(ctx, (draw) => mapRows(draw, leaf as PrefMap, key, path, off));
-    case 'union': return compound(ctx, (draw) => unionRows(draw, leaf as PrefUnion, key, path, off));
-    case 'field': return compound(ctx, (draw) => fieldRows(draw, leaf as PrefField, key, path, off));
-    case 'paint': return compound(ctx, (draw) => paintRows(draw, leaf as PrefPaint, key, path, off));
+    case 'object': return compound((draw) => objectRows(draw, leaf as PrefObject, key, path));
+    case 'list': return compound((draw) => listRows(draw, leaf as PrefList, key, path));
+    case 'map': return compound((draw) => mapRows(draw, leaf as PrefMap, key, path));
+    case 'union': return compound((draw) => unionRows(draw, leaf as PrefUnion, key, path));
+    case 'field': return compound((draw) => fieldRows(draw, leaf as PrefField, key, path));
+    case 'paint': return compound((draw) => paintRows(draw, leaf as PrefPaint, key, path));
     case 'separator': return [sep(key)];
     case 'label':
       return [{ kind: 'item', key, label: leaf.name, ...withAccess(leaf.access), disabled: true, run: noop }];
     case 'alias': {
       const alias = leaf as Parameters<typeof prefAliasTarget>[0];
-      const overs = ctx.src.over ? [ctx.src.over] : ctx.roots;
+      const overs = schemasOf(ctx);
       const holding = (p: string) => overs.find((over) => prefLeafAt(over, p) !== undefined);
       const target = prefAliasTarget(alias, (p) => {
         const over = holding(p);
         return over && prefLeafAt(over, p);
       });
+      // One that leads back to a leaf it sits in shows nothing, as a loop of aliases does.
+      if (target && ctx.inside.has(target.path)) return [];
       // The target's own conditions, and those of the groups it sits in, hold its alias too.
-      const owner = target && prefOwnerAt(holding(target.path)!, target.path, holdsIn(ctx));
-      if (!target || !owner!.status.shown) return [];
-      const { leafOwner: _alias, ...rest } = ctx;
-      // Its fields are the target's, so the target's switch stays live, but for an alias itself disabled, which disables them all.
-      const inner: Ctx = off ? rest : { ...rest, leafOwner: { path: target.path, owner: owner! } };
-      return leafRows(inner, prefAliasedLeaf(alias, target.leaf), key, target.path, off || !owner!.status.enabled);
+      const shown = target && prefOwnerAt(holding(target.path)!, target.path, holdsIn(ctx));
+      if (!target || !shown!.status.shown) return [];
+      // The target's switch stays live, but for an alias itself disabled, which disables all of it.
+      return leafRows(ctx, prefAliasedLeaf(alias, target.leaf), key, target.path, off ? DISABLED_OWNER : shown!);
     }
     default: {
       const { values, onChange, customRows } = ctx.src;
@@ -246,57 +213,40 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolea
   }
 }
 
-/** `ctx` reading and writing through `access`, inside the list or map entry at `entry`. */
-function through(ctx: Ctx, access: MenuAccess, entry = ctx.entry): Ctx {
-  const { values, onChange } = access;
-  const { onChange: _outer, ...src } = ctx.src;
-  const { leafOwner: _drawn, ...rest } = ctx;
-  return {
-    ...rest,
-    src: { ...src, values, ...(onChange ? { onChange } : {}) },
-    entry,
-    read: (p, from) => (from === 'item' ? (entry === undefined ? undefined : values(`${entry}.${p}`)) : values(p)),
-  };
-}
-
-/** A compound leaf's rows, drawn in `ctx`; none where nothing reads its value. */
-function compound(ctx: Ctx, rows: (draw: MenuDraw) => MenuEntry[]): MenuEntry[] {
-  return ctx.src.values ? rows(drawIn(ctx, ctx.src.values)) : [];
-}
-
-/** What a compound leaf drawn in `ctx` draws its parts with. */
-function drawIn(ctx: Ctx, values: (path: string) => unknown): MenuDraw {
+/** What the compound `leaf` at `path` draws its parts with, `owner` being that leaf. */
+function drawIn(ctx: Ctx, values: (path: string) => unknown, leaf: PrefLeaf, path: string, owner: PrefOwner): MenuDraw {
   const { onChange } = ctx.src;
+  const within = (readout: unknown): Ctx => (readout === true ? { ...ctx, readout: true } : ctx);
+  const inLeaf = within((leaf as { readout?: boolean }).readout);
+  const off = inLeaf.readout === true || !owner.status.enabled;
   return {
-    roots: ctx.src.over && !isPrefSection(ctx.src.over) ? [ctx.src.over] : ctx.roots,
+    roots: schemasOf(ctx),
     access: { values, ...(onChange ? { onChange } : {}) },
-    leaf: (leaf, key, access, off, entry) => {
-      const inner = through(ctx, access, entry);
-      if (entry === undefined) return leafRows(inner, leaf, key, key, off);
+    off,
+    ownOff: off || owner.switchOf !== undefined,
+    fieldOff: (at) => inLeaf.readout === true || !prefStatusIn(owner, at, holdsIn(ctx)).enabled,
+    entry: (item, at, access) => {
+      const inner = through(inLeaf, access, at);
+      const sits = prefStatusIn(owner, at, holdsIn(ctx));
       // An item is drawn with its entry, so of its conditions only its `enableIf` is asked.
-      const above = { ...ROOT_PREF_STATUS, enabled: !off };
-      const node = { enableIf: leaf.enableIf };
-      const status = prefStatusUnder(above, node, holdsIn(inner));
-      return leafRows({ ...inner, itemOwner: { node, status, above, entry } }, leaf, key, key, !status.enabled);
+      const node = { enableIf: item.enableIf };
+      const status = prefStatusUnder(sits, node, holdsIn(inner));
+      return leafRows(inner, item, at, at, { node, status, above: sits, entry: at, ...withSwitch(prefSwitchOf(owner, at)) });
     },
-    fields: (fields, prefix, access, off) => {
-      const { itemOwner, ...inner } = through(ctx, access);
-      const status = { ...ROOT_PREF_STATUS, enabled: !off };
-      const drawn = ctx.leafOwner?.path === prefix ? ctx.leafOwner.owner : undefined;
-      const owner = drawn?.status.enabled === !off
-        ? drawn
-        : itemOwner?.status.enabled === !off
-          ? itemOwner
-          : { node: {}, status, above: status, ...(inner.entry ? { entry: inner.entry } : {}) };
-      return tidy(groupRows(inner, fields, prefix, owner));
+    fields: (fields, access, variant) => {
+      const inner = through(variant?.readout ? within(true) : inLeaf, access);
+      const holder = variant ? prefSectionOwner(owner, variant, prefLeafPathsIn(fields, path), holdsIn(inner)) : owner;
+      return tidy(groupRows(inner, fields, path, holder));
     },
   };
 }
+
+const DISABLED: PrefStatus = { ...ROOT_PREF_STATUS, enabled: false };
+/** The owner of what is disabled whole, with no switch to spare. */
+const DISABLED_OWNER: PrefOwner = { node: {}, status: DISABLED, above: DISABLED };
 
 const withSwitch = (switchOf: PrefOwner | undefined): { switchOf?: PrefOwner } => (switchOf ? { switchOf } : {});
-
-/** Whether a condition holds where `ctx` reads; every one does where nothing is read. */
-const holdsIn = ({ read }: Ctx): PrefConditionJudge => (condition) => read === undefined || prefConditionHolds(condition, read);
+const withEntry = ({ entry }: PrefOwner): { entry?: string } => (entry === undefined ? {} : { entry });
 
 /** The rows of `schema` at the top of a menu or a settings submenu, under the schema's own conditions. */
 function rootRows(ctx: Ctx, schema: PrefGroup): MenuEntry[] {
@@ -314,18 +264,21 @@ function groupRows(ctx: Ctx, children: Children, prefix: string, owner: PrefOwne
   for (const [k, node] of Object.entries(children)) {
     const key = rowPrefix ? `${rowPrefix}.${k}` : k;
     const valueKey = prefix ? `${prefix}.${k}` : k;
-    const path = !isPrefLeaf(node) && isPrefSection(node) ? prefix : valueKey;
-    const sits = isPrefLeaf(node) ? prefStatusIn(owner, path, holds) : owner.status;
-    const status = prefStatusUnder(sits, node, holds);
-    if (!status.shown) continue;
-    const disabled = !status.enabled;
-    const inner: PrefOwner = { node, status, above: sits, ...(owner.entry ? { entry: owner.entry } : {}) };
     if (isPrefLeaf(node)) {
-      const owns: PrefOwner = { ...inner, ...withSwitch(prefSwitchOf(owner, path)) };
-      out.push(...leafRows({ ...ctx, leafOwner: { path, owner: owns } }, node, path, path, disabled));
+      const sits = prefStatusIn(owner, valueKey, holds);
+      const status = prefStatusUnder(sits, node, holds);
+      if (!status.shown) continue;
+      const owns: PrefOwner = { node, status, above: sits, ...withEntry(owner), ...withSwitch(prefSwitchOf(owner, valueKey)) };
+      out.push(...leafRows(ctx, node, valueKey, valueKey, owns));
       continue;
     }
-    const kids: Children = isPrefSection(node) ? node.members : node.children;
+    const section = isPrefSection(node);
+    const path = section ? prefix : valueKey;
+    const kids: Children = section ? node.members : node.children;
+    const inner: PrefOwner = section
+      ? prefSectionOwner(owner, node, prefLeafPathsIn(node.members, prefix), holds)
+      : { node, status: prefStatusUnder(owner.status, node, holds), above: owner.status, ...withEntry(owner) };
+    if (!inner.status.shown) continue;
     if (SUBMENU_AS.has(node.as)) {
       const entries = tidy(groupRows(ctx, kids, path, inner, key));
       if (entries.length) {
@@ -381,6 +334,8 @@ function partsRows(roots: readonly PrefGroup[], src: MenuSources, at?: Point, pa
     read: values ? (path, from) => (from === 'item' ? undefined : values(path)) : undefined,
     at,
     params,
+    inside: new Set(),
+    forms: new Set(),
   };
   const seps = partSeparators(roots);
   return tidy(roots.flatMap((root, i) => (i === 0 ? rootRows(ctx, root) : [sep(seps[i - 1]!), ...rootRows(ctx, root)])));

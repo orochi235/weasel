@@ -178,3 +178,35 @@ it('resolveSchemaMenu draws a leaf that lacks a field its kind needs as a disabl
   expect(warn).toHaveBeenCalledTimes(4);
   warn.mockRestore();
 });
+
+describe('resolveSchemaMenu: a clearable leaf', () => {
+  it('gives a number row that writes no value, unless it is not clearable or a readout', () => {
+    const src = valued({ a: 1, b: 1, c: 1 });
+    const [a, b, c] = resolveSchemaMenu(menu({
+      a: { ...pref.number('A', 0), clearable: true }, b: pref.number('B', 0), c: { ...pref.number('C', 0), clearable: true, readout: true },
+    }), src) as MenuNumberEntry[];
+    expect([b!.clear, c!.clear]).toEqual([undefined, undefined]);
+    a!.clear!();
+    expect(src.onChange).toHaveBeenCalledExactlyOnceWith('a', undefined);
+  });
+
+  it('is cleared by choosing the option an enum holds', () => {
+    const src = valued({ script: 'super' });
+    const script = { ...pref.enum('Script', 'super', ['super', 'sub']), clearable: true, default: undefined } as unknown as PrefLeaf;
+    const [first, second] = resolveSchemaMenu(menu({ script }), src) as { run(): void }[];
+    first!.run();
+    expect(src.onChange).toHaveBeenLastCalledWith('script', undefined);
+    second!.run();
+    expect(src.onChange).toHaveBeenLastCalledWith('script', 'sub');
+  });
+});
+
+it("resolveSchemaMenu cuts a string to its leaf's maxLength, shown and set", () => {
+  const src = valued({ a: 'abcd' });
+  const leaf = { ...pref.string('A', ''), maxLength: 3 };
+  const row = only(resolveSchemaMenu(menu({ a: leaf }), src)) as MenuTextEntry;
+  expect(row).toMatchObject({ value: 'abc', maxLength: 3 });
+  row.set('ab😀');
+  expect(src.onChange).toHaveBeenLastCalledWith('a', 'ab');
+  expect(only(resolveSchemaMenu(menu({ a: { ...leaf, readout: true } }), valued({ a: 'abcd' })))).toMatchObject({ label: 'A: abc' });
+});

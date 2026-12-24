@@ -7468,3 +7468,15 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): in the unit editor, an accepted suffix refused because another row holds it waits on
   screen and is stored as soon as that row is renamed or removed. Leaving it refused until it is typed again was the
   alternative, and would show a valid name that is not stored (`prefs-editor.PrefSchemaEditor.panes~b2` D22).
+
+## Audit scour fix 1426 (2026-12-24): routing's menus
+
+- 2026-12-24 (the ruling's direction): a menu's row for a list entry writes or removes only while the entry it drew
+  still stands at its place: the entry is unchanged, or the list has the same length and no other entry changed.
+  Anything else drops the write, and removing an entry from the menu itself drops the writes of the rows drawn after
+  it. Counting places alone was the alternative, and edited the wrong entry after a deletion (routing.menus D42).
+- 2026-12-24 (the ruling's direction): an enum that is an entry of a list or a map is a submenu named for the entry
+  ("Quality 2", "Desktop") holding its options. Elsewhere in a menu an enum stays inline radio rows. A disabled heading
+  row above each set of radio rows was the alternative (routing.menus D52).
+- 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
+  as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).

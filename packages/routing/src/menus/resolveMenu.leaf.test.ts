@@ -1,6 +1,6 @@
 /** What an `action` or `actions` leaf declares over the registered actions it names. */
 import { describe, expect, it, vi } from 'vitest';
-import { pref, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { pref, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { resolveSchemaMenu, type MenuSources } from './resolveMenu';
 import { toIconRef } from '@weasel-js/icons';
 import type { Action } from '../interactions/actions/action';
@@ -95,4 +95,15 @@ describe('a row naming both an action and a variant', () => {
       warn.mockRestore();
     }
   });
+});
+
+it('gives an action and another action\'s variant of the same key rows of their own keys', () => {
+  const actions = [
+    { id: 'new', label: 'New', group: 'file', invoker: immediate, variants: [{ key: 'a4', label: 'A4', params: {} }] },
+    { id: 'new:a4', label: 'Other', group: 'file', invoker: immediate },
+    { id: 'new/a4', label: 'Slashed', group: 'file', invoker: immediate },
+  ];
+  const schema = { name: '', children: { file: { kind: 'actions', name: '', description: '', default: undefined, group: 'file' } } } as unknown as PrefGroup;
+  const rows = resolveSchemaMenu(schema, { actions: () => actions, depsFor: () => undefined, trigger: () => true });
+  expect(new Set(rows.map((r) => r.key)).size).toBe(3);
 });

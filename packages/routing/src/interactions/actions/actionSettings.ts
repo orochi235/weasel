@@ -50,8 +50,8 @@ export function readActionSettings(action: Action, deps: ActionDeps | undefined)
 }
 
 /** The params a change of the field at `path` to `value` triggers the action with, laid over `base`, the params
- *  the entry already carries (a variant's): a plain object in the change merges into `base`'s at its key, so only
- *  the edited field replaces what the entry supplied. `null` when the change makes none. */
+ *  the entry already carries (a variant's): a plain object in the change merges into `base`'s at its key down to
+ *  `value` itself, which replaces what the entry supplied whole. `null` when the change makes none. */
 export function actionSettingsParams(
   settings: ActionSettings,
   path: string,
@@ -59,15 +59,17 @@ export function actionSettingsParams(
   base?: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> | null {
   const made = settings.params ? settings.params(path, value) : nestPrefValues({ [path]: value });
-  return made && base ? laidOver(base, made) : made;
+  return made && base ? laidOver(base, made, value) : made;
 }
 
-/** `patch` over `base`, plain objects merged key by key and anything else replaced. */
-function laidOver(base: Readonly<Record<string, unknown>>, patch: Readonly<Record<string, unknown>>): Record<string, unknown> {
+/** `patch` over `base`, plain objects merged key by key, and anything else, `whole` too, replaced. */
+function laidOver(
+  base: Readonly<Record<string, unknown>>, patch: Readonly<Record<string, unknown>>, whole: unknown,
+): Record<string, unknown> {
   const out: Record<string, unknown> = { ...base };
   for (const [key, value] of Object.entries(patch)) {
     const under = getOwn(out, key);
-    setOwn(out, key, isPlainObject(under) && isPlainObject(value) ? laidOver(under, value) : value);
+    setOwn(out, key, value !== whole && isPlainObject(under) && isPlainObject(value) ? laidOver(under, value, whole) : value);
   }
   return out;
 }

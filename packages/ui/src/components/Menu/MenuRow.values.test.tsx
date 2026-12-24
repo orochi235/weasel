@@ -43,6 +43,19 @@ describe('a number row in a DOM menu', () => {
     expect(close).not.toHaveBeenCalled();
   });
 
+  it('clears a clearable value when its field is left empty, and puts back one that is not', () => {
+    const empty = () => act(() => { fireEvent.change(field(), { target: { value: '' } }); fireEvent.blur(field()); });
+    const clear = vi.fn();
+    open({ clear });
+    empty();
+    expect(clear).toHaveBeenCalledOnce();
+    expect(field()).toHaveValue('');
+    cleanup();
+    open();
+    empty();
+    expect(field()).toHaveValue('8');
+  });
+
   it('commits a typed value when a press outside dismisses the menu', () => {
     const { set, close } = open();
     act(() => { field().focus(); });

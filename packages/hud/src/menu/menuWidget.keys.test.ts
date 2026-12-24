@@ -62,3 +62,11 @@ describe('createMenuWidget keys on a text row', () => {
     expect(w.textInput!.read()).toBeNull();
   });
 });
+
+it('Backspace on a highlighted clearable number row clears it and leaves the menu open', () => {
+  const clear = vi.fn();
+  const { w, close } = widget([{ kind: 'number', key: 'n', label: 'N', value: 3, set: () => {}, clear }]);
+  expect(w.onKey!(keydown('Backspace'))).toBe(true);
+  expect(clear).toHaveBeenCalledOnce();
+  expect(close).not.toHaveBeenCalled();
+});
