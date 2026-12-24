@@ -219,11 +219,12 @@ and the kit's Undo and Redo, which are registered actions as Chapter 9 made ever
 --8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:pick"
 ```
 
-A pick in the list selects the box and glides the camera to it. A click on the canvas selects without moving the
-camera: what it clicks is already in view, and a camera moving under a press would carry a drag starting from it.
-The readout under the canvas shows the picked node's corner as the document holds it and as it is drawn, both in the
-frame its pose is stored in. It reads `documentPose` and `effectivePose` (Chapter 14), and renders again on each
-change to the scene and each commit of its overrides:
+A pick in the list selects the box and glides the camera to it, and Shift with an arrow key selects the rows it
+runs over. A click on the canvas selects without moving the camera: what it clicks is already in view, and a camera
+moving under a press would carry a drag starting from it. The readout under the canvas shows the picked node's
+corner as the document holds it and as it is drawn, both in the frame its pose is stored in. It reads
+`documentPose` and `effectivePose` (Chapter 14), and renders again on each change to the scene and each commit of
+its overrides:
 
 ```tsx
 --8<-- "stoat/src/steps/42-scene-motion/PoseReadout.tsx:pose-readout"
@@ -252,10 +253,11 @@ colors, path motion, and presentation, each taught above from the reference.
 ```
 
 The first test picks Later as the example opens and finds Committed at Later's pose from the start, Shown below it
-while it rises, and Shown on it once it lands. The second adds two boxes, picks Box 1 once it has settled, and adds a
-third: Committed holds Box 1's new slot at once and Shown glides there, and one Undo puts the old slot back in the
-document, takes the third box out of the list, and glides Box 1 home. The third picks Later and waits for the
-canvas's middle to be painted in Later's fill. The last sends the seam to each end in a narrow frame and finds the
-canvas and the list inside it. The example takes no clock, so these run in real time and assert
-direction and end states, never durations. They run in a real browser because the canvas needs WebGL and the
-animator needs real frames.
+while it rises, and Shown on it once it lands. The second adds two boxes, picks Box 1 once it has settled, and adds
+a third: Committed holds Box 1's new slot at once and Shown glides there, and one Undo puts the old slot back in
+the document, takes the third box out of the list, and glides Box 1 home. The third picks Later and waits for the
+canvas's middle to be painted in Later's fill. The fourth drags a marquee over the first row of boxes, finds the
+list multi-select with Start and Later marked, and extends a pick with Shift and an arrow key. The last sends the
+seam to each end in a narrow frame and finds the canvas and the list inside it. The example takes no clock, so
+these run in real time and assert direction and end states, never durations. They run in a real browser because the
+canvas needs WebGL and the animator needs real frames.

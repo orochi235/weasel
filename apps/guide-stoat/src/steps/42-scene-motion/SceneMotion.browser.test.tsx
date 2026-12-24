@@ -4,6 +4,7 @@ import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { viewWorldToScreen, worldPoseOf } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
+import { lerpPoint } from '@weasel-js/geom';
 import { ID, createFirstScene } from '../40-export/document';
 import { START_VIEW, SceneMotion } from './SceneMotion';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
@@ -39,6 +40,13 @@ function mount() {
     figure: (label: 'Committed' | 'Shown') => within(readout).getByText(label).nextElementSibling!.textContent!
       .split(',').map(Number),
     rows: () => within(list).getAllByRole('option').map((row) => row.textContent),
+    multiselectable: () => list.getAttribute('aria-multiselectable'),
+    selected: () => within(list).getAllByRole('option', { selected: true }).map((row) => row.textContent),
+    extend: (from: string) => {
+      const row = within(list).getByRole('option', { name: from });
+      row.focus();
+      fireEvent.keyDown(row, { key: 'ArrowDown', shiftKey: true });
+    },
     pick: (name: string) => fireEvent.click(within(list).getByRole('option', { name })),
     /** Whether a toolbar button runs: the kit marks one that refuses `disabled`, or `aria-disabled` with a reason. */
     enabled: (name: string) => {
@@ -96,6 +104,33 @@ it('eases the camera to a box picked in the list', async () => {
   // its label.
   const below = { x: middle.x, y: middle.y + 25 * START_VIEW.scale.y };
   await expect.poll(() => colorAt(app.canvas, below), { timeout: 5000 }).toBe(LATER);
+});
+
+it('reads as a multi-select list, and marks every box a marquee selects', async () => {
+  const app = mount();
+  const later = worldPoseOf(createFirstScene(), ID.later, 'document')!;
+  const at = (x: number, y: number) => viewWorldToScreen(START_VIEW, { x, y });
+  // Later lands last. Just inside its top edge there is none of its fill until it has.
+  await expect.poll(() => colorAt(app.canvas, at(later.x + 15, later.y + 4)), { timeout: 5000 }).toBe(LATER);
+
+  const rect = app.canvas.getBoundingClientRect();
+  const from = at(-12, -12);
+  const to = at(later.x + later.width + 10, later.y + later.height + 10);
+  const send = (type: string, p: At) => app.canvas.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: rect.left + p.x, clientY: rect.top + p.y,
+  }));
+  send('pointerdown', from);
+  for (let i = 1; i <= 10; i++) send('pointermove', lerpPoint(from, to, i / 10));
+  send('pointerup', to);
+  await expect.poll(app.selected).toEqual(expect.arrayContaining(['Start', 'Later']));
+  expect(app.multiselectable()).toBe('true');
+
+  // A pick is still one box, and Shift with an arrow key takes in the next row.
+  app.pick('Start');
+  await expect.poll(app.selected).toEqual(['Start']);
+  app.extend('Start');
+  await expect.poll(app.selected).toHaveLength(2);
 });
 
 it('keeps the canvas and the list inside a narrow frame, wherever the seam goes', async () => {
