@@ -125,6 +125,14 @@ describe('reading a Mermaid block diagram', () => {
 });
 
 describe('reading a block declared again', () => {
+  it('takes the span it gives, 1 among them, and keeps the one it had where it gives none', () => {
+    const spans = (again: string) => page(`block-beta\n  columns 3\n  a:2\n  ${again}`).layout?.options?.grid?.spans;
+    expect(spans('a["Updated"]:1')).toBeUndefined();
+    expect(spans('a["Updated"]:3')).toEqual({ a: 3 });
+    expect(spans('a["Updated"]')).toEqual({ a: 2 });
+    expect(spans('a:0')).toEqual({ a: 2 });
+  });
+
   it('as an arrow, makes it the rectangle a new arrow is', () => {
     expect(node('block-beta\n  a("Service")\n  a<["Next"]>(right)', 'a')).toEqual({ id: 'a', lines: ['Next'], outline: 'rect' });
   });
