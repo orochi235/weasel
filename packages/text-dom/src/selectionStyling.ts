@@ -7,12 +7,12 @@ import {
 } from '@weasel-js/text';
 import { armedOver, armPatch } from './armedStyle';
 import { domToRuns, type OverlayRunBase } from './domRuns';
-import { savedBy, type EditDraft, type EditSavers } from './overlayDraft';
+import { isPlainText, savedBy, type EditDraft, type EditSavers } from './overlayDraft';
 import type { OverlayHistory } from './overlayHistory';
 import { readSelectionOffsets, restoreOverlayFocus, writeRunsPreservingSelection } from './overlaySelection';
 import { styleAtCaret } from './publishedRange';
 import { runStyleAt } from './runSplice';
-import type { StyleToggle, TextEditSelection } from './textEditTypes';
+import type { StyleToggle, TextEditSelection, UseTextEditOptions } from './textEditTypes';
 
 /**
  * The patch that toggles `toggle` against the styling in `current`: if it is
@@ -77,7 +77,7 @@ function canRewriteNode(
 export interface SelectionStylingHost {
   readonly overlayRef: { readonly current: HTMLDivElement | null };
   readonly editingIdRef: { readonly current: string | null };
-  readonly optsRef: { readonly current: EditSavers };
+  readonly optsRef: { readonly current: EditSavers & Pick<UseTextEditOptions, 'isPlain'> };
   /** The open edit's draft, whose caret holder a rewrite reads the runs without. */
   readonly draftRef: { readonly current: Pick<EditDraft, 'holder'> | null };
   readonly historyRef: { readonly current: OverlayHistory | null };
@@ -178,13 +178,16 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     sendDraft(overlay);
   }, [publishRange, armPending, editingIdRef, optsRef, draftRef, styleOf, restyleNode, sendDraft, pendingAt, selectionRef, baseRef, overlayRef]);
 
-  /** `applyStyle`, as one step of the edit's undo; one that only armed a style still ends the typing step before it. */
+  /** `applyStyle`, as one step of the edit's undo; one that only armed a style still ends the typing step before it.
+   *  Plain text takes none. */
   const applyStyleToSelection = useCallback((patch: RunStylePatch) => {
+    const id = editingIdRef.current;
+    if (id !== null && isPlainText(optsRef.current, id)) return;
     historyRef.current?.before('other');
     applyStyle(patch);
     historyRef.current?.after();
     historyRef.current?.seal();
-  }, [applyStyle, historyRef]);
+  }, [applyStyle, historyRef, editingIdRef, optsRef]);
 
   const toggleStyle = useCallback((toggle: StyleToggle) => {
     const overlay = overlayRef.current;

@@ -51,6 +51,17 @@ function placedBounds(stencil: ContainerStencil, b: Rect): RectPose {
   return { x: b.x + b.width / 2 - width / 2, y: b.y + b.height / 2 - height / 2, width, height };
 }
 
+/** The box a drawn `stencil` takes: `bounds`, or its own size where that is a click, a pool's grown to hold its lanes. */
+export function containerBounds(stencil: ContainerStencil, bounds: Rect): RectPose {
+  const at = placedBounds(stencil, bounds);
+  return stencil.role === 'pool' ? poolHolding(at, stencil.axis ?? 'y', firstLaneTitles(stencil.lanes).length) : at;
+}
+
+/** The style `stencil`'s own box and title are drawn in: a pool's is its lanes' header style, where there is one. */
+export const regionStyleOf = (
+  stencil: Pick<ContainerStencil, 'role'>, { style, laneStyles }: Pick<ContainerBuildOptions<string>, 'style' | 'laneStyles'>,
+): NodeStyle | undefined => (stencil.role === 'pool' && laneStyles ? laneStyles.header : style);
+
 /** The ops that insert `stencil` at `bounds`: the region and its title, and a
  *  pool's first lanes. Applied as one batch, they are one undo entry. */
 export function containerBuild<TLayer extends string>(
@@ -61,9 +72,9 @@ export function containerBuild<TLayer extends string>(
   const id = opts.newId();
   const axis = stencil.axis ?? 'y';
   const lanes = firstLaneTitles(stencil.lanes);
-  const at = stencil.role === 'pool' ? poolHolding(placedBounds(stencil, bounds), axis, lanes.length) : placedBounds(stencil, bounds);
+  const at = containerBounds(stencil, bounds);
   const title = stencil.title ?? (stencil.role === 'pool' ? 'Pool' : stencil.label);
-  const style = stencil.role === 'pool' && opts.laneStyles ? opts.laneStyles.header : opts.style;
+  const style = regionStyleOf(stencil, opts);
   const specs = [
     ...regionSpecs(stencil.role, axis, at, title, {
       id, layer: opts.layer, parent: opts.parent ?? null, ...(style ? { style } : {}),

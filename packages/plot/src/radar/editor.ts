@@ -3,6 +3,7 @@ import { withTitle } from '../chartTitle';
 import type { PlotEditor } from '../editing/editors';
 import { compileRadar, radarDomain } from './compile';
 import { radarValueAt, setRadarAxisLabel, setRadarCurveLabel, setRadarValue } from './edit';
+import { removeRadarAxis, removeRadarCurve } from './structure';
 import type { RadarData } from './types';
 
 const curveAxis = (datum: unknown): { curve: number; axis: number } | null => {
@@ -29,5 +30,11 @@ export const radarEditor: PlotEditor<RadarData> = {
     if (datum.edit === 'axis' && typeof datum.axis === 'number') return setRadarAxisLabel(data, datum.axis, text);
     if (datum.edit === 'curve' && typeof datum.curve === 'number') return setRadarCurveLabel(data, datum.curve, text);
     return data;
+  },
+  // A point is its curve's; only an axis's own label stands for the axis.
+  remove(data, { curve, axis }) {
+    if (typeof curve === 'number') return data.curves[curve] === undefined ? null : { list: 'curve', at: [curve], without: (d) => removeRadarCurve(d, curve) };
+    if (typeof axis !== 'number' || data.axes[axis] === undefined) return null;
+    return { list: 'axis', at: [axis], without: (d) => removeRadarAxis(d, axis) };
   },
 };

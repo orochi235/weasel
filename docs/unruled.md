@@ -7622,3 +7622,30 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the ruling's direction): the platformer's `frameWorld` answers whether the run is live, true on a frame
   too short for a fixed step and false on the one that decides the run. Answering whether a step ran was the
   alternative, and would pause the footsteps between steps on a fast display (platformer.world D7).
+## Audit scour fix 1649 (2026-12-24): chart pages, chart workspace, and what they stand on
+
+- 2026-12-24 (the ruling's direction): once the page the view was last on is deleted and no other is in view, `usePages`
+  holds the page that took its place in the order, or the new last page. The first page for `shown` and the last for
+  `add`, as before, had Page Setup and Add Page act on different pages (apps.chart.src.pages D11).
+- 2026-12-24 (the ruling's direction): `usePages` moves the view by as much as an edit, an undo, or a redo moved the
+  held page, at once and without animating, unless the host moved the view in the same update. Leaving the view where
+  it was showed whichever page landed there (apps.chart.src.pages D6).
+- 2026-12-24 (the ruling's direction): in WeaselChart an undo or redo across New, Open, or Import fits the view to the
+  first page of the chart it brings back, as the command itself does, and cancels a file still being read. The view is
+  not in the history, so there is no earlier one to restore (apps.chart.src.pages D5, D10; apps.chart.src.workspace D10).
+- 2026-12-24 (the ruling's direction): WeaselChart's page and zoom outlast a visit to Pipeline mode, held beside the
+  document. They are not saved with it (apps.chart.src.workspace D8).
+- 2026-12-24 (the ruling's direction): a layout of a paged scene lays out each page's shapes as a graph of their own,
+  anchored where they are, with those off every page as another. An edge between pages keeps its route, and a live run
+  does the same. Laying out only the page in view was the alternative (apps.chart.src.workspace D6).
+- 2026-12-24 (the ruling's direction; which page is the fixer's call): with `usePageGrid`'s `pages`, a move snaps to the
+  grid of the page a release there would put it on, a resize or a point edit to its node's own page, and a new shape to
+  the page holding the middle of what is drawn so far. A selection spread over pages snaps as one, by its joint box
+  (apps.chart.src.workspace D9).
+- 2026-12-24 (the ruling's direction; which part a mark stands for is the fixer's call): deleting a chart's mark removes
+  its data. A bar or a line's point removes its row from every series, a line its series, a radar point its curve, a
+  tag or a title only itself, and a mark of a section its section. An axis line, a tick, an actor, or a git branch's
+  line stays (apps.chart.src.workspace D15).
+- 2026-12-24 (the ruling's direction): an in-place edit of a chart's or a sequence's text declines styling, since both
+  keep their text as strings. Storing styled text in every sequence and chart spec was the alternative
+  (apps.chart.src.workspace D16).

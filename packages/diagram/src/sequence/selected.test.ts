@@ -4,7 +4,7 @@ import { withDiagramRegistry } from '../edge';
 import { insertMark, setMessageArrow, wrapSteps } from './authorSteps';
 import { commitSequence, redrawSequences } from './commit';
 import { SEQ_FIXTURE as data } from './fixture';
-import { sequenceSelectionOf } from './selected';
+import { sequenceSelectionOf, sequenceSelectionsOf } from './selected';
 import { sequenceDeletes, sequencePartNodeOf } from './select';
 import { placedSequences } from './layer';
 import type { SequenceData } from './types';
@@ -20,6 +20,14 @@ describe('sequenceSelectionOf', () => {
     const scene = sceneOf(['seq', 'other']);
     const read = sequenceSelectionOf(scene as never, ['seq/head:a', 'seq/life:b', 'seq/msg:m1', 'seq/msg:m1/text', 'seq/frag:f1', 'other/msg:m2']);
     expect(read).toMatchObject({ root: 'seq', participants: ['a', 'b'], messages: ['m1'], fragments: ['f1'], notes: [], boxes: [] });
+  });
+
+  it('reads the parts of every root reached, a selected root included', () => {
+    const scene = sceneOf(['seq', 'other', 'third']);
+    const read = sequenceSelectionsOf(scene as never, ['other/msg:m2', 'seq/msg:m1', 'other/head:a', 'third']);
+    expect(read.map((s) => [s.root, s.messages, s.participants])).toEqual([['other', ['m2'], ['a']], ['seq', ['m1'], []], ['third', [], []]]);
+    expect(sequenceSelectionsOf(scene as never, [])).toEqual([]);
+    expect(sequenceSelectionsOf(sceneOf() as never, []).map((s) => s.root)).toEqual(['seq']);
   });
 
   it('falls back to the only sequence, and to none when there are several', () => {

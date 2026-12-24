@@ -4,7 +4,8 @@ import { drawPrefs } from './prefs';
 import { useGrid } from './useGrid';
 
 const PAGE = { width: 600, height: 800 };
-const mount = () => renderHook(() => useGrid(PAGE, '#ffffff'));
+const PAGES = [{ ...PAGE, id: 'page-1', x: 0, y: 0, index: 0 }];
+const mount = () => renderHook(() => useGrid(PAGE, PAGES, '#ffffff'));
 
 beforeEach(() => act(() => drawPrefs().reset()));
 

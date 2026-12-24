@@ -194,6 +194,7 @@ offered is dropped.
 | `gesture` | The gesture asking. |
 | `probes` | The probes of this source's roles, where `δ₀` puts them. A probe at `at` lands at `at - delta0 + delta`. |
 | `delta0` | The unsnapped move. |
+| `pointer` | Where the pointer is, unsnapped. Absent in a host that does not say. |
 | `box`, `boxAt(delta)` | Move and resize: the subject's drawn box, stroke included, at `δ₀`, and where another move puts it. |
 | `sides` | Resize: the `SnapSide`s (`{ axis, side, rate }`) of `box` the drag moves; a turned box's extent moves off its axis. |
 | `drawnBox(id)` | Another node's box, measured as `box` is. |
@@ -252,7 +253,8 @@ Rules a source follows:
 boolean>>`; a kind not named is on), and `reachPx`. Tangent and perpendicular targets need the request's `origin`.
 Each hit is marked with its kind's glyph and label.
 
-**`gridSnapSource`**: `spacing` (one rule or one per axis, in `unitSystem`'s units), `origin` (default `(0, 0)`),
+**`gridSnapSource`**: `spacing` (one rule or one per axis, in `unitSystem`'s units), `origin` (default `(0, 0)`, or a
+function of the request, for a lattice picked by where the subject is),
 `unitSystem`, `scopes` (snap on the lattice of the unit scope the subject sits in), `gridOf` (a container's own
 grid, which its children snap on in its frame), and `id`. It lines up the drawn box; a subject with snap anchors
 lands those instead; on a turned or skewed container's lattice, which no world-axis box lines up with, it lands

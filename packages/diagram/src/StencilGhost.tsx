@@ -1,6 +1,6 @@
 import { pathToD } from '@weasel-js/geom';
 import type { ReactElement } from 'react';
-import type { ContainerStencil } from './containers/containerStencils';
+import { containerBounds, type ContainerStencil } from './containers/containerStencils';
 import { outlineOf, type NodeStyle } from './dataTypes';
 import { outlineDetail, outlinePath, outlineSolid } from './outline';
 import type { MeasureRowText } from './body';
@@ -9,7 +9,7 @@ import { stencilBody, type DiagramStencil } from './stencil';
 /** Props for {@link StencilGhost}. */
 export interface StencilGhostProps {
   stencil: DiagramStencil | ContainerStencil;
-  /** What it is drawn in: the style its body is inserted with. A stencil's own `style` is laid over it. */
+  /** What it is drawn in: the style its body is inserted with, `stencilStyleOf` of the insert's options. A stencil's own `style` is laid over it. */
   style: NodeStyle;
   /** Screen pixels per world unit, so it is drawn at the size it lands at under the view's zoom. Default 1. */
   scale?: number;
@@ -21,7 +21,7 @@ export interface StencilGhostProps {
 
 /**
  * `stencil`'s outline as an SVG, the size a click would place it at, in `style`: what a drag from a palette shows
- * on its way to the canvas. A shape its rows outgrow is drawn grown to fit them. A container draws its frame. Holds
+ * on its way to the canvas. A shape its rows outgrow is drawn grown to fit them, and a pool grown to hold its lanes. A container draws its frame. Holds
  * no text.
  */
 export function StencilGhost({ stencil, style, scale = 1, font, measure }: StencilGhostProps): ReactElement {
@@ -29,8 +29,8 @@ export function StencilGhost({ stencil, style, scale = 1, font, measure }: Stenc
   const { width, dash } = outlineOf(own, 'outline' in stencil ? 'body' : 'region');
   const size = 'outline' in stencil
     ? stencilBody(stencil, { ...(font ? { font } : {}), ...(measure ? { measure } : {}) }).size
-    : stencil.size;
-  const bounds = { x: width / 2, y: width / 2, ...size };
+    : containerBounds(stencil, { x: 0, y: 0, width: 0, height: 0 });
+  const bounds = { x: width / 2, y: width / 2, width: size.width, height: size.height };
   const outline = 'outline' in stencil ? stencil.outline : 'rect';
   const detail = outlineDetail(outline, bounds);
   const solid = outlineSolid(outline, bounds);

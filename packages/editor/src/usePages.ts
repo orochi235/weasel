@@ -1,12 +1,12 @@
 import {
-  ActionDisabledReason, HOME_VIEW, addPage, adjacentPage, fitViewToPage, hiddenSourcesTakenWith, movePage, nextPageId, pageInView,
-  pageNodeOf, pagesOf, placedPagesOf, reachesLocked, removePage, renamePage, resizePage, useLatest, usePlacedPages, type NodeId, type PlacedPage,
+  ActionDisabledReason, addPage, adjacentPage, hiddenSourcesTakenWith, movePage, nextPageId, pageNodeOf, pagesOf, placedPagesOf, reachesLocked, removePage, renamePage, resizePage, useLatest, usePlacedPages, type NodeId, type PlacedPage,
   type Scene, type View,
 } from '@weasel-js/core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { DEFAULT_PAPER, paperSize } from './paper';
 import type { PageSize } from './paperLayer';
-import { sendView, useSettledPage, type Paging, type ViewSink } from './usePageSettle';
+import { useSettledPage, type Paging, type ViewSink } from './usePageSettle';
+import { usePageVisit } from './usePageVisit';
 
 /** What {@link usePages} takes beyond the view. */
 export interface UsePagesOptions {
@@ -39,13 +39,14 @@ export interface DocPages {
   placed: readonly PlacedPage[];
   /** The page the view shows most of, or `null` between pages. */
   current: string | null;
-  /** The page explicitly visited while its view holds, else the current or last visible page, else the first. */
+  /** The page explicitly visited while its view holds, else the current or last visible page, else the first. Once
+   *  that page is deleted with no other in view, the page that took its place, or the last one. */
   shown: PlacedPage | null;
   goTo(id: string): void;
-  /** Go to the page after the one the view is on or was last on (`1`), or the one before it (`-1`). A view never
+  /** Go to the page after the one the view is on or was last on, as `shown` has it (`1`), or the one before it (`-1`). A view never
    *  yet on a page is before the first: either way goes to the first page. */
   step(by: 1 | -1): void;
-  /** Add a page after the one the view is on or was last on, the same size, and go to it; after the last page
+  /** Add a page after the one the view is on or was last on, as `shown` has it, the same size, and go to it; after the last page
    *  while the view has never been on one. A scene without pages gets its first, and with it the page run
    *  that makes it paged. */
   add(options?: AddPageOptions): void;
@@ -76,61 +77,15 @@ function removalAllowed(scene: AnyScene, removal: ReturnType<typeof pageRemoval>
   return reachesLocked(scene, [removal.page, ...removal.taken]) ? ActionDisabledReason.Locked : true;
 }
 
-type Dimensions = { width: number; height: number };
-
-type Visit = { id: string; from: View; to: View | null; deferred?: boolean };
-
-function sameView(a: View, b: View): boolean {
-  return a.x === b.x && a.y === b.y && a.scale.x === b.scale.x && a.scale.y === b.scale.y;
-}
-
-function measured(dims: Dimensions): boolean {
-  return dims.width > 0 && dims.height > 0;
-}
-
-function usePageVisit(
-  placed: readonly PlacedPage[], view: View, dims: Dimensions, setView: ViewSink,
-  fit: { padding: number; minScale?: number | undefined }, current: string | null,
-) {
-  const [visit, setVisit] = useState<Visit | null>(null);
-  const [last, setLast] = useState<string | null>(null);
-  const latest = useLatest({ view, dims, setView, fit });
-  const show = useCallback((page: PlacedPage | null | undefined) => {
-    if (!page) return;
-    const { view: from, dims, setView, fit } = latest.current;
-    const to = measured(dims) ? fitViewToPage(page, dims, from, fit) ?? HOME_VIEW : null;
-    setVisit({ id: page.id, from, to });
-    setLast(page.id);
-    if (to) sendView(setView, to);
-  }, [latest]);
-
-  const chosen = visit ? placed.find((page) => page.id === visit.id) : undefined;
-  if (visit && chosen && visit.to === null && measured(dims)) {
-    const to = fitViewToPage(chosen, dims, view, fit) ?? HOME_VIEW;
-    setVisit({ id: chosen.id, from: view, to, deferred: true });
-  }
-  const atTarget = visit?.to != null && sameView(view, visit.to);
-  const active = chosen && visit && (visit.to === null || atTarget || sameView(view, visit.from));
-  if (visit && !active) setVisit(null);
-  if (!active && current !== null && current !== last) setLast(current);
-
-  const deferred = active && visit.deferred ? visit.to : null;
-  useEffect(() => {
-    if (deferred) sendView(latest.current.setView, deferred);
-  }, [deferred, latest]);
-
-  const held = active ? chosen : placed.find((page) => page.id === (current ?? last));
-  return { held, shown: held ?? placed[0] ?? null, show, preferred: atTarget ? chosen : undefined };
-}
-
 /**
  * A scene's pages, read from its page nodes, with the view following them. Each edit is one of
- * core's page edits, so it moves what is on a page with it, in one undo entry. `setView` may be a view dep with
+ * core's page edits, so it moves what is on a page with it, in one undo entry. A page the view is on keeps its place on
+ * screen when an edit, an undo, or a redo lays the pages out again, the view moving with it. `setView` may be a view dep with
  * `animate`, and then going to a page and `'single'` paging's settle animate.
  */
 export function usePages<TData, TLayer extends string, TPose>(
   sceneIn: Scene<TData, TLayer, TPose>,
-  view: View,
+  given: View,
   dims: { width: number; height: number },
   setView: ViewSink,
   options: UsePagesOptions = {},
@@ -140,8 +95,7 @@ export function usePages<TData, TLayer extends string, TPose>(
   const { width: firstWidth, height: firstHeight } = options.firstPage ?? paperSize(DEFAULT_PAPER);
   const scene = sceneIn as unknown as AnyScene;
   const placed = usePlacedPages(scene);
-  const current = measured(dims) ? pageInView(placed, view, dims)?.id ?? null : null;
-  const { held, shown, show, preferred } = usePageVisit(placed, view, dims, setView, { padding, minScale }, current);
+  const { view, current, held, shown, show, preferred } = usePageVisit(placed, given, dims, setView, { padding, minScale });
   const latest = useLatest({ held });
   const result = useMemo<DocPages>(() => {
     const goTo = (id: string) => show(placedPagesOf(scene).find((p) => p.id === id));

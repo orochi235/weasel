@@ -245,9 +245,14 @@ export function removeSection(data: SequenceData, id: string, index: number): Se
     : { ...f, sections: f.sections.filter((_, k) => k !== index) }));
 }
 
+/** Whether `fragment` can be of `type`: its own type always, and one whose type has a single section (`loop`, `opt`)
+ *  only while the fragment has no more than one. */
+export const fragmentTakesType = (fragment: Pick<SeqFragment, 'type' | 'sections'>, type: SeqFragment['type']): boolean =>
+  fragment.type === type || fragment.sections.length <= 1 || SEQ_MULTI_SECTION.has(type);
+
 /** Fragment `id` retyped. A fragment with several sections keeps them, so it takes only another type that holds several. */
 export function setFragmentType(data: SequenceData, id: string, type: SeqFragment['type']): SequenceData {
-  return withFragment(data, id, (f) => (f.type === type || (f.sections.length > 1 && !SEQ_MULTI_SECTION.has(type)) ? f : { ...f, type }));
+  return withFragment(data, id, (f) => (f.type === type || !fragmentTakesType(f, type) ? f : { ...f, type }));
 }
 
 /** `fn` of message `id`, where it is one and `fn` changes it. */

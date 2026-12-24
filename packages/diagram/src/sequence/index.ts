@@ -10,7 +10,7 @@ export {
   type SeqParticipantKind,
 } from './author';
 export {
-  SEQ_ARROWS, SEQ_MULTI_SECTION, addSection, insertMark, insertMessage, insertNote, insertStep, removeMarks, removeMarksOf, removeSection,
+  SEQ_ARROWS, SEQ_MULTI_SECTION, addSection, fragmentTakesType, insertMark, insertMessage, insertNote, insertStep, removeMarks, removeMarksOf, removeSection,
   removeStep, removeStepAt,
   setFragmentType, setMessageActivation, setMessageArrow, unwrapFragment, wrapSteps,
   type NewSeqFragment, type NewSeqMessage, type NewSeqNote, type SeqArrow, type SeqArrowName,
@@ -43,7 +43,7 @@ export {
   SELECT_SEQUENCE_PART_ACTION_ID, createSequenceDeleteAction, selectSequencePartAction, sequenceDeletes, sequencePartNodeOf,
   type SequenceDeleteOptions,
 } from './select';
-export { sequenceSelectionOf, type SequenceSelection } from './selected';
+export { sequenceSelectionOf, sequenceSelectionsOf, type SequenceSelection } from './selected';
 export { SEQUENCE_TOOLS, sequenceTools, useSequenceTools, type SequenceToolId, type SequenceToolsOptions } from './tools';
 export {
   SEQUENCE_FRAGMENT_PARAMS, SEQUENCE_MARK_PARAMS, SEQUENCE_MESSAGE_PARAMS, SEQUENCE_PARTICIPANT_PARAMS,

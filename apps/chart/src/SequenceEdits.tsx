@@ -1,7 +1,7 @@
 import {
   SEQ_ARROWS, SEQ_MULTI_SECTION, addBox, addSection, commitSequence, findStep, freshSeqId, removeBox, removeMarksOf, removeSection,
   rendererMeasure,
-  setAutonumber, setMessageActivation, type SeqArrowName, type SequenceData, type SequenceSelection,
+  setAutonumber, setMessageActivation, type SeqArrowName, type SeqFragment, type SequenceData, type SequenceSelection,
 } from '@weasel-js/diagram';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
@@ -9,10 +9,22 @@ import { Select } from '@weasel-js/ui/components/Select';
 import type { ReactElement } from 'react';
 import type { ChartScene } from './chartDocument';
 
-/** Writes `data` as `sel`'s sequence, one undo entry under `label`, when it changed. */
-export function commitSelected(scene: ChartScene, sel: SequenceSelection, data: SequenceData, label: string): void {
-  if (data !== sel.data) commitSequence(scene as never, sel.root, data, label, { measure: rendererMeasure });
+/** Writes what `edit` makes of each of `sels`' sequences, all as one undo entry under `label`, leaving one it returns
+ *  unchanged. */
+export function commitSelected(
+  scene: ChartScene, sels: readonly SequenceSelection[], edit: (sel: SequenceSelection) => SequenceData, label: string,
+): void {
+  scene.batch(label, () => {
+    for (const sel of sels) {
+      const data = edit(sel);
+      if (data !== sel.data) commitSequence(scene as never, sel.root, data, label, { measure: rendererMeasure });
+    }
+  });
 }
+
+/** The fragments `sel` names. */
+export const selectedFragments = (sel: SequenceSelection): SeqFragment[] =>
+  sel.fragments.map((id) => findStep(sel.data.steps, id)).filter((f) => f?.kind === 'fragment');
 
 /** Each of `ids` folded into `data` by `fn`, in turn. */
 export const foldEach = (data: SequenceData, ids: readonly string[], fn: (d: SequenceData, id: string) => SequenceData): SequenceData =>
@@ -39,25 +51,37 @@ const ENDS: readonly { value: End; label: string }[] = [
   { value: 'none', label: 'Neither' }, { value: 'from', label: 'Sender' }, { value: 'to', label: 'Receiver' },
 ];
 
-/** The edits that act on what is selected in a sequence: numbering its messages, a message's activations, a fragment's
- *  sections, boxing participants, and drawing a created head at the top again. An activation bar or a destruction is
- *  selected and deleted on the canvas. */
-export function SequenceEdits({ scene, sel }: { scene: ChartScene; sel: SequenceSelection }): ReactElement {
-  const { data } = sel;
-  const commit = (next: SequenceData, label: string) => commitSelected(scene, sel, next, label);
-  const fragments = sel.fragments.map((id) => findStep(data.steps, id)).filter((f) => f?.kind === 'fragment');
-  const uncreated = foldEach(data, sel.participants, (d, id) => removeMarksOf(d, 'create', id));
-  const boxed = (data.boxes ?? []).filter((b) => sel.boxes.includes(b.id) || b.members.some((m) => sel.participants.includes(m)));
-  const alreadyBoxed = boxed.some((box) => box.members.length === sel.participants.length
-    && box.members.every((id) => sel.participants.includes(id)));
-  const messages = sel.messages.map((id) => findStep(data.steps, id)).filter((m) => m?.kind === 'message');
+/** Whether one box already holds exactly `sel`'s participants. */
+const alreadyBoxed = ({ data, participants }: SequenceSelection): boolean => (data.boxes ?? []).some((box) =>
+  box.members.length === participants.length && box.members.every((id) => participants.includes(id)));
+
+/** The boxes a selection names: a selected one, or one holding a selected participant. */
+const boxesOf = ({ data, boxes, participants }: SequenceSelection) =>
+  (data.boxes ?? []).filter((b) => boxes.includes(b.id) || b.members.some((m) => participants.includes(m)));
+
+/** `sel`'s sequence with its selected heads drawn at the top. */
+const uncreated = ({ data, participants }: SequenceSelection): SequenceData =>
+  foldEach(data, participants, (d, id) => removeMarksOf(d, 'create', id));
+
+/** The edits that act on what is selected in every sequence: numbering its messages, a message's activations, a
+ *  fragment's sections, boxing participants, one box per sequence, and drawing a created head at the top again. An
+ *  activation bar or a destruction is selected and deleted on the canvas. */
+export function SequenceEdits({ scene, sels }: { scene: ChartScene; sels: readonly SequenceSelection[] }): ReactElement {
+  const commit = (fn: (sel: SequenceSelection) => SequenceData, label: string) => commitSelected(scene, sels, fn, label);
+  const numbered = sels.filter((sel) => sel.data.autonumber !== undefined).length;
+  const fragments = sels.flatMap(selectedFragments);
+  const messages = sels.flatMap((sel) => sel.messages.map((id) => findStep(sel.data.steps, id)).filter((m) => m?.kind === 'message'));
+  const toBox = (sel: SequenceSelection) => sel.participants.length > 0 && !alreadyBoxed(sel);
   const activation = (key: 'activate' | 'deactivate', end: End) => commit(
-    foldEach(data, sel.messages, (d, id) => setMessageActivation(d, id, { [key]: end === 'none' ? undefined : end })),
+    (sel) => foldEach(sel.data, sel.messages, (d, id) => setMessageActivation(d, id, { [key]: end === 'none' ? undefined : end })),
     key === 'activate' ? 'Start activation' : 'End activation',
   );
   return (
     <>
-      <Checkbox isSelected={data.autonumber !== undefined} onChange={(on) => commit(setAutonumber(data, on ? 1 : undefined), 'Number messages')}>
+      <Checkbox
+        isSelected={numbered === sels.length} indeterminate={numbered > 0 && numbered < sels.length}
+        onChange={(on) => commit(({ data }) => (on && data.autonumber !== undefined ? data : setAutonumber(data, on ? 1 : undefined)), 'Number messages')}
+      >
         Number messages
       </Checkbox>
       {messages.length > 0 && (
@@ -76,26 +100,28 @@ export function SequenceEdits({ scene, sel }: { scene: ChartScene; sel: Sequence
         <>
           <Button
             disabled={!fragments.some((f) => SEQ_MULTI_SECTION.has(f.type))}
-            onClick={() => commit(foldEach(data, fragments.map((f) => f.id), (d, id) => addSection(d, id)), 'Add section')}
+            onClick={() => commit((sel) => foldEach(sel.data, sel.fragments, (d, id) => addSection(d, id)), 'Add section')}
           >
             Add section
           </Button>
           <Button
             disabled={!fragments.some((f) => f.sections.length > 1)}
-            onClick={() => commit(fragments.reduce((d, f) => removeSection(d, f.id, f.sections.length - 1), data), 'Remove section')}
+            onClick={() => commit((sel) => selectedFragments(sel).reduce((d, f) => removeSection(d, f.id, f.sections.length - 1), sel.data), 'Remove section')}
           >
             Remove section
           </Button>
         </>
       )}
-      {sel.participants.length > 0 && !alreadyBoxed && (
-        <Button onClick={() => commit(addBox(data, { id: freshSeqId(data, 'b'), members: sel.participants }), 'Box participants')}>
+      {sels.some(toBox) && (
+        <Button
+          onClick={() => commit((sel) => (toBox(sel) ? addBox(sel.data, { id: freshSeqId(sel.data, 'b'), members: sel.participants }) : sel.data), 'Box participants')}
+        >
           Box participants
         </Button>
       )}
-      {uncreated !== data && <Button onClick={() => commit(uncreated, 'Draw head at top')}>Draw head at top</Button>}
-      {boxed.length > 0 && (
-        <Button onClick={() => commit(foldEach(data, boxed.map((b) => b.id), removeBox), 'Remove box')}>Remove box</Button>
+      {sels.some((sel) => uncreated(sel) !== sel.data) && <Button onClick={() => commit(uncreated, 'Draw head at top')}>Draw head at top</Button>}
+      {sels.some((sel) => boxesOf(sel).length > 0) && (
+        <Button onClick={() => commit((sel) => foldEach(sel.data, boxesOf(sel).map((b) => b.id), removeBox), 'Remove box')}>Remove box</Button>
       )}
     </>
   );

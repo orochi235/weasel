@@ -1,6 +1,6 @@
 import {
-  decodeSnapshot, isSerializedScene, parseSnapshot, replaceDoc, stringifySnapshot, type AddNodeSpec, type SavedScene,
-  type SerializedDoc,
+  decodeSnapshot, isSerializedScene, parseSnapshot, replaceDoc, stringifySnapshot, type AddNodeSpec, type HistoryStep,
+  type SavedScene, type SerializedDoc,
 } from '@weasel-js/core';
 import { DIAGRAM_THEME_KEY, DIAGRAM_TYPE_DOC_KEY, FLOWCHART_TYPE, diagramTypeDocValue, themeDocValue } from '@weasel-js/diagram';
 import { addDocumentScene, type DocumentScene } from '@weasel-js/diagram-formats';
@@ -70,11 +70,16 @@ export const CHART_SESSION = { sceneKey: CHART_SCENE_KEY, historyKey: CHART_HIST
 
 const latestChartLoad = new WeakMap<ChartScene, symbol>();
 
+/** Applies what `read` resolves to, unless a later load started or the chart was replaced meanwhile, by an undo or redo
+ *  across a replacement included: then it answers undefined, and a failed `read` is ignored too. */
 export async function loadLatestChart<T, R>(
   scene: ChartScene, read: () => Promise<T>, apply: (loaded: T) => R,
 ): Promise<R | undefined> {
   const selection = Symbol();
   latestChartLoad.set(scene, selection);
+  const release = onChartReplaced(scene, () => {
+    if (latestChartLoad.get(scene) === selection) latestChartLoad.delete(scene);
+  });
 
   let loaded: T;
   try {
@@ -82,6 +87,8 @@ export async function loadLatestChart<T, R>(
   } catch (error) {
     if (latestChartLoad.get(scene) === selection) throw error;
     return undefined;
+  } finally {
+    release();
   }
   if (latestChartLoad.get(scene) !== selection) return undefined;
   return apply(loaded);
@@ -92,8 +99,16 @@ export type ChartReplaceLabel = 'New chart' | 'Open chart' | 'Import';
 
 const REPLACE_LABELS: ReadonlySet<string> = new Set<ChartReplaceLabel>(['New chart', 'Open chart', 'Import']);
 
-/** Whether a history entry labeled `label` replaced the whole chart, so undoing or redoing it replaces it again. */
-export const isChartReplacement = (label: string): boolean => REPLACE_LABELS.has(label);
+/** The history steps that apply an entry's ops, rather than only moving entries between stacks. */
+const APPLYING_STEPS: ReadonlySet<HistoryStep['kind']> = new Set(['push', 'undo', 'redo', 'goto']);
+
+/** Calls `listener` each time `scene`'s whole chart is replaced: by New, Open, or Import, and by an undo or redo across
+ *  one. Returns the unsubscribe. */
+export function onChartReplaced(scene: ChartScene, listener: () => void): () => void {
+  return scene.history.observe((step) => {
+    if (APPLYING_STEPS.has(step.kind) && step.entries.some((e) => REPLACE_LABELS.has(e.label))) listener();
+  });
+}
 
 /** Replaces everything in the chart, nodes, pages and document values, with `file`, as one undo entry. */
 export function replaceChart(scene: ChartScene, file: ChartFile, label: ChartReplaceLabel): void {
@@ -103,13 +118,11 @@ export function replaceChart(scene: ChartScene, file: ChartFile, label: ChartRep
       for (const spec of file.specs) scene.add(spec);
     });
     replaceDoc(scene, file.doc);
-    latestChartLoad.delete(scene);
   });
 }
 
 /** Replaces everything in the chart, nodes, pages and document values, with the diagram document `drawn`, placed on
  *  its pages, or on one page of the chart page size where it has none. One undo entry. */
 export function replaceChartWithDocument(scene: ChartScene, drawn: DocumentScene<ChartLayer>, label: ChartReplaceLabel): void {
-  latestChartLoad.delete(scene);
   addDocumentScene(scene, drawn.pages.length > 0 ? drawn : { ...drawn, pages: [...CHART_PAGES.pages] }, label);
 }

@@ -26,6 +26,17 @@ export interface PlotHandle {
   box?: PlotBox;
 }
 
+/** What deleting a mark takes out of a spec. */
+export interface PlotRemoval<D extends PlotData> {
+  /** The list it is in, as the kind names it: `'slice'`. */
+  list: string;
+  /** Its index, after the index of each row it is nested in, outermost first. Empty for one found by `name`. */
+  at: readonly number[];
+  name?: string;
+  /** `data` without it. */
+  without(data: D): D;
+}
+
 /** One chart kind's edits. */
 export interface PlotEditor<D extends PlotData> {
   /** The handles on a mark, or `null` for a mark a drag does not edit. */
@@ -42,6 +53,9 @@ export interface PlotEditor<D extends PlotData> {
   /** The spec with the text a text mark of `datum` stands for set to `text`; `data` itself when that changes
    *  nothing or `text` does not read (a value that is not a number). Absent for a kind with no text edits. */
   text?(data: D, datum: PlotDatum, text: string): D;
+  /** What deleting a mark of `datum` takes out of the spec, or `null` for a mark that stands for nothing it can lose
+   *  or holds no more. A title is every kind's, and not asked about. Absent for a kind no deletion edits. */
+  remove?(data: D, datum: PlotDatum): PlotRemoval<D> | null;
 }
 
 const EDITORS: { readonly [K in PlotKind]?: PlotEditor<Extract<PlotData, { kind: K }>> } = {

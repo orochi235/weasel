@@ -6,6 +6,7 @@ import { compileGantt } from './compile';
 import { snapGantt } from './dates';
 import { scheduleGantt } from './schedule';
 import { setGanttStartDay, setGanttEndDay, setGanttSectionName, setGanttTaskName } from './edit';
+import { removeGanttSection, removeGanttTask } from './structure';
 import type { GanttData } from './types';
 
 /** The task a mark stands for, or `null` for a mark that stands for none the chart holds. */
@@ -58,4 +59,11 @@ export const ganttEditor: PlotEditor<GanttData> = {
   },
   hold: (data) => ({ domain: scheduleGantt(data).domain }),
   text: setText,
+  remove(data, datum) {
+    const at = taskOf(data, datum);
+    if (at !== null) return { list: 'task', at: [at.section, at.task], without: (d) => removeGanttTask(d, at.section, at.task) };
+    const { section } = datum;
+    if (datum.task !== undefined || typeof section !== 'number' || data.sections[section] === undefined) return null;
+    return { list: 'section', at: [section], without: (d) => removeGanttSection(d, section) };
+  },
 };

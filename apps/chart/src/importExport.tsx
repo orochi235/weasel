@@ -17,7 +17,11 @@ import { getOwn } from '@weasel-js/registry';
 export const IMPORT_ACTION = 'chart.import';
 
 const READABLE = DIAGRAM_FORMATS.filter((f) => f.read !== undefined);
-const WRITABLE = DIAGRAM_FORMATS.filter((f) => f.write !== undefined);
+
+/** A format that writes. */
+type WritableFormat = DiagramFormat & Required<Pick<DiagramFormat, 'write'>>;
+
+const WRITABLE = DIAGRAM_FORMATS.filter((f): f is WritableFormat => f.write !== undefined);
 
 /** File › Export › As …: one command per format that writes, by format id. */
 export const FORMAT_EXPORT_ACTIONS: Readonly<Record<string, string>> =
@@ -26,7 +30,8 @@ export const FORMAT_EXPORT_ACTIONS: Readonly<Record<string, string>> =
 /** File › Export's run of formats. */
 export const FORMAT_EXPORT_RUN: PrefGroup = menuRun(FORMAT_EXPORT_ACTIONS);
 
-/** Imports `file` as one undo entry and returns its warnings, or undefined if a newer file was selected. */
+/** Imports `file` as one undo entry and returns its warnings, or undefined if a newer file was selected, or the chart was
+ *  replaced, while it was read. */
 export function importChart(scene: ChartScene, file: { name: string; text(): Promise<string> }): Promise<readonly string[] | undefined> {
   return loadLatestChart(scene, async () => readDocument(await file.text(), file.name), ({ document, warnings }) => {
     const theme = diagramThemeFrom(document.theme, CHART_DEFAULT_THEME);
@@ -36,7 +41,7 @@ export function importChart(scene: ChartScene, file: { name: string; text(): Pro
 }
 
 /** The chart in `format`: the whole chart, or for a one-page format the page in view, named for what it holds. */
-export function exportChart(scene: ChartScene, format: DiagramFormat, pages: ChartPages): { blob: Blob; name: string; warnings: readonly string[] } {
+export function exportChart(scene: ChartScene, format: WritableFormat, pages: ChartPages): { blob: Blob; name: string; warnings: readonly string[] } {
   const leftOut: string[] = [];
   const page = pages.shown?.id;
   const target = format.onePage ? page ?? pages.placed[0]?.id : undefined;
@@ -44,7 +49,7 @@ export function exportChart(scene: ChartScene, format: DiagramFormat, pages: Cha
     theme: chartThemeOf(scene),
     warn: (message, pageId) => { if (target === undefined || target === pageId) leftOut.push(message); },
   });
-  const out = format.write!(doc, page !== undefined ? { page } : {});
+  const out = format.write(doc, page !== undefined ? { page } : {});
   const { text } = out;
   const warnings = [...leftOut, ...out.warnings];
   const written = format.onePage ? writtenPage(doc, page !== undefined ? { page } : {}) : null;
@@ -53,17 +58,16 @@ export function exportChart(scene: ChartScene, format: DiagramFormat, pages: Cha
   return { blob: new Blob([text], { type: 'text/plain' }), name: `${base}${format.extensions[0] ?? ''}`, warnings };
 }
 
-async function pickAndImport(scene: ChartScene, onReplaced: () => void): Promise<void> {
+async function pickAndImport(scene: ChartScene): Promise<void> {
   const file = await pickFile(READABLE.flatMap((f) => f.extensions).join(','));
   if (file === null) return;
   const warnings = await importChart(scene, file);
   if (warnings === undefined) return;
-  onReplaced();
   reportFileWarnings('Imported', warnings, 'chart-import-warnings');
 }
 
 // --8<-- [start:format-export]
-function FormatExport({ scene, pages, format }: { scene: ChartScene; pages: ChartPages; format: DiagramFormat }): null {
+function FormatExport({ scene, pages, format }: { scene: ChartScene; pages: ChartPages; format: WritableFormat }): null {
   useCommand(getOwn(FORMAT_EXPORT_ACTIONS, format.id)!, `As ${format.name}…`, () => {
     void downloadExport((warn) => {
       const { blob, name, warnings } = exportChart(scene, format, pages);
@@ -76,12 +80,10 @@ function FormatExport({ scene, pages, format }: { scene: ChartScene; pages: Char
 }
 
 /** Registers File › Import… and File › Export's command for every diagram format that writes, each off while the format cannot
- *  hold every kind of page the chart has, or for a one-page format the page in view. `onReplaced` runs once Import has replaced the chart. */
-export function ImportExportCommands({ scene, pages, onReplaced }: {
-  scene: ChartScene; pages: ChartPages; onReplaced: () => void;
-}): ReactElement {
+ *  hold every kind of page the chart has, or for a one-page format the page in view. */
+export function ImportExportCommands({ scene, pages }: { scene: ChartScene; pages: ChartPages }): ReactElement {
   useCommand(IMPORT_ACTION, 'Import…', () => {
-    pickAndImport(scene, onReplaced).catch(reportFailure('Could not import the file'));
+    pickAndImport(scene).catch(reportFailure('Could not import the file'));
   });
   return <>{WRITABLE.map((format) => <FormatExport key={format.id} scene={scene} pages={pages} format={format} />)}</>;
 }

@@ -2,7 +2,8 @@
 import { withTitle } from '../chartTitle';
 import type { PlotEditor } from '../editing/editors';
 import { compileXyChart, xyValueDomain } from './compile';
-import { setXyValue, xyValueAt } from './edit';
+import { setXyValue, xyRows, xyValueAt } from './edit';
+import { removeXyRow, removeXySeries } from './structure';
 import type { XyChartData } from './types';
 
 const seriesIndex = (datum: unknown): { series: number; index: number } | null => {
@@ -37,4 +38,12 @@ export const xyEditor: PlotEditor<XyChartData> = {
   },
   hold: (data) => ({ domain: xyValueDomain(data) }),
   text: (data, datum, text) => (datum.edit === 'title' ? withTitle(data, text) : data),
+  // A bar or a point is a row's, the value every series has there; a line is its series.
+  remove(data, datum) {
+    const { series } = datum;
+    if (typeof series !== 'number' || data.series[series] === undefined) return null;
+    const index = seriesIndex(datum)?.index;
+    if (index === undefined) return { list: 'series', at: [series], without: (d) => removeXySeries(d, series) };
+    return index < xyRows(data) ? { list: 'row', at: [index], without: (d) => removeXyRow(d, index) } : null;
+  },
 };

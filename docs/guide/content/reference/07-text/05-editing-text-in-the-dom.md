@@ -42,6 +42,7 @@ through the latest render, so the callbacks need not be stable.
 | `setStyle(id, style)` | none | Writes the node style an edit rewrote, called before `setText`. |
 | `onChange(id, edit)` | none | Takes the whole `TextEditCommit` in one call, for one write and one undo step. When given, none of the three setters is called. |
 | `onInput(id, draft)` | none | Each edit and restyle of the overlay, as the `TextEditDraft` a commit would write now. Not called when the draft equals the last one sent. |
+| `isPlain(id)` | none | Whether the node's text is a plain string: its edit declines styling, pastes text alone, and commits `text` with no runs. |
 | `isEditorChrome(el)` | none | Whether `el` is the editor's own controls; focus or a press there does not end the edit. |
 | `escape` | `'cancel'` | What Escape does: `'cancel'` drops the edit, `'commit'` keeps it. |
 | `onStart(id)` | none | Called from the call that opens an edit. |

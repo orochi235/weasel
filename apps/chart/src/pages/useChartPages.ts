@@ -17,8 +17,9 @@ declare module '@weasel-js/routing' {
 /** Chart mode's Page menu. */
 export const PAGE_MENU: MenuRuns = pageMenuFor(CHART_PAGE_COMMANDS, { setup: true });
 
-/** What fits the view to a page leaves around it, in screen pixels. */
-export const PAGE_FIT_PADDING = 24;
+/** How every fit of the view to a page is made: what it leaves around the page, in screen pixels, and no smallest
+ *  zoom, since a custom page can be any size and a fit shows the whole of it. */
+export const PAGE_FIT = { padding: 24, minScale: 0 } as const;
 
 /** A chart's pages, which one the view is on, and what can be done to them. */
 export type ChartPages = DocPages;
@@ -30,5 +31,5 @@ export function useChartPages(
   dims: { width: number; height: number },
   setView: (view: View) => void,
 ): ChartPages {
-  return usePages(scene, view, dims, setView, { padding: PAGE_FIT_PADDING });
+  return usePages(scene, view, dims, setView, PAGE_FIT);
 }

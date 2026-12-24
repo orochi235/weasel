@@ -285,7 +285,7 @@ going to a page and the settle.
 |---|---|
 | `usePaperLayer(pages, backgroundColor)` | A render layer (id `paper`, label `Paper`) filling each placed page with the background color, so the workspace stripes show outside them. Empty with no pages. The page nodes draw nothing themselves. |
 | `PageSize` | `{ width, height }` in world units. |
-| `usePageGrid(opts)` | `{ layer, source }`: a grid layer over the page while `visible`, and a grid snap source while `snap` is on, each `undefined` otherwise. Lines start at the page's corner; their colors contrast with `background` (`contrastLineColor` at 0.06, accents at 0.14, width 1). |
+| `usePageGrid(opts)` | `{ layer, source }`: a grid layer over the page while `visible`, and a grid snap source while `snap` is on, each `undefined` otherwise. Lines start at the page's corner, and with `pages` a shape snaps to the grid of the page it lands on; their colors contrast with `background` (`contrastLineColor` at 0.06, accents at 0.14, width 1). |
 | `PageGridOptions` | `PageGridSettings` plus `page` (`PageSize & { x?, y? }`) and `background`. |
 | `pageGridSchema` | The grid's settings as a prefs group titled `Grid`, to mount in the app's schema. `PageGridSettings` is its values. |
 

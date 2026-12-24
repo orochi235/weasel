@@ -44,6 +44,8 @@ function insertedText(ie: InputEvent): string {
 
 /** What the typing handlers read from, and report to, the edit that owns the overlay. */
 export interface TypingHost extends LandingHost {
+  /** Whether the text holds no styling, so a paste lands as its text and the browser's own formatting is refused. */
+  plain?: () => boolean;
   /** The node style run spans are split by. */
   base: () => OverlayRunBase;
   /** The runs were rewritten, any armed style spent, and the selection now covers `range`. */
@@ -119,12 +121,17 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
       take(ie, go, () => { go(); edited(); });
       return;
     }
+    if (ie.inputType?.startsWith('format') && host.plain?.() === true) {
+      ie.preventDefault();
+      return;
+    }
     host.history.before(changeKind(ie.inputType));
     if (PASTES.has(ie.inputType)) {
       // An engine that hands the event no data inserts for itself.
       const over = ie.dataTransfer && replacedOffsets(overlay, ie, host);
       if (!ie.dataTransfer || !over) return;
-      const runs = clipboardRuns(ie.dataTransfer);
+      const styled = clipboardRuns(ie.dataTransfer);
+      const runs = host.plain?.() === true && styled.length > 0 ? [{ text: runsToPlainText(styled) }] : styled;
       const landing = landingAt(overlay, host, over);
       take(ie, () => { if (runs.length > 0) put(landing, runs); }, () => restyle({ start: landing.at.start, style: landing.style, runs }));
       return;

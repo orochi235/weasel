@@ -172,6 +172,46 @@ describe('SequencePanel', () => {
     expect(findStep(dataOf(scene).steps, 'm1')).toMatchObject({ activate: 'to' });
   });
 
+  describe('with parts of two sequences selected', () => {
+    const SECTIONS: SequenceData = { ...DATA, steps: [{ kind: 'fragment', id: 'f1', type: 'alt', sections: [{ steps: [] }, { steps: [] }] }, ...DATA.steps.filter((s) => s.kind === 'message')] };
+    const twoSequences = () => createScene<ChartData, ChartLayer, ChartPose>({
+      systemLayers: CHART_LAYERS, registry: CHART_REGISTRY,
+      initial: [
+        ...sequenceSpecs(DATA, { id: 'seq', layer: 'shapes' }), ...sequenceSpecs(SECTIONS, { id: 'two', layer: 'shapes', at: { x: 2000, y: 0 } }),
+      ] as never,
+    });
+    const both = (scene: Scene) => ['seq', 'two'].map((id) => sequenceRootOf(scene.get(id as never)!)!.sequence);
+
+    it('changes the arrow of every selected message, as one undo entry', () => {
+      const scene = twoSequences();
+      panel(scene, ['seq/msg:m1', 'two/msg:m3']);
+      pick(/Arrow/, 'Reply');
+      const lines = () => both(scene).map((d, i) => (findStep(d.steps, ['m1', 'm3'][i]!) as { line: string }).line);
+      expect(lines()).toEqual(['dashed', 'dashed']);
+      act(() => { scene.undo(); });
+      expect(lines()).toEqual(['solid', 'solid']);
+    });
+
+    it('boxes the selected participants once in each sequence, and numbers both', () => {
+      const scene = twoSequences();
+      panel(scene, ['seq/head:a', 'two/head:b', 'two/head:c']);
+      press('Box participants');
+      expect(both(scene).map((d) => d.boxes)).toEqual([[{ id: 'b1', members: ['a'] }], [{ id: 'b1', members: ['b', 'c'] }]]);
+      act(() => { fireEvent.click(screen.getByRole('checkbox', { name: 'Number messages' })); });
+      expect(both(scene).map((d) => d.autonumber)).toEqual([1, 1]);
+    });
+
+    it('turns off each fragment type one of the selected fragments cannot take, saying why', () => {
+      const scene = twoSequences();
+      panel(scene, ['seq/frag:f1', 'two/frag:f1']);
+      act(() => { fireEvent.click(screen.getByRole('button', { name: /. Fragment/ })); });
+      const option = (name: RegExp) => screen.getByRole('option', { name });
+      expect(option(/^Loop/).getAttribute('aria-disabled')).toBe('true');
+      expect(option(/^Loop/).textContent).toContain('Remove the extra sections first');
+      expect(option(/^Par/).getAttribute('aria-disabled')).toBeNull();
+    });
+  });
+
   it('draws a selected created head at the top again', () => {
     const scene = createScene<ChartData, ChartLayer, ChartPose>({
       systemLayers: CHART_LAYERS, registry: CHART_REGISTRY,

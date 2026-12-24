@@ -30,10 +30,26 @@ export function overlayDraft(
 }
 
 /** The writers other than `setText`, which decide what of an edit beside its text a commit saves. */
-export type EditSavers = Pick<UseTextEditOptions, 'setRuns' | 'setStyle' | 'onChange'>;
+export interface EditSavers extends Pick<UseTextEditOptions, 'setRuns' | 'setStyle' | 'onChange'> {
+  /** The node edited holds plain text, so nothing beside it is saved. */
+  plain?: boolean;
+}
+
+/** Whether `opts` say `id`'s text is plain. */
+export const isPlainText = (opts: Pick<UseTextEditOptions, 'isPlain'>, id: string): boolean => opts.isPlain?.(id) === true;
+
+/** What saves an edit of `id` through `opts`. */
+export const saversFor = (
+  opts: Pick<UseTextEditOptions, 'setRuns' | 'setStyle' | 'onChange' | 'isPlain'>, id: string,
+): EditSavers => ({ ...opts, plain: isPlainText(opts, id) });
+
+/** The runs an edit of `id` opens on: none for plain text. */
+export const openingRuns = (opts: Pick<UseTextEditOptions, 'getRuns' | 'isPlain'>, id: string): readonly StyledRun[] | undefined =>
+  (isPlainText(opts, id) ? undefined : opts.getRuns?.(id));
 
 /** Which parts of an edit beside its text `opts` can save. */
 export function savedBy(opts: EditSavers): { runs: boolean; style: boolean } {
+  if (opts.plain === true) return { runs: false, style: false };
   const whole = opts.onChange !== undefined;
   return { runs: whole || opts.setRuns !== undefined, style: whole || opts.setStyle !== undefined };
 }

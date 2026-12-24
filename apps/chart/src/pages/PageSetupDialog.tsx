@@ -27,7 +27,9 @@ export function PageSetupDialog({ page, onApply, onClose }: PageSetupDialogProps
 function SetupDialog({ page, onApply, onClose }: { page: { name: string; size: PageSize } } & Omit<PageSetupDialogProps, 'page'>) {
   const [setup, setSetup] = useState<PaperSetup>(() => paperSetupOf(page.size));
   const choose = (paper: PaperChoice, orientation: Orientation) =>
-    setSetup((s) => ({ ...s, paper, orientation, ...(paper === CUSTOM_PAPER.value ? withOrientation(s, orientation) : paperSize(paper, orientation)) }));
+    setSetup((s) => (paper === CUSTOM_PAPER.value
+      ? { ...resized(s, withOrientation(s, orientation)), paper }
+      : { paper, orientation, ...paperSize(paper, orientation) }));
   const footer = (
     <>
       <Button onClick={onClose}>Cancel</Button>

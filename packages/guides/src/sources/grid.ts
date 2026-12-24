@@ -15,8 +15,9 @@ export interface GridSnapSourceOptions {
   /** The grid's lines, one rule for both axes or one per axis, in
    *  `unitSystem`'s units. */
   spacing: GridSpacing;
-  /** A point the root's lattice passes through. Default `(0, 0)`. */
-  origin?: Point;
+  /** A point the root's lattice passes through, or what answers it for each request, as where the subject is picks
+   *  between lattices. In the camera's world. Default `(0, 0)`. */
+  origin?: Point | ((q: SnapCollect) => Point);
   unitSystem?: PlaneUnits;
   /** Read the unit scope the subject sits in: a node inside a millimeter
    *  sub-assembly snaps on that scope's lattice, in that container's frame. */
@@ -73,7 +74,7 @@ export function gridSnapSource(opts: GridSnapSourceOptions): SnapSource {
     if (q.parent === undefined) return { lines: rootLines };
     return latticeOf(q, gridOwner(scene, asNodeId(q.parent), owners, true));
   };
-  const o = opts.origin ?? { x: 0, y: 0 };
+  const { origin = { x: 0, y: 0 } } = opts;
   return {
     id: opts.id ?? 'grid',
     tier: 'fallback',
@@ -93,6 +94,7 @@ export function gridSnapSource(opts: GridSnapSourceOptions): SnapSource {
         return;
       }
       // Root lines run through `origin`, in the camera's world, carried into the plane.
+      const o = typeof origin === 'function' ? origin(q) : origin;
       const shift = (axis: 'x' | 'y') => o[axis] * scale(axis) + (plane ? plane.offset[axis] : 0);
       const world = { x: lines.x && mapLines(lines.x, scale('x'), shift('x')), y: lines.y && mapLines(lines.y, scale('y'), shift('y')) };
       for (const p of probes) {

@@ -80,7 +80,7 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       }
       const heldTo = { x: h[0]!, y: h[1]! };
       const subject = subjectAt(inputs, heldTo);
-      const candidates = collectAll(sources, inputs.probes, { ...fixed, ...subject, ...snapDetail(inputs) }, { delta0: heldTo, view, plane }, inputs.reachPx);
+      const candidates = collectAll(sources, inputs.probes, { ...fixed, ...subject, ...snapDetail(inputs) }, { delta0: heldTo, pointer: { x: p.x, y: p.y }, view, plane }, inputs.reachPx);
       const res = resolveHolding(candidates, resolve, (d) => ({ x: d[0]!, y: d[1]! }));
       if (inputs.debug) recordSnapCandidates(inputs.debug, candidates, res.satisfied, inputs.probes, delta0, plane);
       const delta = { x: res.delta[0], y: res.delta[1] };
@@ -109,6 +109,7 @@ type FixedCollect = Pick<SnapCollect, 'gesture' | 'ids' | 'parent' | 'exclude' |
 /** What changes from one frame to the next. */
 interface Frame {
   delta0: Point;
+  pointer: Point;
   view: View | null;
   plane: PlaneMap | null;
 }
@@ -130,12 +131,12 @@ function collectAtPress(inputs: Session2dInputs): FixedCollect {
 
 function collectAll(
   sources: readonly SnapSource[], probesAtPress: readonly SnapProbeAt[],
-  fixed: FixedCollect & Pick<SnapCollect, 'box' | 'sides' | 'boxAt' | 'drawnAs' | 'drawnGeneration'>, { delta0, view, plane }: Frame, reachPx: number,
+  fixed: FixedCollect & Pick<SnapCollect, 'box' | 'sides' | 'boxAt' | 'drawnAs' | 'drawnGeneration'>, { delta0, pointer, view, plane }: Frame, reachPx: number,
 ): GatheredCandidate<Point>[] {
   const per = pxPerUnit(view, plane);
   const probes = probesAtPress.map((q) => ({ ...q, at: { x: q.at.x + delta0.x, y: q.at.y + delta0.y } }));
   return gatherSnapCandidates(sources, probes, (_source, offered, sourceReach) => ({
-    ...fixed, probes: offered, delta0,
+    ...fixed, probes: offered, delta0, pointer,
     ...(plane ? { plane } : {}),
     ...createSnapReach2d(sourceReach, per),
   }), { toVec: (p) => [p.x, p.y], reachPx, ...(fixed.origin ? { origin: fixed.origin } : {}) });

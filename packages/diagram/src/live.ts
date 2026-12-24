@@ -25,7 +25,7 @@ import {
 } from '@weasel-js/core';
 import type { EasingFn } from '@weasel-js/animator';
 import { isPromise } from './footprint';
-import { buildGraph, type Graph, type GraphSource } from './graph';
+import type { GraphSource } from './graph';
 import { easeInOutQuad } from '@weasel-js/geom';
 import { chain } from './chain';
 import { grid } from './grid';
@@ -34,10 +34,12 @@ import { layoutOf, layoutPoses } from './layoutAction';
 import { frameFor, type FrameOptions } from './layoutFrame';
 import { planOf, plannerPlan, type LayoutFn, type LayoutOptions, type LayoutPlan, type LayoutPlanner } from './layout';
 import { sameGraph, shapeOf, usePendingPlan } from './livePlan';
+import { pageGraphsOf, planPages, type PageGraphs } from './pageGraphs';
 import {
   EASE_FRAMES,
   easedProducer,
   forceProducer,
+  producersTogether,
   progress,
   type ForceProducerOptions,
   type LiveLayoutProducer,
@@ -107,32 +109,37 @@ export interface LiveLayout {
   isRunning(): boolean;
 }
 
-/** The graph `o.source` describes now. */
-function graphOf<TPose>(o: UseLiveLayoutOptions<TPose>): Graph {
-  return buildGraph(o.source, { ...(o.read ? { read: o.read } : {}), frame: frameFor(o) });
+/** The graph `o.source` describes now, by page. */
+function graphsOf<TPose>(o: UseLiveLayoutOptions<TPose>): PageGraphs {
+  return pageGraphsOf(o.scene, o.source, { ...(o.read ? { read: o.read } : {}), frame: frameFor(o) });
 }
 
-/** What `o.algorithm` plans for `graph`: `null` for a relaxation, which has
+/** What `o.algorithm` plans for each page of `graphs`: `null` for a relaxation, which has
  *  no destination, and a promise from a planner that answers later. */
-function planFor<TPose>(graph: Graph, o: UseLiveLayoutOptions<TPose>): LayoutPlan | Promise<LayoutPlan> | null {
+function planFor<TPose>(graphs: PageGraphs, o: UseLiveLayoutOptions<TPose>): LayoutPlan | Promise<LayoutPlan> | null {
   const algorithm = o.algorithm ?? 'force';
   if (algorithm === 'force') return null;
-  if (typeof algorithm === 'object') return plannerPlan(algorithm, graph, o.layout);
-  return planOf(layoutOf(algorithm), graph, o.layout);
+  if (typeof algorithm === 'object') return planPages(graphs, (graph) => plannerPlan(algorithm, graph, o.layout));
+  const layout = layoutOf(algorithm);
+  return planPages(graphs, (graph) => planOf(layout, graph, o.layout));
 }
 
-/** The producer that eases from `graph` to `plan`, or relaxes `graph` when
+/** The producer that eases from `graphs` to `plan`, or relaxes each page when
  *  there is no plan. */
-function producerFor<TPose>(graph: Graph, plan: LayoutPlan | null, o: UseLiveLayoutOptions<TPose>): LiveLayoutProducer<TPose> {
-  if (plan === null) return forceProducer<TPose>(graph, { ...o.layout, ...o.force, frame: frameFor(o) });
-  return easedProducer<TPose>(graph, () => plan.moves, {
+function producerFor<TPose>(graphs: PageGraphs, plan: LayoutPlan | null, o: UseLiveLayoutOptions<TPose>): LiveLayoutProducer<TPose> {
+  if (plan === null) {
+    return producersTogether(graphs.parts.map((graph) =>
+      ({ graph, produce: forceProducer<TPose>(graph, { ...o.layout, ...o.force, frame: frameFor(o) }) })));
+  }
+  return easedProducer<TPose>(graphs.all, () => plan.moves, {
     ...(o.frames === undefined ? {} : { frames: o.frames }),
     ...(o.easing ? { easing: o.easing } : {}),
   });
 }
 
 /**
- * Run a layout live against a scene.
+ * Run a layout live against a scene, each page of a paged one on its own, as
+ * `layoutDiagram` lays it out.
  *
  * The returned handle is stable. Dragging a participant while it runs needs no
  * wiring: the consumer's move tool publishes an override, and the run treats
@@ -153,15 +160,15 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
 
   const pending = usePendingPlan();
 
-  /** Set the run up to ease from `graph` to `plan`, or to relax it when
+  /** Set the run up to ease from `graphs` to `plan`, or to relax them when
    *  there is no plan. */
-  const install = useCallback((graph: Graph, plan: LayoutPlan | null): void => {
+  const install = useCallback((graphs: PageGraphs, plan: LayoutPlan | null): void => {
     const o = optsRef.current;
     producerFrame.current = 0;
     held.current = false;
-    routes.current = routesOf(graph, plan ?? { moves: new Map() });
-    eased.set(routeEasings(o.scene, graph, routes.current));
-    producer.current = producerFor(graph, plan, o);
+    routes.current = routesOf(graphs.all, plan ?? { moves: new Map() });
+    eased.set(routeEasings(o.scene, graphs.all, routes.current));
+    producer.current = producerFor(graphs, plan, o);
   }, [optsRef, eased]);
 
   // A step that throws ends the run with its node overrides released; the routes go with them.
@@ -199,16 +206,16 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
    *  false while a planner's answer is on its way, after which it starts the
    *  run itself. */
   const build = useCallback((): boolean => {
-    const graph = graphOf(optsRef.current);
-    shape.current = shapeOf(graph);
-    const plan = planFor(graph, optsRef.current);
+    const graphs = graphsOf(optsRef.current);
+    shape.current = shapeOf(graphs.all);
+    const plan = planFor(graphs, optsRef.current);
     if (plan === null || !isPromise(plan)) {
-      install(graph, plan);
+      install(graphs, plan);
       return true;
     }
     pending.request(plan, (answer) => {
-      if (!sameGraph(graph, graphOf(optsRef.current))) return;
-      install(graph, answer);
+      if (!sameGraph(graphs.all, graphsOf(optsRef.current).all)) return;
+      install(graphs, answer);
       run.start();
     }, (error) => {
       const onError = optsRef.current.onError;
@@ -234,7 +241,7 @@ export function useLiveLayout<TPose>(opts: UseLiveLayoutOptions<TPose>): LiveLay
     if (opts.reheatOnGraphChange === false) return;
     return opts.scene.subscribe(() => {
       if (!run.isRunning() && !pending.isWaiting()) return;
-      if (shapeOf(graphOf(optsRef.current)) === shape.current) return;
+      if (shapeOf(graphsOf(optsRef.current).all) === shape.current) return;
       if (typeof optsRef.current.algorithm === 'object') restart();
       else build();
     });

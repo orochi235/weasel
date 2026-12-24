@@ -16,7 +16,7 @@ import { armedOver, usePendingStyle } from './armedStyle';
 import { openEditOverlay, type EditedFrame } from './editOverlay';
 import { useEditingId } from './editSession';
 import { useHeldNodeStyle } from './heldNodeStyle';
-import type { EditDraft } from './overlayDraft';
+import { isPlainText, openingRuns, saversFor, type EditDraft } from './overlayDraft';
 import { useEditEnd } from './editEnd';
 import { createOverlayEdits } from './overlayEdits';
 import { useEditCarry } from './overlayCarry';
@@ -67,7 +67,7 @@ export function useTextEdit(
 
   const sendDraft = useCallback((overlay: HTMLElement) => {
     const id = editingIdRef.current;
-    const draft = draftRef.current?.changed(overlay, nodeStyleRef.current, optsRef.current);
+    const draft = id !== null && draftRef.current?.changed(overlay, nodeStyleRef.current, saversFor(optsRef.current, id));
     if (id !== null && draft) optsRef.current.onInput?.(id, draft);
   }, [editingIdRef, optsRef, nodeStyleRef]);
 
@@ -87,7 +87,7 @@ export function useTextEdit(
 
     const style = resolveTextStyle(carried?.held ?? getStyle(editingId), getPaint?.(editingId));
     baseRef.current = style;
-    const node = { text: getText(editingId), runs: optsRef.current.getRuns?.(editingId), style, carried: carried ?? undefined };
+    const node = { text: getText(editingId), runs: openingRuns(optsRef.current, editingId), style, carried: carried ?? undefined };
     const frame = editedFrame(optsRef, editingId, baseRef, styleOf);
     const holdFor = optsRef.current.fontHold ?? TEXT_EDIT_FONT_HOLD;
     const opened = openEditOverlay(container, node, frame, holdFor, carried?.selection ?? initialCaretRef.current);
@@ -105,6 +105,7 @@ export function useTextEdit(
 
     const { history, typing } = createOverlayEdits(overlay, {
       holder: draft.holder,
+      plain: () => isPlainText(optsRef.current, editingId),
       pending: pendingAt,
       base: () => baseRef.current,
       lastRange: () => selectionRef.current,

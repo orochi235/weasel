@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { createScene, declaredToolShortcuts, type Tool, type ToolsApi } from '@weasel-js/core';
-import { CONTAINER_STENCILS, DIAGRAM_TYPE_DOC_KEY, FLOWCHART_STENCILS, STENCIL_GROUPS, createStencilTool } from '@weasel-js/diagram';
+import { CONTAINER_STENCILS, DIAGRAM_TYPE_DOC_KEY, FLOWCHART_STENCILS, STENCIL_GROUPS, addStencilGroup, createStencilTool, removeStencilGroup } from '@weasel-js/diagram';
 import { toIconRef, type IconSpec } from '@weasel-js/icons';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose } from './chartDocument';
@@ -65,6 +65,26 @@ describe('StencilPanel', () => {
     expect(titles()).toEqual(['Containers']);
     act(() => { scene.undo(); });
     expect(titles()).toEqual(['Flowchart', 'Containers']);
+  });
+
+  it('puts the select tool back when the active stencil\'s group is hidden, from the menu or by an undo', () => {
+    const tools = chartTools('stencil:decision');
+    const { scene } = panel(tools);
+    expect(tools.setActive).not.toHaveBeenCalled();
+    act(() => { removeStencilGroup(scene, 'containers'); });
+    expect(tools.setActive).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /More shapes/ }), { detail: 1 });
+    act(() => { fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Flowchart/ })); });
+    expect(tools.setActive).toHaveBeenCalledWith('select');
+    cleanup();
+
+    const again = newScene();
+    act(() => { removeStencilGroup(again, 'flowchart'); addStencilGroup(again, 'flowchart'); });
+    const later = chartTools('stencil:decision');
+    panel(later, again);
+    expect(later.setActive).not.toHaveBeenCalled();
+    act(() => { again.undo(); });
+    expect(later.setActive).toHaveBeenCalledWith('select');
   });
 
   it('lays the stencils out three across', () => {

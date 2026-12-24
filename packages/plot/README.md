@@ -54,7 +54,10 @@ entry. `createPlotEditingContribution({ scene })` gives the entry to pass as `am
 handle layer, and the binding of a drag on a handle (a bar's end, a task's span) to `plot.editValue`.
 A text mark whose datum names an `edit` is the spec's text: `foldPlotText`
 turns a text edit of it into one edit of the spec, and `usePlotTextEdit` gives
-a `SceneCanvas` the options that do so. `PlotView` hosts one chart on a canvas
+a `SceneCanvas` the options that do so. `createDeleteAction({ commit: commitPlotDelete })`
+makes Delete take a selected mark's slice, series, task, or whatever else it
+stands for out of the spec; a mark that stands for none, such as an axis's
+line, stays. `PlotView` hosts one chart on a canvas
 of its own with all of it wired.
 
 Every collection a spec holds can be authored from nothing: each kind has

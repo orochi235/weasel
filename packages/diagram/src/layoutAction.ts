@@ -19,11 +19,12 @@ import {
 } from '@weasel-js/core';
 import { refitContainers } from './fitContainers';
 import { force } from './force';
-import { buildGraph, type GraphNodeLike, type GraphSource } from './graph';
+import type { GraphNodeLike, GraphSource } from './graph';
 import { AUTO_LAYOUT_FRAME, frameFor, type FrameOptions, type LayoutFrame } from './layoutFrame';
 import { chain } from './chain';
 import { grid } from './grid';
 import { layered } from './layered';
+import { pageGraphsOf, planPages } from './pageGraphs';
 import { radial } from './radial';
 import { tree } from './tree';
 import { planOf, type LayoutFn, type LayoutOptions, type LayoutResult } from './layout';
@@ -192,7 +193,8 @@ export interface LayoutDiagramOptions<TPose> extends FrameOptions<TPose> {
 }
 
 /** Builds the graph `source` reads, runs `algorithm` on it — a key of {@link LAYOUTS} or a layout of
- *  the caller's own — and writes the moves and routes as one undo entry. Returns how many nodes moved. */
+ *  the caller's own — and writes the moves and routes as one undo entry. In a paged scene each page is laid out on its
+ *  own, where its shapes already are, and an edge between pages is left as it is. Returns how many nodes moved. */
 export function layoutDiagram<TPose>(
   scene: Scene<unknown, string, TPose>,
   source: GraphSource<TPose>,
@@ -216,9 +218,10 @@ function planDiagram<TPose>(
   opts: LayoutDiagramOptions<TPose>,
 ): DiagramPlan<TPose> {
   const frame = frameFor(opts);
-  const graph = buildGraph(source, { ...(opts.read ? { read: opts.read } : {}), frame });
-  const plan = planOf(layoutOf(algorithm), graph, opts.layout);
-  const writes = layoutWrites(scene, plan.moves, { frame, routes: routesOf(graph, plan) });
+  const graphs = pageGraphsOf(scene, source, { ...(opts.read ? { read: opts.read } : {}), frame });
+  const layout = layoutOf(algorithm);
+  const plan = planPages(graphs, (graph) => planOf(layout, graph, opts.layout));
+  const writes = layoutWrites(scene, plan.moves, { frame, routes: routesOf(graphs.all, plan) });
   return { result: plan.moves, writes };
 }
 
@@ -230,7 +233,7 @@ const sameEntries = <TPose>(a: readonly SourceEntry<TPose>[], b: readonly Source
 /**
  * `diagram.layout` — rebuild the graph, run a layout, write the result. Disabled
  * where the layout would write nothing: no graph, one laid out already, or every
- * participant it would move locked.
+ * participant it would move locked. Lays each page out on its own, as {@link layoutDiagram} does.
  */
 export function createLayoutAction<TPose>(opts: LayoutActionOptions<TPose>): Action {
   const { read, layout, label } = opts;

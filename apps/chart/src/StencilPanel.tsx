@@ -1,13 +1,14 @@
 import type { Tool, ToolsApi } from '@weasel-js/core';
 import {
   DIAGRAM_ITEM_CARRY, STENCIL_GROUPS, StencilGhost, addStencilGroup, diagramTypeDocOf, groupStencilIds, removeStencilGroup,
-  rendererMeasure, roleStyle, stencilIdOf, themeFont, type DiagramTheme, type StencilGroup,
+  stencilIdOf, stencilStyleOf, type DiagramTheme, type StencilGroup,
 } from '@weasel-js/diagram';
 import { MenuButton } from '@weasel-js/ui/components/MenuButton';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
-import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import type { ChartScene } from './chartDocument';
+import { stencilLook } from './stencilLook';
 import { getOwn } from '@weasel-js/registry';
 
 /** A stencil's tool, which the Shapes panel holds rather than the main palette. */
@@ -34,8 +35,8 @@ function GroupPanel({ group, tools, look }: { group: StencilGroup; tools: ToolsA
   const ghost = (tool: Tool): ReactNode => {
     const stencil = group.stencils.find((s) => s.id === stencilIdOf(tool.id));
     if (stencil === undefined) return null;
-    const style = 'outline' in stencil ? roleStyle(look.theme, stencil.themeRole) : look.theme.container;
-    return <StencilGhost stencil={stencil} style={style} scale={look.scale} font={themeFont(look.theme)} measure={rendererMeasure} />;
+    const drawn = stencilLook(look.theme);
+    return <StencilGhost stencil={stencil} style={stencilStyleOf(stencil, drawn)} scale={look.scale} font={drawn.font} measure={drawn.measure} />;
   };
   return (
     <SidebarPanel title={group.label} collapsed={collapsed} onCollapsedChange={setCollapsed}>
@@ -44,6 +45,18 @@ function GroupPanel({ group, tools, look }: { group: StencilGroup; tools: ToolsA
       />
     </SidebarPanel>
   );
+}
+
+/** Puts the select tool back when the active tool draws a stencil no group in `shown` holds, however the group went:
+ *  hidden from the menu, or by an undo, a redo, or another chart. */
+function useShownStencilTool(tools: ToolsApi, shown: readonly string[]): void {
+  const { active, setActive } = tools;
+  const stencil = active === null ? null : stencilIdOf(active);
+  const orphaned = stencil !== null && !shown.some((id) => {
+    const group = getOwn(STENCIL_GROUPS, id);
+    return group !== undefined && groupStencilIds(group).includes(stencil);
+  });
+  useEffect(() => { if (orphaned) setActive('select'); }, [orphaned, setActive]);
 }
 
 /** The Shapes panels: one per stencil group the chart shows, in its order, and More shapes, which shows or hides a
@@ -56,6 +69,7 @@ export function StencilPanel({ tools, scene, theme, scale }: {
   scale: number;
 }): ReactElement {
   const shown = diagramTypeDocOf(scene).groups;
+  useShownStencilTool(tools, shown);
   const items = Object.values(STENCIL_GROUPS).map((g) => ({ value: g.id, label: g.label, checked: shown.includes(g.id) }));
   const toggle = (id: string) => (shown.includes(id) ? removeStencilGroup : addStencilGroup)(scene, id);
   const look = { theme, scale };

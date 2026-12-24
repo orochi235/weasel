@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { iconsWrapper } from '@weasel-js/ui/testing/withIcons';
+import type { PageSize } from '@weasel-js/editor';
 import { CHART_PAGE } from '../chartDocument';
 import { PageSetupDialog } from './PageSetupDialog';
 
 afterEach(cleanup);
 
-function setup() {
+function setup(size: PageSize = CHART_PAGE) {
   const onApply = vi.fn();
   const onClose = vi.fn();
-  render(<PageSetupDialog page={{ name: 'Page 1', size: CHART_PAGE }} onApply={onApply} onClose={onClose} />, { wrapper: iconsWrapper() });
+  render(<PageSetupDialog page={{ name: 'Page 1', size }} onApply={onApply} onClose={onClose} />, { wrapper: iconsWrapper() });
   return { onApply, onClose };
 }
 
@@ -44,5 +45,11 @@ describe('PageSetupDialog', () => {
     pick('Orientation', 'Landscape');
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'Apply' })); });
     expect(onApply).toHaveBeenCalledWith({ width: 816, height: 500 });
+  });
+
+  it('keeps a square custom page portrait, as reopening the dialog on it reads', () => {
+    setup({ width: 800, height: 800 });
+    pick('Orientation', 'Landscape');
+    expect(screen.getByRole('button', { name: /Orientation/ }).textContent).toContain('Portrait');
   });
 });

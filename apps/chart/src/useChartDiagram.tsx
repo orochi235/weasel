@@ -4,7 +4,7 @@ import {
 import {
   STENCIL_GROUPS, bodyFollower, createDiagramSequenceContribution, diagramCanDropInto, diagramTypeEdgeStroke, isContainerStencil, createDiagramContainersContribution, createDiagramEdgeEndsContribution,
   createDiagramLabelsContribution, createDiagramOffPageContribution, createDiagramPortsContribution, createDiagramWaypointsContribution, createEditEdgeLabelAction, editEdgeLabelBinding,
-  registerDiagramShape, roleStyle, sceneParticipants, themeFont,
+  registerDiagramShape, sceneParticipants,
   themeLabelStyle, useAvoidRouting, useFaceRemeasure, useHops, useLabelPlacement, rendererMeasure, useDiagramTools, useOffPageMarkers,
   useStencilInsert, waypointFollower, type DiagramStencil, type DiagramTheme, type DiagramType,
 } from '@weasel-js/diagram';
@@ -12,8 +12,9 @@ import { registerPlotShape } from '@weasel-js/plot';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAutoLayoutCommand } from './autoLayout';
 import type { ChartPose, ChartScene } from './chartDocument';
-import { PAGE_FIT_PADDING } from './pages/useChartPages';
+import { PAGE_FIT } from './pages/useChartPages';
 import { stencilDrop } from './stencilDrop';
+import { stencilLook } from './stencilLook';
 import { CHART_DEFAULT_THEME } from './theme/themeCommands';
 
 /** New connectors route around shapes unless the chart's type names a router; saved ones keep the router they have. */
@@ -28,7 +29,7 @@ const edgeLabel = (theme: DiagramTheme): Contribution => ({
 });
 
 /** Double-click an off-page tag to go to the other page. */
-const OFF_PAGE = createDiagramOffPageContribution({ padding: PAGE_FIT_PADDING });
+const OFF_PAGE = createDiagramOffPageContribution(PAGE_FIT);
 
 /** Labels sized by the renderer's own text metrics, as stencil rows are, and everything measured again when a face lands. */
 const LABEL_PLACEMENT = { measure: rendererMeasure };
@@ -63,7 +64,7 @@ export function useChartDiagram(
   const selected = useCallback(() => selection.get() as readonly string[], [selection]);
   const edgeStroke = useMemo(() => diagramTypeEdgeStroke(theme, type), [theme, type]);
   const router = type.edge?.router ?? ROUTER;
-  useAutoLayoutCommand(scene, type, participants);
+  useAutoLayoutCommand(type, participants);
   // --8<-- [start:ports]
   const ports = useMemo(
     // Chart has always drawn no port marks: its ports are hit targets only.
@@ -99,10 +100,7 @@ export function useChartDiagram(
  */
 export function StencilInsertPublisher({ theme }: { theme: DiagramTheme }): null {
   const opts = useMemo(
-    () => ({
-      style: roleStyle(theme), theme, font: themeFont(theme), measure: rendererMeasure,
-      containers: CONTAINER_STENCILS, containerStyle: theme.container, laneStyles: theme.lane,
-    }),
+    () => ({ ...stencilLook(theme), containers: CONTAINER_STENCILS }),
     [theme],
   );
   useStencilInsert(SHAPE_STENCILS, opts);

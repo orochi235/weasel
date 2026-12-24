@@ -40,6 +40,8 @@ function choose(menu: string, row: string): void {
   act(() => { fireEvent.click(item!); });
 }
 
+const zoomIn = (): void => { act(() => { fireEvent.click(screen.getByRole('button', { name: 'Zoom In' })); }); };
+
 describe('replacing the chart', () => {
   it('fits the view to the new chart\'s first page after File › New…, wherever it was', () => {
     render(<App />, { wrapper: withIcons });
@@ -50,5 +52,34 @@ describe('replacing the chart', () => {
     choose('File', 'New…');
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'Create' })); });
     expect(seen.view).toEqual(fitted);
+  });
+
+  it('fits the first page again when an undo or a redo crosses the replacement, wherever the view was moved', () => {
+    render(<App />, { wrapper: withIcons });
+    const fitted = seen.view;
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /Add page/i })); });
+    choose('File', 'New…');
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Create' })); });
+    zoomIn();
+    expect(seen.view).not.toEqual(fitted);
+    choose('Edit', 'Undo');
+    expect(seen.view).toEqual(fitted);
+    act(() => { fireEvent.click(screen.getByRole('tab', { name: 'Page 2' })); });
+    expect(seen.view).not.toEqual(fitted);
+    choose('Edit', 'Redo');
+    expect(seen.view).toEqual(fitted);
+  });
+});
+
+describe('the chart\'s view', () => {
+  it('is where it was after a visit to Pipeline mode', () => {
+    render(<App />, { wrapper: withIcons });
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /Add page/i })); });
+    zoomIn();
+    const { view } = seen;
+    choose('Mode', 'Pipeline');
+    expect(document.querySelector('[data-mode="pipeline"]')).not.toBeNull();
+    choose('Mode', 'Chart');
+    expect(seen.view).toEqual(view);
   });
 });

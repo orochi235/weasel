@@ -1,21 +1,22 @@
-import { useCommand } from '@weasel-js/core';
-import { layoutDiagram, type DiagramType, type ParticipantSource } from '@weasel-js/diagram';
+import { useAction, type Action } from '@weasel-js/core';
+import { createLayoutAction, type DiagramType, type ParticipantSource } from '@weasel-js/diagram';
+import { useMemo } from 'react';
 import { CHART_ACTIONS } from './chartCommands';
+import type { ChartPose } from './chartDocument';
 import { icon } from './icons.gen';
-import type { ChartPose, ChartScene } from './chartDocument';
 import { can } from './menuBar';
 
-/** Runs `type`'s layout over the chart as one undo entry, and returns how many shapes moved: none for a type with no
- *  layout. */
-export function autoLayout(scene: ChartScene, type: DiagramType, participants: ParticipantSource<ChartPose>): number {
-  if (type.layout === undefined) return 0;
-  return layoutDiagram(scene as never, participants, type.layout, { label: 'Auto layout' });
+/** Arrange › Auto layout: `type`'s layout over the chart, as one undo entry. Off while the layout would move nothing, and
+ *  for a type with no layout. */
+export function autoLayoutAction(type: DiagramType, participants: ParticipantSource<ChartPose>): Action {
+  const look = { id: CHART_ACTIONS.autoLayout, label: 'Auto layout' };
+  if (type.layout === undefined) {
+    return { ...look, icon: icon('autoLayout'), invoker: { timing: 'immediate', run: () => {} }, enabled: () => can(false) };
+  }
+  return { ...createLayoutAction({ ...look, source: participants, algorithm: type.layout }), icon: icon('autoLayout') };
 }
 
-/** Registers Arrange › Auto layout, which is off while the chart's type has no layout. */
-export function useAutoLayoutCommand(scene: ChartScene, type: DiagramType, participants: ParticipantSource<ChartPose>): void {
-  useCommand(CHART_ACTIONS.autoLayout, 'Auto layout', () => { autoLayout(scene, type, participants); }, {
-    icon: icon('autoLayout'),
-    enabled: () => can(type.layout !== undefined),
-  });
+/** Registers {@link autoLayoutAction}. */
+export function useAutoLayoutCommand(type: DiagramType, participants: ParticipantSource<ChartPose>): void {
+  useAction(useMemo(() => autoLayoutAction(type, participants), [type, participants]));
 }

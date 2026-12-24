@@ -49,6 +49,9 @@ export interface FollowOffPageOptions {
   follow?: (target: OffPageTarget, ctx: InvocationCtx) => void;
   /** Screen pixels the default leaves around the page it fits. Default 24. */
   padding?: number;
+  /** The smallest scale the default may zoom out to, `fitViewToBounds`' default (0.1) if unset. Lower it for a page
+   *  wider than ten views. */
+  minScale?: number;
 }
 
 function tagUnder(deps: ActionDeps | undefined, at: { x: number; y: number } | undefined): OffPageTarget | null {
@@ -57,14 +60,14 @@ function tagUnder(deps: ActionDeps | undefined, at: { x: number; y: number } | u
   return id == null ? null : offPageTargetOf(deps.scene, id);
 }
 
-function followDefault(target: OffPageTarget, ctx: InvocationCtx, padding: number): void {
+function followDefault(target: OffPageTarget, ctx: InvocationCtx, fit: Pick<FollowOffPageOptions, 'padding' | 'minScale'>): void {
   const { scene, selection, view } = ctx.deps;
   if (scene === undefined) return;
   selection?.set([target.node as never]);
   const page = placedPagesOf(scene).find((p) => p.id === target.page);
   const size = view?.hostSize?.();
   if (page === undefined || view === undefined || size == null) return;
-  const to = fitViewToPage(page, size, view.get(), { padding }) ?? resetView(view);
+  const to = fitViewToPage(page, size, view.get(), fit) ?? resetView(view);
   if (to) view.set(to);
 }
 
@@ -74,8 +77,8 @@ function followDefault(target: OffPageTarget, ctx: InvocationCtx, padding: numbe
  * double-click on anything else.
  */
 export function createFollowOffPageAction(opts: FollowOffPageOptions = {}): Action {
-  const padding = opts.padding ?? 24;
-  const follow = opts.follow ?? ((target: OffPageTarget, ctx: InvocationCtx) => followDefault(target, ctx, padding));
+  const { padding = 24, minScale } = opts;
+  const follow = opts.follow ?? ((target: OffPageTarget, ctx: InvocationCtx) => followDefault(target, ctx, { padding, minScale }));
   return defineAction({
     id: FOLLOW_OFF_PAGE_ACTION_ID,
     label: 'Go to the other page',

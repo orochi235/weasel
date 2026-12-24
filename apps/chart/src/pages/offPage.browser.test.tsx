@@ -15,7 +15,7 @@ import { mountChartApp, unmountChartApp } from '../testing/mountChartApp';
 import { doubleClick, drag } from '../testing/pointer';
 import { savedContent } from '../testing/savedChart';
 import { toolButtonName } from '../testing/toolName';
-import { PAGE_FIT_PADDING } from './useChartPages';
+import { PAGE_FIT } from './useChartPages';
 
 registerCanvasFont('sans-serif');
 
@@ -44,7 +44,7 @@ const editor = (): HTMLElement | null => document.querySelector('.wc-host [conte
 function at(host: HTMLElement, x: number, y: number, fitted = 0): { x: number; y: number } {
   const box = host.getBoundingClientRect();
   const placed = layoutPages(PAGES)[fitted]!;
-  const view = fitViewToBounds(placed, box, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { padding: PAGE_FIT_PADDING })!;
+  const view = fitViewToBounds(placed, box, { x: 0, y: 0, scale: { x: 1, y: 1 } }, PAGE_FIT)!;
   return { x: box.left + (x - view.x) * view.scale.x, y: box.top + (y - view.y) * view.scale.y };
 }
 
