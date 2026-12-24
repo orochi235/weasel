@@ -121,6 +121,12 @@ describe('useGirthTool', () => {
     expect(t.widths()).toEqual([NaN, 24]);
   });
 
+  it('commits both edges when Alt is let go before a release at the last point', () => {
+    const t = setup();
+    t.drag([[100, 2], [100, 10]], { alt: true, releaseAlt: false });
+    expect(t.widths()).toEqual([NaN, 20]);
+  });
+
   it('shows the dragged width live and writes nothing until the drag ends', () => {
     const t = setup();
     t.drag([[100, 2], [100, 10]], {

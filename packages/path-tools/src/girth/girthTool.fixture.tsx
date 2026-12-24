@@ -32,10 +32,11 @@ export function setup(
     world: { x, y }, screen: { x, y }, modifiers: { alt, ctrl: false, meta: false, shift: false }, deps,
     drag: { start, current: { x, y }, delta: { x: x - start.x, y: y - start.y } },
   });
-  /** Press at the first point, move through the rest, and release at the last or at `release`. */
+  /** Press at the first point, move through the rest, and release at the last or at `release`, Alt as it was or as
+   *  `releaseAlt` says. */
   const drag = (
     points: [number, number][],
-    o: { reason?: 'commit' | 'cancel'; alt?: boolean; release?: [number, number]; peek?: (h: OngoingHandle) => void } = {},
+    o: { reason?: 'commit' | 'cancel'; alt?: boolean; releaseAlt?: boolean; release?: [number, number]; peek?: (h: OngoingHandle) => void } = {},
   ) => {
     const invoker = actionOf('girth.drag').invoker;
     if (invoker?.timing !== 'ongoing') throw new Error('girth.drag is not ongoing');
@@ -44,7 +45,7 @@ export function setup(
     for (const [x, y] of points.slice(1)) handle.onMove?.(ctx(x, y, start, o.alt));
     o.peek?.(handle);
     const [rx, ry] = o.release ?? points[points.length - 1];
-    handle.onEnd?.({ ...ctx(rx, ry, start, o.alt), deps: {} as ActionDeps }, o.reason ?? 'commit');
+    handle.onEnd?.({ ...ctx(rx, ry, start, o.releaseAlt ?? o.alt), deps: {} as ActionDeps }, o.reason ?? 'commit');
   };
   const run = (id: string, params: Record<string, unknown>) => {
     const invoker = actionOf(id).invoker;

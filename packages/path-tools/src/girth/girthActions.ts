@@ -207,10 +207,9 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
         onMove: (move) => follow(move.drag?.current ?? move.world, move.modifiers.alt),
         // The dispatcher hands `onEnd` a context with empty deps.
         onEnd: (end, reason) => {
-          // A release away from the last move is a sample of its own.
+          // A release is a sample of its own, its modifiers included, but one that never moved drags nothing.
           const p = end.drag?.current;
-          const prev = last?.p ?? press;
-          if (reason === 'commit' && p && (p.x !== prev.x || p.y !== prev.y)) follow(p, end.modifiers.alt);
+          if (reason === 'commit' && p && (last || p.x !== press.x || p.y !== press.y)) follow(p, end.modifiers.alt);
           const done = widths;
           widths = null;
           preview = null;
