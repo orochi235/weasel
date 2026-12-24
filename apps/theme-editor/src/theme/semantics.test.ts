@@ -66,6 +66,18 @@ describe('semanticRows worst', () => {
     expect(row.worst).toMatchObject({ min: 1, pass: false, unmeasured: 2 });
   });
 
+  it('counts a mode whose rule produced no token as unmeasured, not passing', () => {
+    const base = setSemantic(weasel, 'probe-clear', { value: 'transparent', type: 'color' });
+    const def = setSemantic(base, 'probe', {
+      by: 'mode',
+      light: { ramp: 'gray', type: 'color', contrast: { min: 1, against: ['surface'] } },
+      dark: { ramp: 'gray', type: 'color', contrast: { min: 1, against: ['probe-clear'] } },
+    });
+    const row = rowsOf(def).find((r) => r.name === 'probe')!;
+    expect(row.cells.map((c) => c.mode)).toEqual(['light']);
+    expect(row.worst).toMatchObject({ min: 1, pass: false, unmeasured: 1 });
+  });
+
   it('reports the check that failed, not the lowest ratio', () => {
     const row = rowFor({ ramp: 'gray', type: 'color', contrast: { min: 21, against: ['surface'] }, check: { contrast: 1, against: ['surface-raised'] } });
     const ratios = row.cells.flatMap((c) => c.checks.map((k) => k.ratio!));

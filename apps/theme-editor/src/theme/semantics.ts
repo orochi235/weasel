@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import type { ThemeDefinition } from '@weasel-js/theme';
+import type { AxisChoice, ThemeDefinition, Varying } from '@weasel-js/theme';
 import { alwaysDeclaredSteps, contrast, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
 import { leafAt, pinApplies, ruleSummary, stepOf } from './model';
@@ -122,8 +122,21 @@ export interface SemanticRowView {
 
 const text = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
+/** The contrast checks `rule` asks for at `selection`: a contrast rule's surfaces and its `check`'s. */
+function wantedAt(rule: Varying<SemanticRule>, selection: AxisChoice): { readonly against: string; readonly min: number }[] {
+  const picked = leafAt(rule, selection);
+  return [
+    ...(picked && 'contrast' in picked ? picked.contrast.against.map((against) => ({ against, min: picked.contrast.min })) : []),
+    ...(picked?.check ? picked.check.against.map((against) => ({ against, min: picked.check!.contrast })) : []),
+  ];
+}
+
 export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, views: readonly ModeView[]): SemanticRowView[] {
   return Object.entries(merged.semantics ?? {}).map(([name, rule]) => {
+    // A mode whose rule produced no token still asked for its checks: each counts, unmeasured.
+    const unproduced = views
+      .filter((v) => !getOwn(v.result.tokens, name))
+      .flatMap((v): ContrastCheck[] => wantedAt(rule, v.selection).map((w) => ({ ...w, ratio: null })));
     const cells = views
       .flatMap((v): SemanticCell[] => {
         const token = getOwn(v.result.tokens, name);
@@ -133,13 +146,8 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
         // A pin over no rule value is layer `pins` with `pinned` false; it is still the pin.
         const pinned = pinApplies(v.result, name);
         const hex = final[`--wzl-${name}`] ?? text(token.value);
-        const picked = leafAt(rule, v.selection);
-        const wanted = [
-          ...(picked && 'contrast' in picked ? picked.contrast.against.map((against) => ({ against, min: picked.contrast.min })) : []),
-          ...(picked?.check ? picked.check.against.map((against) => ({ against, min: picked.check!.contrast })) : []),
-        ];
         const solid = solidHex(hex);
-        const checks = wanted.map((w) => {
+        const checks = wantedAt(rule, v.selection).map((w) => {
           const other = final[`--wzl-${w.against}`];
           const otherSolid = other === undefined ? undefined : solidHex(other);
           return { ...w, ratio: solid !== undefined && otherSolid !== undefined ? contrast(solid, otherSolid) : null };
@@ -153,7 +161,7 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
           checks,
         }];
       });
-    const all = cells.flatMap((c) => c.checks);
+    const all = [...cells.flatMap((c) => c.checks), ...unproduced];
     const measured = all.filter((c): c is ContrastCheck & { ratio: number } => c.ratio !== null);
     const unmeasured = all.length - measured.length;
     const closest = measured.reduce<(typeof measured)[number] | null>((w, c) => (w === null || c.ratio - c.min < w.ratio - w.min ? c : w), null);
