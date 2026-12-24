@@ -1,6 +1,6 @@
 import { placeStops, sampler, type RampStop } from '@msb235/blits';
 import { rgbaToHex, tryParseColor } from './color';
-import { isPolar, type ColorSpace } from './colorSpaces';
+import { isColorSpace, isPolar, type ColorSpace } from './colorSpaces';
 import type { HueInterpolation } from './hue';
 import { blendRgba } from './mix';
 import { colorSampler, rampStops, type ColorRamp } from './ramp';
@@ -12,8 +12,11 @@ type Placed = RampStop<{ readonly color: string }> & { readonly at: number };
 /** A fraction as a CSS percentage, without the last digits a product by 100 leaves. */
 const percent = (v: number): string => `${Number((v * 100).toPrecision(12))}%`;
 
+/** A space {@link colorSampler} does not know blends through OKLab there, so that is what CSS is told. */
+const cssSpace = (space: ColorSpace): string => (space === 'rgb' ? 'srgb' : isColorSpace(space) ? space : 'oklab');
+
 const methodOf = (space: ColorSpace, hue: HueInterpolation): string =>
-  `in ${space === 'rgb' ? 'srgb' : space}${isPolar(space) && hue === 'longer' ? ' longer hue' : ''}`;
+  `in ${cssSpace(space)}${isPolar(space) && hue === 'longer' ? ' longer hue' : ''}`;
 
 /** Whether CSS blends the way into `to` otherwise than {@link colorSampler} does: it has no easing, and going the
  *  longer way between two colors of one hue, or of none, it takes a full turn where `lerpHueDeg` stays put. */
@@ -40,7 +43,8 @@ function segmentColor(from: Placed, to: Placed, space: ColorSpace, hue: HueInter
   return (f) => `color-mix(${methodOf(space, hue)}, ${a} ${percent(1 - clamp01(share(f)))}, ${b})`;
 }
 
-/** Every segment of `stops` as colors close enough together that how CSS blends them does not show. */
+/** Every segment of `stops` as colors within a few 8-bit levels of what {@link colorSampler} reads all along, short of
+ *  an easing that overshoots so steeply that a channel reaches its limit well between two of them. */
 function sampledStops(stops: readonly Placed[], space: ColorSpace, hue: HueInterpolation): string[] {
   return stops.flatMap((stop, i) => {
     const own = `${stop.value.color} ${percent(stop.at)}`;

@@ -114,6 +114,7 @@ const POLAR: Readonly<Record<ColorSpace, boolean>> = { rgb: false, 'srgb-linear'
 /** Whether a space has a hue, which {@link HueInterpolation} steers. */
 export const isPolar = (space: ColorSpace): boolean => POLAR[space];
 
+/** Whether `value` names a space a blend can run in. Untyped data can hold one that does not, which blends through OKLab. */
 export const isColorSpace = (value: unknown): value is ColorSpace => typeof value === 'string' && Object.hasOwn(POLAR, value);
 
 /** Lerp a flat RGBA color array `from` toward `to`, both 0..1 floats, the
@@ -267,7 +268,9 @@ export function interpolateSrgbSplit(
       const [r, g, b] = lerp3(lin(from), lin(to), t);
       return [linearToSrgb(r), linearToSrgb(g), linearToSrgb(b)];
     }
-    case 'oklab': {
+    // A space untyped data names that is none of these blends here too, rather than failing in the middle of a frame.
+    case 'oklab':
+    default: {
       const [L, A, B] = lerp3(srgbToOklabFloat(from), srgbToOklabFloat(to), t);
       return oklabToSrgbClipped(L, A, B);
     }

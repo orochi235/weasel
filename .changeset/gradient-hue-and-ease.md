@@ -12,6 +12,6 @@ A gradient can send its hue the longer way around, and ease the way into each st
 ] }
 ```
 
-`interpolate` also takes `'hsl'` and `'srgb-linear'`. An `ease` is a blits easing as data: a name, `{ steps }`, `{ bezier }`, or `{ linear }`. `isPaint` refuses a gradient whose `interpolate`, `hue`, or `ease` is not one that can be drawn.
+`interpolate` also takes `'hsl'` and `'srgb-linear'`. An `ease` is a blits easing as data: a name, `{ steps }`, `{ bezier }`, or `{ linear }`. `isPaint` refuses a gradient whose `hue` or `ease` is not one that can be drawn.
 
 <!-- entry: rank=10 new api -->

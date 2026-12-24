@@ -114,12 +114,14 @@ describe('lerpPaint', () => {
     }) as GradientPaint;
 
     it.each([
-      ['hue', ramp(), ramp({ hue: 'longer' })],
+      // The gamut's edge bends a hue arc fastest beside a pure color, between two of its 24 steps. Of 6,000 random pairs of
+      // ends the worst was 0.074, against pure blue; the median was 0.008.
+      ['hue', ramp(), ramp({ hue: 'longer' }), 0.05],
       ['ease', ramp(), ramp({}, 'ease-in')],
       ['ease that steps last at its end', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, { steps: 2 })],
       ['bounce', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, 'easeOutBounce')],
       ['stepped ease', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, { steps: 5, jump: 'start' })],
-    ] as const)('samples both sides where they differ in %s', (_, a, b) => {
+    ] as [string, GradientPaint, GradientPaint, limit?: number][])('samples both sides where they differ in %s', (_, a, b, limit = 0.03) => {
       const mid = lerpPaint(a, b, 0.5) as GradientPaint;
       expect(mid.interpolate).toBe('rgb');
       expect(mid.hue).toBeUndefined();
@@ -128,8 +130,7 @@ describe('lerpPaint', () => {
       for (let i = 0; i <= 200; i++) {
         const t = (i + 0.31) / 201;
         const want = mixOklab(from!(t), to!(t), 0.5);
-        // The curve can turn at the gamut's edge between two of a segment's 24 steps.
-        expect(seenDiff(got!(t), want), `at ${t}`).toBeLessThan(0.05);
+        expect(seenDiff(got!(t), want), `at ${t}`).toBeLessThan(limit);
       }
       expect(lerpPaint(a, b, 0)).toEqual(a);
       expect(lerpPaint(a, b, 1)).toEqual(b);

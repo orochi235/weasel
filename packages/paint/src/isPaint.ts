@@ -1,6 +1,5 @@
 import { curve, type Ease } from '@msb235/blits';
 import { getOwn } from '@weasel-js/registry';
-import { isColorSpace } from './colorSpaces';
 import type { Paint } from './paint';
 
 type Fields = Record<string, unknown>;
@@ -21,9 +20,9 @@ const isEase = (v: unknown): boolean => {
 const isStops = (v: unknown): boolean =>
   Array.isArray(v) && v.every((s) => typeof s === 'object' && s !== null && typeof (s as Fields).offset === 'number' && typeof (s as Fields).color === 'string'
     && isEase((s as Fields).ease));
-/** What a gradient of any kind blends by. */
+/** What a gradient of any kind blends by. Any `interpolate` passes, since a space there is none of blends through OKLab. */
 const isRamp = (p: Fields): boolean =>
-  isStops(p.stops) && (p.interpolate === undefined || isColorSpace(p.interpolate)) && (p.hue === undefined || p.hue === 'shorter' || p.hue === 'longer');
+  isStops(p.stops) && (p.hue === undefined || p.hue === 'shorter' || p.hue === 'longer');
 const colored = (p: Fields): boolean => typeof p.color === 'string';
 
 /** What each built-in kind needs beyond its `kind` to be drawn. A kind not listed is a registered one, whose

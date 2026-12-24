@@ -15,7 +15,7 @@ import type { GradientPaint, Paint } from './paint';
 import { solidColorOf } from './paintValue';
 import { isTilePaint } from './patternPaint';
 import { colorSampler, rampStops, sampleColorRamp } from './ramp';
-import { easeJumps, RAMP_SAMPLES, rampSamples } from './rampSamples';
+import { easeBreaks, RAMP_SAMPLES, rampSamples } from './rampSamples';
 import { lerp } from './scalar';
 
 const RAD_TO_DEG = 180 / Math.PI;
@@ -63,12 +63,12 @@ export function sampledCssStops(colorAt: (t: number) => string, samples: number,
   return out.join(', ');
 }
 
-/** Where along a gradient its color may jump or turn: at each stop, and where the easing into one jumps. */
+/** Where along a gradient its color may jump or turn: at each stop, and where the easing into one does. */
 function rampBreaks(stops: GradientPaint['stops']): number[] {
   if (stops.length === 0) return [];
   return placeStops(rampStops(stops, () => null)).flatMap(({ at, ease }, i, placed) => {
     const from = i === 0 ? at : placed[i - 1].at;
-    return [...(at > from ? easeJumps(ease).map((f) => lerp(from, at, f)) : []), at];
+    return [...(at > from ? easeBreaks(ease).map((f) => lerp(from, at, f)) : []), at];
   });
 }
 

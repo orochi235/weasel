@@ -51,8 +51,8 @@ export function GradientCurve({ ctx, gradient, samples, breaks, active, hatch }:
     return { id: `${id}r${i}`, a, b, from: start.after, to: end.before, d };
   });
   const ends = [
-    bandLo < 0 && { d: stretchD(run, bandLo, seam), stroke: at[0]!.after },
-    bandHi > 1 && { d: stretchD(run, 1 - seam, bandHi), stroke: at.at(-1)!.before },
+    bandLo < 0 && { d: stretchD(run, bandLo, seam), stroke: at[0]!.before },
+    bandHi > 1 && { d: stretchD(run, 1 - seam, bandHi), stroke: at.at(-1)!.after },
   ].filter((e) => e !== false);
 
   const [low, high] = active;

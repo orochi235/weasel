@@ -4,6 +4,7 @@
  * OKLab, so the middle of a red-to-green run is a clear yellow rather than a
  * muddy brown.
  */
+import { placeStops } from '@msb235/blits';
 import { rgbaToHex, tryParseColor } from './color';
 import { isPolar, type ColorSpace } from './colorSpaces';
 import { isSolidPaint } from './commandPaint';
@@ -12,7 +13,7 @@ import { mixOklab } from './mix';
 import { isGradientPaint } from './gradient';
 import { paintAlpha, paintWithAlpha } from './paintDefaults';
 import { canonical } from './paintKey';
-import { colorSampler } from './ramp';
+import { colorSampler, rampStops } from './ramp';
 import { segmentSamples } from './rampSamples';
 import { lerp } from './scalar';
 import { shortArc } from './shortArc';
@@ -78,14 +79,16 @@ export function lerpPaint(a: Paint | undefined, b: Paint | undefined, t: number)
   return t < 0.5 ? a : b;
 }
 
-const byOffset = (stops: readonly GradStop[]): GradStop[] => [...stops].sort((p, q) => p.offset - q.offset);
+/** A gradient's stops placed and in order, as {@link colorSampler} reads them. */
+const placed = (stops: readonly GradStop[]): GradStop[] => (stops.length === 0 ? [] : placeStops(rampStops(stops, (color) => color)))
+  .map(({ at, value, ease }) => ({ offset: at, color: value, ...(ease === undefined ? {} : { ease }) }));
 
 /** Stops paired in offset order, as a ramp reads them, not in the order each list holds them; `null` where a pair
  *  of colors cannot be mixed. */
 function lerpStops(a: readonly GradStop[], b: readonly GradStop[], t: number): GradStop[] | null {
-  const to = byOffset(b);
+  const to = placed(b);
   const out: GradStop[] = [];
-  for (const [i, stop] of byOffset(a).entries()) {
+  for (const [i, stop] of placed(a).entries()) {
     const other = to[i]!;
     const color = mixStopColor(stop.color, other.color, t);
     if (color === null) return null;
@@ -102,14 +105,14 @@ const hueOf = (paint: GradientPaint): HueInterpolation => (isPolar(spaceOf(paint
 /** Whether two gradients of as many stops blend alike between them: one space, one hue direction, and the same easing into each stop. */
 function blendAlike(a: GradientPaint, b: GradientPaint): boolean {
   if (spaceOf(a) !== spaceOf(b) || hueOf(a) !== hueOf(b)) return false;
-  const to = byOffset(b.stops);
-  return byOffset(a.stops).every(({ ease }, i) => ease === to[i]!.ease || canonical(ease) === canonical(to[i]!.ease));
+  const to = placed(b.stops);
+  return placed(a.stops).every(({ ease }, i) => ease === to[i]!.ease || canonical(ease) === canonical(to[i]!.ease));
 }
 
 /** `t` of the way between two ramps that blend differently, as stops to blend in sRGB: each pair of neighboring stops
  *  is sampled along its span, each side in its own way. `null` where a color cannot be read. */
 function lerpRamps(a: GradientPaint, b: GradientPaint, t: number): GradStop[] | null {
-  const from = byOffset(a.stops), to = byOffset(b.stops);
+  const from = placed(a.stops), to = placed(b.stops);
   if ([...from, ...to].some((stop) => tryParseColor(stop.color) === null)) return null;
   const across = (p: GradStop, q: GradStop, paint: GradientPaint) =>
     colorSampler({ stops: [{ offset: 0, color: p.color }, { ...q, offset: 1 }], interpolate: paint.interpolate, hue: paint.hue });
