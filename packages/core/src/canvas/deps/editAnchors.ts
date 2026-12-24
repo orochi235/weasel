@@ -34,6 +34,8 @@ import { createSetAnchorSelectionOp, type AnchorSelectionHolder } from 'domains/
 import { resolveParams, type ActionTunings } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
 import { quantizedShape } from 'core/scene/outputGrid';
+import { deriveParallaxView } from 'core/viewport/parallax';
+import type { View } from 'core/viewport/view';
 import type {} from '../../interactions/actions/actionParamSchema';
 
 /** What a dep source writes its batch through. An adapter satisfies it. */
@@ -150,7 +152,9 @@ export function useEditAnchorsDepSource(
       anchorUnder(world) {
         if (!effectiveId) return -1;
         const reachPx = registry.get('kitSettings')?.get('targets.anchorClickPx');
-        return anchorIndexUnder(access.getEditablePath(effectiveId), world, reachPx, registry.get('view')?.get().scale);
+        const camera = registry.get('view')?.get();
+        const scale = camera && drawnViewOf(sc, effectiveId, camera).scale;
+        return anchorIndexUnder(access.getEditablePath(effectiveId), world, reachPx, scale);
       },
       ...access,
     };
@@ -158,7 +162,14 @@ export function useEditAnchorsDepSource(
   useTransformFollower(() => pathEditFollower(sceneRef.current, stateRef.current.getExtensions()));
 }
 
-/** The members of the dep that read the scene and commit to it. */
+/** The view node `id` is drawn with: its layer's parallax view of `camera`, else the camera. A point in the node's
+ *  own plane is measured on screen at this view's scale. */
+function drawnViewOf(sc: Scene<unknown, string, unknown>, id: string, camera: View): View {
+  const layer = sc.get(id as NodeId)?.layer;
+  const parallax = layer === undefined ? undefined : sc.layers.find((l) => l.id === layer)?.parallax;
+  return parallax ? deriveParallaxView(camera, parallax) : camera;
+}
+
 /** The path path edit edits for `id` in `sc`, read through `extensions`, in world coords; null for a node that
  *  stores no edits. */
 export function editablePathIn(
