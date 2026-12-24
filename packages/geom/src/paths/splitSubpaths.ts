@@ -1,5 +1,7 @@
 import { forEachSegment, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
+import type { PointOrigin } from './anchorOrigins';
+import { pointOriginsOf } from './anchorValues';
 import { anchorRange, carryCorners } from './cornerCarry';
 import { withoutCorners } from './cornerSpec';
 
@@ -12,6 +14,15 @@ import { withoutCorners } from './cornerSpec';
  *  filled region. Each subpath keeps the corner specs of its own anchors. */
 export function splitSubpaths(path: PolygonPath): PolygonPath[] {
   return placeSubpaths(path).map((p) => p.sub);
+}
+
+/** {@link splitSubpaths}, each subpath with where its points came from in `path`, as `editAnchorSetTracked` answers
+ *  them: every anchor its own, but for an `M` added where a subpath opens without one, which has no origin. */
+export function splitSubpathsTracked(path: PolygonPath): { path: PolygonPath; origins: (PointOrigin | null)[] }[] {
+  return placeSubpaths(path).map(({ sub, sources }) => ({
+    path: sub,
+    origins: pointOriginsOf(path, sub, Array.from(sources, (a) => (a < 0 ? null : { a, b: a, t: 0 }))),
+  }));
 }
 
 /** {@link splitSubpaths}, each subpath with `sources`: for each of its anchor

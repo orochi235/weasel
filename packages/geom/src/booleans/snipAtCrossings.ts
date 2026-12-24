@@ -2,8 +2,7 @@ import type { Path } from '../path';
 import type { Point } from '../paths/cubicMath';
 import { flattenCubic, flattenQuadratic } from '../flatten';
 import { parseSubpaths } from './contours';
-import { snipPathByPolyline } from './splitBySegment';
-import { keepCorners } from '../paths/cornerRestore';
+import { beginSnipping, endSnipping, snipOnce, type SnippedPiece } from './snipTracked';
 
 /** Options for {@link snipPathsAtCrossings}. */
 export interface SnipAtCrossingsOptions {
@@ -14,7 +13,7 @@ export interface SnipAtCrossingsOptions {
 
 /**
  * Cut the stroke of every path in `paths` wherever another of them crosses
- * it, as {@link snipPathByPolyline} cuts along one polyline: an open subpath
+ * it, as `snipPathByPolyline` cuts along one polyline: an open subpath
  * becomes open runs between crossings, and a closed one is opened at them.
  * A path is not cut where it crosses itself.
  *
@@ -27,23 +26,31 @@ export function snipPathsAtCrossings(
   paths: readonly Path[],
   opts: SnipAtCrossingsOptions = {},
 ): (Path[] | null)[] {
+  return snipPathsAtCrossingsTracked(paths, opts).map((pieces) => pieces && pieces.map((piece) => piece.path));
+}
+
+/** {@link snipPathsAtCrossings}, each piece with where its points came from. */
+export function snipPathsAtCrossingsTracked(
+  paths: readonly Path[],
+  opts: SnipAtCrossingsOptions = {},
+): (SnippedPiece[] | null)[] {
   const tol = opts.flattenTolerance ?? 0.05;
   const cuts = paths.map((p) => cutLinesOf(p, tol));
   return paths.map((path, i) => {
-    let pieces: Path[] = [path];
+    let pieces = [beginSnipping(path)];
     let cut = false;
     cuts.forEach((lines, j) => {
       if (j === i) return;
       for (const line of lines) {
         pieces = pieces.flatMap((piece) => {
-          const snipped = snipPathByPolyline(piece, line);
+          const snipped = snipOnce(piece, line);
           if (!snipped) return [piece];
           cut = true;
           return snipped;
         });
       }
     });
-    return cut ? pieces.map((piece) => (piece.kind === 'polygon' ? keepCorners([path], piece) : piece)) : null;
+    return cut ? pieces.map((piece) => endSnipping(path, piece)) : null;
   });
 }
 

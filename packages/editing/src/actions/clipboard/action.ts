@@ -64,11 +64,10 @@ export function createClipboardCutAction(opts: DeleteActionOptions = {}): Action
         if (!deps.clipboard || !deps.operands || !deps.scene) return;
         const ids = deps.operands.get() as readonly NodeId[];
         if (ids.length === 0 || deleteEnabled(deps) !== true) return;
-        // What the delete takes: page structure stays, so it is not copied either.
-        const taken = withoutPageStructure(deps.scene, ids);
+        // Page structure stays, so it is not copied; the commit gets the operands Delete's would.
         // Snapshot before removal — `snapshotSelection` reads live nodes.
-        if (!deps.clipboard.copy(taken)) return;
-        commit(taken, deps);
+        if (!deps.clipboard.copy(withoutPageStructure(deps.scene, ids))) return;
+        commit(ids, deps);
       },
     },
     enabled: withClipboard(deleteEnabled),

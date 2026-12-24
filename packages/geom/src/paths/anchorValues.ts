@@ -3,22 +3,43 @@
  * that `editAnchorSetTracked` reported.
  */
 
-import { PATH_C, PATH_Q, PATH_Z, forEachSegment } from '../commands';
-import type { PolygonPath } from '../path';
+import { PATH_Z, forEachSegment, pathCommandCoordCount } from '../commands';
+import type { Path, PolygonPath } from '../path';
 import { heldBy, type PointOrigin } from './anchorOrigins';
 import { pathToAnchors } from './anchors';
 import { lerp } from '../scalar';
+
+/** For each anchor of `path`, counted as `countPathAnchors` counts them, the index of its point. */
+export function anchorPoints(path: PolygonPath): number[] {
+  const out: number[] = [];
+  forEachSegment(path.commands, path.coords, (cmd, ci) => {
+    if (cmd !== PATH_Z) out.push((ci + pathCommandCoordCount(cmd) - 2) >> 1);
+  }, { x: 0, y: 0 });
+  return out;
+}
+
+/**
+ * `origins`, one per anchor of `after` and naming anchors of `before`, as {@link anchorOriginsOf} counts both, by
+ * point of each path instead: what `editAnchorSetTracked` answers. A control point has none.
+ */
+export function pointOriginsOf(
+  before: Path, after: PolygonPath, origins: readonly (PointOrigin | null)[],
+): (PointOrigin | null)[] {
+  // A rect's four corners are its points.
+  const from = before.kind === 'rect' ? [0, 1, 2, 3] : anchorPoints(before);
+  const out: (PointOrigin | null)[] = new Array(after.coords.length >> 1).fill(null);
+  anchorPoints(after).forEach((point, k) => {
+    const o = origins[k];
+    if (o) out[point] = { ...o, a: from[o.a]!, b: from[o.b]! };
+  });
+  return out;
+}
 
 /** For each point of `path`, the index of the anchor it ends, as `countPathAnchors` counts
  *  them (one per M, L, C and Q), or -1 for a control point. */
 function anchorOfPoint(path: PolygonPath): Int32Array {
   const owner = new Int32Array(path.coords.length >> 1).fill(-1);
-  let anchor = 0;
-  forEachSegment(path.commands, path.coords, (cmd, ci) => {
-    if (cmd === PATH_Z) return;
-    const n = cmd === PATH_C ? 6 : cmd === PATH_Q ? 4 : 2;
-    owner[(ci + n - 2) >> 1] = anchor++;
-  }, { x: 0, y: 0 });
+  anchorPoints(path).forEach((point, anchor) => { owner[point] = anchor; });
   return owner;
 }
 

@@ -2,11 +2,16 @@
 
 import { quadraticRoots, splitCubicAt, splitQuadraticAt } from '../curve';
 import { ringSignedArea } from '../polyline';
+import { lerp } from '../scalar';
 import type { Point } from '../paths/cubicMath';
 import { nearestOnCubic, nearestOnQuadratic, nearestOnSegment, type CurveNearest } from '../nearest';
 
+/** The stretch of a source path's segment that a segment is: the anchors that segment runs between, as
+ *  `countPathAnchors` counts them and -1 for one no command stores, and the parameters it starts and ends at. */
+export interface SegSource { a: number; b: number; t0: number; t1: number }
+
 /** A Bézier segment by its control points: 2 = line, 3 = quadratic, 4 = cubic. */
-export type Seg = Point[] & { readonly syntheticClose?: true };
+export type Seg = Point[] & { readonly syntheticClose?: true; readonly source?: SegSource };
 export type Contour = Seg[];
 
 /** A point on a contour: segment index and parameter. */
@@ -62,7 +67,7 @@ function splitSeg(s: Seg, t: number): [Seg, Seg] {
   return [pts(l), pts(r)];
 }
 
-/** The part of `s` between t0 and t1, with its ends snapped to the given points. */
+/** The part of `s` between t0 and t1, with its ends snapped to the given points; its `source` is cut the same. */
 export function subSeg(s: Seg, t0: number, t1: number, p0: Point, p1: Point): Seg | null {
   if (t1 - t0 <= 0) return null;
   let out = s;
@@ -72,7 +77,9 @@ export function subSeg(s: Seg, t0: number, t1: number, p0: Point, p1: Point): Se
   out = out.slice();
   out[0] = p0;
   out[out.length - 1] = p1;
-  return out;
+  if (!s.source) return out;
+  const along = (t: number) => (t >= 1 ? s.source!.t1 : lerp(s.source!.t0, s.source!.t1, t));
+  return Object.assign(out, { source: { ...s.source, t0: along(t0), t1: along(t1) } });
 }
 
 export const reverseContour = (c: Contour): Contour => c.map((s) => s.slice().reverse()).reverse();

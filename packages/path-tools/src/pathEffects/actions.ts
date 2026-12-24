@@ -7,16 +7,17 @@ import {
   type Action, type ActionDeps, ActionDisabledReason, type ActionParamsOf, BETWEEN_GESTURES, defineAction, type ImmediateInvoker,
 } from '@weasel-js/routing';
 import { maxOf, worldEditToStorage } from '@weasel-js/geom';
-import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, resolvePartPaint, registeredPathEffects, type AnyNode, slotOf, pathOperationTags, type AnyScene } from '@weasel-js/core';
+import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, resolvePartPaint, registeredPathEffects, sceneInheritedPaintOf, type AnyNode, slotOf, sourcesOf, pathOperationTags, type AnyScene } from '@weasel-js/core';
 import { isTextData } from '@weasel-js/text';
 import { newEffect, withEffectSettings } from './params';
 import { hiddenOnItsOwn, hiddenOps } from './hiding';
+import { readsAsSource } from './readable';
 import { icon } from '../icons.gen';
 import { pathEffectSettingsForm } from './settingsForm';
 import { PATH_EFFECT_PARAMS } from './effectForms';
 import type {} from '../actionParamSchema';
 import { getOwn } from '@weasel-js/registry';
-import { hiddenSourceDeleteOps } from '@weasel-js/editing';
+import { planReplace, type ReplacePlan, replaceOps } from '../shared/replaceNodes';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** The `group` every path-effect action is in, for an `<ActionBar>`. */
@@ -46,9 +47,11 @@ export function selectedEffects(deps: ActionDeps | undefined, ids?: readonly str
     });
 }
 
-/** Whether the selection holds a path effect, or `ids` name one of `kind`: what editing and expanding work on. */
-function holdsEffect(deps?: ActionDeps, ids?: readonly string[], kind?: unknown): true | ActionDisabledReason {
-  return selectedEffects(deps, ids, kind).length > 0 ? true : ActionDisabledReason.SelectionRequired;
+/** The effects {@link selectedEffects} finds, or why an action writing them cannot: there are none, or one is locked. */
+function writableEffects(deps: ActionDeps | undefined, ids?: readonly string[], kind?: unknown): AnyNode[] | ActionDisabledReason {
+  const effects = selectedEffects(deps, ids, kind);
+  if (effects.length === 0) return ActionDisabledReason.SelectionRequired;
+  return effects.some((n) => deps!.scene!.isLocked(n.id)) ? ActionDisabledReason.Locked : effects;
 }
 
 /** The id of an action making a path effect: its kind's. */
@@ -73,10 +76,15 @@ interface CreateSpec<Id extends CreateId = CreateId> {
   order?(leaves: readonly AnyNode[]): AnyNode[] | null;
 }
 
-/** The sources `spec` makes from the selection, or `null` when it cannot. */
-function sourcesFor(spec: CreateSpec, deps: ActionDeps | undefined): AnyNode[] | null {
+/** The sources of each effect `spec` makes from the selection, or `null` when it can make none: a source with no
+ *  outline to read would leave its effect showing nothing. */
+function sourcesFor(spec: CreateSpec, deps: ActionDeps | undefined): AnyNode[][] | null {
   const leaves = selectedLeaves(deps, spec.each ? 1 : 2);
-  return leaves && spec.order ? spec.order(leaves) : leaves;
+  const ordered = leaves && spec.order ? spec.order(leaves) : leaves;
+  if (!ordered) return null;
+  const groups = spec.each ? ordered.map((n) => [n]) : [ordered.slice(0, spec.third ? 3 : 2)];
+  const readable = groups.filter((group) => group.every((n) => readsAsSource(deps!.scene as AnyScene, n.id)));
+  return readable.length > 0 ? readable : null;
 }
 
 function createEffectAction<const Id extends CreateId>(spec: CreateSpec<Id>) {
@@ -97,14 +105,11 @@ function createEffectAction<const Id extends CreateId>(spec: CreateSpec<Id>) {
       timing: 'immediate',
       run: (deps, params) => {
         const scene = deps.scene as AnyScene | undefined;
-        const leaves = sourcesFor(spec, deps);
-        if (!scene || !leaves) return;
+        const found = sourcesFor(spec, deps);
+        if (!scene || !found) return;
         const derivations = registeredPathEffects(scene.registry)!;
-        const [a, b, c] = leaves as [AnyNode, AnyNode, AnyNode?];
         // Top slot first, so an insert cannot shift a later one's index.
-        const groups = spec.each
-          ? leaves.map((n) => [n]).sort(([x], [y]) => slotOf(scene, y!.id) - slotOf(scene, x!.id))
-          : [spec.third && c ? [a, b, c] : [a, b]];
+        const groups = found.sort(([x], [y]) => slotOf(scene, y!.id) - slotOf(scene, x!.id));
         const settled = newEffect(spec.kind, params);
         const ops: Op[] = [];
         const made: NodeId[] = [];
@@ -219,7 +224,7 @@ const EDIT_LABEL = 'Edit Path Effect';
  * selected ones, and of those only the `params.kind` ones when given. Every
  * other param is a setting, laid over each effect's own, and one that would
  * change nothing commits nothing. Its settings form shows what the selection
- * holds. Consecutive edits
+ * holds. Disabled while any of those effects is locked. Consecutive edits
  * of one effect coalesce, so a slider dragged through many values is one
  * undo step where the scene coalesces.
  */
@@ -229,12 +234,17 @@ export const editPathEffectAction = defineAction({
   icon: icon('core:tune'),
   requires: ['operands', 'scene', 'applyOps'],
   settings: pathEffectSettingsForm,
-  enabled: (deps, _at, _carried, p) => holdsEffect(deps, p?.ids, p?.kind),
+  enabled: (deps, _at, _carried, p) => {
+    const effects = writableEffects(deps, p?.ids, p?.kind);
+    return typeof effects === 'string' ? effects : true;
+  },
   invoker: {
     timing: 'immediate',
     run: (deps, p) => {
+      const effects = writableEffects(deps, p?.ids, p?.kind);
+      if (typeof effects === 'string') return;
       const ops: Op[] = [];
-      for (const node of selectedEffects(deps, p?.ids, p?.kind)) {
+      for (const node of effects) {
         const effect = pathEffectOf(node)!;
         const next = withEffectSettings(effect, p);
         if (sameEffect(effect, next)) continue;
@@ -261,47 +271,47 @@ function sameEffect(a: PathEffect, b: PathEffect): boolean {
 
 const EXPAND_LABEL = 'Expand to Paths';
 
-/** The paths `node`, a path effect, shows, as new nodes in its paint under its parent. */
-function expandedCopies(scene: AnyScene, node: AnyNode): AnyNode[] {
-  const sources = (Array.isArray(node.dependsOn) ? node.dependsOn : []).map((id) => derivedDepOf(documentOf(scene), id, node));
-  return (pathEffectParts(node, sources) ?? []).map((part) => {
+type EffectParts = NonNullable<ReturnType<typeof pathEffectParts>>;
+
+/** The selected effects that show something, each with its parts: expanding one that shows nothing would delete it, and
+ *  the sources it hid, for no paths in their place. */
+function shownEffects(deps: ActionDeps | undefined): { node: AnyNode; parts: EffectParts }[] {
+  const scene = deps?.scene as AnyScene | undefined;
+  return selectedEffects(deps).flatMap((node) => {
+    const parts = pathEffectParts(node, sourcesOf(node).map((id) => derivedDepOf(documentOf(scene!), id, node)));
+    return parts && parts.length > 0 ? [{ node, parts }] : [];
+  });
+}
+
+/** `parts`, what path effect `node` shows, as new nodes in its paint under its parent. */
+function expandedCopies(scene: AnyScene, node: AnyNode, parts: EffectParts): AnyNode[] {
+  const inherited = sceneInheritedPaintOf(scene)(node);
+  return parts.map((part) => {
     const { pose, path } = worldEditToStorage({ x: 0, y: 0, width: 0, height: 0 }, part.path);
-    const { fill, stroke } = resolvePartPaint(part, node.data as Parameters<typeof resolvePartPaint>[1]);
+    const { fill, stroke } = resolvePartPaint(part, node.data as Parameters<typeof resolvePartPaint>[1], inherited);
     const data = { path, ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) };
     return { id: scene.mintId(), kind: 'mark', layer: node.layer, parent: node.parent, pose, data } as AnyNode;
   });
 }
 
-/**
- * The ops replacing each of `effects`, top slot first, with the paths it shows. A delete takes the effects that
- * derive from the deleted one along with it, so an effect an earlier delete took gets no delete of its own, and each
- * insert's slot counts out the siblings below it already taken.
- */
-function expandOps(scene: AnyScene, effects: readonly { node: AnyNode; at: number }[]): { ops: Op[]; made: string[] } {
-  const ops: Op[] = [];
-  const made: string[] = [];
-  const taken = new Set<string>();
-  for (const { node, at } of effects) {
-    const copies = expandedCopies(scene, node);
-    if (!taken.has(node.id)) {
-      ops.push(coreOps.deleteNode(scene, node, EXPAND_LABEL));
-      for (const id of scene.removalClosure([node.id as NodeId])) taken.add(id);
-    }
-    const siblings = node.parent == null ? scene.roots : scene.childrenOf(node.parent as NodeId);
-    const slot = at < 0 ? at : at - siblings.slice(0, at).filter((id) => taken.has(id)).length;
-    copies.forEach((copy, k) => {
-      ops.push(coreOps.insertNode(copy, slot < 0 ? slot : slot + k, EXPAND_LABEL));
-      made.push(copy.id);
-    });
-  }
-  return { ops, made };
+/** The selected effects that show something, and which of them can be replaced. */
+function planExpand(deps: ActionDeps | undefined): { shown: { node: AnyNode; parts: EffectParts }[]; plan: ReplacePlan } {
+  const shown = shownEffects(deps);
+  const plan = planReplace(deps?.scene as AnyScene, shown.map(({ node, parts }) => ({
+    id: node.id, standIn: () => (parts.length === 1 ? 'path' : 'none'),
+  })), { effects: true });
+  return { shown: shown.filter(({ node }) => plan.going.has(node.id)), plan };
 }
 
 /**
  * Turn each selected path effect into the ordinary paths it shows, in its
  * slot and in its paint, and select them. Its sources stay, and the paths no
  * longer follow them — except the sources an effect hid, which go with it
- * unless another effect still reads them.
+ * unless another effect still reads them. Its children stay, above the paths.
+ * Another effect left reading an expanded one reads the path in
+ * its place, where there is just one it can read. Otherwise the expanded
+ * effect is left as it is, as is one that shows nothing. Disabled while
+ * anything this would write or remove is locked.
  */
 export const expandPathEffectAction: Action & { requires: string[] } = {
   id: 'expandPathEffect',
@@ -316,16 +326,16 @@ export const expandPathEffectAction: Action & { requires: string[] } = {
     run: (deps) => {
       const scene = deps.scene as AnyScene | undefined;
       if (!scene) return;
-      // Top slot first, so a delete cannot shift a later one's index.
-      const effects = selectedEffects(deps)
-        .map((node) => ({ node, at: slotOf(scene, node.id) }))
-        .sort((x, y) => y.at - x.at);
-      const { ops, made } = expandOps(scene, effects);
-      if (ops.length === 0) return;
-      // Last, so each delete finds its source's slot after the expansion.
-      ops.push(...hiddenSourceDeleteOps(scene, effects.map((e) => e.node.id), EXPAND_LABEL));
-      commitOps(deps, ops, EXPAND_LABEL, { select: made });
+      const { shown, plan } = planExpand(deps);
+      if (shown.length === 0) return;
+      const made = new Map(shown.map(({ node, parts }) => [node.id, { nodes: expandedCopies(scene, node, parts) }]));
+      commitOps(deps, replaceOps(scene, plan, made, EXPAND_LABEL), EXPAND_LABEL, {
+        select: [...made.values()].flatMap(({ nodes }) => nodes.map((n) => n.id)),
+      });
     },
   } satisfies ImmediateInvoker,
-  enabled: (deps) => holdsEffect(deps),
+  enabled: (deps) => {
+    if (selectedEffects(deps).length === 0) return ActionDisabledReason.SelectionRequired;
+    return planExpand(deps).plan.reason ?? true;
+  },
 };

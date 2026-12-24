@@ -478,3 +478,27 @@ describe('reorder leaves page structure to the page API', () => {
     expect(scene.roots).toEqual(['a', 'p1', 'p2']);
   });
 });
+
+describe('reorder steps within a layer', () => {
+  // `a` and `c` sit on the lower layer, `b` on the upper one; paint order is layer-major, so `b` is above both.
+  function layeredScene(roots: string[], locked: string[] = []) {
+    const scene = makeScene(roots);
+    scene.get.mockImplementation((id: NodeId) => ({ id, parent: null, layer: id === 'b' ? 'upper' : 'lower' }));
+    scene.isLocked.mockImplementation((id: NodeId) => locked.includes(id));
+    return scene;
+  }
+
+  it('brings a node past the next sibling on its own layer, the other layer keeping its slot', () => {
+    const scene = layeredScene(['a', 'b', 'c'], ['b']);
+    const selection = makeSelection(['a']);
+    expect(reorderForwardAction.enabled!({ operands: selection, scene } as never)).toBe(true);
+    (reorderForwardAction.invoker as ImmediateInvoker).run(stubDeps({ operands: selection, scene }), { distance: 'adjacent' });
+    expect(scene.roots).toEqual(['c', 'b', 'a']);
+  });
+
+  it('is not applicable where only a sibling on another layer lies behind', () => {
+    const scene = layeredScene(['b', 'a', 'c']);
+    const selection = makeSelection(['a']);
+    expect(reorderBackwardAction.enabled!({ operands: selection, scene } as never)).toBe('not-applicable');
+  });
+});

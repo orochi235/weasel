@@ -5,3 +5,4 @@ export {
   GIRTH_UNHOVER_ID, type GirthDragParams, type GirthDragShown, type GirthEnv, type GirthFocus,
 } from './girthActions';
 export type { GirthEdgeHit, GirthGrip, GirthTarget } from './widthEdit';
+export type { PathPlace } from './girthPath';

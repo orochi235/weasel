@@ -52,6 +52,8 @@ export { strokeEdgesAtAnchors } from './anchorEdges';
 export type { AnchorNormal } from './anchorEdges';
 export { nearestStrokeEdge } from './strokeEdge';
 export type { StrokeEdgeHit, StrokeEdgeOptions, StrokeEdgeSegment, StrokeSide } from './strokeEdge';
+export { headParts, headRing, withoutHeadsApart } from './headParts';
+export type { HeadPart, HeadPartsOptions } from './headParts';
 export { strokeToPath } from './strokeToPath';
 export type { StrokeToPathOptions } from './strokeToPath';
 export { offsetPath } from './offsetPath';

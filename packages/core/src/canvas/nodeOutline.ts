@@ -4,7 +4,7 @@
  * Outlines, Outline Stroke and the path gestures that convert what they reach read it through
  * {@link NodeShapeEntry.outline}; a kind whose silhouette is its outline declares none.
  */
-import type { Path } from '@weasel-js/geom';
+import type { Path, Rect } from '@weasel-js/geom';
 import type { PathPaint } from 'canvas/nodeShapes/nodePaint';
 import { inheritedPaintIn, type InheritedPaint } from 'core/scene/inheritedPaint';
 import type { Node, NodeId, Scene } from 'core/scene/types';
@@ -22,6 +22,9 @@ export interface PaintedPath extends PathPaint {
 export interface NodeOutline {
   /** Whether any part wears a stroke that covers anything, read without building the outline. */
   readonly stroked: boolean;
+  /** The box the parts' `'bounds'` paints are fractions of, in the frame the node draws in (`poseFrameOf`). Absent,
+   *  each part's own bounds. */
+  readonly paintBox?: Rect;
   /** The outline as one world-space path, paint ignored; empty when nothing inks. Throws
    *  {@link NodeOutlineError} when it cannot be built. */
   path(): Path;

@@ -13,6 +13,7 @@ export function textOutlineOf(d: TextNodeData, box: PathInWorldPose, inherited?:
   const data: TextOutlineSource = { text, runs, style, verticalAlign, fit, fill, stroke };
   return {
     stroked: hasStroke(stroke) || !!runs?.some((r) => hasStroke(r.stroke)),
+    paintBox: { x: box.x, y: box.y, width: box.width, height: box.height },
     path: () => outlined(() => textToPath(data, box)),
     parts: () => outlined(() => textToPathsByPaint(data, box)),
     load: () => loadTextOutlines(data),
@@ -26,6 +27,7 @@ export function clippedOutline(outline: NodeOutline, clip: Path): NodeOutline {
   const cut = (path: Path): Path => (box && inside(boundsOfPath(path), box) ? path : pathIntersect(path, clip));
   return {
     stroked: outline.stroked,
+    ...(outline.paintBox ? { paintBox: outline.paintBox } : {}),
     path: () => cut(outline.path()),
     parts: () => outline.parts().map((p) => ({ ...p, path: cut(p.path) })).filter((p) => !emptyPath(p.path)),
     load: () => outline.load(),

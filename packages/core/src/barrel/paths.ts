@@ -233,7 +233,7 @@ export {
   type PathNode,
 } from '../interactions/actions/pathCommands/pathNodes';
 export { nodeFrameOf, shownIn, shownNodeOf, storesEdits, type FramedNode, type NodeFrame } from '../domains/paths/nodeFrame';
-export { anchorDataPatch } from '../domains/paths/anchorData';
+export { anchorDataPatch, withoutAnchorData } from '../domains/paths/anchorData';
 export { representationOf } from '../domains/paths/pathRepresentation';
 export { segmentUnder } from '../interactions/actions/defaults/segmentUnder';
 export {

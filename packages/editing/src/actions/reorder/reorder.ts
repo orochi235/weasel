@@ -1,5 +1,5 @@
-import { defaultCommitAdapter, operandMethods, bringForward, bringToFront, sendBackward, sendToBack, requiresContent, withoutPageStructure } from '@weasel-js/core';
-import type { OperandsDep, NodeId, Scene, Op } from '@weasel-js/core';
+import { defaultCommitAdapter, operandMethods, reorderSiblings, requiresContent, withoutPageStructure } from '@weasel-js/core';
+import type { OperandsDep, NodeId, Scene, Op, ReorderDirection } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, BETWEEN_GESTURES } from '@weasel-js/routing';
 import type { ReorderParams } from '../../actionParamSchema';
@@ -44,12 +44,10 @@ function reorderSelection(
   else scene.applyBatch([op], 'Reorder', defaultCommitAdapter(scene, operandMethods(selection)));
 }
 
-const ORDER_FNS = { forward: bringForward, backward: sendBackward, front: bringToFront, back: sendToBack } as const;
-
-/** What a reorder of `ids` would do, as `ops.reorder` partitions them by parent: nothing, or change some
- *  child order; `'locked'` when that shifts a locked node, which keeps its place in the stack (my call,
+/** What a reorder of `ids` would do, as `ops.reorder` partitions them by parent and each parent's children by
+ *  layer: nothing, or change some child order; `'locked'` when that shifts a locked node, which keeps its place in the stack (my call,
  *  2026-11-10, after the 2026-11-09 locked ruling). */
-function reorderPlan(scene: Scene<unknown, string, unknown>, ids: readonly string[], direction: keyof typeof ORDER_FNS): 'none' | 'moves' | 'locked' {
+function reorderPlan(scene: Scene<unknown, string, unknown>, ids: readonly string[], direction: ReorderDirection): 'none' | 'moves' | 'locked' {
   const a = defaultCommitAdapter(scene);
   const byParent = new Map<string | null, string[]>();
   for (const id of ids) {
@@ -60,7 +58,7 @@ function reorderPlan(scene: Scene<unknown, string, unknown>, ids: readonly strin
   let plan: 'none' | 'moves' = 'none';
   for (const [parent, moving] of byParent) {
     const before = a.getChildren(parent);
-    const after = ORDER_FNS[direction](before, moving);
+    const after = reorderSiblings(before, moving, direction, (id) => a.getNode(id)?.layer);
     if (sameList(before, after)) continue;
     plan = 'moves';
     if (before.some((id, i) => after[i] !== id && scene.isLocked(id as NodeId))) return 'locked';
@@ -68,7 +66,7 @@ function reorderPlan(scene: Scene<unknown, string, unknown>, ids: readonly strin
   return plan;
 }
 
-function reorderDirection(direction: 'forward' | 'backward', distance: ReorderDistance): keyof typeof ORDER_FNS {
+function reorderDirection(direction: 'forward' | 'backward', distance: ReorderDistance): ReorderDirection {
   return direction === 'forward'
     ? distance === 'extreme' ? 'front' : 'forward'
     : distance === 'extreme' ? 'back' : 'backward';

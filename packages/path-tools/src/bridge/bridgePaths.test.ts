@@ -14,6 +14,8 @@ function setup(nodes: Record<string, { pose: unknown; data: unknown }>, selected
     overrides: { read: () => undefined },
     get: (id: NodeId) => byId.get(id),
     childrenOf: () => [],
+    isLocked: () => false,
+    removalClosure: (ids: readonly NodeId[]) => ids,
     get roots() { return [...byId.keys()].map(asNodeId); },
     mintId: () => asNodeId('minted'),
     applyBatch: vi.fn(),

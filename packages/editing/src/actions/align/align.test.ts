@@ -14,13 +14,18 @@ interface RectPose { x: number; y: number; width: number; height: number; rotati
 function makeRectAdapter(initial: string[] = [], poses: Record<string, RectPose> = {}) {
   let selection: NodeId[] = [...initial] as NodeId[];
   const batches: { ops: Op[]; label: string }[] = [];
+  const gone = new Set<string>();
   const adapter: AlignAdapter<RectPose> = {
     getSelection: () => selection,
-    getPose: (id) => poses[id] ?? { x: 0, y: 0, width: 0, height: 0 },
+    getNode: (id) => (gone.has(id) ? undefined : { id }),
+    getPose: (id) => {
+      if (gone.has(id)) throw new Error(`unknown node ${id}`);
+      return poses[id] ?? { x: 0, y: 0, width: 0, height: 0 };
+    },
     getParent: () => null,
     applyOps: (ops, label) => { batches.push({ ops, label: label ?? '' }); },
   };
-  return { adapter, batches, setSel: (ids: string[]) => { selection = [...ids] as NodeId[]; } };
+  return { adapter, batches, gone, setSel: (ids: string[]) => { selection = [...ids] as NodeId[]; } };
 }
 
 function applyOp<T>(op: Op): { id: string; pose: T } {
@@ -166,6 +171,7 @@ describe('useAlign', () => {
     const batches: { ops: Op[]; label: string }[] = [];
     const adapter: AlignAdapter<Path> = {
       getSelection: () => selection,
+      getNode: (id) => ({ id }),
       getPose: (id) => (id === 'a' ? triA : triB),
       getParent: () => null,
       applyOps: (ops, label) => batches.push({ ops, label: label ?? '' }),
@@ -247,6 +253,17 @@ describe('useAlign reference', () => {
     act(() => { result.current.align('bottom', { node: 'b' as NodeId }); });
     expect(helpers.batches[0].ops).toHaveLength(1);
     expect(applyOp<RectPose>(helpers.batches[0].ops[0])).toMatchObject({ id: 'a', pose: { y: 15 } });
+  });
+
+  it('aligns nothing to a key node that has been deleted, and skips a deleted selected id', () => {
+    const helpers = makeRectAdapter(['a', 'c'], poses);
+    helpers.gone.add('k');
+    helpers.gone.add('c');
+    const { result } = renderHook(() => useAlign(helpers.adapter));
+    act(() => { result.current.align('left', { node: 'k' as NodeId }); });
+    act(() => { result.current.align('left', { x: 100, y: 0 }); });
+    expect(helpers.batches).toHaveLength(1);
+    expect(helpers.batches[0].ops.map((op) => applyOp<RectPose>(op).id)).toEqual(['a']);
   });
 
   it("'pointer' reads the surrounding pointer store", () => {

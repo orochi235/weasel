@@ -305,8 +305,10 @@ answers the `{ pose, data? }` each copy is stored with, and which answers `{ ops
 - **The first selected node leads**, as in a move: where one offset is a different world step for each pose, as under
   a 3D camera, every copy takes that node's.
 - **Geometry in `data` moves with the pose** through the `geometryProjection` dep, as a move's does.
-- **Dependencies follow the copies.** A copy that derives from an id list follows the copy of each source copied
-  with it, and the original of each that was not.
+- **Dependencies follow the copies.** A copy whose pose derives from an id list brings copies of what it is drawn
+  from, through any depth (`derivedSources`), offset with it, each under its original's parent and hidden as its
+  original is, and none of them selected; so the copy lands offset. A copy that derives only its path, as a wire
+  does, follows the copy of each node in its list copied with it, and the original of each that was not.
 - **A locked node is copied unlocked**, then locked again by a `setLocked` op at the end of the batch, since the
   scene refuses an insert under a locked node.
 

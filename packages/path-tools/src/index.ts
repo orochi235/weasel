@@ -45,7 +45,7 @@ export { deleteSelectedMark, editTargetOf, markUnder } from './pathEdit/pathEdit
 export { createJoinPathsAction, planJoin, type JoinPlan } from './pathCommands/cutJoin';
 export { releaseCompoundAction } from './pathCommands/releaseCompound';
 export { DEFAULT_SIMPLIFY_TOLERANCE, OFFSET_PATH_PARAMS, SIMPLIFY_PATH_PARAMS } from './pathCommands/simplifyOffset';
-export { createLivePathEditAction, type LivePathEditSpec } from './pathCommands/livePathEdit';
+export { createLivePathEditAction, type LivePathEdit, type LivePathEditSpec, type TrackedPathEdit } from './pathCommands/livePathEdit';
 export {
   applyCreateOutlines, type CreateOutlinesAdapter, type CreateOutlinesReads, type CreateOutlinesResult, type OutlinePathSpec,
 } from './outlines/createOutlines';
@@ -134,7 +134,7 @@ export {
 } from './shapeBuilder';
 export {
   useGirthTool, createGirthOverlay, createGirthActions, DEFAULT_GIRTH_REACH_PX, GIRTH_CLEAR_ID, GIRTH_DRAG_ID,
-  GIRTH_DRAG_PARAMS, GIRTH_HOVER_ID, GIRTH_UNHOVER_ID, type GirthDragParams, type GirthDragShown, type UseGirthToolOptions, type GirthEdgeHit, type GirthEnv, type GirthFocus, type GirthGrip, type GirthTarget,
+  GIRTH_DRAG_PARAMS, GIRTH_HOVER_ID, GIRTH_UNHOVER_ID, type GirthDragParams, type GirthDragShown, type UseGirthToolOptions, type GirthEdgeHit, type GirthEnv, type GirthFocus, type GirthGrip, type GirthTarget, type PathPlace,
 } from './girth';
 
 // ─── Spiro curves ──────────────────────────────────────────────────────────

@@ -26,9 +26,12 @@ export function keepCorner(to: PenAnchor, from: PenAnchor): void {
  * Fit `pts` with cubics held to the end tangents, each the longest stretch one
  * cubic holds within `tol`, and append the anchors after the first to `out`
  * (the first too when `out` is empty). `closing` folds the final anchor,
- * which lands on the subpath's first, into that first one.
+ * which lands on the subpath's first, into that first one. `ends` hears which of
+ * `pts` each anchor appended after the first is.
  */
-export function fitPointRun(pts: Point[], tStart: Point, tEnd: Point, tol: number, out: PenAnchor[], closing: boolean): void {
+export function fitPointRun(
+  pts: Point[], tStart: Point, tEnd: Point, tol: number, out: PenAnchor[], closing: boolean, ends?: (at: number) => void,
+): void {
   if (out.length === 0) out.push({ x: pts[0].x, y: pts[0].y });
   const segs: Seg[] = [];
   fitGreedy(pts, tStart, tEnd, tol, segs);
@@ -41,6 +44,7 @@ export function fitPointRun(pts: Point[], tStart: Point, tEnd: Point, tol: numbe
       return;
     }
     out.push(seg.c2 ? { x: seg.end.x, y: seg.end.y, inHandle: seg.c2 } : { x: seg.end.x, y: seg.end.y });
+    ends?.(pts.indexOf(seg.end));
   });
 }
 

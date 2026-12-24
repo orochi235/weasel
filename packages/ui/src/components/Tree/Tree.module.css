@@ -196,9 +196,11 @@
   gap: var(--wzl-space-2);
 }
 
-/* A treegrid row's first cell: it adds no box, so the row lays its content out as a tree row's own. */
+/* A treegrid row's first cell: it adds no box, so the row lays its content out as a tree row's own. It carries the
+   row's gap down for a link in it to inherit. */
 .cell {
   display: contents;
+  gap: inherit;
 }
 
 /* A treegrid row's link: from the row's start edge, over the gutter, to its controls. */

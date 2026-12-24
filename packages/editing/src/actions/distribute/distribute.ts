@@ -19,6 +19,8 @@ export type DistributeMode = 'centers' | 'gaps';
 /** Adapter for `useDistribute`. */
 export interface DistributeAdapter<TPose> {
   getSelection(): NodeId[];
+  /** The node, or `undefined` when it is not in the scene: a selected id that is gone is skipped. */
+  getNode(id: NodeId): { id: string } | undefined | null;
   /** The pose as stored — local to the node's parent. */
   getPose(id: NodeId): TPose;
   /** The node's container, `null` for a root: the chain a pose is composed
@@ -82,7 +84,7 @@ export function useDistribute<TPose>(
       },
       o.composition ?? (IDENTITY_POSE_COMPOSITION as PoseComposition<TPose>),
     );
-    const sel = uncarried(frame as PoseFrame<unknown>, a.getSelection());
+    const sel = uncarried(frame as PoseFrame<unknown>, a.getSelection().filter((id) => a.getNode(id)));
     if (sel.length < 3) return;
     const boxOf = alignBoxReader(o, geom, frame.world);
     const items = sel.map((id) => {

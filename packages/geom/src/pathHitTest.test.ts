@@ -49,8 +49,10 @@ describe('polygonIntersectsPath — rect paths', () => {
   it('misses a disjoint rect', () => {
     expect(polygonIntersectsPath(SQUARE, rect(20, 20, 4, 4))).toBe(false);
   });
-  it('misses on a degenerate polygon (< 3 vertices)', () => {
-    expect(polygonIntersectsPath([{ x: 0, y: 0 }, { x: 1, y: 1 }], rect(0, 0, 1, 1))).toBe(false);
+  it('reads two vertices as a flat polygon that meets what its line crosses', () => {
+    expect(polygonIntersectsPath([{ x: -1, y: 0.5 }, { x: 2, y: 0.5 }], rect(0, 0, 1, 1))).toBe(true);
+    expect(polygonIntersectsPath([{ x: -1, y: 2 }, { x: 2, y: 2 }], rect(0, 0, 1, 1))).toBe(false);
+    expect(polygonIntersectsPath([{ x: 0, y: 0 }], rect(0, 0, 1, 1))).toBe(false);
   });
 });
 

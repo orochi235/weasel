@@ -309,7 +309,7 @@ answers its `JoinPlan` (`keep`, `drop`, `path`, `anchorData`) or null.
 | Action | Key | Group | What it does |
 |---|---|---|---|
 | `createOutlines` ("Create Outlines") | Mod+Enter | `text` | Replaces each operand that has an outline (a text node's glyphs) with path nodes carrying it: one path per paint it wears. |
-| `outlineStroke` ("Outline Stroke") | none | `pathfinder` | Replaces each stroked path, or stroked outline, with the region its stroke covers, filled in the stroke's paint; a filled node keeps its fill as a path of its own underneath. The view's scale goes with it. |
+| `outlineStroke` ("Outline Stroke") | none | `pathfinder` | Replaces each stroked path, or stroked outline, with the region its stroke covers, filled in the stroke's paint; a filled node keeps its fill as a path of its own underneath, and a marker head with a paint of its own becomes paths in it on top. The view's scale goes with it. |
 
 - **The replacement takes the node's slot**, so stacking is unchanged; several paths from one source go in a container
   when the adapter's `createContainerNode` mints one, else flat in that slot. What replaced the operands is selected.
@@ -329,6 +329,7 @@ replaces it and does nothing outside a `<DepRegistryProvider>`.
 | `getOutline(id)` | The node's `NodeOutline`, or `undefined` for none. |
 | `getWorldPath?(id)`, `getPaint?(id)` | A path node's world path and paint; Outline Stroke passes over a path node lacking either. |
 | `getStrokeFrame?(id)` | The matrix from the frame the stroke is drawn in to world, or null; absent, every stroke is outlined in world. |
+| `getLocalPath?(id)` | A path node's path before that frame turns it; with it, an aligned stroke on a turned rect is outlined as it is drawn. |
 | `createPathNode(path, sourceId, spec)` | Mint one path, `path` in world, wearing the `OutlinePathSpec`'s fill and stroke under its `parent`. Anything else of the source worth keeping is the adapter's to copy. |
 | `createContainerNode?(sourceId, { parent, bounds })` | Mint the container for a source's several paths; absent, they are laid flat. |
 | `getNode`, `getParent`, `getChildren` | The tree, and the whole node a delete captures. |

@@ -13,13 +13,15 @@ import type { CreateOutlinesAdapter } from './createOutlines';
 /**
  * A Create Outlines adapter over the scene's leaves, acting on the operands. A source that becomes one path is
  * replaced by it, and the path keeps the rest of the source's data less its content (`pieceData`); a source that
- * becomes several becomes an envelope group of them, and the group keeps that data instead.
+ * becomes several becomes an envelope group of them, and the group keeps that data instead. A source's children stay.
  */
 export function createSceneOutlinesAdapter(reads: SceneLeafReads): CreateOutlinesAdapter {
-  const { getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getNode, getParent, getChildren, applyOps } =
-    createSceneBooleansAdapter(reads);
+  const {
+    getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getLocalPath, getNode, getParent, getChildren, applyOps,
+  } = createSceneBooleansAdapter(reads);
   return {
-    getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getNode, getParent, getChildren, applyOps,
+    getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getLocalPath, getNode, getParent, getChildren, applyOps,
+    getScene: () => reads.scene(),
     createPathNode: (path, sourceId, { fill, stroke, parent }) => {
       const home = reads.scene().get(asNodeId(sourceId))?.parent ?? null;
       // A path under the source's own parent stands in for it; one under a minted group is a part of it, and the

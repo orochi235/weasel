@@ -2,7 +2,7 @@ import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason, BETWEEN_GESTURES } from '@weasel-js/routing';
 import { type NodeId, type NodeOutline, type NodeOutlineError, type NoticesDep, type OperandsDep, warnOutlines, warnUser } from '@weasel-js/core';
 import {
-  applyCreateOutlines, hasOutlineToConvert, type CreateOutlinesAdapter, type CreateOutlinesResult,
+  applyCreateOutlines, outlinesDisabledReason, type CreateOutlinesAdapter, type CreateOutlinesResult,
 } from './createOutlines';
 import { icon } from '../icons.gen';
 import { handBackOperands } from '../shared/handBackOperands';
@@ -11,20 +11,21 @@ import { handBackOperands } from '../shared/handBackOperands';
 type OutlinesFailure = { kind: 'failed'; error: NodeOutlineError };
 
 /**
- * Run `apply` over `ids`, waiting first for any outline whose geometry has not
+ * Run `apply` over the `given` ids, waiting first for any outline whose geometry has not
  * landed (`NodeOutlineError.pending`): a text face is parsed on first use, so
  * the first conversion in a session would otherwise fail. The retry converts
- * `ids`, whatever is selected by then, less any node deleted meanwhile. Warns
+ * them as they were at the call, whatever is selected by then, less any node deleted meanwhile. Warns
  * the user through `notices` (under `tag` on the console without it) when they
  * still cannot be converted, a face that failed to load included.
  */
 export async function withOutlines<R extends { kind: string } | OutlinesFailure>(
   adapter: CreateOutlinesAdapter,
-  ids: readonly NodeId[],
+  given: readonly NodeId[],
   apply: (ids: readonly NodeId[]) => R,
   tag: string,
   notices?: NoticesDep,
 ): Promise<R> {
+  const ids = [...given];
   const failure = (r: R): NodeOutlineError | null => (r.kind === 'failed' ? (r as OutlinesFailure).error : null);
   let result = apply(ids);
   if (failure(result)?.pending) {
@@ -43,7 +44,7 @@ export async function withOutlines<R extends { kind: string } | OutlinesFailure>
 export function runCreateOutlines(
   adapter: CreateOutlinesAdapter, notices?: NoticesDep, ids: readonly NodeId[] = adapter.getSelection() as readonly NodeId[],
 ): Promise<CreateOutlinesResult> {
-  return withOutlines(adapter, [...ids], (at) => applyCreateOutlines(adapter, at), 'createOutlines', notices);
+  return withOutlines(adapter, ids, (at) => applyCreateOutlines(adapter, at), 'createOutlines', notices);
 }
 
 /**
@@ -92,8 +93,6 @@ export const createOutlinesAction: Action = {
     const ids = deps?.operands?.get() ?? [];
     if (ids.length === 0) return ActionDisabledReason.SelectionRequired;
     const adapter = deps?.createOutlinesAdapter;
-    return adapter && ids.some((id) => hasOutlineToConvert(adapter, id))
-      ? true
-      : ActionDisabledReason.NotApplicable;
+    return adapter ? outlinesDisabledReason(adapter, ids) ?? true : ActionDisabledReason.NotApplicable;
   },
 };

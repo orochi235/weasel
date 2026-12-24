@@ -58,6 +58,12 @@ export interface BooleansReads {
    * with it. Without it every stroke is outlined in world.
    */
   getStrokeFrame?(id: NodeId): Affine | null | undefined;
+  /**
+   * Optional: the path of `getWorldPath` before `getStrokeFrame`'s frame turns
+   * it, as the node's painter strokes it. A counted stroke is outlined along
+   * it, so an aligned one on a turned rect is built as the rect's is drawn.
+   */
+  getLocalPath?(id: NodeId): Path | undefined;
   compareZ(a: NodeId, b: NodeId): number;
   /**
    * Mint a new node from a boolean-op result `Path`. `producedBy` names the

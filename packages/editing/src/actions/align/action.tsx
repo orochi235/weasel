@@ -5,7 +5,7 @@ import {
   alignTargetBounds,
   type AlignEdge,
 } from './align';
-import { actionReferenceSources, scenePoseFrame, drawnBoxes, moveEachOps, uncarried, withoutPageStructure } from '@weasel-js/core';
+import { actionReferenceSources, scenePoseFrame, drawnBoxes, moveEachOps, independentItems, movesKey, withoutPageStructure } from '@weasel-js/core';
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { AlignParams } from '../../actionParamSchema';
@@ -58,7 +58,9 @@ function alignOps(
   params: Readonly<Partial<AlignParams>> | undefined,
 ): Op[] {
   const frame = scenePoseFrame(scene);
-  const ids = uncarried(frame, withoutPageStructure(scene, selection.get()));
+  // A key object stays put, so an item whose move would carry it is left where it is.
+  const ids = independentItems(scene, frame, withoutPageStructure(scene, selection.get()))
+    .filter((id) => !movesKey(scene, params?.to, id));
   const boxes = drawnBoxes(deps, frame);
   const poses = ids.map((id) => frame.world(id));
   const bounds = poses.map((p, i) => boxes.aabb(ids[i]!, p));

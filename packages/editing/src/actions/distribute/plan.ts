@@ -12,8 +12,9 @@ import type { Rect } from '@weasel-js/geom';
  * same frame as the bounds it was given. A target within rounding of where a
  * box already starts is where it starts, so a distributed selection plans no
  * move when distributed again. In `'gaps'` mode, boxes that overlap so much the
- * shared gap would carry one past the next stay where they are, since spacing
- * them would reorder them and every repeat would move a different box.
+ * shared gap would carry one onto or past the next stay where they are, since
+ * spacing them would reorder them (or tie them, leaving the next run's order to
+ * selection order) and every repeat would move a different box.
  */
 export function planDistribute(
   bounds: readonly Rect[],
@@ -50,20 +51,19 @@ export function planDistribute(
   let sumSizes = 0;
   for (const { b } of order) sumSizes += size(b);
   const gap = n === 1 ? 0 : (span - sumSizes) / (n - 1);
-  if (!gapKeepsOrder(order, size, gap)) return bounds.map(min);
   let cursor = min(first);
   for (let i = 0; i < n; i++) {
     const { b, i: orig } = order[i];
     targets[orig] = settle(b, cursor);
     cursor += size(b) + gap;
   }
-  return targets;
+  return startsAscend(order.map(({ i }) => targets[i]), scale) ? targets : bounds.map(min);
 }
 
-/** Whether each box but the last, advanced by its size and `gap`, keeps the next box at or after it. */
-function gapKeepsOrder(order: readonly { b: Rect }[], size: (b: Rect) => number, gap: number): boolean {
-  for (let i = 0; i < order.length - 1; i++) {
-    if (size(order[i].b) + gap < 0) return false;
+/** Whether each start lies past the one before it by more than rounding. */
+function startsAscend(starts: readonly number[], scale: number): boolean {
+  for (let i = 1; i < starts.length; i++) {
+    if (settleWithinRounding(starts[i - 1], starts[i], scale) <= starts[i - 1]) return false;
   }
   return true;
 }

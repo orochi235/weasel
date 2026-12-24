@@ -18,6 +18,7 @@ function setup() {
   const moved: Record<string, RectPose> = {};
   const adapter: DistributeAdapter<RectPose> = {
     getSelection: () => ['a', 'b', 'c'] as NodeId[],
+    getNode: (id) => scene.get(id),
     getPose: (id) => scene.get(id)!.pose,
     getParent: () => null,
     applyOps: (ops: Op[]) => {

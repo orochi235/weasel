@@ -17,6 +17,7 @@ import {
 } from '@weasel-js/core';
 import { PATH_EFFECTS_GROUP } from './actions';
 import { releasedOps, takenOps } from './hiding';
+import { readsAsSource } from './readable';
 import { closesLoop } from './retarget';
 import { icon } from '../icons.gen';
 import * as coreOps from '@weasel-js/core/ops';
@@ -32,8 +33,8 @@ function spineTarget(deps: ActionDeps | undefined): { tween: AnyNode; spine: Any
   if (!scene || nodes.length !== 2) return ActionDisabledReason.SelectionRequired;
   const tween = nodes.find(isTween);
   const spine = nodes.find((n) => n !== tween);
-  if (!tween || !spine || spine.kind !== 'mark' || closesLoop(scene, tween, spine)) return ActionDisabledReason.NotApplicable;
-  return { tween, spine };
+  if (!tween || !spine || spine.kind !== 'mark' || closesLoop(scene, tween, spine) || !readsAsSource(scene, spine.id)) return ActionDisabledReason.NotApplicable;
+  return scene.isLocked(tween.id) ? ActionDisabledReason.Locked : { tween, spine };
 }
 
 const SET_LABEL = 'Set Spine';
@@ -96,20 +97,23 @@ export const releaseTweenSpineAction: Action & { requires: string[] } = {
   invoker: {
     timing: 'immediate',
     run: (deps) => {
+      const tweens = tweensWithSpines(deps);
+      if (tweens.some((t) => deps.scene!.isLocked(t.id))) return;
       const ops: Op[] = [];
       const bySpine = new Map<NodeId, AnyNode[]>();
-      for (const tween of tweensWithSpines(deps)) {
+      for (const tween of tweens) {
         const [a, b, spine] = sourcesOf(tween);
         ops.push(coreOps.setDependsOn({ id: tween.id, from: tween.dependsOn, to: [a!, b!], label: RELEASE_LABEL }));
         bySpine.set(spine!, [...(bySpine.get(spine!) ?? []), tween]);
       }
       if (ops.length === 0) return;
-      for (const [spine, tweens] of bySpine) ops.push(...releasedOps(deps.scene as AnyScene, spine, tweens, RELEASE_LABEL));
+      for (const [spine, held] of bySpine) ops.push(...releasedOps(deps.scene as AnyScene, spine, held, RELEASE_LABEL));
       commitOps(deps, ops, RELEASE_LABEL, { select: [...bySpine.keys()] });
     },
   } satisfies ImmediateInvoker,
   enabled: (deps) => {
-    if (tweensWithSpines(deps).length > 0) return true;
+    const tweens = tweensWithSpines(deps);
+    if (tweens.length > 0) return tweens.some((t) => deps!.scene!.isLocked(t.id)) ? ActionDisabledReason.Locked : true;
     return (deps?.operands?.get() ?? []).length > 0 ? ActionDisabledReason.NotApplicable : ActionDisabledReason.SelectionRequired;
   },
 };
