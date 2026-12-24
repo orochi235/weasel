@@ -4,6 +4,8 @@ import {
 } from '@weasel-js/renderer';
 import { afterEach, describe, expect, it } from 'vitest';
 import { latin1 } from './latin1';
+import { checkPdf } from './pdfCheck.fixture';
+import { type Dict, isDict } from './pdfReader.fixture';
 import { NO_FONTS } from './testing/noFonts';
 import { type RasterPixels, type WritePdfOptions, writePdf } from './writePdf';
 
@@ -191,7 +193,8 @@ describe('texture paint', () => {
     handles.push(registerTexture(fakeImage(4, 2)));
     const { s } = await render([texturePath({ width: 20, height: 10 })]);
     expect(s).toContain('/Matrix [20 0 0 -10 0 100]');
-    expect(s).toContain('1 0 0 -1 0 1 cm');
+    // The bitmap wears a texel of its opposite edge on every side, so its own 4 by 2 fill the unit tile.
+    expect(s).toContain('1.5 0 0 -2 -0.25 1.5 cm');
   });
 
   it('writes a pattern per tile extent for one texture', async () => {
@@ -238,6 +241,24 @@ describe('texture paint', () => {
     } finally {
       releaseImage(src);
     }
+  });
+
+  it('embeds a tile with the texels its repeat puts around it, apart from a plain draw of the same bitmap', async () => {
+    const wide = fakeImage(2, 1);
+    const narrow = fakeImage(1, 1);
+    handles.push(registerTexture(wide), registerTexture(narrow));
+    const reds = async (texture: (typeof handles)[number], img: ImageBitmap) => {
+      const { bytes } = await writePdf(
+        [{ width: 200, height: 100, commands: [texturePath({ texture }), image(img)] }],
+        { fonts: NO_FONTS, compress: false, readPixels: (i) => pixels(i.width, i.height) },
+      );
+      return [...checkPdf(bytes).pdf.objects.values()]
+        .filter((o) => isDict(o.value) && o.value.Width !== undefined)
+        .map((o) => ({ width: (o.value as Dict).Width, reds: [...o.stream!.data].filter((_, i) => i % 3 === 0) }));
+    };
+    const row = [10, 0, 10, 0];
+    expect(await reds(handles[0]!, wide)).toEqual([{ width: 4, reds: [...row, ...row, ...row] }, { width: 2, reds: [0, 10] }]);
+    expect(await reds(handles[1]!, narrow)).toEqual([{ width: 3, reds: new Array(9).fill(0) }, { width: 1, reds: [0] }]);
   });
 
   it('skips a texture that is not registered', async () => {

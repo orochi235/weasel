@@ -11,6 +11,7 @@ import { createPart } from '@weasel-js/registry';
 import { foldPixels } from './color';
 import { type DrawState, type PageCtx, pageFlip, skip } from './drawCommands';
 import { affinePlaces, ContentStream } from './content';
+import { num } from './num';
 import { name, type PdfDict, PdfReal, type PdfRef } from './objects';
 import { paintToFrame } from './shading';
 import type { RasterPixels } from './writePdf';
@@ -23,7 +24,9 @@ type Sampling = 'linear' | 'nearest' | undefined;
 
 let nextId = 0;
 const idOf = createPart((_image: Source): number => ++nextId);
-const embeddedIn = createPart((_objects: object) => new Map<string, PdfRef>());
+/** An object embedded once, and for a bitmap, its size in texels. */
+interface Embedded { ref: PdfRef; width: number; height: number }
+const embeddedIn = createPart((_objects: object) => new Map<string, Embedded>());
 
 function sizeOf(image: Source): { width: number; height: number } {
   const w = 'naturalWidth' in image ? image.naturalWidth : image.width;
@@ -46,14 +49,14 @@ export function fitsPixels(px: RasterPixels): boolean {
 }
 
 /** A memo for this document: one entry per key, however many pages ask. */
-function memo(ctx: PageCtx): Map<string, PdfRef> {
+function memo(ctx: PageCtx): Map<string, Embedded> {
   return embeddedIn(ctx.objects);
 }
 
 /** Forgets every image and pattern the memo holds past object `at`, which `PdfObjects.rollback` is taking back. */
 export function forgetImagesPast(ctx: PageCtx, at: number): void {
   const cache = memo(ctx);
-  for (const [key, ref] of cache) if (ref.id > at) cache.delete(key);
+  for (const [key, { ref }] of cache) if (ref.id > at) cache.delete(key);
 }
 
 function imageObject(ctx: PageCtx, dict: PdfDict, data: Uint8Array): PdfRef {
@@ -62,18 +65,29 @@ function imageObject(ctx: PageCtx, dict: PdfDict, data: Uint8Array): PdfRef {
   return ref;
 }
 
+/** `px` with one more texel along each side, the ones a repeat of it puts there. */
+function wrapped(px: RasterPixels): RasterPixels {
+  const { width: w, height: h, data } = px;
+  const out = { width: w + 2, height: h + 2, data: new Uint8ClampedArray((w + 2) * (h + 2) * 4) };
+  for (let y = 0; y < out.height; y++) {
+    const row = ((y - 1 + h) % h) * w;
+    for (let x = 0; x < out.width; x++) {
+      const from = (row + ((x - 1 + w) % w)) * 4;
+      out.data.set(data.subarray(from, from + 4), (y * out.width + x) * 4);
+    }
+  }
+  return out;
+}
+
 /**
- * The image as an XObject, with its alpha as an SMask when any pixel is translucent.
- * Memoized per image, sampling and color matrix across the whole document.
+ * The image as an XObject, with its alpha as an SMask when any pixel is translucent. `wrap` embeds it
+ * `wrapped`, and answers that size. Memoized per image, sampling, wrap, and color matrix across the whole document.
  */
-export function imageXObject(
-  ctx: PageCtx,
-  image: Source,
-  state: DrawState = { transform: mat3.identity(), alpha: 1, colorMatrix: null },
-  sampling: Sampling = 'linear',
-): PdfRef | null {
+function imageXObject(
+  ctx: PageCtx, image: Source, state: DrawState, sampling: Sampling, wrap = false,
+): Embedded | null {
   const interpolate = sampling !== 'nearest';
-  const key = `${idOf(image)} ${interpolate} ${state.colorMatrix?.join(',') ?? ''}`;
+  const key = `${idOf(image)} ${interpolate} ${wrap} ${state.colorMatrix?.join(',') ?? ''}`;
   const cache = memo(ctx);
   const hit = cache.get(key);
   if (hit) return hit;
@@ -89,9 +103,10 @@ export function imageXObject(
     skip(ctx, 'image has the wrong number of pixels');
     return null;
   }
-  const ref = pixelsXObject(ctx, { ...raw, data: foldPixels(raw.data, state) }, interpolate);
-  cache.set(key, ref);
-  return ref;
+  const px = wrap ? wrapped(raw) : raw;
+  const made = { ref: pixelsXObject(ctx, { ...px, data: foldPixels(px.data, state) }, interpolate), width: px.width, height: px.height };
+  cache.set(key, made);
+  return made;
 }
 
 /** Straight top-down RGBA as an image XObject, with its alpha as an SMask when any pixel is translucent. */
@@ -203,7 +218,7 @@ function place(ctx: PageCtx, ref: PdfRef, iw: number, ih: number, p: Place): voi
 
 export function writeImage(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): void {
   const { width: iw, height: ih } = sizeOf(cmd.image);
-  const ref = imageXObject(ctx, cmd.image, state, cmd.sampling);
+  const ref = imageXObject(ctx, cmd.image, state, cmd.sampling)?.ref;
   if (!ref) return;
   if (cmd.kind === 'image') {
     place(ctx, ref, iw, ih, { ...cmd, opacity: (cmd.opacity ?? 1) * state.alpha });
@@ -247,11 +262,15 @@ export function texturePattern(ctx: PageCtx, paint: TextureFill, state: DrawStat
 
   const key = `pattern ${idOf(entry.source)} ${matrix.join(',')} ${state.colorMatrix?.join(',') ?? ''}`;
   const cache = memo(ctx);
-  let ref = cache.get(key);
+  let ref = cache.get(key)?.ref;
   if (!ref) {
-    const image = imageXObject(ctx, entry.source, state, 'linear');
+    // The renderer filters across the seam between tiles, so each cell holds a texel of its neighbors on every
+    // side, which the cell's box cuts off again.
+    const image = imageXObject(ctx, entry.source, state, 'linear', true);
     if (!image) return null;
     ref = ctx.objects.alloc();
+    const [tw, th] = [image.width - 2, image.height - 2];
+    const placed = [image.width / tw, 0, 0, -image.height / th, -1 / tw, 1 + 1 / th].map((v) => num(v, 10));
     const places = affinePlaces(matrix);
     ctx.objects.streamDeflated(
       ref,
@@ -264,11 +283,11 @@ export function texturePattern(ctx: PageCtx, paint: TextureFill, state: DrawStat
         XStep: 1,
         YStep: 1,
         Matrix: matrix.map((v, i) => new PdfReal(v, places[i]!)),
-        Resources: { XObject: { Im1: image } },
+        Resources: { XObject: { Im1: image.ref } },
       },
-      new ContentStream().op('cm', 1, 0, 0, -1, 0, 1).op('Do', '/Im1').bytes(),
+      new ContentStream().op('cm', ...placed).op('Do', '/Im1').bytes(),
     );
-    cache.set(key, ref);
+    cache.set(key, { ref, width: 1, height: 1 });
   }
   return ctx.resources.pattern(ref);
 }
