@@ -99,9 +99,11 @@ export function drawWindowFrame(
   // Border ring: stroked, no fill, so the interior stays a hole
   // for the content painter drawn beneath this widget.
 
-  const ringW = Number.parseFloat(look['border-width']) || 0;
+  // CSS draws no border for `none` or `hidden`, whatever the width says.
+  const borderStyle = look['border-style'];
+  const ringW = borderStyle === 'none' || borderStyle === 'hidden' ? 0 : Number.parseFloat(look['border-width']) || 0;
   if (ringW > 0) {
-    const style = look['border-style'] === 'dashed' || look['border-style'] === 'dotted' ? look['border-style'] : 'solid';
+    const style = borderStyle === 'dashed' || borderStyle === 'dotted' ? borderStyle : 'solid';
     const dash = dashForStrokeStyle(style, ringW);
     const ring: PathDrawCommand = {
       kind: 'path',

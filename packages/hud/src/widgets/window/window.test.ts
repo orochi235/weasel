@@ -108,6 +108,19 @@ describe('window widget', () => {
       expect(ring(createWindow({ ...opts, stance: 'debug' }).draw(ctx))?.stroke.dash?.length).toBeGreaterThan(0);
     });
 
+    it('drops the ring where a stance sets border-style none or hidden beside a positive width, rect and round', () => {
+      const stroked = (cmds: Cmd[]) => cmds.filter((c) => c.kind === 'path' && c.stroke !== undefined && c.stroke.width === 3);
+      for (const style of ['none', 'hidden']) {
+        const tokens = { ...ctx.tokens, '--wzl-stance-debug-border-width': '3px', '--wzl-stance-debug-border-style': style };
+        const c = { ...ctx, tokens };
+        expect(stroked(createWindow({ ...opts, stance: 'debug' }).draw(c))).toHaveLength(0);
+        expect(stroked(createWindow({ ...opts, stance: 'debug', shape: 'round', height: 200 }).draw(c))).toHaveLength(0);
+      }
+      const solid = { ...ctx, tokens: { ...ctx.tokens, '--wzl-stance-debug-border-width': '3px', '--wzl-stance-debug-border-style': 'solid' } };
+      expect(stroked(createWindow({ ...opts, stance: 'debug' }).draw(solid))).toHaveLength(1);
+      expect(stroked(createWindow({ ...opts, stance: 'debug', shape: 'round', height: 200 }).draw(solid))).toHaveLength(1);
+    });
+
     it('resolves a tint through the draw context: an index as the tint ref, a color source as given', () => {
       const color = vi.fn(() => '#d94a3f');
       const indexed = bandColor(createWindow({ ...opts, tint: 3 }).draw({ ...ctx, color }));
