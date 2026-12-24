@@ -39,11 +39,11 @@ describe('tracksOf', () => {
     expect(tracksOf(fan).tracks).toEqual([1, 2, 2, 1]);
   });
 
-  it('overlaps no two runs on a track, and draws no avoidable crossing', () => {
+  it('overlaps no two runs on a track, and draws no avoidable crossing', async () => {
     const fan = fc.uniqueArray(fc.integer({ min: 0, max: 8 }), { minLength: 2, maxLength: 7 })
       .chain((hung) => fc.tuple(...hung.map((h) => fc.record({
         port: fc.integer({ min: 0, max: 8 }).map((p) => p * 10 + 5), hung: fc.constant(h * 10),
       }))));
-    fc.assert(fc.property(fan, (runs) => { expect(check(runs)).toBe(0); }), { numRuns: 500 });
+    await fc.assert(fc.property(fan, (runs) => { expect(check(runs)).toBe(0); }), { numRuns: 500 });
   });
 });
