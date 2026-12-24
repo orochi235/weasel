@@ -64,9 +64,9 @@ it('moves the seam with a drag until the sidebar meets the edge of the frame', a
 
   const from = left();
   fireEvent.pointerDown(seam, { clientX: from, clientY: 300, pointerId: 1, button: 0 });
-  fireEvent.pointerMove(document, { clientX: from - 20, clientY: 300, pointerId: 1 });
+  fireEvent.pointerMove(seam, { clientX: from - 20, clientY: 300, pointerId: 1 });
   await expect.poll(left).toBeCloseTo(from - 20, 0);
-  fireEvent.pointerUp(document, { clientX: from - 20, clientY: 300, pointerId: 1 });
+  fireEvent.pointerUp(seam, { clientX: from - 20, clientY: 300, pointerId: 1 });
 
   fireEvent.keyDown(seam, { key: 'End' });
   await expect.poll(left).toBeCloseTo(body.getBoundingClientRect().left + 560, 0);
