@@ -42,6 +42,8 @@ describe('boundAt and leafAcross inside unions, lists, and maps', () => {
     expect(boundAt(list, at30, [80, 10])).toEqual([30, 10]);
     const map = { kind: 'map', name: 'M', description: '', default: {}, item: capped } as unknown as PrefLeaf;
     expect(boundAt(map, at30, { x: 80, y: 10 })).toEqual({ x: 30, y: 10 });
+    // A map's keys are literal: a dot in one names no nesting, so an entry the write kept is left alone.
+    expect(boundAt(map, at30, { 'foo.bar': 80, y: 50 }, { 'foo.bar': 80, y: 10 })).toEqual({ 'foo.bar': 80, y: 30 });
   });
 
   it("draws a union variant's field, and a list's or map's item, with the loosest bound across records", () => {

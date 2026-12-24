@@ -1,4 +1,4 @@
-import { setOwn, isPlainObject } from '@weasel-js/registry';
+import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
 import {
   isPrefLeaf, prefChildrenOf, prefVariantsOf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefSection, type PrefUnion,
@@ -69,7 +69,7 @@ function mapAt(leaf: PrefMap, record: PanelRecord, value: unknown, held: unknown
   const before = isPlainObject(held) ? held : undefined;
   let out: Record<string, unknown> = value;
   for (const [key, given] of Object.entries(value)) {
-    const was = before === undefined ? undefined : prefObjectField(before, key);
+    const was = before === undefined ? undefined : getOwn(before, key);
     if (before !== undefined && Object.hasOwn(before, key) && given === was) continue;
     const bound = boundAt(leaf.item, record, given, was);
     if (bound === given) continue;
