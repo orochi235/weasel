@@ -1,0 +1,158 @@
+{
+ "run": 1366,
+ "areas": [
+  {
+   "area": "editor.shell",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1380ae43c4695592efbe1cf50df07e6354a41e69",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/editor/src/openSessionRecords.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/openSessionRecords.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/sessionStore.ts",
+        "packages/editor/src/openSessionRecords.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/storage/src/webStorage.ts",
+        "packages/editor/src/openSessionRecords.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/shortcutSheet.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/shortcutSheet.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/editor/src/pageCommands.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/paper.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/pasteOmissions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] a failed fallback read can discard an intact session's records (scour): fixed 658ffd8ec1. After any failed read, nothing is moved or cleared. One addition to the ruling: an unfinished move whose missing dependent can't be read also stays in `fallback`. It is recorded in `docs/unruled.md`.",
+       "sha": "658ffd8ec1"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] opening a session already in localStorage can delete it (scour): fixed 658ffd8ec1. This covers the same adapter on both sides. Two separate adapters over one store can't be told apart, so the doc comment says they must not name the same keys.",
+       "sha": "658ffd8ec1"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] a partial migration loses undo history and document settings (scour): fixed 658ffd8ec1. `fallback` keeps the whole session, and the next open finishes the move.",
+       "sha": "658ffd8ec1"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] migration cleanup can delete a newer save in the fallback (scour): fixed 658ffd8ec1. Every key is read again before clearing, on all three clearing paths. As ruled, a write landing between that read and the delete can still be lost; this is documented.",
+       "sha": "658ffd8ec1"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] an older publisher's registry change takes over the shortcut sheet (scour): fixed 51cd4f0d70. A publication now lasts as long as its caller's mount, which replaces the D5 special case.",
+       "sha": "51cd4f0d70"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] re-enabling the shortcut sheet reopens a dismissed one (scour): fixed 51cd4f0d70, in the same commit as D25 because both rewrite the same component.",
+       "sha": "51cd4f0d70"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] Page Setup can open for a deleted page (scour): fixed fd4aacf7cb",
+       "sha": "fd4aacf7cb"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] paper helpers claim the default list holds only a caller's custom keys (scour): fixed 52774d2cf8. This is a breaking type change, so its changeset is `major`.",
+       "sha": "52774d2cf8"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] an empty omission report warns that zero shapes were left out (scour): fixed a818f19372",
+       "sha": "a818f19372"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1366-editor.shell-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 155,
+       "total": 155
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.8231948000000007,
+     "minutes": 31.1627
+    }
+   ]
+  }
+ ],
+ "commit": "1380ae43c4695592efbe1cf50df07e6354a41e69",
+ "on": "main",
+ "started": "2026-12-24T03:53:32.373Z"
+}
