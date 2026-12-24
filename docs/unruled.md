@@ -7855,3 +7855,13 @@ Calls the lanes made without a ruling:
   such tab, which take all the slack, so the text past the tab stays on its stop. A line with no gap after that tab is
   not spread and keeps `align`. Recomputing the tab's advance after widening the gaps before it was the alternative; the
   tab could then jump a stop (text.layout D23).
+- 2026-12-24 (the ruling's direction): a glyph rejoins an earlier paint group only where its ink overlaps no glyph of a
+  group opened since; otherwise it opens another, so overlapping glyphs paint in visual order. Never rejoining (a draw
+  for every change of color) and one box a group (highlighted text split at every line) were the alternatives
+  (text.layout D25).
+- 2026-12-24 (the fixer's call): an atlas glyph's ink is its quad less the blank margin the bake leaves around it. Whole
+  quads were the alternative: 61% of Inter's letter pairs overlap by them at ordinary spacing, against 1% by ink, so
+  most changes of color would open a group (text.layout D25).
+- 2026-12-24 (the fixer's call): a stroke whose reach painting cannot know (a `{ px }` width, a marker, or
+  `vertexWidths`) counts as overlapping every glyph, so such text groups only consecutive glyphs. Assuming a scale of 1
+  was the alternative, and would paint in the wrong order in a view zoomed out (text.layout D25).

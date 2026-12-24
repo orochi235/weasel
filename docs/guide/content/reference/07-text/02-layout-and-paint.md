@@ -224,6 +224,13 @@ synthetic bold and italic, the same `source` tier and atlas `page`, and the same
 on the outline tier). Groups come in the order their first glyph appears, line by line in visual order, and paint
 in that order.
 
+A glyph that rejoins an earlier group is painted beneath every group opened since. So where its ink overlaps a glyph
+in one of those, as negative tracking or tight leading can make it, it opens another group with the same face and
+paint: red, blue, and red glyphs that overlap are three groups, and two when they do not. Ink is compared as a box: an
+atlas glyph's quad without its blank margin, or an outline's box grown by its stroke. A stroke whose reach depends on
+the view (a `{ px }` width) or on a marker, or that carries `vertexWidths`, counts as overlapping everything, so text
+stroked that way groups only consecutive glyphs.
+
 | `LaidOutGroup` field | Meaning |
 |---|---|
 | `family`, `weight`, `style` | The face that served, which fallback may have substituted. A renderer looks the atlas up by these. |
@@ -364,7 +371,7 @@ In `packages/text`: `package.json` and `src/` (`index.ts`, `test-seams.ts`, `pos
 `markdownRenderer.ts`, `markdownText.ts`, the head of `markdownLines.ts`, `textToPath.ts`, `glyphOutlines.ts`,
 `glyphTurn.ts`, `syntheticBold.ts`, `syntheticItalic.ts`), `src/layout/` (`layoutRuns.ts`, `layoutOpts.ts`,
 `layoutCache.ts`, `runsKey.ts`, `runsEntries.ts`, `paintCache.ts`, `paintRuns.ts`, `paintGroups.ts`,
-`glyphQuads.ts`, `decorationMetrics.ts`, `tabStops.ts`, `textFit.ts`, `textPoseLayout.ts`, `engineGeneration.ts`,
+`placedBoxes.ts`, `inkBox.ts`, `glyphQuads.ts`, `decorationMetrics.ts`, `tabStops.ts`, `textFit.ts`, `textPoseLayout.ts`, `engineGeneration.ts`,
 `engineSlot.ts`, and the doc comments and kerning, tab, and line-height code of `layoutEntries.ts`,
 `layoutLines.ts`, and `layoutColumns.ts`), `src/layout/lineBreak/` (`lineBreaks.ts`, `wrapLines.ts`, and the head
 of `wordBreaks.ts`), and `src/measure/` (`measureTextBounds.ts`, `measureText.ts`, `lineBoxes.ts`,

@@ -376,6 +376,7 @@ What a renderer pastes in and uploads. The renderer side is [§4.2](../04-drawin
 | `GLYPH_COVERAGE_GLSL`, `GLYPH_POINT_COVERAGE_GLSL` | Coverage from a field sample, with and without four-tap area coverage for small glyphs. `GLYPH_COVERAGE_WGSL` and `GLYPH_POINT_COVERAGE_WGSL` are the same math. |
 | `GLYPH_MODE_MSDF` (1), `GLYPH_MODE_R8` (2) | The paint mode: the median of three channels, or `.r` alone. |
 | `glyphFieldScale(source, family, weight, style)` | Field units per texture coordinate for an atlas or canvas page; `undefined` for an unregistered atlas. |
+| `glyphQuadMargin(source, font)` | Texels of blank border around a glyph's ink in its atlas rectangle: half of `distanceRange` on a baked atlas, 8 on a runtime page. |
 | `glyphNeedsArea(fieldPerUv, pxPerUv)` | Whether glyphs drawn through `pxPerUv` (`GlyphPxPerUv`) need the area taps, which start at `GLYPH_AREA_FROM` (0.2) field units a pixel; it answers a tenth below that. |
 | `GLYPH_AREA_MARGIN` | 1: device pixels a quad grows on each side where it takes area coverage. |
 | `SYNTH_BOLD_AMOUNT`, `syntheticBoldGrowth(source, family, weight, style)` | 0.08 of the field's span: the threshold drop faking bold, and the em it moves each edge. |

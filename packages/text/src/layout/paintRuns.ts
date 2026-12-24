@@ -50,7 +50,10 @@ export interface LaidOutOutlineGlyph {
 /**
  * Glyphs that share a resolved face, glyph source and paint, so a renderer
  * can bind once for all of them. Groups come in the order their first glyph
- * appears, line by line in visual order, and paint in that order.
+ * appears, line by line in visual order, and paint in that order. A glyph
+ * whose ink overlaps that of a group opened since its own opens another, so
+ * two groups can share all of these, and where glyphs overlap the later one
+ * in visual order is always on top.
  */
 export interface LaidOutGroup {
   /** Resolved atlas family — may differ from the requested family when the
@@ -284,11 +287,11 @@ export function paintRunsInto(
       if (outline !== null) {
         const placed: LaidOutOutlineGlyph = { ...outline, x: g.x, baselineY: g.baselineY, scale: g.fontSize };
         if (g.rotate) placed.rotate = g.rotate;
-        groupFor(runs, g, 'outline').glyphs.push(placed);
+        groupFor(runs, g, 'outline', outline.d).glyphs.push(placed);
         continue;
       }
       if (!hasGlyphQuad(q)) continue;
-      const group = groupFor(runs, q, q.glyph!.color ? 'color' : q.resolved.source);
+      const group = groupFor(runs, q, q.glyph!.color ? 'color' : q.resolved.source, null);
       if (sized === null) {
         sized = group;
         group.quadData = buf;
