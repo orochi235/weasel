@@ -195,6 +195,7 @@ function placedOffset(scratch: CloneScratch, placement: Placement | undefined): 
 function commitClone(
   scratch: CloneScratch, behaviors: CloneBehaviors, selection: OperandsDep,
 ): { committed: boolean; repeat: CopyRepeat | null } {
+  const { dx, dy } = scratch.currentDelta;
   // False when a container refused the copies: the scene reverted them.
   const apply = (ops: Op[]): boolean => {
     if (!scratch.applyOps) return scratch.scene.applyBatch(ops, 'Clone', defaultCommitAdapter(scratch.scene, operandMethods(selection)));
@@ -213,6 +214,8 @@ function commitClone(
     const committed = apply(answer);
     return { committed, repeat: committed && made.has(answer) ? placedOffset(scratch, made.get(answer)) : null };
   }
+  // A free copy over its source is no copy.
+  if (dx === 0 && dy === 0) return { committed: false, repeat: null };
   const ops = placedCopyOps(scratch, selection);
   const committed = ops !== null && ops.length > 0 && apply(ops);
   return { committed, repeat: committed ? placedOffset(scratch, undefined) : null };
@@ -328,9 +331,9 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
                 show(endCtx);
               }
               told = true;
-              const { dx, dy } = scratch.currentDelta;
-              // A zero-delta drag makes no clone, so its behaviors are canceled.
-              if (reason === 'commit' && (dx !== 0 || dy !== 0)) {
+              // A press that never moved makes no clone, so its behaviors are canceled. One that moved asks them
+              // for the commit even back at a zero delta: a container can take a copy at its source's position.
+              if (reason === 'commit' && lastMove !== null) {
                 const commit = commitClone(scratch, behaviors, selection);
                 committed = commit.committed;
                 if (commit.repeat) recordTransform(scene, { kind: 'duplicate', ...commit.repeat }, selection.get());

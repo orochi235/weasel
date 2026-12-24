@@ -218,7 +218,9 @@ become the selection, as one undo entry labeled `'Clone'`.
   Alt is held because of it.
 - **The press selects an unselected body** as a move's does, and declines with no selection.
 - **The source stays visible**, and stays a snap target: the copy can line up with what it was copied from.
-- **A zero-delta drag makes no copy**, and cancels its behaviors.
+- **A press that never moves makes no copy**, and cancels its behaviors. A drag that moved and came back to a
+  zero delta still asks its behaviors for the commit, so a container can take a copy at its source's position;
+  with no behavior placing one, it makes no copy.
 - **Behaviors are `CloneBehavior`s**, the `clone` parts of the move options' behaviors. One that claims the
   commit uses `end.copyOps({ parentId, poses })` to drop the copies into a container
   ([§5.8](../05-input/08-behaviors.md#clone)). The clone's commit is never transient.
