@@ -1,5 +1,5 @@
 ---
-'@weasel-js/gestures': major
+'@weasel-js/gestures': patch
 ---
 
 A pen tap and a mouse click no longer make a double click: both clicks must come from one pointer type.
@@ -11,4 +11,4 @@ A pen tap and a mouse click no longer make a double click: both clicks must come
 clicks.last = { t, clientX, clientY, pointerType: 'mouse' };
 ```
 
-<!-- entry: fix breaking -->
+<!-- entry: fix -->
