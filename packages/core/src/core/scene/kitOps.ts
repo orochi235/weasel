@@ -9,7 +9,7 @@ import type { PageInfo, PageRunInfo } from '../pages/pageNodes';
 import { dwarn } from 'debug/flag';
 import type { LayoutStrategy } from '../../layout/types';
 import { registerLayerOps } from './layerOps';
-import { restoreFn, type FnBearingNode, type NodeFnField } from './nodeFnFields';
+import { restoreFn, type FnBearingNode, type NodeFnField, type RecordedFn } from './nodeFnFields';
 import { own } from './owned';
 import { registerSpecShape } from './specShape';
 import type { NodeLod } from './nodeLod';
@@ -34,15 +34,14 @@ import type {
 export interface RemoveSnapshot<TData, TLayer extends string, TPose> {
   nodes: Node<TData, TLayer, TPose>[];
   detached: { id: NodeId; parent: NodeId | null; index: number }[];
-  /** Registry keys for the function-valued fields on `nodes`. The functions
+  /** What is recorded of the function-valued fields on `nodes`. The functions
    *  themselves do not survive a persisted history, so revert re-resolves
    *  them the way `kit:add` does. */
-  fnKeys?: ({ id: NodeId } & Record<string, string | undefined>)[];
+  fnKeys?: ({ id: NodeId } & Record<string, RecordedFn | undefined>)[];
 }
 
-/** What a `kit:setLayout` op carries: the container, and each side's layout
- *  by registry key when it has one. */
-export interface SetLayoutPayload { id: NodeId; fromKey?: string; toKey?: string }
+/** What a `kit:setLayout` op carries: the container, and each side's layout as it is recorded. */
+export interface SetLayoutPayload { id: NodeId; fromKey?: RecordedFn; toKey?: RecordedFn }
 
 /** What the op table needs from the scene it mutates. */
 export interface KitOpsEnv<TData, TLayer extends string, TPose> {
@@ -212,7 +211,7 @@ function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, 
       trackChildDerived(p.id, p.dependsOn);
       // Two ways a function field comes back. Redo of a live add reads
       // what `scene.add` attached, since it replays the op without a spec.
-      // A restored history has only the registry key the payload carries.
+      // A restored history has only what the payload records of it.
       const target = node as unknown as FnBearingNode;
       const attached = addedFns.get(p);
       for (const field of fnFields) {
@@ -221,7 +220,7 @@ function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, 
           field.write(target, fn);
           continue;
         }
-        const key = p[field.spec.opKey] as string | undefined;
+        const key = p[field.spec.opKey] as RecordedFn | undefined;
         if (key !== undefined) restoreFn(field, target, key, 'kit:add', dwarn);
       }
       invalidateDependents(p.id);

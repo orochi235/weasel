@@ -425,6 +425,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Scene, move, and history
 
+- 2026-12-24 (the ruling's direction, scour fix 1471): a node function or layout the registry does not hold is saved in
+  an undo entry as `null` where its key would be. Read back from JSON, the step still runs, leaves the field off, and
+  warns. Making the entry unresolvable, so a strict restore throws, was the alternative.
+
 - 2026-12-23 (the fixer's call, scour fix 1179): `Journal.cancel` is all or nothing. When an op, or writing the
   selection, throws partway, the edits already taken back are made again, the journal stays active, suspended journals
   inside it stay suspended, and the throw propagates. A second throw while making the edits again is logged, and the

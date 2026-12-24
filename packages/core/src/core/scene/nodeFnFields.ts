@@ -107,18 +107,27 @@ export function createNodeFnFields<TPose>(
   });
 }
 
+/** A function as an op payload records it: its registry key, or null for one the registry did not hold, which a
+ *  history read back from JSON can no longer restore. Absent, the node had none. */
+export type RecordedFn = string | null;
+
 /**
  * Attach the function `key` names to `node`. Warns and leaves the field
- * unset when the key is not in this scene's registry — a snapshot outliving
- * the code that registered its functions must still load.
+ * unset when this scene's registry lacks the key, or the recording scene's
+ * lacked the function — a snapshot outliving the code that registered its
+ * functions must still load.
  */
 export function restoreFn(
   field: NodeFnField,
   node: FnBearingNode,
-  key: string,
+  key: RecordedFn,
   site: string,
   warn: (channel: string, message: string) => void,
 ): void {
+  if (key === null) {
+    warn('scene', `${site}: node "${node.id}" restored without its ${field.spec.lost}, which was not in the registry when the edit was recorded.`);
+    return;
+  }
   const fn = field.fnOf(key);
   if (fn === undefined) {
     warn(
@@ -132,12 +141,21 @@ export function restoreFn(
   field.write(node, fn);
 }
 
-/** The `{ clipKey?, derivePathKey?, … }` an op payload or a snapshot carries
+/** What an op payload records of `node`'s functions, each under its `opKey`. Empty when the node has none. */
+export function recordedFns(fields: readonly NodeFnField[], node: FnBearingNode): Record<string, RecordedFn> {
+  const out: Record<string, RecordedFn> = {};
+  for (const field of fields) {
+    const fn = field.read(node);
+    if (fn !== undefined) out[field.spec.opKey] = field.keyOf(fn) ?? null;
+  }
+  return out;
+}
+
+/** The `{ clipFromPoseKey?, derivePathKey?, … }` a snapshot carries
  *  for `node`. Empty when the node has no keyed function on it. */
 export function fnKeysOf(
   fields: readonly NodeFnField[],
   node: FnBearingNode,
-  which: 'opKey' | 'jsonKey',
   onUnregistered?: (field: NodeFnField) => never,
 ): Record<string, string> {
   const out: Record<string, string> = {};
@@ -149,7 +167,7 @@ export function fnKeysOf(
       onUnregistered?.(field);
       continue;
     }
-    out[field.spec[which]] = key;
+    out[field.spec.jsonKey] = key;
   }
   return out;
 }

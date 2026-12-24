@@ -8,7 +8,7 @@
 import { dwarn } from 'debug/flag';
 import { createDependentsIndex } from './dependents';
 import { dropPoseKeyedMemoSlots } from './nodeMemo';
-import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField } from './nodeFnFields';
+import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField, type RecordedFn } from './nodeFnFields';
 import { SceneMembershipError } from './staleReplay';
 import { slotIndex } from './treeOrder';
 import type { AddNodeSpec, Node, NodeId } from './types';
@@ -241,22 +241,23 @@ function createNodeFunctions<TData, TLayer extends string, TPose>(
    *  replayed from a persisted history holds none, and any object field it kept, such as a layout, lost its methods. */
   const liveRemoves = new WeakSet<object>();
 
-  /** Re-attach those fields to a node restored from the `kit:remove` snapshot `payload`, from the registry keys it
-   *  carries. A field with no key keeps its function only when `payload` is live, and is dropped with a warning
+  /** Re-attach those fields to a node restored from the `kit:remove` snapshot `payload`, from what it records of
+   *  them. A field with no registry key keeps its function only when `payload` is live, and is dropped with a warning
    *  otherwise. */
   function restoreNodeFunctions(
     node: Node<TData, TLayer, TPose>,
-    keys: Record<string, string | undefined> | undefined,
+    keys: Record<string, RecordedFn | undefined> | undefined,
     payload: object,
   ): void {
     const live = liveRemoves.has(payload);
     const target = node as unknown as FnBearingNode;
     for (const field of fnFields) {
-      const key = keys?.[field.spec.opKey];
-      if (key === undefined && (live || target[field.spec.field] === undefined)) continue;
+      // A payload saved before a missing key was recorded shows one only by the object left in the field.
+      const named = keys?.[field.spec.opKey];
+      const recorded = named === undefined && target[field.spec.field] !== undefined ? null : named;
+      if (recorded === undefined || (recorded === null && live)) continue;
       delete target[field.spec.field];
-      if (key !== undefined) restoreFn(field, target, key, 'kit:remove', dwarn);
-      else dwarn('scene', `kit:remove: node "${node.id}" restored without its ${field.spec.lost}, which was not in the registry when it was removed.`);
+      restoreFn(field, target, recorded, 'kit:remove', dwarn);
     }
   }
 
