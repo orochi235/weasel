@@ -128,7 +128,8 @@ export function Palette({ items, sections = false, ghost = true, disabled = fals
   ghost?: boolean;
   /** Nothing can be added: no tool is picked up. */
   disabled?: boolean;
-  /** Whether a page can be added. A layout holds none, and its page tool is disabled. */
+  /** Whether the root holds pages. One that holds none, as a layout, a bar, or a menu, has its page tool disabled,
+   *  and a group made with no `as` is drawn as no page. */
   pages?: boolean;
   /** The drag moved, or ended (`null`) without a drop. */
   onDrag(drag: PaletteDrag | null): void;
@@ -162,8 +163,8 @@ export function Palette({ items, sections = false, ghost = true, disabled = fals
       )}
       {drag && ghost && root.current && (
         // Offset from the pointer so what is under it stays visible.
-        <DragGhost at={{ left: drag.x + 10, top: drag.y + 10, width: GHOST_WIDTH[nodeIsPage(drag.node, true) ? 'page' : 'node'] }} from={root.current}>
-          <NodeGhost node={drag.node} topLevel />
+        <DragGhost at={{ left: drag.x + 10, top: drag.y + 10, width: GHOST_WIDTH[nodeIsPage(drag.node, pages) ? 'page' : 'node'] }} from={root.current}>
+          <NodeGhost node={drag.node} topLevel={pages} />
         </DragGhost>
       )}
     </div>

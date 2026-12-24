@@ -3,7 +3,7 @@ import { swallowNextClick, type ControlDrag, type ControlPress, type InvocationC
 import { useControlDrags } from '@weasel-js/routing/react';
 import { GHOST_WIDTH, nodeIsPage } from './NodeGhost';
 import {
-  aliasOf, canAlias, outermostInOrder, nodeAt, parentPath, pathOf, type SchemaNode, type SchemaRoot, type SchemaTarget,
+  aliasOf, canAlias, holdsPages, outermostInOrder, nodeAt, parentPath, pathOf, type SchemaNode, type SchemaRoot, type SchemaTarget,
 } from '@weasel-js/prefs/edit';
 import { isPrefLeaf } from '@weasel-js/prefs';
 import type { DropOutside } from './StructurePane';
@@ -19,7 +19,7 @@ export interface PreviewGhost {
   top: number;
   width: number;
   node: SchemaNode;
-  /** The node sits directly under the root. */
+  /** The node sits directly under a root that holds pages. */
   topLevel: boolean;
   /** How many nodes the drag carries; the one drawn is the one pressed. */
   count: number;
@@ -38,9 +38,11 @@ function firesAction(schema: SchemaRoot, el: Element): boolean {
  * the control's, but for a button in a bar, which has no label beside it to press. With Alt held the node stays and a copy of it drops; with Alt and Cmd (Ctrl off Apple platforms), an alias of a leaf.
  * A press on one of several selected nodes picks them all up, and one let go without a drag picks that node alone.
  */
-export function usePreviewDrag({ stage, schema, place, onMove, onCopy, onAlias, selected, onPick }: {
+export function usePreviewDrag({ stage, schema, pageless = false, place, onMove, onCopy, onAlias, selected, onPick }: {
   stage: RefObject<HTMLDivElement | null>;
   schema(): SchemaRoot;
+  /** `holdsPages`'s: the root's own groups are no pages. */
+  pageless?: boolean;
   place: DropOutside;
   onMove(paths: readonly string[], target: SchemaTarget): void;
   onCopy(paths: readonly string[], target: SchemaTarget): void;
@@ -75,7 +77,7 @@ export function usePreviewDrag({ stage, schema, place, onMove, onCopy, onAlias, 
     const path = pathOf((el.getAttribute('data-pref-rail') ?? el.getAttribute('data-pref-path')!).split('.'))!;
     const node = nodeAt(schema(), path);
     if (!node) return null;
-    const topLevel = parentPath(path) === null;
+    const topLevel = holdsPages(schema(), pageless) && parentPath(path) === null;
     const chosen = selected();
     const several = chosen.length > 1 && chosen.includes(path);
     const paths = several ? outermostInOrder(schema(), chosen) : [path];

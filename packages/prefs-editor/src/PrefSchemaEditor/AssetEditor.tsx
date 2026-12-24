@@ -184,7 +184,7 @@ export function AssetEditor(
   // What was selected before a press in the preview, which selects the row pressed.
   const beforePress = useRef<readonly string[]>([]);
   const previewDrag = usePreviewDrag({
-    stage, schema: () => latest.current.schema, place: outside,
+    stage, schema: () => latest.current.schema, pageless, place: outside,
     selected: () => latest.current.paths, onPick: (path) => reveal([path]),
     onMove: (paths, target) => moveTo(paths, target, beforePress.current),
     onCopy: (paths, target) => copyTo(paths, target, beforePress.current),

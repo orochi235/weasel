@@ -20,7 +20,7 @@ export function nodeIsPage(node: SchemaNode, topLevel: boolean): boolean {
  */
 export function NodeGhost({ node, topLevel = false, renderers, over, value }: {
   node: SchemaNode;
-  /** The node sits, or will sit, directly under the root, where a group with no `as` is a page. */
+  /** The node sits, or will sit, directly under a root that holds pages, where a group with no `as` is one. */
   topLevel?: boolean;
   renderers?: Record<string, LeafRenderer>;
   /** The schema a pointer names its setting in, which the ghost of one is drawn as. */

@@ -67,6 +67,11 @@ describe('PrefSchemaEditor, a drag begun in the structure tree', () => {
     expect(within(drawn).getByRole('checkbox', { name: 'Odd', hidden: true })).toBeInTheDocument();
   });
 
+  it.each(['bar', 'menu'] as const)('draws a group with no `as` under a %s root as a heading, not a page', (as) => {
+    const drawn = dragOut({ name: 'Tools', as, children: { more: { name: 'More', children: {} } } }, 'more');
+    expect(within(drawn).getByRole('heading', { name: 'More', hidden: true })).toBeInTheDocument();
+  });
+
   it('counts the nodes a drag of several carries', () => {
     renderWithIcons(<PrefSchemaEditor schema={SCHEMA} onChange={() => {}} />);
     const tree = structure();
