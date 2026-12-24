@@ -154,6 +154,17 @@ function holds(outer: ClusterBodies, inner: ClusterBodies): boolean {
   return false;
 }
 
+/** The bodies `g` pushes off on their own: those outside it, less any in a cluster it is
+ *  pushed off as a whole. */
+function outsidersOf(g: ClusterBodies, all: readonly ClusterBodies[], bodies: readonly ForceBody[]): ForceBody[] {
+  const covered = new Set(g.members);
+  for (const other of all) {
+    if (other === g || holds(other, g) || holds(g, other)) continue;
+    for (const m of other.members) covered.add(m);
+  }
+  return bodies.filter((body) => !covered.has(body));
+}
+
 function shove(bodies: readonly ForceBody[], x: number, y: number, z: number): void {
   for (const body of bodies) shoveOne(body, x, y, z);
 }
@@ -178,7 +189,7 @@ export function separateClusters(
   three = false,
 ): SimulationForce<ForceBody> {
   const resolved = resolve(clusters, byId);
-  const memberSets = resolved.map((g) => new Set(g.members));
+  const outsiders = resolved.map((g) => outsidersOf(g, resolved, bodies));
   return () => {
     const boxes = resolved.map(boxOf);
     const depths = three ? resolved.map(depthOf) : undefined;
@@ -191,8 +202,7 @@ export function separateClusters(
         shove(resolved[i]!.members, -push.x / 2, -push.y / 2, -push.z / 2);
         shove(resolved[j]!.members, push.x / 2, push.y / 2, push.z / 2);
       }
-      for (const body of bodies) {
-        if (memberSets[i]!.has(body)) continue;
+      for (const body of outsiders[i]!) {
         const box = { x0: body.x - body.hw, y0: body.y - body.hh, x1: body.x + body.hw, y1: body.y + body.hh };
         let push = clearance(boxes[i]!, box, padding);
         if (push !== null && depths !== undefined) push = inDepth(push, depths[i]!, bodyDepth(body), padding);

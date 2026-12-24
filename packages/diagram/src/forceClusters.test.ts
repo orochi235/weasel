@@ -61,6 +61,15 @@ describe('separateClusters with a minimum width', () => {
   });
 });
 
+describe('separateClusters on two sibling clusters', () => {
+  it('gives each the pair push alone, not one per member as well', () => {
+    const bodies = [body('a', 0), body('b', 15)];
+    const clusters: GraphCluster[] = [{ id: 'A', members: ['a'], inset: insetOf(0) }, { id: 'B', members: ['b'], inset: insetOf(0) }];
+    separateClusters(clusters, bodies, new Map(bodies.map((x) => [x.id, x])), 0)(1);
+    expect(bodies.map((x) => [x.vx, x.vy])).toEqual([[-2.5, 0], [2.5, 0]]);
+  });
+});
+
 describe('separateClusters in depth', () => {
   const deep = (id: string, z: number, hd: number): ForceBody => ({ ...body(id, 0), z, hd, vz: 0 });
 
