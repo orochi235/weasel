@@ -44,7 +44,7 @@ export interface ReachSource {
   readonly dim: number;
   /** The scene's touched-ids feed, which the tree updates from. */
   changesSince(token?: number): SceneTouches;
-  /** Children in paint order; `null` is the roots. */
+  /** Children in sibling order; `null` is the roots. */
   childrenOf(id: string | null): readonly string[];
   /** The parent of a node in the scene (`null` for a root), `undefined` for one not in it. */
   parentOf(id: string): string | null | undefined;

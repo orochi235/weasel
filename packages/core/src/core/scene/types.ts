@@ -117,7 +117,9 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  by `loadState`. `undefined` when `id` is not in the scene. Compare tokens
    *  for equality only; their order means nothing. */
   incarnation(id: NodeId): number | undefined;
-  /** `id`'s children, first painted first; empty for a childless node or an unknown id. */
+  /** `id`'s children in sibling order, the order `move` and `reorder` index; empty for a childless node or an unknown
+   *  id. Children on different layers paint layer by layer, so read paint order from `renderOrder` or
+   *  `renderOrderNodes`. */
   childrenOf(id: NodeId): readonly NodeId[];
   /** `id`'s parent, its parent's parent, and so on up to a root. */
   ancestorsOf(id: NodeId): readonly NodeId[];
