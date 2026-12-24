@@ -75,6 +75,7 @@ export function MenuTextValue({ entry: e, rowId, controller: c }: {
         aria-label={e.label}
         className={s.text}
         value={draft ?? held}
+        maxLength={e.maxLength}
         onChange={setDraft}
         onBlur={() => end(editEnd('blur'))}
         onKeyDown={(ev) => {

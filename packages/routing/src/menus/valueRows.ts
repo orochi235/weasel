@@ -1,6 +1,6 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
-  prefDisplayBounds, prefBoundedNumber, prefUnitAccepts, resolvePrefUnit,
+  prefDisplayBounds, prefBoundedNumber, prefStringHeld, prefUnitAccepts, resolvePrefUnit,
   type PrefBoolean, type PrefColor, type PrefEnum, type PrefNumber, type PrefString,
 } from '@weasel-js/prefs-schema';
 import { endlessAllows } from '@weasel-js/quantity';
@@ -110,19 +110,21 @@ export function colorRows(src: RowAccess, leaf: PrefColor, key: string, path: st
   }];
 }
 
-/** A string row is edited in place; a readout, or one nothing writes, reads as its name and value, as an enum readout does. */
+/** A string row holds at most the leaf's `maxLength`. It is edited in place; a readout, or one nothing writes, reads as its name and value, as an enum readout does. */
 export function stringRows(src: RowAccess, leaf: PrefString, key: string, path: string, off: boolean): MenuEntry[] {
   const { values, onChange } = src;
   if (!values) return [];
-  if (leaf.readout || !onChange) {
-    return [{ kind: 'item', key, label: `${leaf.name}: ${textAt(src, path) ?? '—'}`, ...withAccess(leaf.access), disabled: true, run: noop }];
-  }
   const stored = values(path);
+  const value = typeof stored === 'string' ? prefStringHeld(leaf, stored) : undefined;
+  if (leaf.readout || !onChange) {
+    return [{ kind: 'item', key, label: `${leaf.name}: ${value || '—'}`, ...withAccess(leaf.access), disabled: true, run: noop }];
+  }
   return [{
     kind: 'text', key, label: leaf.name, ...withAccess(leaf.access),
     ...(leaf.icon ? { icon: leaf.icon } : {}),
     ...(off ? { disabled: true } : {}),
-    value: typeof stored === 'string' ? stored : undefined,
-    set: (text) => onChange(path, text),
+    value,
+    ...(leaf.maxLength === undefined ? {} : { maxLength: leaf.maxLength }),
+    set: (text) => onChange(path, prefStringHeld(leaf, text)),
   }];
 }

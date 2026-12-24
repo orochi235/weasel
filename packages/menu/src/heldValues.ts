@@ -1,3 +1,4 @@
+import { codePointFloor } from '@weasel-js/registry';
 import type { MenuColorEntry, MenuTextEntry } from './entries';
 
 /** A row whose value the menu holds while it is open: what it opened with, and what writes it. */
@@ -58,7 +59,7 @@ export function createHeldValues(
   const color = createHeld<MenuColorEntry, string>(changed, closed);
   return {
     textValue: text.heldValue,
-    setText: (e, value) => { text.write(e, value); },
+    setText: (e, value) => { text.write(e, e.maxLength === undefined ? value : value.slice(0, codePointFloor(value, e.maxLength))); },
     colorValue: color.heldValue,
     setColor: (e, value) => { color.write(e, value); },
     carry: (moved) => { text.carry(moved); color.carry(moved); },

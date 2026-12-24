@@ -200,3 +200,13 @@ describe('resolveSchemaMenu: a clearable leaf', () => {
     expect(src.onChange).toHaveBeenLastCalledWith('script', 'sub');
   });
 });
+
+it("resolveSchemaMenu cuts a string to its leaf's maxLength, shown and set", () => {
+  const src = valued({ a: 'abcd' });
+  const leaf = { ...pref.string('A', ''), maxLength: 3 };
+  const row = only(resolveSchemaMenu(menu({ a: leaf }), src)) as MenuTextEntry;
+  expect(row).toMatchObject({ value: 'abc', maxLength: 3 });
+  row.set('ab😀');
+  expect(src.onChange).toHaveBeenLastCalledWith('a', 'ab');
+  expect(only(resolveSchemaMenu(menu({ a: { ...leaf, readout: true } }), valued({ a: 'abcd' })))).toMatchObject({ label: 'A: abc' });
+});

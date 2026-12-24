@@ -62,7 +62,7 @@ export interface MenuController {
   spin(e: MenuNumberEntry, key: string): boolean;
   /** What a text row holds now: the last value set while the menu is open, else the one it opened with. */
   textValue(e: MenuTextEntry): string | undefined;
-  /** Write a text row. The menu stays open; subscribers hear it. */
+  /** Write a text row, cut to its `maxLength`. The menu stays open; subscribers hear it. */
   setText(e: MenuTextEntry, value: string): void;
   /** What a color row holds now: the last value set while the menu is open, else the one it opened with. */
   colorValue(e: MenuColorEntry): string | undefined;

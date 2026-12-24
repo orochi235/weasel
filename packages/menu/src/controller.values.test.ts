@@ -329,3 +329,14 @@ describe('a number row that can be cleared', () => {
     expect(clear).not.toHaveBeenCalled();
   });
 });
+
+it('a text row holds what it wrote, cut to its maxLength', () => {
+  const set = vi.fn();
+  const name: MenuTextEntry = { kind: 'text', key: 'name', label: 'Name', value: 'abc', maxLength: 4, set };
+  const c = createMenuController({ entries: [name], onClose: () => {} });
+  c.setText(name, 'abc😀');
+  expect(set).not.toHaveBeenCalled();
+  c.setText(name, 'vwxyz');
+  expect(set).toHaveBeenCalledExactlyOnceWith('vwxy');
+  expect(c.textValue(name)).toBe('vwxy');
+});

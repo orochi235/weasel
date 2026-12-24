@@ -130,6 +130,8 @@ export interface MenuTextEntry {
   access?: string;
   /** What it held when the menu opened. `undefined` for none. */
   value: string | undefined;
+  /** The most characters it takes, in UTF-16 units; longer text is cut to it. */
+  maxLength?: number;
   set(value: string): void;
 }
 
