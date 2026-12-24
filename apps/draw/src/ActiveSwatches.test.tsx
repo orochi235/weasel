@@ -106,7 +106,7 @@ describe('ActiveSwatches', () => {
   it("ends a canceled edit's action unkept, with the active paint back at its start", () => {
     mount();
     for (const [name, id] of [['Fill', 'setFill'], ['Stroke', 'setStroke']] as const) {
-      const slider = within(open(name)).getByRole('slider', { name: /^opacity$/i }) as HTMLInputElement;
+      const slider = within(open(name)).getByRole('slider', { name: `${name} opacity` }) as HTMLInputElement;
       fireEvent.pointerDown(slider);
       fireEvent.input(slider, { target: { value: '40' } });
       fireEvent.keyDown(slider, { key: 'Escape' });
