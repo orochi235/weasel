@@ -108,7 +108,13 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
     if (meta.framework === 'esbuild' && !lang) return null;
     const source = readGens(code, file, lang);
     const found = await genFiles(this, source, file, id);
-    const namespaces = new Map([...found].map(([spec, gen]) => [spec, namespaceIn(gen)]));
+    const namespaces = new Map<string, string | undefined>();
+    for (const [spec, gen] of found) {
+      const { namespace, from } = namespaceIn(gen);
+      namespaces.set(spec, namespace);
+      // The rewrite writes the namespace into this module, so a watch build has to transform it again when it changes.
+      for (const f of from) this.addWatchFile(f);
+    }
     const out = rewriteIconCalls(code, file, (spec) => namespaces.get(spec), (message) => this.warn(message), source);
     if (out && out.dynamic > 0) {
       this.warn(`${file}: ${out.dynamic} icon() call(s) with a computed name resolve only from a loaded variant`);

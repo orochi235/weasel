@@ -33,10 +33,13 @@ export function tableBeside(genFile: string, unreadable?: Unreadable): IconTable
 /**
  * The namespace a generated icons.gen module binds, read from its scopedIcon call, however a compiler
  * spelled it (`(0, icons_1.scopedIcon)('fx')`, `scopedIcon$1('fx')`), else from the table beside it.
+ * `from` is every file that decided it.
  */
-export function namespaceIn(genFile: string): string | undefined {
+export function namespaceIn(genFile: string): { readonly namespace: string | undefined; readonly from: readonly string[] } {
   const call = /scopedIcon[\w$]*(?:<[^>]*>)?\)?\(\s*(['"`])((?:\\[^]|(?!\1)[^\\])+)\1\s*\)/.exec(readFileSync(genFile, 'utf8'));
-  return (call && literalValue(call[1]!, call[2]!)) ?? tableBeside(genFile)?.namespace;
+  const called = call ? literalValue(call[1]!, call[2]!) : undefined;
+  if (called !== undefined) return { namespace: called, from: [genFile] };
+  return { namespace: tableBeside(genFile)?.namespace, from: [genFile, tableFileBeside(genFile)] };
 }
 
 const readAll = (files: string[], unreadable?: Unreadable) => files.flatMap((f) => read(f, unreadable) ?? []);

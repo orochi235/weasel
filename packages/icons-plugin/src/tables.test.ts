@@ -133,7 +133,7 @@ it('reads the namespace of an icons.gen compiled to JavaScript, its type argumen
   const root = temp();
   writeFileSync(join(root, 'icons.gen.js'), `export const icon = scopedIcon('fx');\n`);
   expect(genFile('./icons.gen.js', join(root, 'main.js'))).toBe(join(root, 'icons.gen.js'));
-  expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+  expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe('fx');
 });
 
 it("reads every source table of an unbuilt package, not the first one found", () => {
@@ -196,15 +196,15 @@ it('reads the namespace of a compiled icons.gen whatever its compiler named the 
   const root = temp();
   for (const code of [`exports.icon = (0, icons_1.scopedIcon)('fx');\n`, `const icon = scopedIcon$1('fx');\n`]) {
     writeFileSync(join(root, 'icons.gen.js'), code);
-    expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+    expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe('fx');
   }
   for (const literal of [`"it's"`, `'it\\'s'`, '`it\\u0027s`']) {
     writeFileSync(join(root, 'icons.gen.js'), `const icon = scopedIcon(${literal});\n`);
-    expect(namespaceIn(join(root, 'icons.gen.js'))).toBe("it's");
+    expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe("it's");
   }
   writeFileSync(join(root, 'icons.gen.js'), `const icon = a('fx');\n`);
   writeFileSync(join(root, 'icons.table.json'), JSON.stringify({ namespace: 'fx', owner: 'pkg', icons: {} }));
-  expect(namespaceIn(join(root, 'icons.gen.js'))).toBe('fx');
+  expect(namespaceIn(join(root, 'icons.gen.js')).namespace).toBe('fx');
 });
 
 it('stops its upward walk at the root of the repository holding a project with no workspace', () => {
