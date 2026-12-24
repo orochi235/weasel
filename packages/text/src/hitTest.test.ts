@@ -259,6 +259,36 @@ describe('caretIndexAt', () => {
     expect(caretIndexAt(11.25, 5, p)).toBe(2);
   });
 
+  it('reaches a stop inside a cell that tracking set the next one back over', () => {
+    // 'A' advances 23 - 13 = 10 and the second 'A' 23 - 29 = -6, so the pens are 0, 10 and 4: the second cell runs
+    // from 10 back to 4, inside the first, and its end stop at 4 is the only place offset 2 is.
+    const p = textPose({
+      text: 'AA', runs: [{ text: 'A', letterSpacing: -13 }, { text: 'A', letterSpacing: -29 }],
+    });
+    expect(caretIndexAt(4, 5, p)).toBe(2);
+    expect(caretIndexAt(1, 5, p)).toBe(0);
+    expect(caretIndexAt(9, 5, p)).toBe(1);
+  });
+
+  it('spans every cell one source character drew, wherever tracking carries them', async () => {
+    const caps = {
+      ...FIXTURE_FONT,
+      chars: [...FIXTURE_FONT.chars, { ...FIXTURE_FONT.chars[0], id: 83, xadvance: 20 }],
+    };
+    const prior = global.fetch;
+    global.fetch = vi.fn().mockImplementation((url: string) => (url.endsWith('.json')
+      ? Promise.resolve({ ok: true, json: () => Promise.resolve(caps) })
+      : prior(url))) as typeof fetch;
+    await registerFont('caps', {}, '/fonts/caps.json', '/fonts/caps.png');
+    _resetLayoutCacheForTests();
+    // Each S advances 20 - 25 = -5: pens at 0 and -5, so the ß's caret cell runs from 0 back to -10.
+    const p = textPose({
+      text: '\u00df', style: { fontFamily: 'caps', fontSize: SIZE, textTransform: 'uppercase', letterSpacing: -25 },
+    });
+    expect(caretIndexAt(-2, 5, p)).toBe(0);
+    expect(caretIndexAt(-8, 5, p)).toBe(1);
+  });
+
   it('stops on the side of the character under the pointer where the direction changes', async () => {
     // The fixture plus א and ב, advance 20 each. 'AאבB' paints A 0..23, then
     // ב 23..43 and א 43..63, then B 63..85.

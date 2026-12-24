@@ -98,6 +98,35 @@ describe('caretIndexAt, property', () => {
   }, timeoutFor(RUNS, 30));
 });
 
+describe('caretIndexAt over random advances, property', () => {
+  const piece = fc.record({
+    text: fc.stringMatching(/^[AB]{1,3}$/),
+    fontSize: fc.integer({ min: 8, max: 64 }),
+    letterSpacing: fc.integer({ min: -60, max: 12 }),
+  });
+
+  it('answers a click at any stop\'s x with an offset whose stop is at that x, negative advances included', async () => {
+    const t = tally();
+    await fc.assert(fc.property(fc.array(piece, { minLength: 1, maxLength: 5 }), (pieces) => {
+      const text = pieces.map((r) => r.text).join('');
+      const p: TextPose = {
+        x: 10, y: 20, width: 1e5, height: 300, text, runs: pieces, style: { fontFamily: 'inter', fontSize: 32 },
+      };
+      const { laid, x: dx, y: dy } = layoutTextPose(p);
+      const line = laid.lines[0]!;
+      const y = dy + (line.y0 + line.y1) / 2;
+      const stops = line.cells.flatMap((c) => [{ x: c.x, at: c.srcIndex }, { x: c.x + c.advance, at: c.srcEnd }]);
+      if (line.cells.some((c) => c.advance < 0)) t.count('backward');
+      for (const stop of stops) {
+        const at = caretIndexAt(dx + stop.x, y, p);
+        const ok = stops.some((s) => s.at === at && Math.abs(s.x - stop.x) < 1e-6);
+        expect(ok, `${at} at ${stop.x} in ${JSON.stringify(pieces)}`).toBe(true);
+      }
+    }), runs(RUNS));
+    t.atLeast('backward', 30);
+  }, timeoutFor(RUNS, 20));
+});
+
 describe('caretIndexAt with a bidi engine, property', () => {
   let unregister = (): void => {};
   beforeAll(() => { unregister = registerBidi(bidi); });
