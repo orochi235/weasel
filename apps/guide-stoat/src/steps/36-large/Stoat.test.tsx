@@ -83,3 +83,24 @@ it('keeps the guides, and the snap to them, while the rulers are hidden, and mak
   drag({ x: 100, y: 60 }, { x: 115, y: 60 });
   expect((await saved()).find((node) => node.id === 'start')!.pose.x).toBeCloseTo(57);
 });
+
+it.each([
+  ['the group the canvas has entered', true, 'group', { x: 210, y: 30 }],
+  ['the page with no group entered', false, 'page-1', { x: 0, y: 0 }],
+])('draws a box into %s, where it was drawn', async (_where, enter, parent, frame) => {
+  const { button, click, drag, saved } = atHome();
+  if (enter) {
+    const ON_WORK = { x: 233, y: 53 };
+    click(ON_WORK);
+    click(ON_WORK);
+  }
+  fireEvent.click(button(/^Box/));
+  // In the gap between Work and Done, on the grid.
+  drag({ x: 360, y: 60 }, { x: 380, y: 80 });
+  const nodes = await saved();
+  const label = nodes.find((node) => node.data?.text === 'Drawn');
+  const box = nodes.find((node) => node.id === label?.parent)!;
+  expect(box.parent).toBe(parent);
+  expect(box.pose.x).toBeCloseTo(360 - frame.x);
+  expect(box.pose.y).toBeCloseTo(60 - frame.y);
+});
