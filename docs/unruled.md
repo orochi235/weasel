@@ -1982,6 +1982,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   reads as 0. A stored `layout` or undocked-panels record that is not a plain object, a list included, starts empty.
   In the settings rail, a root section whose slug a loose root key already holds takes the next free one
   (`grid-2`); a key a root section claims stays free for its slug, as before.
+- 2026-12-24 (scour fix 1707, as ruled): a settings-rail slug steps aside for the first step of every path the rail
+  leaves as it is: each selector the schema admits and each path a leaf names that only `over` holds, and a nested
+  slug likewise for such paths under its group. So a section labeled 'Document' beside an admitted `document` is drawn
+  at `document-2`, and its rail path changes. Renaming the selector was the alternative; the selector is the app's
+  vocabulary and the slug is synthetic. The set is read from the schema alone, so no slug moves as rows hide.
 - Ruled 2026-11-10: `.section('')` is no section, exactly as no `.section()` at all, so it reads back unchanged
   through `prefsFromConfig` and `f.prefs`.
 - Ruled 2026-11-10: a config write of the value a path already holds changes nothing and records no undo step, as an

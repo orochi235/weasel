@@ -92,6 +92,37 @@ export function withInnerLeaves(leaf: PrefLeaf, each: (inner: PrefLeaf) => PrefL
   return leaf;
 }
 
+/** The selectors of every split in `value`, at any depth, into `out`. */
+export function selectorsIn(value: unknown, out: Set<string>): void {
+  if (!isPrefScope(value)) return;
+  out.add(value.$by);
+  for (const held of Object.values(value.$in)) selectorsIn(held, out);
+  if (Object.hasOwn(value, PREF_ELSE)) selectorsIn(value[PREF_ELSE], out);
+}
+
+/** The config paths `leaf` names, in it and in every leaf inside it: an alias's target and a split's selectors,
+ *  declared or in a value the schema gives. A bound's are a function's to say, and not among them. */
+export function namedPaths(leaf: PrefLeaf, out = new Set<string>()): Set<string> {
+  if (leaf.kind === 'alias') out.add((leaf as PrefAlias).of);
+  const { scopes, defaultScope, auto } = leaf as {
+    scopes?: readonly PrefScopeSpec[];
+    defaultScope?: unknown;
+    auto?: { value?: unknown };
+  };
+  for (const { selector, overrides } of scopes ?? []) {
+    out.add(selector);
+    if (overrides !== undefined && !Array.isArray(overrides))
+      for (const value of Object.values(overrides)) selectorsIn(value, out);
+  }
+  selectorsIn(defaultScope, out);
+  selectorsIn(auto?.value, out);
+  withInnerLeaves(leaf, (inner) => {
+    namedPaths(inner, out);
+    return inner;
+  });
+  return out;
+}
+
 /** `leaf` with every config path it names, an alias's target, a split value's selectors and the paths a bound
  *  reads, named as the rail draws it, in it and in every leaf inside it. A bound reads a path the rail draws
  *  nothing at from `config`. */

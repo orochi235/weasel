@@ -2,8 +2,14 @@ import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { freshId } from '@weasel-js/registry';
 import { boundAction } from './boundAction';
 import { headingLeaf } from './headingLeaf';
-import { configValueAt, ownAt, setOwn } from './path';
-import { addressRail, railPathMap, railPathsOf, withScopesMapped } from './railAddresses';
+import { configValueAt, ownAt, schemaNodeAt, setOwn } from './path';
+import {
+  addressRail,
+  namedPaths,
+  railPathMap,
+  railPathsOf,
+  withScopesMapped,
+} from './railAddresses';
 import { bareGroup, type ConfigVerdict, configVerdict } from './railConditions';
 import type { ResolvedConfig } from './types';
 import { isRowVisible } from './visible';
@@ -71,13 +77,42 @@ function slugOf(label: string, taken: ReadonlySet<string>): string {
   return freshId(/^\d+$/.test(base) ? `section-${base}` : base, taken, { from: 2, bare: true });
 }
 
+/**
+ * The paths the rail leaves as they are, which a slug must not spell: each selector the schema admits, and each path
+ * a leaf of it names that it holds no node at, one of `over`. Read from the schema alone, so no slug moves as
+ * rows hide.
+ */
+function untranslatedPaths(resolved: ResolvedConfig): Set<string> {
+  const named = new Set<string>();
+  const visit = (group: PrefGroup): void => {
+    for (const child of Object.values(group.children)) {
+      if (isPrefLeaf(child)) namedPaths(child, named);
+      else visit(child);
+    }
+  };
+  visit(resolved.group);
+  const out = new Set(resolved.group.admits ?? []);
+  for (const path of named) if (schemaNodeAt(resolved.group, path) === undefined) out.add(path);
+  return out;
+}
+
+/** The keys of `paths` one step under `at`, the root where it is empty. */
+function stepsUnder(paths: ReadonlySet<string>, at: string): string[] {
+  const out: string[] = [];
+  for (const path of paths) {
+    if (at !== '' && !path.startsWith(`${at}.`)) continue;
+    out.push((at === '' ? path : path.slice(at.length + 1)).split('.')[0]!);
+  }
+  return out;
+}
+
 /** A subtree with everything `showIf` or `hidden` rules out cut away, or null
  *  when that is all of it, with `config` renested to match. A group whose
  *  children all went is not a rail item the reader can open onto nothing.
  *
  *  A section declared inside the group becomes a group of its own there,
  *  which a pane draws as a headed subsection; its slug goes in `nested` under
- *  the group's config path, so `pathAt` can skip it. */
+ *  the group's config path, so `pathAt` can skip it. No slug spells a step of a path in `untranslated`. */
 function prune(
   resolved: ResolvedConfig,
   group: PrefGroup,
@@ -86,6 +121,7 @@ function prune(
   showHidden: boolean,
   nested: Set<string>,
   rowAt: ConfigVerdict['rowAt'],
+  untranslated: ReadonlySet<string>,
 ): { group: PrefGroup; values: Record<string, unknown> } | null {
   const children: PrefGroup['children'] = {};
   const values: Record<string, unknown> = {};
@@ -97,7 +133,7 @@ function prune(
       setOwn(values, key, configValueAt(config, path));
       continue;
     }
-    const kept = prune(resolved, child, path, config, showHidden, nested, rowAt);
+    const kept = prune(resolved, child, path, config, showHidden, nested, rowAt, untranslated);
     if (!kept) continue;
     setOwn(children, key, kept.group);
     setOwn(values, key, kept.values);
@@ -109,7 +145,7 @@ function prune(
   if (group.name !== '' && group.as !== 'fragment')
     markHeading(resolved, group.name, loose, at, children);
   // Every key and every section's slug is taken whether or not it is showing, so a slug never moves as others hide.
-  const taken = new Set(Object.keys(group.children));
+  const taken = new Set([...Object.keys(group.children), ...stepsUnder(untranslated, at)]);
   for (const section of resolved.sections) {
     if (section.at !== at || at === '') continue;
     const slug = slugOf(section.label, taken);
@@ -185,14 +221,19 @@ export function sectionTree(
   // An action runs as the panel runs it: told its config path, the config, and its writer.
   const rowAt = (path: string, leaf: PrefLeaf): PrefLeaf =>
     boundAction(verdict.rowAt(path, leaf), config, setConfig, path);
-  // A root node no section claims stays loose under its own key, so no section's slug may take it.
+  // A root node no section claims stays loose under its own key, so no section's slug may take it; nor may one spell
+  // a path the rail leaves as it is, or that path would name the section.
   const sectioned = new Set(resolved.sections.flatMap((s) => (s.at === '' ? s.paths : [])));
-  const rootKeys = Object.keys(resolved.group.children).filter((k) => !sectioned.has(k));
+  const untranslated = untranslatedPaths(resolved);
+  const notSlugs = [
+    ...Object.keys(resolved.group.children).filter((k) => !sectioned.has(k)),
+    ...stepsUnder(untranslated, ''),
+  ];
 
   for (const section of resolved.sections) {
     if (section.at !== '') continue;
     // Taken before what the section shows is known, so hiding one section never hands its slug to the next.
-    const slug = slugOf(section.label, new Set([...slugs, ...rootKeys]));
+    const slug = slugOf(section.label, new Set([...slugs, ...notSlugs]));
     slugs.add(slug);
     const kept: PrefGroup['children'] = {};
     const held: Record<string, unknown> = {};
@@ -206,7 +247,7 @@ export function sectionTree(
         setOwn(kept, path, rowAt(path, child));
         setOwn(held, path, configValueAt(config, path));
       } else {
-        const subtree = prune(resolved, child, path, config, showHidden, nested, rowAt);
+        const subtree = prune(resolved, child, path, config, showHidden, nested, rowAt, untranslated);
         if (!subtree) continue;
         // A top-level group is a page unless it says otherwise; one level down it is a section unless it says so.
         const { as } = subtree.group;
@@ -229,7 +270,7 @@ export function sectionTree(
       setOwn(children, key, rowAt(key, child));
       setOwn(values, key, configValueAt(config, key));
     } else {
-      const subtree = prune(resolved, child, key, config, showHidden, nested, rowAt);
+      const subtree = prune(resolved, child, key, config, showHidden, nested, rowAt, untranslated);
       if (!subtree) continue;
       setOwn(children, key, subtree.group);
       setOwn(values, key, subtree.values);
