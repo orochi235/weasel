@@ -243,10 +243,13 @@ export interface CanvasExtensionApi {
    *  anchor; omitted → handlers use their point-less policy (the kit image
    *  handler centers on the viewport).
    *
-   *  Returns whether the canvas had an `ingest` action to hand the items to.
-   *  `false` means nothing will be inserted: there were no items, or the
-   *  canvas lacks the `ingest` preset. Handlers run after it returns, so
-   *  `true` does not say one of them accepted the content.
+   *  Routing needs an `ingest` action, which `presets.ingest` from
+   *  `@weasel-js/editing` registers; handlers passed in
+   *  `<SceneCanvas ingestion={{ handlers }}>` need it as well. Returns whether
+   *  the canvas had that action to hand the items to. `false` means nothing
+   *  will be inserted: there were no items, or the canvas has no `ingest`
+   *  action. Handlers run after it returns, so `true` does not say one of them
+   *  accepted the content.
    *
    *  Optional because ingestion needs the SceneCanvas action stack — the
    *  handle is always populated on `<SceneCanvas>` refs, absent on the

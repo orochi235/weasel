@@ -43,34 +43,26 @@ export { SPRITE_STRIDE } from '@weasel-js/renderer';
 // because `RenderLayer.effects` is on this barrel, and a consumer typing that
 // field should not have to reach past it for the values that go in it.
 export { blur, vignette, registerEffect } from '@weasel-js/renderer';
-// World-space RenderLayer draw functions wrap their commands in a
-// `kind: 'group'` whose transform is `viewToMat3(view)`. Exported here so
-// custom layers in consumer code can construct that wrapper without reaching
-// into the renderer subpath.
+// The view's matrix. On this entry so a custom layer need not reach into the
+// renderer subpath for it; which layers apply it themselves is on `RenderLayer.space`.
 export { viewToMat3 } from '@weasel-js/renderer';
 
-// Drops the commands that cannot reach a screen rectangle — what the scene
-// slot's `cull` option runs, for a custom layer to run over its own output.
+// Draw-command culling, the scene slot's `cull` option, for a custom layer to
+// run over its own output.
 export { cullDrawCommands } from '@weasel-js/renderer';
 
 // An id frame's read-back, and the coverage mask of some of its ids — what
 // `pickAt` and `RasterSession.renderIds` stand on.
 export { idMask, MAX_PICK_ID, type IdBuffer } from '@weasel-js/renderer';
 
-// The renderer's 3x3 matrix namespace, operating on `GlMat3` — 9 elements,
-// column-major, in doubles; `mat3.toUniform` is the float32 copy a GL uniform
-// upload wants. `mat3.toAffine` and `mat3.fromAffine` convert to and from
-// `@weasel-js/geom`'s 6-element `Affine`,
-// which is what an `SvgGroupNode.transform` already is.
+// The renderer's 3x3 matrix namespace, on this entry beside `GlMat3`, the type it works on.
 export { mat3 } from '@weasel-js/renderer';
 
-// MSDF font registration — consumers register (family, variant, metrics
-// JSON URL, atlas PNG URL) at startup so TextDrawCommand can resolve glyphs.
+// Baked MSDF font registration: the atlas tier a `TextDrawCommand` draws from.
 export { registerFont, warmFonts, type FontVariant, type FontRequest, type RegisterFontOptions } from '@weasel-js/font';
 
-// Canvas-sourced dynamic SDF fonts — render any installed machine font with
-// no baked atlas (canvas fillText → distance transform → R8 glyph pages).
-// Baked MSDF (registerFont) always wins; this is the fallback tier.
+// Canvas-sourced dynamic SDF fonts: the tier for an installed machine font
+// with no baked atlas. Which tier serves a variant is on `registerCanvasFont`.
 export {
   registerCanvasFont,
   isCanvasFont,
@@ -79,18 +71,13 @@ export {
   subscribeGlyphReady,
 } from '@weasel-js/font';
 
-// The CSS font-family that sets DOM text in the face the canvas draws for a
-// family — from its registered font file when the canvas draws an atlas.
+// CSS font-family helpers for setting DOM text beside canvas text. Which face
+// each one names is on its own doc.
 export { cssFamilyName, cssFontFamily, cssFontFamilyLoading } from '@weasel-js/font';
 
-// Outline text tier — real glyph geometry, tessellated by the path renderer,
-// for text above `OUTLINE_MIN_SCREEN_PX` on screen. Exact at any zoom where a
-// distance field is a sampling of one, and a glyph becomes an ordinary path
-// so it takes gradient and pattern fills. Purely a rendering upgrade:
-// advances and line breaking come from the face's metrics either way (the SDF
-// tier's, or the outline face's for a family with no atlas), so text cannot
-// reflow when zoom crosses the threshold. `enableLocalFontOutlines` needs a
-// user gesture (and Chromium); everything degrades to SDF without it.
+// Outline text tier: glyphs drawn as real geometry by the path renderer, its
+// registries, and access to installed fonts' bytes. When outlines draw is on
+// `registerFontOutlines`; what local font access needs is on `enableLocalFontOutlines`.
 export {
   registerFontOutlines,
   unregisterFontOutlines,

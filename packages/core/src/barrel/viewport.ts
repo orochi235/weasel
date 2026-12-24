@@ -100,9 +100,8 @@ export { interpolateView } from '../core/viewport/interpolateView';
 export { useViewAnimation, useViewAnimationOn, viewAxes, VIEW_ANIMATION_KEY } from '../core/viewport/useViewAnimation';
 
 // ─── Second view on an existing canvas ──────────────────────────────────────
-// `<CanvasView>` is a camera over a rect of a `<SceneCanvas>`'s surface, with
-// input routed to it — one GL context, N views. Contrast `<SceneViewCanvas>`
-// below, which owns its own context.
+// `<CanvasView>`: further views on one `<SceneCanvas>`'s surface. Contrast
+// `<SceneViewCanvas>` below, which has a surface of its own.
 export { CanvasView } from '../canvas/CanvasView';
 export type {
   CanvasViewProps, CanvasViewCommonProps, CameraHeldViewProps, AimHeldViewProps, ViewRect,
@@ -120,20 +119,18 @@ export {
   VIEW_MARKER_DRAG, createViewMarkerDragAction, createViewMarkerContribution, isViewMarkerHit, viewMarkerAffordance,
 } from '../domains/viewports/viewMarkerDrag';
 
-// ─── Detached scene-view: a read-only canvas with its own GL ────────────────
-// `<SceneViewCanvas>` is a pointer-inert read-only render of a scene at a
-// given view; `@weasel-js/minimap`'s `<MinimapCanvas>` is built on top of it.
+// ─── Detached scene-view: a read-only canvas of its own ─────────────────────
+// `@weasel-js/minimap`'s `<MinimapCanvas>` is built on `<SceneViewCanvas>`.
 export { SceneViewCanvas } from '../canvas/SceneViewCanvas';
 export type { PagePaintedView, SceneViewCanvasCommon, SceneViewCanvasProps, WorkerPaintedView } from '../canvas/SceneViewCanvas';
-// A scene view a worker paints: `<SceneViewCanvas worker>`, or the client under it for a host of its own.
+// The client under `SceneViewCanvas`'s `worker` prop, for a host that runs a render worker of its own.
 export { startSceneRenderWorker } from '../canvas/renderWorker/startSceneRenderWorker';
 export type { FollowedClock, SceneRenderInputs, SceneRenderWorker } from '../canvas/renderWorker/startSceneRenderWorker';
 export type { WorkerAnimationHandle, WorkerAnimator } from '../canvas/renderWorker/workerAnimator';
 export type { WorkerCanvasHandle } from '../canvas/renderWorker/WorkerSceneView';
 export type { RenderWorkerFailure, RenderWorkerOptions, RenderWorkerStatus } from '../canvas/renderWorker/workerHealth';
 export type { SurfaceSizeProps } from '../canvas/useSurfaceSize';
-// `<DrawCanvas>` is the same detached surface with no scene behind it: a
-// command list painted onto a canvas of its own.
+// `<DrawCanvas>`: a detached surface with no scene behind it.
 export { DrawCanvas } from '../canvas/DrawCanvas';
 export type { DrawCanvasProps, DrawCanvasDraw } from '../canvas/DrawCanvas';
 // The accent a canvas's chrome paints in, read off the theme cascade, and how to hear it change.
