@@ -31,8 +31,8 @@ export interface DeclaredFieldSettersEnv<TData, TLayer extends string, TPose> {
   register(kind: string, handler: RegisteredOp<unknown>): void;
   requireNode(id: NodeId): Node<TData, TLayer, TPose>;
   refuse: LockGuard<TLayer>['refuse'];
-  /** Drop what derives from `id`. */
-  invalidateDependents(id: NodeId): void;
+  /** Drop what derives from `id`, its own derivations included, after a field of it was written in place. */
+  fieldWritten(id: NodeId): void;
   record(kind: string, payload: unknown, label: string): void;
 }
 
@@ -59,7 +59,7 @@ export function createDeclaredFieldSetters<TData, TLayer extends string, TPose>(
 ): SceneDeclaredFieldSetters {
   const place = (id: NodeId, field: Field, value: unknown): void => {
     write(env.requireNode(id), field, value);
-    env.invalidateDependents(id);
+    env.fieldWritten(id);
   };
   for (const field of ['units', 'clip', 'page', 'pageRun', 'lod'] as const) {
     env.register(KIND[field], {

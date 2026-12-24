@@ -101,4 +101,19 @@ describe('a group inside a boolean group', () => {
       expect(covers(clippedAway(op, true), 50, 50)).toBe(true);
     });
   });
+
+  it('follows a clip set on it, undone, and redone', () => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const group = scene.add({ ...booleanGroupFields<RectPose>(), layer: 'main', pose: box(0, 0, 0, 0), data: { boolean: 'union' } });
+    const inner = scene.add({ kind: 'group', layer: 'main', parent: group, pose: box(0, 0, 50, 100), data: {} });
+    scene.add({ kind: 'mark', layer: 'main', parent: inner, pose: box(0, 0), data: { shape: 'rect' } });
+    const overhang = () => covers(pathOf(scene, group), 75, 50);
+    expect(overhang()).toBe(true);
+    scene.setClip(inner, 'outline');
+    expect(overhang()).toBe(false);
+    scene.undo();
+    expect(overhang()).toBe(true);
+    scene.redo();
+    expect(overhang()).toBe(false);
+  });
 });

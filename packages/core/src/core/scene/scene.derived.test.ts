@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { createScene, loadScene } from './scene';
 import { asNodeId, type NodeId, type RectPose, type Scene } from './types';
-import { effectivePose } from './effectivePose';
+import { derivedDepOf, effectivePose } from './effectivePose';
 import { nodeMemo } from './nodeMemo';
+import { nodeAsShown } from './nodeAsShown';
 import { PATH_L, PATH_M, type PolygonPath } from '@weasel-js/geom';
 
 const LAYERS = [{ id: 'main' as const }];
@@ -726,5 +727,64 @@ describe('a derivation reading its whole node', () => {
     expect(x()).toBe(10);
     scene.undo();
     expect(x()).toBe(0);
+  });
+});
+
+describe('a derivation reading a flag', () => {
+  type Flag = 'hidden' | 'locked';
+  const at = (x: number): RectPose => ({ x, y: 0, width: 1, height: 1 });
+  const set = (scene: Scene<object, 'main', RectPose>, flag: Flag, id: NodeId, to: boolean) =>
+    flag === 'hidden' ? scene.setHidden(id, to) : scene.setLocked(id, to);
+  const flagged = (node: unknown, flag: Flag) => ((node as Record<Flag, boolean | undefined>)[flag] === true ? 1 : 0);
+
+  /** `x()` reads 1 while the flag is set and 0 while it is clear, through set, clear, undo, and redo. */
+  function cycle(scene: Scene<object, 'main', RectPose>, flag: Flag, id: NodeId, x: () => number) {
+    expect(x()).toBe(0);
+    set(scene, flag, id, true);
+    expect(x()).toBe(1);
+    set(scene, flag, id, false);
+    expect(x()).toBe(0);
+    scene.undo();
+    expect(x()).toBe(1);
+    scene.undo();
+    expect(x()).toBe(0);
+    scene.redo();
+    expect(x()).toBe(1);
+  }
+
+  it.each(['hidden', 'locked'] as const)('derives its pose and path again from its own %s flag, as stored and as shown', (flag) => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+    const dep = scene.add({ kind: 'mark', layer: 'main', pose: at(0), data: {} });
+    const id = scene.add({
+      kind: 'mark', layer: 'main', pose: at(0), data: {}, dependsOn: [dep],
+      derivePose: (node) => at(flagged(node, flag)),
+      derivePath: (node, deps) => (flagged(node, flag) === 1 ? connectCenters(node, [deps[0], deps[0]]) : null),
+    });
+    const path = () => (derivedDepOf(scene, id)!.path === null ? 0 : 1);
+    cycle(scene, flag, id, () => effectivePose(scene, scene.get(id)!).x);
+    cycle(scene, flag, id, path);
+    scene.overrides.set(id, { data: () => ({ previewed: true }) });
+    cycle(scene, flag, id, () => effectivePose(scene, nodeAsShown(scene.overrides, scene.get(id)!)).x);
+  });
+
+  it.each(['hidden', 'locked'] as const)('derives again from a dependency\'s %s flag under a data override', (flag) => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+    const dep = scene.add({ kind: 'mark', layer: 'main', pose: at(0), data: {} });
+    const id = scene.add({
+      kind: 'mark', layer: 'main', pose: at(0), data: {}, dependsOn: [dep],
+      derivePose: (_node, [d]) => at(flagged(d!.node, flag)),
+    });
+    scene.overrides.set(id, { data: () => ({ previewed: true }) });
+    cycle(scene, flag, dep, () => effectivePose(scene, nodeAsShown(scene.overrides, scene.get(id)!)).x);
+  });
+
+  it.each(['hidden', 'locked'] as const)('derives a container hugging its children again from a child\'s %s flag', (flag) => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+    const box = scene.add({
+      kind: 'group', layer: 'main', pose: at(0), data: {}, dependsOn: 'children',
+      derivePose: (_node, deps) => at(deps.reduce((n, d) => n + flagged(d!.node, flag), 0)),
+    });
+    const kid = scene.add({ kind: 'mark', layer: 'main', parent: box, pose: at(0), data: {} });
+    cycle(scene, flag, kid, () => effectivePose(scene, scene.get(box)!).x);
   });
 });
