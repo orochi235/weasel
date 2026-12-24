@@ -4,14 +4,14 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, samePolygon, scaleDelta, strokeHitTest, type PointOrigin,
+  editAnchorSetTracked, insertAnchorOnSegment, nearestSegmentT, pathToAnchors, samePolygon, scaleDelta, type PointOrigin,
   type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
   type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
   resolveScreenLength,
 } from '@weasel-js/paint';
-import { nearestStrokeEdge, strokeEdgesAtAnchors, trimSpan, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
+import { nearestStrokeEdge, strokeEdgesAtAnchors, type StrokeEdgeHit, type StrokeSide } from '@weasel-js/stroke';
 import { anchorDataPatch, documentOf, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 
 
@@ -103,17 +103,6 @@ function* targetsTopDown(scene: AnyScene, scale: number): Generator<GirthTarget>
   }
 }
 
-/** Screen px a hit's point on the flattening may sit from the trimmed outline and still count as on it. */
-const ON_SPAN_PX = 1;
-
-/** Whether the stretch of path under `edge` is one `target`'s trim leaves drawn. A dash's gaps count as drawn, as
- *  picking counts them. */
-function drawnAt(target: GirthTarget, edge: StrokeEdgeHit, scale: number): boolean {
-  if (!target.stroke.trim) return true;
-  const span = trimSpan(target.path, target.stroke.trim);
-  return span !== null && strokeHitTest(target.path, edge.x, edge.y, ON_SPAN_PX / (scale > 0 ? scale : 1), { span });
-}
-
 /** The topmost stroke with a set width point whose line across it passes within `reach` of `(x, y)` on
  *  screen, and that point's index: a stroke above it with none there does not hide it. */
 export function setWidthPointAt(
@@ -139,7 +128,7 @@ export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number
  *  press there moves: the corner whose cut it lies on, the anchor within `reach` along the path, or a new one. */
 export function widthEdgeOn(target: GirthTarget, x: number, y: number, scale: number, reach: GirthReach): GirthEdgeHit | null {
   const edge = nearestStrokeEdge(target.path, target.stroke, x, y, { scale });
-  if (!edge || screenLength(x - edge.outline.x, y - edge.outline.y, reach) > reach.px || !drawnAt(target, edge, scale)) return null;
+  if (!edge || screenLength(x - edge.outline.x, y - edge.outline.y, reach) > reach.px) return null;
   const found = { target, edge };
   const anchors = anchorPoints(target.path);
   // A cut corner's outline is that corner's anchor's: an anchor inserted there would shorten the sides it cuts.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, PathBuilder, type Path } from '@weasel-js/geom';
 import { centerOf, setup } from './girthTool.fixture';
+import { isWidthSet } from './widthEdit';
 
 const RED_TO_BLUE = [1, 0, 0, 1, 0, 0, 1, 1];
 
@@ -34,6 +35,20 @@ describe('the width point a Girth press takes', () => {
     expect(t.widths()).toBeUndefined();
     t.drag([[75, 2], [75, 10]]);
     expect(t.widths()![1]).toBe(20);
+  });
+
+  it('takes a thick stroke on a rounded corner a trim leaves drawn, however far in the view is zoomed', () => {
+    const box = new PathBuilder().moveTo(0, 0).lineTo(1000, 0).lineTo(1000, 1000).lineTo(0, 1000).close().build();
+    const path = { ...box, corners: [null, { shape: 'round', radius: 30 }, null, null] } as Path;
+    // Round the arc about (970, 30), on its outer edge.
+    const out = (degrees: number, r: number): [number, number] =>
+      [970 + r * Math.sin(degrees * Math.PI / 180), 30 - r * Math.cos(degrees * Math.PI / 180)];
+    for (const degrees of [17, 29, 40, 51, 62]) {
+      const t = setup(path, { paint: { color: '#000' }, width: 400, trim: { start: 0.05 } }, { x: 0, y: 0, width: 1000, height: 1000 });
+      t.setScale({ x: 10, y: 10 });
+      t.drag([out(degrees, 230), out(degrees, 250)]);
+      expect(isWidthSet(t.widths()?.[1]), `${degrees} degrees`).toBe(true);
+    }
   });
 
   it('passes over a press beyond a butt cap, where nothing is drawn', () => {
