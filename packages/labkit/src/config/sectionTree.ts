@@ -236,7 +236,8 @@ export function sectionTree(
     }
   }
 
-  const group: PrefGroup = { name: resolved.group.name, children };
+  // The root keeps what it says of the whole schema, the selectors it admits among it.
+  const group: PrefGroup = { ...bareGroup(resolved.group), children };
   const pathAt = (railPath: string): string => {
     const segs = railPath.split('.');
     const out: string[] = [];
