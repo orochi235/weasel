@@ -56,7 +56,10 @@ function boundaryOf(edges: readonly MeshEdge[]): Ring[] | null {
   const ids = new Map<number, Map<number, number>>();
   const vertex = (x: number, y: number): number => {
     let column = ids.get(x);
-    if (!column) ids.set(x, column = new Map());
+    if (!column) {
+      column = new Map();
+      ids.set(x, column);
+    }
     let id = column.get(y);
     if (id === undefined) { id = xs.length; column.set(y, id); xs.push(x); ys.push(y); }
     return id;
@@ -280,7 +283,7 @@ export function mergeNear(pieces: readonly number[], point: (id: number) => Pair
   };
   if (ids.length > 1) settle(Int32Array.from(ids, (_, k) => k), xs, ys, 0);
   const out = new Map<number, number>();
-  ids.forEach((id, k) => out.set(id, ids[find(k)]!));
+  for (const [k, id] of ids.entries()) out.set(id, ids[find(k)]!);
   return out;
 }
 

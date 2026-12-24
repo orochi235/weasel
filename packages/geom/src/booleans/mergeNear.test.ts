@@ -25,7 +25,10 @@ const merged = (points: readonly Pair[], near: number): number[] => {
 describe('mergeNear', () => {
   it('joins what comparing every pair does, on legs across and down, clumps, and chains', () => {
     let seed = 7;
-    const next = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const next = (): number => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
     for (let round = 0; round < 60; round++) {
       const spread = [2, 20, 200][round % 3]!;
       const points = Array.from({ length: 150 }, (_, i): Pair => {

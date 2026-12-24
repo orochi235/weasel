@@ -83,9 +83,15 @@ function ringEdges(rings: readonly ArrayLike<number>[]): MeshEdge[] {
   let points = 0;
   const idOf = (x: number, y: number): number => {
     let column = ids.get(x);
-    if (!column) ids.set(x, column = new Map());
+    if (!column) {
+      column = new Map();
+      ids.set(x, column);
+    }
     let id = column.get(y);
-    if (id === undefined) column.set(y, id = points++);
+    if (id === undefined) {
+      id = points++;
+      column.set(y, id);
+    }
     return id;
   };
   // Keyed by the edge's ends, lower id first; its count is positive running from the lower id.

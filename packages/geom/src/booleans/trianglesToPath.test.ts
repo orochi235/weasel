@@ -109,7 +109,10 @@ describe('trianglesToPath', () => {
   it('fills exactly what a pile of long, crossing triangles covers', () => {
     // Slabs through one small spot at every angle, as a wide stroke's ribbon lays them: each crosses every other.
     let seed = 7;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
     const verts: number[] = [], idx: number[] = [];
     for (let k = 0; k < 60; k++) {
       const a = rnd() * Math.PI * 2, r = 1000, cx = rnd() * 4, cy = rnd() * 4, w = 0.5 + rnd() * 3;
