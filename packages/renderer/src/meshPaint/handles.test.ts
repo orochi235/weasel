@@ -141,9 +141,7 @@ describe('moveMeshHandle', () => {
   });
 
   it('leaves the input untouched and keeps colors, units and space', () => {
-    const m: MeshGradientPaint = { ...meshFromStops([
-      { offset: 0, color: '#000' }, { offset: 1, color: '#fff' },
-    ]), interpolate: 'oklch' };
+    const m: MeshGradientPaint = meshFromStops({ stops: ['#000', '#fff'], interpolate: 'oklch' });
     const snapshot = JSON.stringify(m);
     const next = moveMeshHandle(m, meshHandles(m)[0], { x: 9, y: 9 });
     expect(JSON.stringify(m)).toBe(snapshot);
@@ -173,7 +171,7 @@ describe('meshGuides', () => {
   });
 
   it('reads the stops of a mesh of 600,000 patches without overflowing the call stack', () => {
-    const one = meshFromStops([{ offset: 0, color: '#000000ff' }, { offset: 1, color: '#ffffffff' }]);
+    const one = meshFromStops({ stops: ['#000000ff', '#ffffffff'] });
     const stops = meshStops({ ...one, patches: Array.from({ length: 600_000 }, () => one.patches[0]!) });
     expect(stops).toEqual([{ offset: 0, color: '#000000ff' }, { offset: 1, color: '#ffffffff' }]);
   });

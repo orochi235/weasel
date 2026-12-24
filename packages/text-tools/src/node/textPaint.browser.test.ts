@@ -267,9 +267,7 @@ describe('texture-painted atlas text in a batched frame', () => {
 
 /** The gradient's red-to-blue ramp as a mesh — a kind registered through
  *  `registerPaintKind`, which binds a program of its own. */
-const MESH = asPaint(meshFromStops([
-  { offset: 0, color: '#ff0000ff' }, { offset: 1, color: '#0000ffff' },
-]));
+const MESH = asPaint(meshFromStops({ stops: ['#ff0000ff', '#0000ffff'] }));
 
 /** A kind the kit knows nothing about: red left of world x = 56 and blue
  *  right of it, from a program only it registers. */

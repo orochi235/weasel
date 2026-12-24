@@ -324,7 +324,7 @@ these are the renderer's own functions.
 | `spaceToDevice(units)` | Paint space to device pixels of the target, for sizing a bake. |
 | `maxTextureSize` | The context's `MAX_TEXTURE_SIZE`. |
 | `resources` | The `PaintResources` lifetime: one renderer on one live context. Key a texture cache on it and free in `resources.onRelease(release)`, which runs on dispose and on context restore. |
-| `ramp(stops, space?)` | Bakes a stop ramp into the frame's shared ramp atlas and returns `{ texture, v }`; sample at that `v`. |
+| `ramp(ramp)` | Bakes a `ColorRamp`, which a gradient paint is, into the frame's shared ramp atlas and returns `{ texture, v }`; sample at that `v`. Its `interpolate`, `hue`, and each stop's `ease` are baked in. Throws naming a color it cannot read. |
 | `createTexture(width, height, pixels)`, `deleteTexture(texture)` | A premultiplied RGBA8 `PaintTexture`, bilinear and clamped, alive until deleted. |
 
 | Function | Does |
@@ -354,7 +354,7 @@ The `mesh-gradient` kind is curved quadrilateral patches with a color at each co
 |---|---|
 | `MESH_GRADIENT_KIND`, `isMeshGradientPaint(fill)` | The kind id, and a narrowing test. |
 | `seedMeshPatch(color)` | A one-patch mesh over the unit box, its corners four shifts of `color`. |
-| `meshFromStops(stops, space = 'rgb')`, `meshStops(mesh)` | A horizontal stop gradient as a mesh, and back. |
+| `meshFromStops(ramp)`, `meshStops(mesh)` | A `ColorRamp` as a horizontal mesh, and a mesh's stops. A mesh blends evenly and the shorter way around, whatever the ramp's `hue` and `ease` say. |
 | `meshGradientXml(id, mesh)` | The `<defs>` entry, in weasel's own namespace. |
 | `evalPatch(patch, u, v)`, `cornerWeights(u, v)`, `patchCorner(patch, i)`, `patchBounds(patch, steps = 8)` | Patch geometry. `patchBounds` throws a `RangeError` unless `steps` is a positive whole number. |
 | `isTensorPatch(patch)`, `isValidPatch(patch)` | Sixteen points; twelve or sixteen finite points and four colors. |

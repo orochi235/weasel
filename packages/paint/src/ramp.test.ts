@@ -6,7 +6,7 @@ import { rgbaToHex } from './color';
 import { FROZEN_RAMPS } from './frozenRamps.fixture';
 import type { GradientPaint } from './paint';
 import { maxDiff } from './pbt.fixture';
-import { colorRamp, colorSampler, rampColor, sampleColorRamp, type ColorRamp } from './ramp';
+import { colorRamp, colorSampler, placedStops, rampColor, sampleColorRamp, type ColorRamp } from './ramp';
 
 describe('colorRamp', () => {
   it('defaults to OKLCH, matching oklchDegToHex at the lerped L/C/H', () => {
@@ -66,7 +66,26 @@ describe('colorRamp', () => {
   });
 });
 
+describe('placedStops', () => {
+  it('gives each stop the place the ramp reads it at, in order, keeping its color and easing', () => {
+    expect(placedStops(['red', { offset: Number.NaN, color: 'var(--a)', ease: 'ease-in' }, { offset: 0.8, color: '#0f0' }, '#00f', { offset: 0.1, color: '#fff' }])).toEqual([
+      { offset: 0, color: 'red' }, { offset: 0.1, color: '#fff' }, { offset: 0.4, color: 'var(--a)', ease: 'ease-in' }, { offset: 0.45, color: '#00f' }, { offset: 0.8, color: '#0f0' },
+    ]);
+    expect(placedStops([])).toEqual([]);
+  });
+});
+
 describe('colorSampler', () => {
+  it('answers a place alike whatever was read before it', () => {
+    for (const interpolate of ['rgb', 'srgb-linear', 'hsl', 'oklab', 'oklch'] as const) {
+      const ramp: ColorRamp = { stops: ['#f008', '#0f0', { offset: 0.7, color: '#00f' }, '#ff00'], interpolate, hue: 'longer' };
+      const at = colorSampler(ramp);
+      const kept = at(0.1);
+      for (const t of [0.9, 0.1, 0.5, 0.72, 0.1, 1, 0.5, 0, 0.9]) expect(at(t)).toEqual(colorSampler(ramp)(t));
+      expect(kept).toEqual(colorSampler(ramp)(0.1));
+    }
+  });
+
   it('draws a gradient paint as the ramp it is', () => {
     const paint: GradientPaint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
       stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }] };

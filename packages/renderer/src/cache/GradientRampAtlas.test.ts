@@ -4,9 +4,7 @@ import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import {
   buildGradientRamp, GradientRampAtlas, RAMP_ATLAS_MAX_ROWS, RAMP_WIDTH,
 } from './GradientRampAtlas';
-import type { GradStop } from '@weasel-js/paint';
-import { sampleGradientStops } from '@weasel-js/paint';
-import { parseColorBytes } from '@weasel-js/paint';
+import { colorSampler, parseColorBytes, sampleColorRamp, type ColorRamp, type GradStop } from '@weasel-js/paint';
 
 const BLACK_WHITE: GradStop[] = [
   { offset: 0, color: '#000000' },
@@ -20,23 +18,23 @@ const RED_BLUE: GradStop[] = [
 
 describe('buildGradientRamp', () => {
   it('returns a Uint8ClampedArray of length 256 × 4', () => {
-    const ramp = buildGradientRamp(BLACK_WHITE);
+    const ramp = buildGradientRamp({ stops: BLACK_WHITE });
     expect(ramp).toBeInstanceOf(Uint8ClampedArray);
     expect(ramp.length).toBe(256 * 4);
   });
 
   it('first pixel is the first stop color', () => {
-    const ramp = buildGradientRamp(BLACK_WHITE);
+    const ramp = buildGradientRamp({ stops: BLACK_WHITE });
     expect(Array.from(ramp.slice(0, 4))).toEqual([0, 0, 0, 255]);
   });
 
   it('last pixel is the last stop color', () => {
-    const ramp = buildGradientRamp(BLACK_WHITE);
+    const ramp = buildGradientRamp({ stops: BLACK_WHITE });
     expect(Array.from(ramp.slice(255 * 4, 256 * 4))).toEqual([255, 255, 255, 255]);
   });
 
   it('midpoint pixel is a linear blend', () => {
-    const ramp = buildGradientRamp(BLACK_WHITE);
+    const ramp = buildGradientRamp({ stops: BLACK_WHITE });
     const [r, g, b, a] = ramp.slice(128 * 4, 128 * 4 + 4);
     expect(r).toBeGreaterThanOrEqual(127);
     expect(r).toBeLessThanOrEqual(129);
@@ -51,7 +49,7 @@ describe('buildGradientRamp', () => {
       { offset: 0.5, color: '#00ff00' },
       { offset: 1,   color: '#0000ff' },
     ];
-    const ramp = buildGradientRamp(stops);
+    const ramp = buildGradientRamp({ stops });
     const [r, g, b] = ramp.slice(64 * 4, 64 * 4 + 4);
     expect(r).toBeGreaterThan(100);
     expect(g).toBeGreaterThan(100);
@@ -59,14 +57,14 @@ describe('buildGradientRamp', () => {
   });
 
   it('stores its texels premultiplied, so a transparent stop filters in no color', () => {
-    const ramp = buildGradientRamp([{ offset: 0, color: 'rgba(0, 0, 255, 0)' }, { offset: 1, color: 'rgba(255, 0, 0, 0.5)' }]);
+    const ramp = buildGradientRamp({ stops: ['rgba(0, 0, 255, 0)', 'rgba(255, 0, 0, 0.5)'] });
     expect(Array.from(ramp.slice(0, 4))).toEqual([0, 0, 0, 0]);
     expect(Array.from(ramp.slice(255 * 4, 256 * 4))).toEqual([128, 0, 0, 128]);
   });
 
   it('single-stop ramp fills entirely with that color', () => {
     const stops: GradStop[] = [{ offset: 0, color: '#ff0000' }];
-    const ramp = buildGradientRamp(stops);
+    const ramp = buildGradientRamp({ stops });
     for (let i = 0; i < 256; i++) {
       expect(ramp[i * 4]).toBe(255);
       expect(ramp[i * 4 + 1]).toBe(0);
@@ -90,18 +88,15 @@ describe('GradientRampAtlas', () => {
     return spec ? [spec.args[3] as number, spec.args[4] as number] : undefined;
   }
 
-  /** `n` stop lists no two of which stringify the same. */
-  function distinctRamps(n: number): GradStop[][] {
-    return Array.from({ length: n }, (_, i) => [
-      { offset: 0, color: `rgb(${i % 256}, ${(i >> 8) % 256}, 0)` },
-      { offset: 1, color: '#ffffff' },
-    ]);
+  /** `n` ramps no two of which are alike. */
+  function distinctRamps(n: number): ColorRamp[] {
+    return Array.from({ length: n }, (_, i) => ({ stops: [`rgb(${i % 256}, ${(i >> 8) % 256}, 0)`, '#ffffff'] }));
   }
 
   it('upload() creates one texture and specifies it 256 wide', () => {
     const { gl, calls } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
-    atlas.upload(BLACK_WHITE);
+    atlas.upload({ stops: BLACK_WHITE });
     expect(calls.filter((c) => c.name === 'createTexture')).toHaveLength(1);
     expect(specifiedSize(calls)![0]).toBe(RAMP_WIDTH);
   });
@@ -110,7 +105,7 @@ describe('GradientRampAtlas', () => {
     const { gl, calls, reset } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
     reset();
-    const row = atlas.upload(RED_BLUE);
+    const row = atlas.upload({ stops: RED_BLUE });
     const written = writtenRows(calls);
     expect(written).toHaveLength(1);
     expect(written[0][0]).toBe(row);
@@ -120,16 +115,16 @@ describe('GradientRampAtlas', () => {
   it('upload() for identical stops reuses the row without rewriting it', () => {
     const { gl, calls, reset } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
-    const first = atlas.upload(BLACK_WHITE);
+    const first = atlas.upload({ stops: BLACK_WHITE });
     reset();
-    expect(atlas.upload([...BLACK_WHITE])).toBe(first);
+    expect(atlas.upload({ stops: [...BLACK_WHITE] })).toBe(first);
     expect(writtenRows(calls)).toHaveLength(0);
   });
 
   it('upload() for different stops takes a different row', () => {
     const { gl } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
-    expect(atlas.upload(BLACK_WHITE)).not.toBe(atlas.upload(RED_BLUE));
+    expect(atlas.upload({ stops: BLACK_WHITE })).not.toBe(atlas.upload({ stops: RED_BLUE }));
   });
 
   it('upload() tells apart stops whose fields are getters', () => {
@@ -142,14 +137,14 @@ describe('GradientRampAtlas', () => {
     }
     const { gl } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
-    const of = (stops: GradStop[]) => stops.map((s) => new Stop(s.offset, s.color));
+    const of = (stops: GradStop[]): ColorRamp => ({ stops: stops.map((s) => new Stop(s.offset, s.color)) });
     expect(atlas.upload(of(BLACK_WHITE))).not.toBe(atlas.upload(of(RED_BLUE)));
   });
 
   it('every ramp in the atlas shares one texture', () => {
     const { gl, calls } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
-    for (const stops of distinctRamps(40)) atlas.upload(stops);
+    for (const ramp of distinctRamps(40)) atlas.upload(ramp);
     expect(calls.filter((c) => c.name === 'createTexture')).toHaveLength(1);
   });
 
@@ -159,7 +154,7 @@ describe('GradientRampAtlas', () => {
   it('rowV() is the center of the row, in the atlas as it now stands', () => {
     const { gl } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
-    const row = atlas.upload(BLACK_WHITE);
+    const row = atlas.upload({ stops: BLACK_WHITE });
     expect(atlas.rowV(row)).toBeCloseTo((row + 0.5) / atlas.height, 12);
     expect(atlas.rowV(row) * atlas.height - row).toBeCloseTo(0.5, 12);
   });
@@ -168,19 +163,19 @@ describe('GradientRampAtlas', () => {
     const { gl, calls } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
     const ramps = distinctRamps(40);
-    const rows = ramps.map((stops) => atlas.upload(stops));
+    const rows = ramps.map((ramp) => atlas.upload(ramp));
     expect(atlas.height).toBeGreaterThanOrEqual(40);
     expect(specifiedSize(calls)![1]).toBe(atlas.height);
     // Re-asking is a hit, and a hit returns the row the caller already holds.
-    expect(ramps.map((stops) => atlas.upload(stops))).toEqual(rows);
+    expect(ramps.map((ramp) => atlas.upload(ramp))).toEqual(rows);
     expect(new Set(rows).size).toBe(rows.length);
   });
 
   it('growing carries the rows already in the atlas into the new texture', () => {
     const { gl, calls } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
-    const row = atlas.upload(RED_BLUE);
-    for (const stops of distinctRamps(40)) atlas.upload(stops);
+    const row = atlas.upload({ stops: RED_BLUE });
+    for (const ramp of distinctRamps(40)) atlas.upload(ramp);
     const spec = calls.filter((c) => c.name === 'texImage2D').at(-1)!;
     const pixels = spec.args[8] as Uint8ClampedArray;
     const at = row * RAMP_WIDTH * 4;
@@ -191,7 +186,7 @@ describe('GradientRampAtlas', () => {
     const { gl } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
     const ramps = distinctRamps(RAMP_ATLAS_MAX_ROWS);
-    const rows = ramps.map((stops) => atlas.upload(stops));
+    const rows = ramps.map((ramp) => atlas.upload(ramp));
     expect(atlas.height).toBe(RAMP_ATLAS_MAX_ROWS);
 
     // Touching the oldest makes the second-oldest the one to go.
@@ -205,9 +200,8 @@ describe('GradientRampAtlas', () => {
     const { gl } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
     const ramps = distinctRamps(RAMP_ATLAS_MAX_ROWS + 1);
-    const rows = ramps.slice(0, RAMP_ATLAS_MAX_ROWS).map((stops) => atlas.upload(stops));
-    const bad: GradStop[] = [{ offset: 0, color: '#ff' }, { offset: 1, color: '#000000' }];
-    expect(() => atlas.upload(bad)).toThrow();
+    const rows = ramps.slice(0, RAMP_ATLAS_MAX_ROWS).map((ramp) => atlas.upload(ramp));
+    expect(() => atlas.upload({ stops: ['var(--a)', '#000000'] })).toThrow(/var\(--a\)/);
     // The oldest row is still its own, and the next new ramp recycles it rather than a live row.
     expect(atlas.wouldReshape(ramps[0])).toBe(false);
     expect(atlas.upload(ramps.at(-1)!)).toBe(rows[0]);
@@ -216,14 +210,14 @@ describe('GradientRampAtlas', () => {
   describe('wouldReshape()', () => {
     it('is false on an empty atlas, whose first growth moves nothing', () => {
       const { gl } = createGLRecorder();
-      expect(new GradientRampAtlas(webglDevice(gl)).wouldReshape(BLACK_WHITE)).toBe(false);
+      expect(new GradientRampAtlas(webglDevice(gl)).wouldReshape({ stops: BLACK_WHITE })).toBe(false);
     });
 
     it('is false for a stop list already in a row', () => {
       const { gl } = createGLRecorder();
       const atlas = new GradientRampAtlas(webglDevice(gl));
-      atlas.upload(BLACK_WHITE);
-      expect(atlas.wouldReshape([...BLACK_WHITE])).toBe(false);
+      atlas.upload({ stops: BLACK_WHITE });
+      expect(atlas.wouldReshape({ stops: [...BLACK_WHITE] })).toBe(false);
     });
 
     it('is false while there are rows left, and true for the one that grows it', () => {
@@ -244,32 +238,32 @@ describe('GradientRampAtlas', () => {
     const { gl, calls } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
     expect(atlas.atlas()).toBeNull();
-    atlas.upload(BLACK_WHITE);
+    atlas.upload({ stops: BLACK_WHITE });
     const made = calls.find((c) => c.name === 'createTexture')!.result;
     expect((atlas.atlas() as unknown as { handle: unknown }).handle).toBe(made);
-    atlas.upload([{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }]);
+    atlas.upload({ stops: ['#f00', '#00f'] });
     expect(calls.filter((c) => c.name === 'createTexture')).toHaveLength(1);
   });
 
   it('hitRate() is the share of uploads that found their ramp already there', () => {
     const { gl } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
-    atlas.upload(BLACK_WHITE);
-    atlas.upload(BLACK_WHITE);
-    atlas.upload(BLACK_WHITE);
+    atlas.upload({ stops: BLACK_WHITE });
+    atlas.upload({ stops: BLACK_WHITE });
+    atlas.upload({ stops: BLACK_WHITE });
     expect(atlas.hitRate()).toBeCloseTo(2 / 3);
   });
 
   it('free() deletes the atlas texture and forgets its rows', () => {
     const { gl, calls, reset } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
-    atlas.upload(BLACK_WHITE);
-    atlas.upload(RED_BLUE);
+    atlas.upload({ stops: BLACK_WHITE });
+    atlas.upload({ stops: RED_BLUE });
     reset();
     atlas.free();
     expect(calls.filter((c) => c.name === 'deleteTexture')).toHaveLength(1);
     reset();
-    atlas.upload(BLACK_WHITE);
+    atlas.upload({ stops: BLACK_WHITE });
     expect(calls.some((c) => c.name === 'createTexture')).toBe(true);
   });
 });
@@ -279,12 +273,12 @@ describe('GradientRampAtlas', () => {
 // swatch that authored it.
 describe('ramp / editor agreement', () => {
   function rampAt(stops: GradStop[], texel: number): number[] {
-    const ramp = buildGradientRamp(stops);
+    const ramp = buildGradientRamp({ stops });
     return Array.from(ramp.slice(texel * 4, texel * 4 + 4));
   }
 
   function editorAt(stops: GradStop[], texel: number): number[] {
-    return parseColorBytes(sampleGradientStops(stops, texel / 255));
+    return parseColorBytes(sampleColorRamp({ stops }, texel / 255));
   }
 
   function expectAgreement(stops: GradStop[], texels: number[]): void {
@@ -335,34 +329,81 @@ describe('ramp / editor agreement', () => {
   });
 });
 
-describe('the interpolation space is part of a row identity', () => {
-  it('bakes different texels for the same stops under a different space', () => {
-    const rgb = buildGradientRamp(RED_BLUE, 'rgb');
-    const lch = buildGradientRamp(RED_BLUE, 'oklch');
-    expect(Array.from(lch.slice(0, 4))).toEqual(Array.from(rgb.slice(0, 4)));
-    expect(Array.from(lch.slice(512, 516))).not.toEqual(Array.from(rgb.slice(512, 516)));
+describe('a ramp\'s blend', () => {
+  it('bakes what colorSampler reads, hue direction and easings included', () => {
+    const ramps: ColorRamp[] = [
+      { stops: RED_BLUE, interpolate: 'oklch' },
+      { stops: RED_BLUE, interpolate: 'hsl', hue: 'longer' },
+      { stops: ['#000', { offset: 0.3, color: '#f00', ease: { steps: 3 } }, { offset: 1, color: '#fff', ease: 'ease-in-out' }] },
+    ];
+    for (const ramp of ramps) {
+      const at = colorSampler(ramp);
+      const want = Array.from({ length: RAMP_WIDTH }, (_, i) => at(i / (RAMP_WIDTH - 1)))
+        .flatMap(([r, g, b, a]) => [r * a, g * a, b * a, a].map((v) => v * 255));
+      expect(buildGradientRamp(ramp)).toEqual(new Uint8ClampedArray(want));
+    }
   });
 
-  it('gives the same stops under two spaces two rows, not one', () => {
-    const { gl } = createGLRecorder();
-    const atlas = new GradientRampAtlas(webglDevice(gl));
-    const rgbRow = atlas.upload(RED_BLUE, 'rgb');
-    const lchRow = atlas.upload(RED_BLUE, 'oklch');
-    expect(lchRow).not.toBe(rgbRow);
-    expect(atlas.upload(RED_BLUE, 'oklch')).toBe(lchRow);
+  it('keeps a break between two stops at one offset hard', () => {
+    const ramp = buildGradientRamp({ stops: ['#f00', { offset: 0.5, color: '#f00' }, { offset: 0.5, color: '#00f' }, '#00f'] });
+    expect(Array.from(ramp.slice(127 * 4, 129 * 4))).toEqual([255, 0, 0, 255, 0, 0, 255, 255]);
   });
 
-  it('defaults to rgb, so an unnamed space hits the row rgb already took', () => {
-    const { gl } = createGLRecorder();
-    const atlas = new GradientRampAtlas(webglDevice(gl));
-    expect(atlas.upload(RED_BLUE)).toBe(atlas.upload(RED_BLUE, 'rgb'));
+  it('bakes a missing interpolate as rgb', () =>
+    expect(buildGradientRamp({ stops: RED_BLUE })).toEqual(buildGradientRamp({ stops: RED_BLUE, interpolate: 'rgb' })));
+});
+
+describe('a row\'s identity', () => {
+  const newAtlas = () => new GradientRampAtlas(webglDevice(createGLRecorder().gl));
+
+  it('gives ramps differing in hue or ease rows of their own', () => {
+    const atlas = newAtlas();
+    const base = { stops: RED_BLUE, interpolate: 'oklch' } as const;
+    const eased = [RED_BLUE[0]!, { ...RED_BLUE[1]!, ease: 'ease-in' as const }];
+    const rows = [base, { ...base, hue: 'longer' as const }, { ...base, stops: eased }].map((r) => atlas.upload(r));
+    expect(new Set(rows).size).toBe(3);
+  });
+
+  it('hits the row a ramp took when its defaults are left out, or its easing is built anew', () => {
+    const atlas = newAtlas();
+    expect(atlas.upload({ stops: RED_BLUE })).toBe(atlas.upload({ stops: RED_BLUE, interpolate: 'rgb', hue: 'shorter' }));
+    const eased = (): ColorRamp => ({ stops: ['#000', { offset: 1, color: '#fff', ease: { bezier: [0.1, 0, 0.9, 1] } }] });
+    expect(atlas.upload(eased())).toBe(atlas.upload(eased()));
+  });
+
+  // Every pair of these ramps, so a field the key leaves out, or runs into its neighbor, shows as two bakes on one row.
+  it('puts two ramps on one row only where they bake alike', () => {
+    const colors = ['#f00', '#00f'];
+    const eases = [undefined, 'ease-in', { steps: 2 }, { steps: 2, jump: 'start' }, 'none such'] as GradStop['ease'][];
+    const seconds = colors.flatMap((color) => [color, ...[1, 0.5, Number.NaN, '0.5' as unknown as number].flatMap((offset) => eases.map((ease) => ({ offset, color, ease })))]);
+    const ramps: ColorRamp[] = (['rgb', 'hsl', 'none such'] as ColorRamp['interpolate'][]).flatMap((interpolate) => (['shorter', 'longer'] as const).flatMap((hue) =>
+      seconds.flatMap((second) => [{ stops: ['#f00', second], interpolate, hue }, { stops: ['#f00', second, '#0f0'], interpolate, hue }])));
+    expect(ramps.length).toBeLessThan(RAMP_ATLAS_MAX_ROWS);
+    const atlas = newAtlas();
+    const baked = new Map<number, Uint8ClampedArray>();
+    for (const ramp of ramps) {
+      const row = atlas.upload(ramp), texels = buildGradientRamp(ramp);
+      if (!baked.has(row)) baked.set(row, texels);
+      expect(baked.get(row), JSON.stringify(ramp)).toEqual(texels);
+      expect(atlas.wouldReshape(ramp)).toBe(false);
+    }
+  });
+
+  it('asks before growing for a ramp that differs only in its hue or an easing', () => {
+    const atlas = newAtlas();
+    const ramp = { stops: RED_BLUE, interpolate: 'oklch' } as const;
+    atlas.upload(ramp);
+    for (let i = 1; i < atlas.height; i++) atlas.upload({ stops: [`rgb(${i}, 0, 0)`] });
+    expect(atlas.wouldReshape(ramp)).toBe(false);
+    expect(atlas.wouldReshape({ ...ramp, hue: 'longer' })).toBe(true);
+    expect(atlas.wouldReshape({ ...ramp, stops: [RED_BLUE[0]!, { ...RED_BLUE[1]!, ease: 'ease-in' }] })).toBe(true);
   });
 });
 
 it('keeps every row with its own ramp when a full atlas fails to write a new one', () => {
   const gpu = webglDevice(createGLRecorder().gl);
   const atlas = new GradientRampAtlas(gpu);
-  const ramp = (i: number): GradStop[] => [{ offset: 0, color: `#${i.toString(16).padStart(6, '0')}` }];
+  const ramp = (i: number): ColorRamp => ({ stops: [`#${i.toString(16).padStart(6, '0')}`] });
   for (let i = 0; i < RAMP_ATLAS_MAX_ROWS; i++) atlas.upload(ramp(i));
   const write = vi.spyOn(gpu, 'writeSubTexture').mockImplementationOnce(() => { throw new Error('lost'); });
   expect(() => atlas.upload(ramp(RAMP_ATLAS_MAX_ROWS))).toThrow('lost');

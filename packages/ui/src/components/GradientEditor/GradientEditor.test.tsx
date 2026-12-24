@@ -166,7 +166,7 @@ describe('GradientEditor', () => {
         seed: (color) => asPaint({ kind: 'diamond-gradient', stops: [{ offset: 0, color }] }),
         colorOf: () => undefined,
         stopsOf: (paint) => (paint as unknown as { stops: GradStop[] }).stops,
-        fromStops: (stops) => asPaint({ kind: 'diamond-gradient', stops }),
+        fromStops: ({ stops }) => asPaint({ kind: 'diamond-gradient', stops }),
       });
       try {
         renderWithIcons(<GradientEditor value={LINEAR} onChange={() => {}} />);
@@ -187,7 +187,7 @@ describe('GradientEditor', () => {
           seed: (color) => asPaint({ kind: 'diamond-gradient', stops: [{ offset: 0, color }] }),
           colorOf: () => undefined,
           stopsOf: (paint) => (paint as unknown as { stops: GradStop[] }).stops,
-          fromStops: (stops) => asPaint({ kind: 'diamond-gradient', stops }),
+          fromStops: ({ stops }) => asPaint({ kind: 'diamond-gradient', stops }),
         });
       });
       try {

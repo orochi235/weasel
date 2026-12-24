@@ -222,6 +222,8 @@ const lerp3 = (a: Rgb, b: Rgb, t: number): [number, number, number] => [
   lerp(a[2], b[2], t),
 ];
 
+const linear3 = (c: Rgb): Rgb => [srgbToLinear(c[0]), srgbToLinear(c[1]), srgbToLinear(c[2])];
+
 const srgbToOklabFloat = (c: Rgb): [number, number, number] =>
   linearSrgbToOklab(srgbToLinear(c[0]), srgbToLinear(c[1]), srgbToLinear(c[2]));
 
@@ -260,36 +262,52 @@ export function interpolateSrgbSplit(
   space: ColorSpace,
   hue: HueInterpolation,
 ): [number, number, number] {
+  return srgbBlender(from, to, space, hue)(t, hueT);
+}
+
+/** {@link interpolateSrgbSplit} for many places between two colors, which are taken into `space` once. */
+export function srgbBlender(from: Rgb, to: Rgb, space: ColorSpace, hue: HueInterpolation): (t: number, hueT: number) => [number, number, number] {
   switch (space) {
     case 'rgb':
-      return lerp3(from, to, t);
+      return (t) => lerp3(from, to, t);
     case 'srgb-linear': {
-      const lin = (c: Rgb): Rgb => [srgbToLinear(c[0]), srgbToLinear(c[1]), srgbToLinear(c[2])];
-      const [r, g, b] = lerp3(lin(from), lin(to), t);
-      return [linearToSrgb(r), linearToSrgb(g), linearToSrgb(b)];
+      const a = linear3(from), b = linear3(to);
+      return (t) => {
+        const [r, g, bl] = lerp3(a, b, t);
+        return [linearToSrgb(r), linearToSrgb(g), linearToSrgb(bl)];
+      };
     }
     // A space untyped data names that is none of these blends here too, rather than failing in the middle of a frame.
     case 'oklab':
     default: {
-      const [L, A, B] = lerp3(srgbToOklabFloat(from), srgbToOklabFloat(to), t);
-      return oklabToSrgbClipped(L, A, B);
+      const a = srgbToOklabFloat(from), b = srgbToOklabFloat(to);
+      return (t) => {
+        const [L, A, B] = lerp3(a, b, t);
+        return oklabToSrgbClipped(L, A, B);
+      };
     }
     case 'oklch': {
       const polar = (c: Rgb): Polar => {
         const [L, C, h] = oklabToOklch(...srgbToOklabFloat(c));
         return [C, wrapDeg((h * 180) / Math.PI), L];
       };
-      const [C, H, L] = lerpPolar(polar(from), polar(to), t, hue, hueT);
-      const [l, a, b] = oklchToOklab(L, C, (H * Math.PI) / 180);
-      return oklabToSrgbClipped(l, a, b);
+      const a = polar(from), b = polar(to);
+      return (t, hueT) => {
+        const [C, H, L] = lerpPolar(a, b, t, hue, hueT);
+        const [l, A, B] = oklchToOklab(L, C, (H * Math.PI) / 180);
+        return oklabToSrgbClipped(l, A, B);
+      };
     }
     case 'hsl': {
       const polar = (c: Rgb): Polar => {
         const [h, s, l] = srgbToHsl(c[0], c[1], c[2]);
         return [s, h, l];
       };
-      const [s, h, l] = lerpPolar(polar(from), polar(to), t, hue, hueT);
-      return hslToSrgb(h, s, l);
+      const a = polar(from), b = polar(to);
+      return (t, hueT) => {
+        const [s, h, l] = lerpPolar(a, b, t, hue, hueT);
+        return hslToSrgb(h, s, l);
+      };
     }
   }
 }

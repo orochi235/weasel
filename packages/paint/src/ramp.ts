@@ -1,10 +1,10 @@
-import { sampler, type RampStop } from '@msb235/blits';
+import { placeStops, sampler, type RampStop } from '@msb235/blits';
 import { chromaAt, type ChromaCurve } from './chromaCurve';
 import { hexToRgba, parseColor, rgbaToHex } from './color';
 import { hexToOklchDeg, interpolateSrgb, oklchDegToHex, type ColorSpace } from './colorSpaces';
 import { isEase } from './ease';
 import type { HueInterpolation } from './hue';
-import { blendRgba } from './mix';
+import { rgbaBlender } from './mix';
 import type { GradStop } from './paint';
 import { clamp01 } from './scalar';
 
@@ -68,6 +68,13 @@ export function rampStops<T>(stops: ColorRamp['stops'], read: (color: string) =>
   });
 }
 
+/** A ramp's stops as a gradient paint holds them: each with a color and a finite `offset`, in order, placed as
+ *  {@link colorSampler} places them. */
+export function placedStops(stops: ColorRamp['stops']): GradStop[] {
+  if (stops.length === 0) return [];
+  return placeStops(rampStops(stops, (color) => color)).map(({ at, value, ease }) => ({ offset: at, color: value, ...(ease === undefined ? {} : { ease }) }));
+}
+
 /**
  * A reader of `ramp`: straight RGBA, 0..1, at a place along it. Neighbors blend premultiplied by alpha, as
  * {@link mixRgba} does, and the color holds flat past either end. Of stops sharing a place, a hard break, the last
@@ -80,10 +87,15 @@ export function rampStops<T>(stops: ColorRamp['stops'], read: (color: string) =>
 export function colorSampler(ramp: ColorRamp): (t: number) => readonly [number, number, number, number] {
   const { stops, interpolate = 'rgb', hue = 'shorter' } = ramp;
   if (stops.length === 0) return () => CLEAR;
+  // The blend of the span last read, which a run of places along the ramp keeps asking for.
+  let a: Rgba | undefined, b: Rgba | undefined;
+  let blend: ReturnType<typeof rgbaBlender>;
   return sampler<Rgba>({ stops: rampStops(stops, parseColor) }, (from, to, u) => {
+    if (from !== a || to !== b) blend = rgbaBlender(a = from, b = to, interpolate, hue);
     // An easing can take `u` past either stop, and a channel with it.
-    const [r, g, b, a] = blendRgba(from, to, u, interpolate, hue);
-    return [clamp01(r), clamp01(g), clamp01(b), clamp01(a)];
+    const color = blend(u);
+    for (let i = 0; i < 4; i++) color[i] = clamp01(color[i]!);
+    return color;
   });
 }
 

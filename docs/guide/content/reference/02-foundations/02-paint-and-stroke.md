@@ -314,7 +314,7 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
 | Spaces | `srgbU8ToOklab`, `srgbFloatToOklab`, `oklabToSrgbU8`, `linearSrgbToOklab`, `oklabToLinearSrgb`, `oklabToOklch`, `oklchToOklab`, `srgbToLinear`, `linearToSrgb`, `hslToSrgb`, `srgbToHsl`, `oklchDegToHex`, `hexToOklchDeg` |
 | Blending | `lerpOklab`, `lerpOklch`, `lerpColorArray(from, to, t, space = 'rgb')`, `interpolateSrgb(from, to, t, space = 'oklch', hue = 'shorter')`, `lerpHueDeg`, `wrapDeg` |
 | Mixing | `mixRgba(a, b, p, space = 'oklch', hue = 'shorter')`, `mixOklab`, `mixRgbaWeighted(members, space?, hue?)` |
-| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `rampSamples`, `sampledCssStops` |
+| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `rampSamples`, `sampledCssStops` |
 | Contrast | `relativeLuminance`, `luminanceContrast`, `contrastRatio(foreground, background)`, `wcagLevels(ratio, largeText)`, `contrastLineColor(background, strength)` |
 | Palettes | `resolvePaletteColor`, `resolvePaletteColors`, `paletteColorAt`, `colorLiteralToHex`, `colorLiteralToCss`, `cssColorNotation`, `cssColorLiteral`, `hexToColorLiteral`, `sequenceItemAt` |
 
@@ -342,6 +342,7 @@ whose `offset` is not finite. `interpolate` defaults to `'rgb'` and `hue` to `'s
 
 - **`colorSampler(ramp)`** parses the colors once and returns a function from a place to straight RGBA in 0..1.
   It throws on a color `parseColor` cannot read, naming it. `sampleColorRamp(ramp, t)` is one read, in hex.
+- **`placedStops(stops)`** is a ramp's stops as a gradient paint holds them: each with a color and an offset, in order.
 - **`colorRampCss(ramp, to)`** writes a `linear-gradient()` the browser blends, so a `var()` color follows its
   theme. CSS has no easing between stops, so a ramp with an `ease` is written as many stops along each segment,
   and a segment with a `var()` in it as `color-mix()`es.
@@ -536,7 +537,7 @@ not typecheck:
 | `icon` | | The glyph in an editor's kind bar. Without one the kind is named by its `label`. |
 | `family` | | A `PaintKindFamily` (`{ id, label, icon? }`). Kinds sharing a family show as one segment. |
 | `Editor` | | A component taking `PaintKindEditorProps`: `value`, `onChange`, `onInput?`, `onCancel?`. |
-| `stopsOf(paint)`, `fromStops(stops, space?)` | Both or neither | The stop list the paint reads as, and a paint in `bounds` units built from one. Carrying both is what makes a kind a gradient. |
+| `stopsOf(paint)`, `fromStops(ramp)` | Both or neither | The stop list the paint reads as, and a paint in `bounds` units built from a `ColorRamp`. The ramp's stops may be bare colors, which `placedStops` gives offsets. Carrying both is what makes a kind a gradient. |
 | `toSvg(id, fill)` | | The `<defs>` entry backing a `url(#id)` reference. |
 
 A built-in kind has no draw slots: its render slot is a branch in the GL renderer, and its serialize slot

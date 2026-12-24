@@ -1155,6 +1155,27 @@ the entry chunk's hash against the build you mean before believing a grep over i
 | `animator-on-blits.bench.ts` | a frame of N tweens and of N springs, as the animator runs them and as blits would (a voice per animation, and one voice for every node), at 1k and 10k nodes; starting them, at 100, 300 and 1k |
 | `derived-path.bench.ts` | a frame of `resolveDerivedPath` over diagram size, as it runs now (memo hit) and with the resolve-and-value-compare pass a pull-invalidation scheme would need |
 | `trim-tween.bench.ts` | a frame of a trim tween on a 1,000-anchor stroke through the renderer on a recording GL context, clipped from its cached ribbon with its heads moved, and rebuilt trimmed with its heads built fresh; and on a 40-anchor stroke the batch takes, which rebuilds |
+| `gradientRamp.bench.ts` | baking a gradient's 256 texels over stop count, in sRGB and OKLCH; 512 draws of ramps already baked, over how many ramps and stops |
+| `meshBake.bench.ts` | baking a one-patch mesh gradient over bake size, in sRGB and OKLCH |
+
+### Gradient ramps
+
+`gradientRamp.bench.ts` and `meshBake.bench.ts` on studio (Apple M1 Max) on 2026-12-24, before the renderer read a gradient
+as a `ColorRamp` (`e98cf4b6ee`) and after. Medians of 10 or more rounds a side, 5 for the mesh; a side's rounds spread
+8% at most, but for the cached draws after, which spread 16%. The runs, `paint-staging.spec.ts`'s among them, are in
+`tests/perf/recorded/color-ramp-atlas-2026-12-24/`.
+
+| case | before (ms) | after (ms) |
+|---|---:|---:|
+| bake, 2 stops, sRGB | 0.0103 | 0.0102 |
+| bake, 32 stops, sRGB | 0.0201 | 0.0144 |
+| bake, 2 stops, OKLCH | 0.0670 | 0.0464 |
+| bake, 32 stops, OKLCH | 0.1119 | 0.0917 |
+| 512 cached draws of one ramp, 2 stops | 0.190 | 0.098 |
+| 512 cached draws of 64 ramps, 2 stops | 0.221 | 0.151 |
+| 512 cached draws of 64 ramps, 32 stops | 2.54 | 1.88 |
+| mesh bake, 256 texels a side, sRGB | 3.05 | 2.85 |
+| mesh bake, 256 texels a side, OKLCH | 5.88 | 3.18 |
 
 ### The committed baseline
 

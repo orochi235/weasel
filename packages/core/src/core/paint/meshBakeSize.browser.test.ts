@@ -17,12 +17,12 @@ const H = 4;
 /** Red on the left half and blue on the right, meeting at a hard break: two
  *  bands with no gradient between them, over the whole `W × H` world box. */
 function hardBreak(): Paint {
-  const mesh = meshFromStops([
+  const mesh = meshFromStops({ stops: [
     { offset: 0, color: '#ff0000ff' },
     { offset: 0.5, color: '#ff0000ff' },
     { offset: 0.5, color: '#0000ffff' },
     { offset: 1, color: '#0000ffff' },
-  ]);
+  ] });
   const patches = mesh.patches.map((patch) => ({
     ...patch,
     points: patch.points.map((p) => ({ x: p.x * W, y: p.y * H })),

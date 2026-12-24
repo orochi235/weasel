@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { IconSpec } from '@weasel-js/icons';
-import type { ColorSpace, Paint, GradStop, TileKind } from '@weasel-js/paint';
+import type { ColorRamp, Paint, GradStop, TileKind } from '@weasel-js/paint';
 import type { PaintDrawKind } from '@weasel-js/renderer';
 
 /**
@@ -44,7 +44,7 @@ export interface PaintKindEditorProps {
 export type PaintKindEntry = PaintDrawKind & PaintEditorSlots & PaintStopConversions;
 
 /**
- * How a kind reads as a stop list and is built from one, both or neither.
+ * How a kind reads as a stop list and is built from a ramp, both or neither.
  * Carrying them is what makes a kind a gradient: `listGradientKinds` returns
  * the kinds that do, and `withPaintKind` converts between any two of them
  * through the list.
@@ -53,9 +53,9 @@ export type PaintStopConversions =
   | {
     /** The stop list this paint reads as. */
     stopsOf(paint: Paint): GradStop[];
-    /** A paint of this kind built from a stop list, in `bounds` units, for a
-     *  ramp blending in `space` (the paint's `interpolate`, `'rgb'` when unset). */
-    fromStops(stops: GradStop[], space?: ColorSpace): Paint;
+    /** A paint of this kind that reads as `ramp`, in `bounds` units. A ramp's
+     *  stops may be bare colors: `placedStops` gives each its offset. */
+    fromStops(ramp: ColorRamp): Paint;
   }
   | { stopsOf?: undefined; fromStops?: undefined };
 

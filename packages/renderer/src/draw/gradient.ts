@@ -1,4 +1,4 @@
-import type { ColorSpace, Paint, PaintUnits, GradStop, TexturePaint } from '@weasel-js/paint';
+import type { ColorRamp, GradientPaint, Paint, PaintUnits, TexturePaint } from '@weasel-js/paint';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { GradientUV } from '../drawBatch';
 import { PAINT_MODE_PLAIN, PAINT_MODE_RADIAL, PAINT_MODE_CONIC } from '../shaders/batchFill';
@@ -10,7 +10,10 @@ import { patternBatchPaint, type PatternBatchPaint } from './patternBatch';
 export type BatchPaint =
   | { kind: 'solid'; color: string; opacity?: number }
   | {
-      kind: 'ramp'; stops: GradStop[]; space: ColorSpace; opacity?: number;
+      kind: 'ramp';
+      /** What the run samples: the gradient paint itself. */
+      ramp: ColorRamp;
+      opacity?: number;
       /** `PAINT_MODE_PLAIN` for a linear gradient, whose ramp position a vertex
        *  carries outright; `PAINT_MODE_RADIAL` / `PAINT_MODE_CONIC` otherwise. */
       mode: number;
@@ -46,7 +49,7 @@ export function batchPaint(
   if (kind !== 'linear-gradient' && kind !== 'radial-gradient' && kind !== 'conic-gradient') {
     return undefined;
   }
-  const grad = fill as Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>;
+  const grad = fill as GradientPaint;
   const g = gradientMap(ctx, grad.units);
   if (!g) return null;
   if (grad.kind === 'linear-gradient') return ramp(grad, PAINT_MODE_PLAIN, linearRampUV(g, grad));
@@ -54,14 +57,8 @@ export function batchPaint(
   return ramp(grad, PAINT_MODE_CONIC, conicRampUV(g, grad));
 }
 
-function ramp(
-  fill: { stops: GradStop[]; interpolate?: ColorSpace; opacity?: number },
-  mode: number, uv: GradientUV,
-): BatchPaint {
-  return {
-    kind: 'ramp', stops: fill.stops, space: fill.interpolate ?? 'rgb',
-    opacity: fill.opacity, mode, uv,
-  };
+function ramp(fill: GradientPaint, mode: number, uv: GradientUV): BatchPaint {
+  return { kind: 'ramp', ramp: fill, opacity: fill.opacity, mode, uv };
 }
 
 /**

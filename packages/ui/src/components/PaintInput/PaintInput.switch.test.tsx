@@ -60,7 +60,7 @@ describe('PaintInput — switching kinds', () => {
       seed: (color) => asPaint({ kind: id, stops: [{ offset: 0, color }] }),
       colorOf: () => undefined,
       stopsOf: (paint) => (paint as unknown as { stops: GradStop[] }).stops,
-      fromStops: (stops) => asPaint({ kind: id, stops }),
+      fromStops: ({ stops }) => asPaint({ kind: id, stops }),
     });
     disposers.push(member('ramp-a'), member('ramp-b'));
     const onCommit = vi.fn();

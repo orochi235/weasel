@@ -9,10 +9,10 @@
  */
 
 import type {
-  Paint, GradientPaint, GradientKind, GradStop, ImagePatternPaint, TexturePaint, TileKind, TilePaint,
+  ColorRamp, Paint, GradientPaint, GradientKind, GradStop, ImagePatternPaint, TexturePaint, TileKind, TilePaint,
 } from '@weasel-js/paint';
 import {
-  gradientForBounds, isGradientPaint, isTilePaint, relativeLuminance, tryParseColor, withGradientKind,
+  gradientForBounds, isGradientPaint, isTilePaint, placedStops, relativeLuminance, tryParseColor, withGradientKind,
 } from '@weasel-js/paint';
 import { createReflectable, createValuesReader, type PushOptions, type Reflection } from '@weasel-js/registry';
 import {
@@ -99,8 +99,15 @@ function gradientKind(id: GradientKind, label: string, icon: IconRef): PaintKind
     seed: (color) => gradientForBounds(id, UNIT_BOX, twoStopRamp(color), 'bounds'),
     colorOf: (paint) => firstStop((paint as Partial<GradientPaint>).stops)?.color,
     stopsOf: (paint) => (paint as Partial<GradientPaint>).stops ?? [],
-    fromStops: (stops) => gradientForBounds(id, UNIT_BOX, stops, 'bounds'),
+    fromStops: ({ stops, interpolate, hue }) => ({
+      ...gradientForBounds(id, UNIT_BOX, placedStops(stops), 'bounds'), ...blendFields(interpolate, hue),
+    }),
   };
+}
+
+/** How a ramp blends, less the fields it leaves out. */
+function blendFields(interpolate: ColorRamp['interpolate'], hue: ColorRamp['hue']): Pick<ColorRamp, 'interpolate' | 'hue'> {
+  return { ...(interpolate !== undefined ? { interpolate } : {}), ...(hue !== undefined ? { hue } : {}) };
 }
 
 /** The stop at the gradient's start: stop lists are drawn sorted, and stably, but need not be written so. Of
@@ -282,7 +289,7 @@ let gradients: readonly PaintKindEntry[] = [];
  * Between two of the built-in stop gradients this is `withGradientKind`, which
  * carries the geometry. Any other pair, an override of a built-in included,
  * goes through the stop list — `stopsOf` on the way out, `fromStops` on the
- * way in — keeping `interpolate`, `hue`, and `opacity`.
+ * way in, handed the ramp whole — keeping `interpolate`, `hue`, and `opacity`.
  * Lossy wherever the kinds hold different information.
  */
 export function withPaintKind(paint: Paint, kind: PaintKind): Paint | undefined {
@@ -295,9 +302,8 @@ export function withPaintKind(paint: Paint, kind: PaintKind): Paint | undefined 
   }
   const { interpolate, hue, opacity } = paint as Partial<GradientPaint>;
   return {
-    ...to.fromStops(from.stopsOf(paint), interpolate),
-    ...(interpolate !== undefined ? { interpolate } : {}),
-    ...(hue !== undefined ? { hue } : {}),
+    ...to.fromStops({ stops: from.stopsOf(paint), ...blendFields(interpolate, hue) }),
+    ...blendFields(interpolate, hue),
     ...(opacity !== undefined ? { opacity } : {}),
   } as Paint;
 }

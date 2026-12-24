@@ -1,4 +1,4 @@
-import type { ColorSpace, GradStop } from '@weasel-js/paint';
+import type { ColorRamp } from '@weasel-js/paint';
 import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
 import { foldColorInto, foldsColor, texturedUnder, type Tint } from './foldColor';
 import type { Mesh } from '@weasel-js/geom/tessellate';
@@ -152,7 +152,7 @@ export function stageGlyphs(
 
 /**
  * Open or continue a run for geometry filled from the ramp atlas, flushing
- * first if the run would overflow, has no slot left, or if baking `stops` would
+ * first if the run would overflow, has no slot left, or if baking `ramp` would
  * move the rows already staged.
  *
  * **That last one is the trap.** A staged vertex names its ramp by where the
@@ -162,9 +162,9 @@ export function stageGlyphs(
  * after.
  */
 function stageRamps(
-  ctx: DrawContext, stops: GradStop[], space: ColorSpace, vertices: number,
+  ctx: DrawContext, ramp: ColorRamp, vertices: number,
 ): { slot: number; tint: Tint; rowV: number } {
-  if (ctx.gradRamps.wouldReshape(stops, space)) flushBatch(ctx);
+  if (ctx.gradRamps.wouldReshape(ramp)) flushBatch(ctx);
   const under = texturedUnder(ctx, true);
   const open = ctx.batchState;
   if (open !== undefined
@@ -178,7 +178,7 @@ function stageRamps(
   return {
     slot: takeHulls(ctx, staged, withMatrix(slot, takeMatrix(staged, under.colorMatrix, under.alpha))),
     tint: under.tint,
-    rowV: ctx.gradRamps.rowV(ctx.gradRamps.upload(stops, space)),
+    rowV: ctx.gradRamps.rowV(ctx.gradRamps.upload(ramp)),
   };
 }
 
@@ -227,7 +227,7 @@ export function pushRampRect(
   rect: Rect,
   paint: Extract<BatchPaint, { kind: 'ramp' }>,
 ): void {
-  const { slot, tint, rowV } = stageRamps(ctx, paint.stops, paint.space, 4);
+  const { slot, tint, rowV } = stageRamps(ctx, paint.ramp, 4);
   const { uv, post } = rampVertices(paint, rowV);
   // White vertices but for the tint, so the ramp texel passes through as its
   // own color, and the alpha channel carries what `u_opacity` used to.
@@ -240,7 +240,7 @@ export function pushRampRect(
 function pushRampMesh(
   ctx: DrawContext, mesh: Mesh, paint: Extract<BatchPaint, { kind: 'ramp' }>,
 ): void {
-  const { slot, tint, rowV } = stageRamps(ctx, paint.stops, paint.space, mesh.vertices.length >> 1);
+  const { slot, tint, rowV } = stageRamps(ctx, paint.ramp, mesh.vertices.length >> 1);
   const { uv, post } = rampVertices(paint, rowV);
   if (!ctx.drawBatch.pushGradientMesh(
     mesh, ctx.state.transform,
