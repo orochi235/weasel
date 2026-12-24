@@ -40,6 +40,12 @@ export interface CreateOutlinesReads {
    */
   getStrokeFrame?(id: NodeId): Affine | null | undefined;
   /**
+   * Optional: the path of `getWorldPath` before `getStrokeFrame`'s frame turns
+   * it, as the node's painter strokes it. Outline Stroke outlines along it, so
+   * an aligned stroke on a turned rect is built as the rect's is drawn.
+   */
+  getLocalPath?(id: NodeId): Path | undefined;
+  /**
    * Mint one path node of node `sourceId`'s outlines. `path` is in world
    * space. The node must wear `spec`'s fill and stroke — a text whose runs
    * differ in paint gets one path per paint, and a filled node whose stroke

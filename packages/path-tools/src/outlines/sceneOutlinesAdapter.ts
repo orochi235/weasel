@@ -16,10 +16,11 @@ import type { CreateOutlinesAdapter } from './createOutlines';
  * becomes several becomes an envelope group of them, and the group keeps that data instead. A source's children stay.
  */
 export function createSceneOutlinesAdapter(reads: SceneLeafReads): CreateOutlinesAdapter {
-  const { getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getNode, getParent, getChildren, applyOps } =
-    createSceneBooleansAdapter(reads);
+  const {
+    getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getLocalPath, getNode, getParent, getChildren, applyOps,
+  } = createSceneBooleansAdapter(reads);
   return {
-    getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getNode, getParent, getChildren, applyOps,
+    getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getLocalPath, getNode, getParent, getChildren, applyOps,
     getScene: () => reads.scene(),
     createPathNode: (path, sourceId, { fill, stroke, parent }) => {
       const home = reads.scene().get(asNodeId(sourceId))?.parent ?? null;

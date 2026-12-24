@@ -109,6 +109,7 @@ registers after the presets' components. `useBooleansAdapter` does nothing outsi
 | `getOutline?(id)` | The node's `NodeOutline`, for an id with no path: a text node's glyphs. |
 | `getPaint?(id)` | The `PathPaint` the node wears. Any `strokes` mode but `'ignore'` needs it. |
 | `getStrokeFrame?(id)` | The matrix taking the frame the node's stroke is drawn in to world, or null for one drawn straight. A counted world-width stroke is skewed and stretched with it; absent, every stroke is outlined in world. |
+| `getLocalPath?(id)` | The node's path before that frame turns it. With it, a counted aligned stroke on a turned rect is outlined as the canvas draws it. |
 | `compareZ(a, b)` | Paint order: negative when `a` is behind `b`. |
 | `createPathNode(path, producedBy, sourceId, paint?)` | Mint a node for a result path; answers it, `{ id }` at least. Give it `sourceId`'s parent, or the reorder cannot find it. When `paint` is passed the source's stroke is part of `path` now, and the node wears `paint` as given; without it, the source's paint. Anything else to keep of the source, a name say, is the adapter's to copy: the kit never reads `data`. |
 | `getNode(id)` | The full object, which a delete captures. |

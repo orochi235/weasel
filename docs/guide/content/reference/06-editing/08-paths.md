@@ -329,6 +329,7 @@ replaces it and does nothing outside a `<DepRegistryProvider>`.
 | `getOutline(id)` | The node's `NodeOutline`, or `undefined` for none. |
 | `getWorldPath?(id)`, `getPaint?(id)` | A path node's world path and paint; Outline Stroke passes over a path node lacking either. |
 | `getStrokeFrame?(id)` | The matrix from the frame the stroke is drawn in to world, or null; absent, every stroke is outlined in world. |
+| `getLocalPath?(id)` | A path node's path before that frame turns it; with it, an aligned stroke on a turned rect is outlined as it is drawn. |
 | `createPathNode(path, sourceId, spec)` | Mint one path, `path` in world, wearing the `OutlinePathSpec`'s fill and stroke under its `parent`. Anything else of the source worth keeping is the adapter's to copy. |
 | `createContainerNode?(sourceId, { parent, bounds })` | Mint the container for a source's several paths; absent, they are laid flat. |
 | `getNode`, `getParent`, `getChildren` | The tree, and the whole node a delete captures. |

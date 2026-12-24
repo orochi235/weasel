@@ -5,12 +5,13 @@
  * that is also filled keeps its fill as a path of its own underneath. One
  * undoable batch; the replacement takes the node's slot.
  */
-import { resolveFill, resolveStroke } from '@weasel-js/paint';
+import type { Path } from '@weasel-js/geom';
+import { resolveFill, resolveStroke, type Stroke } from '@weasel-js/paint';
 import type { NodeId } from '@weasel-js/core';
 import type { CreateOutlinesAdapter } from './createOutlines';
 import type { ActionDisabledReason } from '@weasel-js/routing';
 import { convertToPaths, planOutlines } from './replaceWithPaths';
-import { hasStroke, NodeOutlineError, strokeRegion, type PaintedPath, type StrokeRegionOptions } from '@weasel-js/core';
+import { hasStroke, NodeOutlineError, strokeRegion, strokeRegionOfLocal, type PaintedPath, type StrokeRegionOptions } from '@weasel-js/core';
 
 /** Outcome of {@link applyOutlineStroke}. */
 export type OutlineStrokeResult =
@@ -49,11 +50,14 @@ export function hasOutlinableStroke(adapter: CreateOutlinesAdapter, id: NodeId):
 /** The paths outlining `id`'s stroke makes, or null where it has none to outline. Throws as `NodeOutline.parts` does. */
 function outlinedPaths(adapter: CreateOutlinesAdapter, id: NodeId, opts: StrokeRegionOptions): PaintedPath[] | null {
   const frame = adapter.getStrokeFrame?.(id);
+  const local = adapter.getWorldPath?.(id) && adapter.getLocalPath?.(id);
+  const regionOf = (path: Path, stroke: Stroke) =>
+    (local ? strokeRegionOfLocal(local, stroke, frame, opts) : strokeRegion(path, stroke, frame, opts));
   const paths: PaintedPath[] = [];
   let outlined = false;
   for (const { path, fill, stroke } of paintedPaths(adapter, id)) {
     const painted = resolveStroke(stroke);
-    const outline = painted?.paint == null ? null : strokeRegion(path, painted, frame, opts);
+    const outline = painted?.paint == null ? null : regionOf(path, painted);
     if (!outline || outline.commands.length === 0) {
       paths.push(stroke ? { path, fill, stroke } : { path, fill });
       continue;

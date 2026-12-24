@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { solid, solidStroke } from '@weasel-js/paint';
 import { asNodeId, createScene, defaultCommitAdapter, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
+import { pathContainsPoint, pathInWorld, rotateAboutPoint, transformPoint } from '@weasel-js/geom';
 import { applyBooleanOp, createSceneBooleansAdapter, type SceneLeafReads } from '@weasel-js/editing';
 import { withTextPainter } from '@weasel-js/text-tools/testing/textPainter';
 import { applyOutlineStroke } from './outlineStroke';
@@ -11,7 +12,7 @@ import { createSceneOutlinesAdapter } from './sceneOutlinesAdapter';
 import { loadTestFont, TEXT } from '../shared/testing/outlineScene';
 
 type Data = { path?: Path; fill?: unknown; stroke?: unknown; label?: string; [key: string]: unknown };
-type Pose = { x: number; y: number; width: number; height: number };
+type Pose = { x: number; y: number; width: number; height: number; rotation?: number; transform?: readonly [number, number, number, number] };
 type S = Scene<Data, 'default', Pose>;
 
 function readsOf(scene: S): SceneLeafReads {
@@ -27,9 +28,9 @@ function readsOf(scene: S): SceneLeafReads {
   };
 }
 
-function setup(data: Data, generateId?: () => NodeId) {
+function setup(data: Data, generateId?: () => NodeId, turned: Partial<Pose> = {}) {
   const scene: S = createScene<Data, 'default', Pose>({ systemLayers: [{ id: 'default' }], ...(generateId ? { generateId } : {}) });
-  scene.add({ id: asNodeId('src'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 10, height: 10 }, data });
+  scene.add({ id: asNodeId('src'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 10, height: 10, ...turned }, data });
   scene.setSelection([asNodeId('src')]);
   return { scene, adapter: createSceneOutlinesAdapter(readsOf(scene)) };
 }
@@ -96,6 +97,40 @@ describe('createSceneOutlinesAdapter on a stroke', () => {
     expect(node.parent).toBe('page');
     // The 2-wide stroke reaches 1 past the 10-square on each side.
     expect(node.pose).toMatchObject({ x: 9, y: 9, width: 12, height: 12 });
+  });
+});
+
+/** The path node `id` draws, in world. */
+const drawnBy = (scene: S, id: string) => {
+  const { data, pose } = scene.get(asNodeId(id))!;
+  return pathInWorld(data.path!, pose as never);
+};
+
+/** Points over the 10-square and past it, off every edge a test draws. */
+const GRID = Array.from({ length: 28 * 28 }, (_, i) => ({ x: -4 + (i % 28) * 0.65 + 0.013, y: -4 + Math.floor(i / 28) * 0.65 + 0.017 }));
+
+describe('an aligned, dashed stroke on a turned rect', () => {
+  it.each(['inner', 'outer'] as const)('is outlined, and counted, as the upright one turned: %s', (align) => {
+    const data = { path: rectPath(0, 0, 10, 10), fill: null, stroke: { ...solidStroke('#00f', 2), align, dash: [3, 2] } };
+    const rotation = 0.5;
+    const turn = rotateAboutPoint(5, 5, rotation);
+    const outline = (turned: Partial<Pose>) => {
+      const { scene, adapter } = setup(data, undefined, turned);
+      return drawnBy(scene, idsOf(applyOutlineStroke(adapter))[0]!);
+    };
+    const counted = (turned: Partial<Pose>) => {
+      const { scene } = setup(data, undefined, turned);
+      scene.add({ id: asNodeId('all'), kind: 'mark', layer: 'default', pose: { x: -20, y: -20, width: 50, height: 50 }, data: { path: rectPath(0, 0, 1, 1) } });
+      scene.setSelection([asNodeId('src'), asNodeId('all')]);
+      const made = applyBooleanOp(createSceneBooleansAdapter(readsOf(scene)), 'intersect', { strokes: 'unfilled' });
+      return drawnBy(scene, idsOf(made)[0]!);
+    };
+    for (const region of [outline, counted]) {
+      const [upright, turned] = [region({}), region({ rotation })];
+      const inked = GRID.filter((p) => pathContainsPoint(upright, p.x, p.y));
+      expect(inked.length).toBeGreaterThan(20);
+      expect(GRID.filter((p) => pathContainsPoint(turned, ...transformPoint(turn, p.x, p.y)))).toEqual(inked);
+    }
   });
 });
 
