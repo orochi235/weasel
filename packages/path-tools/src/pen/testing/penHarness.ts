@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { createElement, type ReactNode } from 'react';
+import { createElement, useState, type ReactNode } from 'react';
 import { KitSettingsProvider, type KitSettingsOverrides } from '@weasel-js/react';
 import { renderHook, act } from '@testing-library/react';
 import { usePenTool } from '../usePenTool';
@@ -152,8 +152,14 @@ export function setup(over: {
   const { scale = 1, paths = {}, deps: depsOver, noMakeNode, kitSettings, snap, ...toolOpts } = over;
   const scene = seededScene(paths);
   const adapter = makeAdapter((id) => pathIn(scene, id) !== undefined);
+  let changeSettings: ((next: KitSettingsOverrides) => void) | undefined;
+  // Holds the settings itself, so a change to them renders the provider and what reads it, not the pen's host.
   const wrapper = kitSettings
-    ? ({ children }: { children: ReactNode }) => createElement(KitSettingsProvider, { value: kitSettings }, children)
+    ? ({ children }: { children: ReactNode }) => {
+      const [value, setValue] = useState(kitSettings);
+      changeSettings = setValue;
+      return createElement(KitSettingsProvider, { value }, children);
+    }
     : undefined;
   const { result } = renderHook(() => usePenTool(toolOpts), wrapper ? { wrapper } : undefined);
   const tool = result.current;
@@ -243,6 +249,12 @@ export function setup(over: {
     /** Escape. Returns false when the action declined — which is what lets
      *  the ambient `escape` ladder take over. */
     escape(): boolean { return fire('pen.cancel'); },
+
+    /** Change the provider's settings, for a pen set up with `kitSettings`. */
+    setKitSettings(next: KitSettingsOverrides) {
+      if (!changeSettings) throw new Error('setup was given no kitSettings');
+      act(() => { changeSettings!(next); });
+    },
 
     deactivate() { act(() => { tool.onDeactivate?.(); }); },
   };

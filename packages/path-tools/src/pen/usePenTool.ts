@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useState } from 'react';
-import { useKitSettings, useLatest } from '@weasel-js/react';
+import { useKitSetting, useKitSettings, useLatest } from '@weasel-js/react';
 import { defineTool, pointSnap } from '@weasel-js/core';
 import type { PlaneMap, Tool } from '@weasel-js/core';
 import type { ToolOptionShare } from '@weasel-js/routing';
@@ -129,6 +129,12 @@ export function usePenTool(
   const [scratch] = useState(freshScratch);
 
   const kitSettings = useKitSettings();
+  // The trail and the overlay read these from the store as they run. Reading them here renders the pen again when one
+  // changes, which is what re-aims the close hint and repaints a draft under a still pointer.
+  const closeSettingPx = useKitSetting('targets.penCloseHitPx');
+  useKitSetting('targets.penAnchorRadiusPx');
+  useKitSetting('targets.penHandleDotRadiusPx');
+  useKitSetting('targets.penCloseHintRadiusPx');
   const optsRef = useLatest({ autoSelect, toolOptions, closeHitRadius, kitSettings });
   const [snaps] = useState(pointSnap);
 
@@ -147,10 +153,9 @@ export function usePenTool(
     [scratch, snaps, trail, optsRef],
   );
 
-  const closePx = penReachOf({ closeHitRadius, kitSettings }).close;
   useLayoutEffect(() => {
     if (scratch.current) trail.refresh();
-  }, [trail, scratch, closePx, closeHitRadius]);
+  }, [trail, scratch, closeSettingPx, closeHitRadius]);
   const onDeactivate = useCallback(() => {
     // Anything still in scratch is incomplete. Switching tools discards it.
     resetScratch(scratch);

@@ -20,7 +20,8 @@ const clickFinishes = (s: PenScratch, keys: ModifierState): boolean => canFinish
   && matchModifiers({ altKey: keys.alt, ctrlKey: keys.ctrl, metaKey: keys.meta, shiftKey: keys.shift }, FINISH_CLICK_MODS);
 
 /** Keeps `s.cursor` and `s.closeHintActive` on where a press at the pointer
- *  would land (`placeAt`), the hint off while a click would finish the path open instead, snapped through `snaps` about the last anchor with the
+ *  would land (`placeAt`), the hint off while a click would finish the path
+ *  open instead, snapped through `snaps` about the last anchor with the
  *  modifiers held, and calls `repaint` after each change, a modifier's included. `closePx` is read on every move. */
 export function createPenTrail(s: PenScratch, snaps: PointSnap, closePx: () => number, repaint: () => void): PenTrail {
   // The deps last followed through.
