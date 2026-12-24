@@ -22,6 +22,18 @@ function drag(deps: Record<string, unknown>, behaviors: InsertBehavior<unknown>[
   return { sel: () => sel, error };
 }
 
+describe('insert: a chain of behaviors', () => {
+  it('reads one current point in ctx.current and in what is proposed', () => {
+    const seen: unknown[] = [];
+    const rounds: InsertBehavior<unknown> = { onMove: () => ({ current: { x: 30, y: 10 } }) };
+    const watches: InsertBehavior<unknown> = {
+      onMove: (ctx, proposed) => { seen.push(ctx.current.get(ctx.draggedIds[0]!), proposed.current); },
+    };
+    drag({}, [rounds, watches], 'commit');
+    expect(seen).toEqual([{ x: 30, y: 10 }, { x: 30, y: 10 }]);
+  });
+});
+
 describe('insert: how a behavior ends the draw', () => {
   it('puts the selection back when a behavior throws on cancel', () => {
     const throws: InsertBehavior<unknown> = { onCancel: () => { throw new Error('boom'); } };

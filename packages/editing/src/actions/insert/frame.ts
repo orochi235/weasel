@@ -45,7 +45,11 @@ function shapeEndpoints(
       const r = b.onMove?.(gctx, { start, current, bounds, pose: bounds });
       if (!r) continue;
       if (r.start && !startHeld) start = r.start;
-      if (r.current && !end.held) { current = r.current; shapedEnd = true; }
+      if (r.current && !end.held) {
+        current = r.current;
+        shapedEnd = true;
+        gctx.current.set(GESTURE_KEY, current);
+      }
     }
     // The end the snap placed turns about the start as drawn, the behaviors' included.
     if (!shapedEnd && !samePoint(start, origin)) current = session.snap.end(raw.pointer, snapMods(moveCtx), start).point;
