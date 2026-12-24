@@ -254,7 +254,7 @@ export function createReleaseMembersAction(opts: LaneActionOptions): Action {
     id: RELEASE_MEMBERS_ACTION_ID,
     label: 'Release members',
     group: 'diagram',
-    requires: ['scene'],
+    requires: ['scene', 'canDropInto'],
     invoker: {
       timing: 'immediate',
       run(deps) {

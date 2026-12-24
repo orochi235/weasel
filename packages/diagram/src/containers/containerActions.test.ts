@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  commitOps, createDispatcher, createScene, type Action, type ActionsRegistry, type DispatcherContext, type InputEvent, scenePoseFrame, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingHandle,
+  checkEnabled, commitOps, createActionDeps, createDepRegistry, createDispatcher, createScene, type Action, type ActionsRegistry, type DispatcherContext, type InputEvent, scenePoseFrame, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingHandle,
   type OngoingInvoker, type RectPose, boundsOfPath, IDENTITY_POSE_COMPOSITION, rotatedRectCorners, type PoseComposition,
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
@@ -267,6 +267,22 @@ describe('the release members command', () => {
     (action.invoker as ImmediateInvoker).run({ scene: h.scene, canDropInto } as never, undefined);
     expect(h.scene.get(h.poolId as NodeId)).toBeDefined();
     expect(action.enabled!({} as never)).toBe(true);
+  });
+
+  it('asks the canDropInto dep of the canvas it runs on', () => {
+    const h = pool();
+    const outer = containerBuild(CONTAINER_STENCILS[0]!, { x: -100, y: -100, width: 800, height: 500 }, { layer: 'main', newId: () => 'outer' });
+    commitOps({ scene: h.scene } as unknown as ActionDeps, outer.ops.slice(0, 1), 'Insert');
+    h.scene.move(h.poolId as NodeId, 'outer' as NodeId);
+    const action = createReleaseMembersAction({ scene: h.scene as never, selected: () => [h.poolId] });
+    const registry = createDepRegistry();
+    registry.register('scene', () => h.scene as never);
+    expect(checkEnabled(action, createActionDeps(action, registry)).enabled).toBe(true);
+    registry.register('canDropInto', () => diagramCanDropInto(h.scene as never, (ids, into) => !(into === 'outer' && ids.includes('m'))));
+    const deps = createActionDeps(action, registry);
+    expect(checkEnabled(action, deps).enabled).toBe(false);
+    (action.invoker as ImmediateInvoker).run(deps, undefined);
+    expect(h.scene.get(h.poolId as NodeId)).toBeDefined();
   });
 
   it('is disabled over a container holding a locked member, which it could not move', () => {
