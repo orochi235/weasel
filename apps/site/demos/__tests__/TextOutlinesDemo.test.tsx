@@ -80,7 +80,7 @@ describe('TextOutlinesDemo', () => {
     const stage = { width: 600, height: 300 };
     const crossed: number[] = [];
     for (const node of NODES) {
-      const size = node.data.style.fontSize!;
+      const size = node.data.style.fontSize as number;
       let zoom: number = ZOOM.min;
       while (size * zoom < OUTLINE_MIN_SCREEN_PX && zoom < ZOOM.max) zoom += ZOOM.step;
       expect(size * zoom, node.data.text).toBeGreaterThanOrEqual(OUTLINE_MIN_SCREEN_PX);
