@@ -2,12 +2,11 @@
 import { FLOWCHART_NOTATION } from '@weasel-js/diagram';
 import type { GraphCoverage } from '../graphWrite';
 import {
-  NO_HEADER_ROW,
+  NO_HEADER_ROW, POOL_AXIS,
   textGraphCluster, textGraphContainer, textGraphEdge, textGraphEdgeStyle, textGraphLane, textGraphNode, textGraphNodeColors, textGraphPage, textGraphRows,
 } from '../textGraphCoverage';
 
 const FORMAT = 'DOT';
-const POOLS = 'DOT has no pools or lanes; they were written as nested clusters.';
 const ROWS = textGraphRows(FORMAT);
 
 /** The DOT writer's tables. */
@@ -44,8 +43,8 @@ export const DOT_COVERAGE: GraphCoverage = {
   container: {
     ...textGraphContainer(FORMAT),
     id: 'kept', label: 'kept', members: 'kept', lanes: 'kept', style: 'kept', colors: 'kept',
-    role: { lost: POOLS, unless: (v) => v === 'container' },
-    axis: { lost: POOLS, unless: (_v, c) => c.role !== 'pool' },
+    // A pool is written in the colors its role gives it.
+    role: 'warned', axis: POOL_AXIS,
   },
   lane: { ...textGraphLane(FORMAT), id: 'kept', label: 'kept', members: 'kept', colors: 'kept' },
   cluster: { ...textGraphCluster(FORMAT), id: 'kept', members: 'kept', label: 'kept', rows: 'kept' },

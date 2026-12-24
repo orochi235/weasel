@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { mutate, prototypePolluted } from './hostile.fixture';
+import { mutate, ownObject, prototypePolluted } from './hostile.fixture';
 
 describe('mutate', () => {
   it('duplicates a field or a root holding undefined', () => {
     expect(mutate({ a: undefined, b: 1 }, ['a'], { op: 'duplicate' })).toEqual({ a: [undefined, undefined], b: 1 });
     expect(mutate(undefined, [], { op: 'duplicate' })).toEqual([undefined, undefined]);
+  });
+
+  it('leaves every value beside the one it changes as it was', () => {
+    const beside = { a: undefined, nan: Number.NaN, inf: Number.POSITIVE_INFINITY, zero: -0, list: [undefined, 1], bytes: new Uint8Array([1, 2]) };
+    expect(mutate({ ...beside, b: 1 }, ['b'], { op: 'retype', to: 'one' })).toStrictEqual({ ...beside, b: 'one' });
+    const own = ownObject([['__proto__', { x: 1 }], ['b', 1]]);
+    expect(mutate(own, ['b'], { op: 'drop' })).toStrictEqual(ownObject([['__proto__', { x: 1 }]]));
+  });
+
+  it('changes a sub-object shared by two fields at one path alone, and never the original', () => {
+    const shared = { n: 1 };
+    expect(mutate({ a: shared, b: shared }, ['a', 'n'], { op: 'retype', to: 2 })).toEqual({ a: { n: 2 }, b: { n: 1 } });
+    expect(shared).toEqual({ n: 1 });
   });
 });
 

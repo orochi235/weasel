@@ -97,7 +97,7 @@ const SAMPLES: Samples<Node> = {
   id: { changes: ids('other') }, layer: { changes: ['top'] }, pose: { changes: [{ x: 5, y: 6, width: 20, height: 20 }, { x: 0, y: 0, width: 30, height: 30, rotation: 1 }] },
   data: { changes: [{ shape: 'rect', fill: RED, label: 'Name' }] }, parent: { changes: ids('g') }, children: { changes: [[], ids('c', 'd')] },
   dependsOn: { changes: [ids('b'), 'children'], same: [[]] }, pickable: { changes: [false], same: [true] }, hidden: { changes: [true], same: [false] },
-  locked: { changes: [true], same: [false] }, derivePath: { changes: [TALL], given: { dependsOn: ids('b') } }, derivePose: { changes: [follow], given: { dependsOn: ids('b') } },
+  locked: { changes: [true], same: [false] }, derivePath: { changes: [TALL] }, derivePose: { changes: [follow] },
   clipFromPose: { changes: [TALL] }, clip: { changes: ['outline'] }, copiesFromPose: { changes: [COPY] },
   consumesChildren: { changes: [true], given: { ...booleanGroupFields<RectPose>(), consumesChildren: undefined, data: { fill: RED, boolean: 'subtract' }, children: ids('c', 'd') } as never },
   layout: { changes: [ROW, { ...ROW }] }, units: { changes: [UNITS, { ...UNITS, drawnAt: 0.4 }] }, lod: { changes: [LOD] },
@@ -142,7 +142,8 @@ describe('a saved document does what its tables say with', () => {
       s.untracked(() => {
         createPageRun(s, [{ id: 'p', width: 100, height: 100, ...item.page }, { id: 'q', width: 50, height: 50 }], { ...run, ...(origin ? { origin } : {}) });
         s.add(square('a', (origin?.x ?? 0) + 5, { parent: pageNodeOf(s, 'p')! }));
-        s.setPose('a' as NodeId, { x: 5, y: 5, width: 10, height: 10 });
+        // Where `ROW` puts it, so a layout set on the page moves nothing.
+        s.setPose('a' as NodeId, { x: 0, y: 0, width: 10, height: 10 });
         const page = pageNodeOf(s, 'p')!;
         if (item.units) s.setUnits(page, item.units);
         if (item.lod) s.setLod(page, item.lod);

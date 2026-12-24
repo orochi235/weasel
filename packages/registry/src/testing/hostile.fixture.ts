@@ -37,6 +37,9 @@ export const junk: fc.Arbitrary<unknown> = fc.letrec((tie) => ({
     .map(ownObject),
 })).value;
 
+/** Whether a value has values inside it to walk; a typed array is a leaf. */
+const isContainer = (v: unknown): v is object => v !== null && typeof v === 'object' && !ArrayBuffer.isView(v);
+
 /** Every path to a value inside `v`, arrays and plain objects walked. */
 export function pathsOf(v: unknown, at: readonly (string | number)[] = []): (string | number)[][] {
   const out: (string | number)[][] = [];
@@ -46,7 +49,7 @@ export function pathsOf(v: unknown, at: readonly (string | number)[] = []): (str
     const [x, path] = next;
     out.push(path);
     if (Array.isArray(x)) for (let i = x.length - 1; i >= 0; i--) todo.push([x[i], [...path, i]]);
-    else if (x !== null && typeof x === 'object' && !ArrayBuffer.isView(x)) {
+    else if (isContainer(x)) {
       const fields = Object.entries(x);
       for (let i = fields.length - 1; i >= 0; i--) todo.push([fields[i]![1], [...path, fields[i]![0]]]);
     }
@@ -66,9 +69,13 @@ export const mutation: fc.Arbitrary<Mutation> = fc.oneof(
   fc.oneof(hostileLeaf, junk, fc.constant([]), fc.constant({})).map((to) => ({ op: 'retype', to }) as const),
 );
 
-const clone = (v: unknown): unknown => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)) as unknown);
+/** A copy sharing no array or object with `v`, or between two places in the copy, so a mutation shows at one path. */
+function clone(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(clone);
+  return isContainer(v) ? ownObject(Object.entries(v).map(([k, x]) => [k, clone(x)] as const)) : v;
+}
 
-/** A copy of JSON value `v` with the value at `path` dropped (removed from its array or object), duplicated (an
+/** A copy of `v` with the value at `path` dropped (removed from its array or object), duplicated (an
  *  array entry twice, an object field wrapped in a two-entry array) or retyped (replaced). The root retyped is `to`. */
 export function mutate(v: unknown, path: readonly (string | number)[], m: Mutation): unknown {
   if (path.length === 0) return m.op === 'retype' ? m.to : m.op === 'drop' ? undefined : [clone(v), clone(v)];

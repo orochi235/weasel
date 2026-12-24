@@ -34,7 +34,7 @@ const VOCABULARIES = Object.fromEntries(Object.entries(OWN).map(([kind, rules]) 
 
 type Loss = { readonly prop: string } & Extract<InheritedRule, { lost: string }>;
 const lossesOn = (kind: LeafKind): readonly Loss[] => Object.entries(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>)
-  .flatMap(([prop, rule]) => ('lost' in rule && rule.on.includes(kind) ? [{ prop, ...rule }] : []));
+  .flatMap(([prop, rule]) => (rule.lost !== undefined && rule.on.includes(kind) ? [{ prop, ...rule }] : []));
 /** What each kind loses of a property it inherits. */
 const INHERITED_LOSSES: Partial<Readonly<Record<ElementKind, readonly Loss[]>>> = {
   shape: lossesOn('shape'), image: lossesOn('image'), text: lossesOn('text'), tspan: lossesOn('tspan'), gradient: lossesOn('gradient'),

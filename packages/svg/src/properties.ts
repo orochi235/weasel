@@ -24,7 +24,7 @@ import {
   readFontWeight, readTabSize, readTextTransform, readWhiteSpace,
 } from './propertyText';
 import { transformListOf } from './cssTransformList';
-import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type UnreadInherited, type UnreadOwn } from './unreadProperties';
+import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type InheritedRule, type UnreadInherited, type UnreadOwn } from './unreadProperties';
 
 export type { Warn } from './propertyLengths';
 export type { PaintValue } from './propertyPaint';
@@ -139,7 +139,7 @@ export type PropertyValue<K extends ReadPropertyName> =
 
 /** The inherited properties something is done with where they land, read or reported. */
 export const CARRIED_PROPERTIES: ReadonlySet<string> = new Set(Object.keys(PROPERTIES)
-  .filter((p) => PROPERTIES[p as PropertyName].inherits && !('inert' in (getOwn(UNREAD_INHERITED as Readonly<Record<string, object>>, p) ?? {}))));
+  .filter((p) => PROPERTIES[p as PropertyName].inherits && getOwn(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>, p)?.inert === undefined));
 
 /** The properties an attribute of the same name sets, `transform-origin` and `transform-box` among them (SVG 2). */
 export const ATTRIBUTE_PROPERTIES: ReadonlySet<string> = new Set(

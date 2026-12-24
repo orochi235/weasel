@@ -95,7 +95,8 @@ export const ROW_SAMPLES: { readonly [K in Row['kind']]: {
   ports: {
     base: {}, samples: { left: { changes: [[{ id: 'in' }]], same: [[]] }, right: { changes: [[{ id: 'out', label: 'Out' }]], same: [[]] }, height: { changes: [30] } },
   },
-  slot: { base: { height: 10 }, samples: { height: { changes: [20] }, width: { changes: [20] }, id: IDS, image: { changes: [{ src: 'x.png' }] } } },
+  // A slot of no height holds nothing, so it leaves a loss to the field swept.
+  slot: { base: { height: 0 }, samples: { height: { changes: [20] }, width: { changes: [20] }, id: IDS, image: { changes: [{ src: 'x.png' }] } } },
   divider: { base: {}, samples: { inset: { changes: [4] } } },
 };
 

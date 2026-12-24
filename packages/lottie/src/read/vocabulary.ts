@@ -117,7 +117,7 @@ export function checkKeys({ rules, silent }: Vocabulary<Rules>, item: object, wh
     if (value === undefined || value === null) continue;
     const rule = getOwn(rules, key);
     if (rule === undefined) ctx.unread.list(UNKNOWN, key);
-    else if (typeof rule === 'object' && 'lost' in rule) {
+    else if (typeof rule === 'object' && rule.lost !== undefined) {
       const get = (k: string): string | undefined => {
         const beside = getOwn(item as Readonly<Record<string, unknown>>, k);
         return beside === undefined ? undefined : jsonOf(beside);

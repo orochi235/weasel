@@ -998,8 +998,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   fails to load whole, since opentype.js throws a `TypeError` while naming its glyphs; text in it falls back to the
   SDF tier. Browsers' font sanitizer refuses such a face too. Whether the outline tier should instead drop the stray
   mappings and load the rest is a call about how forgiving the tier is.
-- Open (2026-11-11, font property tests): a family name holding U+0000 cannot be written as a CSS string, which reads
-  any NUL, escaped or not, as U+FFFD; `cssFamilyName` writes it raw, and CSS names another family.
+- 2026-12-23 (the fixer's call): `cssString`, and so `cssFamilyName`, writes U+0000 as U+FFFD, which is what CSS reads
+  any NUL as, escaped or not. Throwing was the alternative, which would fail a draw over a name CSS cannot match.
 - Open (2026-11-10, property tests): text set in italic, or in a weight, that has no outline face of its own
   while the upright face does lays out no glyphs at all on the outline tier, so neither the renderer nor the PDF
   writer draws it; the atlas tier fakes the style instead. Whether the outline tier should fall back to the
@@ -4746,6 +4746,10 @@ Calls the lanes made without a ruling:
   the id to is held through the parent, with no copy of its own: it follows the parent's replacement (and stops
   holding the id, as a displaced registration does), and the child takes the id over only if the parent drops it.
   Taking an own copy at once, which then shadows the parent's later replacement, was the alternative.
+- 2026-12-23 (the fixer's call): a child that took over an id its parent dropped answers with the parent's value as soon
+  as the parent registers the id again in that tick, and gives its copy up then, before any later listener reads it.
+  Handing it back at the end of the tick, as before, was the alternative. A parent that is not `createExtensionRegistry`'s
+  own cannot say a value was replaced and then put back between two looks, so a hold through one survives that.
 ## Audit round eighty-five (2026-11-24): routing's interactions
 
 - 2026-11-24 (the fixer's call): a release the document never saw (a move reporting no button held) cancels a carry,
@@ -6097,6 +6101,16 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a level-of-detail rung on a container above a ghost's root is left out, as a clip and
   a boolean group above it are.
 
+## Format coverage, the sweep (2026-12-23)
+
+- 2026-12-23 (the fixer's call): the coverage sweep faults a `lost` field that changes the output, and one whose sentence the
+  item gives without it. A writer that uses a loss to draw another way (PDF's filled outlines, P-touch's rasterizing) says so with
+  `fallback` on what it gives the sweep, not in its table. A new kind of rule for such a field was the alternative.
+- 2026-12-23 (the fixer's call): the sweep asks that one value of a `'warned'` field warn, not each that changes the output, since
+  it cannot tell a value written whole from one written near.
+- 2026-12-23 (the fixer's call): a text format says nothing of a slot row 0 high, which holds no space, and the DOT and flowchart
+  tables call a container's role `'warned'`, since a pool is written in a pool's colors.
+
 ## Format coverage, stages 6 and 7 (2026-12-16)
 
 - 2026-12-16 (the builder's call): `writeLottie` writes a stroke's dashes, where the spec kept them among its losses, since
@@ -6167,7 +6181,8 @@ Calls the lanes made without a ruling:
   entry on draw's measurements leaves what a file says of layers to the maintainer.
 - 2026-12-16 (the builder's call): a file shrunk to fit on drop loses its containers' layouts, and says so to the `ingest` debug channel, since a
   registered layout's gaps cannot be shrunk with it. `units` are left as they are: they hold ratios, and no length.
-- 2026-12-16 (the builder's call): a page node's own lock, hiding, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written. A
+- 2026-12-16 (the builder's call): a page node's own lock, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written, and its hiding is
+  handed to what is on it (`NODE_LOSSES.hiddenPage`). A
   `Page` holds none of them, and a reopened page node is made by `createPageRun` from the page list, not from a draft, so carrying them
   needs a reader of page fields beside `svgDocumentPages` and a caller applying it: new API, left for a ruling.
 

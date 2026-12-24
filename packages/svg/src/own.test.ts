@@ -113,7 +113,7 @@ const INHERITED_SAMPLES: Readonly<Record<keyof typeof UNREAD_INHERITED, KeySampl
 describe('the SVG reader reports an inherited property where it is lost', () => {
   const LEAVES: readonly LeafKind[] = ['shape', 'image', 'text', 'tspan', 'gradient'];
   const on = (kind: LeafKind): Readonly<Record<string, KeyRule>> => Object.fromEntries(Object.entries(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>)
-    .map(([prop, rule]) => [prop, 'lost' in rule && !rule.on.includes(kind) ? { inert: 'lost elsewhere' } : rule]));
+    .map(([prop, rule]) => [prop, rule.lost !== undefined && !rule.on.includes(kind) ? { inert: 'lost elsewhere' } : rule]));
 
   it.each(LEAVES)('set on %s, and on the root around it', (kind) => {
     const table = { vocabulary: vocabulary(on(kind), { unset }), samples: INHERITED_SAMPLES };

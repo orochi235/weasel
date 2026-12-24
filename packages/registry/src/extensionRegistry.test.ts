@@ -1,8 +1,16 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import { createExtensionRegistry, ExtensionConflictError, type ExtensionRegistry } from './extensionRegistry';
 
 const make = (parent?: ExtensionRegistry<string>) =>
   createExtensionRegistry<string>({ kind: 'thing', ...(parent ? { parent } : {}) });
+
+/** `made` as a registry another module wrote. */
+const foreign = (made: ExtensionRegistry<string>): ExtensionRegistry<string> => ({
+  name: made.name, parent: null, own: made.own, register: made.register, clear: made.clear,
+  get: made.get, has: made.has, entries: () => made.entries(), subscribe: made.subscribe, getVersion: made.getVersion,
+});
 
 describe('createExtensionRegistry', () => {
   it('is idempotent on the same value, holding the id until every release runs', () => {
@@ -286,16 +294,22 @@ describe('createExtensionRegistry', () => {
   });
 
   it('orders its ids among those of a parent another module made', () => {
-    const made = make();
-    const parent: ExtensionRegistry<string> = {
-      name: made.name, parent: null, own: made.own, register: made.register, clear: made.clear,
-      get: made.get, has: made.has, entries: () => made.entries(), subscribe: made.subscribe, getVersion: made.getVersion,
-    };
+    const parent = foreign(make());
     const child = make(parent);
     parent.register('a', 'p');
     child.register('x', 'c');
     parent.register('b', 'p');
     expect(child.entries().map((e) => e.key)).toEqual(['a', 'x', 'b']);
+  });
+
+  it('orders its ids among those of a registry another module made further up', () => {
+    const top = foreign(make());
+    const child = make(make(top));
+    top.register('a', 'p');
+    child.register('b', 'c');
+    top.register('c', 'p');
+    child.register('d', 'c');
+    expect(child.entries().map((e) => e.key)).toEqual(['a', 'b', 'c', 'd']);
   });
 
   it('ends a hold through its parent released by a listener while the parent hands the id back', async () => {
@@ -304,13 +318,13 @@ describe('createExtensionRegistry', () => {
     const offParent = parent.register('x', 'v');
     const offChild = child.register('x', 'v');
     offParent();
-    const offParentAgain = parent.register('x', 'v');
     let released = false;
     child.subscribe(() => {
       if (released) return;
       released = true;
       offChild();
     });
+    const offParentAgain = parent.register('x', 'v');
     await Promise.resolve();
     expect(released).toBe(true);
     offParentAgain();
@@ -405,4 +419,80 @@ it('agrees with the parent on order after a listener queues a registration', asy
   await Promise.resolve();
   expect(parent.entries().map((e) => e.key)).toEqual(['b', 'a']);
   expect(child.entries().map((e) => e.key)).toEqual(['b', 'a']);
+});
+
+it('lets go of a value its parent dropped, with nothing reading or listening since', async () => {
+  setFlagsFromString('--expose-gc');
+  const gc = runInNewContext('gc') as () => void;
+  const parent = createExtensionRegistry<object>({ kind: 'thing' });
+  const child = createExtensionRegistry({ kind: 'thing', parent });
+  const registered = (() => {
+    const value = {};
+    const off = parent.register('a', value);
+    expect(child.entries()).toHaveLength(1);
+    off();
+    return new WeakRef(value);
+  })();
+  await new Promise((resolve) => { setTimeout(resolve, 0); });
+  gc();
+  expect(registered.deref()).toBeUndefined();
+  expect(child.entries()).toHaveLength(0);
+});
+
+it('gives the same entries while a reader holds them and nothing changes', () => {
+  const parent = createExtensionRegistry<string>({ kind: 'thing' });
+  const child = createExtensionRegistry({ kind: 'thing', parent });
+  parent.register('a', 'v');
+  const read = child.entries();
+  expect(child.entries()).toBe(read);
+});
+
+describe('a hold through a parent that replaces its value', () => {
+  const setup = () => {
+    const parent = make();
+    return { parent, child: make(parent) };
+  };
+
+  it('ends even if an earlier parent listener drops the id or puts the first value back', () => {
+    for (const after of [(p: ExtensionRegistry<string>) => p.clear(), (p: ExtensionRegistry<string>) => p.register('x', 'old', { replace: true })()]) {
+      const { parent, child } = setup();
+      parent.register('x', 'old');
+      parent.subscribe(() => { if (parent.get('x') === 'new') after(parent); });
+      child.register('x', 'old');
+      parent.register('x', 'new', { replace: true });
+      expect(child.has('x')).toBe(false);
+      expect(child.own.has('x')).toBe(false);
+    }
+  });
+
+  it('leaves the id at the parent\'s place for every listener, and the child\'s own', () => {
+    const { parent, child } = setup();
+    const orders: string[][] = [];
+    const read = () => { orders.push(child.entries().map((e) => e.key)); };
+    const off = child.register('x', 'v');
+    parent.register('y', 'p');
+    parent.register('x', 'v');
+    parent.subscribe(read);
+    off();
+    child.register('x', 'v');
+    read();
+    child.subscribe(read);
+    parent.register('x', 'w', { replace: true });
+    expect(orders).toEqual([['x', 'y'], ['y', 'x'], ['y', 'x']]);
+  });
+
+  it('answers with a value the parent releases and registers anew in one tick as soon as it is there', () => {
+    const { parent, child } = setup();
+    const seen: unknown[] = [];
+    const off = parent.register('x', 'old');
+    parent.subscribe(() => {
+      seen.push(child.get('x'), child.entries().map((e) => e.value));
+      if (parent.get('x') === 'new') child.register('x', 'new');
+    });
+    child.register('x', 'old');
+    off();
+    parent.register('x', 'new');
+    expect(seen).toEqual(['old', ['old'], 'new', ['new']]);
+    expect([child.get('x'), child.own.has('x')]).toEqual(['new', false]);
+  });
 });

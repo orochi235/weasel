@@ -34,7 +34,7 @@ export const DRAW_COVERAGE: GraphCoverage = {
     label: { ...ROWS.label, text: 'kept', style: 'kept' },
     field: { ...ROWS.field, label: 'kept', value: 'kept', style: 'kept', room: { inert: 'widens a shape, which is written at the width that gives it' } },
     ports: { left: { ...SHAPES, unless: ROWS.ports.left.unless }, right: { ...SHAPES, unless: ROWS.ports.right.unless }, height: { lost: SPACING } },
-    slot: { ...ROWS.slot, height: SHAPES, width: SHAPES, image: SHAPES },
+    slot: { ...ROWS.slot, height: { ...SHAPES, unless: ROWS.slot.height.unless }, width: SHAPES, image: SHAPES },
     divider: ROWS.divider,
   },
   edge: {
