@@ -20,6 +20,14 @@ describe('a value that rounds up to the next magnitude', () => {
     expect(present(-999_999, bytes()).text).toBe('−1 MB');
   });
 
+  it('keeps a stated precision below a kilobyte, and whole bytes by default', () => {
+    expect(present(12.5, bytes()).text).toBe('13 B');
+    expect(present(12.5, bytes({ places: 1 })).text).toBe('12.5 B');
+    expect(present(12.5, bytes({ places: 1 })).spoken).toBe('12.5 bytes');
+    expect(present(999.6, bytes({ places: 1 })).text).toBe('999.6 B');
+    expect(present(999.96, bytes({ places: 1 })).text).toBe('1 kB');
+  });
+
   it('stays in the largest unit there is', () => {
     expect(present(1e18, bytes()).text).toBe('1,000 PB');
     expect(present(999_999e12, bytes()).text).toBe('1,000 PB');

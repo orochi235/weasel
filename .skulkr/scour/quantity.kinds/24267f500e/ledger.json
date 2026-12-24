@@ -53,6 +53,94 @@
    "at": "2026-12-20T05:40:33.307Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3108617,
+   "minutes": 1.4082166666666667,
+   "at": "2026-12-24T01:34:40.644Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3747501,
+   "minutes": 2.294283333333333,
+   "at": "2026-12-24T01:37:06.002Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.35206149999999997,
+   "minutes": 1.9155333333333333,
+   "at": "2026-12-24T01:39:15.427Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3145631,
+   "minutes": 1.3762333333333332,
+   "at": "2026-12-24T01:40:40.170Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.34173600000000004,
+   "minutes": 7.342433333333333,
+   "at": "2026-12-24T01:48:04.327Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.34949199999999997,
+   "minutes": 1.9543833333333334,
+   "at": "2026-12-24T01:50:03.619Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3344047,
+   "minutes": 1.5852,
+   "at": "2026-12-24T01:51:40.231Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.276984,
+   "minutes": 1.1586166666666669,
+   "at": "2026-12-24T01:52:52.748Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -448,6 +536,417 @@
      4
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "Currency parsing can strip a short suffix before trying the complete currency marker",
+   "where": "packages/quantity/src/kinds/measure.ts:118 (parseCurrency)",
+   "severity": "low",
+   "scenario": "Parse `12 A$` with `currency('AUD')` in `en-AU`. The locale contributes `$` and the English-US fallback contributes `A$`. The suffix loop strips `$` first and returns NaN for `12 A` before it tries the complete marker, even though the parser accepts currency markers at either end.",
+   "size": "line",
+   "cause": "marker iteration favors insertion order over longest match",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An ordinal with the wrong suffix is accepted as valid input",
+   "where": "packages/quantity/src/kinds/numeral.ts:93 (ordinalKind.parse)",
+   "severity": "low",
+   "scenario": "In English, `parseAs('22th', ordinal())` returns 22 because the parser strips any of the four suffixes. The same display writes `22nd`, and malformed ordinal text should return NaN. A bare `22` can still be accepted.",
+   "size": "function",
+   "cause": "suffix stripping bypasses the ordinal rule",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A trailing decimal point prevents scientific power notation from parsing",
+   "where": "packages/quantity/src/kinds/scientific.ts:53 (asENotation)",
+   "severity": "low",
+   "scenario": "In English, `parseAs('1. × 10³', scientific())` returns NaN because the mantissa pattern requires its final character to be a digit. The equivalent `1.e3` already parses as 1000 through the same display.",
+   "size": "line",
+   "cause": "mantissa pattern is narrower than the number parser",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A fraction counted in e misreads a valid decimal exponent",
+   "where": "packages/quantity/src/kinds/proportion.ts:243 (fractionKind.parse)",
+   "severity": "medium",
+   "scenario": "In English, `parseAs('1.e3', fraction({ of: 'e' }))` treats the letter as the constant because it follows a decimal point. Removing it leaves `1.3`, so the parser returns 1.3 times Euler's number. The number parser accepts `1.e3` as 1000, and this kind intends to preserve scientific exponents.",
+   "size": "function",
+   "cause": "exponent recognition assumes the mantissa ends in a digit",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Fractional seconds can turn into whole seconds after a minute alias",
+   "where": "packages/quantity/src/kinds/measure.ts:220 (secondsTyped)",
+   "severity": "medium",
+   "scenario": "In de-DE, `parseAs('1m 0.005s', duration(), { locale: 'de-DE' })` reads 60.005 seconds. Typing the equivalent `1min 0.005s` reads 65 seconds because the fractional-seconds path accepts only `m`, then the general parser treats the dot as a thousands separator. Both minute spellings are in the duration unit table.",
+   "size": "function",
+   "cause": "fractional-duration grammar omits the minute alias",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Byte amounts below one kilobyte ignore the requested precision",
+   "where": "packages/quantity/src/kinds/measure.ts:246 (byteScale)",
+   "severity": "low",
+   "scenario": "A profiler showing an average of 12.5 bytes per event with `bytes({ places: 1 })` displays and speaks 13 bytes. The requested precision applies after promotion to kilobytes, while the base-unit path unconditionally rounds to a whole byte.",
+   "size": "line",
+   "cause": "hard-coded precision for the base unit",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Zoom puts the percent sign on the wrong side in Turkish",
+   "where": "packages/quantity/src/kinds/proportion.ts:365 (zoomParts)",
+   "severity": "low",
+   "scenario": "With locale `tr-TR`, a 1.5 zoom factor displays as `150%`. The percent kind displays the same value as `%150` using Turkish percent formatting, and zoom already accepts that spelling through the shared parser.",
+   "size": "function",
+   "cause": "hard-coded placement of the percent sign",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A malformed pasted exponent makes scientific parsing scan the same digits repeatedly",
+   "where": "packages/quantity/src/kinds/scientific.ts:52 (asENotation)",
+   "severity": "medium",
+   "scenario": "Pasting `1 × 10` followed by 60,000 superscript digits and a stray `x` into a scientific field should reject the text promptly. The unanchored superscript match retries from each digit after scanning to the stray character and failing its end anchor, giving the malformed paste quadratic work before rejection.",
+   "size": "function",
+   "cause": "unanchored greedy match for a trailing exponent",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Lowercase ISO currency codes are accepted in display options but rejected in typed amounts",
+   "where": "packages/quantity/src/kinds/measure.ts:102 (parseCurrency)",
+   "severity": "low",
+   "scenario": "`currency('usd')` formats USD normally, and typing `USD 12.50` parses as 12.5, but typing `usd 12.50` with the same display returns NaN. The parser uppercases the configured code and only matches that uppercase spelling.",
+   "size": "function",
+   "cause": "case-sensitive comparison of ISO currency codes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Duration accepts days as a value unit but rejects days in typed text",
+   "where": "packages/quantity/src/kinds/measure.ts:165 (DURATION_UNITS)",
+   "severity": "medium",
+   "scenario": "A duration tagged `d` formats the value 1 as `24:00:00`, and parsing `24h` with that tag returns 1. Typing `1d` for the same quantity returns NaN because the duration parser's unit table excludes both `d` and `day`, which the tagged-value path already recognizes.",
+   "fix": [
+    "packages/quantity/src/kinds/time.ts"
+   ],
+   "size": "design",
+   "cause": "separate input and tag time unit tables",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Zoom switches from 2x to 200% after its own displayed value is committed",
+   "where": "packages/quantity/src/kinds/proportion.ts:365 (zoomParts)",
+   "severity": "low",
+   "scenario": "A zoom factor of 2.01 displays `2x`. Parsing the unchanged readout commits 2, which then displays as `200%`. The display switches notation before rounding even when the rounded multiplier lies on the percentage side of the cutoff.",
+   "size": "function",
+   "cause": "notation selected before multiplier rounding",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The Roman numeral parser rejects Unicode Roman numerals copied as text",
+   "where": "packages/quantity/src/kinds/numeral.ts:40 (fromRoman)",
+   "severity": "low",
+   "scenario": "Pasting `Ⅻ` or `ⅻ` into a Roman quantity field returns NaN, while pasting the equivalent `XII` or `xii` returns 12. Uppercasing preserves the Unicode numeral character, which the ASCII-only grammar rejects, and the numeric fallback rejects it too.",
+   "size": "line",
+   "cause": "canonical validation before normalizing Roman numeral characters",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A duration tagged in minutes rounds down at a half-second tie",
+   "where": "packages/quantity/src/kinds/measure.ts:170 (durationKind.format), packages/quantity/src/kinds/measure.ts:198 (durationKind.speak)",
+   "severity": "medium",
+   "scenario": "`present(tag(1.025, duration(), 'min'))` shows `1:01` and speaks one minute, one second. The equivalent 61.5 seconds shows `1:02` and speaks one minute, two seconds under the duration's half-away rounding rule. Multiplying by 60 first produces 61.49999999999999 and loses the tie before rounding.",
+   "size": "function",
+   "cause": "binary unit conversion before decimal rounding",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Duration speech reads floating-point subtraction residue aloud",
+   "where": "packages/quantity/src/kinds/measure.ts:197 (durationKind.speak)",
+   "severity": "low",
+   "scenario": "Format and speak 60.1 seconds with duration({ places: 16 }). The clock shows 1:00.1000000000000014 and speech reads the residual digits because hms subtracts 60 from the binary approximation to 60.1. The seconds component should be one tenth of a second.",
+   "size": "function",
+   "cause": "subtraction before decimal decomposition",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Currency amounts can be formatted with separators that their parser does not recognize together",
+   "where": "packages/quantity/src/kinds/measure.ts:102 (parseCurrency)",
+   "severity": "medium",
+   "scenario": "In fr-CH with CHF, copy a grouped currency amount such as 1 234.50 CHF back into its input. The plain locale number parser expects a comma decimal, and the en-US fallback recognizes the dot but cannot remove the narrow no-break space between the thousands and hundreds. The amount should read back as 1234.50.",
+   "fix": [
+    "packages/quantity/src/number.ts"
+   ],
+   "size": "function",
+   "cause": "currency parser uses plain-number separator patterns",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Constant fraction input silently turns subtraction into a negative coefficient",
+   "where": "packages/quantity/src/kinds/proportion.ts:246 (fractionKind.parse)",
+   "severity": "medium",
+   "scenario": "Type π-2 into a fraction field configured with of: 'π'. The token is removed and the remaining -2 is multiplied by π, yielding approximately -6.28. The input is neither a fraction nor a coefficient followed by π and should be rejected.",
+   "size": "function",
+   "cause": "constant token is stripped without validating its position",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Duration parsing accepts meters as minutes",
+   "where": "packages/quantity/src/kinds/measure.ts:164 (DURATION_UNITS)",
+   "severity": "medium",
+   "scenario": "In a duration input, entering `2 meter` returns 120 seconds. The time abbreviation `m` is accepted as minutes, but the shared catalog also expands it to the length unit's name. A spelled-out length should be rejected.",
+   "fix": [
+    "packages/quantity/src/number.ts",
+    "packages/quantity/src/units.ts"
+   ],
+   "size": "design",
+   "cause": "duration shorthand participates in catalog alias expansion",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A multiplier can drop its custom suffix before matching it",
+   "where": "packages/quantity/src/kinds/proportion.ts:335 (multiplierKind.parse)",
+   "severity": "low",
+   "scenario": "`multiplier({ symbol: ' times ' })` formats 2.5 as `2.5 times `. Feeding that text back returns NaN. Parsing trims off the final space before checking the configured suffix and consequently leaves the word in the numeric input.",
+   "size": "function",
+   "cause": "input and configured suffix are normalized differently",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Named fraction input can join digits on either side of the constant into one number",
+   "where": "packages/quantity/src/kinds/proportion.ts:246 (fractionKind.parse)",
+   "severity": "medium",
+   "scenario": "In a pi fraction field, typing `1π.5` returns 1.5π. The parser deletes the constant from the middle of the input and silently makes the two sides into a single decimal coefficient. The equivalent valid decimal coefficient is `1.5π`, and the malformed input should return NaN.",
+   "size": "function",
+   "cause": "unanchored token deletion joins numeric fragments",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -470,14 +969,29 @@
   "lines": 3048
  },
  "firstArea": "quantity_2",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "539c44262f15c6a7244f9db9dda916f08f9a120b",
  "drifts": [
   {
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.991
+  },
+  {
+   "after": 4,
+   "from": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+   "to": "539c44262f15c6a7244f9db9dda916f08f9a120b",
+   "kept": 1
   }
  ],
- "lines": 921
+ "lines": 921,
+ "fixMoves": [
+  {
+   "run": 834,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
+   "changed": true
+  }
+ ]
 }

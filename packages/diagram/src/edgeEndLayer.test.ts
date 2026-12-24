@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { edgeDerivePath, edgeRouter } from './edge';
-import { createEdgeEnds } from './edgeEndLayer';
+import { AUTO_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core';
+import { edgeDerivePath, edgeRouter, type EdgeRouteOptions } from './edge';
+import { createEdgeEnds, type EdgeEndOptions } from './edgeEndLayer';
 import type { GraphNodeLike } from './graph';
 import type { LayoutFrame } from './layoutFrame';
 
@@ -35,6 +36,19 @@ describe('createEdgeEnds', () => {
     const ends = createEdgeEnds<Rect>(PARTICIPANTS, { frame: SHIFTED })('ab')!;
     expect(ends.points.from).toEqual({ x: 1100, y: 20 });
     expect(ends.points.to).toEqual({ x: 1300, y: 20 });
+  });
+
+  it("takes the caller's geometry over the path's, whichever of the two ways each names it", () => {
+    const shifted = { ...AUTO_POSE_DESCRIPTOR, getBounds: SHIFTED.box } as unknown as PoseDescriptor<Rect>;
+    const plain = AUTO_POSE_DESCRIPTOR as unknown as PoseDescriptor<Rect>;
+    const fromX = (recorded: EdgeRouteOptions<Rect>, own: EdgeEndOptions<Rect>) => {
+      const participants = () => PARTICIPANTS().map((p) => (p.node.id === 'ab' ? { ...p, node: { ...p.node, derivePath: edgeDerivePath(recorded) } as GraphNodeLike } : p));
+      return createEdgeEnds<Rect>(participants, own)('ab')!.points.from.x;
+    };
+    expect(fromX({ frame: SHIFTED }, {})).toBe(1100);
+    expect(fromX({ frame: SHIFTED }, { poseDescriptor: plain })).toBe(100);
+    expect(fromX({ poseDescriptor: plain }, { frame: SHIFTED })).toBe(1100);
+    expect(fromX({ poseDescriptor: plain }, { poseDescriptor: shifted })).toBe(1100);
   });
 
   it("routes a self-loop with its own derivePath's options", () => {

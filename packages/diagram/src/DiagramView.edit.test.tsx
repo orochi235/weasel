@@ -102,6 +102,19 @@ describe('DiagramView editing', () => {
     expect(onConnect).toHaveBeenCalledWith({ from: 'a', fromPort: expect.any(String), to: 'c', router: 'orthogonal' });
   });
 
+  it('takes only a router a data edge can name, and reports none for any other', () => {
+    const onConnect = vi.fn();
+    // @ts-expect-error a misspelled router
+    const portOptions: DiagramViewProps['portOptions'] = { router: 'ortogonal' };
+    const { canvas } = mount({ onConnect, connectBodies: true, portOptions });
+    act(() => {
+      pointer(canvas, 'pointerdown', 100, 20);
+      pointer(canvas, 'pointermove', 350, 220);
+      pointer(canvas, 'pointerup', 350, 220);
+    });
+    expect(onConnect).toHaveBeenCalledWith({ from: 'a', fromPort: expect.any(String), to: 'c' });
+  });
+
   it('reports a double-click on an edge for its label', () => {
     const onEditLabel = vi.fn();
     const { canvas } = mount({ onEditLabel });
@@ -121,6 +134,25 @@ describe('DiagramView editing', () => {
     click(canvas, at.x, at.y);
     click(canvas, at.x, at.y);
     expect(onEditLabel).toHaveBeenCalledWith(AB, 'to');
+  });
+
+  it.each([['alone', {}], ['with label dragging', { onMoveLabel: () => {} }]])('reports a double-click on a label clear of its edge once, %s', (_, extra) => {
+    const data: DiagramData = { ...DATA, edges: [{ id: 'ab', from: 'a', to: 'b', label: 'far', labelPlacement: { at: 'mid', offset: -60 } }] };
+    const specs = diagramScene(data, { layout: 'none' });
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], initial: specs as never, registry: withDiagramRegistry() });
+    const box = AUTO_POSE_DESCRIPTOR.getBounds(effectivePose(scene as never, scene.get('ab/label' as never)! as never));
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    expect(at.y).toBeGreaterThan(60);
+    const onEditLabel = vi.fn();
+    const { canvas } = mount({ specs, onEditLabel, ...extra });
+    click(canvas, at.x, at.y);
+    click(canvas, at.x, at.y);
+    expect(onEditLabel.mock.calls).toEqual([['ab']]);
+    for (const [x, y] of [[150, 200], [50, 20]] as const) {
+      click(canvas, x, y);
+      click(canvas, x, y);
+    }
+    expect(onEditLabel).toHaveBeenCalledTimes(1);
   });
 
   it('maps client points to world points through the view', () => {

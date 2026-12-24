@@ -80,8 +80,6 @@ export {
   percentKind,
   ratio,
   ratioKind,
-  zoom,
-  zoomKind,
   type FractionDisplay,
   type FractionOptions,
   type NamedConstant,
@@ -89,23 +87,21 @@ export {
   type MultiplierOptions,
   type PercentDisplay,
   type RatioDisplay,
-  type ZoomDisplay,
 } from './kinds/proportion';
+export { zoom, zoomKind, type ZoomDisplay } from './kinds/zoom';
 export {
   bytes,
   bytesKind,
   currency,
   currencyKind,
-  duration,
-  durationKind,
   speakUnit,
   unit,
   unitKind,
   type BytesDisplay,
   type CurrencyDisplay,
-  type DurationDisplay,
   type UnitDisplay,
 } from './kinds/measure';
+export { duration, durationKind, type DurationDisplay } from './kinds/duration';
 export {
   instant,
   instantKind,

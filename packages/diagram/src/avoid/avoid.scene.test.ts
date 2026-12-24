@@ -7,6 +7,7 @@ import type { DiagramEdge } from '../edgeTrait';
 import { commitRouteToScene } from '../waypointAction';
 import { pinSegment } from '../waypoints';
 import { waypointFollower } from '../waypointFollower';
+import { CHILD_EDITS, placedByFirstChild } from '../placedChildren.fixture';
 import { entersBox } from './avoidFixture';
 import { installAvoidRouting } from './install';
 import * as ops from '@weasel-js/core/ops';
@@ -179,5 +180,36 @@ describe('avoid routing in a scene', () => {
     points.slice(1).forEach((p, i) => expect(entersBox(points[i]!, p, label)).toBe(false));
     scene.undo();
     expect(routeOf(scene)).toEqual([]);
+  });
+
+  describe('a container placed by its children', () => {
+    const contained = () => {
+      const scene: AvoidScene = createScene<unknown, 'main', RectPose>({
+        systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+        initial: [
+          box('a', 0, 0), box('b', 400, 0),
+          ...placedByFirstChild({ x: 200, y: 400, width: 60, height: 60 }, { x: 200, y: -20, width: 60, height: 100 }),
+          connector('ab', 'a', 'b', { route: [] }),
+        ] as never,
+      });
+      installAvoidRouting(scene);
+      return scene;
+    };
+
+    it.each(CHILD_EDITS)('is routed around where it stands once its first child is %s', (_name, edit) => {
+      const scene = contained();
+      const depth = scene.historyEntries().length;
+      edit(scene);
+      expect(routeOf(scene)!.length).toBeGreaterThan(0);
+      expect(scene.historyEntries().length).toBe(depth + 1);
+    });
+  });
+
+  it('writes no route for a reorder that moves nothing', () => {
+    const { scene } = load({ route: [] });
+    const before = scene.get('ab' as never)!.data;
+    scene.reorder('a' as never, 1);
+    scene.reorder('ab' as never, 0);
+    expect(scene.get('ab' as never)!.data).toBe(before);
   });
 });

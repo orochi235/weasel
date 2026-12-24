@@ -5,7 +5,7 @@ import type { CanConnect } from './connect';
 import type { CanReparent } from './containers/canDropInto';
 import type { CanDropItem, ItemDrop } from './itemDrop';
 import type { DiagramContributionOptions } from './contribution';
-import type { DataEdge, DiagramSpec } from './dataTypes';
+import type { DataEdge, DiagramRouter, DiagramSpec } from './dataTypes';
 import type { DiagramLabel } from './labelTrait';
 import type { LayoutFn, LayoutPlanner } from './layout';
 import type { LiveLayout, UseLiveLayoutOptions } from './live';
@@ -221,8 +221,8 @@ export interface DiagramViewProps {
    *  and the report names none. */
   portOptions?: Pick<
     DiagramContributionOptions<RectPose>,
-    'fill' | 'stroke' | 'shape' | 'sizePx' | 'hitRadiusPx' | 'cursor' | 'shows' | 'showsPort' | 'snapRadius' | 'router'
-  >;
+    'fill' | 'stroke' | 'shape' | 'sizePx' | 'hitRadiusPx' | 'cursor' | 'shows' | 'showsPort' | 'snapRadius'
+  > & { router?: DiagramRouter };
   /** How a layout run from {@link DiagramViewApi.layout} behaves: its forces,
    *  how many frames an eased layout takes, its easing, and `onError`, which
    *  hears a `LayoutPlanner` that failed to answer. */

@@ -3,7 +3,8 @@ import { presentRange, presentVector, rangeParts, vectorParts } from './composit
 import { textOf } from './kind';
 import { decimal } from './kinds/plain';
 import { fraction, percent } from './kinds/proportion';
-import { duration, unit } from './kinds/measure';
+import { unit } from './kinds/measure';
+import { duration } from './kinds/duration';
 import { scientific } from './kinds/scientific';
 import { registerDisplayKind } from './present';
 import { tag } from './quantity';

@@ -23,4 +23,30 @@ describe('entryMemo', () => {
     const again = memo(['live-1'], () => ({}));
     expect(again.value).not.toBe(first.value);
   });
+
+  it("drops a tuple's value at its last release while a longer tuple sharing its keys is held", () => {
+    const memo = entryMemo<object>();
+    const short = memo(['painter'], () => ({}));
+    const long = memo(['painter', 'dark'], () => ({}));
+    short.release();
+    expect(memo(['painter'], () => ({})).value).not.toBe(short.value);
+    expect(memo(['painter', 'dark'], () => ({})).value).toBe(long.value);
+  });
+
+  it('holds nothing for a build that throws', () => {
+    const memo = entryMemo<object>();
+    expect(() => memo(['painter'], () => { throw new Error('no'); })).toThrow('no');
+    const first = memo(['painter'], () => ({}));
+    first.release();
+    expect(memo(['painter'], () => ({})).value).not.toBe(first.value);
+  });
+
+  it('counts a second release of one hold once', () => {
+    const memo = entryMemo<object>();
+    const a = memo(['painter'], () => ({}));
+    const b = memo(['painter'], () => ({}));
+    a.release();
+    a.release();
+    expect(memo(['painter'], () => ({})).value).toBe(b.value);
+  });
 });

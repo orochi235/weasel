@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duration } from './kinds/measure';
+import { duration } from './kinds/duration';
 import { parseAs, present } from './present';
 import { spinKey } from './spin';
 import { endlessTrack } from './endless';

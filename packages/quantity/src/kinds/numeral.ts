@@ -36,9 +36,10 @@ export function toRoman(n: number): string | undefined {
   return out;
 }
 
-/** The value of well-formed Roman numerals, either case; NaN otherwise. */
+/** The value of well-formed Roman numerals, either case, as letters or as the Unicode numerals (`Ⅻ`); NaN otherwise. */
 export function fromRoman(text: string): number {
-  const t = text.trim().toUpperCase();
+  // Compatibility folding spells a Unicode numeral in letters: `Ⅻ` is `XII`.
+  const t = text.normalize('NFKC').trim().toUpperCase();
   if (!/^[MDCLXVI]+$/.test(t)) return Number.NaN;
   let total = 0;
   let i = 0;
@@ -87,8 +88,18 @@ export const ordinalKind: DisplayKind<OrdinalDisplay> = {
     const n = roundWhole(value);
     const number = numberPart(n, ctx.locale, { maximumFractionDigits: 0 });
     if (!Number.isFinite(n) || new Intl.Locale(ctx.locale).language !== 'en') return [number];
-    const rule = new Intl.PluralRules('en-US', { type: 'ordinal' }).select(n);
-    return [number, { type: 'ordinal', value: SUFFIXES[rule] ?? 'th' }];
+    return [number, { type: 'ordinal', value: englishSuffix(n) }];
   },
-  parse: (text, _d, ctx) => roundWhole(parseNumberIn(text.replace(/(st|nd|rd|th)\s*$/i, ''), undefined, ctx.locale)),
+  parse: (text, _d, ctx) => {
+    const suffix = /(st|nd|rd|th)\s*$/i.exec(text);
+    if (!suffix) return roundWhole(parseNumberIn(text, undefined, ctx.locale));
+    // A suffix names the ordinal of a whole number, so it has to be that number's own: `22nd`, never `22th` or `2.5th`.
+    const n = parseNumberIn(text.slice(0, suffix.index), undefined, ctx.locale);
+    if (!Number.isInteger(n)) return Number.NaN;
+    return suffix[1]!.toLowerCase() === englishSuffix(n) ? n : Number.NaN;
+  },
 };
+
+function englishSuffix(n: number): string {
+  return SUFFIXES[new Intl.PluralRules('en-US', { type: 'ordinal' }).select(n)] ?? 'th';
+}

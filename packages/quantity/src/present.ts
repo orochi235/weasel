@@ -1,8 +1,10 @@
 import { createReflectable, type Reflection } from '@weasel-js/registry';
 import { escapeMarkup, spokenSign, textOf, type DisplayKind, type FormatContext, type Part } from './kind';
 import { compactKind, decimalKind, integerKind } from './kinds/plain';
-import { fractionKind, multiplierKind, percentKind, ratioKind, zoomKind } from './kinds/proportion';
-import { bytesKind, currencyKind, durationKind, unitKind } from './kinds/measure';
+import { fractionKind, multiplierKind, percentKind, ratioKind } from './kinds/proportion';
+import { zoomKind } from './kinds/zoom';
+import { bytesKind, currencyKind, unitKind } from './kinds/measure';
+import { durationKind } from './kinds/duration';
 import { ordinalKind, romanKind } from './kinds/numeral';
 import { scientificKind } from './kinds/scientific';
 import { instantKind, relativeKind } from './kinds/time';

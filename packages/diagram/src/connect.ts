@@ -30,10 +30,10 @@ import {
   type Stroke,
   type Vec2,
 } from '@weasel-js/core';
-import { getOwn, isDev } from '@weasel-js/registry';
+import { isDev } from '@weasel-js/registry';
 import { createTargets, DEFAULT_SNAP_RADIUS, isBodyEnd, type ConnectEnd } from './connectTargets';
 import { DEFAULT_EDGE_STYLE } from './dataStyles';
-import { EDGE_DERIVE_PATH, ROUTERS, type edgeDerivePath, type Router } from './edge';
+import { EDGE_DERIVE_PATH, ROUTERS, resolveRouter, type edgeDerivePath, type Router } from './edge';
 import { firstSight } from './firstSight';
 import { edgeStrokeOf } from './edgeStroke';
 import type { FrameOptions } from './layoutFrame';
@@ -268,7 +268,7 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
       ...(derivePath ? { derivePath } : {}),
     }));
   const routers = opts.routers ?? ROUTERS;
-  const route: Router = getOwn(routers, routerKey) ?? getOwn(routers, 'straight') ?? ROUTERS['straight']!;
+  const route = resolveRouter({ router: routerKey }, routers).router;
   const targets = createTargets({ ...opts, canConnect, snapRadius, bodies: opts.bodies ?? false });
 
   /** What the press starts from: the pressed port, else — with

@@ -2,6 +2,9 @@
  "area": "diagram.edges",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/diagram/src/diagramTypes/doc.ts",
+  "packages/diagram/src/diagramTypes/edge.ts",
+  "packages/diagram/src/diagramTypes/index.ts",
   "packages/diagram/src/diagramTypes/types.ts",
   "packages/diagram/src/diagramViewProps.ts",
   "packages/diagram/src/edge.ts",
@@ -10,6 +13,7 @@
   "packages/diagram/src/edgeLabel.ts",
   "packages/diagram/src/edgeStroke.ts",
   "packages/diagram/src/edgeTrait.ts",
+  "packages/diagram/src/editSummary.ts",
   "packages/diagram/src/effect-audio.entry.ts",
   "packages/diagram/src/effect.entry.ts",
   "packages/diagram/src/entryMemo.ts",
@@ -111,6 +115,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.48423079999999996,
+   "minutes": 2.1856666666666666,
+   "at": "2026-12-24T01:45:16.654Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4238372,
+   "minutes": 1.6837333333333333,
+   "at": "2026-12-24T01:47:01.897Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4964510000000001,
+   "minutes": 2.1575333333333333,
+   "at": "2026-12-24T01:49:13.143Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.49868329999999994,
+   "minutes": 1.9546333333333332,
+   "at": "2026-12-24T01:51:11.881Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.35776009999999997,
+   "minutes": 1.2764,
+   "at": "2026-12-24T01:52:31.336Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -248,6 +307,512 @@
      8
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "Network, BPMN and org-chart diagrams reopen as flowcharts because their types claim no notation, so the notation written for them maps back to flowchart",
+   "where": "packages/diagram/src/diagramTypes/doc.ts:46 (diagramNotationOf), packages/diagram/src/diagramTypes/doc.ts:50 (diagramTypeOfNotation)",
+   "severity": "medium",
+   "scenario": "`setDiagramType(scene, 'network')` (or `'bpmn'`, `'orgChart'`), then save with diagram-formats' `documentFromScene` and open it again. `NETWORK_TYPE`, `BPMN_TYPE` and `ORG_CHART_TYPE` have no `notations`, so `diagramNotationOf` returns `FLOWCHART_NOTATION` for the graph page (fromScene.ts:159). On open, toScene's `typeOfGraphs` calls `diagramTypeOfNotation('flowchart')`, which finds `FLOWCHART_TYPE`, so the reopened scene's type is flowchart with flowchart's groups. The network stencil group, the straight unmarked connector default, the BPMN orthogonal default and the org chart's tree layout are all lost. Writing and then reading should give back the same type.",
+   "fix": [
+    "packages/diagram/src/diagramTypes/catalog.ts",
+    "packages/diagram/src/diagramTypes/doc.ts",
+    "packages/diagram-formats/src/fromScene.ts",
+    "packages/diagram-formats/src/toScene.ts"
+   ],
+   "size": "design",
+   "cause": "a type with no notation shares flowchart's notation; the reverse lookup can't tell them apart",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.data",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A custom type catalog without `flowchart` gets a document type value it cannot resolve back to a type",
+   "where": "packages/diagram/src/diagramTypes/doc.ts:25 (diagramTypeDocValue), packages/diagram/src/diagramTypes/doc.ts:35 (diagramTypeDocOf)",
+   "severity": "low",
+   "scenario": "`addStencilGroup(scene, 'x', { types: myTypes })` on a scene with no type, where `myTypes` has no `flowchart` key. `diagramTypeDocOf` falls back to the shipped `FLOWCHART_TYPE` and writes `{ type: 'flowchart', … }` into the doc. That id is not in `myTypes`, so every later read through `myTypes` ignores the stored `groups` and resets to flowchart's groups, and the group just added is lost. The fallback should be a type the catalog actually holds.",
+   "size": "function",
+   "cause": "fallback hardwired to the shipped flowchart, not the given catalog",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.data",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D10",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A double-click on a displaced edge label never reaches the edit action",
+   "where": "packages/diagram/src/edgeLabel.ts:176 (editEdgeLabelBinding)",
+   "severity": "medium",
+   "scenario": "Give an edge an end label offset far enough that its text sits clear of the stroke, then double-click the text in DiagramView with onEditLabel set. The label node is unpickable and the binding only accepts selected or unselected node bodies, so the action's labelUnder lookup never runs on the empty-canvas hit. With the label drag affordance installed, its layer hit also fails the body predicate.",
+   "fix": [
+    "packages/diagram/src/diagramEditing.ts"
+   ],
+   "size": "function",
+   "cause": "gesture target excludes label hits",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Connect previews and committed edges disagree on the fallback router",
+   "where": "packages/diagram/src/edge.ts:88 (resolveRouter)",
+   "severity": "medium",
+   "scenario": "Register an orthogonal function under straight in a custom router table, give that table to both the connect preview and edgeDerivePath, and connect with an unregistered router name. The preview consults the table's straight entry. The edge calls the built-in straight function instead and snaps from a jog to a diagonal at commit.",
+   "size": "line",
+   "cause": "fallback bypasses the supplied registry",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/edge.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Missing named ports are documented to choose the nearest attachment",
+   "where": "packages/diagram/src/edgeTrait.ts:13 (EdgeEnd.port)",
+   "severity": "low",
+   "scenario": "Remove a named port from a wide node while retaining its other ports. A connector that still holds that name may choose a farther port pointing along the route even when a closer port exists. The public trait promises nearest, while resolveEnd uses facing and only considers distance as a tiebreaker.",
+   "size": "line",
+   "cause": "stale fallback-port documentation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A diagram type with omitted notations cannot read back its emitted notation in a single-type catalog",
+   "where": "packages/diagram/src/diagramTypes/doc.ts:55 (diagramTypeOfNotation)",
+   "severity": "low",
+   "scenario": "Supply a catalog containing just a custom diagram type with no notations, as DiagramType allows. diagramNotationOf emits flowchart for that type, but diagramTypeOfNotation with the same catalog returns null for either flowchart or an omitted notation. The documented flowchart default only applies on the write side.",
+   "size": "function",
+   "cause": "asymmetric default notation handling",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Diagram type stroke defaults disagree on whether an omitted dash inherits",
+   "where": "packages/diagram/src/diagramTypes/types.ts:29 (DiagramTypeEdge.dash)",
+   "severity": "low",
+   "scenario": "Give the diagram a dashed theme and use a type such as Flowchart with no dash override. diagramTypeEdgeStroke retains the dash inherited from themeEdgeStroke. The dash field's comment promises a solid line, inconsistent both with the helper and with the interface's general theme fallback.",
+   "size": "line",
+   "cause": "conflicting dash default documentation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Force layout ignores the painted minimum width of a cluster",
+   "where": "packages/diagram/src/forceClusters.ts:78 (boxOf)",
+   "severity": "medium",
+   "scenario": "Lay out a cluster with one small member and minWidth 400 next to an unrelated node. A node 150 units to the side can lie well outside the force term's member-plus-inset bounds while intersecting the actual 400-unit cluster box. Cluster separation sees no overlap and leaves that space available to outsiders.",
+   "size": "function",
+   "cause": "cluster bounds omit the declared width floor",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/forceClusters.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Cluster separation pushes against the same sibling cluster twice through its members",
+   "where": "packages/diagram/src/forceClusters.ts:193 (separateClusters)",
+   "severity": "medium",
+   "scenario": "Put one body in each of two overlapping sibling clusters with zero inset. The cluster-pair loop applies the full separating impulse split between the two bodies. Each cluster's outsider loop then applies the same impulse again against the other cluster's sole member, for three times the intended relative push. In larger clusters the extra impulses can move only the members touching the other cluster and distort the block.",
+   "size": "function",
+   "cause": "outsider loop repeats already handled cluster pairs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Off-page stubs still depend on successful routing across the page gap",
+   "where": "packages/diagram/src/edge.ts:223 (edgeRouter)",
+   "severity": "low",
+   "scenario": "Use a custom router for within-page wiring and split a connector across pages. The derivePath only needs the two resolved ports and their stub tips, but it runs the full router before computing the stubs. A custom router that rejects a cross-page route can stop the split path from drawing, and an expensive full route is computed even when no part of it is painted.",
+   "size": "function",
+   "cause": "split routing branches after ordinary routing",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Releasing a memoized tuple can retain its value through a longer tuple that shares its prefix",
+   "where": "packages/diagram/src/entryMemo.ts:36 (entryMemo)",
+   "severity": "low",
+   "scenario": "Acquire entries for ['painter'] and ['painter', 'dark'], release the first, and acquire ['painter'] with a new builder. It returns the old entry because the longer tuple still holds the prefix level. Each tuple should release its own value when its last caller releases it.",
+   "size": "function",
+   "cause": "tuple value lifetime uses subtree reference count",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A memo builder that throws leaves its tuple held",
+   "where": "packages/diagram/src/entryMemo.ts:28 (entryMemo)",
+   "severity": "low",
+   "scenario": "A builder throws while constructing a painter. The acquisition has already incremented the counts and never returns a release. A later successful acquisition of the same tuple cannot release the entry fully, so a primitive-keyed branch remains retained.",
+   "size": "function",
+   "cause": "references acquired before fallible construction",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Double-clicking a locked connector can add a label to it",
+   "where": "packages/diagram/src/edgeLabel.ts:104 (edgeUnder)",
+   "severity": "medium",
+   "scenario": "Double-click a locked connector that still answers nodeAtPoint and has no label. The label hit path filters locked edges, but the connector body path checks only the trait. The default commit adds a new label on the locked connector.",
+   "size": "function",
+   "cause": "missing lock check on body hits",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/edgeLabel.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A later pinned body does not trigger the initial nudge of its coincident neighbor",
+   "where": "packages/diagram/src/forceTerms.ts:204 (separate)",
+   "severity": "low",
+   "scenario": "An unpinned node is first in graph order and a pinned node shares its exact center. The first is skipped as the first occurrence and the second is skipped because it is pinned. The initial state stays coincident, so charge and link forces contribute zero on the first tick even though the movable body could have been nudged. Reversing the order avoids the problem.",
+   "size": "function",
+   "cause": "seed offsets depend on pin order",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An explicit edge-end pose descriptor can lose to the path's frame",
+   "where": "packages/diagram/src/edgeEndLayer.ts:75 (createEdgeEnds)",
+   "severity": "low",
+   "scenario": "A custom-pose scene supplies an edge path with a frame and gives createEdgeEnds a different poseDescriptor without a frame. The options are spread together, leaving the recorded frame in place. frameFor prefers that frame, so the explicit descriptor cannot override the recorded geometry as documented.",
+   "size": "function",
+   "cause": "precedence applied by property instead of geometry source",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An empty diagram-type catalog loses saved stencil-group choices",
+   "where": "packages/diagram/src/diagramTypes/doc.ts:39 (diagramTypeDocOf)",
+   "severity": "low",
+   "scenario": "Pass an empty custom catalog and call addStencilGroup for a group outside the shipped flowchart defaults. The writer saves the fallback flowchart ID with the new group, but the reader rejects that ID because the empty catalog has no own entry and returns the defaults. The fallback type should retain its saved groups.",
+   "fix": [
+    "packages/diagram/src/diagramTypes/doc.ts"
+   ],
+   "size": "line",
+   "cause": "fallback type excluded from document validation",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Explicit connector IDs can collide with generated label IDs",
+   "where": "packages/diagram/src/edgeLabel.ts:37 (edgeLabelIdOf)",
+   "severity": "medium",
+   "scenario": "Give one connector ID wire and another connector ID wire/label, and name the first connector's middle label. Both the second connector and the first connector's label receive scene ID wire/label. These distinct objects should be addressable independently. Escaping slash in generated edge IDs does not cover explicit IDs, which edgeIdOf returns verbatim.",
+   "fix": [
+    "packages/diagram/src/edgeId.ts"
+   ],
+   "size": "design",
+   "cause": "explicit IDs share an unescaped namespace with generated child IDs",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "DiagramView accepts router names that it cannot report",
+   "where": "packages/diagram/src/diagramViewProps.ts:222 (DiagramViewProps.portOptions)",
+   "severity": "low",
+   "scenario": "Pass portOptions.router as a misspelled orthogonal key and draw a connector. The string type accepts it, the connect preview falls back to straight, and the emitted edge drops the name, so diagramScene draws the accepted connection with its normal bezier default. A data-oriented prop that cannot carry arbitrary router names through to DataEdge should reject them at the type boundary.",
+   "fix": [
+    "packages/diagram/src/diagramEditing.ts"
+   ],
+   "size": "design",
+   "cause": "view exposes the unrestricted scene-action router key",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Connector-label editing can redirect a click on a locked end label to the middle label",
+   "where": "packages/diagram/src/edgeLabel.ts:104 (edgeUnder)",
+   "severity": "medium",
+   "scenario": "Put an end label on the route using zero offset, lock just that label, then double-click it where the connector passes underneath. labelUnder only returns editable labels, so the click falls through to the connector and opens or creates its middle label. The locked end label should still determine what the click landed on and suppress the edit there.",
+   "fix": [
+    "packages/diagram/src/labelDragLayer.ts"
+   ],
+   "size": "function",
+   "cause": "hit testing drops locked labels before resolving the click target",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Sibling reorders can move obstacles without refreshing diagram routes",
+   "where": "packages/diagram/src/editSummary.ts:4 (changedDiagramIds)",
+   "severity": "medium",
+   "scenario": "Reorder children of a layout-managed group so an obstacle moves onto an existing avoid connector. The reorder can leave all stored poses untouched because the layout supplies the new positions. The summary puts the moved child in reordered, which this helper omits, so the avoid edit pass skips the edit and keeps the previous bends.",
+   "size": "line",
+   "cause": "reordered ids omitted from the edit summary projection",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A new middle label added by editing ignores the connector's theme role",
+   "where": "packages/diagram/src/edgeLabel.ts:133 (beginEditing)",
+   "severity": "medium",
+   "scenario": "Give a connector a theme role with its own label color, then double-click the unlabeled connector to create its middle label. The new label uses the base theme color. A label supplied with the same connector in the diagram data uses the role color.",
+   "size": "line",
+   "cause": "Role omitted from the style lookup",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Reentrant measurement can miss an unlock, so the unlocked body is not remeasured",
+   "where": "packages/diagram/src/faceRemeasure.ts:90 (installFaceRemeasure)",
+   "severity": "low",
+   "scenario": "A mounted scene has a locked body when a font lands. A scene subscriber unlocks the body during notification of the remeasure batch, which also resized another body. The locked body was skipped, but the installer's prior held set is empty during the notification and its new held set is collected after the unlock. The body keeps its fallback dimensions until another face change.",
+   "size": "function",
+   "cause": "Skipped locks are reconstructed after measurement publishes scene edits",
+   "confidence": "likely",
+   "recurs": "D6",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Container-only editing leaves the documented default keyboard shortcuts disabled",
+   "where": "packages/diagram/src/diagramViewProps.ts:195 (DiagramViewProps.enableKeybindings)",
+   "severity": "low",
+   "scenario": "Mount a DiagramView with onEditContainer as its only edit callback and omit enableKeybindings. Container editing is available, but held Space does not pan. The prop promises to enable shortcuts when any edit callback is set, while DiagramView's edits condition omits onEditContainer.",
+   "fix": [
+    "packages/diagram/src/DiagramView.tsx"
+   ],
+   "size": "line",
+   "cause": "Incomplete edit callback check",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -266,8 +831,28 @@
     "at": "2026-11-25T21:16:30.453Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4709
  },
  "lines": 2292,
- "firstArea": "diagram.part2_1"
+ "firstArea": "diagram.part2_1",
+ "reviewAt": "6b3c14770939d14029298909a059e24750e31b99",
+ "fixMoves": [
+  {
+   "run": 610,
+   "after": 8,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "to": "6b3c14770939d14029298909a059e24750e31b99",
+   "kept": 0.953,
+   "gained": 4
+  }
+ ]
 }

@@ -87,6 +87,39 @@ describe('a body locked while its face loads', () => {
   });
 });
 
+describe('a lock released by a subscriber the remeasure notifies', () => {
+  it.each([['body', 'n'], ['label', 'nm/label']])('still sizes the %s for the face', async (kind, id) => {
+    const { land } = heldFace();
+    const font = { fontFamily: `LazyRemeasureFreed-${kind}`, fontSize: 32 };
+    const landed = registerFont(font.fontFamily, {}, '/lazy.json', '/lazy.png', { lazy: true });
+    const data: DiagramData = {
+      nodes: [...DATA.nodes, { id: 'm', at: { x: 0, y: 400 }, rows: [{ kind: 'label', text: 'ABABABAB' }] }],
+      edges: [{ id: 'nm', from: 'n', to: 'm', label: 'ABABABAB' }],
+    };
+    const measure = vi.fn(rendererMeasure);
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), initial: diagramScene(data, { ...OPTS, font }) as never,
+    });
+    const off = installFaceRemeasure(scene, { measure });
+    const pending = widthOf(scene.get(id as never)!.pose);
+    scene.setLocked(id as never, true);
+    const open = widthOf(scene.get('m' as never)!.pose);
+    const offUnlock = scene.subscribe(() => {
+      if (widthOf(scene.get('m' as never)!.pose) !== open && scene.isLocked(id as never)) scene.setLocked(id as never, false);
+    });
+
+    land();
+    await landed;
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    expect(widthOf(scene.get(id as never)!.pose)).toBeGreaterThan(pending);
+    const settled = measure.mock.calls.length;
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    expect(measure.mock.calls.length).toBe(settled);
+    offUnlock();
+    off();
+  });
+});
+
 describe('remeasuring a scene with a locked node', () => {
   it('lays out the rest and leaves the locked body as it stands', () => {
     const two: DiagramData = { nodes: [{ id: 'a', at: { x: 0, y: 0 }, lines: ['aaaa'] }, { id: 'b', at: { x: 0, y: 100 }, lines: ['bbbb'] }], edges: [] };
