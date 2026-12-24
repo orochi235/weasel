@@ -69,7 +69,7 @@ function screenLength(dx: number, dy: number, reach: GirthReach): number {
   return Math.hypot(s.x, s.y);
 }
 
-function anchorPoints(path: PolygonPath): Point[] {
+export function anchorPoints(path: PolygonPath): Point[] {
   return pathToAnchors(path).anchors.flat().map((a) => ({ x: a.x, y: a.y }));
 }
 
@@ -103,17 +103,6 @@ function* targetsTopDown(scene: AnyScene, scale: number): Generator<GirthTarget>
   }
 }
 
-/** The topmost stroke, and its edge nearest `(x, y)`, that `accept` takes. */
-function edgeAt(
-  scene: AnyScene, x: number, y: number, scale: number, accept: (edge: StrokeEdgeHit) => boolean,
-): { target: GirthTarget; edge: StrokeEdgeHit } | null {
-  for (const target of targetsTopDown(scene, scale)) {
-    const edge = nearestStrokeEdge(target.path, target.stroke, x, y, { scale });
-    if (edge && accept(edge) && drawnAt(target, edge, scale)) return { target, edge };
-  }
-  return null;
-}
-
 /** Screen px a hit's point on the flattening may sit from the trimmed outline and still count as on it. */
 const ON_SPAN_PX = 1;
 
@@ -137,18 +126,27 @@ export function setWidthPointAt(
   return null;
 }
 
-/** The topmost stroke edge within `reach` of `(x, y)` on screen, and the width point a
- *  press there moves: the corner whose cut it lies on, the anchor within `reach` along the path, or a new one. */
+/** The topmost stroke edge within `reach` of `(x, y)` on screen, and the width point a press there moves. */
 export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number, reach: GirthReach): GirthEdgeHit | null {
-  const found = edgeAt(scene, x, y, scale, (edge) => screenLength(x - edge.outline.x, y - edge.outline.y, reach) <= reach.px);
-  if (!found) return null;
-  const { edge } = found;
-  const anchors = anchorPoints(found.target.path);
+  for (const target of targetsTopDown(scene, scale)) {
+    const hit = widthEdgeOn(target, x, y, scale, reach);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** `target`'s edge within `reach` of `(x, y)` on screen, and the width point a
+ *  press there moves: the corner whose cut it lies on, the anchor within `reach` along the path, or a new one. */
+export function widthEdgeOn(target: GirthTarget, x: number, y: number, scale: number, reach: GirthReach): GirthEdgeHit | null {
+  const edge = nearestStrokeEdge(target.path, target.stroke, x, y, { scale });
+  if (!edge || screenLength(x - edge.outline.x, y - edge.outline.y, reach) > reach.px || !drawnAt(target, edge, scale)) return null;
+  const found = { target, edge };
+  const anchors = anchorPoints(target.path);
   // A cut corner's outline is that corner's anchor's: an anchor inserted there would shorten the sides it cuts.
   if (edge.corner !== undefined && anchors[edge.corner]) return { ...found, index: edge.corner, at: anchors[edge.corner] };
   let index: number | null = null;
   let bestD = reach.px;
-  const [from, to] = subpathOf(found.target.path, edge);
+  const [from, to] = subpathOf(target.path, edge);
   for (let i = from; i < to; i++) {
     const p = anchors[i];
     const d = screenLength(p.x - edge.x, p.y - edge.y, reach);

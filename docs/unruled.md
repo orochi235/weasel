@@ -7480,3 +7480,11 @@ Calls the lanes made without a ruling:
   row above each set of radio rows was the alternative (routing.menus D52).
 - 2026-12-24 (the fixer's call): Backspace or Delete on a highlighted clearable number row clears it, in the DOM menu
   as in the HUD's, which has no field to empty. A clear chip in the HUD's row was the alternative (routing.menus D43).
+
+## Audit scour fix 1483 (2026-12-24): the Girth tool
+
+- 2026-12-24 (the ruling's direction, major changeset): the published `GirthFocus` holds the scene, the stroke's id, the
+  hovered point, and a drag's edit, rather than marks already measured, and `GirthEnv.noteScene` is gone. Keeping the
+  measured fields and refreshing them on a zoom was the alternative (path-tools.girth D21, D26, D34).
+- 2026-12-24 (the fixer's call): a width point at a cut corner is marked, and cleared by an Alt-click, across the ink of
+  the cut, where its line used to cross the corner the cut removed (path-tools.girth D38).

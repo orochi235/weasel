@@ -1,10 +1,9 @@
 import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
 import { ellipsePath, polylineFromPoints } from '@weasel-js/geom';
-import { vertexHalfWidths } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { viewToTransform, worldToScreen, type RenderLayer } from '@weasel-js/core';
 import type { GirthFocus } from './girthActions';
-import { isWidthSet } from './widthEdit';
+import { girthMarksOf } from './girthMarks';
 
 const DOT_RADIUS_PX = 3.5;
 const GRAB_RADIUS_PX = 4.5;
@@ -29,7 +28,8 @@ export function createGirthOverlay(source: {
     subscribe: source.subscribe,
     draw: (data, view) => {
       const focus = source.focus();
-      if (!focus) return [];
+      const marks = focus && girthMarksOf(focus, view.scale);
+      if (!marks) return [];
       const rim = chromeColorFrom(data, CHROME_COLORS.pointRim);
       const face = chromeColorFrom(data, CHROME_COLORS.anchorFill);
       const unset = chromeColorFrom(data, CHROME_COLORS.pointIdle);
@@ -41,14 +41,8 @@ export function createGirthOverlay(source: {
       const at = (x: number, y: number) => worldToScreen(x, y, m);
       const lines: DrawCommand[] = [];
       const dots: DrawCommand[] = [];
-      focus.anchors.forEach((a, i) => {
-        const set = isWidthSet(focus.widths[i]);
-        const sides = focus.drawn ? focus.drawn[i] : vertexHalfWidths(focus.widths[i], focus.fallback);
-        if (set && sides) {
-          const { left, right } = sides;
-          const n = focus.normals[i];
-          lines.push(line(at(a.x - n.x * left, a.y - n.y * left), at(a.x + n.x * right, a.y + n.y * right)));
-        }
+      for (const { at: a, set, line: across } of marks.anchors) {
+        if (across) lines.push(line(at(across[0].x, across[0].y), at(across[1].x, across[1].y)));
         const [x, y] = at(a.x, a.y);
         dots.push({
           kind: 'path',
@@ -56,11 +50,11 @@ export function createGirthOverlay(source: {
           fill: { paint: { kind: 'solid', color: set ? face : unset } },
           stroke: { paint: { color: rim }, width: 1 },
         });
-      });
+      }
       const grab: DrawCommand[] = [];
-      if (focus.grab) {
-        const w = at(focus.grab.at.x, focus.grab.at.y);
-        const e = at(focus.grab.edge.x, focus.grab.edge.y);
+      if (marks.grab) {
+        const w = at(marks.grab.at.x, marks.grab.at.y);
+        const e = at(marks.grab.edge.x, marks.grab.edge.y);
         grab.push(
           line(w, e),
           { kind: 'path', path: circle(w[0], w[1], GRAB_RADIUS_PX + 1.5), stroke: { paint: { color: accent }, width: 1.5 } },

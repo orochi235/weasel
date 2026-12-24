@@ -3,29 +3,35 @@ import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/ro
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
 import { isFiniteNumber } from '@weasel-js/registry';
 import { meanScale, pathToAnchors, type PolygonPath, type Point } from '@weasel-js/geom';
-import type { HalfWidths, VertexWidth } from '@weasel-js/paint';
+import type { VertexWidth } from '@weasel-js/paint';
+import type { StrokeSide } from '@weasel-js/stroke';
 import { commitOps, reshapeTo, type AnyScene } from '@weasel-js/core';
 import {
-  anchorNormals, drawnWidthsOf, draggedWidth, girthTargetOf, gripAt, movedSide, outlineAt, setWidthPointAt, storedWith, widthEdgeAt, widthsOf,
-  type GirthGrip, type GirthTarget,
+  draggedWidth, gripAt, movedSide, setWidthPointAt, storedWith, widthEdgeAt, widthsOf, type GirthGrip, type GirthTarget,
 } from './widthEdit';
 
-/** What the Girth tool's overlay shows, in world space: the anchors of the
- *  stroke last hovered or pressed on, each with its unit normal toward its
- *  right edge and its `vertexWidths` entry (`NaN` for none), and, over an
- *  edge, the grab point on it and the width point a press there moves. */
+/** What the Girth tool last touched, which its overlay reads the marks from as the scene and the view stand when it
+ *  draws (`girthMarksOf`). */
 export interface GirthFocus {
+  scene: AnyScene;
   /** The stroke's node. */
-  id?: string;
-  anchors: readonly Point[];
-  normals: readonly Point[];
+  id: string;
+  /** The world point hovered over the stroke's edge, and the screen px the hover reached: the overlay marks the grab
+   *  point for as long as an edge is that near it. */
+  hover?: { at: Point; reachPx: number };
+  /** The edit a drag in flight shows in place of the stroke as stored. */
+  drag?: GirthDragShown;
+}
+
+/** A drag's edit as the overlay marks it: the stroke's world path and widths with it, and the edge it holds. */
+export interface GirthDragShown {
+  path: PolygonPath;
+  /** One entry per anchor of `path`; `NaN` takes the stroke's own width. */
   widths: readonly VertexWidth[];
-  /** The stroke's own width, which an unset entry takes. */
-  fallback: number;
-  /** Each set width point's edges' distances from the path as drawn, the nib, alignment, and join applied; null
-   *  where none is set or the stroke draws nothing. Absent, the overlay draws `widths` about the path. */
-  drawn?: readonly (HalfWidths | null)[];
-  grab?: { edge: Point; at: Point };
+  /** The width point dragged, and the unit normal its grabbed edge moves along. */
+  index: number;
+  side: StrokeSide;
+  normal: Point;
 }
 
 /** The Girth tool's own state, shared by its actions and its overlay. */
@@ -37,9 +43,6 @@ export interface GirthEnv {
   reachPx(): number;
   /** A reach the tool fixes, which wins over the one in a drag's params, a replay's included; undefined for none. */
   reachOverride?(): number | undefined;
-  /** Told the scene each action reads and the mean view scale it resolves a `{ px }` width at, so the focus can
-   *  follow the scene's changes ({@link refocused}). */
-  noteScene?(scene: AnyScene, scale: number): void;
   /** Told the reach each drag resolved from its params, which the panel may have set, so `reachPx` can answer
    *  with it and a hover or a clear reaches as far as the next press would. */
   noteReach?(px: number): void;
@@ -82,61 +85,21 @@ const viewScaleOf = (deps: ActionDeps): Point => deps.view?.get().scale ?? { x: 
 const found = (deps: ActionDeps, env: GirthEnv, reachPx = env.reachPx(), s = viewScaleOf(deps)) => {
   const scene = deps.scene as AnyScene | undefined;
   if (!scene) return null;
-  const scale = meanScale(s);
-  env.noteScene?.(scene, scale);
-  return { scene, scale, reach: { px: reachPx, scale: s } };
+  return { scene, scale: meanScale(s), reach: { px: reachPx, scale: s } };
 };
-
-/** The focus on `target` drawn along `path` with `widths`. */
-const focusOf = (target: GirthTarget, path: PolygonPath, widths: readonly VertexWidth[], grab?: GirthFocus['grab']): GirthFocus => ({
-  id: target.id,
-  anchors: pathToAnchors(path).anchors.flat().map((a) => ({ x: a.x, y: a.y })),
-  normals: anchorNormals(path),
-  widths,
-  fallback: target.fallback,
-  drawn: drawnWidthsOf(target, path, widths),
-  ...(grab ? { grab } : {}),
-});
-
-const restingFocus = (target: GirthTarget): GirthFocus =>
-  focusOf(target, target.path, widthsOf(target, pathToAnchors(target.path).anchors.flat().length));
-
-/** The focuses a drag in flight shows, which hold its preview rather than the scene. */
-const live = new WeakSet<GirthFocus>();
-
-const sameAnchors = (a: readonly Point[], b: readonly Point[]) =>
-  a.length === b.length && a.every((p, i) => p.x === b[i].x && p.y === b[i].y);
-
-/** `focus` read again from `scene` after it changed: its stroke as it is now, keeping the grab point while the
- *  anchors are where they were, or null once the stroke is gone. A drag's own focus is left as it is. */
-export function refocused(scene: AnyScene, focus: GirthFocus, scale: number): GirthFocus | null {
-  if (live.has(focus) || focus.id === undefined) return focus;
-  const target = girthTargetOf(scene, focus.id, scale);
-  if (!target) return null;
-  const rest = restingFocus(target);
-  return focus.grab && sameAnchors(rest.anchors, focus.anchors) ? { ...rest, grab: focus.grab } : rest;
-}
 
 /** The focus as it was, less its grab point. */
 function dropGrab(env: GirthEnv): void {
   const last = env.focus();
-  if (!last?.grab) return;
-  const { grab: _grab, ...rest } = last;
-  void _grab;
+  if (!last?.hover) return;
+  const { hover: _hover, ...rest } = last;
+  void _hover;
   env.setFocus(rest);
 }
 
 function commit(deps: ActionDeps, grip: GirthGrip, widths: readonly VertexWidth[]): void {
   const next = storedWith(grip, widths);
   if (next) commitOps(deps, reshapeTo(grip.target.node, next, LABEL), LABEL);
-}
-
-/** Where the edge `grip` holds crosses its normal with `widths`, the join there included; `moved` out along it where
- *  the stroke draws nothing at the width point. */
-function edgeOf(grip: GirthGrip, widths: readonly VertexWidth[], moved: number): Point {
-  const sides = outlineAt(grip.target, grip.path, widths, (i) => i === grip.index)[grip.index];
-  const out = sides ? sides[grip.side] : moved * grip.factor;
-  return { x: grip.at.x + grip.normal.x * out, y: grip.at.y + grip.normal.y * out };
 }
 
 function reachOf(params: Readonly<GirthDragParams> | undefined, env: GirthEnv): number {
@@ -161,20 +124,20 @@ function widthsAt(grip: GirthGrip, press: Point, p: Point, alt: boolean, params:
   const moved = movedSide(grip, (p.x - press.x) * grip.normal.x + (p.y - press.y) * grip.normal.y);
   const widths = [...grip.widths];
   widths[grip.index] = draggedWidth(grip, moved, (params?.oneSided === true) !== alt);
-  return { widths, moved };
+  return widths;
 }
 
 /** The set width point a click at the press in `params` clears: its stroke, the stroke's widths, and its index. */
 function planClear(
   deps: ActionDeps, env: GirthEnv, params: Readonly<Pick<ImmediateParams, 'press'>> | undefined,
-): { target: GirthTarget; widths: VertexWidth[]; index: number } | null {
+): { scene: AnyScene; target: GirthTarget; widths: VertexWidth[]; index: number } | null {
   const press = params?.press;
   const at = found(deps, env);
   if (!at || !press) return null;
   const hit = setWidthPointAt(at.scene, press.x, press.y, at.scale, at.reach);
   if (!hit) return null;
   const { target, index } = hit;
-  return { target, widths: widthsOf(target, pathToAnchors(target.path).anchors.flat().length), index };
+  return { scene: at.scene, target, widths: widthsOf(target, pathToAnchors(target.path).anchors.flat().length), index };
 }
 
 function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
@@ -185,25 +148,26 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
       const read = () => resolveParams(opts?.params);
       // A replay reads the scale the press saw, so a zoom since changes no grip.
       const scale = viewScaleOf(deps);
-      const grip = gripFor(deps, env, press, scale, read());
+      const scene = deps.scene as AnyScene | undefined;
+      const grip = scene && gripFor(deps, env, press, scale, read());
       if (!grip) return {};
+      const resting = { scene, id: grip.target.id };
       let widths: VertexWidth[] | null = null;
       let preview: { pose: unknown; data: unknown } | null = null;
       let last: { p: Point; alt: boolean } | null = null;
       // The focus this drag last showed: one replaced or cleared meanwhile, as deactivation clears it, stays so.
       let shown: GirthFocus | null = null;
-      const show = (next: GirthFocus) => {
-        shown = next;
-        live.add(next);
-        env.setFocus(next);
+      const show = (shownWidths: readonly VertexWidth[]) => {
+        const { path, index, side, normal } = grip;
+        shown = { ...resting, drag: { path, widths: shownWidths, index, side, normal } };
+        env.setFocus(shown);
       };
-      show(focusOf(grip.target, grip.path, grip.widths, { edge: edgeOf(grip, grip.widths, grip.start[grip.side]), at: grip.at }));
+      show(grip.widths);
       const follow = (p: Point, alt: boolean) => {
         last = { p, alt };
-        const next = widthsAt(grip, press, p, alt, read());
-        widths = next.widths;
+        widths = widthsAt(grip, press, p, alt, read());
         preview = storedWith(grip, widths);
-        show(focusOf(grip.target, grip.path, widths, { edge: edgeOf(grip, widths, next.moved), at: grip.at }));
+        show(widths);
       };
       return {
         kind: GIRTH_DRAG_ID,
@@ -217,18 +181,17 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
           widths = null;
           preview = null;
           if (reason === 'cancel' || done === null) {
-            if (env.focus() === shown) env.setFocus(restingFocus(grip.target));
+            if (env.focus() === shown) env.setFocus(resting);
             return;
           }
           commit(deps, grip, done);
-          env.setFocus(focusOf(grip.target, grip.path, done));
+          env.setFocus(resting);
         },
         replay: (params) => {
           const again = last && gripFor(deps, env, press, scale, params);
           if (!last || !again) return;
-          const { widths: done } = widthsAt(again, press, last.p, last.alt, params);
-          commit(deps, again, done);
-          env.setFocus(focusOf(again.target, again.path, done));
+          commit(deps, again, widthsAt(again, press, last.p, last.alt, params));
+          env.setFocus({ scene, id: again.target.id });
         },
         previewIds: () => (preview ? [grip.target.id] : null),
         previewPose: (id: string) => (preview && id === grip.target.id ? preview.pose : null),
@@ -269,14 +232,14 @@ export function createGirthActions(env: GirthEnv): Action[] {
         run: (deps, params) => {
           const plan = planClear(deps, env, params);
           if (!plan) return;
-          const { target, widths, index } = plan;
+          const { scene, target, widths, index } = plan;
           widths[index] = NaN;
           const grip: GirthGrip = {
             target, path: target.path, widths, index, at: { x: 0, y: 0 }, inserted: false,
             side: 'right', normal: { x: 0, y: 1 }, start: { left: 0, right: 0 }, factor: 1,
           };
           commit(deps, grip, widths);
-          env.setFocus(focusOf(target, target.path, widths));
+          env.setFocus({ scene, id: target.id });
         },
       },
     }),
@@ -295,7 +258,7 @@ export function createGirthActions(env: GirthEnv): Action[] {
             dropGrab(env);
             return;
           }
-          env.setFocus({ ...restingFocus(hit.target), grab: { edge: hit.edge.outline, at: hit.at } });
+          env.setFocus({ scene: at.scene, id: hit.target.id, hover: { at: { x: world.x, y: world.y }, reachPx: at.reach.px } });
         },
       },
     }),

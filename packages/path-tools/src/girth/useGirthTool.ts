@@ -1,11 +1,11 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createEmitter, isFiniteNumber } from '@weasel-js/registry';
 import type { ToolKeybinding } from '@weasel-js/routing';
-import { ANY_MODS, defineTool, type AnyScene, type Tool } from '@weasel-js/core';
+import { ANY_MODS, defineTool, type Tool } from '@weasel-js/core';
 import {
   createGirthActions, DEFAULT_GIRTH_REACH_PX, GIRTH_CLEAR_ID, GIRTH_DRAG_ID, GIRTH_HOVER_ID, GIRTH_UNHOVER_ID,
-  refocused, type GirthEnv, type GirthFocus,
+  type GirthEnv, type GirthFocus,
 } from './girthActions';
 import { createGirthOverlay } from './girthOverlay';
 import { icon } from '../icons.gen';
@@ -47,17 +47,7 @@ export function useGirthTool(options: UseGirthToolOptions = {}): Tool {
       held.focus = next;
       changed.emit();
     };
-    const watched: { scene: AnyScene | null; scale: number; version: number; off: (() => void) | null } = {
-      scene: null, scale: 1, version: -1, off: null,
-    };
-    const follow = (scene: AnyScene) => {
-      const version = scene.getContentVersion();
-      if (version === watched.version) return;
-      watched.version = version;
-      const next = held.focus && refocused(scene, held.focus, watched.scale);
-      if (next !== held.focus) setFocus(next);
-    };
-    const value: GirthEnv & { listen(fn: () => void): () => void; dispose(): void } = {
+    const value: GirthEnv & { listen(fn: () => void): () => void } = {
       focus: () => held.focus,
       setFocus,
       reachPx: () => opts.current.reachPx ?? held.reach ?? DEFAULT_GIRTH_REACH_PX,
@@ -65,24 +55,10 @@ export function useGirthTool(options: UseGirthToolOptions = {}): Tool {
       noteReach: (px) => {
         held.reach = px;
       },
-      noteScene: (scene, scale) => {
-        watched.scale = scale;
-        if (scene === watched.scene) return;
-        watched.off?.();
-        watched.scene = scene;
-        watched.version = scene.getContentVersion();
-        watched.off = scene.subscribe(() => follow(scene));
-      },
       listen: changed.subscribe,
-      dispose: () => {
-        watched.off?.();
-        watched.off = null;
-        watched.scene = null;
-      },
     };
     return value;
   }, [opts]);
-  useEffect(() => () => env.dispose(), [env]);
 
   const actions = useMemo(() => createGirthActions(env), [env]);
   const overlay = useMemo(() => createGirthOverlay({ focus: env.focus, subscribe: env.listen }), [env]);
