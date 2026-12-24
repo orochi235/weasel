@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excused, stale } from './a11y.known';
+import { excused, stale, unsweptProblem } from './a11y.known';
 
 describe('excused', () => {
   const known = { 'color-contrast': 'every story', 'aria-input-field-name': { why: 'one story', stories: ['WithOutput'] } };
@@ -28,5 +28,25 @@ describe('stale', () => {
 
   it('lists a rule set aside for the whole file only once no story breaks it', () => {
     expect(stale(known, new Map([['label', new Set(['One', 'Two'])]]))).toEqual(['color-contrast']);
+  });
+});
+
+describe('unsweptProblem', () => {
+  const entry = { stories: ['Frames'], why: 'faults here', fault: 'no timeline' };
+  const story = { isolate: null };
+  const faults = (message: string) => () => Promise.reject(new Error(message));
+
+  it('finds none while the story faults as recorded', async () => {
+    expect(await unsweptProblem(entry, story, faults('render fault: no timeline here'))).toBeNull();
+  });
+
+  it('finds a story that renders, and one that faults another way', async () => {
+    expect(await unsweptProblem(entry, story, async () => {})).toMatch(/it renders/);
+    expect(await unsweptProblem(entry, story, faults('render fault: undefined'))).toMatch(/another way.*undefined/);
+  });
+
+  it('finds an entry for a story the file lacks or the sweep skips', async () => {
+    expect(await unsweptProblem(entry, undefined, faults('no timeline'))).toMatch(/no such story/);
+    expect(await unsweptProblem(entry, { isolate: 'needs a window' }, faults('no timeline'))).toMatch(/isolated/);
   });
 });

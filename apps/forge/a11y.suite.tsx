@@ -3,7 +3,7 @@ import '@weasel-js/forge/frame.css';
 import { loadStories, runAxe, runStory } from '@weasel-js/forge/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STORY_MODULES as modules, storyKey, titleOf } from './a11y.files';
-import { excused, JUDGED, KNOWN, stale, UNSWEPT } from './a11y.known';
+import { excused, JUDGED, KNOWN, stale, type Unswept, UNSWEPT, unsweptProblem } from './a11y.known';
 import { type Browser, finishing, unringed } from './a11y.ring';
 import { shardOf } from './a11y.shards';
 import setup from './forge.frame';
@@ -25,21 +25,24 @@ const FOCUS_RING = 'focus-ring';
 /** Waits out every finite animation in `host`, its own fade-in included: axe judges text by the opacity it has now. */
 const settled = (host: HTMLElement) => finishing(host.getAnimations({ subtree: true }));
 
+const loadFile = async (path: string) => {
+  const mod = (await modules[path]!()) as Record<string, unknown>;
+  const title = titleOf(mod, path);
+  return { mod, title, stories: loadStories(mod, title, setup.parameters) };
+};
+
+const checkUnswept = (path: string, entry: Unswept) => {
+  it.each(entry.stories)(`%s still faults as UNSWEPT records: ${entry.why}`, async (name) => {
+    const { mod, title, stories } = await loadFile(path);
+    const render = () => runStory(mod, name, path, title, { setup, globals: { mode: 'light' } });
+    expect(await unsweptProblem(entry, stories.find((s) => s.exportName === name), render)).toBeNull();
+  }, 120_000);
+};
+
 const judgeFile = (path: string) => {
   const key = storyKey(path);
-  if (Object.hasOwn(UNSWEPT, key)) {
-    it(`still faults as UNSWEPT records: ${UNSWEPT[key]}`, async () => {
-      const mod = (await modules[path]!()) as Record<string, unknown>;
-      const title = titleOf(mod, path);
-      let faults = 0;
-      for (const story of loadStories(mod, title, setup.parameters)) {
-        if (story.isolate !== null) continue;
-        await runStory(mod, story.exportName, path, title, { setup, globals: { mode: 'light' } }).catch(() => (faults += 1));
-      }
-      expect(faults, `${key} renders: take it out of UNSWEPT so the sweep judges it`).toBeGreaterThan(0);
-    }, 120_000);
-    return;
-  }
+  const unswept = Object.hasOwn(UNSWEPT, key) ? UNSWEPT[key]! : null;
+  if (unswept) checkUnswept(path, unswept);
   const known = KNOWN[key] ?? {};
   const judged = JUDGED[key] ?? [];
   const off = Object.keys(OFF).filter((rule) => !judged.includes(rule));
@@ -47,12 +50,12 @@ const judgeFile = (path: string) => {
   const setAside = (rule: string, story: string) => seen.set(rule, (seen.get(rule) ?? new Set()).add(story));
   let runs = 0;
 
-  it.each(MODES)('passes axe in %s mode', async (mode) => {
-    const mod = (await modules[path]!()) as Record<string, unknown>;
-    const title = titleOf(mod, path);
+  it.for(MODES)('passes axe in %s mode', { timeout: 120_000 }, async (mode, { skip }) => {
+    const { mod, title, stories } = await loadFile(path);
+    const swept = stories.filter((s) => s.isolate === null && !unswept?.stories.includes(s.exportName));
+    if (swept.length === 0) skip('no story of the file is swept');
     const found: string[] = [];
-    for (const story of loadStories(mod, title, setup.parameters)) {
-      if (story.isolate !== null) continue;
+    for (const story of swept) {
       await runStory(mod, story.exportName, path, title, {
         setup,
         globals: { mode },
@@ -77,7 +80,7 @@ const judgeFile = (path: string) => {
     }
     runs += 1;
     if (found.length > 0) throw new Error(`${found.length} violation(s):\n${found.join('\n')}`);
-  }, 120_000);
+  });
 
   it.runIf(Object.keys(known).length > 0)('still has every violation KNOWN lists for it', () => {
     if (runs < MODES.length) return;

@@ -82,14 +82,41 @@ export const KNOWN: Readonly<Record<string, Readonly<Record<string, Known>>>> = 
   'ui/src/components/ToggleChips/ToggleChips.stories.tsx': contrast,
 };
 
+/** Stories, by export name, that fault before the sweep can judge them: why, and text the fault's message holds. */
+export interface Unswept {
+  readonly stories: readonly string[];
+  readonly why: string;
+  readonly fault: string;
+}
+
 /**
- * Story files the sweep does not render, by file under `packages/`, each with why. Only for a story that faults before
- * axe can look at it; a violation goes in KNOWN instead.
+ * Stories the sweep does not judge, by file under `packages/`. Only for a story that faults before axe can look at it; a
+ * violation goes in KNOWN instead. The sweep fails once one renders, or faults some other way.
  */
-export const UNSWEPT: Readonly<Record<string, string>> = {
-  'labkit/src/clock/ClockFrames.stories.tsx':
-    'faults in the browser sweep with "usePlayhead: this story declares no timeline" though it declares one; renders under runStory in jsdom (2026-11-20)',
+export const UNSWEPT: Readonly<Record<string, Unswept>> = {
+  'labkit/src/clock/ClockFrames.stories.tsx': {
+    stories: ['Frames'],
+    why: 'faults in the browser sweep though it declares a timeline; renders under runStory in jsdom (2026-11-20)',
+    fault: 'usePlayhead: this story declares no timeline',
+  },
 };
+
+/** What is wrong with `entry` listing `story`, which `render` renders; null while the story still faults as it says. */
+export async function unsweptProblem(
+  entry: Unswept,
+  story: { readonly isolate: string | null } | undefined,
+  render: () => Promise<void>,
+): Promise<string | null> {
+  if (!story) return 'the file has no such story: take it out of UNSWEPT';
+  if (story.isolate !== null) return 'the sweep skips it as isolated: take it out of UNSWEPT';
+  try {
+    await render();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return message.includes(entry.fault) ? null : `faults another way than UNSWEPT records: ${message}`;
+  }
+  return 'it renders: take it out of UNSWEPT so the sweep judges it';
+}
 
 /** Rules the sweep turns off for every story (`OFF` in `a11y.suite.tsx`) that a story file is still judged on, by file under `packages/`. */
 export const JUDGED: Readonly<Record<string, readonly string[]>> = {
