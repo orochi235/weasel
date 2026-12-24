@@ -7735,3 +7735,14 @@ Calls the lanes made without a ruling:
   corner would bring two neighbors closer than twice `holeRadius` in a straight line, at any point of their crawl, and
   one hole where two would sit closer than `holeSpacing`. Keeping the count from the spacing alone and letting holes
   merge at corners was the alternative.
+
+## Audit scour fix 1671 (2026-12-24): the platformer demo's actors
+
+- 2026-12-24 (the ruling's direction): in the platformer, a stomp needs the player's feet at or above the walker's top
+  before the step that meets it. A descending player who comes in at its side is hurt, where feet above the walker's
+  middle used to count as a stomp (platformer.actors D8).
+- 2026-12-24 (the ruling's direction): the platformer's hurt pose lasts the whole clip, 0.4 s. Cutting the clip to the
+  0.2 s it was held for was the alternative, and would drop the pose while the knockback is still in the air
+  (platformer.actors D4).
+- 2026-12-24 (the ruling's direction): a platformer coin is taken where the player's box meets its full circle, not the
+  square around it, and not the narrower ellipse its spin draws (platformer.actors D13).
