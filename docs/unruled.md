@@ -7742,3 +7742,8 @@ Calls the lanes made without a ruling:
   turned over reports the result as a step of its own, `ArapStage` `'fallback'`, round 1, rather than as the last
   untangling round again. Inferring the fallback in the pin warp lab from a repeated round was the alternative
   (apps.site.demos_19 D21, D23).
+- 2026-12-24 (the ruling's direction; the frame's height is the fixer's call): the pin warp solver lab's panel never
+  lies over the canvas. It takes a column beside the canvas where the trial is 640px wide or more, by a container query
+  on the trial's own width, and goes below a 340px canvas row where it is narrower. The lab's frame stays 460px tall and
+  the trial scrolls to the panel, since no CSS rule on the frame can read the trial's width; growing the frame with it
+  was the alternative (apps.site.demos_19 D17).

@@ -6,6 +6,7 @@ import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createLabScene, PinWarpSolverLabDemo, SHAPE_ID } from '../PinWarpSolverLabDemo';
 import { meshModelOf } from '../pinWarpSolverLab/meshModel';
+import { PRESETS, type PresetId } from '../pinWarpSolverLab/presets';
 import { withIcons } from '../../testIcons';
 import { canvasGl } from '@weasel-js/core/testing/canvasPixels';
 
@@ -37,8 +38,8 @@ function magentaIn(canvas: HTMLCanvasElement, x0 = 0, y0 = 0, x1 = Infinity, y1 
   return n;
 }
 
-async function mount() {
-  await page.viewport(1100, 800);
+async function mount(width = 1100) {
+  await page.viewport(width, 800);
   const { container } = render(<PinWarpSolverLabDemo />, { wrapper: withIcons });
   await expect.poll(() => container.querySelector('.lk-trial-scene canvas'), { timeout: 8000 }).toBeTruthy();
   await expect.poll(() => screen.queryByTestId('step')?.textContent, { timeout: 8000 }).toMatch(/^\d+\/\d+$/);
@@ -103,4 +104,21 @@ test('the canvas, its controls and the panel fit a window 800 px tall', async ()
   expect(frame.height).toBeLessThanOrEqual(460);
   expect(box.height).toBeLessThanOrEqual(420);
   expect(box.height).toBeGreaterThan(300);
+});
+
+test('on a narrow trial the panel sits clear of the canvas, so every pin there takes a press', async () => {
+  const { container, canvas } = await mount(560);
+  for (const preset of Object.keys(PRESETS) as PresetId[]) {
+    await userEvent.click(screen.getByRole('radio', { name: PRESETS[preset].label }).closest('label')!);
+    await expect.poll(() => screen.queryByTestId('step')?.textContent, { timeout: 8000 }).toMatch(/^\d+\/\d+$/);
+    const box = canvas().getBoundingClientRect();
+    const panel = container.querySelector('section[aria-label="Solver"]')!.getBoundingClientRect();
+    expect(panel.top >= box.bottom || panel.left >= box.right, preset).toBe(true);
+    const inside = PRESETS[preset].pins.filter(({ to }) => to.x < box.width && to.y < box.height);
+    expect(inside.length, preset).toBeGreaterThan(0);
+    for (const { to } of inside) {
+      const hit = document.elementFromPoint(box.left + to.x, box.top + to.y);
+      expect(hit?.closest('.lk-trial-scene'), `${preset} pin at ${to.x}, ${to.y}`).toBeTruthy();
+    }
+  }
 });
