@@ -51,7 +51,8 @@ function commands() {
   }, { wrapper: WeaselProvider });
   const run = (id: string) => act(async () => { result.current!.trigger(dynamicActionId(id)); });
   const settle = (finish: () => void) => act(async () => { finish(); });
-  return { scene, report, onDocument, run, settle, boxes: () => scene.childrenOf(ID.lane).length };
+  const enabled = (id: string) => result.current!.list().find((action) => action.id === id)?.enabled?.({});
+  return { scene, report, onDocument, run, settle, enabled, boxes: () => scene.childrenOf(ID.lane).length };
 }
 
 it.each(['read', 'fail'] as const)('keeps the file chosen last when an earlier one finishes later, by %s', async (late) => {
@@ -87,4 +88,19 @@ it('still loads the first file when a second picker is canceled', async () => {
   await run('stoat.open');
   await settle(only.read);
   expect(boxes()).toBe(2);
+});
+
+it.each(['stoat.moveGroup', 'stoat.turnGroup'])('%s refuses a mark that holds the group\'s id', async (id) => {
+  const { scene, run, enabled } = commands();
+  expect(enabled(id)).toBe(true);
+  scene.remove(ID.group);
+  scene.add({
+    id: ID.group, parent: ID.page1, kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 120, height: 80 },
+    data: { role: 'backdrop', fill: { paint: { color: '#000000' } } },
+  });
+  const before = scene.historyEntries().length;
+  expect(enabled(id)).toBe('The group is gone');
+  await run(id);
+  expect(scene.get(ID.group)?.pose).toEqual({ x: 0, y: 0, width: 120, height: 80 });
+  expect(scene.historyEntries()).toHaveLength(before);
 });
