@@ -11,13 +11,11 @@ import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
 import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
-import { Field } from '@weasel-js/ui/components/Field';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { ActiveToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
@@ -28,8 +26,8 @@ import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
 import { useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
-import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { addBox, canAddBox } from './edits';
+import { DispatchLog, WatchTrace } from './DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -43,6 +41,7 @@ import { PREFS_ID, Preferences } from './Preferences';
 import { stoatPreset } from './preset';
 import { DOCUMENT_UNITS, useRulers } from './rulers';
 import { SelectionList, listedOf } from './SelectionList';
+import { StartColor } from './StartColor';
 import { StylePanel } from './StylePanel';
 import { STOAT_TOOLS } from './tools';
 import { TreePanel } from './TreePanel';
@@ -104,8 +103,8 @@ function StoatEditor() {
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
-  // The pages where the page run's layout put them, the paper drawn under the shown ones, and the box around
-  // them all.
+  // The pages where the page run's layout put them, the shown ones, which get paper and a caption, and the
+  // box around them all.
   const pages = usePlacedPages(scene);
   const shownPages = useShownPages(scene, pages);
   const paper = useMemo(() => createPagesLayer(shownPages, { fill: PAPER }), [shownPages]);
@@ -165,7 +164,6 @@ function StoatEditor() {
   }, [overview, run]);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it.
   const side = useSideWidth(prefs);
-  const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
       {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
@@ -209,16 +207,7 @@ function StoatEditor() {
           <ActionButton id="stoat.paint" />
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
-        <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-          <Slider
-            className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
-          />
-        </Field>
+        <StartColor scene={scene} id={ID.start} />
         <GridField spacing={spacing} onSpacing={setSpacing} />
         {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}
         <Bar.Readout muted>
@@ -251,10 +240,11 @@ function StoatEditor() {
             >
               {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
               <KeymapHint className="stoat-keymap" />
+              <WatchTrace />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
-            {pages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+            {shownPages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
             {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
             <LastOperationPanel className="stoat-last-operation" />
           </div>
@@ -281,7 +271,9 @@ function StoatEditor() {
                 layers={{ page: { layer: paper, before: 'grid' } }}
                 yoke={yoke}
                 toolOptionValues={toolOptions}
-              />
+              >
+                <WatchTrace />
+              </SceneCanvas>
             </div>
           </SidebarPanel>
           <SidebarPanel title="Inspector">

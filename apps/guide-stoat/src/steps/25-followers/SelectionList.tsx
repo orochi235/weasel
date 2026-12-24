@@ -49,7 +49,8 @@ interface SelectionListProps {
 }
 
 /** Every box, lane, and group, as the kit's item list, each row naming the page its node is on. A click on a row, or
- *  Enter or Space on it, goes to the selection's click policy with the modifiers that were held. */
+ *  Enter or Space on it, goes to the selection's click policy with the modifiers that were held; a row the scene would
+ *  not select, being hidden or locked, declines. */
 export function SelectionList({ scene, selection, pages }: SelectionListProps) {
   return (
     <ItemList
@@ -65,9 +66,16 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
           </span>
         ),
         selected: selection.contains(node.id),
-        rowProps: depthProps(depthOf(scene, node.id)),
+        rowProps: {
+          ...depthProps(depthOf(scene, node.id)),
+          'aria-disabled': scene.selectable([node.id]).length === 0 || undefined,
+        },
       }))}
-      onAction={(id, _index, mods) => selection.applyClick(asNodeId(id), { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey })}
+      onAction={(id, _index, mods) => {
+        const target = asNodeId(id);
+        if (scene.selectable([target]).length === 0) return;
+        selection.applyClick(target, { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey });
+      }}
     />
   );
 }
