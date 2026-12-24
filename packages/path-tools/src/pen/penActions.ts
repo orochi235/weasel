@@ -10,7 +10,7 @@ import { PEN_HANDLE_ROLES, pullHandle } from './penHandle';
 import { commitJoin, joinable } from './penJoin';
 import { penOptionValues } from './penOptions';
 import { penReachOf } from './penPreviewLayer';
-import { anchorCount, resetScratch, startSubpath } from './penScratch';
+import { anchorCount, canFinishByClick, resetScratch, startSubpath } from './penScratch';
 import { NO_KEYS, placeAt, withinCloseRadius, type PenPlacement } from './penTargets';
 import type { PenTrail } from './penTrail';
 import type { PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
@@ -112,11 +112,11 @@ function createFinishOpenAction(env: PenActionEnv): Action {
     requires: ['view', 'editAnchors', 'insert', 'operands', 'toolOptionValues'],
     // Needs a path, or a double click's own lone anchor, to take back. Declining lets a
     // ⌘-click with fewer than two anchors reach the plain-click binding.
-    enabled: () => (anchorCount(scratch) >= 2 || scratch.current?.followsClose ? true : ActionDisabledReason.NotApplicable),
+    enabled: () => (canFinishByClick(scratch) || scratch.current?.followsClose ? true : ActionDisabledReason.NotApplicable),
     invoker: {
       timing: 'immediate',
       run: (deps, p) => {
-        if (!p?.viaDoubleClick && anchorCount(scratch) < 2) return 'pass';
+        if (!p?.viaDoubleClick && !canFinishByClick(scratch)) return 'pass';
 
         // A double click arrives AFTER both of its clicks, so its second click has
         // already acted: take that back first.

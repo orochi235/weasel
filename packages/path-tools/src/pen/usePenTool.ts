@@ -9,7 +9,7 @@ import { icon } from '../icons.gen';
 import { createPenActions } from './penActions';
 import { penToolOptions } from './penOptions';
 import { createPenPreviewLayer, penReachOf } from './penPreviewLayer';
-import { freshScratch, resetScratch } from './penScratch';
+import { FINISH_CLICK_MODS, freshScratch, resetScratch } from './penScratch';
 import { createPenTrail } from './penTrail';
 
 /**
@@ -183,7 +183,7 @@ export function usePenTool(
         // Plain click places an anchor; ⌘/Ctrl-click open-finishes, the more specific binding, and
         // when it declines (fewer than two anchors) the click places one.
         { spec: { kind: 'click' as const, mods: { mod: 'optional' as const, shift: 'optional' as const, alt: 'optional' as const } }, actionId: 'pen.placeAnchor', opts: { id: 'pen.click' } },
-        { spec: { kind: 'click' as const, mods: { mod: true, shift: 'optional' as const, alt: 'optional' as const } }, actionId: 'pen.finishOpen', opts: { id: 'pen.modClick' } },
+        { spec: { kind: 'click' as const, mods: FINISH_CLICK_MODS }, actionId: 'pen.finishOpen', opts: { id: 'pen.modClick' } },
         // Double-click on the last anchor also open-finishes.
         {
           spec: { kind: 'doubleClick' as const, mods: { shift: 'optional' as const, alt: 'optional' as const } },

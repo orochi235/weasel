@@ -32,6 +32,14 @@ export function anchorCount(s: PenScratch): number {
     + s.finishedSubpaths.reduce((n, sp) => n + sp.anchors.length, 0);
 }
 
+/** What the click that finishes the path open is held with: the platform's Command or Ctrl. */
+export const FINISH_CLICK_MODS = { mod: true, shift: 'optional', alt: 'optional' } as const;
+
+/** Whether that click has a path to finish. With fewer than two anchors it places one instead. */
+export function canFinishByClick(s: PenScratch): boolean {
+  return anchorCount(s) >= 2;
+}
+
 /** Build a PolygonPath from the pen's accumulated subpaths, by the same
  *  rule as any anchor set: segment A→B is a cubic through A's out-handle and
  *  B's in-handle when either exists, else a line. */
