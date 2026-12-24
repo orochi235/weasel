@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { InvocationCtx, NodeId } from '@weasel-js/core';
+import { createBareSnapSession, type InvocationCtx, type NodeId } from '@weasel-js/core';
 import { connectAction } from './connect';
 import { ID, createFirstScene } from './document';
 
@@ -30,4 +30,22 @@ it('links the topmost box under the drop, through a picture and a link over it',
   });
   expect(connectOver(scene, [picture, link, ID.work, ID.group])).toEqual([[ID.start, ID.work]]);
   expect(connectOver(scene, [picture, link, ID.group])).toEqual([]);
+});
+
+it("holds the line's end to a 15 degree ray from the source's center while Shift is held", () => {
+  const scene = createFirstScene();
+  const start = { x: 100, y: 80 };
+  const ctxAt = (at: { x: number; y: number }, shift: boolean) => ({
+    world: at, modifiers: { shift, alt: false, ctrl: false, meta: false },
+    drag: { start, current: at, affordance: { payload: { from: ID.start } } },
+    deps: { scene, nodeAtPoint: () => null, snap: { begin: createBareSnapSession } },
+  }) as unknown as InvocationCtx;
+  const { invoker } = connectAction;
+  if (invoker?.timing !== 'ongoing') throw new Error('Connect is a drag');
+  const handle = invoker.start(ctxAt(start, false));
+  const end = () => (handle.overlay!() as unknown as { points: [typeof start, typeof start] }).points[1];
+  handle.onMove!(ctxAt({ x: 200, y: 170 }, true));
+  expect(Math.atan2(end().y - start.y, end().x - start.x) / (Math.PI / 12)).toBeCloseTo(3, 6);
+  handle.onMove!(ctxAt({ x: 200, y: 170 }, false));
+  expect(end()).toEqual({ x: 200, y: 170 });
 });
