@@ -28,26 +28,37 @@ export function laneResizeReports(scene: AnyScene, resize: LaneResize): { lanes:
   const index = pool?.lanes.findIndex((l) => l.id === resize.laneId) ?? -1;
   if (pool === undefined || index < 0) return null;
   const lanes = laneList(scene, pool.id).map((l) => (l.id === resize.laneId ? { ...l, size: resize.size } : l));
-  const moves: NodeMove[] = [];
-  const boxes: ContainerEdit[] = [];
   // Reported in world: what a later lane carries moves with it, written or not.
   const after = worldWith(scene, laneResizeFrame(scene, pool, index, resize.size));
   const before = worldWith(scene);
-  for (const lane of pool.lanes.slice(index + 1)) {
-    for (const id of descendantsOf(scene, lane.id)) {
-      const node = scene.get(id as NodeId);
-      if (node === undefined) continue;
-      const { x, y, width, height } = after(id) as RectPose;
-      const was = before(id) as RectPose;
-      if (x === was.x && y === was.y) continue;
-      const region = diagramContainerOf(node);
-      if (region !== null) {
-        if (region.role === 'container' && region.fitted !== true) boxes.push({ kind: 'box', id, box: { x, y, width, height } });
-      } else if (isDiagramBody(node)) moves.push({ id, x, y });
-    }
-  }
-  return { lanes: { kind: 'lanes', pool: pool.id, lanes }, moves, boxes };
+  const carried = pool.lanes.slice(index + 1).flatMap((lane) => descendantsOf(scene, lane.id)).filter((id) => {
+    const [to, was] = [after(id) as RectPose, before(id) as RectPose];
+    return to.x !== was.x || to.y !== was.y;
+  });
+  return { lanes: { kind: 'lanes', pool: pool.id, lanes }, ...standingReports(scene, carried, after) };
 }
+
+/** Each of `ids` where `at` stands it, in world: a body as a node move, a region with a box of its own as a box edit.
+ *  A lane is its pool's to report, and a fitted container's box is its members'. */
+function standingReports(scene: AnyScene, ids: readonly string[], at: (id: string) => unknown): { moves: NodeMove[]; boxes: ContainerEdit[] } {
+  const moves: NodeMove[] = [];
+  const boxes: ContainerEdit[] = [];
+  for (const id of ids) {
+    const node = scene.get(id as NodeId);
+    if (node === undefined) continue;
+    const { x, y, width, height } = at(id) as RectPose;
+    const region = diagramContainerOf(node);
+    if (region !== null) {
+      if (region.role !== 'lane' && region.fitted !== true) boxes.push({ kind: 'box', id, box: { x, y, width, height } });
+    } else if (isDiagramBody(node)) moves.push({ id, x, y });
+  }
+  return { moves, boxes };
+}
+
+/** Where everything region `id` holds stands, which releasing it keeps: a member layout placed has no place of its
+ *  own in the data, and would be placed afresh once the region is gone. */
+export const releaseReports = (scene: AnyScene, id: string): { moves: NodeMove[]; boxes: ContainerEdit[] } =>
+  standingReports(scene, descendantsOf(scene, id), worldWith(scene));
 
 /** The contributions that report region edits through `reports`: the lanes', which carries their layer, and the title's. */
 export function regionEditing(
@@ -70,7 +81,12 @@ export function regionEditing(
       const lanes = [...laneList(scene, poolId), { id: scene.mintId() as string, size: DEFAULT_LANE_SIZE }];
       edit({ kind: 'lanes', pool: poolId, lanes });
     },
-    commitRelease: (id) => edit({ kind: 'release', id }),
+    commitRelease: (id) => {
+      const { moves, boxes } = releaseReports(scene, id);
+      if (moves.length > 0) reports.current.onMove?.(moves, []);
+      for (const box of boxes) edit(box);
+      edit({ kind: 'release', id });
+    },
   });
   const title: Contribution = {
     id: 'weasel-diagram-container-title',
