@@ -10,13 +10,16 @@ import type { StoatLayer } from './Stoat';
 import { HistoryPanel } from './HistoryPanel';
 import { Inspector } from './Inspector';
 import { LIST_NODE_LIMIT } from './large';
-import { useSideWidth, type StoatPrefs } from './prefs';
+import type { StoatPrefs } from './prefs';
 import { SelectionList } from './SelectionList';
 import { TABS, type TabId } from './shell';
+import type { SideFit } from './sideFit';
 import { TreePanel } from './TreePanel';
 
 interface PanelsProps {
   prefs: StoatPrefs;
+  /** The sidebar's width, as the seam beside it sets it. */
+  seam: SideFit['seam'];
   scene: Scene<StoatData, StoatLayer>;
   selection: SelectionApi;
   /** The scene's pages, in order. */
@@ -29,9 +32,7 @@ interface PanelsProps {
 
 /** The sidebar and the seam that sizes it. The overview stays in view, and the panels on the selection and the tree
  *  share the room under it as tabs: one is drawn at a time, and which one is a preference. The history is last. */
-export function Panels({ prefs, scene, selection, pages, features, overview }: PanelsProps) {
-  // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it.
-  const side = useSideWidth(prefs);
+export function Panels({ prefs, seam, scene, selection, pages, features, overview }: PanelsProps) {
   const [tab, setTab] = usePref(prefs, 'shell.tab');
   const listed = scene.nodes.size <= LIST_NODE_LIMIT;
   const unlisted = (
@@ -40,10 +41,10 @@ export function Panels({ prefs, scene, selection, pages, features, overview }: P
   return (
     <>
       {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-      <ResizeHandle invert {...side} aria-label="Resize panels" />
+      <ResizeHandle className="stoat-seam" invert {...seam} aria-label="Resize panels" />
       <Sidebar
         side="right" aria-label="Sidebar" className="stoat-side"
-        style={{ '--stoat-side': `${side.value}px` } as CSSProperties}
+        style={{ '--stoat-side': `${seam.value}px` } as CSSProperties}
       >
         <SidebarPanel title="Overview">{overview}</SidebarPanel>
         <Tabs className="stoat-tabs" selectedKey={tab} onSelectionChange={(key) => setTab(key as TabId)}>
