@@ -10,10 +10,9 @@
  * a scene that holds path effects registers them under {@link PATH_EFFECT}.
  */
 import { boundsOfPath, type Path, type Rect } from '@weasel-js/geom';
+import { deriveRecorded, emptyDepRecord, sameDepsOf, type DepRecord } from '../depMemo';
 import { derivedPartsOf, pathFromParts, type DerivedPart } from '../derivedParts';
 import { nodeMemoGeneration } from '../nodeMemo';
-import { noteOutsideRead, outsideGeneration, withOutsideReads } from '../outsideReads';
-import { samePoseValue, snapshotPose } from '../poseSnapshot';
 import type { DerivedDep, NodeId } from '../types';
 import { effectParts, type PathEffect } from './effects';
 import type { EffectSourceReader } from './source';
@@ -48,15 +47,9 @@ export interface PathEffectDerivations {
 
 interface Derived {
   data: unknown;
-  nodes: unknown[];
-  depData: unknown[];
-  poses: unknown[];
-  paths: (Path | null)[];
-  inherited: unknown[];
+  /** What it read of its dependencies, checked as the scene's own memo checks a derivation's. */
+  deps: DepRecord<unknown>;
   path: Path | null;
-  /** The outside generation it was worked out under, or `null` when it read
-   *  nothing outside the scene. */
-  outside: number | null;
   /** The node-memo generation it was worked out under: a painter registered or replaced moves it. */
   memo: number;
 }
@@ -65,29 +58,20 @@ interface Derived {
 export function createPathEffectDerivations(read: EffectSourceReader): PathEffectDerivations {
   /** One result per effect node, shared by its two derivations: the pose is
    *  the path's bounds, and working the effect out twice a frame would double
-   *  its cost. Checked against everything it read, by value for poses — a
-   *  drag's override mutates its pose in place. */
+   *  its cost. */
   const results = new WeakMap<object, Derived>();
   const derive = (node: { data?: unknown }, deps: readonly (DerivedDep<unknown> | undefined)[]): Derived => {
     const held = results.get(node);
-    if (held !== undefined && current(held, node, deps)) return held;
+    if (held !== undefined && held.data === node.data && held.memo === nodeMemoGeneration() && sameDepsOf(held.deps, deps)) {
+      return held;
+    }
     const effect = pathEffectOf(node);
-    const generation = outsideGeneration();
     const memo = nodeMemoGeneration();
-    const { value: parts, outside } = withOutsideReads(() => (effect === null
+    const record = emptyDepRecord<unknown>();
+    const parts = deriveRecorded(record, deps, (handed) => (effect === null
       ? null
-      : effectParts(effect, deps.map((d) => (d === undefined ? null : read(d))))));
-    const result: Derived = {
-      data: node.data,
-      nodes: deps.map((d) => d?.node),
-      depData: deps.map((d) => d?.node.data),
-      poses: deps.map((d) => (d === undefined ? undefined : snapshotPose(d.pose))),
-      paths: deps.map((d) => d?.path ?? null),
-      inherited: deps.map((d) => d?.inherited),
-      path: parts === null ? null : pathFromParts(parts),
-      outside: outside ? generation : null,
-      memo,
-    };
+      : effectParts(effect, handed.map((d) => (d === undefined ? null : read(d))))));
+    const result: Derived = { data: node.data, deps: record, path: parts === null ? null : pathFromParts(parts), memo };
     results.set(node, result);
     return result;
   };
@@ -100,21 +84,6 @@ export function createPathEffectDerivations(read: EffectSourceReader): PathEffec
       return { x, y, width, height };
     },
   };
-}
-
-function current(held: Derived, node: { data?: unknown }, deps: readonly (DerivedDep<unknown> | undefined)[]): boolean {
-  if (held.data !== node.data || held.nodes.length !== deps.length || held.memo !== nodeMemoGeneration()) return false;
-  if (held.outside !== null && held.outside !== outsideGeneration()) return false;
-  for (let i = 0; i < deps.length; i++) {
-    const d = deps[i];
-    if (held.nodes[i] !== d?.node) return false;
-    if (d === undefined) continue;
-    if (held.depData[i] !== d.node.data || !samePoseValue(held.poses[i], d.pose)) return false;
-    if (held.paths[i] !== d.path || held.inherited[i] !== d.inherited) return false;
-  }
-  // A hit is still a read, for the scene memo enclosing this one.
-  if (held.outside !== null) noteOutsideRead();
-  return true;
 }
 
 /** The parts a path-effect node paints, as its sources stand, or `null` when
