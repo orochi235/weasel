@@ -30,7 +30,9 @@ export interface InsertSession {
   /** Behaviors from `opts.behaviors`; empty when none were bound. */
   readonly behaviors: readonly InsertBehavior<unknown>[];
   /** Reused gesture context handed to behaviors. Its `origin` holds the
-   *  start point under {@link GESTURE_KEY}, after `onStart` shaped it. */
+   *  start point under {@link GESTURE_KEY}, after `onStart` shaped it and
+   *  Space carried it; at release, the start the shape is drawn from, the
+   *  behaviors' `onMove` answers included. */
   readonly gestureCtx: GestureContext<unknown>;
   /** For committing a behavior's `Op[]`. */
   readonly scene: Scene<unknown, string, unknown> | undefined;

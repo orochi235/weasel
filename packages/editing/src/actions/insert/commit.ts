@@ -2,7 +2,7 @@ import type { DragSample } from '@weasel-js/routing';
 import { resolveParams } from '@weasel-js/routing';
 import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
 import { commitRunOps, type Op, readRunLifecycle, reduceBehaviorEnd, runBehaviorSettled } from '@weasel-js/core';
-import { clearedSelection, restoreSelection, type InsertFrame, type InsertSession } from './session';
+import { GESTURE_KEY, clearedSelection, restoreSelection, type InsertFrame, type InsertSession } from './session';
 import { insertShape, isCommittableExtent } from './shape';
 import * as ops from '@weasel-js/core/ops';
 
@@ -39,6 +39,8 @@ export function commitInsert(
   const resolved = resolveParams(session.opts?.params);
 
   if (session.behaviors.length > 0) {
+    // The start a move behavior answered reaches the release here alone: moves derive theirs from the unshaped one.
+    session.gestureCtx.origin.set(GESTURE_KEY, frame.shaped.start);
     told?.();
     const r = reduceBehaviorEnd(session.behaviors, session.gestureCtx);
     if (r === null) return false;
