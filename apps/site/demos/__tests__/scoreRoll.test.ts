@@ -29,7 +29,7 @@ describe('scoreRoll', () => {
       { step: 0, pitch: { midi: 48 } }, { step: 0, pitch: { midi: 72 } },
     ], SIZE));
     expect(high.y).toBeLessThan(low.y);
-    expect(low.y - high.y).toBeCloseTo((24 / (ROLL_PITCHES.high - ROLL_PITCHES.low)) * (SIZE.height - high.height));
+    expect(low.y - high.y).toBeCloseTo((24 / (ROLL_PITCHES.high - ROLL_PITCHES.low + 1)) * SIZE.height);
     const ends = [{ step: 0, pitch: { midi: ROLL_PITCHES.low } }, { step: 0, pitch: { midi: ROLL_PITCHES.high } }];
     for (const cue of [...SCORE_CUES.map((c) => barOf(c.name, 8)), ends]) {
       for (const bar of notes(scoreRoll(cue, SIZE))) {
@@ -37,6 +37,11 @@ describe('scoreRoll', () => {
         expect(bar.y + bar.height).toBeLessThan(SIZE.height + 1e-9);
       }
     }
+  });
+
+  it.each([SIZE, { width: 560, height: 230 }])('leaves space between two notes a semitone apart at %o', (size) => {
+    const [root, above] = notes(scoreRoll([{ step: 0, pitch: { midi: 60 } }, { step: 0, pitch: { midi: 61 } }], size));
+    expect(root.y - (above.y + above.height)).toBeGreaterThan(0.5);
   });
 
   it('shows dread as held tones and urgency as sixteenths', () => {
