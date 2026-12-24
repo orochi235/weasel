@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { Animator, EventTrack, TimelineOptions } from '@weasel-js/animator';
+import { createHostedAnimator, type Animator, type EventTrack, type TimelineHandle, type TimelineOptions } from '@weasel-js/animator';
 
 let bedStarts = 0;
 let engineNow = 0;
@@ -35,6 +35,7 @@ vi.mock('@weasel-js/audio', () => ({
 const { MUSIC_GAIN, usePlatformerAudio } = await import('../platformer/usePlatformerAudio');
 const { CLIPS } = await import('../platformer/clips');
 const { freshGame } = await import('../platformer/world');
+const { nextAnimState } = await import('../platformer/animState');
 
 type Api = ReturnType<typeof usePlatformerAudio>;
 
@@ -206,6 +207,49 @@ describe('usePlatformerAudio', () => {
         page.mockRestore();
       }
     });
+  });
+
+  it('steps in phase with the run clip through a jump, sounding no step for the landing itself', () => {
+    const hosted = createHostedAnimator({ now: () => engineNow, requestFrame: () => {} });
+    let cycle!: TimelineHandle;
+    const animator: Animator = { ...hosted.animator, timeline: (opts) => (cycle = hosted.animator.timeline(opts)) };
+    const { api } = mount(animator);
+    act(() => api().enableAudio());
+    const g = freshGame();
+    const DT = 1 / 120;
+    const frames = (n: number, on: { onGround: boolean; vx: number; vy: number; hurt?: boolean }) => {
+      for (let i = 0; i < n; i++) {
+        engineNow += DT * 1000;
+        hosted.tick(engineNow);
+        g.player = { ...g.player, body: { ...g.player.body, ...on } };
+        g.anim = nextAnimState(g.anim, { hurt: false, ...on }, DT);
+        api().endFrame(g, true);
+      }
+    };
+    const RUN = { onGround: true, vx: 170, vy: 0 };
+    const half = CLIPS.run.duration / 2;
+    const toMidStride = Math.floor((half * 0.5) / (DT * 1000));
+
+    frames(toMidStride, RUN);
+    expect(cycle.time()).toBeCloseTo(g.anim.phase, 6);
+    expect(api().stats().steps).toBe(0);
+
+    frames(5, { onGround: false, vx: 170, vy: -300 });
+    expect(cycle.isPaused()).toBe(true);
+    frames(1, RUN);
+    expect(cycle.time()).toBeCloseTo(g.anim.phase, 6);
+    // Slow enough for the rate's floor, which the clip and the cycle share.
+    frames(5, { ...RUN, vx: 10 });
+    expect(cycle.time()).toBeCloseTo(g.anim.phase, 6);
+    expect(api().stats().steps).toBe(0);
+
+    // On to just past the next contact, half a cycle in.
+    while (g.anim.phase < half + DT * 1000) frames(1, RUN);
+    expect(api().stats().steps).toBe(1);
+
+    frames(1, { ...RUN, hurt: true });
+    expect(cycle.isPaused()).toBe(true);
+    hosted.dispose();
   });
 
   it('follows the context when the browser suspends it after the unlock', async () => {

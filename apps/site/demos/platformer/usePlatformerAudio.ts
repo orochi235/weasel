@@ -4,7 +4,7 @@ import { bindClip } from '@weasel-js/animator';
 import type { Animator, EventBookingHandle, TimelineHandle } from '@weasel-js/animator';
 import { createAudioEngine, createPatternPlayer } from '@weasel-js/audio';
 import type { AudioEngine, PatternPlayer } from '@weasel-js/audio';
-import { MOVE_SPEED } from './physics';
+import { runRate } from './animState';
 import { playSound, type SoundName } from './sfx';
 import { BED_BUS, BED_STEPS, BED_TEMPO, bedDetune, bedEvents } from './bed';
 import { FOOTSTEPS, STEP } from './footsteps';
@@ -35,9 +35,9 @@ export interface PlatformerAudio {
   /** Call at the top of every frame, simulating or not: moves the listener to
    *  the player and runs the flag impact's delayed music cut. */
   beginFrame: (g: GameRefs) => void;
-  /** Call after the frame's simulation step. Paces the run cycle — and so the
-   *  footsteps it books — from the player's ground speed, and pauses it
-   *  whenever the world is not simulating. */
+  /** Call after the frame's simulation step. Keeps the run cycle — and so the
+   *  footsteps it books — in step with the run clip on screen, and pauses it
+   *  whenever that is not playing. */
   endFrame: (g: GameRefs, simulating: boolean) => void;
   /** One stomp per point, staggered, so a crowd arriving is audible. */
   swarm: (points: readonly { x: number; y: number }[]) => void;
@@ -69,6 +69,8 @@ export function usePlatformerAudio(animator: Animator, onBonk: () => void): Plat
   // What the loop writes and the footstep handler reads back to know the
   // interval a given tick implies.
   const runScale = useRef(1);
+  /** `anim.switches` at the run the cycle was last put in phase with. */
+  const runSwitch = useRef(-1);
   const [stepStats] = useState(createFootstepStats);
   /** The pending restore after a music duck. */
   const unduck = useRef<number | undefined>(undefined);
@@ -209,10 +211,16 @@ export function usePlatformerAudio(animator: Animator, onBonk: () => void): Plat
   const endFrame = useCallback((g: GameRefs, simulating: boolean) => {
     const cycle = runCycle.current;
     if (!cycle) return;
-    const speed = Math.abs(g.player.body.vx);
-    if (simulating && g.player.body.onGround && speed > 1) {
-      runScale.current = Math.max(speed / MOVE_SPEED, 0.2);
+    if (simulating && g.anim.current === 'run') {
+      runScale.current = runRate(g.player.body.vx);
       cycle.setTimeScale(runScale.current);
+      // The simulation owns the playhead, and starts the run clip over at each switch into it. By
+      // now it is past the contact at 0, which is the landing or the standing foot, not a step.
+      if (runSwitch.current !== g.anim.switches) {
+        runSwitch.current = g.anim.switches;
+        cycle.seek(g.anim.phase);
+        stepStats.breakPairing();
+      }
       if (cycle.isPaused()) cycle.resume();
     } else if (!cycle.isPaused()) {
       // The animator ticks the cycle independently of the world, so it has to
