@@ -59,4 +59,13 @@ describe('scriptOffenders', () => {
     const line = "const u = 'https://example.com'; const s = { fontVariantNumeric: 'tabular-nums' };";
     expect(scriptOffenders('x.ts', line)).toHaveLength(1);
   });
+
+  it('passes the word in the table of a file that parses CSS, and still catches type set there', () => {
+    const parser = 'packages/svg/src/propertyText.ts';
+    const table = "const WORDS = ['proportional-nums', 'tabular-nums'];";
+    expect(scriptOffenders(parser, table)).toEqual([]);
+    expect(scriptOffenders('packages/svg/src/other.ts', table)).toHaveLength(1);
+    expect(scriptOffenders(parser, "const s = { fontVariantNumeric: 'tabular-nums' };")).toHaveLength(1);
+    expect(scriptOffenders(parser, "const f = 'var(--wzl-font-numeric)';")).toHaveLength(1);
+  });
 });

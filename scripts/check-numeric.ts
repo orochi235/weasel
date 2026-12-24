@@ -10,6 +10,9 @@
  *   - a rule that takes the helper and also sets `font`, `font-family` or
  *     `font-variant-numeric`. A composed class is declared before the rule that
  *     composes it, so any of those in the same rule quietly replaces it.
+ *
+ * A file that parses CSS (`READS_CSS`) may name the word `tabular-nums`, which it
+ * reads from a document and sets on nothing; the rest still holds there.
  */
 
 import { readFileSync } from 'node:fs';
@@ -28,7 +31,10 @@ const HOME = 'packages/theme/src/numeric.module.css';
 const TAKES_HELPER = /^composes:\s*numeric\s+from\s|^\.numeric\(\)$/;
 const FONT_PROP = /^(font|font-family|font-variant-numeric)\s*:/;
 /** A read, not a definition: a theme or a font switcher may still declare the token. */
-const STRAY = /tabular-nums|var\(\s*--wzl-font-numeric\b/;
+const TOKEN_READ = /var\(\s*--wzl-font-numeric\b/;
+const STRAY = new RegExp(`tabular-nums|${TOKEN_READ.source}`);
+/** Parsers of CSS, whose keyword tables list every value a property takes. */
+const READS_CSS: ReadonlySet<string> = new Set(['packages/svg/src/propertyText.ts']);
 
 export function styleOffenders(path: string, source: string): Offender[] {
   if (path === HOME) return [];
@@ -47,9 +53,10 @@ export function styleOffenders(path: string, source: string): Offender[] {
 
 export function scriptOffenders(path: string, source: string): Offender[] {
   const clean = stripComments(source);
+  const stray = READS_CSS.has(path) ? TOKEN_READ : STRAY;
   const out: Offender[] = [];
   clean.split('\n').forEach((line, i) => {
-    if (/fontVariantNumeric/.test(line) || STRAY.test(line))
+    if (/fontVariantNumeric/.test(line) || stray.test(line))
       out.push({ file: path, line: i + 1, text: line.trim(), why: "put the numeric module's class on the element instead" });
   });
   return out;
