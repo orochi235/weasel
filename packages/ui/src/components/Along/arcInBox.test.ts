@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { arcShape } from '@weasel-js/geom';
 import { arcInBox } from './arcInBox';
 
 describe('arcInBox', () => {
@@ -36,6 +37,18 @@ describe('arcInBox', () => {
     expect(whole.start).toBe(whole.end);
     const none = arcInBox({ at: 90, span: '0px' }, { width: 200, height: 200 });
     expect(none.start).not.toBe(none.end);
+  });
+
+  it('makes a whole turn a closed circle whatever `at` is, in either direction', () => {
+    for (const at of [180.1, 33.3, 0.7, 359.9]) {
+      for (const direction of ['cw', 'ccw'] as const) {
+        for (const span of ['360deg', '1000px'] as const) {
+          const spec = arcInBox({ at, span, direction }, { width: 200, height: 200 });
+          expect(spec.start, `${at} ${direction} ${span}`).toBe(spec.end);
+          expect(arcShape(spec).closed, `${at} ${direction} ${span}`).toBe(true);
+        }
+      }
+    }
   });
 
   it('gives radius 0, never negative, for a box smaller than its inset', () => {
