@@ -217,7 +217,7 @@ describe('Scene — arrival handler hears pose edits in containers with no decla
   }
 
   it.each([
-    ['bare', (scene: ReturnType<typeof withChild>['scene'], fn: () => void) => fn()],
+    ['bare', (_scene: ReturnType<typeof withChild>['scene'], fn: () => void) => fn()],
     ['batched', (scene: ReturnType<typeof withChild>['scene'], fn: () => void) => scene.batch('Edit', fn)],
   ])('settles a resized container, %s, in its own undo step', (_name, run) => {
     const { scene, spy } = withChild();
@@ -233,7 +233,7 @@ describe('Scene — arrival handler hears pose edits in containers with no decla
   });
 
   it.each([
-    ['bare', (scene: ReturnType<typeof withChild>['scene'], fn: () => void) => fn()],
+    ['bare', (_scene: ReturnType<typeof withChild>['scene'], fn: () => void) => fn()],
     ['batched', (scene: ReturnType<typeof withChild>['scene'], fn: () => void) => scene.batch('Edit', fn)],
   ])('names the parent of a posed child, %s', (_name, run) => {
     const { scene, spy } = withChild();

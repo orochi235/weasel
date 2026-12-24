@@ -171,7 +171,7 @@ describe('createNestedHitTester', () => {
 
     it('climbs the hierarchy the adapter gives, for nodes that carry no parent field', () => {
       for (const flag of [{ hidden: true }, { locked: true }]) {
-        const nodes = [
+        const nodes: { id: string; layer: string; pose: ReturnType<typeof box>; isGroup?: boolean; hidden?: boolean; locked?: boolean }[] = [
           { id: 'under', layer: 'a', pose: box(0, 0) },
           { id: 'g', layer: 'a', pose: box(0, 0), isGroup: true, ...flag },
           { id: 'over', layer: 'a', pose: box(0, 0) },
