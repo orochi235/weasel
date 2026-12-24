@@ -122,6 +122,11 @@ describe('stepOf', () => {
     expect(stepOf('surface', derive(weasel, { mode: 'light' }, lookup))).toBe('gray-50');
     expect(stepOf('shadow', derive(weasel, { mode: 'dark' }, lookup))).toBeUndefined();
   });
+
+  it('follows a group-qualified reference as the runtime resolves it', () => {
+    const grouped: ThemeDefinition = { name: 'grouped', extends: 'weasel', semantics: { surface: { ref: 'color.gray-100' } } };
+    expect(stepOf('surface', derive(grouped, { mode: 'light' }, lookupOf(grouped)))).toBe('gray-100');
+  });
 });
 
 describe('writeAt and clearAt', () => {

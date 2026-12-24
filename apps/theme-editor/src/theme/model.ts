@@ -4,6 +4,7 @@ import {
   bakeChain,
   declaredSteps,
   mergeChain,
+  refTarget,
   type DeriveResult,
   type Lookup,
   type RampDef,
@@ -239,8 +240,6 @@ export function ruleSummary(rule: Varying<SemanticRule>): string {
   return String(r.value);
 }
 
-const REF = /^\{([^}.]+)\}$/;
-
 /** The ramp step a token's reference chain ends on; undefined when it ends on a literal. */
 export function stepOf(name: string, result: DeriveResult): string | undefined {
   const seen = new Set<string>();
@@ -248,7 +247,7 @@ export function stepOf(name: string, result: DeriveResult): string | undefined {
     seen.add(n);
     if (getOwn(result.provenance, n)?.layer === 'ramps') return n;
     const value: unknown = getOwn(result.tokens, n)?.value;
-    n = typeof value === 'string' ? REF.exec(value.trim())?.[1] : undefined;
+    n = typeof value === 'string' ? (refTarget(value) ?? undefined) : undefined;
   }
   return undefined;
 }
