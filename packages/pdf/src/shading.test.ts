@@ -268,4 +268,45 @@ describe('paintShading', () => {
     const view = Float64Array.from([3, 0, 0, 0, 3, 0, 0, 0, 1]);
     expect((await render(group('world'), view)).content).toContain('W\nn\n1.5 0 0 1.5 -5 -10 cm\n/Sh1 sh');
   });
+
+  /** The type 2 functions of an RGB shading in order, with the bounds between them. */
+  const ramp = (s: string) => {
+    const color = /<<\/ShadingType[^\n]*\/DeviceRGB[^\n]*/.exec(s)![0];
+    const three = (v: string) => v.split(' ').map(Number);
+    return {
+      bounds: (/\/Bounds \[([^\]]*)\]/.exec(color)?.[1] ?? '').split(' ').filter(Boolean).map(Number),
+      pieces: [...color.matchAll(/\/C0 \[([^\]]*)\] \/C1 \[([^\]]*)\]/g)].map((m) => ({ c0: three(m[1]), c1: three(m[2]) })),
+    };
+  };
+  const linear = (stops: GradStop[], over: object = {}): CommandPaint =>
+    ({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, units: 'local', stops, ...over });
+
+  it.each(['oklab', 'oklch'] as const)('keeps a hard stop hard in %s, at its own offset', async (interpolate) => {
+    const { s } = await render([filled(linear([
+      { offset: 0, color: '#ff0000' }, { offset: 0.337, color: '#00ff00' }, { offset: 0.337, color: '#0000ff' }, { offset: 1, color: '#ffffff' },
+    ], { interpolate }))]);
+    const { bounds, pieces } = ramp(s);
+    const at = bounds.indexOf(0.337);
+    expect(at).toBeGreaterThan(0);
+    expect(pieces[at].c1).toEqual([0, 1, 0]);
+    expect(pieces[at + 1].c0).toEqual([0, 0, 1]);
+  });
+
+  it('clamps a color matrix after blending the stops, as the renderer does', async () => {
+    const doubleRed = [2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+    const fill = filled(linear([{ offset: 0, color: '#000000' }, { offset: 1, color: '#ff0000' }]));
+    const { s } = await render([{ kind: 'group', colorMatrix: doubleRed, children: [fill] }]);
+    expect(ramp(s)).toEqual({
+      bounds: [0.5],
+      pieces: [{ c0: [0, 0, 0], c1: [1, 0, 0] }, { c0: [1, 0, 0], c1: [1, 0, 0] }],
+    });
+  });
+
+  it('lends a transparent stop its neighbor color before a matrix that biases alpha', async () => {
+    const bias = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0.5, 0.5];
+    const fill = filled(linear([{ offset: 0, color: '#ff0000' }, { offset: 1, color: 'transparent' }]));
+    const { s } = await render([{ kind: 'group', colorMatrix: bias, children: [fill] }]);
+    expect(ramp(s).pieces[0]).toEqual({ c0: [1, 0, 0], c1: [1, 0, 0] });
+    expect(s).toContain('/C0 [1] /C1 [0.5]');
+  });
 });

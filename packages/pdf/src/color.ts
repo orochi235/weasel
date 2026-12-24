@@ -10,6 +10,14 @@ export function foldColor(rgba: readonly [number, number, number, number], m: re
   return m ? applyColorMatrix(m, r, g, b, a) : [r, g, b, a];
 }
 
+/** `foldColor` before it clamps, which is affine in the color: what a color blended before the matrix runs is read off. */
+export function foldUnclamped(rgba: readonly [number, number, number, number], m: readonly number[] | null): Rgba {
+  const [r, g, b, a] = rgba;
+  if (!m) return [r, g, b, a];
+  const row = (i: number) => m[i] * r + m[i + 1] * g + m[i + 2] * b + m[i + 3] * a + m[i + 4];
+  return [row(0), row(5), row(10), row(15)];
+}
+
 /** `inner` applied first, then `outer`: the order the renderer's group stack composes them in. */
 export function composeMatrix(outer: readonly number[] | null, inner: readonly number[] | undefined): number[] | null {
   if (!inner) return outer ? [...outer] : null;
