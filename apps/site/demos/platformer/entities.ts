@@ -105,7 +105,3 @@ export function resolveContacts(body: Body, prevBottom: number, enemies: Enemy[]
   });
   return out;
 }
-
-/** True when the player's box covers the goal tile's center. */
-export const atGoal = (body: Body, goal: Vec2): boolean =>
-  overlaps(body.x, body.y, body.width, body.height, goal.x, goal.y, TILE, TILE);
