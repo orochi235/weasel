@@ -153,3 +153,15 @@ export function easedProducer<TPose>(
     return { result, done: t >= 1 };
   };
 }
+
+/** Several graphs' producers as one, each told only the pins among its own nodes, done once all of them are. */
+export function producersTogether<TPose>(
+  parts: readonly { graph: Graph; produce: LiveLayoutProducer<TPose> }[],
+): LiveLayoutProducer<TPose> {
+  if (parts.length === 1) return parts[0]!.produce;
+  return ({ pinned, frame }) => {
+    const frames = parts.map(({ graph, produce }) =>
+      produce({ pinned: new Map([...pinned].filter(([id]) => graph.node(id) !== undefined)), frame }));
+    return { result: new Map(frames.flatMap((f) => [...f.result])), done: frames.every((f) => f.done) };
+  };
+}

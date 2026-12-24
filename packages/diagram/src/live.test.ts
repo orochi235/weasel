@@ -1,4 +1,4 @@
-import { scenePoseFrame } from '@weasel-js/core';
+import { createPageRun, createScene, scenePoseFrame } from '@weasel-js/core';
 import { easeInOutQuad, lerp } from '@weasel-js/geom';
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
@@ -10,6 +10,7 @@ import { force } from './force';
 import { easedProducer, forceProducer, useLiveLayout, type LiveLayout } from './live';
 import { sceneParticipants } from './portLayer';
 import { layered } from './layered';
+import { layoutDiagram } from './layoutAction';
 import { box, graphOf, makeClock, scene } from './liveFixture';
 
 const NO_PINS: ReadonlyMap<NodeId, RectPose> = new Map();
@@ -321,5 +322,48 @@ describe('useLiveLayout', () => {
     act(() => { s.clock.frames(2); });
     expect(route()).toEqual(next);
     expect(s.scene.overrides.ids()).toEqual([]);
+  });
+});
+
+describe('a live layout in a paged scene', () => {
+  /** Two loose shapes on each of two pages. */
+  function paged() {
+    const s = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    createPageRun(s, [{ id: 'p1', width: 1000, height: 1000 }, { id: 'p2', width: 1000, height: 1000 }]);
+    for (const [id, page, x, y] of [['a1', 'p1', 300, 200], ['b1', 'p1', 60, 240], ['a2', 'p2', 500, 400], ['b2', 'p2', 100, 640]] as const) {
+      s.add({ id: id as NodeId, kind: 'mark', layer: 'main', parent: page as NodeId, pose: box(x, y), data: { diagram: {} } });
+    }
+    return s;
+  }
+  const poses = (s: ReturnType<typeof paged>) => ['a1', 'b1', 'a2', 'b2'].map((id) => s.get(id as NodeId)!.pose);
+
+  it.each(['grid', 'tree'])('lands where the layout action lands with %s', (algorithm) => {
+    const s = paged();
+    const written = paged();
+    layoutDiagram(written, sceneParticipants<RectPose>(written as never), algorithm);
+    const clock = makeClock();
+    const { result } = renderHook(() => useLiveLayout<RectPose>({ scene: s as never, source: sceneParticipants<RectPose>(s as never), algorithm, ...clock }));
+    act(() => { result.current.start(); clock.frames(40); });
+    expect(result.current.isRunning()).toBe(false);
+    poses(s).forEach((pose, i) => {
+      expect(pose.x).toBeCloseTo(poses(written)[i]!.x, 6);
+      expect(pose.y).toBeCloseTo(poses(written)[i]!.y, 6);
+    });
+  });
+
+  it("relaxes each page without the other's shapes pushing on it", () => {
+    const clock = makeClock();
+    const s = paged();
+    const alone = paged();
+    alone.removeMany(['a2' as NodeId, 'b2' as NodeId]);
+    for (const at of [s, alone]) {
+      const { result } = renderHook(() => useLiveLayout<RectPose>({ scene: at as never, source: sceneParticipants<RectPose>(at as never), algorithm: 'force', ...clock }));
+      act(() => { result.current.start(); clock.frames(2000); });
+      expect(result.current.isRunning()).toBe(false);
+    }
+    for (const id of ['a1', 'b1'] as NodeId[]) {
+      expect(s.get(id)!.pose.x).toBeCloseTo(alone.get(id)!.pose.x, 0);
+      expect(s.get(id)!.pose.y).toBeCloseTo(alone.get(id)!.pose.y, 0);
+    }
   });
 });

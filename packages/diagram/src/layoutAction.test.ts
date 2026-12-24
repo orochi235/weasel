@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ActionDisabledReason, createScene, type InvocationCtx, type Scene } from '@weasel-js/core';
+import { ActionDisabledReason, createPageRun, createScene, pageIdOf, type InvocationCtx, type Scene } from '@weasel-js/core';
+import { withDiagramRegistry } from './edge';
 import { buildGraph } from './graph';
 import { layered } from './layered';
 import { planOf } from './layout';
-import { LAYOUTS, applyLayout, createLayoutAction, layoutOf } from './layoutAction';
+import { LAYOUTS, applyLayout, createLayoutAction, layoutDiagram, layoutOf } from './layoutAction';
 import { sceneParticipants } from './portLayer';
 import { routesOf } from './routeWrites';
 
@@ -40,6 +41,45 @@ function chain(): Scene<Data, 'main', Rect> {
 
 const graphOf = (scene: Scene<Data, 'main', Rect>) =>
   buildGraph<Rect>(sceneParticipants(scene as never));
+
+describe('a layout in a paged scene', () => {
+  const PAGES = [{ id: 'p1', width: 1000, height: 1000 }, { id: 'p2', width: 1000, height: 1000 }];
+  /** Two shapes on each of two pages, joined on each, and `b1 → a2` between them carrying a bend of its own. */
+  function paged() {
+    const scene = createScene<Data, 'main', Rect>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() as never });
+    createPageRun(scene as never, PAGES);
+    const node = (id: string, page: string, x: number, y: number) =>
+      scene.add({ id: id as never, kind: 'mark', layer: 'main', parent: page as never, pose: { x, y, width: 100, height: 40 }, data: { diagram: {} } });
+    node('a1', 'p1', 300, 200); node('b1', 'p1', 60, 220);
+    node('a2', 'p2', 500, 400); node('b2', 'p2', 100, 640);
+    const edge = (id: string, from: string, to: string, page: string | null, extra: object = {}) => scene.add({
+      id: id as never, kind: 'mark', layer: 'main', ...(page === null ? {} : { parent: page as never }), pose: { x: 0, y: 0, width: 0, height: 0 },
+      data: { diagram: { from: {}, to: {}, ...extra } }, dependsOn: [from, to] as never,
+    });
+    edge('e1', 'a1', 'b1', 'p1'); edge('e2', 'a2', 'b2', 'p2');
+    edge('far', 'b1', 'a2', null, { waypoints: [{ x: 700, y: 700 }], laidOut: [{ x: 700, y: 700 }] });
+    return scene;
+  }
+  const poses = (scene: Scene<Data, 'main', Rect>) => ['a1', 'b1', 'a2', 'b2'].map((id) => scene.get(id as never)!.pose);
+
+  it.each(['grid', 'layered', 'tree'])('lays each page out where its shapes are with %s, once, in one undo entry', (algorithm) => {
+    const scene = paged();
+    const before = poses(scene);
+    const far = scene.get('far' as never)!.data;
+    const at = scene.historyIndex();
+    expect(layoutDiagram(scene, sceneParticipants<Rect>(scene as never), algorithm)).toBeGreaterThan(0);
+    expect(scene.historyIndex()).toBe(at + 1);
+    const [a1, b1, a2, b2] = poses(scene);
+    // In each page's own frame: the corner its two shapes had.
+    expect([Math.min(a1!.x, b1!.x), Math.min(a1!.y, b1!.y)]).toEqual([60, 200]);
+    expect([Math.min(a2!.x, b2!.x), Math.min(a2!.y, b2!.y)]).toEqual([100, 400]);
+    expect(['a1', 'b1', 'a2', 'b2'].map((id) => pageIdOf(scene as never, id as never))).toEqual(['p1', 'p1', 'p2', 'p2']);
+    expect(scene.get('far' as never)!.data).toBe(far);
+    expect(layoutDiagram(scene, sceneParticipants<Rect>(scene as never), algorithm)).toBe(0);
+    scene.undo();
+    expect(poses(scene)).toEqual(before);
+  });
+});
 
 describe('layoutOf', () => {
   it('reads a key LAYOUTS holds, and anything else as layered', () => {

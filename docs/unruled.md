@@ -7625,3 +7625,6 @@ Calls the lanes made without a ruling:
   not in the history, so there is no earlier one to restore (apps.chart.src.pages D5, D10; apps.chart.src.workspace D10).
 - 2026-12-24 (the ruling's direction): WeaselChart's page and zoom outlast a visit to Pipeline mode, held beside the
   document. They are not saved with it (apps.chart.src.workspace D8).
+- 2026-12-24 (the ruling's direction): a layout of a paged scene lays out each page's shapes as a graph of their own,
+  anchored where they are, with those off every page as another. An edge between pages keeps its route, and a live run
+  does the same. Laying out only the page in view was the alternative (apps.chart.src.workspace D6).
