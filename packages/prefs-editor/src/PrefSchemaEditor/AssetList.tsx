@@ -62,9 +62,9 @@ export function AssetList({ assets, elsewhere = NONE, order, selected, changed, 
   const rows = order ? byRank(listed, (row) => row.id, order) : byLabel(listed);
   const headingOfSelected = rows.find((row) => row.id === selected)?.under;
   const [folded, setFolded] = useState<ReadonlySet<AssetHeading>>(new Set());
-  const [lastSelected, setLastSelected] = useState(selected);
-  if (selected !== lastSelected) {
-    setLastSelected(selected);
+  const [last, setLast] = useState({ id: selected, heading: headingOfSelected });
+  if (last.id !== selected || last.heading !== headingOfSelected) {
+    setLast({ id: selected, heading: headingOfSelected });
     if (headingOfSelected !== undefined && folded.has(headingOfSelected)) setFolded(new Set([...folded].filter((h) => h !== headingOfSelected)));
   }
   const fold = (title: AssetHeading): void =>
