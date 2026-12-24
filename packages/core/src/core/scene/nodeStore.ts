@@ -209,6 +209,8 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
     }
     for (const root of rootIds) take(root);
     for (let i = 0; i < ids.length; i++) {
+      // The reverse index holds ids not yet in the scene; one of those takes nothing with it.
+      if (!state.nodes.has(ids[i])) continue;
       for (const dep of dependents.transitiveDependentsOf(ids[i])) take(dep);
     }
     return { ids, removing };

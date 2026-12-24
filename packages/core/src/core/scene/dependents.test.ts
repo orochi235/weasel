@@ -94,3 +94,20 @@ describe('sceneDependentsOf', () => {
     expect(sceneDependentsOf(s, g)).toEqual([]);
   });
 });
+
+describe('Scene.removalClosure', () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const scene = () => createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' as const }] });
+
+  it('gives back an id not yet in the scene alone, though a node already names it', () => {
+    const s = scene();
+    const later = asNodeId('later');
+    const live = s.add({ kind: 'mark', layer: 'main', pose: box, data: {} });
+    const edge = s.add({ kind: 'mark', layer: 'main', pose: box, data: {}, dependsOn: [later] });
+    const label = s.add({ kind: 'mark', layer: 'main', pose: box, data: {}, dependsOn: [live] });
+    expect([...s.removalClosure([later])]).toEqual([later]);
+    expect([...s.removalClosure([later, live])]).toEqual([later, live, label]);
+    expect(s.get(edge)).toBeDefined();
+  });
+});
+
