@@ -14,15 +14,15 @@ import { icon } from '../icons.gen';
 
 const LABEL = 'Release Compound Path';
 
-/** Whether `path` opens a new subpath anywhere past its start, by a move or by drawing on after a close, as
- *  `splitSubpaths` cuts it: cheaper than splitting it to count. */
+/** Whether `path` opens a second subpath, by a move or by drawing on after a close, as `splitSubpaths` cuts it:
+ *  cheaper than splitting it to count. */
 function isCompound(path: PolygonPath): boolean {
-  let found = false;
-  forEachSegment(path.commands, path.coords, (cmd, _ci, _px, _py, i, opens) => {
-    if (i > 0 && (cmd === PATH_M || opens)) found = true;
-    return !found;
+  let opened = 0;
+  forEachSegment(path.commands, path.coords, (cmd, _ci, _px, _py, _i, opens) => {
+    if (cmd === PATH_M || opens) opened++;
+    return opened < 2;
   }, { x: 0, y: 0 });
-  return found;
+  return opened > 1;
 }
 
 /** Whether removing `id` would take a locked node with it, which the scene refuses. */

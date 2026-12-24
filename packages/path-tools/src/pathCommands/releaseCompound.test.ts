@@ -145,6 +145,11 @@ describe('releaseCompoundAction', () => {
     expect(widths()).toEqual([[Number.NaN, 1, 2], [3, 4]]);
   });
 
+  it('is disabled for one contour after a close that opens nothing', () => {
+    const { enabled } = numbered([PATH_Z, PATH_M, PATH_L, PATH_L, PATH_Z], [0, 0, 10, 0, 10, 10]);
+    expect(enabled('compound')).toBe(ActionDisabledReason.NotApplicable);
+  });
+
   it("keeps the compound path's children, lifted out beside its pieces", () => {
     const { scene, g, release } = setup();
     const kid = scene.add({ kind: 'mark', layer: 'default', parent: asNodeId('compound'), pose: box(25), data: { path: square(25) } });
