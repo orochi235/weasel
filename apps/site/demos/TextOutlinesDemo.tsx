@@ -5,7 +5,7 @@ import {
   registerCanvasFont, registerFontOutlines, outlineStatus,
 } from '@weasel-js/font';
 import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/core/renderer';
-import type { RectPose, SceneCanvasApi, Stroke } from '@weasel-js/core';
+import type { RectPose, SceneCanvasApi, Stroke, View } from '@weasel-js/core';
 import type { TextStyle } from '@weasel-js/text';
 import { createTextPreset, type TextNodeData } from '@weasel-js/text-tools';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
@@ -65,7 +65,7 @@ const DEMO_STROKE: Stroke = {
   cap: 'round',
 };
 
-const NODES = [
+export const NODES = [
   { id: 'a', text: 'Ramble 96', size: 96, y: 24, h: 130 },
   { id: 'b', text: 'Handgloves at 28', size: 28, y: 170, h: 44 },
   { id: 'c', text: 'Handgloves at 13', size: 13, y: 228, h: 24 },
@@ -76,6 +76,17 @@ const NODES = [
   pose: { x: 20, y: n.y, width: 560, height: n.h },
   data: { text: n.text, style: style(n.size), fill: { paint: TEXT_FILL } },
 }));
+
+/** The zoom slider's range. */
+export const ZOOM = { min: 1, max: 8, step: 0.25 } as const;
+
+/** Where the 13px line starts, at its vertical middle: the zoom holds it in place, so the small lines stay on the stage as they grow past the threshold. */
+const ANCHOR = { x: 20, y: 240 };
+
+/** The view at `zoom`, keeping {@link ANCHOR} at the screen point it has at 1×. */
+export function outlineView(zoom: number): View {
+  return { x: ANCHOR.x - ANCHOR.x / zoom, y: ANCHOR.y - ANCHOR.y / zoom, scale: { x: zoom, y: zoom } };
+}
 
 export function TextOutlinesDemo() {
   const scene = useScene<TextNodeData, LayerId, RectPose>({
@@ -118,9 +129,9 @@ export function TextOutlinesDemo() {
         <Field orientation="row" label="Zoom" output={`${zoom.toFixed(2)}×`}>
           <InlineRange
             className={css.zoom}
-            min={1}
-            max={8}
-            step={0.25}
+            min={ZOOM.min}
+            max={ZOOM.max}
+            step={ZOOM.step}
             value={zoom}
             aria-label="Zoom"
             data-testid="outline-zoom"
@@ -138,7 +149,7 @@ export function TextOutlinesDemo() {
           backgroundFill={{ color: '#ffffff' }}
           scene={scene}
           features={[TEXT]}
-          view={{ x: 0, y: 0, scale: { x: zoom, y: zoom } }}
+          view={outlineView(zoom)}
         />
       </DemoStage>
     </div>
