@@ -149,6 +149,24 @@ it('draws a box into the group the canvas has entered, where it was drawn', asyn
   expect(box.pose.y).toBeCloseTo(51 - 30, 0);
 });
 
+it('stops the wheel at the zoom the commands stop at', async () => {
+  const { canvas, button, wheel } = await atHome();
+  // Start is 120 wide with a 2-wide outline half inside it, so its fill shows the scale.
+  const scale = () => {
+    const start = startOn(canvas);
+    return start ? (start.right - start.left) / 118 : 0;
+  };
+  // The view is the app's state, so each turn of the wheel zooms the one the last render set.
+  for (let i = 0; i < 40; i++) {
+    wheel(canvas, { x: 40, y: 40 }, -100);
+    await new Promise((done) => setTimeout(done, 20));
+  }
+  await expect.poll(scale).toBeCloseTo(4, 1);
+  fireEvent.click(button('Zoom in'));
+  await new Promise((done) => setTimeout(done, 200));
+  expect(scale()).toBeCloseTo(4, 1);
+});
+
 it("cuts a long name short in the Boxes list, with its page's name still in view", async () => {
   const { view, button, tab, saved, status } = await atHome();
   await saved();

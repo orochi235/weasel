@@ -29,7 +29,7 @@ import { icons as stoatIcons } from '../../icons.table';
 import { ARRANGE } from './arrange';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
-import { useCommands } from './commands';
+import { VIEWPORT, useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog, WatchTrace } from './DispatchLog';
@@ -266,6 +266,7 @@ function StoatEditor() {
                 view={view}
                 onViewChange={setView}
                 viewBounds={panLimit}
+                viewport={VIEWPORT}
                 layers={{ page: { layer: paper, before: 'grid' } }}
                 claimKeys
                 ambient={ARRANGE}

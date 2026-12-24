@@ -1,5 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { HOME_VIEW, useCommand, zoomAt, type NodeId, type Scene, type View } from '@weasel-js/core';
+import {
+  HOME_VIEW, useCommand, zoomAt, type NodeId, type Scene, type SceneCanvasViewport, type View,
+} from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import { CANVAS, type StoatLayer } from './Stoat';
@@ -8,8 +10,10 @@ import type { StoatData } from './drawBox';
 import { recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 
-/** How far the zoom commands may zoom: 25% to 400%. */
+/** How far the main canvas may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
+/** The main canvas's own ways to zoom, the wheel, the zoom keys, and a pinch, held to what the commands are. */
+export const VIEWPORT: SceneCanvasViewport = { zoom: ZOOM_LIMITS, touchZoom: ZOOM_LIMITS };
 /** How far one "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
@@ -46,9 +50,11 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // --8<-- [end:use-commands]
   // The zoom commands zoom about the canvas's center.
-  const zoomBy = (factor: number) => onView((view) => (
-    zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
-  ));
+  const zoomBy = (factor: number) => onView((view) => {
+    // Fitting a large page can leave the view past a limit, and clamping it from there would zoom the other way.
+    const past = factor > 1 ? view.scale.x >= ZOOM_LIMITS.max : view.scale.x <= ZOOM_LIMITS.min;
+    return past ? view : zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS);
+  });
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });
   // The page the view shows most of, or the last it did, fitted whole. Going to another page is the frame's.
