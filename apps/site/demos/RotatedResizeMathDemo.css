@@ -1,4 +1,7 @@
-.rrmd-panel { position: relative; touch-action: none; }
+.rrmd-panel { position: relative; }
+/* Only the draggable panel holds touches; a swipe over a read-only one scrolls the page. */
+.rrmd-panel--drag { touch-action: none; }
+.rrmd-panel:not(.rrmd-panel--drag) .ckd-canvas { touch-action: auto; }
 .rrmd-ghost { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
 .rrmd-overlay-svg { display: block; pointer-events: none; overflow: visible; }
 .rrmd-caption {
