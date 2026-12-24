@@ -85,8 +85,9 @@ export function linesXml(
     seps = [];
     return attrs;
   };
-  for (const piece of pieces) {
-    const { lines, breaks } = splitAtBreaks(piece.text);
+  const split = splitAtBreaks(pieces.map((p) => p.text));
+  for (const [k, piece] of pieces.entries()) {
+    const { lines, breaks } = split[k]!;
     lines.forEach((text, i) => {
       if (i > 0) {
         pending++;
