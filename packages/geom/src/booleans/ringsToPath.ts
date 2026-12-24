@@ -6,7 +6,7 @@
 import { clipper } from './clipper';
 import { multiPolygonToPath, ringsAsDrawn, type Pair } from './adapter';
 import { bridge, type MeshEdge } from './meshOutline';
-import { coverageBoundary } from './coverageBoundary';
+import { coverageBoundary, mergeNear, samePointWithin } from './coverageBoundary';
 import { heldAsFloat32, onEdgeWithin, vertexTree, verticesNear } from './meshJunctions';
 import type { PolygonPath } from '../path';
 
@@ -21,10 +21,30 @@ export function ringsToPath(rings: readonly ArrayLike<number>[]): PolygonPath {
   if (edges.length === 0) return multiPolygonToPath([]);
   // Edges that run along one another, as the sides of overlapping rectangles in a row do, have a winding that changes
   // partway without a crossing, so their pieces do not close until each is split where another's end touches it.
-  const loops = coverageBoundary(edges) ?? coverageBoundary(ringEdges(touching(rings)));
+  // So do the sides of a shape too thin to tell apart, until its points are welded and they cancel.
+  const loops = coverageBoundary(edges);
   if (loops !== null) return ringsAsDrawn(loops);
-  const closed = rings.filter((ring) => ring.length >= 6).map(pairsOf);
+  const joined = touching(welded(rings));
+  const again = coverageBoundary(ringEdges(joined));
+  if (again !== null) return ringsAsDrawn(again);
+  const closed = joined.filter((ring) => ring.length >= 6).map(pairsOf);
   return multiPolygonToPath(closed.length === 0 ? [] : clipper.union([[bridge(closed)]]));
+}
+
+/** `rings` with the points `coverageBoundary` would take for one made one. */
+function welded(rings: readonly ArrayLike<number>[]): number[][] {
+  const xs: number[] = [], ys: number[] = [];
+  for (const ring of rings) for (let k = 0; k + 1 < ring.length; k += 2) { xs.push(ring[k]!); ys.push(ring[k + 1]!); }
+  const to = mergeNear(xs.map((_, i) => i), (i): Pair => [xs[i]!, ys[i]!], samePointWithin(xs, ys));
+  let next = 0;
+  return rings.map((ring) => {
+    const out: number[] = [];
+    for (let k = 0; k + 1 < ring.length; k += 2) {
+      const i = to.get(next++)!;
+      out.push(xs[i]!, ys[i]!);
+    }
+    return out;
+  });
 }
 
 /** `rings` with every vertex that lies on another edge put into it. */

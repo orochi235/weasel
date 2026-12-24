@@ -68,6 +68,13 @@ describe('trianglesToPath', () => {
     }
   });
 
+  it('ringsToPath answers nothing for a shape thinner than its coordinates can hold, beside one it draws', () => {
+    // There and back along a bent line, the way back 1e-30 off where the coordinates are 0.
+    const thin = [0, 0, 189, 0, 0, 121, 0, 1e-30, 0, 121, 189, 0, 0, -1e-30, 193, 8, 77, 0, 1e-30, 0, 77, 0, 193, 8];
+    expect(ringsToPath([thin]).commands).toHaveLength(0);
+    expect(Math.abs(pathSignedArea(ringsToPath([thin, [300, 0, 310, 0, 310, 10, 300, 10]])))).toBeCloseTo(100, 3);
+  });
+
   it('ringsToPath keeps the hole between two rings of opposite winding', () => {
     const path = ringsToPath([[0, 0, 10, 0, 10, 10, 0, 10], [3, 3, 3, 7, 7, 7, 7, 3]]);
     expect(pathContainsPoint(path, 5, 5)).toBe(false);
