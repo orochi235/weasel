@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { registerUnit } from './catalog';
 import { presentRange, presentVector, rangeParts, vectorParts } from './composite';
 import { textOf } from './kind';
 import { decimal } from './kinds/plain';
@@ -66,6 +67,22 @@ describe('presentRange', () => {
   it('keeps both units where the same glyph means different measures', () => {
     const range = presentRange(tag(2, unit('m')), tag(300, duration({ style: 'units' })), undefined, { locale: 'en-US' });
     expect(range.text).toBe('2m–5m');
+  });
+
+  it('keeps both units where two catalog units share a symbol', () => {
+    const release = registerUnit({ name: 'survey-foot', symbol: 'ft' });
+    try {
+      expect(presentRange(tag(2, unit('foot')), tag(5, unit('survey-foot'))).text).toBe('2ft–5ft');
+    } finally {
+      release();
+    }
+  });
+
+  it('shares a unit both ends show, however each names it', () => {
+    expect(presentRange(tag(2, unit(), 'foot'), tag(5, unit(), 'ft')).text).toBe('2–5ft');
+    expect(presentRange(tag(2, unit('foot')), tag(5, unit(), 'ft')).text).toBe('2–5ft');
+    expect(presentRange(tag(2, unit('ft'), 'in'), tag(5, unit('ft'), 'mm')).text).toBe('2–5ft');
+    expect(presentRange(tag(2, unit(), 'nodes'), tag(5, unit('nodes'))).text).toBe('2–5nodes');
   });
 
   it('keeps a closing delimiter after a shared unit on both ends', () => {
