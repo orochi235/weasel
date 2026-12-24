@@ -22,4 +22,14 @@ describe('collectIconRefs', () => {
   it('keeps a ref holding a CRLF line continuation in a module that does not parse', () => {
     expect(collectIconRefs("a(/* @icon */ 'core:a\\\r\nb'); const = ;")).toEqual(['core:ab']);
   });
+
+  it('steps over the comments between an annotation and its literal, parsed or not', () => {
+    const code = [
+      `a(/* @icon */ /* explanation */ 'core:undo');`,
+      `b(/* @icon */ // why, 'core:not'\n  /** more **/ "core:redo");`,
+      `c(/* @icon */ /* a */ x, /* b */ 'core:other');`,
+    ].join('\n');
+    expect(collectIconRefs(code).sort()).toEqual(['core:redo', 'core:undo']);
+    expect(collectIconRefs(`${code} const = ;`).sort()).toEqual(['core:redo', 'core:undo']);
+  });
 });
