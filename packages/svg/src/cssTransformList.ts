@@ -140,6 +140,9 @@ export function recomposed(p: readonly number[]): Affine {
 const ARITY: Readonly<Record<string, number>> = { t: 2, s: 2, r: 1, k: 2, m: 6, M: 6 };
 const arityOf = (code: string): number => getOwn(ARITY, code) ?? 0;
 
+/** Whether `text` is a schema as {@link schemaOf} writes one; empty is two lists with no functions. */
+export const isSchema = (text: string): boolean => [...text].every((code) => getOwn(ARITY, code) !== undefined);
+
 /**
  * How `a` and `b` interpolate, as codes: one per function of the matched prefix, then `M` where the
  * rest of each goes as one matrix. A prefix's `m` and the `M` are decomposed matrices.
