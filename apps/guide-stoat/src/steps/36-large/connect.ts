@@ -57,12 +57,16 @@ export const connectAction = defineAction({
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
       const start = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. Links paint
-      // over the boxes, so they are left out too, and a line crossing a box does not hide it from the drop.
+      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. It passes
+      // through anything else, so a link or a picture over a box does not hide it from the drop.
       const boxAt = (at: At): NodeId | null => {
-        const links = scene.renderOrderNodes().flatMap((n) => (n.data?.role === 'link' ? [n.id] : []));
-        const id = nodeAtPoint(at, [from, ...links]);
-        return id && scene.get(id)?.data?.role === 'box' ? id : null;
+        const passed = [from];
+        let id = nodeAtPoint(at, passed);
+        while (id && scene.get(id)?.data?.role !== 'box') {
+          passed.push(id);
+          id = nodeAtPoint(at, passed);
+        }
+        return id;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
       // and the box centers, but not the grid.
