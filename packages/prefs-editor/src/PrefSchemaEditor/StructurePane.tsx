@@ -7,14 +7,13 @@ import { AddNodeDialog } from './AddNodeDialog';
 import { PaneHeader } from './PaneHeader';
 import type { ActionCatalog } from './useActionCatalog';
 import {
-  blankGroup, childrenOf, type CustomKinds, holdsPages, keyOf, type LinkRule, looseKeys,
+  childrenOf, type CustomKinds, holdsPages, keyOf, type LinkRule, looseKeys,
   nodeAt, parentPath, type PrefTypes, type SchemaNode, type SchemaRoot, schemaTarget, type SchemaTarget,
-  stillUnplaced, VALUE_LINKS, withinDepth,
+  stillUnplaced, VALUE_LINKS,
 } from '@weasel-js/prefs/edit';
 import { DraggedNodes, GHOST_WIDTH, nodeIsPage } from './NodeGhost';
 import type { PaletteItem } from './Palette';
 import type { PartsCatalog } from './PartsList';
-import { treeTakesNew } from './previewDrop';
 import { ShelfLists } from './Shelf';
 import { StoredArea } from './StoredArea';
 import { StructureTools } from './StructureTools';
@@ -112,12 +111,11 @@ function rowIdsOf(rows: readonly TreeNode[], out: string[] = []): string[] {
 }
 
 /** Where the bar's aliases of the selected prefs go: together after the one that leads, to be dragged where they
- *  belong. Null when one of what is selected has no alias to make, or they do not fit there. */
-function aliasTargetOf(schema: SchemaRoot, selected: readonly string[], lead: string | null, maxDepth: number | undefined, pageless: boolean, links: LinkRule): SchemaTarget | null {
+ *  belong. Null when one of what is selected has no alias to make, or `takes` refuses one there. */
+function aliasTargetOf(schema: SchemaRoot, selected: readonly string[], lead: string | null, links: LinkRule, takes: (node: SchemaNode, parent: string | null) => boolean): SchemaTarget | null {
   if (lead === null || !selected.every((p) => nodeAt(schema, p)) || !selected.every((p) => links.can(schema, p))) return null;
   const parent = parentPath(lead);
-  const fits = selected.every((p) => treeTakesNew(schema, links.of(schema, p), parent, maxDepth, pageless));
-  if (!fits && !(parent === null && !isPrefSection(schema))) return null;
+  if (!selected.every((p) => takes(links.of(schema, p), parent))) return null;
   const sibs = Object.keys(childrenOf(nodeAt(schema, parent) ?? schema) ?? {});
   return { parentPath: parent, index: sibs.indexOf(keyOf(lead)) + 1 };
 }
@@ -151,7 +149,9 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
 
   const rules = treeDropRulesFor(schema, links, maxDepth, pageless, fits);
   const { unplacedArea, unplacing, onDragOutside, onDropOutside } = useTreeDragOut(schema, pageless, readOnly, rules, outside, { move, copy, link: alias });
-  const aliasAt = readOnly ? null : aliasTargetOf(schema, selected, lead, maxDepth, pageless, links);
+  const aliasAt = readOnly ? null : aliasTargetOf(schema, selected, lead, links, (node, parent) =>
+    // Beside a leaf on no page, an alias is on none either, waiting to be dragged onto one.
+    rules.takesNew(node, parent) || (paged && parent === null && (!fits || fits(null, [node]))));
   const palettes = usePaletteDrop(schema, pageless, outside, { onChange, move, onExpandedChange, onSelect });
   const { onDrag: onPaletteDrag, onDrop: onPaletteDrop } = palettes;
 
@@ -171,7 +171,7 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
         <StructureTools items={palette} sections={isPrefSection(schema)} ghost={!outsideDraws} disabled={readOnly} pages={paged} onDrag={onPaletteDrag} onDrop={onPaletteDrop}
           branch={branch} links={links}
           onAddPref={readOnly || pageless || !adder.addsPref ? null : () => adder.open('pref')}
-          onAddBranch={readOnly || (branch === 'group' && !withinDepth(adder.parent, [blankGroup()], maxDepth)) ? null : () => adder.open('branch')}
+          onAddBranch={readOnly || !adder.fitsBranch(rules.takesNew) ? null : () => adder.open('branch')}
           onLink={aliasAt === null ? null : () => alias(selected, aliasAt)}
           onRemove={readOnly || selected.length === 0 ? null : onRemove} />,
         toolSlot,

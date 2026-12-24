@@ -27,13 +27,14 @@ export function treeDropRulesFor(schema: SchemaRoot, links: LinkRule, maxDepth: 
     const parent = nodeAt(schema, parentId)!;
     return !!childrenOf(parent) && ids.every((id) => fitsUnder(parent, nodeAt(schema, id)!));
   };
-  /** Whether a drag lands under tree row `parentId`: one of the tree's own rows at `ids`, else the palette's `held`. */
+  /** Whether `node`, which the schema does not hold, may be set down under tree row `parentId`. */
   const takesNew = (node: SchemaNode, parentId: string | null): boolean =>
     treeTakesNew(schema, node, parentId, maxDepth, pageless) && (!fits || fits(parentId, [node]));
   /** Whether the nodes at `ids` may move to tree row `index` under `parentId`, last where unset, as `moveNodes` would take it. */
   const movable = (ids: readonly string[], parentId: string | null, index: number | undefined): boolean =>
     moveProblem(schema, ids, schemaTarget(schema, parentId, index ?? Number.POSITIVE_INFINITY, pageless)) === null;
-  /** `index` is the tree row the drop lands at, among `parentId`'s, last where unset. */
+  /** Whether a drag lands under tree row `parentId`: one of the tree's own rows at `ids`, else the palette's `held`.
+   *  `index` is the tree row the drop lands at, among `parentId`'s, last where unset. */
   const takesDrag = (ids: readonly string[], parentId: string | null, effect: TreeDragEffect, held: PaletteDrag | null, index?: number): boolean => {
     if (ids.length === 0) {
       if (held === null) return false;
@@ -42,5 +43,5 @@ export function treeDropRulesFor(schema: SchemaRoot, links: LinkRule, maxDepth: 
     if (effect === 'link') return canLand(ids, effect) && landing(ids, effect).every((node) => takesNew(node, parentId));
     return takes(ids, parentId) && (effect !== 'move' || movable(ids, parentId, index));
   };
-  return { canLand, landing, takesDrag };
+  return { canLand, landing, takesDrag, takesNew };
 }
