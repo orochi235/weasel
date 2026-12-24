@@ -2,13 +2,11 @@
 
 import type { PrefHostTypes } from './index';
 
-type Slot<K extends string> = PrefHostTypes extends Record<K, infer T> ? T : unknown;
-
 /** What names a glyph: `icon` in {@link PrefHostTypes}. */
-export type PrefIcon = Slot<'icon'>;
+export type PrefIcon = PrefHostTypes extends { icon: infer T } ? T : unknown;
 /** The color ramp an enum option stands for: `ramp` in {@link PrefHostTypes}. */
-export type PrefRamp = Slot<'ramp'>;
+export type PrefRamp = PrefHostTypes extends { ramp: infer T } ? T : unknown;
 /** How a number shows, speaks and reads back: `display` in {@link PrefHostTypes}. */
-export type PrefDisplay = Slot<'display'>;
+export type PrefDisplay = PrefHostTypes extends { display: infer T } ? T : unknown;
 /** The word a number shows for infinity: `infinity` in {@link PrefHostTypes}. */
-export type PrefInfinityText = Slot<'infinity'>;
+export type PrefInfinityText = PrefHostTypes extends { infinity: infer T } ? T : unknown;

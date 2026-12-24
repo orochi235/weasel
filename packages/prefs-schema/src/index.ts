@@ -9,7 +9,40 @@
  *
  * @packageDocumentation
  */
-export * from '@weasel-js/prefs-kernel';
+// By name: a bundler cannot list another package's names through `export *`. `index.test.ts` holds the values to the kernel's.
+export {
+  applyPrefConditions, applyPrefEntryConditions, filterPrefSubtree, flattenPrefValues, isPrefCondition,
+  isPrefCoreLeaf, isPrefKindKnown, isPrefLeaf, isPrefLinearUnit, isPrefScope, isPrefSection, mapPrefConditionPaths,
+  nestPrefValues, paramDefault, paramDefaults, PREF_CONDITION_FIELDS, PREF_CORE_KINDS, PREF_ELSE, PREF_ENTRY,
+  prefAliasedLeaf, prefAliasName, prefAliasTarget, prefBoundedNumber, prefChildrenOf, prefClampNumber,
+  prefConditionHolds, prefConditionInGroup, prefConditionPaths, prefConditionReadsItem, prefDecodedValue,
+  prefDisplayBounds, prefDrawsAsBox, prefGroupIsPage, prefHoldsValue, prefIsEnabled, prefIsShown, prefJudge,
+  prefKindOf, prefLeafAt, prefLeafLacks, prefLeafPathsIn, prefLeaves, prefObjectBase, prefObjectField, prefObjectOf,
+  prefObjectWithField, prefOverrideOptions, prefOverridesOf, prefOwnerAt, prefPairRows, prefReader, prefSchemaHolding,
+  prefScopedDefault, prefScopeOptionValue, prefScopesOf, prefScopeValue, prefSectionLeaves, prefSectionOwner,
+  prefSectionPath, prefShownReader, prefStatusAt, prefStatusIn, prefStatusUnder, prefStoredSelectors, prefStringHeld,
+  prefSwitchOf, prefTaggedAs, prefTagLeafOf, prefUnitAccepts, prefValueAbsent, prefValueAt, prefValueOrDefault,
+  prefVariantDefault, prefVariantOf, prefVariantsOf, PX_UNIT, registerPrefKind, repairPrefValue, resolveOrder,
+  resolvePrefGroupConditions, ROOT_PREF_STATUS, VERSION_RECORD, visiblePrefSubtree,
+} from '@weasel-js/prefs-kernel';
+export type {
+  ParamBase, ParamBoolean, ParamColor, ParamEntry, ParamEnum, ParamEnumOption, ParamGroup, ParamNumber,
+  ParamOptionValue, ParamShape, ParamSpec, ParamValue, ParamValues, PrefAction, PrefActionBase, PrefActionContext,
+  PrefActionControl, PrefActions, PrefAlias, PrefAtPath, PrefAuto, PrefBarLead, PrefBarOverflow, PrefBase,
+  PrefBoolean, PrefBooleanControl, PrefBooleanEncoding, PrefBoundAt, PrefBoundReader, PrefBuiltLeaf, PrefCondition,
+  PrefConditionField, PrefConditionFrom, PrefConditionJudge, PrefConditionReader, PrefConditionsApplied,
+  PrefConditionsOptions, PrefConditionValue, PrefCoreKind, PrefCoreLeaf, PrefCustom, PrefDisplay, PrefDottedHead,
+  PrefEntry, PrefEntryApplied, PrefEnum, PrefEnumBase, PrefEnumControl, PrefEnumEncoding, PrefEnumOption, PrefField,
+  PrefFieldsOf, PrefFlatFieldsOf, PrefFunctionUnit, PrefGroup, PrefGroupAs, PrefGroupAt, PrefGroupPath,
+  PrefHeldValueOf, PrefHostKinds, PrefHostTypes, PrefIcon, PrefInfinityText, PrefKeyNamed, PrefKindDef, PrefLabel,
+  PrefLeaf, PrefLeafOfKind, PrefLeafRest, PrefLinearUnit, PrefList, PrefListControl, PrefMap, PrefNestedFields,
+  PrefNumber, PrefNumberBase, PrefNumberControl, PrefNumberScale, PrefNumberUnit, PrefObject, PrefOverrides,
+  PrefOverridesLookup, PrefOwner, PrefPair, PrefPath, PrefPathJoined, PrefPathKey, PrefPinnedRest, PrefPlainRest,
+  PrefRamp, PrefScope, PrefScopeSpec, PrefSection, PrefSectionAs, PrefSelection, PrefSeparator, PrefStatus,
+  PrefStatusAtOptions, PrefString, PrefStringControl, PrefTagValue, PrefTest, PrefUnion, PrefUnitEntry, PrefUnitScale,
+  PrefUnitScaleOf, PrefUnitSymbolOf, PrefUnitSystem, PrefUnitText, PrefUnsetValueOf, PrefValidator, PrefValueAt,
+  PrefValueBase, PrefValueOf, PrefValuesOf, PrefWeighted, PrefWeights, PresetDescription,
+} from '@weasel-js/prefs-kernel';
 // Each of these stands over the kernel's own of the same name.
 export { pref } from './build';
 export { prefUnit, resolvePrefUnit, type ResolvedPrefUnit } from './unit';

@@ -1,6 +1,5 @@
 // A number leaf's bounds, step, and stops as its display unit shows them.
 
-import type { Endless } from './numbers';
 import type { PrefNumber } from './schema';
 import { isPrefLinearUnit, resolvePrefUnit } from './unit';
 
@@ -20,7 +19,7 @@ import { isPrefLinearUnit, resolvePrefUnit } from './unit';
  */
 export function prefDisplayBounds(
   p: PrefNumber,
-): { min?: number; max?: number; step: number; endless?: Endless; stops?: readonly number[] } {
+): { min?: number; max?: number; step: number; endless?: 'min' | 'max' | 'both'; stops?: readonly number[] } {
   const ends = p.endless === undefined ? {} : { endless: p.endless };
   if (!p.unit) return { min: p.min, max: p.max, step: p.step ?? 1, ...ends, ...(p.stops ? { stops: shownStops(p.stops, (v) => v, p.min, p.max) } : {}) };
   const { toDisplay, toDisplayExact, fromDisplay, places } = resolvePrefUnit(p.unit);
