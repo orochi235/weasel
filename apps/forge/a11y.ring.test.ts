@@ -3,9 +3,16 @@ import { type Browser, finishing, unringed } from './a11y.ring';
 
 const focusOf = HTMLElement.prototype.focus;
 
+/** The outlines on the page that show, as a picture of all of it would hold them. */
+const painted = () =>
+  [...document.querySelectorAll<HTMLElement>('*')]
+    .filter((el) => el.style.outlineStyle === 'solid' && el.style.outlineColor !== 'transparent')
+    .map((el) => el.textContent)
+    .join();
+
 /** Tab moves through `order`, as the page's tab order would, then leaves the document. */
 const keyboard = (order: () => HTMLElement[]): Browser => ({
-  page: { screenshot: async () => 'the same pixels focused or not' },
+  page: { screenshot: async () => painted() },
   userEvent: {
     keyboard: async () => {
       const stops = order();
@@ -114,6 +121,76 @@ describe('unringed', () => {
     const portal = document.body.appendChild(button('portal', false));
     const start = () => document.querySelector<HTMLElement>('button')!;
     expect(await unringed(host, keyboard(() => [start(), first, portal]))).toEqual(['<button> "portal"']);
+  });
+});
+
+describe('unringed on a stop whose ring cannot be taken on trust', () => {
+  const start = () => document.querySelector<HTMLElement>('button')!;
+  /** Keeps focus inside `box`, as a modal does. */
+  const trap = (box: HTMLElement, back: HTMLElement) =>
+    document.addEventListener('focusin', (e) => { if (!box.contains(e.target as Node)) back.focus(); }, { signal: released.signal });
+  let released: AbortController;
+  beforeEach(() => { released = new AbortController(); });
+  afterEach(() => released.abort());
+
+  it('judges a stop in a focus trap against a probe inside the trap', async () => {
+    const [bare, ringed] = [button('bare', false), button('ringed', true)];
+    host.append(bare, ringed);
+    bare.addEventListener('focus', () => trap(host, bare), { once: true });
+    expect(await unringed(host, keyboard(() => [start(), bare, ringed]))).toEqual(['<button> "bare"']);
+  });
+
+  it('reports a stop that lets focus go nowhere else as not compared', async () => {
+    const stop = button('stop', true);
+    host.append(stop);
+    stop.addEventListener('focus', () => trap(stop, stop), { once: true });
+    expect(await unringed(host, keyboard(() => [start(), stop]))).toEqual(['<button> "stop" could not be compared focused and not']);
+  });
+
+  it('does not count a trap that takes focus back while the picture is taken', async () => {
+    const stop = button('stop', true);
+    host.append(stop);
+    const browser = keyboard(() => [start(), stop]);
+    browser.page.screenshot = async () => {
+      stop.focus();
+      return painted();
+    };
+    expect(await unringed(host, browser)).toEqual(['<button> "stop" could not be compared focused and not']);
+  });
+
+  it('reports a portaled stop that goes when focus leaves it, and the walk it ended', async () => {
+    const [first, last] = [button('first', true), button('last', false)];
+    host.append(first, last);
+    const item = document.body.appendChild(button('item', true));
+    item.addEventListener('blur', () => item.remove());
+    expect(await unringed(host, keyboard(() => [start(), first, item, last]))).toEqual([
+      '<button> "item" could not be compared focused and not',
+      'the walk ended early: <button> "item" did not keep focus, so the stops after it went unchecked',
+    ]);
+  });
+
+  it('reports a stop whose outline is transparent', async () => {
+    const stop = button('clear', true);
+    stop.style.outlineColor = 'transparent';
+    host.append(stop);
+    expect(await unringed(host, keyboard(() => [start(), stop]))).toEqual(['<button> "clear"']);
+  });
+
+  it('pictures the parent too when it is the one that draws the ring', async () => {
+    const field = document.createElement('div');
+    const input = button('input', false);
+    field.append(input);
+    host.append(field);
+    field.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+    input.getBoundingClientRect = () => new DOMRect(80, 40, 20, 20);
+    field.addEventListener('focusin', () => { field.style.outlineStyle = 'solid'; });
+    field.addEventListener('focusout', () => { field.style.outlineStyle = 'none'; });
+    const browser = keyboard(() => [start(), input]);
+    browser.page.screenshot = async ({ element }) => {
+      const { left, width } = (element as HTMLElement).style;
+      return Number.parseFloat(left) <= -4 && Number.parseFloat(width) >= 208 ? painted() : 'inside the field';
+    };
+    expect(await unringed(host, browser)).toEqual([]);
   });
 });
 

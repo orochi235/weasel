@@ -7427,3 +7427,10 @@ Calls the lanes made without a ruling:
   the body's box, not of the padded row.
 - 2026-12-23 (the fixer's call): `applyDiagramEdit` and `applyNodeResizes` with `pin: false` unpin what the edit
   moved, including an item the author had pinned. Leaving an existing pin alone was the alternative.
+
+## Audit scour fix 1392 (2026-12-24): forge's accessibility sweep
+
+- 2026-12-24 (the fixer's call): forge's focus-ring sweep reports a stop it could not compare focused and not, such as
+  one in a trap that lets focus go nowhere else or one that goes when focus leaves it, instead of passing it as
+  ringed. A stop that loses focus for good while compared ends the walk, which the sweep reports too. An entry in
+  `apps/forge/a11y.known.ts` can excuse either. Only a visible difference counts as a ring, never a style change alone.
