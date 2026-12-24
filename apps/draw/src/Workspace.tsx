@@ -14,7 +14,7 @@ import { NoticesPublisher } from './NoticesPublisher';
 import { drawToolOptionValues } from './toolOptions';
 import type { DrawScene, WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { ModeBreadcrumb } from './modality/chrome/ModeBreadcrumb';
-import { canvasAlphaFor, useDrawEnteredGroup, useEnteredGroupLabel } from './modality/enteredGroup';
+import { canvasAlphaFor, useEnteredGroupLabel, type DrawEnteredGroup } from './modality/enteredGroup';
 import { useCanvasModes, useModeTargetLabel } from './modality/useCanvasModes';
 import type { UseModalityReturn } from './modality/useModality';
 import { useModeId } from '@weasel-js/modes/react';
@@ -51,6 +51,8 @@ export interface WorkspaceProps {
   /** Which measurement is picked; the measurements are nodes on the annotation layer. */
   measurements: Measurements;
   modality: UseModalityReturn;
+  /** The entered group, which the loupe's source shares. */
+  group: DrawEnteredGroup;
   /** The `.wd-canvas-host` element, which the text-edit overlay and the toasts mount in. */
   hostRef: RefObject<HTMLDivElement | null>;
   textEdit: UseSceneTextEditReturn;
@@ -89,7 +91,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
   const spacingHints = useSpacingHints();
   const pathOverlays = usePathOverlays();
   const symmetry = useSymmetry(scene, page);
-  const group = useDrawEnteredGroup(scene);
+  const { group } = props;
   const groupLabel = useEnteredGroupLabel(group, scene);
   const leaveAll = group.entered.leaveAll;
   const groupCrumb = useMemo(
