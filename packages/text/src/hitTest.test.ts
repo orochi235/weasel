@@ -9,13 +9,14 @@
  * advance (8).
  */
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
-import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import { registerFont, setFontFallbackPolicy, FIXTURE_FONT } from '@weasel-js/font';
+import { _resetFallbackForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from './test-seams';
 import { caretIndexAt, textPoseContainsPoint } from './hitTest';
 import type { TextPose } from './pose';
 import { bidi } from '@weasel-js/bidi';
 import { registerBidi } from './layout/bidiRegistry';
+import { layoutTextPose } from './layout/textPoseLayout';
 
 const pose: TextPose = { x: 10, y: 20, width: 100, height: 40, text: 'hi' };
 
@@ -287,6 +288,20 @@ describe('caretIndexAt', () => {
     });
     expect(caretIndexAt(-2, 5, p)).toBe(0);
     expect(caretIndexAt(-8, 5, p)).toBe(1);
+  });
+
+  it('clamps a click above the text to 0, though the leading run is not laid out yet', async () => {
+    setFontFallbackPolicy('none');
+    const declared = registerFont('slow', {}, '/fonts/slow.json', '/fonts/slow.png', { lazy: true }).catch(() => {});
+    try {
+      _resetLayoutCacheForTests();
+      const p = textPose({ text: 'ABAB', runs: [{ text: 'AB', fontFamily: 'slow' }, { text: 'AB' }] });
+      expect(layoutTextPose(p).laid.lines[0]!.cells[0]!.srcIndex).toBe(2);
+      expect(caretIndexAt(5, -50, p)).toBe(0);
+    } finally {
+      await declared;
+      _resetFallbackForTests();
+    }
   });
 
   it('stops on the side of the character under the pointer where the direction changes', async () => {

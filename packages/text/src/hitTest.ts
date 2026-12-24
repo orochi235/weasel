@@ -106,7 +106,7 @@ export function caretIndexAt(x: number, y: number, pose: TextPose, opts: CaretIn
   if (lines.length === 0) return 0;
 
   const last = lines[lines.length - 1];
-  if (y < dy + lines[0].y0) return lines[0].cells[0]?.srcIndex ?? lines[0].srcEnd;
+  if (y < dy + lines[0].y0) return 0;
   if (y >= dy + last.y1) return pose.text.length;
 
   let line = last;
