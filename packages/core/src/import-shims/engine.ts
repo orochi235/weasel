@@ -180,7 +180,7 @@ export type { AimOutline, AimPoint, AimRect, AimSpace, RectAim, ViewAim } from '
 export type { CoreIconName } from '../icons.gen';
 export { childVerdict } from '../interactions/actions/admitsChild';
 export type { ChildReader } from '../interactions/actions/admitsChild';
-export { swappable } from '../interactions/actions/canSwap';
+export { swappable, swapLocked } from '../interactions/actions/canSwap';
 export type { CanSwapDep } from '../interactions/actions/canSwap';
 export { commitOps, commitSelectionFrom, createCommitSelectionOps, defaultCommitAdapter, operandMethods } from '../interactions/actions/defaultCommitAdapter';
 export type { CommitSelection, CommitSelectionMethods } from '../interactions/actions/defaultCommitAdapter';

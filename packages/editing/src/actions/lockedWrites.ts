@@ -2,12 +2,15 @@ import type { NodeId, Op, Scene } from '@weasel-js/core';
 import { writtenBy, commitOps, finishTransformOps, rootsAmong, subtreeIds } from '@weasel-js/core';
 import { ActionDisabledReason, type ActionDeps } from '@weasel-js/routing';
 
-/** Whether committing `ops` would write the pose or data of a locked node, which the scene's lock guard refuses:
- *  an envelope moves, turns, or mirrors by rewriting its sources, and one of them may be locked. */
+/** Whether committing `ops` would write the pose or data of a locked node, or move one to another layer, which the
+ *  scene's lock guard refuses: an envelope moves, turns, or mirrors by rewriting its sources, and a layer change
+ *  carries a node's whole subtree. */
 export function writesLocked(scene: Scene<unknown, string, unknown>, ops: readonly Op[]): boolean {
   if (ops.length === 0 || typeof scene.isLocked !== 'function') return false;
   const written = writtenBy(scene, ops);
-  return written !== null && anyLocked(scene, [...written.keys()] as NodeId[]);
+  if (written !== null && anyLocked(scene, [...written.keys()] as NodeId[])) return true;
+  return ops.some((op) => op.name === 'setLayer' && scene.get((op.args as { id: NodeId }).id) !== undefined
+    && anyLocked(scene, subtreeIds(scene, (op.args as { id: NodeId }).id)));
 }
 
 /** Whether any of `ids` is locked: by its own flag, a group holding it, or its layer. */
