@@ -4,7 +4,10 @@
  * under the pointer, selected or not, else (when what is under it is selected,
  * or nothing is) to the first selected node with an editable path; the
  * gesture-side hit-test (via `buildAffordanceAt`) and the
- * `pathEditingOverlayLayer` chrome both gate on that id.
+ * `pathEditingOverlayLayer` chrome both gate on that id. An unselected path
+ * under the pointer is selected first, as a plain click would, since the
+ * canvas edits a path only while it is selected; when the selection refuses
+ * it, nothing opens.
  *
  * A selected path effect hiding its sources edits its path source.
  *
@@ -42,6 +45,17 @@ function pathEditTarget(deps: ActionDeps | undefined, world: { x: number; y: num
   return null;
 }
 
+const NO_MODS = { alt: false, ctrl: false, meta: false, shift: false };
+
+/** Selects `target` as a plain click would when it is not already selected. False when the selection refuses it. */
+function selectTarget(deps: ActionDeps, target: string): boolean {
+  const selection = deps.selection;
+  if (!selection) return false;
+  if (selection.get().includes(target as NodeId)) return true;
+  selection.applyClick(target as NodeId, NO_MODS);
+  return selection.get().includes(target as NodeId);
+}
+
 export const enterPathEditAction = defineAction({
   id: 'enterPathEdit',
   label: 'Edit path anchors',
@@ -57,12 +71,15 @@ export const enterPathEditAction = defineAction({
     opts: { id: 'enterPathEdit.doubleClick', yields: true },
   }],
   eligible: { mode: 'normal' },
-  requires: ['editAnchors', 'operands', 'nodeAtPoint', 'hitAt', 'scene'],
+  requires: ['editAnchors', 'operands', 'selection', 'nodeAtPoint', 'hitAt', 'scene'],
   invoker: {
     timing: 'immediate',
     run(deps, params) {
       const target = pathEditTarget(deps, params?.world);
-      if (target !== null) deps.editAnchors!.setEditingId(target);
+      if (target === null) return;
+      // Only a target under the pointer can be unselected: the fallbacks come from the selection.
+      if (params?.world && !selectTarget(deps, target)) return;
+      deps.editAnchors!.setEditingId(target);
     },
   },
   // A double-click naming a group above the path under it is the group's, not this action's.
