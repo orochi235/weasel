@@ -56,7 +56,7 @@ export function setup(
   const data = () => scene.get(line)!.data;
   const widths = () => data().stroke?.vertexWidths;
   const overlay = result.current.overlay as RenderLayer<unknown>;
-  const marks = () => overlay.draw(undefined, VIEW, { width: 400, height: 400, dpr: 1 }) as DrawCommand[];
+  const marks = () => overlay.draw(undefined, view, { width: 400, height: 400, dpr: 1 }) as DrawCommand[];
   const bounds = () => defaultPaintBounds(scene.get(line)!, scene.get(line)!.pose, VIEW)!;
   /** A press and release at `at` with `params`, as a drag carrying the panel's session params starts. */
   const pressWith = (at: { x: number; y: number }, params: Record<string, unknown>) => {
