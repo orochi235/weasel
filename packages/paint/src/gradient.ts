@@ -14,6 +14,9 @@ export interface ResolvedGradientStop {
   rgba: readonly [number, number, number, number];
 }
 
+/** How many steps stand in for a ramp in another space as plain sRGB stops: enough that a hue arc reads as a curve. */
+export const RAMP_SAMPLES = 24;
+
 /** Narrow a paint to the gradient members of `Paint`. */
 export function isGradientPaint(fill: Paint | null | undefined): fill is GradientPaint {
   if (fill == null) return false;

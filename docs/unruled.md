@@ -7485,3 +7485,6 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): `lerpStroke` against a missing stroke keeps the present one's `dashOffset`, as it
   keeps every field but the widths and the paint. It slid the offset from zero, which still holds between two strokes
   (`paint.color` D12).
+- 2026-12-24 (the fixer's call): `lerpPaint` between gradients of one kind that blend in different spaces answers extra
+  stops, 24 steps to a span, blended in sRGB, so nothing jumps halfway. Taking the nearer side's space, or holding each
+  whole until halfway, were the alternatives (`paint.color` D18).

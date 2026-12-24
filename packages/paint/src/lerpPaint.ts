@@ -5,9 +5,10 @@
  * muddy brown.
  */
 import { rgbaToHex, tryParseColor } from './color';
+import type { ColorSpace } from './colorSpaces';
 import { isSolidPaint } from './commandPaint';
 import { mixOklab } from './mix';
-import { isGradientPaint } from './gradient';
+import { isGradientPaint, lerpPremultiplied, RAMP_SAMPLES } from './gradient';
 import { paintAlpha, paintWithAlpha } from './paintDefaults';
 import { lerp } from './scalar';
 import { shortArc } from './shortArc';
@@ -55,9 +56,10 @@ function fadedPaint(paint: Paint, share: number): Paint {
  *
  * A missing side is the other's paint fully transparent, so a paint of any
  * kind fades in or out. Two solids mix through OKLab. Two gradients of one
- * kind with as many stops interpolate their geometry and every stop. Any other
- * pair — a pattern, two unlike gradients, a color `parseColor` cannot read —
- * holds `a` until halfway and `b` after.
+ * kind with as many stops interpolate their geometry and every stop; where they
+ * blend in different spaces, a paint between them has more stops, sampled from
+ * both, and blends in sRGB. Any other pair — a pattern, two unlike gradients, a
+ * color `parseColor` cannot read — holds `a` until halfway and `b` after.
  */
 export function lerpPaint(a: Paint | undefined, b: Paint | undefined, t: number): Paint | undefined {
   if (a === undefined) return b && fadedPaint(b, t);
@@ -88,6 +90,34 @@ function lerpStops(a: readonly GradStop[], b: readonly GradStop[], t: number): G
   return out;
 }
 
+const spaceOf = (paint: GradientPaint): ColorSpace => paint.interpolate ?? 'rgb';
+
+/** `t` of the way between two ramps blended in different spaces, as stops to blend in sRGB: each pair of neighboring
+ *  stops is sampled along its span, each side in its own space. `null` where a color cannot be read. */
+function lerpRamps(a: GradientPaint, b: GradientPaint, t: number): GradStop[] | null {
+  const read = (paint: GradientPaint) => byOffset(paint.stops).map(({ offset, color }) => ({ offset, rgba: rgbaOf(color, 1) }));
+  const from = read(a), to = read(b);
+  const out: GradStop[] = [];
+  for (const [i, p1] of from.entries()) {
+    const q1 = to[i]!;
+    if (p1.rgba === null || q1.rgba === null) return null;
+    const p0 = from[i - 1], q0 = to[i - 1];
+    if (p0?.rgba && q0?.rgba && (p0.offset !== p1.offset || q0.offset !== q1.offset)) {
+      for (let step = 1; step < RAMP_SAMPLES; step++) {
+        const f = step / RAMP_SAMPLES;
+        out.push({
+          offset: lerp(lerp(p0.offset, p1.offset, f), lerp(q0.offset, q1.offset, f), t),
+          color: rgbaToHex(mixColor(
+            lerpPremultiplied(p0.rgba, p1.rgba, f, spaceOf(a)), lerpPremultiplied(q0.rgba, q1.rgba, f, spaceOf(b)), t,
+          )),
+        });
+      }
+    }
+    out.push({ offset: lerp(p1.offset, q1.offset, t), color: rgbaToHex(mixColor(p1.rgba, q1.rgba, t)) });
+  }
+  return out;
+}
+
 /** A stop's color `t` of the way from `a` to `b`, alpha included, or `null` where either cannot be read. */
 function mixStopColor(a: string, b: string, t: number): string | null {
   if (a === b) return a;
@@ -104,16 +134,19 @@ function lerpGradient(a: GradientPaint, b: GradientPaint, t: number): Paint | nu
   if (a.kind !== b.kind || a.stops.length !== b.stops.length) return null;
   if ((a.units ?? 'screen') !== (b.units ?? 'screen')) return null;
   const pt = (p: { x: number; y: number }, q: { x: number; y: number }) => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) });
-  const stops = lerpStops(a.stops, b.stops, t);
+  // Each end keeps its own stops and space; between them, no one space blends as both do.
+  const ramp = t !== 0 && t !== 1 && spaceOf(a) !== spaceOf(b) ? lerpRamps(a, b, t) : null;
+  const stops = ramp ?? lerpStops(a.stops, b.stops, t);
   if (stops === null) return null;
   const opacity = a.opacity === undefined && b.opacity === undefined
     ? undefined
     : lerp(a.opacity ?? 1, b.opacity ?? 1, t);
   const near = t < 0.5 ? a : b;
+  const interpolate = ramp ? 'rgb' : near.interpolate;
   const common = {
     stops,
     ...(near.units === undefined ? {} : { units: near.units }),
-    ...(near.interpolate === undefined ? {} : { interpolate: near.interpolate }),
+    ...(interpolate === undefined ? {} : { interpolate }),
     ...(opacity === undefined ? {} : { opacity }),
   };
   if (a.kind === 'linear-gradient' && b.kind === 'linear-gradient') {

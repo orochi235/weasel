@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { lerpFill, lerpPaint, lerpStroke } from './lerpPaint';
-import type { Paint, Stroke } from './paint';
+import { parseColor } from './color';
+import { sampleGradientStops } from './gradient';
+import type { GradientPaint, Paint, Stroke } from './paint';
 
 describe('lerpPaint', () => {
   it('holds a color it cannot read until halfway, rather than throwing', () => {
@@ -78,6 +80,28 @@ describe('lerpPaint', () => {
     const mid = lerpPaint(a, b, 0.5) as typeof a;
     expect(mid.to).toEqual({ x: 2, y: 0 });
     expect(mid.stops[0]!.color).not.toBe('#000000');
+  });
+
+  it('moves smoothly between gradients that blend in different spaces', () => {
+    const ramp = (interpolate: GradientPaint['interpolate'], end: string): GradientPaint => ({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, interpolate,
+      stops: [{ offset: 0, color: '#ff0000' }, { offset: 0.4, color: '#00ff00' }, { offset: 0.4, color: '#000000' }, { offset: 1, color: end }],
+    });
+    const farthest = (p: GradientPaint, q: GradientPaint): number => Math.max(...Array.from({ length: 101 }, (_, i) => {
+      const [x, y] = [p, q].map((g) => parseColor(sampleGradientStops(g.stops, i / 100, g.interpolate)));
+      return Math.max(...x!.map((v, c) => Math.abs(v - y![c]!)));
+    }));
+    for (const [from, to] of [['rgb', 'oklab'], [undefined, 'oklch'], ['oklch', 'oklab']] as const) {
+      const a = ramp(from, '#ffffff'), b = ramp(to, '#0000ff80');
+      const at = (t: number) => lerpPaint(a, b, t) as GradientPaint;
+      expect(farthest(at(0.4999), at(0.5001))).toBeLessThan(0.01);
+      // A channel leaves 0 steeply, so the first straight step beside a pure color sits off the curve.
+      expect(farthest(a, at(1e-4))).toBeLessThan(0.1);
+      expect(farthest(at(1 - 1e-4), b)).toBeLessThan(0.1);
+      expect(at(0)).toEqual(a);
+      expect(at(1)).toEqual(b);
+    }
+    expect((lerpPaint(ramp(undefined, '#fff'), ramp('rgb', '#000'), 0.5) as GradientPaint).stops).toHaveLength(4);
   });
 
   it('pairs stops by offset, whatever order each list holds them in', () => {
