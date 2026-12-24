@@ -274,6 +274,7 @@ function StoatEditor() {
                   features={features}
                   ingestion={ingestion}
                   snap={snap.on ? SNAP_ON : SNAP_OFF}
+                  selectTool={DRAG_OPTIONS}
                   layers={{ page: { layer: paper, before: 'grid' } }}
                   yoke={yoke}
                   toolOptionValues={toolOptions}

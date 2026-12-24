@@ -309,6 +309,7 @@ function StoatEditor() {
                 scene={scene}
                 selection={selection}
                 features={FEATURES}
+                selectTool={DRAG_OPTIONS}
                 insertNodeFactories={GROUP_FACTORIES}
                 actions={ACTIONS}
                 defaultView={OVERVIEW_FIT}

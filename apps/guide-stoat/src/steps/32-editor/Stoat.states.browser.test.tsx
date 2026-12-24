@@ -196,6 +196,25 @@ it('leaves a zoomed overview alone when a page is renamed, and fits it again whe
   await expect.poll(() => look(overview) === before).toBe(false);
 });
 
+it('holds a box resized on the overview to the 60 by 40 minimum', async () => {
+  const { overview, wheel, drag, select, entries, saved } = await atHome();
+  await select('Start');
+  for (let i = 0; i < 40; i++) {
+    const start = startOn(overview);
+    if (start && start.right - start.left > 80) break;
+    wheel(overview, start ? { x: start.left, y: start.top } : { x: 20, y: 60 }, -60);
+    await new Promise((done) => setTimeout(done, 50));
+  }
+  const start = startOn(overview)!;
+  expect(start.right - start.left).toBeGreaterThan(80);
+  const before = entries();
+  drag(overview, { x: start.right + 1, y: start.bottom + 1 }, { x: start.left + 10, y: start.top + 5 }, { ctrlKey: true });
+  await expect.poll(() => entries().length).toBe(before.length + 1);
+  const { pose } = (await saved()).find((n) => n.id === 'start')!;
+  expect(pose.width).toBeCloseTo(60, 3);
+  expect(pose.height).toBeCloseTo(40, 3);
+});
+
 it("cuts a long name short in the Boxes list, with its page's name still in view", async () => {
   const { view, button, tab, saved, status } = await atHome();
   await saved();
