@@ -1,7 +1,7 @@
 // A condition over other leaves' values, held as data so a schema carrying
 // one still exports as a literal and survives a draft.
 
-import { isPlainObject } from '@weasel-js/registry';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 
 /** What a condition can compare a leaf's value against. `null` stands for
  *  nothing held: a missing value as well as a stored `null`. A number is a finite one, as JSON holds it. */
@@ -66,7 +66,9 @@ export type PrefConditionReader = (path: string, from?: PrefConditionFrom) => un
 
 /** The `PrefTest` keys that compare a number by order. */
 export const ORDERINGS = ['above', 'below', 'atLeast', 'atMost'] as const;
-const TEST_KEYS: ReadonlySet<string> = new Set(['path', 'from', 'is', 'isNot', 'in', ...ORDERINGS]);
+/** The `PrefTest` keys that compare the value; a test holding none asks whether it is set. */
+const OPERATORS = ['is', 'isNot', 'in', ...ORDERINGS] as const;
+const TEST_KEYS: ReadonlySet<string> = new Set(['path', 'from', ...OPERATORS]);
 
 const isValue = (v: unknown): v is PrefConditionValue =>
   v === null || typeof v === 'string' || Number.isFinite(v) || typeof v === 'boolean';
@@ -74,10 +76,11 @@ const isValue = (v: unknown): v is PrefConditionValue =>
 /** Which shape a condition takes: all of its parts, any of them, the negation of one, or a single test. */
 export type Form = 'all' | 'any' | 'not' | 'test';
 
-/** Which form `value` is, judged on its own keys and not on what it holds. */
+/** Which form `value` is, judged on its own keys and not on what it holds. A key holding `undefined` is as good as
+ *  absent, as JSON writes it. */
 export function formOf(value: unknown): Form | undefined {
   if (!isPlainObject(value)) return undefined;
-  const keys = Object.keys(value);
+  const keys = Object.keys(value).filter((key) => getOwn(value, key) !== undefined);
   if (keys.length === 1 && (keys[0] === 'all' || keys[0] === 'any')) return Array.isArray(value[keys[0]]) ? keys[0] : undefined;
   if (keys.length === 1 && keys[0] === 'not') return 'not';
   if (typeof value.path !== 'string' || !keys.every((key) => TEST_KEYS.has(key))) return undefined;
@@ -118,8 +121,7 @@ function isSet(held: unknown): boolean {
 }
 
 function testHolds(test: PrefTest, held: unknown): boolean {
-  const ops = Object.keys(test).filter((key) => key !== 'path' && key !== 'from' && test[key as keyof PrefTest] !== undefined);
-  if (ops.length === 0) return isSet(held);
+  if (OPERATORS.every((op) => test[op] === undefined)) return isSet(held);
   if (test.is !== undefined && !same(held, test.is)) return false;
   if (test.isNot !== undefined && same(held, test.isNot)) return false;
   if (test.in !== undefined && !test.in.some((value) => same(held, value))) return false;

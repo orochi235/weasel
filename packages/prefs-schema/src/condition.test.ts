@@ -36,3 +36,18 @@ describe('a condition that holds itself', () => {
     expect(isPrefCondition({ any: [shared, { all: [shared] }] })).toBe(true);
   });
 });
+
+describe('the keys of a condition that count', () => {
+  it('leave out one holding undefined, as JSON does', () => {
+    expect(isPrefCondition({ all: [{ path: 'a' }], any: undefined })).toBe(true);
+    expect(isPrefCondition({ path: 'a', all: undefined, note: undefined })).toBe(true);
+    expect(isPrefCondition({ path: 'a', all: [] })).toBe(false);
+  });
+
+  it('leave a test with no operator asking whether its value is set, whatever else it carries', () => {
+    const noted = { path: 'on', description: 'Master switch' };
+    expect(prefConditionHolds(noted, () => false)).toBe(false);
+    expect(prefConditionHolds(noted, () => true)).toBe(true);
+    expect(isPrefCondition(noted)).toBe(false);
+  });
+});
