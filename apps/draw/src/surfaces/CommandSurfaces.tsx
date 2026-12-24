@@ -3,6 +3,7 @@ import { BarGroup } from '@weasel-js/ui/components/Bar';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
 import { useContextMenu } from '@weasel-js/ui/components/Menu';
 import { SchemaMenu, useAssetBinding } from './SchemaSurfaces';
+import { useSurfaceFocus } from './surfaceFocus';
 import { switchMenuId } from './surfaceSwitch';
 import { useSurfaces } from './surfaceState';
 import type { SurfaceAsset } from './types';
@@ -33,6 +34,7 @@ export function CommandSlot({ id, ...look }: CommandBarLook & { id: string }) {
 
 function CommandBarSurface({ asset, order, look }: { asset: SurfaceAsset; order: PrefOrder | undefined; look: CommandBarLook }) {
   const { ref, onContextMenu } = useContextMenu(switchMenuId(asset.id));
+  const slot = useSurfaceFocus(asset.id, ref);
   const { values, onChange } = useAssetBinding(asset);
   const bar = (
     <PrefsBar
@@ -43,7 +45,7 @@ function CommandBarSurface({ asset, order, look }: { asset: SurfaceAsset; order:
     />
   );
   return (
-    <div className={s.contents} ref={ref} onContextMenu={onContextMenu}>
+    <div className={s.contents} ref={slot} onContextMenu={onContextMenu}>
       {look.group ? <BarGroup className="wd-commandbar-group">{bar}</BarGroup> : bar}
     </div>
   );

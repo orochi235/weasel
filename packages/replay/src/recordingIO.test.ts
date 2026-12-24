@@ -55,6 +55,13 @@ describe('recordingIO', () => {
     const tooled = { ...sample, scene: { ...kept.scene, tool: 'rect' } };
     expect(await read(tooled)).toEqual(tooled);
     await expect(read({ ...sample, scene: { ...kept.scene, tool: 3 } })).rejects.toThrow('not an input recording');
+    for (const mode of [{ id: 'path-edit', target: 'p' }, { id: 'free-transform' }]) {
+      const moded = { ...sample, scene: { ...kept.scene, mode } };
+      expect(await read(moded)).toEqual(moded);
+    }
+    for (const mode of [null, 'path-edit', {}, { id: 'path-edit', target: 3 }]) {
+      await expect(read({ ...sample, scene: { ...kept.scene, mode } })).rejects.toThrow('not an input recording');
+    }
   });
 
   it('deserializeRecording reads a baseline of no tool, a selection, and tool options, and refuses malformed ones', async () => {

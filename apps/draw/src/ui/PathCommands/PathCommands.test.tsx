@@ -95,6 +95,7 @@ describe('the path command sliders', () => {
     render(<TunedSimplify />);
     const before = drawToolOptionValues().get('sand').tolerance;
     const slider = dragAndCancel('Simplify tolerance', 180);
+    expect(edits.get('simplifyPath')!.input).toHaveBeenCalled();
     expect(edits.get('simplifyPath')!.cancel).toHaveBeenCalled();
     expect(drawToolOptionValues().get('sand').tolerance).toBe(before);
     expect(slider).toHaveAttribute('aria-valuenow', String(before));
@@ -105,6 +106,7 @@ describe('the path command sliders', () => {
     const slider = screen.getByRole('slider', { name: 'Offset distance' });
     const before = slider.getAttribute('aria-valuenow');
     dragAndCancel('Offset distance', 180);
+    expect(edits.get('offsetPath')!.input).toHaveBeenCalled();
     expect(edits.get('offsetPath')!.cancel).toHaveBeenCalled();
     expect(slider).toHaveAttribute('aria-valuenow', before);
   });

@@ -29,3 +29,11 @@ export const reportSessionSave: (saved: boolean) => void = sessionSaveReporter({
   title: 'This drawing is not being kept in the browser',
   description: 'The browser refused to store it. Use Save to keep a copy as an SVG file.',
 });
+
+/** Report each save of the document's file name, under a toast of its own, so a scene save landing does not take
+ *  down the notice that the name is not being kept, nor the reverse. */
+export const reportFilenameSave: (saved: boolean) => void = sessionSaveReporter({
+  id: 'filename-save-failed',
+  title: 'The file name is not being kept in the browser',
+  description: 'The browser refused to store it, so a reload opens the drawing under its earlier name.',
+});

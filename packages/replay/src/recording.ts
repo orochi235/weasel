@@ -19,6 +19,15 @@ export interface RecordingBaseline<TView = unknown> {
   /** Tool option values at `start()`, by owner: each a tool's id, or a group of options tools share. Each is sparse,
    *  as a store keeps it: an option missing from it read its default. Absent, a replay runs under the current ones. */
   toolOptions?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  /** The host's editing mode at `start()`, and the node it was entered on, for a host whose input means something
+   *  different in each mode; its restore enters it again. Absent, a replay runs in whatever mode is open. */
+  mode?: RecordedMode;
+}
+
+/** An editing mode a recording began in: its id, and the id of the node it was entered on when it has one. */
+export interface RecordedMode {
+  id: string;
+  target?: string;
 }
 
 /** How aggressively the recorder samples pointermove. Other event types are always captured, and so is a

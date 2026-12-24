@@ -170,3 +170,34 @@ it('flushes a pending write to its original target before saving the new target'
   await vi.advanceTimersByTimeAsync(300);
   expect(localStorage.getItem('second')).toBe('"second"');
 });
+
+describe('useAutosave hold', () => {
+  it('writes the save pending at the hold, then nothing while held, on a change, a pagehide, or an unmount', async () => {
+    vi.useFakeTimers();
+    const { result, rerender, unmount } = renderHook(({ v }) => useAutosave(write(v)), { initialProps: { v: 'a' } });
+    result.current.hold();
+    expect(localStorage.getItem('doc')).toBe('"a"');
+    rerender({ v: 'replay' });
+    await vi.advanceTimersByTimeAsync(300);
+    window.dispatchEvent(new Event('pagehide'));
+    unmount();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(localStorage.getItem('doc')).toBe('"a"');
+  });
+
+  it('schedules a save once the last hold is released, and a second release does nothing', async () => {
+    vi.useFakeTimers();
+    const { result, rerender } = renderHook(({ v }) => useAutosave(write(v), { revision: v }), { initialProps: { v: 'a' } });
+    await vi.advanceTimersByTimeAsync(300);
+    const first = result.current.hold();
+    const second = result.current.hold();
+    rerender({ v: 'b' });
+    first();
+    first();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(localStorage.getItem('doc')).toBe('"a"');
+    second();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(localStorage.getItem('doc')).toBe('"b"');
+  });
+});

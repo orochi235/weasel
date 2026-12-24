@@ -5,10 +5,13 @@ import { asNodeId, createScene, isPageStructure, pagesOf, pathFromD } from '@wea
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
 import { baselineOf, type RecordingTarget } from './baseline';
 
-/** A target with no tools, no mode, no selection, and no tool options unless `over` gives some. */
+/** A target with no tools, no selection, and no tool options, in normal mode with no history, unless `over` gives them. */
 const target = (over: Pick<RecordingTarget, 'scene' | 'view' | 'setView'> & Partial<RecordingTarget>): RecordingTarget => ({
-  tool: () => null, setTool: () => false, selection: () => [], select: () => {}, leaveMode: () => {},
-  toolOptions: () => ({}), holdToolOptions: () => () => {}, ...over,
+  tool: () => null, setTool: () => false, selection: () => [], select: () => {},
+  toolOptions: () => ({}), holdToolOptions: () => () => {},
+  mode: () => ({ id: 'normal' }), leaveMode: () => {}, enterMode: () => false, journalOpen: () => false,
+  pairHistory: () => null, restoreHistory: () => {}, holdSave: () => () => {},
+  ...over,
 });
 
 const newScene = () =>
@@ -113,7 +116,7 @@ describe('a recording baseline', () => {
     warn.mockRestore();
   });
 
-  it("hands back what puts the drawing, the camera, and the tool back once the replay ends, or nothing when told to keep the replay's", () => {
+  it("hands back what puts the drawing, the camera, and the tool back once the replay ends, and leaves the replay's when told to keep it", () => {
     const live = newScene();
     live.add({ kind: 'mark', layer: 'default', id: asNodeId('mine'), pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
     let view = { x: 5, y: 6, scale: { x: 1, y: 1 } };
@@ -133,8 +136,7 @@ describe('a recording baseline', () => {
     const kept = baselineOf(editor, () => 'keep').restore({ version: 2, scene, view: recorded } as never);
     live.add({ kind: 'mark', layer: 'default', id: asNodeId('replayed'), pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
     (kept as () => void)();
-    expect(live.get(asNodeId('replayed'))).toBeDefined();
-    expect(view).toEqual(recorded);
+    expect([live.get(asNodeId('mine')), live.get(asNodeId('replayed')) !== undefined, view]).toEqual([undefined, true, recorded]);
   });
 
   describe('the editor state around the scene', () => {

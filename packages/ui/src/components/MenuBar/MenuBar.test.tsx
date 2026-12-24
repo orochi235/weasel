@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ActionsProvider } from '@weasel-js/routing/react';
-import type { Action } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action } from '@weasel-js/routing';
 import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { MenuBar } from './MenuBar';
 import { menuBarTitles } from './menuBarTitles';
@@ -577,5 +577,38 @@ describe('MenuBar in a Disabled or ReadOnly scope', () => {
     expect(screen.getByRole('menuitemcheckbox', { name: 'Grid' })).toBeDefined();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' });
     expect(changes).toEqual([]);
+  });
+});
+
+describe('an open MenuBar menu nothing in it has written', () => {
+  const schema = pref.group('', {
+    file: pref.group('File', {
+      new: pref.action('file.new'),
+      open: { ...pref.action('file.open'), showIf: { path: 'on' } },
+    }, { as: 'menu' }),
+  });
+
+  it('redraws when it is handed other values', () => {
+    const tree = (on: boolean) => <ActionsProvider><RegisterActions actions={ACTIONS} /><MenuBar schema={schema} values={{ on }} /></ActionsProvider>;
+    const { rerender } = render(tree(false));
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'File' }));
+    expect(rowNames()).toEqual(['New']);
+    act(() => { rerender(tree(true)); });
+    expect(rowNames()).toEqual(['New', 'Open']);
+  });
+
+  it('redraws when an action is registered again, enabled', () => {
+    const tree = (enabled: boolean) => (
+      <ActionsProvider>
+        <RegisterActions actions={[{ ...ACTIONS[0]!, enabled: () => enabled || ActionDisabledReason.NotApplicable }, ACTIONS[1]!]} />
+        <MenuBar schema={schema} values={{ on: false }} />
+      </ActionsProvider>
+    );
+    const { rerender } = render(tree(false));
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'File' }));
+    const row = () => screen.getAllByRole('menuitem').find((el) => el.closest('[role="menu"]') && el.textContent === 'New')!;
+    expect(row().getAttribute('aria-disabled')).toBe('true');
+    act(() => { rerender(tree(true)); });
+    expect(row().getAttribute('aria-disabled')).toBeNull();
   });
 });

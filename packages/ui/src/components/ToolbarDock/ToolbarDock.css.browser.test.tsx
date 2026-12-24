@@ -152,3 +152,18 @@ test('a wrapping dock carries a row too long for it onto a second line, each bar
   expect(three!.top).toBeGreaterThanOrEqual(one!.bottom);
   expect([one!.width, two!.width, three!.width]).toEqual([180, 180, 180]);
 });
+
+function Nothing() {
+  return null;
+}
+
+test('a dock whose bars all render an element that draws nothing takes no room', () => {
+  const bars: DockBar[] = [{ id: 'quiet', label: 'Quiet', docks: ['top'], render: () => <Nothing /> }];
+  const { container } = render(
+    <div className={s.frame}>
+      <ToolbarDock docks={top} bars={bars} />
+    </div>,
+  );
+  const dock = container.querySelector('[data-dock="top"]')!;
+  expect(getComputedStyle(dock).display).toBe('none');
+});

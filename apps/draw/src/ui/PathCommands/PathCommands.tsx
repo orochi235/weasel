@@ -1,7 +1,7 @@
 /**
  * Simplify and Offset Path as sliders. Dragging a slider previews its command on the selection and releasing it
- * commits one undo entry. The Simplify tolerance is also Sand's tolerance option, so the slider
- * reads and writes that pref (`useSimplifyTolerance`), and the brush's options row moves with it.
+ * commits one undo entry; a canceled drag leaves each slider at the value it started from. The Simplify tolerance is
+ * also Sand's tolerance option, so the slider reads that pref (`useSimplifyTolerance`) and writes it on release.
  */
 import { useCallback, useState, type ReactElement } from 'react';
 import { useToolOptionParams } from '@weasel-js/routing/react';
@@ -49,11 +49,11 @@ export function SimplifySlider({ tolerance, onTolerance, className = s.slider }:
       max={TOLERANCE.max}
       step={TOLERANCE.step}
       thumbs={simplify.shown}
-      onInput={(next) => {
+      onInput={simplify.onInput}
+      onChange={(next) => {
+        simplify.onChange(next);
         onTolerance(next[0].value);
-        simplify.onInput(next);
       }}
-      onChange={simplify.onChange}
       onCancel={simplify.onCancel}
       readoutPlacement="inline-after"
       display={ONE_PLACE}
@@ -72,10 +72,7 @@ export function OffsetSlider({ className = s.slider }: PathSliderProps): ReactEl
       max={DISTANCE.max}
       step={DISTANCE.step}
       thumbs={offset.shown}
-      onInput={(next) => {
-        setDistance(next[0].value);
-        offset.onInput(next);
-      }}
+      onInput={offset.onInput}
       onCancel={offset.onCancel}
       onChange={(next) => {
         offset.onChange(next);

@@ -5318,8 +5318,8 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 270 (2026-12-06): draw's recording replay
 
 - 2026-12-06 (the fixer's call): draw puts back the drawing, the view, and the tool from before Play once a replay
-  ends, finished or stopped, so playing a recording no longer loses an unsaved drawing; the undo history is still
-  cleared. Preferences › Input recording › When a replay ends › Keep the replay's drawing leaves the replay's result
+  ends, finished or stopped, so playing a recording no longer loses an unsaved drawing. Since 2026-12-24 (the ruling's
+  direction) it puts back the undo stack too (apps.draw.src.replay D40). Preferences › Input recording › When a replay ends › Keep the replay's drawing leaves the replay's result
   open, as before. A confirmation before Play was the alternative. `RecordingHost.restore` may return the put-back.
 - 2026-12-06 (the fixer's call): a recording that began under a tool this build lacks plays under the tool now
   active, with a console warning, rather than being refused.
@@ -7755,3 +7755,12 @@ Calls the lanes made without a ruling:
   (platformer.actors D4).
 - 2026-12-24 (the ruling's direction): a platformer coin is taken where the player's box meets its full circle, not the
   square around it, and not the narrower ellipse its spin draws (platformer.actors D13).
+## Audit scour fix 1669 (2026-12-24): draw's recording replay and surfaces
+
+- 2026-12-24 (the ruling's direction): draw holds its session autosave from Play until the replay's put-back, writing
+  any save pending at Play first, so storage never holds a replay's drawing unless When a replay ends says to keep it,
+  and a reload mid-replay opens the drawing from before Play. A baseline that fails to load is put back at once, and
+  Play is refused while a mode keeps a journal open (apps.draw.src.replay D41).
+- 2026-12-24 (the ruling's direction): a recording carries the mode it began in and the node it was on, and replays
+  in it. One this build lacks, one whose node the recorded drawing lacks, or one only an edit opens (text-edit) plays
+  in normal mode with a console warning, as an unknown tool does (apps.draw.src.replay D47).

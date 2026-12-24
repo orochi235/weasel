@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { ActionsProvider, useCommand } from '@weasel-js/routing/react';
 import type { PrefGroup } from '@weasel-js/prefs';
+import { ActionDisabledReason, type Action } from '@weasel-js/routing';
+import { RegisterAction } from '@weasel-js/routing/testing/registerAction';
 import { BarMenu } from './BarMenu';
 import { RunScope } from '../Run';
 import { Disabled, ReadOnly } from '../Disabled';
@@ -187,5 +189,52 @@ describe('a BarMenu handed another schema', () => {
     expect(items()).toEqual([]);
     act(() => { rerender(bar(menu('file.save'))); });
     expect(items()).toEqual(['Save']);
+  });
+});
+
+describe('an open BarMenu nothing in it has written', () => {
+  const schema: PrefGroup = {
+    ...FILE,
+    children: {
+      open: { kind: 'action', action: 'file.open', name: '', description: '', default: undefined },
+      save: { kind: 'action', action: 'file.save', name: '', description: '', default: undefined, showIf: { path: 'visible' } },
+    },
+  };
+  const items = () => screen.queryAllByRole('menuitem').map((item) => item.textContent);
+
+  it('redraws when it is handed other values', async () => {
+    function Commands() {
+      useCommand('file.open', 'Open', () => {});
+      useCommand('file.save', 'Save', () => {});
+      return null;
+    }
+    const bar = (visible: boolean) => <ActionsProvider><Commands /><BarMenu label="File" schema={schema} values={() => visible} defaultOpen /></ActionsProvider>;
+    const { rerender } = await renderSettled(bar(false));
+    expect(items()).toEqual(['Open']);
+    act(() => { rerender(bar(true)); });
+    expect(items()).toEqual(['Open', 'Save']);
+  });
+
+  it('redraws when an action is registered again, enabled', async () => {
+    const open = (enabled: boolean): Action => ({ id: 'file.open', label: 'Open', enabled: () => enabled || ActionDisabledReason.NotApplicable, invoker: { timing: 'immediate', run: () => {} } });
+    const both: PrefGroup = {
+      ...FILE,
+      children: {
+        open: { kind: 'action', action: 'file.open', name: '', description: '', default: undefined },
+        save: { kind: 'action', action: 'file.save', name: '', description: '', default: undefined },
+      },
+    };
+    const bar = (enabled: boolean) => (
+      <ActionsProvider>
+        <RegisterAction action={open(enabled)} />
+        <RegisterAction action={{ id: 'file.save', label: 'Save', invoker: { timing: 'immediate', run: () => {} } }} />
+        <BarMenu label="File" schema={both} values={() => undefined} defaultOpen />
+      </ActionsProvider>
+    );
+    const { rerender } = await renderSettled(bar(false));
+    const row = () => screen.getByRole('menuitem', { name: 'Open' });
+    expect(row().getAttribute('aria-disabled')).toBe('true');
+    act(() => { rerender(bar(true)); });
+    expect(row().getAttribute('aria-disabled')).toBeNull();
   });
 });

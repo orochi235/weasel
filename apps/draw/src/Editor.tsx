@@ -62,11 +62,13 @@ export interface EditorProps {
   scene: DrawScene;
   selection: SelectionApi;
   modality: UseModalityReturn;
+  /** Holds the drawing's autosave while a replay shows; returns the release. */
+  holdSave: () => () => void;
 }
 
 /** The editor's chrome around the workspace, in `<EditorShell>`: the command bar led by the menu bar, the toolbar
  *  dock under it, the tool-options strip, the two sidebars, and the status bar. */
-export function Editor({ scene, selection, modality }: EditorProps): ReactElement {
+export function Editor({ scene, selection, modality, holdSave }: EditorProps): ReactElement {
   const [tools, setTools] = useState<ToolsApi | null>(null);
   useLastTool(tools, modality.machine.registry);
   const prefSources = useMemo(() => toolEnumSources(tools), [tools]);
@@ -185,6 +187,7 @@ export function Editor({ scene, selection, modality }: EditorProps): ReactElemen
                       sampleLayers={loupeSource}
                       onCanvas={attachCanvas}
                       openPalette={openPalette}
+                      holdSave={holdSave}
                     />
                     <ResizeHandle
                       value={rightSidebar.width}

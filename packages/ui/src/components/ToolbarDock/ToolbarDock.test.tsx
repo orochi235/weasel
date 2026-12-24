@@ -55,6 +55,20 @@ describe('ToolbarDock', () => {
     expect(container.firstElementChild).not.toHaveAttribute('role');
   });
 
+  it('takes no room for a dock whose bars all draw nothing, and puts them back in their rows when they draw again', () => {
+    const hidden = (id: string, label: string, shown: boolean): DockBar => {
+      const base = bar(id, label, 'label');
+      return { ...base, render: (o) => (shown ? base.render(o) : null) };
+    };
+    const offered = (shown: boolean) => [hidden('file', 'File', shown), hidden('view', 'View', shown), hidden('shape', 'Shape', shown)];
+    const { container, rerender } = render(<ToolbarDock docks={docks} bars={offered(false)} layout={layout} />);
+    expect(container.querySelector('[data-dock-edge="top"]')).toBeNull();
+    rerender(<ToolbarDock docks={docks} bars={offered(true)} layout={layout} />);
+    const rows = container.querySelectorAll('[data-dock="top"] > [data-dock-row]');
+    expect([...rows].map((row) => within(row as HTMLElement).getAllByRole('toolbar').map((t) => t.getAttribute('aria-label'))))
+      .toEqual([['File', 'View'], ['Shape']]);
+  });
+
   it('draws a left dock’s bars vertical', () => {
     render(<ToolbarDock docks={docks} bars={bars} layout={{ docks: { left: [['shape']] }, floating: {} }} />);
     expect(screen.getByRole('toolbar', { name: 'Shape' })).toHaveAttribute('aria-orientation', 'vertical');

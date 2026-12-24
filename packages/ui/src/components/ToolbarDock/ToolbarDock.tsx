@@ -92,9 +92,12 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
     <div ref={root} className={[s.root, className].filter(Boolean).join(' ')} {...{ [DOCK_ROOT]: '' }}>
       {movable && <span aria-live="polite" aria-atomic="true" data-dock-announce="" className={s.status}>{move.announcement}</span>}
       {EDGES.map((edge) => {
-        const filled = docks.filter((d) => d.edge === edge && (dockRows(shown, d.id)?.length ?? 0) > 0);
-        if (!filled.length) return null;
         const orientation = isVerticalEdge(edge) ? 'vertical' : 'horizontal';
+        // A dock counts by the bars it draws, or holds the lifted one for: one whose bars all draw nothing keeps their
+        // places in the layout but takes no room, as a drag's empty docks already treat it.
+        const holds = (id: string) => (view?.barId === id && view.float !== null) || drawn(id, orientation);
+        const filled = docks.filter((d) => d.edge === edge && (dockRows(shown, d.id) ?? []).some((row) => row.some(holds)));
+        if (!filled.length) return null;
         return (
           <div key={edge} className={s[edge]} data-dock-edge={edge}>
             {filled.map((dock) => {

@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useBackground } from './docBackground';
 import { FILENAME_KEY, loadDoc, type PersistedDoc } from './docPersistence';
 import type { DrawScene } from './drawDocument';
+import { reportFilenameSave } from './fileNotices';
 import { sessionRecords } from './sessionRecords';
 import { PAPER_SIZES, type PaperSizeKey } from './paperSizes';
 
@@ -24,7 +25,7 @@ export function useDocumentState(scene: DrawScene, pages: DocPages, hasSelection
   if (hasSelection && docSelected) setDocSelected(false);
 
   const doc = useMemo((): PersistedDoc => ({ filename }), [filename]);
-  useAutosave(() => ({ primary: [FILENAME_KEY, doc] }), { revision: doc, records: sessionRecords() });
+  useAutosave(() => ({ primary: [FILENAME_KEY, doc] }), { revision: doc, records: sessionRecords(), onSaved: reportFilenameSave });
 
   const { shown } = pages;
   const paperSize = shown ? paperOf(shown) : DEFAULT_PAPER;

@@ -30,6 +30,24 @@ describe('draw document values', () => {
     expect(loadInitialDoc()).toEqual({ 'draw:background': '#112233' });
   });
 
+  it('takes the background beside the scene in only for an unstamped scene naming none, and stays white for a stamped one', () => {
+    localStorage.setItem(DOC_KEY, JSON.stringify({ filename: 'old.svg', backgroundColor: '#0000ff' }));
+    save({ version: 2, nodes: [] });
+    expect(loadInitialDoc()).toEqual({ 'draw:background': '#0000ff' });
+    save({ version: 2, nodes: [], savedAt: 1 });
+    expect(loadInitialDoc()).toBeUndefined();
+    // A stale filename save writing the legacy fields back after they were retired changes nothing.
+    localStorage.setItem(DOC_KEY, JSON.stringify({ filename: 'new.svg', backgroundColor: '#00ff00' }));
+    expect(loadInitialDoc()).toBeUndefined();
+  });
+
+  it('dresses the starter in no legacy background when the saved scene is rejected', () => {
+    localStorage.setItem(DOC_KEY, JSON.stringify({ filename: 'old.svg', backgroundColor: '#0000ff' }));
+    save({ version: 2, nodes: [node('mine', 'mark')].map((n) => ({ ...n, layer: 'later' })) });
+    expect(content().map((s) => s.id)).toEqual(['starter-1']);
+    expect(loadInitialDoc()).toBeUndefined();
+  });
+
   it('takes none of the values of a drawing whose nodes it cannot load', () => {
     save({ version: 2, nodes: [node('mine', 'mark')].map((n) => ({ ...n, layer: 'later' })), doc: { 'draw:background': '#ff0000' } });
     expect(content().map((s) => s.id)).toEqual(['starter-1']);

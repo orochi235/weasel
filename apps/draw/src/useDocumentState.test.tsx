@@ -4,6 +4,10 @@ import { layoutPages } from '@weasel-js/core';
 import type { DocPages } from '@weasel-js/editor';
 import { DOC_KEY, FILENAME_KEY, loadDoc, retireLegacyDoc } from './docPersistence';
 import { drawScene } from './testScenes';
+import { screen } from '@testing-library/react';
+import { defaultToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
+import { reportFilenameSave } from './fileNotices';
+import { renderWithIcons } from './testIcons';
 import { useDocumentState } from './useDocumentState';
 
 afterEach(() => localStorage.clear());
@@ -47,6 +51,23 @@ describe('useDocumentState', () => {
     retireLegacyDoc();
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(loadDoc()).toEqual({ filename: 'c.svg', paperSize: 'letter', backgroundColor: '#ffffff' });
+    vi.useRealTimers();
+  });
+
+  it('reports a file name the browser refused to store', async () => {
+    vi.useFakeTimers();
+    renderWithIcons(<ToastRegion />);
+    const { result } = renderHook(() => useDocumentState(drawScene(), pagesShowing(0), false));
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('storage full'); });
+    act(() => result.current.setFilename('poster.svg'));
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(screen.getByText('The file name is not being kept in the browser')).toBeInTheDocument();
+    vi.restoreAllMocks();
+    act(() => {
+      reportFilenameSave(true);
+      defaultToastQueue.clear();
+    });
     vi.useRealTimers();
   });
 

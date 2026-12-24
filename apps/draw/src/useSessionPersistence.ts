@@ -1,5 +1,5 @@
 import { writeLocal } from '@weasel-js/storage';
-import { useSessionPersistence as useEditorSession } from '@weasel-js/editor';
+import { type AutosaveHandle, useSessionPersistence as useEditorSession } from '@weasel-js/editor';
 import { useEffect } from 'react';
 import type { DrawScene } from './drawDocument';
 import { retireLegacyDoc } from './docPersistence';
@@ -9,9 +9,9 @@ import { sessionRecords } from './sessionRecords';
 
 /** The drawing and its undo stack, kept under draw's keys in the session's records (`sessionRecords`). Once the drawing is saved, the
  *  paper size and background an older one kept beside it are let go: the saved scene holds them. */
-export function useSessionPersistence(scene: DrawScene): void {
+export function useSessionPersistence(scene: DrawScene): AutosaveHandle {
   useEffect(() => { writeLocal(LEGACY_HISTORY_KEY, undefined); }, []);
-  useEditorSession(scene, {
+  return useEditorSession(scene, {
     sceneKey: LS_KEY,
     historyKey: SCENE_HISTORY_KEY,
     records: sessionRecords(),

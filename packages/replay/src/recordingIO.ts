@@ -64,18 +64,30 @@ const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null &&
 
 const isIds = (v: unknown): boolean => Array.isArray(v) && v.every((id) => typeof id === 'string');
 const isOptionsByOwner = (v: unknown): boolean => isObject(v) && Object.values(v as object).every(isObject);
+const optionalText = (v: unknown): boolean => v === undefined || typeof v === 'string';
+
+/** Whether `m` is a mode a baseline may name: absent, or an id and, if it names one, a target's id. */
+const isRecordedMode = (m: unknown): boolean => {
+  if (m === undefined) return true;
+  if (!isObject(m)) return false;
+  const { id, target } = m as { id?: unknown; target?: unknown };
+  return typeof id === 'string' && optionalText(target);
+};
 
 /** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view, with,
- *  where it names them, a tool's id or `null`, a list of selected ids, and an object of option values per owner. The
- *  scene and view are the host's, of any JSON shape, and its restore checks them. */
+ *  where it names them, a tool's id or `null`, a list of selected ids, an object of option values per owner, and a
+ *  mode. The scene and view are the host's, of any JSON shape, and its restore checks them. */
 const isSceneSnapshot = (s: unknown): boolean => {
   if (s === null) return true;
   if (!isObject(s)) return false;
-  const b = s as { version?: unknown; scene?: unknown; view?: unknown; tool?: unknown; selection?: unknown; toolOptions?: unknown };
+  const b = s as {
+    version?: unknown; scene?: unknown; view?: unknown; tool?: unknown; selection?: unknown; toolOptions?: unknown; mode?: unknown;
+  };
   return b.version === 2 && 'scene' in b && 'view' in b
-    && (b.tool === undefined || b.tool === null || typeof b.tool === 'string')
+    && (b.tool === null || optionalText(b.tool))
     && (b.selection === undefined || isIds(b.selection))
-    && (b.toolOptions === undefined || isOptionsByOwner(b.toolOptions));
+    && (b.toolOptions === undefined || isOptionsByOwner(b.toolOptions))
+    && isRecordedMode(b.mode);
 };
 
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */
