@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { RowTip } from './RowTip';
@@ -22,5 +23,17 @@ it('opens once the rest is up, though its host renders a new `why` element more 
     rerender(<Row tick={t} />);
   }
   act(() => { vi.advanceTimersByTime(1); });
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Needs a selection');
+});
+
+it.each([['open', REST_MS + 1], ['still resting', REST_MS / 2]])('follows its row to a new element under the same id, %s', (_, before) => {
+  vi.useFakeTimers();
+  const Replaced = ({ take }: { take: number }) => (
+    <StrictMode><div key={take} id="row" data-take={take} /><RowTip rowId="row" why="Needs a selection" /></StrictMode>
+  );
+  const { rerender } = render(<Replaced take={0} />);
+  act(() => { vi.advanceTimersByTime(before); });
+  rerender(<Replaced take={1} />);
+  act(() => { vi.advanceTimersByTime(REST_MS + 1); });
   expect(screen.getByRole('tooltip')).toHaveTextContent('Needs a selection');
 });

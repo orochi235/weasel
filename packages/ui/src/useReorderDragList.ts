@@ -306,23 +306,22 @@ const rowDrag = ({ container: list, pressed, refused, opts, show }: RowDragHost,
         doc.removeEventListener('scroll', onScroll, true);
         letGo();
         pressed.current = false;
-        if (release) {
-          // Where an unseen release came is unknown, so it makes no drag of a press that was not one.
-          const ids = why === 'missed' || refused.current ? dragged : reaches(release.at);
-          const { onPress } = opts.current;
-          if (ids && !refused.current) {
-            const target = destination(ids, release.at);
-            if (target !== null) opts.current.onReorder(ids, target);
-          }
-          // A press reports its row whether or not the document saw the release.
-          else if (!ids && onPress) {
-            onPress(id, mods);
-            // The pointer was captured on the container, so the release's click may still reach the row,
-            // which `onPress` has already reported.
-            swallowNextClick(container, { keepDefault: true });
-          }
-        }
         show(IDLE);
+        if (!release) return;
+        // Where an unseen release came is unknown, so it makes no drag of a press that was not one.
+        const ids = why === 'missed' || refused.current ? dragged : reaches(release.at);
+        const { onPress } = opts.current;
+        if (ids && !refused.current) {
+          const target = destination(ids, release.at);
+          if (target !== null) opts.current.onReorder(ids, target);
+        }
+        // A press reports its row whether or not the document saw the release.
+        else if (!ids && onPress) {
+          // The pointer was captured on the container, so the release's click may still reach the row,
+          // which `onPress` has already reported.
+          try { onPress(id, mods); }
+          finally { swallowNextClick(container, { keepDefault: true }); }
+        }
       },
     };
   },

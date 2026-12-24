@@ -10,8 +10,11 @@ import type { ItemListProps, ItemListRow } from './ItemList';
 import s from './ItemList.module.css';
 import { CUT_SLOT_ATTR } from './cutDrag';
 
-export function trailingCellOf(row: HTMLElement | null): HTMLElement | null {
-  return row?.querySelector<HTMLElement>(`:scope > .${s.trailing}`) ?? null;
+/** Selects a grid row's cell of controls. */
+export const TRAILING_CELL = `.${s.trailing}`;
+
+function trailingCellOf(row: HTMLElement | null): HTMLElement | null {
+  return row?.querySelector<HTMLElement>(`:scope > ${TRAILING_CELL}`) ?? null;
 }
 
 const ROW_KEYS_Y = ['ArrowUp', 'ArrowDown'] as const;
@@ -131,5 +134,5 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
     }
   };
 
-  return { nav, targets: targets.current, tabStop: nav.tabStop, rowRef: nav.rowRef, targetRef, onKeyDown, onClick, onFocus };
+  return { nav, tabStop: nav.tabStop, rowRef: nav.rowRef, targetRef, onKeyDown, onClick, onFocus };
 }

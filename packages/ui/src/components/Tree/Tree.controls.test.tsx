@@ -50,6 +50,17 @@ describe('Tree with row controls', () => {
   });
 });
 
+describe('a key a row\'s control claims', () => {
+  it.each(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Escape'])('%s stays with the control', (key) => {
+    const controls = <button type="button" aria-label="Open" onKeyDown={(e) => e.preventDefault()} />;
+    render(<Tree aria-label="T" nodes={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B', controls }, { id: 'c', label: 'C' }]} />);
+    const button = screen.getByLabelText('Open');
+    act(() => button.focus());
+    fireEvent.keyDown(button, { key });
+    expect(document.activeElement).toBe(button);
+  });
+});
+
 describe('Tree ref', () => {
   it('follows the tree when its first controls make it a treegrid, and when its last go', () => {
     const ref = createRef<HTMLElement>();

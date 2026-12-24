@@ -25,7 +25,7 @@ const ALLOWED = new Map([
   ['packages/react/src/testing/renderSettled.tsx', ['test helper, not a loop: swaps the frame functions to hold the frames an async act would otherwise never outlast, and puts them back', 6]],
   ['packages/react/src/testing/leakProbe.ts', ['test helper, not a loop: wraps the frame and interval functions to count what a tree leaves scheduled, and puts them back', 4]],
   ['packages/core/src/canvas/testing/stubCanvasContext.ts', 'test helper, not a loop: waits for one frame so a test can read what the canvas painted'],
-  ['packages/ui/src/useRowNavigation.ts', 'not a loop: a keyboard move waits one frame for its re-render before giving up on moving focus'],
+  ['packages/ui/src/renderWindow.ts', 'not a loop: a keyboard move waits one frame for the render it asked for before giving up on it'],
   ['packages/ui/src/components/Slider/ReadoutsBelow.tsx', 'not a loop: a readout that resized restaggers its row one frame later, since writing the row\'s height inside the observer is a ResizeObserver loop'],
   ['packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx', 'not a loop: an arrow that re-sorts a key waits one frame for the plot to draw it before moving focus after it'],
   ['packages/labkit/src/lab/still.ts', 'not a loop: a still waits a bounded number of frames after its fonts settle before announcing it painted'],

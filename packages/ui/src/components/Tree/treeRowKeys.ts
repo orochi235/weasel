@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { controlCellKey, enterControls } from './treeGridKeys';
-import { handleMoveKey, type MoveKeyCtx } from './treeKeyboardMove';
+import type { MoveKeyHandler } from './treeKeyboardMove';
 import type { TreeNode, TreeProps } from './treeTypes';
 
 /** What a row's keys reach in the tree around it. */
@@ -11,8 +11,8 @@ export interface TreeRowKeysHost {
   onRowKeyDown: TreeProps['onRowKeyDown'];
   /** The whole tree is disabled. */
   held: boolean;
-  /** What an Alt+arrow move needs, where the tree moves its rows. */
-  moves: MoveKeyCtx | undefined;
+  /** An Alt+arrow move; false for any other key, and in a tree that does not move its rows. */
+  moveKey: MoveKeyHandler;
   /** Move focus `delta` rows from `id`, extending the selection when asked. */
   step(id: string, delta: -1 | 1, extend: boolean): void;
   /** The tree's own keys: arrows, Home and End, typing, activation. */
@@ -29,7 +29,7 @@ export function rowKeyDown(node: TreeNode, e: KeyboardEvent<HTMLElement>, host: 
   if (e.target !== e.currentTarget) return;
   if (!node.disabled && !host.held) host.onRowKeyDown?.(node.id, e);
   if (e.defaultPrevented) return;
-  if (host.moves && handleMoveKey(e, node.id, host.moves)) return;
+  if (host.moveKey(e, node.id)) return;
   if (host.grid && enterControls(e, !!node.children && !host.expanded.has(node.id))) return;
   host.navKey(node.id, e);
 }

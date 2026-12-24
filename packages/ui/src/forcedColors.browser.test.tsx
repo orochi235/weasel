@@ -154,6 +154,24 @@ describe('a chosen row still reads as chosen', () => {
     expect(bg(row('A'))).not.toBe(canvas());
   });
 
+  test.each([['current', { current: true }], ['muted', { muted: true }], ['disabled', { disabled: true }]])(
+    'a selected tree row that is also %s keeps the system text color for its fill, its fold mark included', (_, flag) => {
+      const nodes = [{ id: 'a', label: 'A', children: [], ...flag }, { id: 'b', label: 'B', controls: <button type="button">Go</button> }];
+      const { rerender } = render(<Tree aria-label="T" selectionMode="single" selectedIds={['a']} nodes={nodes.slice(0, 1)} />);
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.setAttribute('style', 'forced-color-adjust: none; color: HighlightText');
+      const expected = getComputedStyle(probe).color;
+      probe.remove();
+      const check = () => {
+        expect(getComputedStyle(screen.getByText('A')).color).toBe(expected);
+        expect(getComputedStyle(document.querySelector('[data-tree-twisty]')!).color).toBe(expected);
+      };
+      check();
+      // With controls beside it, the same row is drawn as a treegrid's.
+      rerender(<Tree aria-label="T" selectionMode="single" selectedIds={['a']} nodes={nodes} />);
+      check();
+    });
+
   test('the selected row of an item list', () => {
     render(<ItemList selectionMode="single" rows={[{ id: 'a', label: 'A', selected: true }, { id: 'b', label: 'B' }]} containerProps={{ 'aria-label': 'Items' }} />);
     const row = (name: string) => screen.getByRole('option', { name });

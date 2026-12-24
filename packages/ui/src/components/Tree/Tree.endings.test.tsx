@@ -119,6 +119,24 @@ describe('a press on a tree row', () => {
     expect(heard).toEqual([]);
   });
 
+  it('ends when its drop throws, and leaves the tree ready for the next', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const onDragOutside = vi.fn(() => true);
+    const onDropOutside = vi.fn(() => { throw new Error('gone'); });
+    const { heard, row } = setup({ onDragOutside, onDropOutside });
+    fireEvent.pointerDown(row('A'), at(10));
+    move(300);
+    release(300);
+    expect(onDropOutside).toHaveBeenCalledTimes(1);
+    expect(onDragOutside).toHaveBeenLastCalledWith(['a'], null, 'move');
+    expect(marks()).toBe(0);
+    fireEvent.pointerDown(row('A'), at(10));
+    move(94);
+    release(94);
+    expect(heard).toEqual(MOVED);
+    logged.mockRestore();
+  });
+
   it('belongs to the finger that began it', () => {
     const { heard, row } = setup();
     fireEvent.pointerDown(row('A'), at(10));

@@ -57,10 +57,29 @@ function hasAncestorIn(parents: Map<string, string | null>, id: string, set: Rea
 /** What a drag from `id` carries: the selection in tree order if `id` is in it, else `id` alone. A node travels
  *  with a selected ancestor that travels rather than on its own, and a disabled or immovable one stays behind. */
 export function draggedIdsFor(nodes: readonly TreeNode[], selected: ReadonlySet<string>, id: string): string[] {
-  if (!selected.has(id)) return [id];
+  return selected.has(id) ? travelersOf(nodes, selected) : [id];
+}
+
+/** What a keyboard move from `id` carries: what a drag from it would, where those rows share a parent, else the one
+ *  of them that is `id` or holds it. */
+export function nudgedIdsFor(nodes: readonly TreeNode[], selected: ReadonlySet<string>, id: string): string[] {
   const parents = parentsOf(nodes);
-  const travels = new Set(treeOrder(nodes).filter((n) => selected.has(n.id) && !staysPut(n)).map((n) => n.id));
+  const carried = draggedIdsFor(nodes, selected, id);
+  if (carried.every((x) => parents.get(x) === parents.get(carried[0]!))) return carried;
+  return carried.filter((x) => x === id || hasAncestorIn(parents, id, new Set([x])));
+}
+
+function travelersOf(nodes: readonly TreeNode[], among: ReadonlySet<string>): string[] {
+  const parents = parentsOf(nodes);
+  const travels = new Set(treeOrder(nodes).filter((n) => among.has(n.id) && !staysPut(n)).map((n) => n.id));
   return [...travels].filter((x) => !hasAncestorIn(parents, x, travels));
+}
+
+/** What a drag that picked up `carried` still carries, by the rules of {@link draggedIdsFor}, now the tree holds
+ *  `nodes`; `whole` is whether every row it picked up is still in the tree. */
+export function stillCarried(nodes: readonly TreeNode[], carried: readonly string[]): { ids: string[]; whole: boolean } {
+  const parents = parentsOf(nodes);
+  return { ids: travelersOf(nodes, new Set(carried)), whole: carried.every((id) => parents.has(id)) };
 }
 
 /** Whether `target` is one of `ids` or sits beneath one. */

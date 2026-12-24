@@ -56,12 +56,12 @@
 
 /* A branch's mark is the start of its name, so a row with no mark starts its name where a branch beside it starts its mark. */
 .tree[data-guides] .item:not([data-branch]) > .row {
-  padding-inline-start: var(--wzl-tree-leaf-indent, 0);
+  --tree-row-start: var(--wzl-tree-leaf-indent, 0);
 }
 
 /* `--wzl-tree-root-leaf-indent`: the same for a leaf no branch holds, for a host whose own text stands at another edge. */
 .tree[data-guides] > .item:not([data-branch]) > .row {
-  padding-inline-start: var(--wzl-tree-root-leaf-indent, var(--wzl-tree-leaf-indent, 0));
+  --tree-row-start: var(--wzl-tree-root-leaf-indent, var(--wzl-tree-leaf-indent, 0));
 }
 
 .guide { composes: guide from './treeGuide.module.css'; }
@@ -71,11 +71,12 @@
 }
 
 .row {
+  --tree-row-start: var(--tree-gutter);
   display: flex;
   align-items: center;
   gap: var(--wzl-space-2);
   padding-block: 0;
-  padding-inline: var(--tree-gutter) var(--wzl-space-2);
+  padding-inline: var(--tree-row-start) var(--wzl-space-2);
   height: var(--wzl-tree-row-h, var(--wzl-control-h));
   font-size: var(--wzl-tree-font-size, var(--wzl-font-size-sm));
   color: var(--wzl-fg);
@@ -99,21 +100,7 @@
   background: var(--wzl-tree-selected, var(--wzl-border));
 }
 
-/* Forced colors repaint the selected row's fill as Canvas, so no row would read as selected. */
-@media (forced-colors: active) {
-  :is(.item[aria-selected='true'] > .row, .row[aria-selected='true']) {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
-  }
-
-  /* The opt-out above keeps the theme's ring color, which can match Highlight. */
-  :is(.item[aria-selected='true']:focus-visible > .row, .row[aria-selected='true']:focus-visible) {
-    outline-color: HighlightText;
-  }
-}
-
-.row[href] {
+:is(.row, .link)[href] {
   text-decoration: none;
   cursor: pointer;
 }
@@ -146,6 +133,26 @@
 
 .row:hover .twisty {
   color: var(--wzl-fg);
+}
+
+/* Forced colors repaint the selected row's fill as Canvas, so no row would read as selected. After every
+   rule that colors a row or its mark, which would otherwise win over these. */
+@media (forced-colors: active) {
+  :is(.item[aria-selected='true'] > .row, .row[aria-selected='true']) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* The opt-out above keeps the theme's ring color, which can match Highlight. */
+  :is(.item[aria-selected='true']:focus-visible > .row, .row[aria-selected='true']:focus-visible) {
+    outline-color: HighlightText;
+  }
+
+  /* So does a fold mark's own color, hovered or not. */
+  :is(.item[aria-selected='true'] > .row, .row[aria-selected='true']) .twisty {
+    color: HighlightText;
+  }
 }
 
 .leading {
@@ -194,6 +201,19 @@
   display: contents;
 }
 
+/* A treegrid row's link: from the row's start edge, over the gutter, to its controls. */
+.link {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+  margin-inline-start: calc(-1 * var(--tree-row-start));
+  padding-inline-start: var(--tree-row-start);
+  color: inherit;
+}
+
 /* A treegrid's row box takes focus; the ring is drawn by `:focus-visible` alone. */
 .row[role='row']:not(:focus-visible) {
   outline: none;
@@ -230,8 +250,8 @@
 
 .item[data-dragging] > .row { opacity: 0.5; }
 
-.tree[data-drag-effect='copy'] .row { cursor: copy; }
-.tree[data-drag-effect='link'] .row { cursor: alias; }
+.tree[data-drag-effect='copy'] :is(.row, .link) { cursor: copy; }
+.tree[data-drag-effect='link'] :is(.row, .link) { cursor: alias; }
 
 .ghostRow {
   height: var(--wzl-tree-row-h, var(--wzl-control-h));

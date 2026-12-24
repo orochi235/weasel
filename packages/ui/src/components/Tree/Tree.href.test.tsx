@@ -69,6 +69,28 @@ describe('Tree rows with an href', () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a disabled row', { disabled: true }, {}],
+    ['a disabled tree', {}, { disabled: true }],
+  ] as const)('gives the browser nothing to follow on %s, and keeps its element', (_, node, tree) => {
+    const onAction = vi.fn();
+    const page = (held: boolean) => (
+      <Tree aria-label="Pages" nodes={[{ id: 'a', label: 'A', href: '#/a', ...(held ? node : {}) }]} onAction={onAction} {...(held ? tree : {})} />
+    );
+    const { rerender } = render(page(false));
+    const anchor = link('A');
+    rerender(page(true));
+    expect(item('A').firstElementChild).toBe(anchor);
+    expect(anchor).not.toHaveAttribute('href');
+    fireEvent.click(anchor);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('keeps its links under read-only, which still activates', () => {
+    render(<Tree aria-label="Pages" nodes={NODES} readOnly />);
+    expect(link('Docs')).toHaveAttribute('href', '#/docs');
+  });
+
   it('activates a linked row from the keyboard as any other row', () => {
     const onAction = vi.fn();
     render(<Tree aria-label="Pages" nodes={NODES} onAction={onAction} />);
@@ -131,6 +153,45 @@ describe('Tree rows with an href and controls', () => {
     expect(box).toBeChecked();
     expect(box).toHaveFocus();
     expect(onAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('Tree rows with an href and controls, whose link holds the label alone', () => {
+  const nodes: TreeNode[] = [
+    { id: 'a', label: 'A', href: '#/a', controls: <span role="button" aria-label="Star">*</span> },
+    { id: 'b', label: 'B' },
+  ];
+  const row = () => screen.getByRole('row', { name: 'A' });
+  const anchor = () => within(row()).getByRole('link');
+
+  it('follows no link from a control, under any click', () => {
+    render(<Tree aria-label="Pages" nodes={nodes} />);
+    const star = screen.getByRole('button', { name: 'Star' });
+    expect(anchor()).toHaveAttribute('href', '#/a');
+    expect(anchor().contains(star)).toBe(false);
+    expect(star.closest('a')).toBeNull();
+  });
+
+  it('activates and focuses the row once on a plain click, and leaves a modified one to the browser', () => {
+    const onAction = vi.fn();
+    render(<Tree aria-label="Pages" nodes={nodes} onAction={onAction} />);
+    expect(clickLeaves(screen.getByText('A'))).toBe(false);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(row()).toHaveFocus();
+    expect(clickLeaves(screen.getByText('A'), { metaKey: true })).toBe(true);
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a drag from the link, capturing the pointer only then', () => {
+    render(<Tree aria-label="Pages" nodes={nodes} onMove={vi.fn()} />);
+    const tree = screen.getByRole('treegrid');
+    const capture = tree.setPointerCapture = vi.fn();
+    tree.releasePointerCapture = vi.fn();
+    fireEvent.pointerDown(screen.getByText('A'), { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
+    expect(capture).not.toHaveBeenCalled();
+    fireEvent.pointerMove(document, { pointerId: 1, buttons: 1, clientX: 10, clientY: 60 });
+    expect(document.querySelector('[data-dragging]')).not.toBeNull();
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: 60 });
   });
 });
 

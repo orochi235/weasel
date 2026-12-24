@@ -30,6 +30,9 @@ export interface DropMark {
   where: 'before' | 'after' | 'into';
 }
 
+/** Whether two marks draw the same. */
+export const sameMark = (a: DropMark | null, b: DropMark | null): boolean => a?.id === b?.id && a?.where === b?.where;
+
 export interface ResolvedDrop {
   target: TreeDropTarget;
   mark: DropMark | null;

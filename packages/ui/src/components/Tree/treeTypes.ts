@@ -20,7 +20,9 @@ export interface TreeNode {
   trailing?: ReactNode;
   /** Buttons and toggles at the row's end — visibility, lock, remove. They keep their own clicks and keys, and a
    *  node with any makes the whole tree a treegrid (see `Tree`'s Semantics). A control that edits with the arrow
-   *  keys does not belong here. */
+   *  keys does not belong here. Those of a disabled row, or in a disabled tree, are disabled with it: a kit control as
+   *  its scope says, any other by refusing its clicks. Read-only reaches kit controls alone: any other that makes a
+   *  change reads `useControlAccess` for it. */
   controls?: ReactNode;
   /** Shown beside the row once the pointer, or keyboard focus, has rested on it. A string is also the row's
    *  accessible description. */
@@ -28,7 +30,7 @@ export interface TreeNode {
   children?: readonly TreeNode[];
   /** Present but not in effect. */
   muted?: boolean;
-  /** Focusable and announced, but cannot be activated, expanded, selected or moved. */
+  /** Focusable and announced, but cannot be activated, expanded, selected or moved. Its `controls` are disabled. */
   disabled?: boolean;
   /** Stays where it is: a drag cannot start on it, and a drag or a keyboard move of a selection holding it leaves
    *  it behind. It can still be selected, and still takes drops. */
@@ -36,9 +38,10 @@ export interface TreeNode {
   /** Selected only on its own: a press on it, with any modifier, selects it alone, a press elsewhere drops it from
    *  the selection, and a Shift range or Cmd/Ctrl+A passes over it. */
   selectsAlone?: boolean;
-  /** Draws the row as a link to this address. A plain or Shift click activates the row as any click does; a
+  /** Draws the row as a link to this address, up to its `controls`. A plain or Shift click activates the row as any click does; a
    *  click with Cmd, Ctrl or Alt, and a middle click, are left to the browser, which opens a tab, a window or a
-   *  download. The link stays out of the tab order: the treeitem holds focus. */
+   *  download. The link stays out of the tab order: the treeitem holds focus. A disabled row, or any row of a
+   *  disabled tree, leads nowhere. */
   href?: string;
   /** The row stands for what is showing now elsewhere — the open page, the running document. Sets
    *  `aria-current`, and colors the row with `--wzl-tree-current`. */

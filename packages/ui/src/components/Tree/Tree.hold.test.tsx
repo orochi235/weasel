@@ -124,6 +124,54 @@ describe('Tree held', () => {
     expect(screen.getByRole('checkbox', { name: 'Show Beta' })).toBeDisabled();
   });
 
+  describe.each([
+    ['a disabled tree', { disabled: true }, {}, false],
+    ['a tree disabled for a reason', { disabled: true, disabledReason: 'Locked' }, {}, true],
+    ['a disabled row', {}, { disabled: true }, false],
+    ['a disabled row of a tree disabled for a reason', { disabled: true, disabledReason: 'Locked' }, { disabled: true }, true],
+  ] as const)('the controls of %s', (_, tree, node, reachable) => {
+    function setup() {
+      const onClick = vi.fn();
+      const onChange = vi.fn();
+      const controls = (
+        <>
+          <button type="button" onClick={onClick}>Remove</button>
+          <Checkbox aria-label="Show" onChange={onChange} />
+        </>
+      );
+      render(<Tree aria-label="Files" nodes={[{ id: 'a', label: 'Alpha', controls, ...node }]} {...tree} />);
+      return { onClick, onChange, button: screen.getByText('Remove'), box: screen.getByLabelText('Show') };
+    }
+
+    it('refuse a press, native or the kit\'s', () => {
+      const { onClick, onChange, button, box } = setup();
+      fireEvent.click(button);
+      fireEvent.click(box);
+      expect(onClick).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it(reachable ? 'stay in reach, to say why' : 'are out of reach, by Right as well', () => {
+      const { button } = setup();
+      expect(button.closest('[inert]') === null).toBe(reachable);
+      const alpha = screen.getByRole('row');
+      act(() => alpha.focus());
+      const taken = !fireEvent.keyDown(alpha, { key: 'ArrowRight' });
+      expect(document.activeElement).toBe(reachable ? button : alpha);
+      if (reachable) expect(taken).toBe(true);
+    });
+  });
+
+  it('a row disabled and enabled again keeps its controls mounted', () => {
+    const tree = (disabled: boolean) => <Tree aria-label="Files" nodes={[{ id: 'a', label: 'Alpha', disabled, controls: <button type="button">Go</button> }]} />;
+    const { rerender } = render(tree(false));
+    const button = screen.getByText('Go');
+    rerender(tree(true));
+    rerender(tree(false));
+    expect(screen.getByText('Go')).toBe(button);
+    expect(button.closest('[inert]')).toBeNull();
+  });
+
   it('nested scopes: the nearest reason wins, disabled={false} adds nothing, and disabled beats read-only', () => {
     const calls = renderTree(
       (n) => <ReadOnly><Disabled reason="Locked"><Disabled reason="Busy">{n}</Disabled></Disabled></ReadOnly>,

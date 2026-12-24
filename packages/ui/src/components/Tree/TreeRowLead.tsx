@@ -1,5 +1,5 @@
 import { isInControlWithin, modHeld, pressedElementOf } from '@weasel-js/gestures';
-import { forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
+import type { HTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { DisclosureMark } from '../Disclosure';
 import s from './Tree.module.css';
 
@@ -45,32 +45,30 @@ export function TreeRowLead({ foldBy, branch, open, leading, onToggle }: Props) 
   );
 }
 
-interface RowBoxProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
+/** Marks a linked row's link. */
+const LINK_ATTR = 'data-tree-link';
+
+/** What a press on `target` in a row must not cross to be the row's own: the row's box, or the link inside it. */
+export const pressBoundary = (target: Element, rowBox: Element): Element => target.closest(`[${LINK_ATTR}]`) ?? rowBox;
+
+interface LinkProps extends Omit<HTMLAttributes<HTMLAnchorElement>, 'onClick'> {
+  /** Undefined on a disabled row, whose link stays the same element with nowhere to go. */
   href: string | undefined;
   /** A click the row takes as its own. */
   onPress(e: MouseEvent<HTMLElement>): void;
 }
 
 /**
- * A row's box: a link when the row has an `href`, which leaves a click with Cmd, Ctrl or Alt to the browser. The
- * link is out of the tab order unless it is itself the row a treegrid focuses; a click it takes focuses whichever
- * element is the row, which would otherwise lose focus to the link.
+ * A linked row's link: a tree row's whole box, or in a treegrid what its first cell holds, beside the controls and not
+ * around them. It leaves a click with Cmd, Ctrl or Alt to the browser. It is out of the tab order, and a click the row
+ * takes focuses the row, which would otherwise lose focus to the link.
  */
-export const TreeRowBox = forwardRef(function TreeRowBox(
-  { href, onPress, draggable, ...props }: RowBoxProps,
-  ref: Ref<HTMLElement>,
-) {
-  if (href == null) return <div ref={ref as Ref<HTMLDivElement>} {...props} onClick={onPress} />;
+export function TreeRowLink({ href, onPress, ...props }: LinkProps) {
   const onClick = (e: MouseEvent<HTMLElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) return;
     e.preventDefault();
-    (props.role === 'row' ? e.currentTarget : e.currentTarget.parentElement)?.focus();
+    e.currentTarget.closest<HTMLElement>('[role="row"], [role="treeitem"]')?.focus();
     onPress(e);
   };
-  return (
-    <a
-      ref={ref as Ref<HTMLAnchorElement>} {...props} href={href} tabIndex={props.tabIndex ?? -1} draggable={draggable}
-      onClick={onClick}
-    />
-  );
-});
+  return <a {...props} {...{ [LINK_ATTR]: '' }} href={href} tabIndex={-1} onClick={onClick} />;
+}

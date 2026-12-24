@@ -2,7 +2,8 @@ import type { AriaRole, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, Rea
 import type { DropMark } from '../../dropTarget';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
 import s from './Tree.module.css';
-import { TreeRowBox, TreeRowLead } from './TreeRowLead';
+import { TreeRowLead, TreeRowLink } from './TreeRowLead';
+import { TreeRowControls } from './TreeRowControls';
 import type { TreeNode } from './treeTypes';
 
 /** One row as `Tree` has worked it out: its place, its state, and its handlers. */
@@ -43,13 +44,11 @@ export interface TreeRowProps {
   children?: ReactNode;
 }
 
-/** The attribute a row's control cell carries, for the tree to find it from a key on the row. */
-export const CONTROLS_ATTR = 'data-tree-controls';
-
 /** One node's `li`, its row, and under it the rows of its open branch. */
 export function TreeRow(p: TreeRowProps) {
   const { node, grid } = p;
   const branch = !!node.children;
+  const disabled = node.disabled || p.hold['aria-disabled'];
   const trailingId = node.trailing != null ? `${p.labelId}-t` : undefined;
   const row = {
     ref: p.rowRef,
@@ -76,6 +75,14 @@ export function TreeRow(p: TreeRowProps) {
       {trailingId && <span id={trailingId} className={s.trailing}>{node.trailing}</span>}
     </>
   );
+  const pointer = {
+    onPointerEnter: p.onPointerEnter,
+    onPointerLeave: p.onPointerLeave,
+    onPointerDown: p.onPointerDown,
+    onContextMenu: p.onContextMenu,
+  };
+  const linked = node.href != null;
+  const link = { href: disabled ? undefined : node.href, draggable: p.drags ? false : undefined, onPress: p.onPress };
   const Item = grid ? 'div' : 'li';
   return (
     <Item
@@ -87,22 +94,19 @@ export function TreeRow(p: TreeRowProps) {
       data-drop={p.drop}
       data-dragging={p.dragging ? 'true' : undefined}
     >
-      <TreeRowBox
-        {...(grid ? row : {})}
-        className={s.row} href={node.href} draggable={p.drags ? false : undefined}
-        onPress={p.onPress}
-        onPointerEnter={p.onPointerEnter}
-        onPointerLeave={p.onPointerLeave}
-        onPointerDown={p.onPointerDown}
-        onContextMenu={p.onContextMenu}
-      >
-        {grid ? (
-          <>
-            <div role="gridcell" className={s.cell}>{lead}</div>
-            <div role="gridcell" className={s.controls} {...{ [CONTROLS_ATTR]: '' }}>{node.controls}</div>
-          </>
-        ) : lead}
-      </TreeRowBox>
+      {grid ? (
+        // A click on the link is the link's to report: the row's own handler takes it for one on a control.
+        <div {...row} {...pointer} className={s.row} onClick={p.onPress}>
+          <div role="gridcell" className={s.cell}>
+            {linked ? <TreeRowLink {...link} className={s.link}>{lead}</TreeRowLink> : lead}
+          </div>
+          <TreeRowControls disabled={!!node.disabled}>{node.controls}</TreeRowControls>
+        </div>
+      ) : linked ? (
+        <TreeRowLink {...link} {...pointer} className={s.row}>{lead}</TreeRowLink>
+      ) : (
+        <div {...pointer} className={s.row} onClick={p.onPress}>{lead}</div>
+      )}
       {p.children}
     </Item>
   );

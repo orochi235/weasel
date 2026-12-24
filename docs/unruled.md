@@ -7685,3 +7685,22 @@ Calls the lanes made without a ruling:
   the tool wrote after a closed curve before this keeps them where they were drawn.
 - 2026-12-24 (the fixer's call): `GirthEdgeHit` is a union, an anchor's `index` or the `place` a new one goes, so an
   interface can no longer extend it (path-tools.girth D31).
+
+## Audit scour fix 1508 (2026-12-24): ui's Tree
+
+- 2026-12-24 (the ruling's direction): a disabled `Tree`, or a disabled row, disables whatever its rows' `controls`
+  hold. With no reason the cell is `inert`; with one it stays reachable and refuses clicks, so a native text field or
+  select there can still be edited. Read-only reaches kit controls alone, since a native one may only look, and a
+  native control that makes a change reads `useControlAccess` (ui.components.Tree D24, D30).
+- 2026-12-24 (the ruling's direction): in a `Tree` whose rows have `controls`, a linked row is a `div` whose first cell
+  holds the link, where the row itself was the `<a>`. A Cmd-click in the controls' cell but on no control is the
+  row's own press, and follows nothing. A disabled row's `<a>` has no `href` (ui.components.Tree D13, D23).
+- 2026-12-24 (the ruling's direction): a `Tree` drag goes by the tree as it is now. A tree that loses its `onMove` ends
+  it. A row that turned immovable or disabled is left behind, and nothing lands while a row picked up is missing. The
+  release asks `onDragOutside` once more at its own point, and a render in between asks it nothing
+  (ui.components.Tree D16, D17, D26, D29).
+- 2026-12-24 (the ruling's direction): Alt+Right under a closed `Tree` branch asks for it to open, and moves the row only
+  once a render shows it open. A refused expansion refuses the indent, as does one that takes longer than a frame, or
+  another key or press before it (ui.components.Tree D19).
+- 2026-12-24 (the ruling's direction): Alt+arrows on a `Tree` row beneath a selected one move that ancestor, with the rest
+  of the selection where it shares the ancestor's parent and alone where it does not (ui.components.Tree D34).

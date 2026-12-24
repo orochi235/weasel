@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from 'react';
-import type { ResolvedDrop, TreeDropTarget } from '../../dropTarget';
+import { sameMark, type DropMark, type ResolvedDrop, type TreeDropTarget } from '../../dropTarget';
 
 /** What a caller dropping onto a `Tree` from outside it asks, through the tree's `dropRef`. */
 export interface TreeDropHandle {
@@ -24,18 +24,19 @@ export interface UseOutsideDropOptions {
 }
 
 /** A drag begun outside a `Tree`: the mark for where it would land, and the answer to where a drop does. */
-export function useOutsideDrop({ at, resolve, handle, held }: UseOutsideDropOptions): ResolvedDrop | null {
+export function useOutsideDrop({ at, resolve, handle, held }: UseOutsideDropOptions): DropMark | null {
   const hitAt = useCallback((x: number, y: number): ResolvedDrop | null => (held ? null : resolve([], x, y)), [resolve, held]);
 
-  const [marked, setMarked] = useState<ResolvedDrop | null>(null);
-  const x = at?.x;
-  const y = at?.y;
+  const [mark, setMark] = useState<DropMark | null>(null);
+  // After every render, since the rows under a pointer that is still, and what `canDrop` takes, can change with any. It
+  // settles once the mark is right.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const hit = x !== undefined && y !== undefined ? hitAt(x, y) : null;
+    const next = (at && hitAt(at.x, at.y)?.mark) ?? null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the mark comes from measured row rects, which only an effect may read
-    setMarked(hit);
-  }, [x, y, hitAt]);
+    if (!sameMark(mark, next)) setMark(next);
+  });
 
   useImperativeHandle(handle, () => ({ targetAt: (p) => hitAt(p.x, p.y)?.target ?? null }), [hitAt]);
-  return marked;
+  return mark;
 }

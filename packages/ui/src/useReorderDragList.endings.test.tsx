@@ -17,12 +17,12 @@ function Knob() {
   return <div ref={ref} data-testid="knob" />;
 }
 
-function setup(props: { items?: ReorderItem[] } = {}) {
+function setup(props: { items?: ReorderItem[]; onReorder?(): void } = {}) {
   const heard: unknown[][] = [];
-  function List({ items = ITEMS }: { items?: ReorderItem[] }) {
+  function List({ items = ITEMS, onReorder }: { items?: ReorderItem[]; onReorder?(): void }) {
     const drag = useReorderDragList({
       items, selectedIds: [],
-      onReorder: (ids, to) => { heard.push(['reorder', ids, to]); },
+      onReorder: (ids, to) => { heard.push(['reorder', ids, to]); onReorder?.(); },
       onPress: (id, mods) => { heard.push(['press', id, mods.shiftKey]); },
     });
     return (
@@ -63,6 +63,17 @@ describe('a press on a row', () => {
     release(80);
     expect(heard).toEqual(REORDERED);
     expect(list.dataset.dragging).toBeUndefined();
+  });
+
+  it('ends when `onReorder` throws', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { heard, list } = setup({ onReorder: () => { throw new Error('gone'); } });
+    fireEvent.pointerDown(row('a'), at(15));
+    move(80);
+    release(80);
+    expect(heard).toEqual(REORDERED);
+    expect(list.dataset.dragging).toBeUndefined();
+    logged.mockRestore();
   });
 
   it('drops where it is let go, though no move reached there first', () => {
