@@ -24,14 +24,21 @@ export interface WindowMetrics {
 /** Frame dimensions a window uses unless its options override them. */
 export const DEFAULT_WINDOW_METRICS: WindowMetrics = { titleH: 24, edge: 6, closeSize: 14, grip: 14 };
 
-/** The eight resize zones a drag can start in, plus title/close/content. */
+/**
+ * The eight resize zones a drag can start in, plus title/close/content. The close box comes first, so the box as drawn
+ * always closes even where it reaches into the north band; then corners, edges, titlebar and interior. `closes` is
+ * false for a window with no titlebar, which has no close box.
+ */
 export function zoneAt(
   b: WidgetBounds,
   m: WindowMetrics,
   x: number,
   y: number,
+  closes = true,
 ): WindowZone | null {
   if (!rectContainsPointHalfOpen(b, x, y)) return null;
+  // Only the part of the box inside the titlebar.
+  if (closes && y < b.y + m.titleH && rectContainsPointHalfOpen(closeBoxOf(b, m), x, y)) return 'close';
 
   const west  = x < b.x + m.edge;
   const east  = x >= b.x + b.width - m.edge;
@@ -47,7 +54,7 @@ export function zoneAt(
   if (west) return 'w';
   if (east) return 'e';
 
-  if (y < b.y + m.titleH) return rectContainsPointHalfOpen(closeBoxOf(b, m), x, y) ? 'close' : 'title';
+  if (y < b.y + m.titleH) return 'title';
   return 'content';
 }
 

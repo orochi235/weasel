@@ -49,7 +49,7 @@ export function windowLayoutFor(o: WindowLayoutOptions): WindowLayout {
   return {
     shape, minW, minH,
     clampSize: (b) => ({ x: b.x, y: b.y, width: Math.max(minW, b.width), height: Math.max(minH, b.height) }),
-    zoneAt: (b, x, y) => zoneAt(b, m, x, y),
+    zoneAt: (b, x, y) => zoneAt(b, m, x, y, chrome),
     contentRect: (b) => windowContentRect(b, m),
   };
 }

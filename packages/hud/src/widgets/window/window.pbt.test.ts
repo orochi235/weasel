@@ -124,7 +124,7 @@ function modelOf(c: Config) {
       case 'down': {
         // A press while one is held says that one's release was lost.
         const back = putBack(s);
-        s.press = zoneAt(s.b, m, cmd.x, cmd.y);
+        s.press = zoneAt(s.b, m, cmd.x, cmd.y, c.titlebar);
         s.drag = asDrag(s.press); s.start = s.b; s.origin = { x: cmd.x, y: cmd.y };
         return back;
       }
@@ -133,8 +133,8 @@ function modelOf(c: Config) {
       case 'up': {
         // The release point is dragged to only where the pointer has moved since it last was.
         const moved = s.drag !== null && s.at !== null && (s.at.x !== cmd.x || s.at.y !== cmd.y) && dragTo(s, cmd);
-        if (s.drag === 'close' && zoneAt(s.b, m, cmd.x, cmd.y) === 'close') s.heard.push('close');
-        else if (s.press === 'content' && !s.at && zoneAt(s.b, m, cmd.x, cmd.y) === 'content') s.heard.push(`click ${cmd.x},${cmd.y}`);
+        if (s.drag === 'close' && zoneAt(s.b, m, cmd.x, cmd.y, c.titlebar) === 'close') s.heard.push('close');
+        else if (s.press === 'content' && !s.at && zoneAt(s.b, m, cmd.x, cmd.y, c.titlebar) === 'content') s.heard.push(`click ${cmd.x},${cmd.y}`);
         s.drag = null; s.press = null; s.at = null;
         return moved;
       }

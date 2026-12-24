@@ -28,12 +28,14 @@ during a resize.
 `zones.ts` holds the geometry: which of the eight resize bands, the titlebar,
 the close box or the interior a point falls in, and what a drag from each does
 to the bounds. Two things there are easy to get wrong and are pinned by tests —
-corners resolve before edges, and west/north clamping holds the opposite edge
+corners resolve before edges (the close box before both), and west/north clamping holds the opposite edge
 rather than clamping the extent, which would otherwise walk the window sideways
 once it bottoms out.
 
-The `close` hit zone is the full titlebar-height strip at the right, wider than
-the drawn glyph. That is a forgiving hit target, not a mismatch.
+The `close` zone is the close box as drawn, the part of it inside the
+titlebar, and it is tested before the resize bands, so a press anywhere on the
+box closes even where the box reaches into the north band. A bare window has no
+close box.
 
 ## Interior presses
 

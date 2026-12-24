@@ -314,8 +314,9 @@ no keys. `ListWidget` adds `setRows`, `setBounds` (a height given fixes it; one 
 readonly `contentRect` and `moving` (a titlebar or interior drag in progress), and `setBounds`, `setHidden`,
 `setTitle`, `setStance`, `setGrade`, `setEmphasis`, and `setTint`.
 
-A point falls in one `WindowZone`: corners before edges (`'nw'`, `'ne'`, `'sw'`, `'se'`, then `'n'`, `'s'`,
-`'w'`, `'e'`, each `edge` px thick), then `'close'` or `'title'` in the titlebar, then `'content'`.
+A point falls in one `WindowZone`: first `'close'`, the part of the close box inside the titlebar (a titled window
+only), so the box as drawn always closes; then corners before edges (`'nw'`, `'ne'`, `'sw'`, `'se'`, then `'n'`, `'s'`,
+`'w'`, `'e'`, each `edge` px thick), then `'title'` in the titlebar, then `'content'`.
 `cursorForZone(zone)` gives `'ns-resize'`, `'ew-resize'`, `'nesw-resize'`, `'nwse-resize'`, `'move'` for the title,
 and `'default'` otherwise.
 

@@ -301,6 +301,16 @@ describe('window widget', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('closes from the top pixel of the close box, inside the north band', () => {
+    const onClose = vi.fn(), onResize = vi.fn();
+    const win = createWindow({ ...opts, onClose, onResize });
+    const x = 300 - M.edge - M.closeSize / 2, y = 100 + (M.titleH - M.closeSize) / 2 + 0.5;
+    win.onPointer({ type: 'down', x, y, native: null });
+    win.onPointer({ type: 'up', x, y, native: null });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onResize).not.toHaveBeenCalled();
+  });
+
   it('a press and release in the interior fires onContentClick', () => {
     const onContentClick = vi.fn();
     const win = createWindow({ ...opts, onContentClick });
