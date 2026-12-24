@@ -97,7 +97,11 @@ export function nearestStrokeEdge(
       const d = (x - fx) * rx + (y - fy) * ry;
       const w = W ? lerp(W[i], W[j], f) : width;
       const o = O ? lerp(O[i], O[j], f) : 0;
-      const side: StrokeSide = inked ?? (d >= 0 ? 'right' : 'left');
+      const turn = f > 0 && f < 1 ? 0 : turnAt(P, pl.closed, i, f > 0 ? 1 : -1, x, y);
+      // Short of a neighboring segment's end, that segment measures the point.
+      if (turn === null) continue;
+      const on: StrokeSide = (turn || -d) <= 0 ? 'right' : 'left';
+      const side = inked ?? on;
       const scale = inked ? 2 : 1;
       const left = inked === 'right' ? 0 : scale * (w / 2 - o);
       const right = inked === 'left' ? 0 : scale * (w / 2 + o);
@@ -105,7 +109,7 @@ export function nearestStrokeEdge(
       const past = pl.closed ? 0 : pastEnd(x - ax, y - ay, dx, dy, len, i === 0, i === segCount - 1);
       const sign = side === 'right' ? 1 : -1;
       const { gap, ...outline } = edgePointNear(x, y, {
-        fx, fy, nx: rx * sign, ny: ry * sign, edge, acrossInk: inked !== null && (d >= 0) !== (inked === 'right'),
+        fx, fy, nx: rx * sign, ny: ry * sign, edge, acrossInk: on !== side,
         past: past > 0 ? { by: past, ux: f > 0 ? dx / len : -dx / len, uy: f > 0 ? dy / len : -dy / len } : null,
         cap, half: scale * w / 2,
       });
@@ -150,6 +154,26 @@ function pastEnd(px: number, py: number, dx: number, dy: number, len: number, fi
   const slack = len * 1e-9;
   if (first && along < -slack) return -along;
   if (last && along > len + slack) return along - len;
+  return 0;
+}
+
+/** Which way the path turns where the segment from point `i` meets the next (`step` 1) or the one before (−1), for a
+ *  point nearest that segment at the end they share: positive toward its right edge, so the point is off the left; 0
+ *  going straight on or at an open end. Null when the point lies beside the neighbor rather than past its end too. */
+function turnAt(P: ArrayLike<number>, closed: boolean, i: number, step: 1 | -1, x: number, y: number): number | null {
+  const n = P.length / 2;
+  const at = (p: number) => ((p % n) + n) % n * 2;
+  const dx = P[at(i + 1)] - P[at(i)], dy = P[at(i + 1) + 1] - P[at(i) + 1];
+  for (let k = 1; k < n; k++) {
+    const p = i + step * k;
+    if (!closed && (p < 0 || p >= n - 1)) return 0;
+    const ex = P[at(p + 1)] - P[at(p)], ey = P[at(p + 1) + 1] - P[at(p) + 1];
+    const len2 = ex * ex + ey * ey;
+    if (len2 === 0) continue;
+    const shared = at(step > 0 ? p : p + 1);
+    const past = step * ((x - P[shared]) * ex + (y - P[shared + 1]) * ey);
+    return past > len2 * 1e-9 ? null : step * (dx * ey - dy * ex);
+  }
   return 0;
 }
 

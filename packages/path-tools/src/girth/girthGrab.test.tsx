@@ -97,6 +97,12 @@ describe('the marks at a corner', () => {
     expect(t.widths()).toBeUndefined();
   });
 
+  it('sit on the edge a press beside the corner takes, which widens the stroke pulled outward', () => {
+    const t = setup(CORNER, { paint: { color: '#000' }, width: 20 }, BOX);
+    t.drag([[98, -9.6], [98, -19.6]]);
+    expect(t.widths()![1]).toBeCloseTo(20 + 20 * Math.SQRT1_2, 4);
+  });
+
   it('leave out a width point the trim leaves undrawn, which no click clears', () => {
     const t = setup(undefined, { paint: { color: '#000' }, width: 4, vertexWidths: [20, NaN], trim: { start: 0.5 } });
     t.hover(75, 6);

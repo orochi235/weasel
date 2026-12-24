@@ -49,6 +49,17 @@ describe('nearestStrokeEdge', () => {
     expect(nearestStrokeEdge(LINE, wide, 123, 24)!.gap).toBeCloseTo(5, 6);
   });
 
+  it('takes the side a point is on beside a corner and in the wedge outside it', () => {
+    const corner = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).build();
+    const wide: Stroke = { ...stroke, width: 20 };
+    // Just inside the outer edge, nearer it than the inner edge the corner's other side carries.
+    for (const [x, y] of [[98, -9.6], [109.6, 2], [106, -6]]) expect(nearestStrokeEdge(corner, wide, x, y)!.side).toBe('left');
+    expect(nearestStrokeEdge(corner, wide, 88, 9.6)!.side).toBe('right');
+    // Ahead of a near-reversal's tip, on the first side's right but still outside the turn.
+    const hairpin = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(0, 10).build();
+    expect(nearestStrokeEdge(hairpin, wide, 108, 0.2)!.side).toBe('left');
+  });
+
   it('names the point of the outline it measured to, on a cap past an open end', () => {
     const at = (cap: Stroke['cap'], x: number, y: number, more: Partial<Stroke> = {}) => {
       const hit = nearestStrokeEdge(LINE, { ...stroke, width: 40, cap, ...more }, x, y)!;
