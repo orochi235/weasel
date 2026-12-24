@@ -8,6 +8,6 @@ export function isLeaf(node: { children?: readonly NodeId[] }): boolean {
 /** True for a node with at least one child; narrows `children` to present. */
 export function hasChildren<T extends { children?: readonly NodeId[] }>(
   node: T,
-): node is T & { children: NodeId[] } {
+): node is T & { children: readonly NodeId[] } {
   return node.children !== undefined && node.children.length > 0;
 }
