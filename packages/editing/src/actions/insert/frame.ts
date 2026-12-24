@@ -4,8 +4,7 @@ import { resolveParams } from '@weasel-js/routing';
 import { snapMods } from '@weasel-js/core/engine';
 import type { GestureReaders } from '@weasel-js/core';
 import type { InsertPoint } from '@weasel-js/core/engine';
-import { effectiveOriginMode } from './geometry';
-import { insertBox } from './shape';
+import { insertShape } from './shape';
 import { GESTURE_KEY, type InsertFrame, type InsertSession } from './session';
 
 const samePoint = (a: InsertPoint, b: InsertPoint): boolean => a.x === b.x && a.y === b.y;
@@ -38,10 +37,9 @@ function shapeEndpoints(
     gctx.view = readers.view();
     gctx.plane = readers.plane();
     gctx.current = new Map<string, unknown>([[GESTURE_KEY, current]]);
-    const mode = effectiveOriginMode(resolved?.['originMode'], raw.altHeld);
     let shapedEnd = false;
     for (const b of session.behaviors) {
-      const { bounds } = insertBox(resolved, { start, current }, mode);
+      const { bounds } = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld }, null, 0);
       const r = b.onMove?.(gctx, { start, current, bounds, pose: bounds });
       if (!r) continue;
       if (r.start && !startHeld) start = r.start;

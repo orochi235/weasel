@@ -1,6 +1,6 @@
 import type { DragSample } from '@weasel-js/routing';
-import type { InsertExtras } from '@weasel-js/core/engine';
-import { SHAPE_DEFAULTS, type InsertParams } from '@weasel-js/core';
+import { insertPreviewExtent, type InsertExtras } from '@weasel-js/core/engine';
+import { SHAPE_DEFAULTS, type InsertParams, type MinSize } from '@weasel-js/core';
 
 /** Build a typed `InsertExtras` from the static params + gesture context.
  *  Kit-built-in kinds (line / polygon / star / pencil) read kind-specific
@@ -98,26 +98,32 @@ export function applyUserRotation(extras: InsertExtras, userRotation: number): v
   }
 }
 
-/** Size a polygon's or star's extras to sit inside a `size` box centered on `center`, its first vertex at the
- *  binding's rotation or 0: a click places a size, not a drag whose length and angle a radial kind would read. */
-export function fitRadialExtras(
-  extras: InsertExtras,
-  center: { x: number; y: number },
-  size: { width: number; height: number },
-  rotation: unknown,
-): void {
-  if (extras.kind !== 'polygon' && extras.kind !== 'star') return;
-  const radius = Math.min(size.width, size.height) / 2;
-  const e = extras as { center?: unknown; radius?: number; outerRadius?: number; rotation: number };
-  e.center = { x: center.x, y: center.y };
-  if (extras.kind === 'polygon') e.radius = radius;
-  else e.outerRadius = radius;
-  e.rotation = rotation !== undefined ? Number(rotation) : 0;
+/** The field a radial kind's extras hold its radius in, or null for any other kind. */
+function radiusField(extras: InsertExtras): 'radius' | 'outerRadius' | null {
+  return extras.kind === 'polygon' ? 'radius' : extras.kind === 'star' ? 'outerRadius' : null;
 }
 
-/** Raise a from-center polygon's or star's radius to at least `min`. */
-export function floorRadius(extras: InsertExtras, min: number): void {
+/** Size a polygon's or star's extras to sit inside a `size` box: a click places a size, not a drag whose length a
+ *  radial kind would read. */
+export function fitRadialExtras(extras: InsertExtras, size: { width: number; height: number }): void {
+  const field = radiusField(extras);
+  if (field) (extras as Partial<Record<typeof field, number>>)[field] = Math.min(size.width, size.height) / 2;
+}
+
+/** The least radius at which a polygon or star, turned as `extras` has it, measures at least `min` on both axes;
+ *  null for any other kind. Its extent is linear in its radius. */
+export function leastRadius(extras: InsertExtras, min: MinSize): number | null {
+  const field = radiusField(extras);
+  if (!field) return null;
+  const { width, height } = insertPreviewExtent({
+    shape: extras.kind, bounds: { x: 0, y: 0, width: 0, height: 0 }, extras: { ...extras, center: { x: 0, y: 0 }, [field]: 1 },
+  }).bounds;
+  return Math.max(min.width / width, min.height / height);
+}
+
+/** Raise the radius a polygon's or star's extras hold to at least `least`. */
+export function raiseRadius(extras: InsertExtras, least: number): void {
+  const field = radiusField(extras);
   const e = extras as { radius?: number; outerRadius?: number };
-  if (extras.kind === 'polygon' && e.radius !== undefined) e.radius = Math.max(e.radius, min);
-  if (extras.kind === 'star' && e.outerRadius !== undefined) e.outerRadius = Math.max(e.outerRadius, min);
+  if (field && e[field] !== undefined) e[field] = Math.max(e[field], least);
 }

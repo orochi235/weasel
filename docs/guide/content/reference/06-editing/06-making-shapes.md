@@ -63,7 +63,7 @@ thunk or a tool option changed mid-drag reaches both.
 |---|---|---|
 | `kind` | `'rect'` | The node kind. The built-in kinds read the fields below; any other kind gets the params passed through as its extras. |
 | `originMode` | `'corner'` | `'corner'`: the press is a corner of the box. `'center'`: the press is its center. Alt held inverts it, live. |
-| `minSize` | none | `{ width, height }` in world units: the end is pushed out until the box is no smaller, along the way the drag went (right and down when it went neither way). A side that is not a positive number holds nothing. Not applied to `line` or `pencil`. Carried onto `extras.minSize`. |
+| `minSize` | none | `{ width, height }` in world units: the end is pushed out until the box is no smaller, along the way the drag went (right and down when it went neither way). A side that is not a positive number holds nothing. A polygon or star is held to it by its own extent, as turned: its radius grows, and its box with it, until the shape is no smaller. Not applied to `line` or `pencil`. Carried onto `extras.minSize`. |
 | `fill`, `stroke`, `strokeWidth`, `fillRule` | none | The style keys (`STYLE_OPTION_KEYS`): those present and not `undefined` become `extras.style`. `null` paints none of it. |
 | `sides` | `SHAPE_DEFAULTS.sides` (6) | Polygon. |
 | `points`, `innerRadiusRatio` | `SHAPE_DEFAULTS` (5, 0.5) | Star. |
@@ -159,7 +159,8 @@ session unless the click held `snap.suspend`, committed through the same `insert
 `PlaceParams`: an insert's, plus `size`. A binding with no `size`, or a size that is not positive and finite,
 places nothing, since a click has no extent of its own. `minSize` floors `size` and goes on to the node. The
 extras are the ones a center-mode drag from the press to the size's corner makes, except that a polygon or star
-is fitted inside the size, its radius half the shorter side, turned to `rotation` or 0. The selection is
+is fitted inside the size, its radius half the shorter side, turned to `rotation` or 0, then grown about the
+press past `size` where its own extent is short of `minSize`. The selection is
 cleared and restored as a drag's is.
 
 No shape tool in editing binds `place`; the sticky tool in `@weasel-js/text-tools` does.

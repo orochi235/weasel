@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { insertPreviewExtent } from '@weasel-js/core/engine';
 import { insertShape } from './shape';
 
 const MIN = { width: 48, height: 48 };
@@ -41,15 +42,16 @@ describe('insertShape — a minimum size', () => {
 
   it('turns a polygon the way the pointer went, not the way the minimum grew the box', () => {
     const corner = shape({ kind: 'polygon', minSize: { width: 20, height: 20 } }, { x: 0, y: 0 }, { x: 100, y: 0 });
-    expect(corner.bounds).toEqual({ x: 0, y: 0, width: 100, height: 20 });
+    // A flat-sided hexagon is √3 radii tall, so one 20 tall needs a box 40/√3 on its short side.
+    expect(corner.bounds).toEqual({ x: 0, y: 0, width: 100, height: expect.closeTo(40 / Math.sqrt(3), 4) });
     expect((corner.extras as { rotation: number }).rotation).toBe(0);
     const center = shape({ kind: 'star', minSize: { width: 20, height: 20 }, originMode: 'center' }, { x: 0, y: 0 }, { x: 100, y: 0 });
     expect(center.extras).toMatchObject({ rotation: 0, outerRadius: 100 });
   });
 
-  it('still grows a short from-center polygon to the minimum', () => {
+  it('grows a short from-center polygon until its own extent is the minimum', () => {
     const { extras } = shape({ kind: 'polygon', minSize: MIN, originMode: 'center' }, { x: 0, y: 0 }, { x: 2, y: 0 });
-    expect(extras).toMatchObject({ rotation: 0, radius: Math.hypot(24, 24) });
+    expect(extras).toMatchObject({ rotation: 0, radius: expect.closeTo(48 / Math.sqrt(3), 4) });
   });
 
   it('leaves a line alone, which has no area to hold', () => {
@@ -60,5 +62,32 @@ describe('insertShape — a minimum size', () => {
   it('leaves a drag with no minimum as drawn', () => {
     expect(shape({ kind: 'sticky' }, { x: 100, y: 100 }, { x: 110, y: 105 }).bounds)
       .toEqual({ x: 100, y: 100, width: 10, height: 5 });
+  });
+});
+
+describe('insertShape — the minimum on a radial shape, measured on the shape itself', () => {
+  const kinds: Record<string, unknown>[] = [{ kind: 'polygon', sides: 3 }, { kind: 'polygon', sides: 6 }, { kind: 'star', points: 5 }];
+  const mins = [{ width: 48, height: 48 }, { width: 80, height: 20 }, { width: 20, height: 80 }];
+  const drags = [{ x: 6, y: 4 }, { x: -6, y: 4 }, { x: 20, y: -2 }, { x: 0, y: -7 }, { x: 0, y: 0 }];
+
+  it.each(['corner', 'center'])('is reached exactly, in a box that holds the shape, from the %s', (originMode) => {
+    for (const kind of kinds) for (const minSize of mins) for (const to of drags) for (const turn of [0, 0.4, 2]) {
+      const { bounds, extras, ends } = insertShape(
+        { ...kind, minSize, originMode }, { shaped: { start: { x: 0, y: 0 }, current: to }, altHeld: false }, null, turn,
+      );
+      const made = insertPreviewExtent({ shape: extras.kind, bounds, extras }).bounds;
+      expect(Math.min(made.width / minSize.width, made.height / minSize.height)).toBeCloseTo(1, 5);
+      expect(made.x).toBeGreaterThanOrEqual(bounds.x - 1e-4);
+      expect(made.y).toBeGreaterThanOrEqual(bounds.y - 1e-4);
+      expect(made.x + made.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1e-4);
+      expect(made.y + made.height).toBeLessThanOrEqual(bounds.y + bounds.height + 1e-4);
+      // The box grows away from the start, the way the drag went.
+      expect([ends.end.x < 0, ends.end.y < 0]).toEqual([to.x < 0, to.y < 0]);
+    }
+  });
+
+  it('leaves a shape already past it as drawn', () => {
+    const { bounds } = shape({ kind: 'polygon', minSize: { width: 80, height: 20 } }, { x: 0, y: 0 }, { x: 200, y: 200 });
+    expect(bounds).toEqual({ x: 0, y: 0, width: 200, height: 200 });
   });
 });

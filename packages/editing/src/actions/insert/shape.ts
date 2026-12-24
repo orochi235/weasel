@@ -1,6 +1,6 @@
 import type { DragSample } from '@weasel-js/routing';
 import { insertPreviewExtent, type InsertPoint, type InsertEnds, type InsertExtras } from '@weasel-js/core/engine';
-import { applyUserRotation, buildExtras, floorRadius } from './extras';
+import { applyUserRotation, buildExtras, leastRadius, raiseRadius } from './extras';
 import { insertRectFor, effectiveOriginMode } from './geometry';
 import type { InsertFrame } from './session';
 import { minSizeOf, type MinSize } from '@weasel-js/core';
@@ -55,25 +55,6 @@ function reachMinimum(
  *  trail is drawn where the pointer went. */
 const NO_MINIMUM = new Set(['line', 'pencil']);
 
-/** The box a drag between `shaped`'s endpoints draws in `mode`, and the
- *  endpoints it resolves them to: a line's start mirrored from center, and
- *  the end moved out to the binding's minimum size. `aim` is the end before
- *  that move, where the pointer went. */
-export function insertBox(
-  resolved: Readonly<Partial<InsertParams>> | undefined,
-  shaped: InsertFrame['shaped'],
-  mode: 'corner' | 'center',
-): { start: InsertPoint; current: InsertPoint; aim: InsertPoint; bounds: Rect; min: MinSize | null } {
-  const kind = insertKind(resolved);
-  const ends = resolveEndpoints(shaped, kind, mode);
-  const { start } = ends;
-  const min = NO_MINIMUM.has(kind) ? null : minSizeOf(resolved);
-  const current = min ? reachMinimum(start, ends.current, min, mode) : ends.current;
-  // A line's resolved ends are already its box's corners, from center or not.
-  const bounds = insertRectFor(start.x, start.y, current.x, current.y, kind === 'line' ? 'corner' : mode);
-  return { start, current, aim: ends.current, bounds, min };
-}
-
 export interface InsertShape {
   bounds: Rect;
   extras: InsertExtras;
@@ -96,15 +77,23 @@ export function insertShape(
   site?: InsertPoint,
 ): InsertShape {
   const mode = effectiveOriginMode(resolved?.['originMode'], frame.altHeld);
-  const { start, current, aim, bounds, min } = insertBox(resolved, frame.shaped, mode);
+  const kind = insertKind(resolved);
+  const { start, current: aim } = resolveEndpoints(frame.shaped, kind, mode);
   // A minimum grows the extent only: a radial shape still turns the way the pointer went.
   const extras = buildExtras(
     { ...(resolved ?? {}), originMode: mode },
     start.x, start.y, aim.x, aim.y,
     points,
   );
-  if (min && mode === 'center') floorRadius(extras, Math.hypot(min.width / 2, min.height / 2));
   applyUserRotation(extras, userRotation);
+  const min = NO_MINIMUM.has(kind) ? null : minSizeOf(resolved);
+  // A radial shape is held to its minimum as drawn, so its box grows to hold the radius that takes.
+  const least = min && leastRadius(extras, min);
+  if (least !== null) raiseRadius(extras, least);
+  const reach = least === null ? min : { width: least * 2, height: least * 2 };
+  const current = reach ? reachMinimum(start, aim, reach, mode) : aim;
+  // A line's resolved ends are already its box's corners, from center or not.
+  const bounds = insertRectFor(start.x, start.y, current.x, current.y, kind === 'line' ? 'corner' : mode);
   // The node keeps the minimum it was drawn to, whatever its kind's extras hold.
   if (min) (extras as { minSize?: MinSize }).minSize = min;
   const style = insertStyleOf(resolved);
