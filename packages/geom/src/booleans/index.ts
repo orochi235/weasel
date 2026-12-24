@@ -16,4 +16,5 @@ export { ringsToPath } from './ringsToPath';
 export { pathToMultiPolygon, multiPolygonToPath } from './adapter';
 export type { Pair, Ring, Polygon, MultiPolygon, PathToMultiPolygonOptions } from './adapter';
 export { splitPathBySegment, splitPathByPolyline, snipPathByPolyline, type SplitBySegmentOptions } from './splitBySegment';
-export { snipPathsAtCrossings, type SnipAtCrossingsOptions } from './snipAtCrossings';
+export { snipPathsAtCrossings, snipPathsAtCrossingsTracked, type SnipAtCrossingsOptions } from './snipAtCrossings';
+export { snipPathByPolylineTracked, type SnippedPiece } from './snipTracked';

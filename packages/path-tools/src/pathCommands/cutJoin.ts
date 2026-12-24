@@ -13,9 +13,8 @@ import {
   anchorsToPath, nearestOpenEnds, editAnchorSetTracked, joinSubpathEnds, pathToAnchors, type AnchorSet, type JoinOptions,
   type PolygonPath,
 } from '@weasel-js/geom';
-import { snipPathsAtCrossings } from '@weasel-js/geom/booleans';
+import { snipPathsAtCrossingsTracked, type SnippedPiece } from '@weasel-js/geom/booleans';
 import type { Op } from '@weasel-js/core';
-import { pieceOrigins } from './pieceOrigins';
 import { turnedOrigins, turnedSubpathsFor } from './turnedOrigins';
 import { joinedAnchorData } from './joinAnchorData';
 import { icon } from '../icons.gen';
@@ -25,14 +24,14 @@ import * as coreOps from '@weasel-js/core/ops';
 
 const CUT_LABEL = 'Cut at Crossings';
 
-type Cut = { node: PathNode; pieces: PolygonPath[]; at: number };
+type Cut = { node: PathNode; pieces: SnippedPiece[]; at: number };
 
 /** Each selected path another selected path crosses, with its pieces, back to front; empty when none crosses. */
 function planCut(deps: ActionDeps | undefined): Cut[] {
   const scene = deps?.scene;
   const nodes = operandPathNodes(deps);
   if (!scene || nodes.length < 2) return [];
-  const pieces = snipPathsAtCrossings(nodes.map((n) => n.path));
+  const pieces = snipPathsAtCrossingsTracked(nodes.map((n) => n.path));
   return nodes
     .map((node, i) => ({ node, pieces: pieces[i], at: slotOf(scene, node.id) }))
     .filter((c): c is Cut => c.pieces !== null)
@@ -62,7 +61,7 @@ export const snipAtCrossingsAction: Action & { requires: string[] } = {
       const made = new Map<string, string[]>();
       for (const { node, pieces: runs, at } of cut) {
         ops.push(coreOps.deleteNode(scene, node.node, CUT_LABEL));
-        const copies = runs.flatMap((p) => pathCopy(scene, node, p, pieceOrigins(node.path, p)) ?? []);
+        const copies = runs.flatMap(({ path, origins }) => pathCopy(scene, node, path, origins) ?? []);
         copies.forEach((copy, k) => {
           ops.push(coreOps.insertNode(copy, at < 0 ? at : at + k, CUT_LABEL));
         });

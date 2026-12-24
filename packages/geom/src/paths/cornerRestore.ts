@@ -42,8 +42,18 @@ export function cornerTraces(path: Path): CornerTrace[] {
  * the plain geometry it already is.
  */
 export function keepCorners(sources: readonly Path[], result: PolygonPath, tolerance = CORNER_RESTORE_TOLERANCE): PolygonPath {
-  const traces = sources.flatMap(cornerTraces);
-  return traces.length === 0 ? result : restoreCorners(result, traces, tolerance);
+  return keepCornersTracked(sources, result, tolerance).path;
+}
+
+/** A path with corners folded back, and the anchor of the path before each of its own was: a folded corner's is the
+ *  end of its cut. Both count anchors as `countPathAnchors` does. `sources` is null where nothing folded. */
+export interface RestoredCorners { path: PolygonPath; sources: number[] | null }
+
+/** {@link keepCorners}, saying which anchor of `result` each anchor of the answer was. */
+export function keepCornersTracked(
+  sources: readonly Path[], result: PolygonPath, tolerance = CORNER_RESTORE_TOLERANCE,
+): RestoredCorners {
+  return restoreCornersTracked(result, sources.flatMap(cornerTraces), tolerance);
 }
 
 /** How near `p` comes to `t`'s cut, and how far along the cut that is: the nearest piece's index plus its parameter. */
@@ -167,7 +177,7 @@ function covered(run: Run, n: number): number[] {
   }
 }
 
-interface Node { at: Point; spec: CornerSpec | null; run?: Run }
+interface Node { at: Point; spec: CornerSpec | null; source: number; run?: Run }
 interface Rebuilt { nodes: Node[]; segs: Seg[]; closed: boolean }
 /** A contour folded, or the runs whose edges could not reach their anchors. */
 type Fold = Rebuilt | { failed: Run[] };
@@ -186,11 +196,11 @@ function foldContour(c: Contour, runs: readonly Run[], specs: readonly (CornerSp
   do {
     const run = runAt.get(k);
     if (run) {
-      nodes.push({ at: run.trace.anchor, spec: run.trace.spec, run });
+      nodes.push({ at: run.trace.anchor, spec: run.trace.spec, source: c.sources[run.to]!, run });
       exits.push(run.to);
       k = run.to !== k && runAt.has(run.to) ? run.to : (run.to + 1) % n;
     } else {
-      nodes.push({ at: c.anchors[k], spec: specs[k] ?? null });
+      nodes.push({ at: c.anchors[k], spec: specs[k] ?? null, source: c.sources[k]! });
       exits.push(k);
       k = (k + 1) % n;
     }
@@ -204,7 +214,7 @@ function foldContour(c: Contour, runs: readonly Run[], specs: readonly (CornerSp
       ? meetingEdge(from.at, c.anchors[exit]!, to.at, tol)
       : reachSeg(c.segs[exit]!, from.run && from.at, to.run && to.at, tol);
     if (!reached) return { failed: blocking(c.segs[exit]!, from, to, exit, tol) };
-    segs.push(reached);
+    segs.push({ ...reached, source: c.segs[exit]!.source });
   }
   return { nodes, segs, closed: c.closed };
 }
@@ -228,20 +238,20 @@ function blocking(seg: Seg, from: Node, to: Node, exit: number, tol: number): Ru
 /** A corner folded into the written path: the contour it is on, its trace, and its flat anchor index. */
 interface Placed { contour: number; trace: CornerTrace; flat: number }
 
-function write(contours: readonly Rebuilt[], result: PolygonPath): { path: PolygonPath; placed: Placed[] } {
+function write(contours: readonly Rebuilt[], result: PolygonPath): { path: PolygonPath; sources: number[]; placed: Placed[] } {
   const b = new PathBuilder();
   if (result.origin) b.setOrigin(result.origin.x, result.origin.y);
-  const written: { node: Node; contour: number }[] = [];
+  const written: { node: Node; contour: number; source: number }[] = [];
   contours.forEach(({ nodes, segs, closed }, contour) => {
     b.moveTo(nodes[0]!.at.x, nodes[0]!.at.y);
-    written.push({ node: nodes[0]!, contour });
+    written.push({ node: nodes[0]!, contour, source: nodes[0]!.source });
     segs.forEach((s, m) => {
       const to = nodes[(m + 1) % nodes.length]!;
       const closing = closed && m === segs.length - 1;
       if (closing && s.line) return;
       if (s.line) b.lineTo(to.at.x, to.at.y);
       else b.curveTo(s.c1.x, s.c1.y, s.c2.x, s.c2.y, to.at.x, to.at.y);
-      written.push({ node: to, contour });
+      written.push({ node: to, contour, source: closing ? s.source ?? to.source : to.source });
     });
     if (closed) b.close();
   });
@@ -258,7 +268,7 @@ function write(contours: readonly Rebuilt[], result: PolygonPath): { path: Polyg
     if (node.run) placed.push({ contour, trace: node.run.trace, flat: at });
   });
   const compact = compactCorners(corners);
-  return { path: compact ? { ...built, corners: compact } : built, placed };
+  return { path: compact ? { ...built, corners: compact } : built, sources: written.map((w) => w.source), placed };
 }
 
 /** The folded corners `path` does not cut again where their traces say, each checked at its own anchor. */
@@ -313,7 +323,11 @@ function runsOn(c: Contour, traces: readonly CornerTrace[], skip: ReadonlySet<Co
  * holds are kept. A trace that fails on one contour is left expanded there alone.
  */
 export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace[], tolerance = CORNER_RESTORE_TOLERANCE): PolygonPath {
-  if (traces.length === 0) return result;
+  return restoreCornersTracked(result, traces, tolerance).path;
+}
+
+function restoreCornersTracked(result: PolygonPath, traces: readonly CornerTrace[], tolerance: number): RestoredCorners {
+  if (traces.length === 0) return { path: result, sources: null };
   const contours = decodeContours(result);
   const specOf = (flat: number | undefined) => (flat === undefined ? null : cornerSpecAt(result, flat));
   const specs = contours.map((c) => c.anchors.map((_a, k) => specOf(flatIndexOf(c, k)) ?? (k === 0 ? specOf(c.twin) : null)));
@@ -323,7 +337,7 @@ export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace
     let retry = false;
     const rebuilt = contours.map((c, ci): Rebuilt => {
       const runs = runsOn(c, traces, rejected[ci]!, specs[ci]!, tolerance);
-      const plain = { nodes: c.anchors.map((at, k) => ({ at, spec: specs[ci]![k]! })), segs: c.segs, closed: c.closed };
+      const plain = { nodes: c.anchors.map((at, k) => ({ at, spec: specs[ci]![k]!, source: c.sources[k]! })), segs: c.segs, closed: c.closed };
       if (runs.length === 0) return plain;
       const fold = foldContour(c, runs, specs[ci]!, tolerance);
       if (!('failed' in fold)) return fold;
@@ -332,11 +346,11 @@ export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace
       return plain;
     });
     if (retry) continue;
-    const { path, placed } = write(rebuilt, result);
-    if (placed.length === 0) return result;
+    const { path, sources, placed } = write(rebuilt, result);
+    if (placed.length === 0) return { path: result, sources: null };
     const bad = failedPlacements(path, placed, tolerance);
-    if (bad.length === 0) return path;
+    if (bad.length === 0) return { path, sources };
     for (const p of bad) rejected[p.contour]!.add(p.trace);
   }
-  return result;
+  return { path: result, sources: null };
 }

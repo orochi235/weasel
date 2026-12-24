@@ -4,7 +4,7 @@
  */
 
 import { PATH_Z, forEachSegment, pathCommandCoordCount } from '../commands';
-import type { PolygonPath } from '../path';
+import type { Path, PolygonPath } from '../path';
 import type { PointOrigin } from './anchorOrigins';
 import { lerp } from '../scalar';
 
@@ -22,9 +22,10 @@ export function anchorPoints(path: PolygonPath): number[] {
  * point of each path instead: what `editAnchorSetTracked` answers. A control point has none.
  */
 export function pointOriginsOf(
-  before: PolygonPath, after: PolygonPath, origins: readonly (PointOrigin | null)[],
+  before: Path, after: PolygonPath, origins: readonly (PointOrigin | null)[],
 ): (PointOrigin | null)[] {
-  const from = anchorPoints(before);
+  // A rect's four corners are its points.
+  const from = before.kind === 'rect' ? [0, 1, 2, 3] : anchorPoints(before);
   const out: (PointOrigin | null)[] = new Array(after.coords.length >> 1).fill(null);
   anchorPoints(after).forEach((point, k) => {
     const o = origins[k];

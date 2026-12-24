@@ -1,4 +1,4 @@
-import type { Path, PathFillRule } from '../path';
+import type { Path, PathFillRule, PolygonPath } from '../path';
 import type { Point } from '../paths/cubicMath';
 import { pathUnion } from './ops';
 import { type Contour, type Station, signedArea } from './contourSegments';
@@ -158,13 +158,26 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
  * Returns `null` when nothing is cut.
  */
 export function snipPathByPolyline(path: Path, cut: readonly Point[]): Path[] | null {
+  return snipSubpaths(parseSubpaths(path, false), cut)?.map(pieceWriter(path)) ?? null;
+}
+
+/** Writes subpaths snipped from `path` as a piece filled as it is. */
+export function pieceWriter(path: Path): (subs: Subpath[]) => PolygonPath {
+  const rule = fillRuleOf(path);
+  const openFill = path.kind === 'polygon' ? path.openFill : undefined;
+  return (subs) => {
+    const piece = writePath(subs, rule);
+    return openFill === undefined ? piece : { ...piece, openFill };
+  };
+}
+
+/** `subpaths` snipped by `cut` as {@link snipPathByPolyline} snips a path, a piece as its subpaths. */
+export function snipSubpaths(subpaths: readonly Subpath[], cut: readonly Point[]): Subpath[][] | null {
   const pts = distinctPoints(cut);
   if (pts.length < 2) return null;
-  const rule: PathFillRule = path.kind === 'polygon' ? path.fillRule : 'nonzero';
-
   const runs: Contour[] = [];
   const missed: Subpath[] = [];
-  for (const sub of parseSubpaths(path, false)) {
+  for (const sub of subpaths) {
     const stops = snipStations(sub, pts);
     if (stops.length === 0) { missed.push(sub); continue; }
     const segs = sub.segs;
@@ -183,14 +196,8 @@ export function snipPathByPolyline(path: Path, cut: readonly Point[]): Path[] | 
     }
   }
   if (runs.length === 0) return null;
-
-  const openFill = path.kind === 'polygon' ? path.openFill : undefined;
-  const write = (subs: Subpath[]): Path => {
-    const piece = writePath(subs, rule);
-    return openFill === undefined ? piece : { ...piece, openFill };
-  };
-  const pieces = runs.filter((r) => r.length > 0).map((r) => write([{ segs: r, closed: false }]));
-  if (missed.length > 0) pieces.push(write(missed));
+  const pieces: Subpath[][] = runs.filter((r) => r.length > 0).map((r) => [{ segs: r, closed: false }]);
+  if (missed.length > 0) pieces.push(missed);
   return pieces;
 }
 
