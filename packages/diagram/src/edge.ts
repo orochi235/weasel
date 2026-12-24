@@ -79,16 +79,16 @@ export function endAims(
   };
 }
 
-/** The router an edge is drawn with: the one it names, else `straight`. */
+/** The router an edge is drawn with: the one it names, else `routers`' own `straight`, else the shipped one. */
 export function routerOf(edge: { router?: string }, routers: Readonly<Record<string, Router>> = ROUTERS): Router {
   return resolveRouter(edge, routers).router;
 }
 
-/** The effective key and router after accounting for the registry and fallback. */
+/** The effective key and router after accounting for the registry and fallback, as {@link routerOf} picks them. */
 export function resolveRouter(edge: { router?: string }, routers: Readonly<Record<string, Router>> = ROUTERS) {
   const key = edge.router;
   const router = key === undefined ? undefined : getOwn(routers, key);
-  return router === undefined ? { key: 'straight', router: straight as Router } : { key: key!, router };
+  return router === undefined ? { key: 'straight', router: getOwn(routers, 'straight') ?? straight } : { key: key!, router };
 }
 
 /** Options for {@link edgeDerivePath}. */
