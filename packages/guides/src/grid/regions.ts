@@ -28,7 +28,8 @@ export interface GridRegion {
   /** The container's outline in world units, as a closed polygon. */
   outline: readonly Point[];
   /** The scopes its lattice is read in, outermost first, rooted at
-   *  `GridOwners.root`, the container's own scope last. Absent without one. */
+   *  `GridOwners.root`, the container's own scope last. Absent or empty,
+   *  they are read in the root's alone. */
   chain?: readonly UnitScope[];
   /** Its own grid, from `gridOf`: `null` for none. Absent, it runs the grid's
    *  `spacing`, or its scope's (`GridScopes.spacing`). */

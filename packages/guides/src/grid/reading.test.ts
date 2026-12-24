@@ -25,6 +25,15 @@ describe('gridLines', () => {
   });
 });
 
+describe('an empty scope chain', () => {
+  it('reads as the root alone', () => {
+    const scopes = { root: { system: IMPERIAL_INCHES } };
+    const spacing = { value: 1, unit: 'ft' };
+    expect(gridLines(spacing, undefined, scopes, [])).toEqual(gridLines(spacing, undefined, scopes));
+    expect(containerLines(undefined, spacing, undefined, scopes, [])).toEqual(gridLines(spacing, undefined, scopes));
+  });
+});
+
 describe('containerLines', () => {
   const root = { system: IMPERIAL_INCHES };
   const mm = { system: METRIC_MM, scale: 1 / 25.4 };

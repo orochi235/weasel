@@ -7464,3 +7464,9 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): in the unit editor, an accepted suffix refused because another row holds it waits on
   screen and is stored as soon as that row is renamed or removed. Leaving it refused until it is typed again was the
   alternative, and would show a valid name that is not stored (`prefs-editor.PrefSchemaEditor.panes~b2` D22).
+
+## Audit scour fix 1435 (2026-12-24): the grid's layer, cells, and hover
+
+- 2026-12-24 (the fixer's call): an empty scope `chain` on a `GridRegion`, or handed to `gridLines` or `containerLines`,
+  reads as an absent one, the root alone, where it threw on every paint. Narrowing the type to a non-empty tuple was the
+  alternative; `sceneUnitScopes` returns a plain array, so every caller would need a cast (`guides.grid~b1` D17).
