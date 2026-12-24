@@ -11,9 +11,9 @@ import {
   type CornerFrame, type Point, type PolygonPath, type Scale2, type View,
 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { CHROME_COLORS, enumerateAnchors, type PathEditExtension } from '@weasel-js/core';
+import { CHROME_COLORS, type PathEditExtension } from '@weasel-js/core';
 import { DEFAULT_FILLET_SHAPE } from './editFillet';
-import { pressableSquares } from './hitSquares';
+import { anchorSquares, pressableSquares } from '../shared/hitSquares';
 
 /** Chrome-caps id the fillet widgets are drawn and hit-tested under. On by
  *  default. */
@@ -63,14 +63,9 @@ export function filletWidgets(path: PolygonPath, scale?: Scale2, anchorHitPx?: n
   const onScreen = (p: Point): Point => ({ x: p.x * scale.x, y: p.y * scale.y });
   const shown = pressableSquares(
     { points: all.map((w) => onScreen(filletWidgetAt(w, scale))), half: WIDGET_HIT_RADIUS_PX },
-    anchorHitPx === undefined ? undefined : { points: anchorPoints(path).map(onScreen), half: anchorHitPx },
+    anchorSquares({ path, scale, ...(anchorHitPx !== undefined ? { anchorHitPx } : {}) }),
   );
   return all.filter((_w, i) => shown.has(i));
-}
-
-/** Every anchor and control handle of `path`, as path edit offers them to a press. */
-function anchorPoints(path: PolygonPath): Point[] {
-  return enumerateAnchors(path).flatMap((a) => [a, ...(a.controlIn ? [a.controlIn] : []), ...(a.controlOut ? [a.controlOut] : [])]);
 }
 
 /** The widget's position in world coords under a view of `scale`. */

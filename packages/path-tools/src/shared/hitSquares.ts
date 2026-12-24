@@ -1,4 +1,5 @@
-/** Which of a set of equal hit squares on screen can be pressed apart from the rest. */
+/** Which of a path's grabbable parts on screen can be pressed apart from the rest, and from its anchors. */
+import { enumerateAnchors, type PathEditTarget } from '@weasel-js/core';
 import type { Point } from '@weasel-js/geom';
 
 /** `points` sorted into square cells `size` wide. */
@@ -29,6 +30,18 @@ const within = (a: Point, b: Point, reach: number): boolean =>
 export interface HitSquares {
   points: readonly Point[];
   half: number;
+}
+
+/** The hit squares of every anchor and control handle of `path`, which path edit presses ahead of any part. Undefined
+ *  where the scale or their reach is not known. */
+export function anchorSquares(
+  { path, scale, anchorHitPx }: Pick<PathEditTarget, 'path' | 'scale' | 'anchorHitPx'>,
+): HitSquares | undefined {
+  if (!scale || anchorHitPx === undefined) return undefined;
+  const points = enumerateAnchors(path)
+    .flatMap((a) => [a, ...(a.controlIn ? [a.controlIn] : []), ...(a.controlOut ? [a.controlOut] : [])])
+    .map((p) => ({ x: p.x * scale.x, y: p.y * scale.y }));
+  return { points, half: anchorHitPx };
 }
 
 /** The indices of the squares that can be pressed: not wholly under the squares `above` them, which take a press first,
@@ -72,7 +85,7 @@ function some(indices: Iterable<number>, test: (i: number) => boolean): boolean 
 type Box = readonly [number, number, number, number];
 
 /** Whether the square of half-extent `half` around a point lies wholly under `above`, taken together. */
-function coveredBy(above: HitSquares, half: number): (p: Point) => boolean {
+export function coveredBy(above: HitSquares, half: number): (p: Point) => boolean {
   const grid = gridOf(above.points, above.half + half);
   return (p) => {
     let bare: Box[] = [[p.x - half, p.y - half, p.x + half, p.y + half]];

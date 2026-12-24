@@ -1092,6 +1092,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-24 (the ruling's direction, scour fix 1679): a fillet widget wholly under the hit squares of the path's anchors
   and handles is neither drawn nor pressed, until zooming in uncovers it. Pressing widgets ahead of anchors was the
   alternative, and would have taken anchors out of reach instead.
+- 2026-12-24 (the fixer's call, scour fix 1679): a poise grip under them is left out the same way, and its line is still
+  drawn, since the line shows how the handles stand and takes no press.
 - 2026-12-24 (the ruling's direction, scour fix 1679): a sharp corner given a shape beside a cut one also selected takes
   only the room that cut leaves, and the two split their edge only where it leaves none, rather than leave the sharp
   corner sharp.
