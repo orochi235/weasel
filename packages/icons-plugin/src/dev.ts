@@ -1,9 +1,9 @@
-import { readdirSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { basename, dirname, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import type { ViteDevServer } from 'vite';
 import { tablesFrom, type iconCatalog } from './catalog.ts';
-import { readJson, type Unreadable } from './tables.ts';
+import { declaredTables, packageDirFinder, reachableTables, readJson, tableFileBeside, type Unreadable } from './tables.ts';
 import { variantOf } from './virtual.ts';
 
 const TABLE = 'icons.table.json';
@@ -30,54 +30,102 @@ export const unreadableBy =
   };
 
 /**
- * Takes each table regenerated while serving in through `add`, so its new glyphs reach the next load.
- * A glyph it drops stays until a restart.
+ * Watches table files, and gives the function that adds more. While one is missing, the nearest directory above it in its
+ * package is watched instead: a file watcher can pass over a path that does not exist, or that is removed with its directory.
  */
-function watchTables(server: ViteDevServer, add: (table: IconTable, file: string) => boolean): void {
-  const unreadable = unreadableBy((message) => server.config.logger.warn(`weasel-icons: ${message}`));
-  const reread = (file: string) => {
-    if (basename(file) !== TABLE) return;
+function followTables(server: ViteDevServer): (files: Iterable<string>) => void {
+  const packageDir = packageDirFinder();
+  /** Each file, and how far up its watch may climb. */
+  const tops = new Map<string, string>();
+  const aim = (file: string, top: string) => {
+    let at = file;
+    while (!existsSync(at) && at !== top) at = dirname(at);
+    if (existsSync(at)) server.watcher.add(at);
+  };
+  server.watcher.on('unlink', (file) => {
+    const top = tops.get(file);
+    if (top) aim(file, top);
+  });
+  server.watcher.on('unlinkDir', (dir) => {
+    for (const [file, top] of tops) if (file.startsWith(dir + sep)) aim(file, top);
+  });
+  return (files) => {
+    for (const file of files) {
+      if (tops.has(file)) continue;
+      const top = packageDir(file) ?? dirname(file);
+      tops.set(file, top);
+      aim(file, top);
+    }
+  };
+}
+
+/** Ranks every table a transformed module uses ahead of every other. */
+const IN_USE = -1e9;
+
+/**
+ * A dev server's upkeep of the catalog: the tables in reach as it starts, those each transformed module reveals, and each
+ * one regenerated while serving, all held by file so the nearest the app keeps winning. A glyph a table drops stays until a restart.
+ */
+export function createDevTables(catalog: ReturnType<typeof iconCatalog>) {
+  const seenPackages = new Set<string>();
+  /** The order known table files lie from the app: those in reach at the start, then each as it is met. */
+  const order = new Map<string, number>();
+  // The tables beside every icons.gen a transform has seen.
+  const inUse = new Set<string>();
+  const rankOf = (file: string) => {
+    const at = order.get(file) ?? order.size;
+    order.set(file, at);
+    return inUse.has(file) ? IN_USE + at : at;
+  };
+  let server: ViteDevServer | undefined;
+  let follow: ReturnType<typeof followTables> | undefined;
+
+  /** Take in a table file that changed: one known, or one beside an icons.gen holding more of a namespace already held. */
+  const reread = (devServer: ViteDevServer, unreadable: Unreadable, file: string) => {
+    const known = order.has(file);
+    if (!known && basename(file) !== TABLE) return;
     try {
-      if (!readdirSync(dirname(file)).some((n) => GEN_FILE.test(n))) return;
-      if (add(readJson(file) as IconTable, file)) invalidateVariants(server);
+      if (!known && !readdirSync(dirname(file)).some((n) => GEN_FILE.test(n))) return;
+      const table = readJson(file) as IconTable;
+      if (!known && !catalog.holds(table)) return;
+      if (catalog.add({}, { file, table }, rankOf(file))) invalidateVariants(devServer);
     } catch (error) {
       unreadable(file, error as Error);
     }
   };
-  server.watcher.on('change', reread);
-  server.watcher.on('add', reread);
-}
 
-/**
- * A dev server's upkeep of the catalog: the tables each transformed module reveals, and each one
- * regenerated while serving.
- */
-export function createDevTables(catalog: ReturnType<typeof iconCatalog>) {
-  const seenPackages = new Set<string>();
-  // The tables beside every icons.gen a transform has seen.
-  const genTables = new Set<string>();
-  let server: ViteDevServer | undefined;
   return {
+    /** Take in every table in reach of the app at `root`. */
+    start(ctx: object, root: string, unreadable: Unreadable) {
+      const { files, tables } = reachableTables(root, unreadable);
+      files.forEach(rankOf);
+      for (const t of [...tables].reverse()) catalog.add(ctx, t, rankOf(t.file));
+    },
     /** Take in the tables beside `gens` and, the first time it is seen, those `pkg` declares. */
     take(ctx: { warn: (message: string) => void }, gens: readonly string[], pkg: string | undefined) {
       const fresh = pkg && !seenPackages.has(pkg) ? [pkg] : [];
       fresh.forEach((d) => seenPackages.add(d));
+      const beside = gens.map(tableFileBeside);
+      beside.forEach((t) => inUse.add(t));
+      const met = [...beside, ...fresh.flatMap((d) => declaredTables(d).built ?? [])];
+      met.forEach(rankOf);
       // A table caught mid-rewrite is skipped: the watcher brings the finished one, and its package is read again.
       const unreadable = unreadableBy((message) => ctx.warn(message));
       const tables = tablesFrom(gens, fresh, catalog.holds, (file, error) => {
         fresh.forEach((d) => seenPackages.delete(d));
         unreadable(file, error);
       });
-      const changed = tables.map((t) => catalog.add(ctx, t)).includes(true);
-      const beside = gens.map((g) => join(dirname(g), TABLE));
-      beside.forEach((t) => genTables.add(t));
-      server?.watcher.add(beside);
+      const changed = tables.map((t) => catalog.add(ctx, t, rankOf(t.file))).includes(true);
+      follow?.(met);
       if (changed && server) invalidateVariants(server);
     },
     /** Watch `devServer`'s tables. One rooted above the app sees tables of namespaces it never uses; those stay out. */
     watch(devServer: ViteDevServer) {
       server = devServer;
-      watchTables(devServer, (table, file) => (genTables.has(file) || catalog.holds(table)) && catalog.add({}, table));
+      follow = followTables(devServer);
+      follow(order.keys());
+      const unreadable = unreadableBy((message) => devServer.config.logger.warn(`weasel-icons: ${message}`));
+      for (const event of ['change', 'add'] as const) devServer.watcher.on(event, (file) => reread(devServer, unreadable, file));
     },
   };
 }

@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as esbuild } from 'esbuild';
 import { build, createServer, type Plugin, type Rollup, type ViteDevServer } from 'vite';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { weaselIcons, type WeaselIconsOptions } from './index';
 
 const root = fileURLToPath(new URL('./fixtures/app', import.meta.url));
@@ -312,6 +312,57 @@ describe('weaselIcons in dev, as tables change', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+});
+
+// chokidar's own watcher, as on Linux, says nothing of a path that does not exist; macOS's does.
+describe.each([['its own watcher', {}], ['no fsevents', { useFsEvents: false }]])('the built table a package declares, under %s', (_name, watch) => {
+  it('is taken in as it is built, rebuilt, and built again from a clean dist', async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'weasel-icons-declared-')));
+    const pkg = join(dir, 'pkg');
+    const app = join(dir, 'app');
+    for (const d of [join(dir, 'node_modules'), pkg, app]) mkdirSync(d);
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'root', workspaces: ['pkg', 'app'] }));
+    writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'app' }));
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'pkg', weaselIcons: { table: './dist/icons.table.json' } }));
+    symlinkSync(pkg, join(dir, 'node_modules', 'pkg'));
+    const built = (body: string) => {
+      mkdirSync(join(pkg, 'dist'), { recursive: true });
+      const icons = { a: { body, group: 'G', tags: [] } };
+      writeFileSync(join(pkg, 'dist', 'icons.table.json'), JSON.stringify({ namespace: 'pkg', owner: 'pkg', icons }));
+    };
+    const server = await createServer({
+      root: app,
+      logLevel: 'silent',
+      configFile: false,
+      appType: 'custom',
+      server: { middlewareMode: true, hmr: false, ws: false, watch },
+      optimizeDeps: { noDiscovery: true, include: [] },
+      plugins: [weaselIcons.vite({ mode: 'app' })],
+    });
+    const serves = (body: string) =>
+      vi.waitFor(async () => {
+        const { default: tables } = (await server.ssrLoadModule('virtual:weasel-icons')) as { default: { icons: { a: { body: string } } }[] };
+        expect(tables[0]?.icons.a.body).toBe(body);
+      }, { timeout: 5000, interval: 50 });
+    // The watcher has to finish its first look at a directory before it reports what appears there.
+    const settled = () => new Promise((r) => setTimeout(r, 300));
+    try {
+      await settled();
+      built('first');
+      await serves('first');
+      await settled();
+      built('second');
+      await serves('second');
+      await settled();
+      rmSync(join(pkg, 'dist'), { recursive: true });
+      await settled();
+      built('third');
+      await serves('third');
+    } finally {
+      await server.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 20_000);
 });
 
 describe('weaselIcons library mode', () => {

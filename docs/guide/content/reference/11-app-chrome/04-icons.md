@@ -301,7 +301,9 @@ owner. At the end of the build it settles, in module-id order, and fails on:
 - a ref that is not `namespace:name`, a namespace no table provides, or a name missing from its
   namespace's table, each naming the module that wrote it.
 
-A watch build watches every table file and `package.json` it read, so a regenerated table reruns it.
+A watch build watches every table file and `package.json` it read, and the table a package declares before
+it is built, so a regenerated table reruns it (rolldown's watcher passes over a file that does not exist
+yet). A module is transformed again when the namespace its `icons.gen` module declares changes.
 
 | Import | Holds |
 |---|---|
@@ -334,7 +336,11 @@ or at a directory holding `.git`, whichever comes first, since a git worktree ne
 checkout.
 
 A table a transform meets later, or one regenerated while the server runs, invalidates every loaded
-variant and reloads the page. A glyph a regenerated table drops stays until the server restarts. A
+variant and reloads the page. That covers the table a package declares in `weaselIcons.table`, built or
+not when the server starts, in every package the server's watcher does not ignore (it ignores
+`node_modules`, though not a package linked into one). Where two copies of a table hold a glyph, one
+beside an `icons.gen` module the app loads wins, then the one nearest the app, whichever was regenerated
+last. A glyph a regenerated table drops stays until the server restarts. A
 table that will not read, as one caught mid-rewrite, is skipped with a warning.
 
 ## Drawing a glyph
@@ -370,7 +376,7 @@ in `packages/icons/src/`, `index.ts`, `names.ts`, `spec.ts`, `mark.ts`, `shapes.
 `react.ts`, `react/IconRegistryProvider.tsx`, `react/useIconGlyph.ts`, and `react/useIconVariant.ts`;
 `packages/icons-plugin/package.json`, `README.md`, `virtual.d.ts`, and in its `src/`, `index.ts`,
 `bundlers.ts`, `virtual.ts`, `collect.ts`, `walk.ts`, `parse.ts`, `rewrite.ts`, `annotate.ts`,
-`catalog.ts`, `tables.ts`, `dev.ts`, and `scope.ts` (its head); `packages/registry/src/reflectable.ts`
+`catalog.ts`, `tables.ts`, `dev.ts`, `gens.ts`, `literal.ts`, `loaders.ts`, and `scope.ts` (its head); `packages/registry/src/reflectable.ts`
 (the push and store options); `packages/core/src/WeaselProvider.tsx`;
 `packages/core/src/canvas/SceneCanvas/CanvasKitProviders.tsx`; and `docs/icons.md` (2026-12-13).
 

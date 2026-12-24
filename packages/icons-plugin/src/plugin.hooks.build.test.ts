@@ -189,4 +189,47 @@ describe('weaselIcons hooks', () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it('keeps the glyphs of the nearest copy as copies of a table are regenerated', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      const file = (dir: string) => join(root, dir, 'icons.table.json');
+      const write = (dir: string, icons: Record<string, string>) => {
+        mkdirSync(join(root, dir), { recursive: true });
+        writeFileSync(join(root, dir, 'icons.gen.ts'), `export const icon = scopedIcon('pkg');\n`);
+        const glyphs = Object.entries(icons).map(([n, body]) => [n, { body, group: 'G', tags: [] }]);
+        writeFileSync(file(dir), JSON.stringify({ namespace: 'pkg', owner: 'pkg', icons: Object.fromEntries(glyphs) }));
+      };
+      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'root', workspaces: ['far'] }));
+      write('app/near', { a: 'near-1', dropped: 'near-dropped' });
+      write('far', { a: 'far-1' });
+      writeFileSync(join(root, 'far', 'package.json'), JSON.stringify({ name: 'pkg' }));
+      write('stray', { a: 'stray-1' });
+      const [main] = weaselIcons.vite({ mode: 'app' }) as unknown as Record<string, unknown>[];
+      const vite = main!.vite as Record<string, unknown>;
+      handler(vite.configResolved).call({}, { command: 'serve', root: join(root, 'app') });
+      const watcher = Object.assign(new EventEmitter(), { add: () => {} });
+      handler(vite.configureServer).call({}, { watcher, environments: {}, config: { logger: { warn: () => {} } } });
+      const served = () => {
+        const code = String(handler(main!.load).call({}, '\0virtual:weasel-icons'));
+        const [table] = new Function(`return ${code.replace(/^export default /, '').replace(/;$/, '')}`)() as { icons: Record<string, { body: string }> }[];
+        return Object.fromEntries(Object.entries(table!.icons).map(([n, g]) => [n, g.body]));
+      };
+      const regenerate = (dir: string, icons: Record<string, string>) => {
+        write(dir, icons);
+        watcher.emit('change', file(dir));
+      };
+      regenerate('far', { a: 'far-2', b: 'far-b' });
+      expect(served()).toEqual({ a: 'near-1', b: 'far-b', dropped: 'near-dropped' });
+      regenerate('stray', { a: 'stray-2', b: 'stray-b', c: 'stray-c' });
+      expect(served()).toEqual({ a: 'near-1', b: 'far-b', c: 'stray-c', dropped: 'near-dropped' });
+      regenerate('app/near', { a: 'near-2' });
+      expect(served()).toEqual({ a: 'near-2', b: 'far-b', c: 'stray-c', dropped: 'near-dropped' });
+      const ctx = { addWatchFile: () => {}, warn: () => {}, error: (m: string) => { throw new Error(m); } };
+      await handler(main!.transform).call(ctx, `import { icon } from '../far/icons.gen';\n`, join(root, 'app', 'main.ts'));
+      expect(served().a).toBe('far-2');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

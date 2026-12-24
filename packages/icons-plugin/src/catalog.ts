@@ -2,7 +2,7 @@ import type { IconGlyph, IconTable } from '@weasel-js/icons';
 // Relative, and so bundled in: vite and tsup configs load this from source, before any dist exists.
 import { splitIconRef } from '../../icons/src/names.ts';
 import { join } from 'node:path';
-import { declaredTableFiles, declaredTables, tableBeside, tableFileBeside, type Unreadable } from './tables.ts';
+import { declaredTables, readTables, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
 import { USED, admits, subset, type VariantFilter } from './virtual.ts';
 
 /** What one transformed module read. */
@@ -33,11 +33,32 @@ export function tablesFrom(
   pkgs: Iterable<string>,
   held?: (table: IconTable) => boolean,
   unreadable?: Unreadable,
-): IconTable[] {
-  const source = [...gens].map((g) => tableBeside(g, unreadable)).filter((t): t is IconTable => t !== undefined);
-  const shadowed = (t: IconTable) => source.some((s) => s.namespace === t.namespace && s.owner === t.owner) || !!held?.(t);
-  return [...source, ...[...pkgs].flatMap((p) => declaredTables(p, unreadable)).filter((t) => !shadowed(t))];
+): TableFile[] {
+  const source = [...gens].map((g) => tableBeside(g, unreadable)).filter((t): t is TableFile => t !== undefined);
+  const shadowed = (t: IconTable) => source.some((s) => s.table.namespace === t.namespace && s.table.owner === t.owner) || !!held?.(t);
+  const declared = [...pkgs].flatMap((p) => readTables(declaredTables(p).files, unreadable));
+  return [...source, ...declared.filter((t) => !shadowed(t.table))];
 }
+
+const sameIcons = (a: IconTable, b: IconTable) => {
+  const names = Object.keys(a.icons);
+  return (
+    a.owner === b.owner &&
+    names.length === Object.keys(b.icons).length &&
+    names.every((n) => Object.hasOwn(b.icons, n) && sameGlyph(a.icons[n]!, b.icons[n]!))
+  );
+};
+
+const over = (under: IconTable, table: IconTable): IconTable => ({ ...table, icons: { ...under.icons, ...table.icons } });
+
+/** One file's table, and how far it lies from the app: where two hold a glyph, the lower rank wins, and the later taken in of two alike. */
+interface Layer {
+  readonly table: IconTable;
+  readonly rank: number;
+}
+
+const merged = (layers: ReadonlyMap<string, Layer>): IconTable =>
+  [...layers.values()].sort((a, b) => b.rank - a.rank).map((l) => l.table).reduce(over);
 
 /**
  * App mode's tables and refs. A build records each module's use, and at its end rebuilds both from
@@ -45,14 +66,19 @@ export function tablesFrom(
  */
 export function iconCatalog(variants: Record<string, VariantFilter>) {
   const refs = new Map<string, string>();
+  /** Each namespace's layers by file, and the table they merge into. */
+  const layers = new Map<string, Map<string, Layer>>();
   const tables = new Map<string, IconTable>();
   const uses = new Map<string, ModuleUse>();
 
-  /** Take in `table`, and say whether that changed any table held. */
-  const add = (ctx: object, table: IconTable): boolean => {
-    const held = tables.get(table.namespace);
-    if (held && held.owner !== table.owner) {
-      fail(ctx, `the icon namespace "${table.namespace}" is claimed by both ${held.owner} and ${table.owner}`);
+  /**
+   * Take in `file`'s table, in place of what it held before, and say whether that changed any table held. A glyph
+   * its new table drops stays.
+   */
+  const add = (ctx: object, { file, table }: TableFile, rank = 0): boolean => {
+    const held = layers.get(table.namespace) ?? new Map<string, Layer>();
+    for (const [other, { table: t }] of held) {
+      if (other !== file && t.owner !== table.owner) fail(ctx, `the icon namespace "${table.namespace}" is claimed by both ${t.owner} and ${table.owner}`);
     }
     if (table.namespace === 'all' || table.namespace === USED) {
       fail(ctx, `${table.owner}'s icon namespace "${table.namespace}" is reserved for a built-in variant of virtual:weasel-icons`);
@@ -60,11 +86,14 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
     if (Object.hasOwn(variants, table.namespace)) {
       fail(ctx, `the custom icon variant "${table.namespace}" has the name of ${table.owner}'s icon namespace`);
     }
-    const same = (name: string) =>
-      Object.hasOwn(held!.icons, name) && Object.hasOwn(table.icons, name) && sameGlyph(held!.icons[name]!, table.icons[name]!);
-    if (held && Object.keys(table.icons).every(same)) return false;
-    tables.set(table.namespace, held ? { ...table, icons: { ...held.icons, ...table.icons } } : table);
-    return true;
+    const before = held.get(file)?.table;
+    held.delete(file);
+    held.set(file, { table: before?.owner === table.owner ? over(before, table) : table, rank });
+    layers.set(table.namespace, held);
+    const was = tables.get(table.namespace);
+    const now = merged(held);
+    tables.set(table.namespace, now);
+    return !was || !sameIcons(was, now);
   };
 
   return {
@@ -82,6 +111,7 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
      * the tables came from or could, for a watch build to watch.
      */
     settle(ctx: object): string[] {
+      layers.clear();
       tables.clear();
       refs.clear();
       // By module id, not transform order, which a bundler does not fix: the same modules write the same bundle.
@@ -97,7 +127,11 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
         if (!table) fail(ctx, `no package in this build provides the icon namespace "${parts.namespace}" (named in ${from})`);
         if (!Object.hasOwn(table.icons, parts.name)) fail(ctx, `icon "${ref}" is not in ${table.owner}'s table (named in ${from})`);
       }
-      return [...[...gens].map(tableFileBeside), ...[...pkgs].flatMap((p) => [join(p, 'package.json'), ...declaredTableFiles(p)])];
+      const declared = [...pkgs].flatMap((p) => {
+        const { built, files } = declaredTables(p);
+        return [join(p, 'package.json'), ...(built ? [built] : []), ...files];
+      });
+      return [...new Set([...[...gens].map(tableFileBeside), ...declared])];
     },
     /** The tables a variant holds; in dev the used variant holds every table. */
     variant(ctx: object, variant: string, dev: boolean): IconTable[] {

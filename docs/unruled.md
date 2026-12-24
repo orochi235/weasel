@@ -7492,3 +7492,6 @@ Calls the lanes made without a ruling:
   extension (`picker?raw`, `y.css`): `virtual:weasel-icons/<name>` resolves to an id holding each character outside
   `[A-Za-z0-9_-]` as `~` and four hex digits, so no bundler reads one as a query or a file type. Refusing such names
   when the plugin is created was the alternative.
+- 2026-12-24 (the fixer's call): in a dev server, a table regenerated beside an `icons.gen` that neither the startup scan
+  nor a transform met adds the glyphs its namespace lacks and overrides none; a table a package declares, once built,
+  gives way glyph by glyph to that package's source table. Ignoring either file until a restart was the alternative.

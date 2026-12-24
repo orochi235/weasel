@@ -8,7 +8,7 @@ import { refsIn } from './collect.ts';
 import { SOURCE, genFiles, readGens } from './gens.ts';
 import { buildLoaders, type PluginBuild } from './loaders.ts';
 import { rewriteIconCalls } from './rewrite.ts';
-import { namespaceIn, packageDirFinder, reachableTables } from './tables.ts';
+import { namespaceIn, packageDirFinder } from './tables.ts';
 import { markedVariant, resolvedId, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
 
 export type { VariantFilter } from './virtual.ts';
@@ -160,8 +160,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         configResolved(config) {
           dev = config.command === 'serve';
           const unreadable = unreadableBy((message) => config.logger.warn(`weasel-icons: ${message}`));
-          // Farthest first, since a later table of one namespace and owner wins each glyph both hold.
-          if (app && dev) for (const t of reachableTables(config.root, unreadable).reverse()) catalog.add(this, t);
+          if (app && dev) devTables.start(this, config.root, unreadable);
         },
         configureServer(devServer) {
           if (app) devTables.watch(devServer);
