@@ -28,6 +28,19 @@ export function noteWritten(theme: string, definition: ThemeDefinition): void {
   written.set(theme, definition);
 }
 
+/** The last definition of each theme this page wrote and the tokens were regenerated from, which trials now show. */
+const generated = new Map<string, ThemeDefinition>();
+
+export function noteGenerated(theme: string, definition: ThemeDefinition): void {
+  generated.set(theme, definition);
+}
+
+/** Drops what this page wrote, as reloading it does. */
+export function forgetWritten(): void {
+  written.clear();
+  generated.clear();
+}
+
 /** The theme a trial shows, and the axis values it shows it at. */
 export interface TrialTheme {
   readonly name: string;
@@ -38,7 +51,7 @@ export interface TrialTheme {
 
 /** The theme `name` as a trial rendering under `globals` shows it. */
 export function useTrialTheme(name: string, globals: StoryGlobals): TrialTheme {
-  const definition = getOwn(THEME_SOURCES, name);
+  const definition = generated.get(name) ?? getOwn(THEME_SOURCES, name);
   const selection = useTrialSelection(definition?.axes ?? NO_AXES, globals);
   return useMemo(() => ({ name, definition, selection }), [name, definition, selection]);
 }

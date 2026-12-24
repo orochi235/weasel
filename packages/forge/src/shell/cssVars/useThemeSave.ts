@@ -5,7 +5,7 @@ import type { TokenScale } from '@weasel-js/labkit';
 import { type CssOverrides, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEdit } from './saveScales';
 import { applyTokenEdits, canSave, unpinTokens } from './saveTokens';
-import { fileOf, isKnown, noteWritten, TOKEN_PREFIX, type TrialTheme } from './trialTheme';
+import { fileOf, isKnown, noteGenerated, noteWritten, TOKEN_PREFIX, type TrialTheme } from './trialTheme';
 import type { VarsHistory, VarsState } from './varsHistory';
 
 type Notice = { readonly outcome: 'saved' | 'error'; readonly text: string };
@@ -124,6 +124,7 @@ export function useThemeSave({ theme, themeApi, scales, overrides, history }: Th
         setNotice({ outcome: 'error', text: `Saved to ${file}, but the tokens were not regenerated: ${why}. The edits stay in the trial.` });
         return;
       }
+      noteGenerated(themeName, next.definition);
       stage = 'clear';
       // What was saved is the theme's own now, so nothing from before the save has a value to go back to. An edit
       // made while the save was out wrote no part of it: it stays, as one step back to the saved state.

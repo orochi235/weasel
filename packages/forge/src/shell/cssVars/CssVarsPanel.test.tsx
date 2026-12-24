@@ -11,6 +11,7 @@ import { connectFrame, flush, installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { scalesFor } from './themeScales';
+import { forgetWritten } from './trialTheme';
 
 vi.mock('./themeScales', async (original) => {
   const actual = await original<typeof import('./themeScales')>();
@@ -32,6 +33,7 @@ const b: IndexEntry = { id: 'x--b', title: 'X', name: 'B', exportName: 'B', file
 const ready: FromFrame = { type: 'ready', schema: describeSchema(f.schema({})), layout: 'centered', viewport: null };
 
 afterEach(() => {
+  forgetWritten();
   history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
 });
@@ -425,6 +427,7 @@ describe('CssVarsPanel', () => {
       fontSteps.map((step) => `--wzl-font-size-${step}`).sort(),
     );
     expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
+    expect(row(vars(), 'font').getByRole('textbox', { name: 'font base' })).toHaveValue(String(editedBase));
   });
 
   it('saves a scale edit and pins over it a step edited by hand after it', async () => {

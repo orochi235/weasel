@@ -99,6 +99,31 @@ const kindOf = (scale: Holder): TokenScaleRule['kind'] | null =>
 const plainLiteral = (value: unknown): boolean =>
   typeof value === 'number' || (Array.isArray(value) && value.every((v) => typeof v === 'number'));
 
+/**
+ * The base and rule `definition` gives the scale `name` at `selection`, through its branches and seeds; undefined where
+ * it does not say, as with an axis value that is not known.
+ */
+export function scaleAt(definition: ThemeDefinition, name: string, selection: AxisChoice): ScaleEdit | undefined {
+  const scale = getOwn(definition.scales, name) as Holder | undefined;
+  const kind = scale && kindOf(scale);
+  if (!scale || !kind) return undefined;
+  const where = `scales.${name}`;
+  const numberAt = (holder: Holder, key: string | number, at: string): number => {
+    const slot = requireSlot(definition, holder, key, at, selection);
+    return ownAt(slot.holder, slot.key) as number;
+  };
+  try {
+    const base = numberAt(scale, 'base', `${where}.base`);
+    if (kind === 'ratio') return { base, rule: { kind, ratio: numberAt(scale, 'ratio', `${where}.ratio`) } };
+    if (kind === 'step') return { base, rule: { kind, step: numberAt(scale, 'step', `${where}.step`) } };
+    const { list, where: at } = requireFactors(scale, where, selection);
+    return { base, rule: { kind, factors: Array.from(list as unknown as unknown[], (_, i) => numberAt(list, i, `${at}.${i}`)) } };
+  } catch (e) {
+    if (e instanceof EditError) return undefined;
+    throw e;
+  }
+}
+
 /** Swaps `scale`'s rule key for another in place, in the same position, since record order is emission order. */
 function swapRule(scale: Holder, from: string | null, to: string, value: unknown): void {
   const entries = Object.entries(scale);

@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import type { PutResult, ThemeApi } from '@weasel-js/theme/engine';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CssOverrides } from './overrides';
-import { DEFAULT_THEME, useTrialTheme } from './trialTheme';
+import { DEFAULT_THEME, forgetWritten, useTrialTheme } from './trialTheme';
 import { useThemeSave } from './useThemeSave';
 import type { VarsHistory, VarsState } from './varsHistory';
 
@@ -56,6 +56,8 @@ function mount(api: ThemeApi, overrides: CssOverrides, history = fakeHistory(ove
   const save = () => act(() => result.current.save());
   return { result, history, save };
 }
+
+afterEach(forgetWritten);
 
 describe('useThemeSave', () => {
   it('keeps the edits, and lets a later save through, when the tokens were not regenerated', async () => {

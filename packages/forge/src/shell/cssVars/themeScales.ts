@@ -3,7 +3,8 @@ import { THEME_SOURCES, TOKEN_MANIFEST } from '@weasel-js/theme';
 import { scale as generateScale } from '@weasel-js/theme/engine';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { overrideValue } from './overrides';
-import { DEFAULT_THEME, TOKEN_PREFIX } from './trialTheme';
+import { scaleAt } from './saveScales';
+import { DEFAULT_THEME, TOKEN_PREFIX, type TrialTheme } from './trialTheme';
 import type { UnsavedScale } from './useThemeSave';
 
 const MANIFEST = new Map(TOKEN_MANIFEST.map((token) => [token.name, token]));
@@ -80,8 +81,23 @@ function scaleValues(source: ScaleSource, next: TokenScale): [string, string][] 
   });
 }
 
-/** A scale as its steps stand: the definition's rule, with the base read back from the values the frame reports. */
-function standingScale(source: ScaleSource, amounts: readonly number[]): TokenScale {
+/** The px `scale` gives each of `source`'s steps. */
+const generatedAmounts = (source: ScaleSource, scale: TokenScale): number[] => scaleValues(source, scale).map(([, value]) => inPx(value));
+
+/** A scale as its theme's definition gives it, or read back from what its steps show where the definition does not say. */
+function standingScale(source: ScaleSource, amounts: readonly number[], theme: TrialTheme | undefined): TokenScale {
+  const given = theme?.definition && scaleAt(theme.definition, source.name, theme.selection);
+  const scale = given && { tokens: source.tokens, ...given };
+  if (fits(source, scale)) return scale;
+  const read = readBack(source, amounts);
+  if (theme?.definition) return read;
+  // Another theme's steps need not follow this rule: where they do not, the rule is fitted to them.
+  const follows = generatedAmounts(source, read).every((amount, i) => amount === amounts[i]);
+  return follows ? read : refitScale(read, read.rule.kind, amounts);
+}
+
+/** `source`'s rule, with its base read back from the amounts its steps show. */
+function readBack(source: ScaleSource, amounts: readonly number[]): TokenScale {
   const seed: TokenScale = { tokens: source.tokens, base: amounts[0] ?? 0, rule: { kind: 'step', step: 0 } };
   if (typeof source.rule === 'string') return refitScale(seed, source.rule, amounts);
   const { rule } = source;
@@ -97,19 +113,20 @@ function standingScale(source: ScaleSource, amounts: readonly number[]): TokenSc
 
 /**
  * The scale each group shows, given the values its tokens show: its edit while any of its steps is overridden,
- * otherwise the scale its steps stand at. A scale with a step that shows no number is left out.
+ * otherwise the one `theme` defines, whatever its steps are pinned or overridden to. A scale with a step that shows no number is left out.
  */
 export function scalesFor(
   values: ReadonlyMap<string, string>,
   overrides: Readonly<Record<string, string>>,
   edited: Readonly<Record<string, TokenScale>>,
+  theme?: TrialTheme,
 ): Record<string, TokenScale> {
   const out: Record<string, TokenScale> = {};
   for (const source of SCALE_SOURCES) {
     const amounts = source.tokens.map((name) => stepAmount(name, values.get(name) ?? ''));
     if (amounts.some(Number.isNaN)) continue;
     const own = source.tokens.some((name) => overrideValue(overrides, name) !== undefined) ? getOwn(edited, source.group) : undefined;
-    setOwn(out, source.group, fits(source, own) ? own : standingScale(source, amounts));
+    setOwn(out, source.group, fits(source, own) ? own : standingScale(source, amounts, theme));
   }
   return out;
 }

@@ -84,6 +84,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
     { scope: 'lab' },
   );
 
+  const theme = useTrialTheme(themeName, globals);
   const themeTokens = useThemeTokens(globals, frame.vars);
   const story = useStoryTokens(frame.vars);
   const tokens = tab === 'theme' ? themeTokens : story.tokens;
@@ -117,12 +118,11 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   const lists = listed ? valued.some((token) => listed.has(token.name)) : valued.length > 0;
 
   const scales = useMemo(
-    () => (tab === 'theme' ? scalesFor(new Map(tokens.map((t) => [t.name, overrideValue(overrides, t.name) ?? t.value])), overrides, edited) : undefined),
-    [tab, tokens, overrides, edited],
+    () => (tab === 'theme' ? scalesFor(new Map(tokens.map((t) => [t.name, overrideValue(overrides, t.name) ?? t.value])), overrides, edited, theme) : undefined),
+    [tab, tokens, overrides, edited, theme],
   );
 
   const unsaved = useMemo(() => unsavedScales(edited, overrides), [edited, overrides]);
-  const theme = useTrialTheme(themeName, globals);
   const { save, ...saveRow } = useThemeSave({ theme, themeApi, scales: unsaved, overrides, history });
   const onCollapsedChange = useCallback(
     (category: TokenCategory, collapsed: boolean) => setFolds((prev) => ({ ...prev, [category]: collapsed })),
