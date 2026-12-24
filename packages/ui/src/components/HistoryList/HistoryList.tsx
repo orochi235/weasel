@@ -52,6 +52,7 @@ export function HistoryList({
   const scroller = useRef<HTMLDivElement>(null);
   const ids = entries.map((entry) => entry.id).join('\n');
   const count = entries.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `ids` is a trigger, not a read: replaced entries move the row.
   useLayoutEffect(() => {
     const box = scroller.current;
     if (!box) return;

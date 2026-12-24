@@ -105,7 +105,7 @@ function StoatEditor() {
   useEffect(() => {
     const shapes = nodeShapesOf(scene);
     const disposers = [shapes.register(BOX_PAINTER), shapes.register(LABEL_PAINTER)];
-    return () => disposers.forEach((dispose) => dispose());
+    return () => disposers.forEach((dispose) => { dispose(); });
   }, [scene]);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
