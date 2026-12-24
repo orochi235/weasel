@@ -41,6 +41,7 @@ export function ActiveSwatches({ scene }: { scene: Pick<DrawScene, 'batch'> }): 
         paint(slot, next);
         edits[slot].commit({ paint: next });
       }}
+      onCancel={(slot) => edits[slot].cancel()}
       onToggleNone={(slot) => {
         colors.setFocus(slot);
         paintSelection({ [slot]: colors.toggleNone(slot) }, slot === 'fill' ? 'Set fill' : 'Set stroke');
