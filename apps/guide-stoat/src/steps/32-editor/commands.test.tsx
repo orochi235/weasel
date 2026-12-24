@@ -58,3 +58,36 @@ it.each([
   await run(id);
   expect(scale()).toBeCloseTo(to);
 });
+
+it.each(['read', 'fail'] as const)('keeps the file chosen last when an earlier one finishes later, by %s', async (late) => {
+  const { run, settle, report, onDocument, boxes } = commands();
+  const slow = queueFile('slow.json', 3);
+  const quick = queueFile('quick.json', 1);
+  await run('stoat.open');
+  await run('stoat.open');
+  await settle(quick.read);
+  await settle(slow[late]);
+  expect(boxes()).toBe(1);
+  expect(report.mock.calls).toEqual([['Opened quick.json, history restored']]);
+  expect(onDocument).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a new document when a file chosen before it finishes later', async () => {
+  const { run, settle, report, onDocument, boxes } = commands();
+  const slow = queueFile('slow.json', 3);
+  await run('stoat.open');
+  await run('stoat.new');
+  await settle(slow.read);
+  expect(boxes()).toBe(0);
+  expect(report.mock.calls).toEqual([['New document']]);
+  expect(onDocument).toHaveBeenCalledTimes(1);
+});
+
+it('still loads the first file when a second picker is canceled', async () => {
+  const { run, settle, boxes } = commands();
+  const only = queueFile('only.json', 2);
+  await run('stoat.open');
+  await run('stoat.open');
+  await settle(only.read);
+  expect(boxes()).toBe(2);
+});

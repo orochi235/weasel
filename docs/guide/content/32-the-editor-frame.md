@@ -203,7 +203,8 @@ The hook answers a `DocPages`: the pages as `placed`; the page the view shows mo
 and `step(by)`, which fit the view to a page; and the page edits `add`, `remove`, `move`, `rename`, and `resize`,
 each one undo entry. `usePageFit` fits a page on mount and again whenever its key changes, and Stoat changes the
 key when New or Open hands the scene another document. `usePaperLayer(pages, color)` is the white paper under
-the pages, which both canvases still place before the grid. With the view held as state, Stoat's View commands
+the pages, which both canvases still place before the grid. A page node draws nothing, so Stoat hands it only the
+pages whose node is shown. With the view held as state, Stoat's View commands
 write that state instead of calling the canvas: `zoomAt` for the zooms, `HOME_VIEW` for 100%, and `pages.goTo`
 for Fit page. Its Next page and Add page commands are gone, with their glyphs and rows, because the strip does
 both:
@@ -248,13 +249,13 @@ what it needs.
 | `menus.ts`, `arrange.ts` | The bar's contributions and titles, as runs the shell draws, with the Page menu and the frame's two commands. |
 | `prefs.ts` | `useShellPrefs`, the shell's store typed as Stoat's. |
 | `toolbars.tsx` | The View bar loses Next page and Add page. The File bar gains New, and its Preferences glyph names the frame's command. |
-| `file.ts` | Open answers whether it loaded. Save did not change. |
+| `file.ts` | Open answers whether it loaded, or nothing when a later Open or New has taken its place. Save did not change. |
 | `Stoat.css` | The page strip's row, and no page captions. |
 | `Preferences.tsx`, `pages.ts`, `PageCaption.tsx`, `StoatMenuBar.tsx` | Deleted: the frame's dialog, page hooks, strip, and menu bar replace them. |
 
-The step is barely smaller. Outside its test it is 2,820 lines against Chapter 31's 2,898: the four deleted
+The step is no smaller. Outside its tests it is 2,914 lines against Chapter 31's 2,911: the four deleted
 files, the sheet, the host, and the provider Stoat no longer mounts, and the two page commands the strip took
-over, come to a little more than what the session, New, the strip, and the view held as state add. What changed is
+over, come to about what the session, New, the strip, and the view held as state add. What changed is
 who maintains the parts every editor shares.
 
 ## Testing the step
