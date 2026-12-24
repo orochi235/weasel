@@ -74,12 +74,15 @@ export interface ResolvedLayoutFrame<TPose> {
 export type LayoutPassResult<TPose> = Map<NodeId, TPose> | null;
 
 export function resolveLayoutFrame<TPose>(frame: LayoutFrame<TPose> | undefined): ResolvedLayoutFrame<TPose> {
+  // Called on `frame`, so a hook that reads its receiver (a class instance's fields) keeps it.
   return {
-    bounds: frame?.bounds ?? ((pose) => {
+    bounds: frame?.bounds !== undefined ? (pose) => frame.bounds!(pose) : (pose) => {
       const r = asRectPose(pose);
       return r === null ? null : { x: r.x, y: r.y, width: r.width, height: r.height };
-    }),
-    remap: frame?.remap ?? ((pose, _from, to) => ({ ...(pose as object), ...to }) as TPose),
+    },
+    remap: frame?.remap !== undefined
+      ? (pose, from, to) => frame.remap!(pose, from, to)
+      : (pose, _from, to) => ({ ...(pose as object), ...to }) as TPose,
   };
 }
 
