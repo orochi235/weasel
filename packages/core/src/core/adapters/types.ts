@@ -188,9 +188,9 @@ export interface InsertAdapter<TNode extends { id: string }> {
    *  is supplied. */
   commitInsert?(bounds: Rect): TNode | null;
   /** Materialize the new nodes from a clipboard snapshot, in order.
-   *  Optional — required only for paste. What it returns becomes the
-   *  clipboard the next paste reads, so each node must be shaped like an item
-   *  `snapshotSelection` produces, not merely carry an `id`. */
+   *  Optional — required only for paste. `clipboard` is the copy as it was
+   *  taken; `offset` is the steps the run of pastes of it has taken so far,
+   *  this one included, and `ctx.dropPoint`, when given, where it lands instead. */
   commitPaste?(
     clipboard: ClipboardSnapshot,
     offset: { dx: number; dy: number },
@@ -199,6 +199,7 @@ export interface InsertAdapter<TNode extends { id: string }> {
   /** Snapshot the current selection into the clipboard payload shape.
    *  Optional — required only for copy, cut, and clone's ghost capture. */
   snapshotSelection?(ids: string[]): ClipboardSnapshot;
+  /** One step of a run of pastes: the nth paste of one copy is offset by n of them. */
   getPasteOffset?(clipboard: ClipboardSnapshot): { dx: number; dy: number };
   /** Mutator wired by `insertNode`-using ops (kit-side InsertOp). `index` is
    *  the node's z-position among its siblings. `createDeleteOp` captures it

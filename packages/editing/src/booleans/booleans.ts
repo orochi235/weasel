@@ -4,12 +4,12 @@
  * single batch of `Op`s (delete sources + insert results + set selection).
  */
 import type { Affine, Path } from '@weasel-js/geom';
-import type { Op, NodeId, PathPaint } from '@weasel-js/core';
-import { resolveFill } from '@weasel-js/paint';
+import type { NodeId, PathPaint } from '@weasel-js/core';
+import { paintKey, resolveFill } from '@weasel-js/paint';
 import { NodeOutlineError, type NodeOutline } from '@weasel-js/core';
 import { resolveOperand, type BooleanOpOptions, type BooleanOperand } from './operands';
 import { booleanPieces, type ResultPiece } from './pieces';
-import { commitPieces } from './commit';
+import { commitPieces, type NodeReplaceCommit } from './commit';
 
 declare module '@weasel-js/routing' {
   interface DepSchema {
@@ -33,8 +33,8 @@ export interface BooleanZOrder {
   index: number;
 }
 
-/** Adapter the hook and the pure core both consume. */
-export interface BooleansAdapter {
+/** What a Boolean operation reads: enough to resolve operands and preview what it would make. */
+export interface BooleansReads {
   getSelection(): readonly NodeId[] | readonly string[];
   getWorldPath(id: NodeId): Path | undefined;
   /**
@@ -87,16 +87,18 @@ export interface BooleansAdapter {
   getParent(id: string): string | null;
   getChildren(parentId: string | null): string[];
   setChildOrder(parentId: string | null, ids: string[]): void;
-  applyOps?(ops: Op[], label?: string): void;
-  setSelection?(ids: NodeId[]): void;
-  insertNode?(node: { id: string }): void;
-  removeNode?(id: string): void;
 }
+
+/** Adapter the hook and the pure core both consume: the reads, and a way to commit. */
+export type BooleansAdapter = BooleansReads & NodeReplaceCommit;
 
 /** Outcome reported back to callers (lets the hook surface no-op signals). */
 export type BooleanOpResult =
   | { kind: 'applied'; resultIds: string[] }
   | { kind: 'noop'; reason: 'no-paths' | 'too-few-for-subtract' | 'empty-result' }
+  /** A source of saved operands is gone, no longer an operand, or gives another path or paint than it did when
+   *  they were read. Nothing was changed: pieces cut from the old geometry would overwrite the edit. */
+  | { kind: 'noop'; reason: 'operands-changed' }
   /** An operand's outline could not be built. Nothing was changed: an op that
    *  quietly dropped the operand would commit a different shape than asked. */
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
@@ -133,7 +135,7 @@ type Entry = BooleanEntry;
 /** @internal The operands behind `sel`, back to front, or the result that
  *  says why there are too few. Reads the adapter and changes nothing. */
 export function resolveEntries(
-  adapter: BooleansAdapter,
+  adapter: BooleansReads,
   sel: readonly NodeId[],
   op: BooleanOp,
   opts: BooleanOpOptions,
@@ -162,7 +164,7 @@ export function resolveEntries(
 /** The operands back to front and the pieces `op` makes of them, or the
  *  result that says why it makes none. Reads the adapter and changes nothing. */
 function planBooleanOp(
-  adapter: BooleansAdapter,
+  adapter: BooleansReads,
   sel: readonly NodeId[],
   op: BooleanOp,
   opts: BooleanOpOptions,
@@ -173,7 +175,7 @@ function planBooleanOp(
   const fillKey = (i: number): unknown => {
     const { id, operand } = entries[i]!;
     const paint = operand.paint ?? adapter.getPaint?.(id);
-    return paint ? JSON.stringify(resolveFill(paint.fill)) : i;
+    return paint ? paintKey(resolveFill(paint.fill)?.paint) : i;
   };
   const pieces = booleanPieces(op, entries.map((e) => e.operand.path), fillKey);
   if (pieces.length === 0) return { kind: 'noop', reason: 'empty-result' };
@@ -185,7 +187,7 @@ function planBooleanOp(
  * node or committing anything: for drawing an operation before it is applied.
  */
 export function previewBooleanOp(
-  adapter: BooleansAdapter,
+  adapter: BooleansReads,
   op: BooleanOp,
   opts: BooleanOpOptions = {},
 ): BooleanOpPreview {
@@ -214,10 +216,9 @@ export function applyBooleanOp(
   op: BooleanOp,
   opts: BooleanOpOptions = {},
 ): BooleanOpResult {
-  const sel = [...adapter.getSelection()] as NodeId[];
-  const plan = planBooleanOp(adapter, sel, op, opts);
+  const plan = planBooleanOp(adapter, [...adapter.getSelection()] as NodeId[], op, opts);
   if ('kind' in plan) return plan;
   const { entries, pieces } = plan;
   const made = pieces.map((piece) => ({ path: piece.path, source: piece.source, producedBy: op }));
-  return { kind: 'applied', resultIds: commitPieces(adapter, sel, entries, made, LABEL[op]) };
+  return { kind: 'applied', resultIds: commitPieces(adapter, entries, made, LABEL[op]) };
 }

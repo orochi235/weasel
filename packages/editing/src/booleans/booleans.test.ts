@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyBooleanOp, type BooleansAdapter } from './booleans';
+import { applyBooleanOp, previewBooleanOp, type BooleansAdapter } from './booleans';
 import { boundsOfPath, pathContainsPoint, type Path } from '@weasel-js/geom';
 import { NodeOutlineError, type NodeOutline, asNodeId, type NodeId } from '@weasel-js/core';
 import type { Op } from '@weasel-js/core';
@@ -116,9 +116,28 @@ describe('applyBooleanOp', () => {
       getWorldPath: () => undefined,
       compareZ: () => 0,
       createPathNode: () => ({ id: 'x' }),
+      applyOps: () => {},
     };
     const result = applyBooleanOp(adapter, 'union');
     expect(result.kind).toBe('noop');
+  });
+});
+
+describe('BooleansAdapter', () => {
+  it('needs a way to commit: applyOps, or the mutators applying the ops calls', () => {
+    const reads = {
+      ...rootsTree([]),
+      getSelection: () => [],
+      getWorldPath: () => undefined,
+      compareZ: () => 0,
+      createPathNode: () => ({ id: 'x' }),
+    };
+    // @ts-expect-error neither applyOps nor insertNode, removeNode, and setSelection
+    const neither: BooleansAdapter = reads;
+    const mutators: BooleansAdapter = { ...reads, insertNode: () => {}, removeNode: () => {}, setSelection: () => {} };
+    // A preview reads alone.
+    expect(previewBooleanOp(reads, 'union').kind).toBe('noop');
+    expect([neither, mutators]).toHaveLength(2);
   });
 });
 

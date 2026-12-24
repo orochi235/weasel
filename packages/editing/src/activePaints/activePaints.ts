@@ -7,7 +7,7 @@ import {
   DEFAULT_FILL_COLOR, DEFAULT_STROKE_COLOR, paintAlpha, paintWithAlpha, paintWithColor, type Paint, type PaintSlot,
 } from '@weasel-js/paint';
 import { batchToolOptions, createToolOptionValues, SHARED_TOOL_OPTIONS, type ToolOptionValues } from '@weasel-js/routing';
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 import { toolOptionPaint } from '../tools/shared/styleOptions';
 
 /** A paint a new shape takes, as a node holds one: `null` is none. */
@@ -60,6 +60,8 @@ export interface ActivePaints {
   toggleFocusedNone(restore?: ActivePaint): { slot: PaintSlot; paint: ActivePaint };
   /** Sets the fill and stroke `to` names, each missing one to its default. */
   reset(to?: Partial<ActivePaintPair>): ActivePaintPair;
+  /** Writes the starting paints into each slot `values` holds none of. Done when made, unless `seed` is false. */
+  seed(): void;
 }
 
 /** Options for {@link createActivePaints}. */
@@ -70,10 +72,14 @@ export interface CreateActivePaintsOptions {
   /** The paints a slot `values` holds none of starts at, written there so the shape tools draw with them.
    *  Default: `defaults`. */
   initial?: Partial<ActivePaintPair>;
-  /** What `reset` sets, and the none toggle restores where it took no paint. Default {@link DEFAULT_ACTIVE_PAINTS}. */
-  defaults?: Partial<ActivePaintPair>;
+  /** What `reset` sets, and the none toggle restores where it took no paint. Default {@link DEFAULT_ACTIVE_PAINTS}.
+   *  A function is read each time, so a changed default reaches the next reset or toggle. */
+  defaults?: Partial<ActivePaintPair> | (() => Partial<ActivePaintPair> | undefined);
   /** Default `'fill'`. */
   focus?: PaintSlot;
+  /** Write `initial` into `values` when made. Default true; false leaves that to {@link ActivePaints.seed}, for a
+   *  caller such as a render that may be thrown away. */
+  seed?: boolean;
 }
 
 const spelled = (paint: ActivePaint): ActivePaint => toolOptionPaint(paint);
@@ -85,37 +91,78 @@ const slotOr = (pair: Partial<ActivePaintPair> | undefined, slot: PaintSlot, fal
   return paint === undefined ? fallback : paint;
 };
 
-/** Active paints over `values`' shared `fill` and `stroke`, with the focus held beside them. */
-export function createActivePaints(options: CreateActivePaintsOptions = {}): ActivePaints {
-  const values = options.values ?? createToolOptionValues();
-  const defaults: ActivePaintPair = {
-    fill: spelled(slotOr(options.defaults, 'fill', DEFAULT_ACTIVE_PAINTS.fill)),
-    stroke: spelled(slotOr(options.defaults, 'stroke', DEFAULT_ACTIVE_PAINTS.stroke)),
+/** The paints `values` holds, falling back to where they start, the defaults, and the seed that writes the start. */
+function slotSources(values: ToolOptionValues, options: CreateActivePaintsOptions) {
+  const given = options.defaults;
+  const defaults = (): ActivePaintPair => {
+    const pair = typeof given === 'function' ? given() : given;
+    return {
+      fill: spelled(slotOr(pair, 'fill', DEFAULT_ACTIVE_PAINTS.fill)),
+      stroke: spelled(slotOr(pair, 'stroke', DEFAULT_ACTIVE_PAINTS.stroke)),
+    };
   };
+  const first = defaults();
   const start: ActivePaintPair = {
-    fill: spelled(slotOr(options.initial, 'fill', defaults.fill)),
-    stroke: spelled(slotOr(options.initial, 'stroke', defaults.stroke)),
+    fill: spelled(slotOr(options.initial, 'fill', first.fill)),
+    stroke: spelled(slotOr(options.initial, 'stroke', first.stroke)),
   };
   // The shape tools read their paints from `values`, so a slot it holds none of starts there, or the first shape
   // would take the tool's own default while the swatch shows `start`.
-  const held = values.get(SHARED_TOOL_OPTIONS);
-  batchToolOptions(values, () => {
-    if (held.fill === undefined) values.set(SHARED_TOOL_OPTIONS, 'fill', start.fill);
-    if (held.stroke === undefined) values.set(SHARED_TOOL_OPTIONS, 'stroke', start.stroke);
-  });
-  let focused: PaintSlot = options.focus ?? 'fill';
-  const focusChanged = createEmitter();
-
+  const seed = (): void => {
+    const held = values.get(SHARED_TOOL_OPTIONS);
+    batchToolOptions(values, () => {
+      if (held.fill === undefined) values.set(SHARED_TOOL_OPTIONS, 'fill', start.fill);
+      if (held.stroke === undefined) values.set(SHARED_TOOL_OPTIONS, 'stroke', start.stroke);
+    });
+  };
   const paints = (): ActivePaintPair => {
     const held = values.get(SHARED_TOOL_OPTIONS);
     return { fill: heldOr(held.fill, start.fill), stroke: heldOr(held.stroke, start.stroke) };
   };
+  return { defaults, seed, paints };
+}
+
+/** A subscription to `values` and the focus that tells `listener` of a write of both paints once, after it ends. */
+function subscribeTo(
+  values: ToolOptionValues,
+  events: { wrote: Emitter; focusChanged: Emitter },
+  writing: () => boolean,
+  heard: () => void,
+  listener: () => void,
+): () => void {
+  let missed = false;
+  const offValues = values.subscribe(() => {
+    heard();
+    if (writing()) missed = true;
+    else listener();
+  });
+  const offWrote = events.wrote.subscribe(() => {
+    if (!missed) return;
+    missed = false;
+    listener();
+  });
+  const offFocus = events.focusChanged.subscribe(listener);
+  return () => { offValues(); offWrote(); offFocus(); };
+}
+
+/** Active paints over `values`' shared `fill` and `stroke`, with the focus held beside them. */
+export function createActivePaints(options: CreateActivePaintsOptions = {}): ActivePaints {
+  const values = options.values ?? createToolOptionValues();
+  const { defaults, seed, paints } = slotSources(values, options);
+  if (options.seed !== false) seed();
+  let focused: PaintSlot = options.focus ?? 'fill';
+  const focusChanged = createEmitter();
+
   // A write of both paints is two sets, which a store with no `batch` tells of each; a subscriber here hears it
   // once, after the second.
   let writing = false;
   const wrote = createEmitter();
-  const write = (next: ActivePaintPair): ActivePaintPair => {
+  // The paint each slot's none toggle took from it. Any other write to the slot drops it.
+  const beforeNone: Partial<Record<PaintSlot, ActivePaint>> = {};
+  const BOTH: readonly PaintSlot[] = ['fill', 'stroke'];
+  const write = (next: ActivePaintPair, slots = BOTH): ActivePaintPair => {
     const cur = paints();
+    for (const slot of slots) delete beforeNone[slot];
     writing = true;
     try {
       batchToolOptions(values, () => {
@@ -129,21 +176,27 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
     return next;
   };
   const setSlot = (slot: PaintSlot, paint: ActivePaint): ActivePaint => {
-    write({ ...paints(), [slot]: paint });
+    write({ ...paints(), [slot]: paint }, [slot]);
     return paint;
   };
   const recolor = (slot: PaintSlot, color: string): ActivePaint =>
     setSlot(slot, spelled(paintWithColor(spelled(paints()[slot]) ?? undefined, color)));
-  const beforeNone: Partial<Record<PaintSlot, ActivePaint>> = {};
   const toggleNone = (slot: PaintSlot, restore?: ActivePaint): ActivePaint => {
     const now = paints()[slot];
     if (now !== null) {
+      setSlot(slot, null);
       beforeNone[slot] = now;
-      return setSlot(slot, null);
+      return null;
     }
-    const back = restore !== undefined ? restore : beforeNone[slot] ?? defaults[slot];
-    delete beforeNone[slot];
+    const back = restore !== undefined ? restore : beforeNone[slot] ?? defaults()[slot];
     return setSlot(slot, spelled(back));
+  };
+  // `values` is shared with the tool options: a paint another writer puts in a slot drops what its toggle saved.
+  const heard = (): void => {
+    if (writing) return;
+    const held = values.get(SHARED_TOOL_OPTIONS);
+    if (held.fill != null) delete beforeNone.fill;
+    if (held.stroke != null) delete beforeNone.stroke;
   };
 
   let last: ActivePaintsState | null = null;
@@ -163,17 +216,7 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
 
   return {
     get,
-    subscribe(listener) {
-      let missed = false;
-      const offValues = values.subscribe(() => { if (writing) missed = true; else listener(); });
-      const offWrote = wrote.subscribe(() => {
-        if (!missed) return;
-        missed = false;
-        listener();
-      });
-      const offFocus = focusChanged.subscribe(listener);
-      return () => { offValues(); offWrote(); offFocus(); };
-    },
+    subscribe: (listener) => subscribeTo(values, { wrote, focusChanged }, () => writing, heard, listener),
     setFill: (paint) => { setSlot('fill', spelled(paint)); },
     setStroke: (paint) => { setSlot('stroke', spelled(paint)); },
     setFocused: (paint) => { setSlot(focused, spelled(paint)); },
@@ -192,9 +235,13 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
     swapFocus: () => setFocus(other(focused)),
     toggleNone,
     toggleFocusedNone: (restore) => ({ slot: focused, paint: toggleNone(focused, restore) }),
-    reset: (to) => write({
-      fill: spelled(slotOr(to, 'fill', defaults.fill)),
-      stroke: spelled(slotOr(to, 'stroke', defaults.stroke)),
-    }),
+    reset: (to) => {
+      const fallback = defaults();
+      return write({
+        fill: spelled(slotOr(to, 'fill', fallback.fill)),
+        stroke: spelled(slotOr(to, 'stroke', fallback.stroke)),
+      });
+    },
+    seed,
   };
 }

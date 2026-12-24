@@ -8,7 +8,7 @@ import { pathInWorld, poseFrameOf, type Path } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR, poseDescriptorForNode, type PoseDescriptor, sceneMutators, asNodeId, type Scene, withoutPageStructure, scenePoseFrame } from '@weasel-js/core/engine';
 import type { OperandsDep } from '@weasel-js/core/engine';
 import type { OpsApplier } from '@weasel-js/core';
-import type { BooleansAdapter } from '../booleans/booleans';
+import type { BooleansReads } from '../booleans/booleans';
 
 /** What an adapter over a canvas's leaves reads, each read when it is used, so the adapter can be made once. */
 export interface SceneLeafReads {
@@ -83,7 +83,7 @@ export function createScenePiece(reads: SceneLeafReads, path: Path, sourceId: st
  */
 export function createSceneBooleansAdapter(
   reads: SceneLeafReads,
-): BooleansAdapter & Required<Pick<BooleansAdapter, 'getOutline' | 'getPaint' | 'getStrokeFrame'>> {
+): BooleansReads & Required<Pick<BooleansReads, 'getOutline' | 'getPaint' | 'getStrokeFrame'>> & OpsApplier {
   const tree = () => sceneMutators(reads.scene());
   return {
     getNode: (id) => tree().getNode(id),

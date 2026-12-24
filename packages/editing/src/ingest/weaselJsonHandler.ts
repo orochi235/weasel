@@ -25,20 +25,21 @@ import { dwarn } from '@weasel-js/core';
 // barrel re-exports this handler.
 import { sniffSvgText } from './svgHandler';
 import { WEASEL_CLIPBOARD_MIME, WEASEL_CLIPBOARD_MIME_WEB, sniffWeaselClipboardText, parseWeaselClipboardText, extractWeaselClipboardFromSvg } from '../clipboard';
-import { materializePaste, pasteAgainSource, rememberPaste, type PastedRun } from '../clipboard/materializePaste';
+import { materializePaste } from '../clipboard/materializePaste';
+import type { PasteRun } from '../clipboard/pasteRun';
 
 /** text/plain SVG whose `<metadata>` carries a verified weasel payload —
  *  the draw→draw DOM-paste flavor (Chromium exposes only text/plain there).
- *  The `"weaselClipboard"` substring guard keeps match cheap on arbitrary
- *  external SVG pastes before the extraction regex runs. */
+ *  The `<metadata` guard keeps match cheap on arbitrary external SVG pastes
+ *  before the extraction runs. */
 const isMetadataBearingSvg = (text: string): boolean =>
-  text.includes('"weaselClipboard"')
+  /<metadata[\s>]/i.test(text)
   && sniffSvgText(text)
   && extractWeaselClipboardFromSvg(text) !== null;
 
-/** Per paste adapter, the payload it last pasted and what that paste left, so a run of Cmd+V steps on from the
- *  last paste, as `useClipboard`'s in-memory paste does. A drop neither reads nor writes it. */
-const lastPasted = new WeakMap<object, { text: string; run: PastedRun }>();
+/** Per paste adapter, the run of pastes of the payload it last pasted, keyed on the payload's text, so a run of
+ *  Cmd+V steps on from the last paste, as `useClipboard`'s in-memory paste does. A drop neither reads nor writes it. */
+const lastPasted = new WeakMap<object, PasteRun>();
 
 /** Whether this arrival's canvas can paste a weasel copy; with no ctx, as `couldClaim` asks, it could. */
 const canPaste = (ctx: IngestCtx | undefined): boolean => ctx === undefined || !!ctx.clipboard?.adapter.commitPaste;
@@ -92,19 +93,18 @@ export const kitWeaselJsonHandler: ContentHandlerEntry = {
   },
 };
 
-/** Paste `nodes` through `adapter`: a drop (`ctx.point` set) at its point, a paste at the cascade offset, stepped
- *  on from the last paste of the same payload. */
+/** Paste `nodes` through `adapter`: a drop (`ctx.point` set) at its point, a paste at the next step of the run of
+ *  pastes of the same payload. A drop starts no run and leaves the paste run as it was. */
 function pasteNodes(adapter: InsertAdapter<{ id: string }>, { text, nodes }: { text: string; nodes: unknown[] }, ctx: IngestCtx): void {
   const paste = ctx.point == null;
-  const last = paste ? lastPasted.get(adapter) : undefined;
-  const items = last?.text === text ? pasteAgainSource(adapter, last.run) : nodes;
-  const result = materializePaste(adapter, { items: [...items] }, {
+  const result = materializePaste(adapter, { items: nodes }, {
     currentSelection: [...ctx.operands.get()],
     dropPoint: ctx.point,
     onOmitted: ctx.clipboard?.onOmitted,
+    ...(paste ? { run: lastPasted.get(adapter) ?? null, key: text } : {}),
   });
   if (!result) return;
   ctx.applyOps(result.ops, 'Paste');
   ctx.operands.set(result.newIds as NodeId[]);
-  if (paste) lastPasted.set(adapter, { text, run: rememberPaste(adapter, result) });
+  if (paste) lastPasted.set(adapter, result.run);
 }
