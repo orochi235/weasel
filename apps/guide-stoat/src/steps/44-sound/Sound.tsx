@@ -21,7 +21,7 @@ import { stoatPreset } from '../40-export/preset';
 import { stoatTheme } from '../40-export/theme';
 import { BookingLog } from './BookingLog';
 import { useBookings } from './bookings';
-import { SoundContext, useSoundEngine } from './engine';
+import { SoundContext, statusOf, useSoundEngine } from './engine';
 import { PatternLab } from './PatternLab';
 import { SnapClick } from './SnapClick';
 import './Sound.css';
@@ -50,13 +50,6 @@ const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
 // --8<-- [end:alignment]
 
-/** What the toolbar says of the engine. */
-function statusOf(state: AudioContextState | null): string {
-  if (state === 'running') return 'On';
-  if (state === 'suspended') return 'Waiting for a press';
-  return 'Off: press Sound to start';
-}
-
 /** Stoat's theme, followed in the system's color mode, and the kit's providers with Stoat's glyphs, above the app. */
 export function Sound() {
   return (
@@ -77,7 +70,11 @@ function SoundApp() {
   const [volume, setVolume] = useState(VOLUME.start);
   const sound = useSoundEngine(volume / 100);
   const log = useBookings();
-  const tools = useMemo(() => ({ engine: sound.engine, record: log.record }), [sound.engine, log.record]);
+  const running = sound.state === 'running';
+  const tools = useMemo(
+    () => ({ engine: sound.engine, life: sound.life, running, record: log.record }),
+    [sound.engine, sound.life, running, log.record],
+  );
   const [height, setHeight] = useState(CANVAS.value);
   const [dragged, setDragged] = useState(LOG.value);
   const { row, width, seam } = useSplit(LOG, dragged);
@@ -102,10 +99,10 @@ function SoundApp() {
         <Bar.Spacer />
         {/* Last: its words change as the engine starts and stops. */}
         <Bar.Readout muted>
-          <output aria-label="Sound status">{statusOf(sound.state)}</output>
+          <output aria-label="Sound status">{statusOf(sound)}</output>
         </Bar.Readout>
       </Bar>
-      <div ref={row} className="sound-top" style={{ '--sound-log-width': `${width}px` } as CSSProperties}>
+      <div ref={row} className="sound-top" style={{ '--sound-log-width': `${width}px`, '--sound-canvas-height': `${height}px` } as CSSProperties}>
         {/* Positioned: the text editor mounts its overlay here, over the label being edited. */}
         <section className="sound-stage" aria-label="Boxes">
           <SceneCanvas

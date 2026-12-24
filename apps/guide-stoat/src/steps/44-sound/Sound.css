@@ -39,11 +39,12 @@
   background: var(--wzl-workspace);
 }
 
-/* The log is as wide as its seam was last dragged, and scrolls inside itself. */
+/* The log is as wide as its seam was last dragged and no taller than the canvas, and scrolls inside itself. */
 .sound-panel {
   flex-shrink: 0;
   box-sizing: border-box;
   width: var(--sound-log-width);
+  max-height: var(--sound-canvas-height);
   overflow: auto;
   border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
 }
