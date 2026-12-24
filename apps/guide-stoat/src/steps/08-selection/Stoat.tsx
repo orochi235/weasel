@@ -21,7 +21,7 @@ import {
   BOX_COLORS, addBox, canAddBox, canDeleteBox, canPose, canRecolor, colorIndexOf, deleteBox, moveGroup, recolor, setBoxColor,
   turnGroup,
 } from './edits';
-import { GROUP_BORDER, groupMembersOf, groupSelection, ungroupSelection } from './groups';
+import { GROUP_BORDER, groupMembersOf, groupSelection, ungroupSelection, ungroupableOf } from './groups';
 import { HistoryPanel } from './HistoryPanel';
 import { PageCaption } from './PageCaption';
 import { SelectionList, listedOf } from './SelectionList';
@@ -138,7 +138,7 @@ function StoatEditor() {
         <Button disabled={!canDeleteBox(scene)} onClick={() => deleteBox(scene)}>Delete box</Button>
         <Button disabled={!canRecolor(scene)} onClick={() => recolor(scene)}>Recolor</Button>
         <Button disabled={groupMembersOf(scene, selection.current) === null} onClick={() => groupSelection(scene, selection)}>Group</Button>
-        <Button disabled={!selection.current.some((id) => scene.get(id)?.kind === 'group')} onClick={() => ungroupSelection(scene, selection)}>Ungroup</Button>
+        <Button disabled={ungroupableOf(scene, selection.current) === null} onClick={() => ungroupSelection(scene, selection)}>Ungroup</Button>
       </Bar>
       <Bar label="History" wrap>
         <Button disabled={!scene.canUndo()} onClick={() => scene.undo()}>Undo</Button>
