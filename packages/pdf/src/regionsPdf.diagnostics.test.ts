@@ -49,7 +49,7 @@ describe('exportRegionsPdf diagnostics', () => {
   it('names a picture only the painter registered while another loaded asks for', async () => {
     const lossy = (paint: NodeShapeEntry<unknown, RectPose>['paint']) => drops.push(registerNodeShape<unknown, RectPose>({
       id: 'test:lossy', matches: (node) => (node.data as { lossy?: boolean } | undefined)?.lossy === true, paint,
-    }, { priority: 'high' }));
+    }, { priority: 'high', replace: true }));
     getImageBitmap('/gone.png');
     await vi.waitFor(() => expect(imageStatus('/gone.png')).toBe('error'));
     const run = async (strict: boolean) => {
