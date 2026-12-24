@@ -27,6 +27,9 @@ function after(lower: ShowData, upper: ShowData): ShowData {
 /** A later ply's data runs on what the plies under it show. */
 const DATA: Channel<ShowData> = { merge: after, lerp: (a, b, u) => (u < 0.5 ? a : b) };
 
+/** The top ply's own object: a reader's caches go by a pose's or a path's identity, and blits would copy a plain one. */
+const topmost = <V>(): Channel<V> => ({ ...last<V>(), copy: (v) => v });
+
 /** {@link foldPlies}'s handle. */
 export interface PlyFold<Entry> {
   /** Fold `id`'s plies into `out`, as of the last `publish`. */
@@ -44,10 +47,10 @@ export function foldPlies<TPose, TData>(
   type Entry = PoseOverride<TPose, TData>;
   const folded = mix<NodeId, Entry>(
     kit<Entry>({
-      pose: last<Exclude<TPose, undefined>>(),
+      pose: topmost<Exclude<TPose, undefined>>(),
       alpha: mul(),
       hidden: last<boolean>(),
-      path: last<Path>(),
+      path: topmost<Path>(),
       data: DATA as unknown as Channel<NonNullable<Entry['data']>>,
     }),
   );
