@@ -29,7 +29,7 @@ export const LOADED = [
   'apps/draw/vite-plugin-{source-index,trait-schemas}/*.ts',
   'apps/forge/viteShared.ts',
   'packages/forge/src/vite/{ast,autoTitle,bindings,componentGraph,componentOf,componentReach,foreignStories,forgeTest,indexFile,indexStory,moduleInfo,nativeExports,ownEntries,ownKeys,storyGlob,storybookShims,trace,watchRecovery,watchSettle,wrappers}.ts',
-  'packages/icons-plugin/src/{annotate,bundlers,catalog,collect,index,parse,rewrite,scope,tables,virtual,walk}.ts',
+  'packages/icons-plugin/src/{annotate,bundlers,catalog,collect,dev,index,literal,parse,rewrite,scope,tables,virtual,walk}.ts',
 ];
 
 export const TRIGGERS = [...INPUTS, ...LOADED];

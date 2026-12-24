@@ -1,20 +1,11 @@
 import type { ParseResult } from 'oxc-parser';
+import { literalValue } from './literal.ts';
 import { parseModule } from './parse.ts';
 import { walk } from './walk.ts';
 
 // Whitespace and comments may stand between the annotation and its literal.
 const ANNOTATED =
   /\/\*\s*@icon\s*\*\/(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n\r\u2028\u2029]*[\n\r\u2028\u2029])*(['"`])((?:\\(?:\r\n|[^])|(?!\1)[^\\\n])*)\1/g;
-const ESCAPE = /\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(\r\n|[^]))/g;
-const SINGLE: Record<string, string> = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0', '\n': '', '\r': '', '\r\n': '', '\u2028': '', '\u2029': '' };
-
-/** The string a literal's source text between its quotes spells. */
-const unescape = (raw: string) =>
-  raw.replace(ESCAPE, (all, cp?: string, u?: string, x?: string, c?: string) => {
-    if (c !== undefined) return Object.hasOwn(SINGLE, c) ? SINGLE[c]! : c;
-    const code = Number.parseInt((cp ?? u ?? x)!, 16);
-    return code <= 0x10ffff ? String.fromCodePoint(code) : all;
-  });
 const ANNOTATION = /^\s*@icon\s*$/;
 
 /** The `@icon` comment to insert at `at` in `code`, spaced off a `/` before it, which would make it a line comment. */
@@ -61,7 +52,7 @@ export function collectIconRefs(code: string, id = 'module.js'): string[] {
   if (!code.includes('@icon')) return [];
   const parsed = parseModule(code, id);
   if ('error' in parsed) {
-    return [...code.matchAll(ANNOTATED)].filter((m) => m[1] !== '`' || !m[2]!.includes('${')).map((m) => unescape(m[2]!));
+    return [...code.matchAll(ANNOTATED)].flatMap((m) => literalValue(m[1]!, m[2]!) ?? []);
   }
   return [...annotatedLiterals(parsed, code).values()];
 }

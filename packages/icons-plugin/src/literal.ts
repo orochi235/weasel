@@ -1,0 +1,14 @@
+const ESCAPE = /\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(\r\n|[^]))/g;
+const SINGLE: Record<string, string> = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0', '\n': '', '\r': '', '\r\n': '', '\u2028': '', '\u2029': '' };
+
+/** `source` with every escape sequence in it read as the text it spells. */
+export const unescape = (source: string) =>
+  source.replace(ESCAPE, (all, cp?: string, u?: string, x?: string, c?: string) => {
+    if (c !== undefined) return Object.hasOwn(SINGLE, c) ? SINGLE[c]! : c;
+    const code = Number.parseInt((cp ?? u ?? x)!, 16);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : all;
+  });
+
+/** The string a literal in `quote`s with `source` between them spells, or `undefined` for a template with a substitution. */
+export const literalValue = (quote: string, source: string): string | undefined =>
+  quote === '`' && source.replace(/\\[^]/g, ' ').includes('${') ? undefined : unescape(source);

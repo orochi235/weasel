@@ -32,4 +32,10 @@ describe('collectIconRefs', () => {
     expect(collectIconRefs(code).sort()).toEqual(['core:redo', 'core:undo']);
     expect(collectIconRefs(`${code} const = ;`).sort()).toEqual(['core:redo', 'core:undo']);
   });
+
+  it('tells a substitution from an escaped one in a module that does not parse', () => {
+    const code = 'a(/* @icon */ `ui:\\${badge}`); b(/* @icon */ `ui:$\\{badge}`); c(/* @icon */ `ui:\\\\${badge}`);';
+    expect(collectIconRefs(code)).toEqual(['ui:${badge}', 'ui:${badge}']);
+    expect(collectIconRefs(`${code} const = ;`)).toEqual(['ui:${badge}', 'ui:${badge}']);
+  });
 });
