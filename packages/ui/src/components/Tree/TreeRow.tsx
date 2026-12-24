@@ -2,7 +2,7 @@ import type { AriaRole, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, Rea
 import type { DropMark } from '../../dropTarget';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
 import s from './Tree.module.css';
-import { TreeRowBox, TreeRowLead } from './TreeRowLead';
+import { TreeRowLead, TreeRowLink } from './TreeRowLead';
 import { TreeRowControls } from './TreeRowControls';
 import type { TreeNode } from './treeTypes';
 
@@ -75,6 +75,14 @@ export function TreeRow(p: TreeRowProps) {
       {trailingId && <span id={trailingId} className={s.trailing}>{node.trailing}</span>}
     </>
   );
+  const pointer = {
+    onPointerEnter: p.onPointerEnter,
+    onPointerLeave: p.onPointerLeave,
+    onPointerDown: p.onPointerDown,
+    onContextMenu: p.onContextMenu,
+  };
+  const linked = node.href != null;
+  const link = { href: disabled ? undefined : node.href, draggable: p.drags ? false : undefined, onPress: p.onPress };
   const Item = grid ? 'div' : 'li';
   return (
     <Item
@@ -86,22 +94,19 @@ export function TreeRow(p: TreeRowProps) {
       data-drop={p.drop}
       data-dragging={p.dragging ? 'true' : undefined}
     >
-      <TreeRowBox
-        {...(grid ? row : {})}
-        className={s.row} linked={node.href != null} href={disabled ? undefined : node.href} draggable={p.drags ? false : undefined}
-        onPress={p.onPress}
-        onPointerEnter={p.onPointerEnter}
-        onPointerLeave={p.onPointerLeave}
-        onPointerDown={p.onPointerDown}
-        onContextMenu={p.onContextMenu}
-      >
-        {grid ? (
-          <>
-            <div role="gridcell" className={s.cell}>{lead}</div>
-            <TreeRowControls disabled={!!node.disabled}>{node.controls}</TreeRowControls>
-          </>
-        ) : lead}
-      </TreeRowBox>
+      {grid ? (
+        // A click on the link is the link's to report: the row's own handler takes it for one on a control.
+        <div {...row} {...pointer} className={s.row} onClick={p.onPress}>
+          <div role="gridcell" className={s.cell}>
+            {linked ? <TreeRowLink {...link} className={s.link}>{lead}</TreeRowLink> : lead}
+          </div>
+          <TreeRowControls disabled={!!node.disabled}>{node.controls}</TreeRowControls>
+        </div>
+      ) : linked ? (
+        <TreeRowLink {...link} {...pointer} className={s.row}>{lead}</TreeRowLink>
+      ) : (
+        <div {...pointer} className={s.row} onClick={p.onPress}>{lead}</div>
+      )}
       {p.children}
     </Item>
   );

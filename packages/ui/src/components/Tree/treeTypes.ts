@@ -38,7 +38,7 @@ export interface TreeNode {
   /** Selected only on its own: a press on it, with any modifier, selects it alone, a press elsewhere drops it from
    *  the selection, and a Shift range or Cmd/Ctrl+A passes over it. */
   selectsAlone?: boolean;
-  /** Draws the row as a link to this address. A plain or Shift click activates the row as any click does; a
+  /** Draws the row as a link to this address, up to its `controls`. A plain or Shift click activates the row as any click does; a
    *  click with Cmd, Ctrl or Alt, and a middle click, are left to the browser, which opens a tab, a window or a
    *  download. The link stays out of the tab order: the treeitem holds focus. A disabled row, or any row of a
    *  disabled tree, leads nowhere. */

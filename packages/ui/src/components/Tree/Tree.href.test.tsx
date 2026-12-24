@@ -156,6 +156,45 @@ describe('Tree rows with an href and controls', () => {
   });
 });
 
+describe('Tree rows with an href and controls, whose link holds the label alone', () => {
+  const nodes: TreeNode[] = [
+    { id: 'a', label: 'A', href: '#/a', controls: <span role="button" aria-label="Star">*</span> },
+    { id: 'b', label: 'B' },
+  ];
+  const row = () => screen.getByRole('row', { name: 'A' });
+  const anchor = () => within(row()).getByRole('link');
+
+  it('follows no link from a control, under any click', () => {
+    render(<Tree aria-label="Pages" nodes={nodes} />);
+    const star = screen.getByRole('button', { name: 'Star' });
+    expect(anchor()).toHaveAttribute('href', '#/a');
+    expect(anchor().contains(star)).toBe(false);
+    expect(star.closest('a')).toBeNull();
+  });
+
+  it('activates and focuses the row once on a plain click, and leaves a modified one to the browser', () => {
+    const onAction = vi.fn();
+    render(<Tree aria-label="Pages" nodes={nodes} onAction={onAction} />);
+    expect(clickLeaves(screen.getByText('A'))).toBe(false);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(row()).toHaveFocus();
+    expect(clickLeaves(screen.getByText('A'), { metaKey: true })).toBe(true);
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a drag from the link, capturing the pointer only then', () => {
+    render(<Tree aria-label="Pages" nodes={nodes} onMove={vi.fn()} />);
+    const tree = screen.getByRole('treegrid');
+    const capture = tree.setPointerCapture = vi.fn();
+    tree.releasePointerCapture = vi.fn();
+    fireEvent.pointerDown(screen.getByText('A'), { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
+    expect(capture).not.toHaveBeenCalled();
+    fireEvent.pointerMove(document, { pointerId: 1, buttons: 1, clientX: 10, clientY: 60 });
+    expect(document.querySelector('[data-dragging]')).not.toBeNull();
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: 60 });
+  });
+});
+
 describe('Tree current rows', () => {
   it('marks a current row with aria-current, and no other', () => {
     render(<Tree aria-label="Pages" nodes={[{ id: 'a', label: 'A', current: true }, { id: 'b', label: 'B' }]} />);

@@ -13,6 +13,7 @@ import { modsOf } from '../../useReorderDragList';
 import { useOutsideDrop, type TreeDropHandle } from './useOutsideDrop';
 import { isContextPress, isInControlWithin, modHeld } from '@weasel-js/gestures';
 import { dropAt, type TreeDragRow } from './treeDropAt';
+import { pressBoundary } from './TreeRowLead';
 import type {} from '../../kitSettings';
 
 export type { TreeDragRow } from './treeDropAt';
@@ -132,10 +133,10 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
       const box = container.current;
       const node = visible.find((v) => v.node.id === id)?.node;
       if (!enabled || !box || pressed.current || isContextPress(event) || staysPut(node)) return null;
-      if (element.closest('[data-tree-twisty]') || isInControlWithin(element, rowBox)) return null;
+      if (element.closest('[data-tree-twisty]') || isInControlWithin(element, pressBoundary(element, rowBox))) return null;
       pressed.current = true;
       const mods = modsOf(event);
-      // A linked row's click must land on its link, so the press is not captured until it is a drag. TreeRowBox takes
+      // A linked row's click must land on its link, so the press is not captured until it is a drag. TreeRowLink takes
       // that click: activation and focus on the row for a plain one, the browser's under Cmd, Ctrl or Alt.
       const linked = node?.href != null;
       const letGo = linked ? null : holdPointer(box, event.pointerId);

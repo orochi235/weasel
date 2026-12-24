@@ -7487,3 +7487,6 @@ Calls the lanes made without a ruling:
   hold. With no reason the cell is `inert`; with one it stays reachable and refuses clicks, so a native text field or
   select there can still be edited. Read-only reaches kit controls alone, since a native one may only look, and a
   native control that makes a change reads `useControlAccess` (ui.components.Tree D24, D30).
+- 2026-12-24 (the ruling's direction): in a `Tree` whose rows have `controls`, a linked row is a `div` whose first cell
+  holds the link, where the row itself was the `<a>`. A Cmd-click in the controls' cell but on no control is the
+  row's own press, and follows nothing. A disabled row's `<a>` has no `href` (ui.components.Tree D13, D23).
