@@ -18,9 +18,9 @@ afterEach(() => {
   host = null;
 });
 
-function mount(mode: ModeDefinition, withGroup: boolean): HTMLElement {
+function mount(mode: ModeDefinition, withGroup: boolean, width = 320): HTMLElement {
   host = document.createElement('div');
-  host.style.cssText = 'position: relative; width: 320px; height: 80px; overflow: hidden;';
+  host.style.cssText = `position: relative; width: ${width}px; height: 80px; overflow: hidden;`;
   document.body.appendChild(host);
   root = createRoot(host);
   flushSync(() => root!.render(
@@ -63,7 +63,8 @@ describe('ModeBreadcrumb in a narrow workspace', () => {
   });
 
   it('keeps Cancel and Commit in the bar with a long group and a long target at once', () => {
-    const box = mount(FREE_TRANSFORM, true);
+    const box = mount(FREE_TRANSFORM, true, 480);
     expectButtonsInside(box, ['Cancel', 'Commit']);
+    for (const label of box.querySelectorAll<HTMLElement>('span[title]')) expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
   });
 });
