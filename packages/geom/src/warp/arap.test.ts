@@ -31,11 +31,15 @@ describe('createArapSolver', () => {
     expect(Array.from(at)).toEqual([10, 0, 20, 0, 10, 10, 110, 0, 120, 0, 110, 10]);
   });
 
-  it('reports a pass that runs out of rounds tangled under the last round that ran', () => {
+  it('reports a pass that runs out of rounds tangled as a fallback step of its own', () => {
     const steps: ArapStep[] = [];
-    pinWarpSolve(barS.shape, barS.pins, { injectiveIterations: 1, trace: (s) => steps.push(s) });
-    const injective = steps.filter((s) => s.stage === 'injective');
-    expect(injective.length).toBe(2);
-    expect(injective.map((s) => s.round)).toEqual([1, 1]);
+    const solved = pinWarpSolve(barS.shape, barS.pins, { injectiveIterations: 1, trace: (s) => steps.push(s) });
+    const names = steps.map((s) => `${s.stage} ${s.round}`);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.slice(-2)).toEqual(['injective 1', 'fallback 1']);
+    const attempt = steps.find((s) => s.stage === 'injective' && s.round === 1)!;
+    const result = steps.at(-1)!;
+    expect(Array.from(result.vertices)).toEqual(Array.from(solved!.vertices));
+    expect(Array.from(attempt.vertices)).not.toEqual(Array.from(result.vertices));
   });
 });

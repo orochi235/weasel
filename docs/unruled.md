@@ -7735,3 +7735,10 @@ Calls the lanes made without a ruling:
   corner would bring two neighbors closer than twice `holeRadius` in a straight line, at any point of their crawl, and
   one hole where two would sit closer than `holeSpacing`. Keeping the count from the spacing alone and letting holes
   merge at corners was the alternative.
+
+## Audit scour fix 1672 (2026-12-24): the site's demos
+
+- 2026-12-24 (the ruling's direction): an ARAP solve whose untangling pass runs out of rounds with a piece still
+  turned over reports the result as a step of its own, `ArapStage` `'fallback'`, round 1, rather than as the last
+  untangling round again. Inferring the fallback in the pin warp lab from a repeated round was the alternative
+  (apps.site.demos_19 D21, D23).

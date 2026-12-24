@@ -1,8 +1,9 @@
 /**
  * The pin warp solver run on a pin set with its trace on: the mesh, and where
  * its vertices stand after every stage — the two linear steps, each
- * local/global round, and each round of the injective pass when one runs.
- * The last step is the result `pinWarpMap` warps the shape by.
+ * local/global round, each round of the injective pass when one runs, and the
+ * fallback when that pass runs out of rounds tangled. The last step is the
+ * result `pinWarpMap` warps the shape by.
  */
 import type { PolygonPath } from '@weasel-js/geom';
 import { pinWarpSolve, type ArapStage, type PinWarpMesh, type WarpPin } from '@weasel-js/geom/warp';
