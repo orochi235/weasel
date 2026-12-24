@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
-import type { AxisChoice, ThemeDefinition, Varying } from '@weasel-js/theme';
-import { alwaysDeclaredSteps, contrast, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
+import { isByAxis, type AxisChoice, type ThemeDefinition, type Varying } from '@weasel-js/theme';
+import { alwaysDeclaredSteps, contrast, refTarget, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
 import { leafAt, pinApplies, ruleSummary, stepOf } from './model';
 
@@ -43,47 +43,110 @@ export function rampStepsWhere(chain: ThemeDefinition, where: Readonly<Record<st
 /** The first ramp with a step to take, and its steps. */
 const firstRamp = (ramps: Ramps) => Object.entries(ramps).find(([, steps]) => steps.length > 0);
 
-/** Why a rule of `kind` cannot be written here, or undefined when it can. `semantics` must not include the rule's own token. */
-export function ruleKindProblem(kind: RuleKind, ramps: Ramps, semantics: readonly string[]): string | undefined {
+/** The other semantics each rule kind can point at where the edited rule applies, in definition order. */
+export interface RuleTargets {
+  /** Those that end on a ramp step at every such selection, which an offset needs to count from. */
+  readonly offsetFrom: readonly string[];
+  /** Those that are a solid color at every such selection, which a contrast rule can measure against. */
+  readonly surfaces: readonly string[];
+  /** Those with a token at every such selection, which a reference can name. */
+  readonly refs: readonly string[];
+}
+
+export const NO_TARGETS: RuleTargets = { offsetFrom: [], surfaces: [], refs: [] };
+
+/** Every value `v` holds in any branch. */
+const leavesOf = <T>(v: Varying<T> | undefined): T[] =>
+  v === undefined ? [] : isByAxis(v) ? Object.entries(v).flatMap(([k, x]) => (k === 'by' ? [] : leavesOf(x as Varying<T>))) : [v as T];
+
+/** The tokens `name`'s own entries in `chain` read directly: its semantic rule's targets, and what its pin or component refers to. */
+function readsOf(chain: ThemeDefinition, name: string): string[] {
+  const out: string[] = [];
+  for (const r of leavesOf(getOwn(chain.semantics ?? {}, name))) {
+    if ('ref' in r) out.push(r.ref);
+    if ('from' in r) out.push(r.from);
+    if ('contrast' in r) out.push(...r.contrast.against);
+  }
+  for (const v of [...leavesOf<unknown>(getOwn(chain.pins ?? {}, name)), ...leavesOf<unknown>(getOwn(chain.components ?? {}, name))]) {
+    const value = v !== null && typeof v === 'object' && 'value' in v ? (v as { value: unknown }).value : v;
+    const target = typeof value === 'string' ? refTarget(value) : null;
+    if (target !== null) out.push(target);
+  }
+  return out;
+}
+
+/** Whether `from` reads `target`, directly or through what it reads: a rule naming it would close a cycle. */
+function reaches(chain: ThemeDefinition, from: string, target: string): boolean {
+  const seen = new Set<string>();
+  const stack = [from];
+  while (stack.length > 0) {
+    const n = stack.pop()!;
+    if (n === target) return true;
+    if (seen.has(n)) continue;
+    seen.add(n);
+    stack.push(...readsOf(chain, n));
+  }
+  return false;
+}
+
+/**
+ * What a rule for `name` can point at, judged in `views`: the derivations at the selections where the rule applies. A
+ * semantic that reads `name` is left out of every list, since naming it would make derive throw a cycle.
+ */
+export function ruleTargets(name: string, chain: ThemeDefinition, views: readonly ModeView[]): RuleTargets {
+  const others = Object.keys(chain.semantics ?? {}).filter((n) => n !== name && !reaches(chain, n, name));
+  const everywhere = (test: (v: ModeView, n: string) => boolean) => (views.length === 0 ? [] : others.filter((n) => views.every((v) => test(v, n))));
+  const resolved = (v: ModeView, n: string) => (v.resolved as Readonly<Record<string, string>>)[`--wzl-${n}`];
+  return {
+    offsetFrom: everywhere((v, n) => stepOf(n, v.result) !== undefined),
+    surfaces: everywhere((v, n) => {
+      const hex = resolved(v, n);
+      return hex !== undefined && solidHex(hex) !== undefined;
+    }),
+    refs: everywhere((v, n) => getOwn(v.result.tokens, n) !== undefined),
+  };
+}
+
+/** Why a rule of `kind` cannot be written here, or undefined when it can. */
+export function ruleKindProblem(kind: RuleKind, ramps: Ramps, targets: RuleTargets): string | undefined {
   const noRamp = firstRamp(ramps) === undefined ? 'No ramp has a step to take here' : undefined;
-  const noOther = semantics.length === 0 ? 'There is no other semantic to measure against' : undefined;
   if (kind === 'step') return noRamp;
-  if (kind === 'contrast') return noRamp ?? noOther;
-  if (kind === 'offset') return noOther;
+  if (kind === 'contrast') return noRamp ?? (targets.surfaces.length === 0 ? 'No other semantic is a solid color here to measure against' : undefined);
+  if (kind === 'offset') return targets.offsetFrom.length === 0 ? 'No other semantic ends on a ramp step here' : undefined;
+  if (kind === 'ref') return noRamp !== undefined && targets.refs.length === 0 ? 'There is no ramp step or other semantic to refer to here' : undefined;
   return undefined;
 }
 
 /** The rule kinds a picker offers, each that cannot be written here disabled with the reason. */
-export function ruleKindOptions(ramps: Ramps, semantics: readonly string[]) {
+export function ruleKindOptions(ramps: Ramps, targets: RuleTargets) {
   return RULE_KINDS.map((k) => {
-    const problem = ruleKindProblem(k.value, ramps, semantics);
+    const problem = ruleKindProblem(k.value, ramps, targets);
     return problem === undefined ? k : { ...k, disabled: true, disabledReason: problem };
   });
 }
 
 /**
- * A new rule of `kind`, carrying over the type, description and check of the one it replaces. `semantics` must not
- * include the rule's own token. Throws for a kind {@link ruleKindProblem} says cannot be written here.
+ * A new rule of `kind` on the first target it can use, carrying over the type, description and check of the one it
+ * replaces. Throws for a kind {@link ruleKindProblem} says cannot be written here.
  */
-export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps, semantics: readonly string[]): SemanticRule {
-  const problem = ruleKindProblem(kind, ramps, semantics);
+export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps, targets: RuleTargets): SemanticRule {
+  const problem = ruleKindProblem(kind, ramps, targets);
   if (problem !== undefined) throw new Error(`cannot start a ${kind} rule: ${problem}`);
   const common = {
     ...(current.type !== undefined ? { type: current.type } : {}),
     ...(current.description !== undefined ? { description: current.description } : {}),
     ...(current.check !== undefined ? { check: current.check } : {}),
   };
-  const [ramp, steps] = firstRamp(ramps) ?? ['gray', []];
-  const surface = semantics[0]!;
+  const first = firstRamp(ramps);
   switch (kind) {
     case 'step':
-      return { ...common, ramp, step: steps[0] ?? '' };
+      return { ...common, ramp: first![0], step: first![1][0]! };
     case 'offset':
-      return { ...common, from: surface, offset: 1, dir: 'away' };
+      return { ...common, from: targets.offsetFrom[0]!, offset: 1, dir: 'away' };
     case 'contrast':
-      return { ...common, ramp, contrast: { min: 4.5, against: [surface] } };
+      return { ...common, ramp: first![0], contrast: { min: 4.5, against: [targets.surfaces[0]!] } };
     case 'ref':
-      return { ...common, ref: `${ramp}-${steps[0] ?? ''}` };
+      return { ...common, ref: first ? `${first[0]}-${first[1][0]}` : targets.refs[0]! };
     case 'literal':
       return { ...common, value: '' };
   }
