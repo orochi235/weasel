@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyDiagramEdit, applyNodeResizes } from './applyEdit';
+import type { DiagramEdit } from './batchedEdits';
 import type { DiagramData } from './dataTypes';
 import { edgeIdOf } from './edgeId';
 
@@ -25,6 +26,16 @@ describe('applyDiagramEdit', () => {
   it('leaves what moved unpinned under pin: false', () => {
     const out = applyDiagramEdit(DATA, { ...none, moves: [{ id: 'a', x: 5, y: 6 }] }, { pin: false });
     expect(out.nodes[0]).toEqual({ id: 'a', at: { x: 5, y: 6 } });
+  });
+
+  it('unpins what moved under pin: false when an earlier edit had pinned it', () => {
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const edit: DiagramEdit = { ...none, moves: [{ id: 'a', x: 5, y: 6 }], containers: [{ kind: 'box', id: 'box', box }] };
+    const pinned = applyDiagramEdit(DATA, edit);
+    const out = applyDiagramEdit(pinned, edit, { pin: false });
+    expect(out.nodes[0]).toEqual({ id: 'a', at: { x: 5, y: 6 } });
+    expect(out.containers![0]).toEqual({ ...DATA.containers![0], box });
+    expect(applyNodeResizes(pinned, [{ id: 'a', ...box }], { pin: false }).nodes[0]).toEqual({ id: 'a', at: { x: 0, y: 0 }, width: 10, height: 10 });
   });
 
   it('stores a route as layout\'s, by the edge\'s id', () => {
