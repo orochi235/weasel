@@ -101,6 +101,14 @@ describe('editAnchors handle locks', () => {
     expect(drag.out()).toEqual({ x: 30, y: 0 });
   });
 
+  it('marks only the ray the angle lock lets the handle reach', () => {
+    const drag = start();
+    drag.move({ x: -10, y: 0 }, { ...NO_MODS, shift: true });
+    const points = pointsOf(overlaysOf(drag.handle)[0]);
+    expect(points[0]).toEqual({ x: 0, y: 0 });
+    expect(points.every((p) => p.x >= 0)).toBe(true);
+  });
+
   it('freezes the handle with both modifiers down', () => {
     const drag = start();
     drag.move({ x: -25, y: 40 }, { ...NO_MODS, shift: true, meta: true });
