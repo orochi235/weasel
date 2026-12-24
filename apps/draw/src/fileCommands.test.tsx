@@ -15,6 +15,7 @@ import { registerSvgExport } from '@weasel-js/svg';
 import { backgroundOf, setBackground } from './docBackground';
 import { withIcons } from './testIcons';
 import { drawScene } from './testScenes';
+import { documentReplacements, svgOpenOrder } from './svgOpenOrder';
 import * as presets from '@weasel-js/editing/presets';
 
 vi.mock('./saveSvg', () => ({ saveSvgFile: vi.fn(async () => {}) }));
@@ -94,6 +95,15 @@ describe('useFileCommands', () => {
     act(() => { scene.undo(); });
     expect(contentRoots(scene)).toHaveLength(2);
     expect(pagesOf(scene)?.pages.map((p) => p.id)).toEqual(['page-1', 'page-2']);
+  });
+
+  it('New retires every Open and Import still reading', () => {
+    const { registry, scene } = setup();
+    const open = svgOpenOrder(scene).take();
+    const imported = documentReplacements(scene).capture();
+    act(() => { registry.trigger('file.new'); });
+    expect(open()).toBe(false);
+    expect(imported()).toBe(false);
   });
 
   it('New resets the background in its own entry: undo puts the old one back and leaves the filename', () => {
