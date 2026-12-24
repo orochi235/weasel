@@ -7848,3 +7848,7 @@ Calls the lanes made without a ruling:
   they deform as one shape. A tween over a source in several parts tweens its joined outline in the node's own paint,
   since two such sources have no defined pairing of parts. Roughening the joined outline in one paint was the
   alternative (core.core.scene.pathEffects D10).
+- 2026-12-24 (the ruling's direction): whether a join bevels for its segments' taper is read once on each whole line,
+  before any inset, trim window, or dash cuts it, and carried as `Polyline.bevels`, so a cut that shortens a segment
+  never turns a forced bevel back into a miter. Reading the taper of each piece, as cut, was the alternative
+  (`stroke.ribbon` D12).

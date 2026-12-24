@@ -150,11 +150,12 @@ export function drawnRuns(
 }
 
 /** The source anchor whose cut corner the flattened segment from point `i` to point `j` of `pl` lies on: the one
- *  both ends of the cut path's segment it belongs to came from. Undefined off a corner. */
+ *  both ends of the cut path's segment it belongs to came from. Undefined off a corner. A polyline without anchor
+ *  arrays has each point as its own anchor, as {@link segmentOf} and `polylineAnchors` read it. */
 export function cornerOf(pl: Polyline, sources: Uint32Array, i: number, j: number): number | undefined {
-  const a = pl.anchorA?.[i];
-  const b = j === 0 && pl.closed ? pl.closeAnchor ?? pl.anchorA?.[0] : pl.anchorB?.[j];
-  if (a === undefined || b === undefined || a === b) return undefined;
+  const a = pl.anchorA?.[i] ?? i;
+  const b = j === 0 && pl.closed ? pl.closeAnchor ?? pl.anchorA?.[0] ?? 0 : pl.anchorB?.[j] ?? j;
+  if (a === b) return undefined;
   return sources[a] === sources[b] ? sources[a] : undefined;
 }
 

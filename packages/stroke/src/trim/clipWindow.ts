@@ -1,13 +1,15 @@
 import { pathLengthTable, lerp, type CurvePosition, type Path } from '@weasel-js/geom';
-import { anchorParamsBetween, type Mesh, polylineAtCurve, type Polyline, type PolylinePlace, trimPolyline } from '@weasel-js/geom/tessellate';
+import {
+  anchorParamsBetween, type Mesh, polylineAnchors, polylineAtCurve, type Polyline, type PolylinePlace, trimPolyline,
+} from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
-import type { MeasuredPolyline } from '../tessellate/dash';
+import { dashPolylines, type MeasuredPolyline } from '../tessellate/dash';
 import { expandPolyline, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
 import { emitCap, makeSeg, stepAt } from '../tessellate/ribbon';
 import { ribbonMesh } from '../tessellate/stroke';
 import { coordsOutOfMetric, polylineIntoMetric } from '../tessellate/metric';
 import type { ClipRibbon, ClipSubpath } from './clipRibbon';
-import { trimSpan } from './trimSpan';
+import { spanReach, trimSpan } from './trimSpan';
 import { shortStretch } from './windowPolylines';
 
 const EPS = 1e-9;
@@ -58,31 +60,30 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
   const first = Math.max(span.from.run, 0);
   const last = Math.min(span.to.run, subs.length - 1);
   if (first > last) return null;
-  const { runs } = pathLengthTable(path);
+  const table = pathLengthTable(path);
+  const authored = spanReach(table, span);
   const placeOf = (r: number, pos: CurvePosition) =>
-    (pos.run === r ? polylineAtCurve(subs[r].polyline, pos.segment, pos.t, runs[r]) : null);
+    (pos.run === r ? polylineAtCurve(subs[r].polyline, pos.segment, pos.t, table.runs[r]) : null);
+  // Whether a cut, not a run's own end, bounds the window there, as the path answers it.
+  const cutsStart = span.from.run === first && !authored.atStart, cutsEnd = span.to.run === last && !authored.atEnd;
   const start = placeOf(first, span.from), end = placeOf(last, span.to);
   const lo = start ? inRibbonMeasure(subs[first], start.length) : 0;
   const hi = end ? inRibbonMeasure(subs[last], end.length) : subs[last].length;
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [] };
   const drawShort = (sub: ClipSubpath, a: PolylinePlace | null, b: PolylinePlace | null, s: number) =>
     drawStretch(sub, shortStretch(sub.polyline, span, a, b), s, ribbon, out);
-  if (first === last && hi - lo <= EPS && subs[first].length > EPS) {
+  if (first === last && (cutsStart || cutsEnd) && hi - lo <= EPS && !authored.isDot(first)) {
     drawShort(subs[first], start, end, lo);
     const ends = meshOf(out, path, ribbon);
     return ends && { ranges: [], ends };
   }
 
   const { startInset, endInset } = ribbon;
-  // A curve position never falls in a subpath of no length, so a dot the window reaches at its very
-  // start or end sits beside the first or last run, not in it; it is drawn whole, as `windowPolylines` draws it.
-  const isDot = (r: number) => r >= 0 && r < subs.length && subs[r].length <= EPS;
-  let r0 = first, r1 = last;
-  if (lo <= EPS) while (isDot(r0 - 1)) r0--;
-  if (subs[last].length - hi <= EPS) while (isDot(r1 + 1)) r1++;
+  // A dot the window reaches at its very start or end is drawn whole, as `windowPolylines` draws it.
+  const r0 = Math.max(authored.runs[0], 0), r1 = Math.min(authored.runs[1], subs.length - 1);
   const head = subs[r0], tail = subs[r1];
-  const cutsHead = lo > EPS;
-  const cutsTail = tail.length - hi > EPS;
+  const cutsHead = cutsStart && r0 === first;
+  const cutsTail = cutsEnd && r1 === last;
   // Uncut, a closed subpath's whole build and an open one's own cap both show.
   let from = cutsHead ? lo + (head.polyline.closed ? 0 : startInset) : -UNCUT;
   let to = cutsTail ? hi - (tail.polyline.closed ? 0 : endInset) : UNCUT;
@@ -103,7 +104,7 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
     from = float32Past(from + seam, true);
   }
   if (cutsTail) {
-    if (hi <= EPS) drawShort(tail, null, end, hi);
+    if (hi <= EPS) drawShort(tail, null, end, 0);
     drawSpan(tail, ribbon.style, tailFrom, to, false, true, out);
     to = float32Past(to - seam, false);
   }
@@ -167,54 +168,67 @@ function inRibbonMeasure(sub: ClipSubpath, length: number): number {
 /**
  * Everything the ribbon strokes of `sub` between lengths `a` and `b`, with a cap at
  * each piece's own end inside that span and, where `capA` or `capB`, at a cut
- * at `a` or `b`.
+ * at `a` or `b`. Which pieces that takes is {@link inSpan}'s answer.
  */
 function drawSpan(
   { pieces }: ClipSubpath, style: RibbonStyle, a: number, b: number, capA: boolean, capB: boolean, out: RibbonOut,
 ): void {
   const butt = { ...style, cap: 'butt' as const };
-  for (let k = firstPieceAfter(pieces, a); k < pieces.length; k++) {
+  for (let k = firstPieceReaching(pieces, a); k < pieces.length; k++) {
     const piece = pieces[k];
     const L = piece.lengths!;
     const p0 = L[0], p1 = L[L.length - 1];
-    if (p0 >= b) break;
-    const s0 = Math.max(a, p0), s1 = Math.min(b, p1);
-    if (s1 < s0) continue;
+    if (p0 > b + EPS) break;
+    if (!inSpan(p0, p1, a, b, capA, capB)) continue;
     // A dot has no chord to cut or cap from: it is drawn whole, as the ribbon draws it.
     if (p1 - p0 <= EPS) {
       expandPolyline(piece, style, out);
       continue;
     }
+    const s0 = Math.max(a, p0), s1 = Math.min(b, p1);
     if (s1 - s0 > EPS) expandPolyline(sliced(piece, s0, s1), butt, out);
     if (style.cap === 'butt') continue;
-    if (s0 === p0) capAt(endStation(piece, false, style.width), false, style.cap, out);
+    if (p0 >= a - EPS) capAt(endStation(piece, false, style.width), false, style.cap, out);
     else if (capA) capAt(stationAt(piece, s0, true, style.width), false, style.cap, out);
-    if (s1 === p1) capAt(endStation(piece, true, style.width), true, style.cap, out);
+    if (p1 <= b + EPS) capAt(endStation(piece, true, style.width), true, style.cap, out);
     else if (capB) capAt(stationAt(piece, s1, false, style.width), true, style.cap, out);
   }
 }
 
-/** Draw `stretch`, a world piece `sub`'s window starts at length `s` for, where the ribbon is not in a dash's gap. */
+/**
+ * Whether a dash piece from length `p0` to `p1` belongs to the stretch from `a` to `b` a cut end rebuilds, lengths
+ * within rounding counting as one, since the dash walk and the cut reach them by different sums. A dot belongs
+ * where it lies in `[a, b]`, ends included. A piece with length belongs where it overlaps `(a, b)`, or starts at a cut
+ * at `a` (`capA`) or ends at one at `b` (`capB`), whose cap it draws; one that only ends at `a` or starts at `b`
+ * stays out, as the trimmed run leaves it out.
+ */
+function inSpan(p0: number, p1: number, a: number, b: number, capA: boolean, capB: boolean): boolean {
+  if (p1 - p0 <= EPS) return p0 >= a - EPS && p1 <= b + EPS;
+  if (p0 < b - EPS && p1 > a + EPS) return true;
+  return (capA && Math.abs(p0 - a) <= EPS) || (capB && Math.abs(p1 - b) <= EPS);
+}
+
+/** Draw `stretch`, a world piece starting at length `s` along `sub`, inset and dashed as `tessellateStroke` draws
+ *  the same run: its pattern `s` in, as a run cut there starts. */
 function drawStretch(
   sub: ClipSubpath, stretch: Polyline | null, s: number, ribbon: ClipRibbon, out: RibbonOut,
 ): void {
   if (!stretch) return;
   if (ribbon.metric) polylineIntoMetric(stretch, ribbon.metric);
-  const { closed } = sub.polyline;
-  const run = closed ? stretch : trimPolyline(stretch, ribbon.startInset, ribbon.endInset);
-  // The insets hold the pieces off an open subpath's ends, which the stretch may be at.
-  const at = closed ? s : Math.min(Math.max(s, ribbon.startInset), sub.length - ribbon.endInset);
-  const inked = sub.pieces.some(({ lengths: L }) => L![0] - EPS <= at && at <= L![L!.length - 1] + EPS);
-  if (run && inked) expandPolyline(run, ribbon.style, out);
+  const run = sub.polyline.closed ? stretch : trimPolyline(stretch, ribbon.startInset, ribbon.endInset);
+  if (!run) return;
+  const { dash } = ribbon;
+  const pieces = dash ? dashPolylines([run], dash.pattern, [s], dash.length, dash.offset) : [run];
+  for (const piece of pieces) expandPolyline(piece, ribbon.style, out);
 }
 
-/** The index of the first piece whose lengths run past `s`. */
-function firstPieceAfter(pieces: readonly MeasuredPolyline[], s: number): number {
+/** The index of the first piece whose lengths reach `s`, within rounding: the first {@link inSpan} can take. */
+function firstPieceReaching(pieces: readonly MeasuredPolyline[], s: number): number {
   let lo = 0, hi = pieces.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
     const L = pieces[mid].lengths!;
-    if (L[L.length - 1] <= s) lo = mid + 1;
+    if (L[L.length - 1] < s - EPS) lo = mid + 1;
     else hi = mid;
   }
   return lo;
@@ -236,8 +250,8 @@ function stationAt(piece: MeasuredPolyline, s: number, leaving: boolean, width: 
   const f = Math.min(Math.max((s - L[i]) / span, 0), 1);
   const along = (a: ArrayLike<number>) => lerp(a[i], a[i + 1], f);
   const W = piece.widths, O = piece.offsets;
-  const A = piece.anchorA, B = piece.anchorB, T = piece.anchorT;
-  const [a, b, t] = A && B && T ? anchorParamsBetween(A[i], B[i], T[i], A[i + 1], B[i + 1], T[i + 1], f) : [0, 0, 0];
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(piece);
+  const [a, b, t] = anchorParamsBetween(A[i], B[i], T[i], A[i + 1], B[i + 1], T[i + 1], f);
   return {
     a, b, t,
     x: lerp(p[i * 2], p[i * 2 + 2], f),
@@ -261,10 +275,11 @@ function endStation(piece: MeasuredPolyline, atEnd: boolean, width: number): Sta
   const x = p[at * 2], y = p[at * 2 + 1];
   const dx = (x - p[j * 2]) * -inward, dy = (y - p[j * 2 + 1]) * -inward;
   const len = Math.hypot(dx, dy);
-  const { widths: W, offsets: O, anchorA: A, anchorB: B, anchorT: T } = piece;
+  const { widths: W, offsets: O } = piece;
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(piece);
   return {
     x, y, ux: dx / len, uy: dy / len, w: W ? W[at] : width, o: O ? O[at] : 0,
-    a: A ? A[at] : 0, b: B ? B[at] : 0, t: T ? T[at] : 0,
+    a: A[at], b: B[at], t: T[at],
   };
 }
 
@@ -274,7 +289,7 @@ function sliced(piece: MeasuredPolyline, s0: number, s1: number): MeasuredPolyli
   const L = piece.lengths!;
   const p = piece.points;
   const W = piece.widths, O = piece.offsets, V = piece.bevels;
-  const A = piece.anchorA, B = piece.anchorB, T = piece.anchorT;
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(piece);
   const points: number[] = [], lengths: number[] = [], widths: number[] = [], offsets: number[] = [];
   const as: number[] = [], bs: number[] = [], ts: number[] = [], bevels: number[] = [];
   const push = (x: number, y: number, s: number, w: number, o: number, a: number, b: number, t: number, v: number) => {
@@ -286,7 +301,7 @@ function sliced(piece: MeasuredPolyline, s0: number, s1: number): MeasuredPolyli
   push(first.x, first.y, s0, first.w, first.o, first.a, first.b, first.t, 0);
   for (let i = 1; i < n - 1; i++) {
     if ((ownStart || L[i] > s0 + EPS) && (ownEnd || L[i] < s1 - EPS)) {
-      push(p[i * 2], p[i * 2 + 1], L[i], W ? W[i] : 0, O ? O[i] : 0, A ? A[i] : 0, B ? B[i] : 0, T ? T[i] : 0, V ? V[i] : 0);
+      push(p[i * 2], p[i * 2 + 1], L[i], W ? W[i] : 0, O ? O[i] : 0, A[i], B[i], T[i], V ? V[i] : 0);
     }
   }
   const last = ownEnd ? endStation(piece, true, 0)! : stationAt(piece, s1, false, 0)!;

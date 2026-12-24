@@ -4,7 +4,7 @@ import {
   lerp,
 } from '@weasel-js/geom';
 import type { StrokeTrim } from '@weasel-js/paint';
-import { spanRuns, trimSpan } from './trimSpan';
+import { spanReach, trimSpan } from './trimSpan';
 
 const EPS = 1e-9;
 
@@ -34,14 +34,7 @@ export function trimmedPath(path: Path, trim: StrokeTrim | undefined): TrimmedPa
   const out: TrimmedPath = { path, dashPhases: [], fromClosed: [] };
   const commands: number[] = [];
   const coords: number[] = [];
-  const runLength = (r: number) => table.runStart[r + 1] - table.runStart[r];
-  const isDot = (r: number) => r >= 0 && r < table.runs.length && runLength(r) <= EPS;
-  const [r0, r1] = spanRuns(
-    span.from.run, span.to.run,
-    lengthAtCurve(table, span.from) - table.runStart[span.from.run] <= EPS,
-    table.runStart[span.to.run + 1] - lengthAtCurve(table, span.to) <= EPS,
-    isDot,
-  );
+  const { runs: [r0, r1], isDot } = spanReach(table, span);
   for (let r = r0; r <= r1; r++) {
     const segs = runSegments(table, r);
     const { closed } = table.runs[r];

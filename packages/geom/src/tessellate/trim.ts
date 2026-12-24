@@ -8,7 +8,7 @@
  */
 
 import { anchorParamsBetween } from './anchorParams';
-import type { Polyline } from './polyline';
+import { type Polyline, polylineAnchors } from './polyline';
 import { lerp } from '../scalar';
 
 interface Sample {
@@ -16,6 +16,8 @@ interface Sample {
   a: number; b: number; t: number;
   w: number;
   o: number;
+  /** The `bevels` flag: a vertex's own, 0 at a point between two, where there is no join. */
+  v: number;
   /** Index of the first original point at or after this sample. */
   next: number;
 }
@@ -42,7 +44,7 @@ function sampleAt(
 
   const w = W ? lerp(W[i - 1], W[i], f) : 0;
   const o = O ? lerp(O[i - 1], O[i], f) : 0;
-  return { x: lerp(px, qx, f), y: lerp(py, qy, f), a, b, t, w, o, next: i };
+  return { x: lerp(px, qx, f), y: lerp(py, qy, f), a, b, t, w, o, v: 0, next: i };
 }
 
 /** Point `i` of `pl` as a sample, less where it falls among the points. */
@@ -50,7 +52,10 @@ function vertexSample(
   pl: Polyline, A: Uint32Array, B: Uint32Array, T: Float32Array, W: Float32Array | undefined, O: Float32Array | undefined,
   i: number,
 ): Omit<Sample, 'next'> {
-  return { x: pl.points[i * 2], y: pl.points[i * 2 + 1], a: A[i], b: B[i], t: T[i], w: W ? W[i] : 0, o: O ? O[i] : 0 };
+  return {
+    x: pl.points[i * 2], y: pl.points[i * 2 + 1], a: A[i], b: B[i], t: T[i], w: W ? W[i] : 0, o: O ? O[i] : 0,
+    v: pl.bevels ? pl.bevels[i] : 0,
+  };
 }
 
 /** Float32 rounding relative to a length, with headroom: what an inset measured in
@@ -90,10 +95,19 @@ export function trimPolyline(
   startInset: number,
   endInset: number,
 ): Polyline | null {
+  return trimPolylineFrom(pl, startInset, endInset)?.polyline ?? null;
+}
+
+/** What {@link trimPolyline} leaves of `pl`, and how far along `pl` its first point lies: the start inset,
+ *  or the length of the vertex a cut within rounding of one landed on; 0 when the start is uncut. */
+export function trimPolylineFrom(
+  pl: Polyline,
+  startInset: number,
+  endInset: number,
+): { polyline: Polyline; start: number } | null {
   const from = Math.max(0, startInset);
   const to = Math.max(0, endInset);
-  if (from <= 0 && to <= 0) return pl;
-  if (pl.closed) return pl;
+  if ((from <= 0 && to <= 0) || pl.closed) return { polyline: pl, start: 0 };
   if (pl.points.length < 4) return null;
   const cum = lengthsOf(pl);
   const total = cum[cum.length - 1];
@@ -116,19 +130,19 @@ export function cutPolyline(pl: Polyline, from: number, to: number): Polyline | 
   if (from <= 0 && to >= total) return pl;
   const reach = pl.points.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   const slack = 4 * Number.EPSILON * (cum.length * total + reach);
-  return cutBetween(pl, cum, Math.max(0, from), to >= total ? Infinity : to, slack);
+  return cutBetween(pl, cum, Math.max(0, from), to >= total ? Infinity : to, slack)?.polyline ?? null;
 }
 
-/** `pl`, whose points sit at lengths `cum`, between lengths `from` and `to`, uncut at 0 and at `Infinity`. Two
- *  lengths within `slack` count as one. */
-function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, slack: number): Polyline | null {
+/** `pl`, whose points sit at lengths `cum`, between lengths `from` and `to`, uncut at 0 and at `Infinity`, and the
+ *  length its first point sits at. Two lengths within `slack` count as one. */
+function cutBetween(
+  pl: Polyline, cum: Float64Array, from: number, to: number, slack: number,
+): { polyline: Polyline; start: number } | null {
   const n = cum.length;
   const cutsEnd = to !== Infinity;
   if ((cutsEnd ? to : cum[n - 1]) - from <= slack) return null;
 
-  const A = pl.anchorA ?? new Uint32Array(n);
-  const B = pl.anchorB ?? new Uint32Array(n);
-  const T = pl.anchorT ?? new Float32Array(n);
+  const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(pl);
   const W = pl.widths;
   const O = pl.offsets;
 
@@ -146,13 +160,16 @@ function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, s
   const aOut: number[] = [];
   const bOut: number[] = [];
   const tOut: number[] = [];
+  const V = pl.bevels;
   const wOut: number[] | undefined = W ? [] : undefined;
   const oOut: number[] | undefined = O ? [] : undefined;
+  const vOut: number[] | undefined = V ? [] : undefined;
   const push = (s: Sample) => {
     points.push(s.x, s.y);
     aOut.push(s.a); bOut.push(s.b); tOut.push(s.t);
     if (wOut) wOut.push(s.w);
     if (oOut) oOut.push(s.o);
+    if (vOut) vOut.push(s.v);
   };
 
   if (!headOnVertex) push(head);
@@ -161,10 +178,11 @@ function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, s
     aOut.push(A[i]); bOut.push(B[i]); tOut.push(T[i]);
     if (wOut) wOut.push(W![i]);
     if (oOut) oOut.push(O![i]);
+    if (vOut) vOut.push(V![i]);
   }
   if (!tailOnVertex) push(tail);
 
-  return {
+  const polyline: Polyline = {
     points,
     ...(pl.origin ? { origin: pl.origin } : {}),
     closed: false,
@@ -173,5 +191,7 @@ function cutBetween(pl: Polyline, cum: Float64Array, from: number, to: number, s
     anchorT: new Float32Array(tOut),
     ...(wOut ? { widths: new Float32Array(wOut) } : {}),
     ...(oOut ? { offsets: new Float32Array(oOut) } : {}),
+    ...(vOut ? { bevels: new Uint8Array(vOut) } : {}),
   };
+  return { polyline, start: headOnVertex ? cum[head.next] : from };
 }

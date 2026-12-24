@@ -19,7 +19,7 @@
  * covers all of it, and opened at its seam, shown only while it does not.
  */
 import type { Path } from '@weasel-js/geom';
-import { type Mesh, type Polyline, trimPolyline } from '@weasel-js/geom/tessellate';
+import { type Mesh, type Polyline, trimPolylineFrom } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { dashPolylines, type MeasuredPolyline, polylinesLength } from '../tessellate/dash';
 import { expandPolyline, joinBevels, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
@@ -66,6 +66,9 @@ export interface ClipRibbon {
   /** The metric the ribbon was built in, whose space each subpath's `pieces`, `style`, the
    *  insets and every length are in; the mesh is mapped back out to world. */
   metric?: StrokeMetric;
+  /** What the ribbon was dashed with, for a piece a cut end builds anew: the stroke's pattern and
+   *  `dashOffset`, and the length the solid-dash decision read. Absent for an undashed stroke. */
+  dash?: { pattern: readonly number[]; offset: number | undefined; length: number };
 }
 
 /** How {@link clipRibbon} builds a ribbon. */
@@ -106,6 +109,7 @@ export function clipRibbon(
   if (!strokeIn) return ribbon;
   const metric = opts.metric;
   const dashLength = stroke.dash === undefined ? undefined : untrimmedWorldLength(polylines, si, ei);
+  if (stroke.dash !== undefined) ribbon.dash = { pattern: stroke.dash, offset: stroke.dashOffset, length: dashLength! };
   const dash = (pls: MeasuredPolyline[]) => dashPolylines(pls, stroke.dash, undefined, dashLength, stroke.dashOffset);
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [], lengths: [] };
   const trim: number[] = [];
@@ -113,7 +117,10 @@ export function clipRibbon(
     for (let v = from; v < out.verts.length / 2; v++) trim.push(out.lengths![v] ?? 0, length, kind);
   };
 
-  for (const pl of polylines) {
+  for (const line of polylines) {
+    // Which joins bevel for their taper is read on the whole line, which every piece cut from it keeps.
+    const bevels = joinBevels(line, style);
+    const pl = bevels ? { ...line, bevels } : line;
     const length = polylinesLength([pl]);
     const pieces: MeasuredPolyline[] = [];
     const firstIndex = out.idx.length;
@@ -132,9 +139,9 @@ export function clipRibbon(
       expandPieces(dash([measured(opened(pl), 0)]), style, out, pieces);
       tag(from, length, CLIP_CUT);
     } else {
-      const run = trimPolyline(pl, si, ei);
+      const run = trimPolylineFrom(pl, si, ei);
       const from = out.verts.length / 2;
-      if (run) expandPieces(dash([measured(run, run === pl ? 0 : runStart(pl, run, si))]), style, out, pieces);
+      if (run) expandPieces(dash([measured(run.polyline, run.start)]), style, out, pieces);
       tag(from, 0, CLIP_OPEN);
     }
     ribbon.subpaths.push({
@@ -168,25 +175,8 @@ function cumulative(pl: Polyline): Float64Array {
 function expandPieces(pieces: MeasuredPolyline[], style: RibbonStyle, out: RibbonOut, into: MeasuredPolyline[]): void {
   for (const piece of pieces) {
     expandPolyline(piece, style, out, piece.lengths);
-    // A cut end rebuilds a join from a slice of its segments, which tapers less than the whole.
-    const bevels = joinBevels(piece, style);
-    into.push(bevels ? { ...piece, bevels } : piece);
+    into.push(piece);
   }
-}
-
-/** How far along `pl` the first point of `run`, `pl` cut `inset` from its start, lies: the inset, or
- *  the length of the vertex a cut within float rounding of one snapped to. */
-function runStart(pl: Polyline, run: Polyline, inset: number): number {
-  const p = pl.points, [x, y] = run.points;
-  let length = 0, best = inset, off = Infinity;
-  for (let i = 1; i < p.length / 2; i++) {
-    length += Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
-    if (p[i * 2] === x && p[i * 2 + 1] === y && Math.abs(length - inset) < off) {
-      off = Math.abs(length - inset);
-      best = length;
-    }
-  }
-  return best;
 }
 
 /** `pl` with each point's length along it, starting from `start`. */
