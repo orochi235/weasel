@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polylineFromPoints } from '@weasel-js/geom';
+import { PathBuilder, polylineFromPoints } from '@weasel-js/geom';
 import type { OngoingHandle } from '@weasel-js/routing';
 import { LINE, setup } from './girthTool.fixture';
 
@@ -47,6 +47,19 @@ describe('the Girth tool\'s reach', () => {
     expect(cleared(5)).toBe(true);
     expect(cleared(-5)).toBe(true);
     expect(cleared(7)).toBe(false);
+  });
+
+  it('reaches a curve\'s drawn edge zoomed far in', () => {
+    // A quarter circle of radius 30, its outer edge 50 farther out.
+    const arc = new PathBuilder().moveTo(0, 0).curveTo(16.5686, 0, 30, 13.4315, 30, 30).build();
+    const t = setup(arc, { paint: { color: '#000' }, width: 100 }, { x: 0, y: 0, width: 30, height: 30 });
+    t.setScale({ x: 200, y: 200 });
+    for (let degrees = 5; degrees <= 85; degrees += 5) {
+      const a = degrees * Math.PI / 180;
+      t.hover(80 * Math.sin(a), 30 - 80 * Math.cos(a));
+      // Two anchors' dots, and the grab point's three marks.
+      expect(t.marks(), `${degrees} degrees`).toHaveLength(5);
+    }
   });
 
   it('replays a drag with the reach the tool fixes, whatever the panel sets', () => {

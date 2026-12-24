@@ -4,13 +4,14 @@
  * between two — and the per-vertex widths a drag leaves behind.
  */
 import {
-  anchorEntriesOf, anchorOriginsOf, countPathAnchors, editAnchorSetTracked, insertAnchorOnSegment, nearestOnSegment, samePolygon, scaleDelta,
+  anchorEntriesOf, anchorOriginsOf, countPathAnchors, editAnchorSetTracked, insertAnchorOnSegment, nearestOnSegment, samePolygon, scaleDelta, viewToMat3,
   type PointOrigin, type PolygonPath, type Point,
 } from '@weasel-js/geom';
 import {
   blendVertexWidths, type HalfWidths, type Stroke, type VertexWidth, vertexHalfWidths, vertexWidthFromSides,
   resolveScreenLength,
 } from '@weasel-js/paint';
+import { worldFlattenTolerance } from '@weasel-js/renderer';
 import { nearestStrokeEdge, strokeEdgesAtAnchors, type AnchorNormal, type StrokeEdgeHit, type StrokeEdgeSegment, type StrokeSide } from '@weasel-js/stroke';
 import { anchorDataPatch, documentOf, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
 import { anchorNormals, anchorPoints, lengthsToEnds, placeOn, type PathPlace } from './girthPath';
@@ -127,7 +128,9 @@ export function widthEdgeAt(scene: AnyScene, x: number, y: number, scale: number
 /** `target`'s edge within `reach` of `(x, y)` on screen, and the width point a
  *  press there moves: the corner whose cut it lies on, the anchor within `reach` along the path, or a new one. */
 export function widthEdgeOn(target: GirthTarget, x: number, y: number, scale: number, reach: GirthReach): GirthEdgeHit | null {
-  const edge = nearestStrokeEdge(target.path, target.stroke, x, y, { scale });
+  // Curves are flattened as finely as the renderer draws them at this zoom, so the edge measured is the one seen.
+  const flattenTolerance = worldFlattenTolerance(undefined, viewToMat3({ x: 0, y: 0, scale: reach.scale }));
+  const edge = nearestStrokeEdge(target.path, target.stroke, x, y, { scale, flattenTolerance });
   if (!edge || screenLength(x - edge.outline.x, y - edge.outline.y, reach) > reach.px) return null;
   const found = { target, edge };
   const anchors = anchorPoints(target.path);
