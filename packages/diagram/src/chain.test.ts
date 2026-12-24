@@ -90,6 +90,16 @@ describe('chain side routes', () => {
     expect(['y', 'z', 'x'].map(x)).toEqual(['y', 'z', 'x'].map(x).sort((a, b) => a - b));
   });
 
+  it('gives two wires that cross over between the same two nodes tracks of their own', () => {
+    const crossed = buildGraph<Rect>(() => [
+      node('hub', [bottom('l', 0.25), bottom('r', 0.75)], 0),
+      node('n', [{ id: 'l', at: { u: 0.25, v: 0 } }, { id: 'r', at: { u: 0.75, v: 0 } }], 1),
+      edge(0, ['hub', 'l'], ['n', 'r']), edge(1, ['hub', 'r'], ['n', 'l']),
+    ]);
+    const { waypoints } = chain.plan!(crossed, { direction: 'right', chain: ['hub'] });
+    expect(waypoints!.get('e0')![0]!.y).not.toBe(waypoints!.get('e1')![0]!.y);
+  });
+
   it('keeps no track for an edge whose route is authored', () => {
     const [wire] = graph.edges;
     const one = { ...graph, edges: [{ ...wire!, authored: true, waypoints: [{ x: 5, y: 60 }] }] };
