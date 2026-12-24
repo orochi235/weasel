@@ -217,7 +217,7 @@ export function AssetEditor(
           kinds={kindList} custom={kindsShown} types={types} renderers={renderers} actions={actionList ?? undefined} over={over} readOnly={readOnly || bundles?.locked(selection.paths)} onNotice={setNotice} />}
       </div>
       <ResizeHandle {...widths.attributes} {...PANE_RANGE.attributes} aria-label="Resize attributes" />
-      <PreviewPane schema={schema} renderers={renderers} selected={selection.paths}
+      <PreviewPane assetId={assetId} schema={schema} renderers={renderers} selected={selection.paths}
         onSelect={(path, how) => {
           // The root's own entry names no node to add to a selection.
           if (how.toggle && path !== null) { selection.toggle(path); picked(); }

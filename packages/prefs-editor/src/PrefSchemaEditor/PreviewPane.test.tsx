@@ -43,7 +43,7 @@ describe('the preview of a menu root', () => {
     expect(screen.getByRole('menuitem', { name: 'Open' })).toBeDefined();
   });
 
-  it('reopens the preview with the edited rows', async () => {
+  it('redraws the open preview with the edited rows', async () => {
     function Commands() {
       useCommand('file.open', 'Open', () => {});
       useCommand('file.save', 'Save', () => {});
@@ -54,6 +54,18 @@ describe('the preview of a menu root', () => {
     expect(screen.getByRole('menuitem', { name: 'Open' })).toBeDefined();
     await act(async () => { rerender(ui(menu('file.save'))); });
     expect(screen.getByRole('menuitem', { name: 'Save' })).toBeDefined();
+  });
+
+  it('keeps a menu the reader closed closed through an edit, and starts another asset open', async () => {
+    const ui = (schema: PrefGroup, assetId: string) => <ActionsProvider><Command /><PreviewPane assetId={assetId} schema={schema} onDefaults={vi.fn()} /></ActionsProvider>;
+    const { rerender } = await renderSettled(ui(menu('file.open'), 'a'));
+    const trigger = screen.getByRole('button', { name: /File/ });
+    await act(async () => { fireEvent.pointerDown(trigger, { button: 0 }); fireEvent.click(trigger, { detail: 1 }); });
+    expect(screen.queryByRole('menuitem')).toBeNull();
+    await act(async () => { rerender(ui({ ...menu('file.open'), name: 'Documents' }, 'a')); });
+    expect(screen.queryByRole('menuitem')).toBeNull();
+    await act(async () => { rerender(ui(menu('file.open'), 'b')); });
+    expect(screen.getByRole('menuitem', { name: 'Open' })).toBeDefined();
   });
 
   it('says a menu with no rows is empty, and how to give it some', async () => {

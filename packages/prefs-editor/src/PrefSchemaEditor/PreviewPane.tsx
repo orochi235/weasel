@@ -59,13 +59,15 @@ export interface PreviewPaneProps {
   over?: SchemaRoot;
   /** The host's own drawing of the schema, shown in place of the editor's. It takes no drop and marks no selection. */
   hosted?: ReactNode;
+  /** Names what is drawn, so a menu the reader closed stays closed through its edits and another one starts open. */
+  assetId?: string;
 }
 
 /**
  * The schema drawn the way its reader draws it: a preferences form for a group, a properties panel for a section,
  * and a toolbar for a group drawn as a bar.
  */
-export function PreviewPane({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, pageless, over, hosted }: PreviewPaneProps) {
+export function PreviewPane({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, pageless, over, hosted, assetId }: PreviewPaneProps) {
   const shared = useMemo(() => [...sharedLeafKeys(schema), ...(over ? sharedLeafKeys(over) : [])], [schema, over]);
   if (hosted !== undefined && hosted !== null && hosted !== false) {
     return (
@@ -86,7 +88,7 @@ export function PreviewPane({ schema, renderers, selected, onSelect, onDefaults,
     );
   }
   if (isPrefSection(schema)) return <SectionPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} over={over} />;
-  if (schema.as === 'menu') return <MenuPreview schema={schema} over={over} />;
+  if (schema.as === 'menu') return <MenuPreview key={assetId} schema={schema} over={over} />;
   if (schema.as === 'bar') return <BarPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} stageRef={stageRef} drop={drop} onStagePointerDown={onStagePointerDown} ghost={ghost} over={over} />;
   return <GroupPreview schema={schema} renderers={renderers} selected={selected ?? NO_SELECTION} onSelect={onSelect} onDefaults={onDefaults} stageRef={stageRef} drop={drop} onStagePointerDown={onStagePointerDown} ghost={ghost} pageless={pageless} over={over} />;
 }
@@ -101,7 +103,7 @@ function MenuPreview({ schema, over }: { schema: PrefGroup; over?: SchemaRoot })
     <section className={`${s.pane} ${s.previewPane}`} aria-label="Live preview">
       <PaneHeader title="Live preview" />
       <div className={s.previewStage}>
-        <BarMenu key={JSON.stringify(schema)} label={schema.name || 'Menu'} icon={resolveIcon(schema.icon)} schema={schema} values={() => undefined} defaultOpen {...into} />
+        <BarMenu label={schema.name || 'Menu'} icon={resolveIcon(schema.icon)} schema={schema} values={() => undefined} defaultOpen {...into} />
         {!drawn && (
           <p className={s.storedEmpty}>
             {Object.keys(schema.children).length === 0
