@@ -86,9 +86,10 @@ export interface JoinPlan {
  * One selected path: close its one open subpath, or join the two nearest
  * ends of its open subpaths. Two: join the nearest pair of open ends, one on
  * each, into the first selected, which takes in the second's other subpaths.
- * `options` says how ends apart are spanned (`joinSubpathEnds`).
+ * `options` says how ends apart are spanned (`joinSubpathEnds`). `scene`, the
+ * one the nodes are in, is where an inherited fill or stroke is read from.
  */
-export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}): JoinPlan | null {
+export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}, scene?: AnyScene): JoinPlan | null {
   if (nodes.length === 0 || nodes.length > 2) return null;
   const [keep, drop = null] = nodes;
   const a = pathToAnchors(keep.path) as AnchorSet;
@@ -114,7 +115,7 @@ export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}):
   });
   if (!made) return null;
   const origins = turnedOrigins(before, made.origins, turned);
-  return { keep, drop, path: made.path, anchorData: joinedAnchorData(keep, drop, before, made.path, origins) };
+  return { keep, drop, path: made.path, anchorData: joinedAnchorData(keep, drop, before, made.path, origins, scene) };
 }
 
 
@@ -153,7 +154,7 @@ export function createJoinPathsAction(
   options: (params: Readonly<Record<string, unknown>> | undefined) => JoinOptions,
 ): Action & { requires: string[] } {
   const plan = (deps: ActionDeps | undefined, params?: Readonly<Record<string, unknown>>) =>
-    planJoin(operandPathNodes(deps), options(params));
+    planJoin(operandPathNodes(deps), options(params), deps?.scene as AnyScene | undefined);
   return {
     ...base,
     group: groups.path,

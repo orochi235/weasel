@@ -7491,3 +7491,6 @@ Calls the lanes made without a ruling:
 - 2026-12-24 (the fixer's call): a constraint link never moves to a stand-in, since it numbers the anchors of the
   paths it ties, so a linked path is not cut, joined away, released, or outlined. Nor does a path effect take the group
   an outline makes, or a Text Along Path a path in place of its text. Dropping the link was the alternative.
+- 2026-12-24 (the ruling's direction): Join wears the first path's paint, so the second path's per-anchor stroke widths
+  and colors go where the first shows no stroke for them to shape. Taking the second path's stroke with them was the
+  alternative (path-tools.outlines D53).
