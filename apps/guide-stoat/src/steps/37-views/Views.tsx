@@ -13,13 +13,14 @@ import { stoatTheme } from '../36-large/theme';
 import { STOAT_TOOLS } from '../36-large/tools';
 import { useMinimap } from './minimap';
 import { Pane } from './Pane';
+import { useSplit } from './split';
 import './Views.css';
 
 // --8<-- [start:view-starts]
 /** Where each view opens: the left at 100% on the first page, the right at 150% on the group. */
 export const LEFT_START: View = { x: -20, y: -20, scale: { x: 1, y: 1 } };
 export const RIGHT_START: View = { x: 200, y: 20, scale: { x: 1.5, y: 1.5 } };
-/** The left view's width before the seam is dragged, and how far the seam may go, in CSS pixels. */
+/** The left view's width before the seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const SPLIT = { value: 400, min: 200, max: 600 };
 /** The paper's color. It is the document's, as a box's fill is, so no theme changes it. */
 const PAPER = '#ffffff';
@@ -44,7 +45,9 @@ function ViewsEditor() {
   const yoke = useYoke();
   // The right canvas's handle, kept for the left one's minimap, which reads and moves its camera through it.
   const [right, setRight] = useState<SceneCanvasApi | null>(null);
-  const [split, setSplit] = useState(SPLIT.value);
+  // Where the seam was last dragged. The row shows it as near to there as leaves both views room.
+  const [dragged, setDragged] = useState(SPLIT.value);
+  const { row, width, seam } = useSplit(SPLIT, dragged);
   // Read once: nothing in the example adds, removes, or moves a page.
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);
@@ -54,9 +57,9 @@ function ViewsEditor() {
     <>
       {/* The palette reaches the yoke, and so the tool of whichever view was used last. */}
       <Yoke value={yoke}><ToolPalette include={STOAT_TOOLS} orientation="horizontal" /></Yoke>
-      <div className="views-split" style={{ '--views-split': `${split}px` } as CSSProperties}>
+      <div ref={row} className="views-split" style={{ '--views-split': `${width}px` } as CSSProperties}>
         <Pane name="Left" side="left" {...shared} defaultView={LEFT_START} ambient={minimap} claimKeys />
-        <ResizeHandle {...SPLIT} value={split} onInput={setSplit} onChange={setSplit} aria-label="Resize views" />
+        <ResizeHandle {...seam} onInput={setDragged} onChange={setDragged} aria-label="Resize views" />
         <Pane name="Right" side="right" {...shared} defaultView={RIGHT_START} canvasRef={setRight} />
       </div>
     </>

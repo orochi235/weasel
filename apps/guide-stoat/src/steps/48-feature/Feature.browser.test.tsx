@@ -8,6 +8,7 @@ import { lerpPoint } from '@weasel-js/geom';
 import { CENTER_REACH_PX } from './centers';
 import { ID, createFeatureScene } from './document';
 import { Feature } from './Feature';
+import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
 
@@ -141,4 +142,8 @@ it('draws the boxes with the runtime half alone, and offers no Box tool', async 
   const center = app.screen(centerOf(start.pose));
   app.wheel(center, -start.pose.width);
   await expect.poll(() => app.color({ x: center.x + start.pose.width, y: center.y })).toBe(start.fill);
+});
+
+it('keeps the canvas and the history inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<Feature />, 'Resize history');
 });

@@ -8,6 +8,7 @@ import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
+import { useSplit } from '../37-views/split';
 import { HistoryPanel } from '../47-diagram/HistoryPanel';
 import { ICONS } from '../47-diagram/icons';
 import { stoatTheme } from '../47-diagram/theme';
@@ -18,7 +19,7 @@ import './Feature.css';
 
 /** The canvas's height in CSS pixels. Its width is what the history leaves it. */
 const CANVAS_HEIGHT = 300;
-/** The history's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
+/** The history's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const HISTORY = { value: 220, min: 180, max: 320 };
 
 // --8<-- [start:composer-and-player]
@@ -46,7 +47,8 @@ function FeatureApp() {
   const selection = useSelection({ scene, mode: 'multiple' });
   // Off, the canvas runs what a player would, so the boxes still draw and nothing edits them.
   const [editing, setEditing] = useState(true);
-  const [width, setWidth] = useState(HISTORY.value);
+  const [dragged, setDragged] = useState(HISTORY.value);
+  const { row, width, seam } = useSplit(HISTORY, dragged);
   // --8<-- [start:tool-palette]
   return (
     <>
@@ -57,7 +59,7 @@ function FeatureApp() {
           <Checkbox isSelected={editing} onChange={setEditing}>Editing</Checkbox>
         </Bar>
       </div>
-      <div className="feature-body" style={{ '--feature-history-width': `${width}px` } as CSSProperties}>
+      <div ref={row} className="feature-body" style={{ '--feature-history-width': `${width}px` } as CSSProperties}>
         <div className="feature-stage">
           {/* The example's only canvas, so it takes the keys on mount: R is the box tool. */}
           <SceneCanvas
@@ -70,7 +72,7 @@ function FeatureApp() {
             claimKeys
           />
         </div>
-        <ResizeHandle {...HISTORY} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize history" />
+        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize history" />
         <SidebarPanel className="feature-history" title="History">
           <HistoryPanel scene={scene} />
         </SidebarPanel>

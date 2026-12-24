@@ -13,6 +13,7 @@ import { NOTES, PATTERN, STEPS_PER_BEAT } from './pattern';
 import { patternInstrument } from './patternInstrument';
 import { STORAGE_KEY } from './PatternLab';
 import { START_VIEW, Sound } from './Sound';
+import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
 
@@ -156,4 +157,8 @@ it("books the pattern's notes a step apart at the lab's tempo", async () => {
     // Each time is shown to a tenth of a ms.
     expect(Math.abs(note.at - before.at - steps * stepMs)).toBeLessThan(0.11);
   });
+});
+
+it('keeps the canvas and the log inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<Sound />, 'Resize log');
 });

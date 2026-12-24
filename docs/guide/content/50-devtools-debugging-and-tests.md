@@ -14,12 +14,12 @@ width: 832
 height: 410
 ```
 
-Press Record, drag Start down, drag Done to the right, and press Stop: Events counts each event as it is recorded, a
-press, every move, and a release for each drag. Press Replay. The document goes back to the way it was when you pressed Record, so
-the boxes jump home and the History list empties; then, after the same pause you left before your first drag, the
-boxes move again as you moved them, and History gains one entry for each drag. Check A frame per event and replay
-again: the same drags, one event a frame, with no pauses. Check Debug overlay: every node's bounds are outlined, and as
-you press and drag, the regions the engine tested for a hit are drawn dashed.
+Press Record, drag Start down, drag Done to the right, and press Stop: Events counts each event as it is recorded,
+a press, every move, and a release for each drag. Press Replay. The document goes back to the way it was when you
+pressed Record, so the boxes jump home and the History list empties; then, after the same pause you left before
+your first drag, the boxes move again as you moved them, and History gains one entry for each drag. Check A frame
+per event and replay again: the same drags, one event a frame, with no pauses. Check Debug overlay: every node's
+bounds are outlined, and as you press and drag, the regions the engine tested for a hit are drawn dashed.
 
 ## The dispatch trace
 
@@ -171,13 +171,12 @@ over its own baseline. Restoring it is the host's job, in `beforeFirstEvent`:
 finished or stopped through `signal`, it then cancels every press and releases every key it still holds, so the next
 real press does not land inside a replayed drag.
 
-The package also offers this ready-made. `createRecordingSession(host, { recordKey })` ties a recorder and replay to one
-canvas and to an app's `snapshot`, `restore`, `save`, and `pick`, which move recordings as files (`throttleMs` is an
-option there too), and
-`createRecordingContribution(session)`, from `@weasel-js/replay/canvas`, turns the session into a contribution with
-Record and Play actions. WeaselDraw, which Chapter 52 reads, records that way, bound to F9. The example builds its own
-from the recorder and `replayRecording`, to keep a recording in memory.
-[Recorded input](reference/09-data-in-and-out/09-recorded-input.md) has the session's contract.
+The package also offers this ready-made. `createRecordingSession(host, { recordKey })` ties a recorder and replay
+to one canvas and to an app's `snapshot`, `restore`, `save`, and `pick`, which move recordings as files
+(`throttleMs` is an option there too), and `createRecordingContribution(session)`, from `@weasel-js/replay/canvas`,
+turns the session into a contribution with Record and Play actions. WeaselDraw, which Chapter 52 reads, records
+that way, bound to F9. The example builds its own from the recorder and `replayRecording`, to keep a recording in
+memory. [Recorded input](reference/09-data-in-and-out/09-recorded-input.md) has the session's contract.
 
 ## Testing
 
@@ -260,10 +259,10 @@ too. Each reads the recorder's state, a small store the app reads with `useSyncE
 
 From step 47 it imports, unchanged, `createFirstScene` from `document.ts`, `stoatPreset` from `preset.ts`,
 `AvoidRouting` from `diagram.ts`, `ActionButton`, `HistoryPanel`, the glyphs from `icons.ts`, and the theme from
-`theme.ts`. Record and Replay have no glyphs, so their buttons show their labels. The recorder hears keys on the whole
-window, so a key pressed anywhere while recording is part of the recording. The example leaves out the devtools panel,
-which needs more room than the frame has, and the dispatch trace, whose log Chapter 13 showed. It keeps nothing
-between visits.
+`theme.ts`. From step 37 it imports `useSplit`, which fits the history beside the canvas. Record and Replay have no
+glyphs, so their buttons show their labels. The recorder hears keys on the whole window, so a key pressed anywhere
+while recording is part of the recording. The example leaves out the devtools panel, which needs more room than the
+frame has, and the dispatch trace, whose log Chapter 13 showed. It keeps nothing between visits.
 
 ## Testing the step
 
@@ -272,8 +271,10 @@ between visits.
 ```
 
 The first test builds a recording in code, a drag of Start from its center to half its height below, over the
-document as it opens, and replays it a frame per event: Start moves by the drag's distance read off the recording and
-divided by the view's scale, and the history holds one entry. The second replays the same recording twice and finds
-the same poses both times, with one entry in the history, so the second replay began from the baseline and not from
-where the first ended. The third presses Record, drags on the canvas, and finds the readout counting every event the drag
-dispatched, before and after pressing Stop. It runs in a real browser because the canvas paints and hit-tests there.
+document as it opens, and replays it a frame per event: Start moves by the drag's distance read off the recording
+and divided by the view's scale, and the history holds one entry. The second replays the same recording twice and
+finds the same poses both times, with one entry in the history, so the second replay began from the baseline and
+not from where the first ended. The third presses Record, drags on the canvas, and finds the readout counting every
+event the drag dispatched, before and after pressing Stop. The last sends the seam to each end in a narrow frame
+and finds the canvas and the history inside it. They run in a real browser because the canvas paints and hit-tests
+there.

@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { WeaselProvider, type View } from '@weasel-js/core';
 import { useAutosave } from '@weasel-js/editor';
 import { ThemeProvider } from '@weasel-js/theme/react';
@@ -7,12 +7,13 @@ import { Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui/components/Tabs';
 import { HistoryPanel } from '../36-large/HistoryPanel';
 import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../36-large/theme';
+import { useSplit } from '../37-views/split';
 import { openDocuments, type StoatScene, type PaneId } from './documents';
 import { Pane } from './Pane';
 import { PANES_KEY, panesOf, readPanes, restoreSelections, viewsOf } from './saved';
 import './Sessions.css';
 
-/** The left pane's width before the seam is dragged, and how far the seam may go, in CSS pixels. */
+/** The left pane's width before the seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const SPLIT = { value: 400, min: 200, max: 600 };
 
 /** Stoat's theme, followed in the system's color mode, and the kit's providers with Stoat's glyphs, above the app. */
@@ -32,6 +33,26 @@ function DocumentHistory({ scene }: { scene: StoatScene }) {
   return <div className="sessions-history"><HistoryPanel scene={scene} /></div>;
 }
 // --8<-- [end:document-history]
+
+interface PaneRowProps {
+  /** Where the seam was last dragged, held by the app so it outlives the tab. */
+  dragged: number;
+  onDrag: (width: number) => void;
+  left: ReactNode;
+  right: ReactNode;
+}
+
+/** Two panes and the seam between them, in a component of its own so the row is measured each time its tab opens. */
+function PaneRow({ dragged, onDrag, left, right }: PaneRowProps) {
+  const { row, width, seam } = useSplit(SPLIT, dragged);
+  return (
+    <div ref={row} className="sessions-split" style={{ '--sessions-split': `${width}px` } as CSSProperties}>
+      {left}
+      <ResizeHandle {...seam} onInput={onDrag} onChange={onDrag} aria-label="Resize panes" />
+      {right}
+    </div>
+  );
+}
 
 // --8<-- [start:sessions-editor]
 function SessionsEditor() {
@@ -71,11 +92,7 @@ function SessionsEditor() {
       </TabList>
       {/* One document, edited from two panes through two sessions. */}
       <TabPanel id="first" className="sessions-panel">
-        <div className="sessions-split" style={{ '--sessions-split': `${split}px` } as CSSProperties}>
-          {pane('left', 'Left', true)}
-          <ResizeHandle {...SPLIT} value={split} onInput={setSplit} onChange={setSplit} aria-label="Resize panes" />
-          {pane('right', 'Right')}
-        </div>
+        <PaneRow dragged={split} onDrag={setSplit} left={pane('left', 'Left', true)} right={pane('right', 'Right')} />
         <DocumentHistory scene={docs.first} />
       </TabPanel>
       {/* Another document, with a history of its own. */}

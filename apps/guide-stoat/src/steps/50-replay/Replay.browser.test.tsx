@@ -8,7 +8,8 @@ import type { RecordedEvent, Recording } from '@weasel-js/replay';
 import { ID, createFirstScene } from '../47-diagram/document';
 import { ICONS } from '../47-diagram/icons';
 import { baselineOf, playBack } from './baseline';
-import { ReplayApp } from './Replay';
+import { Replay, ReplayApp } from './Replay';
+import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
 
@@ -152,4 +153,8 @@ it('counts in the readout the events a drag dispatched while recording', async (
   app.press('Stop');
   await expect.poll(() => app.enabled('Record')).toBe(true);
   await expect.poll(() => app.figure('Events')).toBe(String(sent));
+});
+
+it('keeps the canvas and the history inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<Replay />, 'Resize history');
 });

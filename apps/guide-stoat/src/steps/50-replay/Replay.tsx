@@ -11,6 +11,7 @@ import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
+import { useSplit } from '../37-views/split';
 import { ActionButton } from '../47-diagram/ActionButton';
 import { AvoidRouting } from '../47-diagram/diagram';
 import { createFirstScene } from '../47-diagram/document';
@@ -24,7 +25,7 @@ import './Replay.css';
 
 /** The canvas's height in CSS pixels. Its width is what the history leaves it. */
 const CANVAS_HEIGHT = 300;
-/** The history's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
+/** The history's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const HISTORY = { value: 220, min: 180, max: 320 };
 /** What the canvas runs: every behavior the kit ships, and Stoat's own preset, as step 47's canvases do. */
 const FEATURES: readonly FeaturePreset[] = [presets.draw, stoatPreset];
@@ -70,7 +71,8 @@ export function ReplayApp({ scene, onCanvas }: ReplayAppProps) {
   useAction(actions.record);
   useAction(actions.replay);
   const [overlay, setOverlay] = useState(false);
-  const [width, setWidth] = useState(HISTORY.value);
+  const [dragged, setDragged] = useState(HISTORY.value);
+  const { row, width, seam } = useSplit(HISTORY, dragged);
   return (
     <>
       <Bar label="Replay">
@@ -79,7 +81,7 @@ export function ReplayApp({ scene, onCanvas }: ReplayAppProps) {
         <Checkbox isSelected={frames} onChange={setFrames}>A frame per event</Checkbox>
         <Checkbox isSelected={overlay} onChange={setOverlay}>Debug overlay</Checkbox>
       </Bar>
-      <div className="replay-body" style={{ '--replay-history-width': `${width}px` } as CSSProperties}>
+      <div ref={row} className="replay-body" style={{ '--replay-history-width': `${width}px` } as CSSProperties}>
         {/* Positioned: the text editor mounts its overlay here, over the label being edited. */}
         <div className="replay-stage">
           <SceneCanvas
@@ -97,7 +99,7 @@ export function ReplayApp({ scene, onCanvas }: ReplayAppProps) {
             <AvoidRouting scene={scene} />
           </SceneCanvas>
         </div>
-        <ResizeHandle {...HISTORY} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize history" />
+        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize history" />
         <SidebarPanel className="replay-history" title="History">
           <HistoryPanel scene={scene} />
         </SidebarPanel>

@@ -6,6 +6,7 @@ import { viewWorldToScreen, worldPoseOf } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { ID, createFirstScene } from '../40-export/document';
 import { START_VIEW, SceneMotion } from './SceneMotion';
+import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
 
@@ -95,4 +96,8 @@ it('eases the camera to a box picked in the list', async () => {
   // its label.
   const below = { x: middle.x, y: middle.y + 25 * START_VIEW.scale.y };
   await expect.poll(() => colorAt(app.canvas, below), { timeout: 5000 }).toBe(LATER);
+});
+
+it('keeps the canvas and the list inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<SceneMotion />, 'Resize list');
 });

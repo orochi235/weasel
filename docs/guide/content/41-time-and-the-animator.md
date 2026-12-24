@@ -209,11 +209,12 @@ the animator moving values the app owns. Chapter 42 hands the same animator a sc
 ```
 
 The kit's `SidebarPanel` folds at once unless given `easeFold`, which starts the animation of each fold. The panel
-does the rest: it keeps its body mounted until the fold ends, makes it `inert` from the moment it starts to fold, so
-nothing in it takes focus on the way, and folds at once for a reader who has asked for less motion. The readout is the
-kit's `StatRow`, with the figure that changes every frame last, so it never pushes the other along. The seam between
-the readout and the panel is a `ResizeHandle`, and its width reaches the stylesheet as a custom property, as Chapter
-37's seam did. A change of spring preset applies to the next spring.
+does the rest: it keeps its body mounted until the fold ends, makes it `inert` from the moment it starts to fold,
+so nothing in it takes focus on the way, and folds at once for a reader who has asked for less motion. The readout
+is the kit's `StatRow`, with the figure that changes every frame last, so it never pushes the other along. The seam
+between the readout and the panel is a `ResizeHandle`, and its width reaches the stylesheet as a custom property,
+as Chapter 37's seam did, and it goes no further than that chapter's `useSplit` lets it. A change of spring preset
+applies to the next spring.
 
 | File | Holds |
 |---|---|
@@ -232,13 +233,14 @@ of its own, and the compositor, each taught above from the reference.
 --8<-- "stoat/src/steps/41-motion/Motion.browser.test.tsx"
 ```
 
-The first test presses the panel's title and reads its height until the fold is over, finding one between folded and
-open on the way, then presses it again and waits for the body to go. The second moves the slider to its end, finds Committed there at once, and waits
-for Shown to read 400 three times running, so an overshoot passing through 400 does not count. The third and fourth
-turn on slow motion so that a spring is still on its way when they act. The third moves the slider back while Shown
-is climbing and finds the next value drawn higher still, not reset to 100 or jumped toward 25, then waits for 25.
-The fourth presses Stop mid-flight, lets the panel's tween run frames on the same animator, and finds Shown where it
-was stopped, with Committed equal to it. The animator's own tests step time through `useAnimator`'s `now` and
-`requestFrame` options, which the example does not take, so these run in real time and assert direction and end
-states rather than durations. They run in a real browser because the panel's height is layout, which jsdom does not
-do, and the animator needs real frames.
+The first test presses the panel's title and reads its height until the fold is over, finding one between folded
+and open on the way, then presses it again and waits for the body to go. The second moves the slider to its end,
+finds Committed there at once, and waits for Shown to read 400 three times running, so an overshoot passing through
+400 does not count. The third and fourth turn on slow motion so that a spring is still on its way when they act.
+The third moves the slider back while Shown is climbing and finds the next value drawn higher still, not reset to
+100 or jumped toward 25, then waits for 25. The fourth presses Stop mid-flight, lets the panel's tween run frames
+on the same animator, and finds Shown where it was stopped, with Committed equal to it. The animator's own tests
+step time through `useAnimator`'s `now` and `requestFrame` options, which the example does not take, so these run
+in real time and assert direction and end states rather than durations. The last sends the seam to each end in a
+narrow frame and finds the readout and the panel inside it. They run in a real browser because the panel's height
+is layout, which jsdom does not do, and the animator needs real frames.

@@ -13,6 +13,7 @@ import { Slider } from '@weasel-js/ui/components/Slider';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
 import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../36-large/theme';
+import { useSplit } from '../37-views/split';
 import { useReadout } from './readout';
 import './Motion.css';
 
@@ -20,7 +21,7 @@ import './Motion.css';
 const ZOOM = { start: 100, min: 25, max: 400 };
 /** How long the panel takes to open or fold, in ms of the animator's time. */
 const PANEL_MS = 320;
-/** The panel's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
+/** The panel's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const PANEL = { value: 260, min: 220, max: 360 };
 /** The spring tunings the panel offers, geom's `SPRING_PRESETS`. */
 const PRESETS: { value: SpringPresetName; label: string }[] = [
@@ -51,7 +52,8 @@ function MotionApp() {
   const animator = useAnimator();
   const [preset, setPreset] = useState<SpringPresetName>('gentle');
   const [slow, setSlow] = useState(false);
-  const [width, setWidth] = useState(PANEL.value);
+  const [dragged, setDragged] = useState(PANEL.value);
+  const { row, width, seam } = useSplit(PANEL, dragged);
   const zoom = useReadout(animator, ZOOM.start, preset);
   const slowMotion = () => {
     animator.setTimeScale(slow ? 1 : SLOW);
@@ -79,7 +81,7 @@ function MotionApp() {
         </Field>
         <Button onClick={zoom.stop}>Stop</Button>
       </Bar>
-      <div className="motion-body" style={{ '--motion-panel-width': `${width}px` } as CSSProperties}>
+      <div ref={row} className="motion-body" style={{ '--motion-panel-width': `${width}px` } as CSSProperties}>
         <div className="motion-main">
           {/* What the value is committed to first, and what is on screen, which changes every frame, last. */}
           <StatRow
@@ -91,7 +93,7 @@ function MotionApp() {
             ]}
           />
         </div>
-        <ResizeHandle {...PANEL} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize panel" />
+        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize panel" />
         <aside className="motion-side" aria-label="Motion">
           <SidebarPanel bodyClassName="motion-settings" title="Motion" defaultCollapsed easeFold={easePanel}>
             <Field label="Spring">

@@ -40,11 +40,13 @@
   text-align: end;
 }
 
-/* The panel's column, as wide open as folded, so the readout beside it never moves. */
+/* The panel's column, as wide open as folded, so the readout beside it never moves. In a frame too narrow for its
+   controls it scrolls. */
 .motion-side {
   flex-shrink: 0;
   box-sizing: border-box;
   width: var(--motion-panel-width);
+  overflow: auto;
   border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
 }
 

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { Motion } from './Motion';
+import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 beforeAll(async () => {
   await page.viewport(1200, 900);
@@ -116,4 +117,8 @@ it('stops the shown value where it stands, and commits it there', async () => {
   expect(stopped).toBeLessThan(before + 20);
   expect(stopped).toBeGreaterThan(before - 20);
   expect(app.figure('Committed')).toBe(stopped);
+});
+
+it('keeps the readout and the panel inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<Motion />, 'Resize panel');
 });

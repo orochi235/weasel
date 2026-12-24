@@ -14,6 +14,7 @@ import { Field } from '@weasel-js/ui/components/Field';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider } from '@weasel-js/ui/components/Slider';
+import { useSplit } from '../37-views/split';
 import { PAPER, createFirstScene } from '../40-export/document';
 import { ICONS } from '../40-export/icons';
 import { stoatPreset } from '../40-export/preset';
@@ -29,7 +30,7 @@ import './Sound.css';
 export const START_VIEW: View = { x: -20, y: -10, scale: { x: 0.7, y: 0.7 } };
 /** The canvas's height before its seam is dragged, and how far the seam may go, in CSS pixels. */
 const CANVAS = { value: 220, min: 160, max: 320 };
-/** The log's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
+/** The log's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const LOG = { value: 260, min: 200, max: 360 };
 /** The volume sound opens at and the slider's range, in percent of each bus's full gain. Low, since a reader may be
  *  wearing headphones. */
@@ -78,7 +79,8 @@ function SoundApp() {
   const log = useBookings();
   const tools = useMemo(() => ({ engine: sound.engine, record: log.record }), [sound.engine, log.record]);
   const [height, setHeight] = useState(CANVAS.value);
-  const [width, setWidth] = useState(LOG.value);
+  const [dragged, setDragged] = useState(LOG.value);
+  const { row, width, seam } = useSplit(LOG, dragged);
   const toggle = () => {
     log.clear();
     sound.toggle();
@@ -103,7 +105,7 @@ function SoundApp() {
           <output aria-label="Sound status">{statusOf(sound.state)}</output>
         </Bar.Readout>
       </Bar>
-      <div className="sound-top" style={{ '--sound-log-width': `${width}px` } as CSSProperties}>
+      <div ref={row} className="sound-top" style={{ '--sound-log-width': `${width}px` } as CSSProperties}>
         {/* Positioned: the text editor mounts its overlay here, over the label being edited. */}
         <section className="sound-stage" aria-label="Boxes">
           <SceneCanvas
@@ -120,7 +122,7 @@ function SoundApp() {
             <SnapClick engine={sound.engine} record={log.record} />
           </SceneCanvas>
         </section>
-        <ResizeHandle {...LOG} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize log" />
+        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize log" />
         <SidebarPanel className="sound-panel" title="Booked">
           <BookingLog rows={log.rows} />
         </SidebarPanel>

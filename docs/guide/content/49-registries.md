@@ -56,9 +56,9 @@ Its **rule** is what a second registration under a key already held does:
 | Fixed | Not possible: the table is handed over whole, and a new table replaces it | `scene.registry`, a canvas's tools, and modes |
 
 Routing traits, property schemas, and modes throw on a name already taken, and have no `replace`. A baked font's
-refusal is a rejected promise rather than a throw. Most registries
-are built on `@weasel-js/registry`, the smallest package in the kit: a stacking or replacing store on
-`createReflectable`, and a refusing one on `createExtensionRegistry`, whose conflict is an `ExtensionConflictError`.
+refusal is a rejected promise rather than a throw. Most registries are built on `@weasel-js/registry`, the smallest
+package in the kit: a stacking or replacing store on `createReflectable`, and a refusing one on
+`createExtensionRegistry`, whose conflict is an `ExtensionConflictError`.
 [The registry catalog](reference/15-extending/03-the-registry-catalog.md) lists every registry, with its key, the
 call that adds to it, and its package.
 
@@ -220,7 +220,8 @@ tools leave out and the `inspection` dep holds.
 
 From step 47 it imports, unchanged, `createFirstScene` from `document.ts`, `stoatPreset` from `preset.ts`,
 `paintAction` from `paint.ts`, `STOAT_TOOLS` from `tools.ts`, `ActionButton`, `AvoidRouting` from `diagram.ts`, the
-glyphs from `icons.ts`, and the theme from `theme.ts`. It keeps nothing between visits.
+glyphs from `icons.ts`, and the theme from `theme.ts`. From step 37 it imports `useSplit`, which fits the inspector
+beside the canvas. It keeps nothing between visits.
 
 ## Testing the step
 
@@ -233,5 +234,6 @@ reads, so every expected row comes from the engine and none from a list written 
 that the Actions tab shows exactly what `list()` answers, in its order, before and after an action is registered and
 released from outside the app. The second checks Lock Paint against the root's reflection: the lock's label while it
 is live, Paint beneath it, and Paint again once it is released. The third pins the Tools tab to the canvas's published
-tools, and that clearing Hand tool takes the hand out of both the tools and the bindings. It runs in a real browser
+tools, and that clearing Hand tool takes the hand out of both the tools and the bindings. The last sends the
+seam to each end in a narrow frame and finds the canvas and the inspector inside it. It runs in a real browser
 because the canvas, its presets, and the kit's tabs mount there as they do in the page.

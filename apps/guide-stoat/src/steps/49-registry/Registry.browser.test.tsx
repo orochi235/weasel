@@ -6,7 +6,8 @@ import { page } from 'vitest/browser';
 import { WeaselProvider, defineAction, useActionsRegistry, type ActionsRegistry } from '@weasel-js/core';
 import { useScopedTools } from '@weasel-js/routing/react';
 import { ICONS } from '../47-diagram/icons';
-import { RegistryApp } from './Registry';
+import { Registry, RegistryApp } from './Registry';
+import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 beforeAll(async () => {
   await page.viewport(1200, 900);
@@ -129,4 +130,8 @@ it('lists the tools the canvas publishes, and drops the hand and its bindings wh
   app.toggle('Hand tool');
   await expect.poll(() => app.names('Tools')).toContain('hand');
   expect(firstDifference(app.names('Tools'), mounted())).toBeNull();
+});
+
+it('keeps the canvas and the inspector inside a narrow frame, wherever the seam goes', async () => {
+  await expectPanesFit(<Registry />, 'Resize registry');
 });
