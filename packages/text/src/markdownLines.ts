@@ -5,7 +5,7 @@
 import type { FaceMetrics } from '@weasel-js/font';
 import type { StyledRun } from './runs';
 import type { CanvasMeasureFn, CanvasPositionedRun, CanvasRunsLine, MarkdownFont } from './markdownText';
-import { clustersIn, continuesPiece, type Piece, type RunSequence } from './markdownSequence';
+import { clustersIn, clustersOf, continuesPiece, type Piece, type RunSequence } from './markdownSequence';
 import { hangs, type HyphenWidth } from './layout/lineBreak/wrapLines';
 import { NO_BREAK } from './layout/lineBreak/lineBreaks';
 import { wrapOpportunities } from './layout/lineBreak/wordBreaks';
@@ -109,7 +109,7 @@ export function createLineSetter(
       const tab = tabAdvances.get(seq.runBase[p.run] + p.start);
       const width = tab ?? pieceWidth(p);
       runs.push({
-        ...run, text: pieceText(p), x, width, y, font, lineSize: runSize, tracking,
+        ...run, text: pieceText(p), x, width, y, font, lineSize: runSize, tracking, clusters: clustersOf(seq, p),
         ...(face ? { face } : {}),
         ...(p.direction ? { direction: p.direction } : {}),
       });

@@ -36,6 +36,11 @@ export type CanvasMeasureFn = (text: string, font: MarkdownFont) => number;
  *  registry, so a registered face places them as it does on the GL tier. */
 export type FaceMetricsFn = (font: Omit<MarkdownFont, 'fontSize'>) => FaceMetrics | undefined;
 
+/** Where a grapheme cluster closes in a positioned run's text, as a UTF-16 offset, and whether the
+ *  run's tracking follows it. A cluster the next run continues closes there untracked, and is tracked
+ *  in the run holding its last code point. */
+export interface RunCluster { end: number; tracked: boolean }
+
 /** A `StyledRun` with its resolved size and its position relative to the
  *  start of its line: `x` along the line, `y` off its baseline. */
 export interface CanvasPositionedRun extends StyledRun {
@@ -57,6 +62,9 @@ export interface CanvasPositionedRun extends StyledRun {
   lineSize: number;
   /** Its letter spacing in px: added after each grapheme cluster. */
   tracking: number;
+  /** Its grapheme clusters as the layout measured them, found across the runs' texts joined, so they can
+   *  differ from its own text's: where each closes in `text`, the last at its end. */
+  clusters: readonly RunCluster[];
   /** The face that placed the run's script and places its rules. */
   face?: FaceMetrics;
   /** Set where a registered bidi engine ordered its line: the way the run reads,
