@@ -36,7 +36,7 @@ function meshData(s: string): Uint8Array {
 }
 
 function meshVertex(s: string, data: Uint8Array, i: number): { x: number; y: number; t: number } {
-  const decode = /\/ShadingType 4[^]*?\/Decode \[([^\]]*)\]/.exec(s)?.[1].split(' ').map(Number) ?? [];
+  const decode = /\/ShadingType 4[\s\S]*?\/Decode \[([^\]]*)\]/.exec(s)?.[1].split(' ').map(Number) ?? [];
   const [x0, x1, y0, y1] = decode as [number, number, number, number];
   const v = new DataView(data.buffer, data.byteOffset + i * 11, 11);
   const max = 2 ** 32 - 1;
@@ -224,7 +224,7 @@ describe('paintShading', () => {
     const colors = [...s.matchAll(/\/C0 \[([\d.]+) ([\d.]+) ([\d.]+)\]/g)].map((m) => m.slice(1).map(Number));
     expect(colors).toHaveLength(16);
     const mid = sampleResolvedStops(resolveGradientStops(stops), 0.5);
-    colors[8].forEach((c, i) => expect(c).toBeCloseTo(mid[i], 2));
+    for (const [i, c] of colors[8].entries()) expect(c).toBeCloseTo(mid[i], 2);
   });
 
   it('folds a uniform stop alpha into ca instead of a mask', async () => {
@@ -267,5 +267,107 @@ describe('paintShading', () => {
     expect((await render(group('world'), t)).content).toContain('W\nn\n/Sh1 sh');
     const view = Float64Array.from([3, 0, 0, 0, 3, 0, 0, 0, 1]);
     expect((await render(group('world'), view)).content).toContain('W\nn\n1.5 0 0 1.5 -5 -10 cm\n/Sh1 sh');
+  });
+
+  /** The type 2 functions of an RGB shading in order, with the bounds between them. */
+  const ramp = (s: string) => {
+    const color = /<<\/ShadingType[^\n]*\/DeviceRGB[^\n]*/.exec(s)![0];
+    const three = (v: string) => v.split(' ').map(Number);
+    return {
+      bounds: (/\/Bounds \[([^\]]*)\]/.exec(color)?.[1] ?? '').split(' ').filter(Boolean).map(Number),
+      pieces: [...color.matchAll(/\/C0 \[([^\]]*)\] \/C1 \[([^\]]*)\]/g)].map((m) => ({ c0: three(m[1]), c1: three(m[2]) })),
+    };
+  };
+  const linear = (stops: GradStop[], over: object = {}): CommandPaint =>
+    ({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, units: 'local', stops, ...over });
+
+  it.each(['oklab', 'oklch'] as const)('keeps a hard stop hard in %s, at its own offset', async (interpolate) => {
+    const { s } = await render([filled(linear([
+      { offset: 0, color: '#ff0000' }, { offset: 0.337, color: '#00ff00' }, { offset: 0.337, color: '#0000ff' }, { offset: 1, color: '#ffffff' },
+    ], { interpolate }))]);
+    const { bounds, pieces } = ramp(s);
+    const at = bounds.indexOf(0.337);
+    expect(at).toBeGreaterThan(0);
+    expect(pieces[at].c1).toEqual([0, 1, 0]);
+    expect(pieces[at + 1].c0).toEqual([0, 0, 1]);
+  });
+
+  it('clamps a color matrix after blending the stops, as the renderer does', async () => {
+    const doubleRed = [2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+    const fill = filled(linear([{ offset: 0, color: '#000000' }, { offset: 1, color: '#ff0000' }]));
+    const { s } = await render([{ kind: 'group', colorMatrix: doubleRed, children: [fill] }]);
+    expect(ramp(s)).toEqual({
+      bounds: [0.5],
+      pieces: [{ c0: [0, 0, 0], c1: [1, 0, 0] }, { c0: [1, 0, 0], c1: [1, 0, 0] }],
+    });
+  });
+
+  it('lends a transparent stop its neighbor color before a matrix that biases alpha', async () => {
+    const bias = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0.5, 0.5];
+    const fill = filled(linear([{ offset: 0, color: '#ff0000' }, { offset: 1, color: 'transparent' }]));
+    const { s } = await render([{ kind: 'group', colorMatrix: bias, children: [fill] }]);
+    expect(ramp(s).pieces[0]).toEqual({ c0: [1, 0, 0], c1: [1, 0, 0] });
+    expect(s).toContain('/C0 [1] /C1 [0.5]');
+  });
+
+  const cliff: GradStop[] = [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
+  const radial = (stops: GradStop[], radius = 4): CommandPaint =>
+    ({ kind: 'radial-gradient', center: { x: 5, y: 5 }, radius, units: 'local', stops });
+
+  it('carries the last of several stops at offset 1 past the end of the ramp', async () => {
+    for (const [paint, coords] of [[linear(cliff), '[0 0 20 0]'], [radial(cliff), '[5 5 0 5 5 8]']] as const) {
+      const { s } = await render([filled(paint)]);
+      expect(s).toContain(`/Coords ${coords} /Domain [0 2]`);
+      expect(s).toContain('/FunctionType 3 /Domain [0 2]');
+      expect(ramp(s)).toEqual({
+        bounds: [1],
+        pieces: [{ c0: [1, 0, 0], c1: [1, 0, 0] }, { c0: [0, 0, 1], c1: [0, 0, 1] }],
+      });
+    }
+  });
+
+  it('clears past a ramp that ends in a hard transparent stop, in the mask on the same geometry', async () => {
+    const stops: GradStop[] = [...cliff.slice(0, 2), { offset: 1, color: 'transparent' }];
+    for (const [paint, coords] of [[linear(stops), '[0 0 20 0]'], [radial(stops), '[5 5 0 5 5 8]']] as const) {
+      const { s } = await render([filled(paint)]);
+      expect(s.split(`/Coords ${coords} /Domain [0 2]`)).toHaveLength(3);
+      expect(s).toMatch(/\/C0 \[1\] \/C1 \[1\] [^\n]*\/C0 \[0\] \/C1 \[0\]/);
+    }
+  });
+
+  it('carries what a color matrix makes of a transparent first stop before the start of a linear ramp', async () => {
+    const bias = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0.5, 0.5];
+    const fill = filled(linear([{ offset: 0, color: 'transparent' }, { offset: 1, color: '#ff0000' }]));
+    const { s } = await render([{ kind: 'group', colorMatrix: bias, children: [fill] }]);
+    expect(s).toContain('/Coords [-10 0 10 0] /Domain [-1 1]');
+    expect(ramp(s).pieces[0]).toEqual({ c0: [0, 0, 0], c1: [0, 0, 0] });
+  });
+
+  it('writes the bounds of nearby stops finely enough to stay apart, and of stops too near as a hard break', async () => {
+    const between = (offset: number) => linear([
+      { offset: 0, color: '#ff0000' }, { offset: 0.5, color: '#00ff00' }, { offset, color: '#0000ff' }, { offset: 1, color: '#ffffff' },
+    ]);
+    expect(ramp((await render([filled(between(0.50001))])).s).bounds).toEqual([0.5, 0.50001]);
+    const { bounds, pieces } = ramp((await render([filled(between(0.5 + 1e-12))])).s);
+    expect(bounds).toEqual([0.5]);
+    expect(pieces).toEqual([{ c0: [1, 0, 0], c1: [0, 1, 0] }, { c0: [0, 0, 1], c1: [1, 1, 1] }]);
+    const fine = linear([{ offset: 0, color: '#ff0000' }, { offset: 1e-6, color: '#00ff00' }, { offset: 1, color: '#0000ff' }]);
+    expect(ramp((await render([filled(fine)])).s).bounds).toEqual([1e-6]);
+  });
+
+  it('draws a radial gradient at any positive radius, and at 0.0001 for one that is not', async () => {
+    const written = async (radius: number, scale = 1) => {
+      const { s } = await render([{ kind: 'group', transform: Float64Array.from([scale, 0, 0, 0, scale, 0, 0, 0, 1]), children: [filled(radial(redBlue, radius))] }]);
+      return Number(/\/ShadingType 3 \/Coords \[[^\]]* ([^ \]]+)\]/.exec(s)![1]);
+    };
+    expect(await written(0.00005, 100_000)).toBe(0.00005);
+    expect(await written(0.00001)).toBe(0.00001);
+    expect(await written(0)).toBe(0.0001);
+    expect(await written(-3)).toBe(0.0001);
+  });
+
+  it('keeps the two ends of a very short linear gradient apart', async () => {
+    const { s } = await render([filled(linear(redBlue, { to: { x: 0.00001, y: 0 } }))]);
+    expect(s).toContain('/Coords [0 0 0.00001 0]');
   });
 });

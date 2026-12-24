@@ -4,6 +4,7 @@
  * the pen by the width asked for in `/W`, and draws, through `/CIDToGIDMap`, the glyph asked for,
  * whose outline the subset keeps byte for byte.
  */
+import { latin1 } from '../latin1';
 import { registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
 import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
@@ -135,7 +136,7 @@ describe('DocumentFonts', () => {
 
         const type0 = [...pdf.objects.values()].map((o) => o.value).find((v) => isDict(v) && (v.Subtype as Name)?.value === 'Type0') as Dict;
         const cid = get(pdf, (type0.DescendantFonts as Value[])[0]) as Dict;
-        const toUnicode = readCMap(String.fromCharCode(...pdf.objects.get((type0.ToUnicode as Ref).id)!.stream!.data));
+        const toUnicode = readCMap(latin1(pdf.objects.get((type0.ToUnicode as Ref).id)!.stream!.data));
         const widths = new Map<number, number>();
         const w = cid.W as Value[];
         for (let i = 0; i < w.length; i += 2) widths.set(w[i] as number, (w[i + 1] as number[])[0]!);

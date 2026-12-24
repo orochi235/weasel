@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkPdf } from './pdfCheck.fixture';
 import { Name, Ref, isDict } from './pdfReader.fixture';
+import { PdfObjects } from './objects';
 import { registryFontSource } from './fonts/fontSource';
 import { NO_FONTS } from './testing/noFonts';
 import { type WritePdfOptions, writePdf } from './writePdf';
@@ -72,5 +73,21 @@ describe('a command dropped for a non-finite number', () => {
     expect(fonts).toHaveLength(1);
     const font = pdf.objects.get(fonts[0]!.id)!.value;
     expect(isDict(font) && font.Type instanceof Name && font.Type.value).toBe('Font');
+  });
+});
+
+describe('PdfObjects.rollback', () => {
+  it('keeps every earlier stream however many wait, and drops the later ones wherever they were pushed', async () => {
+    const objects = new PdfObjects();
+    const empty = new Uint8Array(0);
+    const refs = Array.from({ length: 300_000 }, () => objects.alloc());
+    const mark = objects.mark();
+    objects.streamDeflated(objects.alloc(), {}, empty);
+    for (const ref of refs) objects.streamDeflated(ref, {}, empty);
+    objects.rollback(mark);
+    await objects.settle(false, async (d) => d);
+    // Serializing throws for an allocated object never written, and holds no other.
+    expect(new TextDecoder().decode(objects.serialize(refs[0]!).slice(-60))).toContain('%%EOF');
+    expect(objects.mark()).toBe(refs.length);
   });
 });

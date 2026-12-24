@@ -2,8 +2,9 @@ import type { CommandFill } from '@weasel-js/paint';
 import { fillHasInk, strokeHasInk } from '@weasel-js/paint';
 import { type DrawCommand, laidOutText, type PathDrawCommand, type TextDrawCommand } from '@weasel-js/renderer';
 import { cachedPaintRuns, type PlacedGlyph } from '@weasel-js/text';
-import { type DrawState, type PageCtx, writeCommands } from './drawCommands';
+import { type DrawState, type PageCtx, writeCommands, writeParts } from './drawCommands';
 import { rasterText } from './groupOps';
+import { asOne, drop } from './replay';
 import { isSilentBlank, isSpace, outlineCommand, skipGlyph, skipNoOutline } from './textOutlines';
 import { text as pdfText, writeDict } from './objects';
 import type { EmbeddedFont } from './fonts/embedFont';
@@ -162,7 +163,7 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
     }
   }
 
-  await writeTextItems(ctx, items, cmd, dx, dy, written, state);
+  const drawn = await writeTextItems(ctx, items, cmd, dx, dy, written, state);
 
   const { decorations } = cachedPaintRuns(laid, cmd.runs, {});
   const rules: PathDrawCommand[] = decorations.map((d) => ({
@@ -170,9 +171,11 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
     path: { kind: 'rect', x: d.x0 + dx, y: d.y0 + dy, width: d.x1 - d.x0, height: d.y1 - d.y0 },
     fill: d.fill as CommandFill,
   }));
-  await writeCommands(ctx, rules, state);
+  const rulesLeft = await writeParts(ctx, rules, state);
+  if (!drawn || rulesLeft) drop(ctx, asOne([...(drawn ? [withoutRules(cmd)] : []), ...(rulesLeft ?? rules)]));
 }
 
+/** Writes the glyphs. Answers whether the stream holds them, as far as a raster of the whole command goes. */
 async function writeTextItems(
   ctx: PageCtx,
   items: readonly TextItem[],
@@ -181,13 +184,14 @@ async function writeTextItems(
   dy: number,
   written: boolean,
   state: DrawState,
-): Promise<void> {
+): Promise<boolean> {
   const languageOf = (item: (typeof items)[number]) =>
     'glyphs' in item ? cmd.runs[item.glyphs[0].g.run].lang : item.lang;
   const languages = new Set(items.map((item) => languageOf(item)?.toLowerCase()));
   const whole = !written && languages.size === 1;
   const rastered = withoutRules(cmd);
   let open: string | undefined;
+  let drawn = true;
   for (const item of items) {
     const lang = languageOf(item);
     const key = lang?.toLowerCase();
@@ -201,7 +205,7 @@ async function writeTextItems(
     if ('glyphs' in item) await writeSegment(ctx, item, cmd, dx, dy, state);
     else if ('command' in item) await writeCommands(ctx, [item.command], state);
     else if (whole) {
-      await rasterText(ctx, rastered, undefined, state);
+      drawn = await rasterText(ctx, rastered, undefined, state);
     } else {
       const clip = { kind: 'rect' as const, x: item.x0, y: item.y0, width: item.x1 - item.x0, height: item.y1 - item.y0 };
       await rasterText(ctx, rastered, clip, state);
@@ -214,4 +218,5 @@ async function writeTextItems(
     if (whole) break;
   }
   if (open) ctx.out.op('EMC');
+  return drawn;
 }
