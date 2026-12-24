@@ -66,7 +66,8 @@ export interface LayerListProps extends HoldProps {
    *  click, several for an Alt-click, which locks that layer alone. */
   onLockChange?: (changes: Readonly<Record<string, boolean>>) => void;
   /** Lets a row be renamed: a double-click on its label, or F2 on the focused
-   *  row, opens a field; Enter or leaving it reports the new name, Escape drops it. */
+   *  row, opens a field; Enter or leaving it reports the new name, Escape drops it.
+   *  Makes the list a treegrid, as a toggle does, so the field sits in a gridcell. */
   onRename?: (id: string, label: string) => void;
   /** Adds a remove button to every layer that is neither fixed nor locked, nor inside a locked layer. */
   onRemove?: (id: string) => void;

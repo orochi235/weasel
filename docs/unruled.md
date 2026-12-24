@@ -7848,3 +7848,8 @@ Calls the lanes made without a ruling:
   they deform as one shape. A tween over a source in several parts tweens its joined outline in the node's own paint,
   since two such sources have no defined pairing of parts. Roughening the joined outline in one paint was the
   alternative (core.core.scene.pathEffects D10).
+## Audit scour fix 1693 (2026-12-24): LayerList and Along
+
+- 2026-12-24 (the ruling's direction): a `LayerList` with `onRename` is a treegrid from the start, with or without
+  toggles, so its rename field sits in a gridcell rather than inside a treeitem. Switching roles only while a field is
+  open was the alternative, and would remount every row and lose focus (ui.components.LayerList D8).

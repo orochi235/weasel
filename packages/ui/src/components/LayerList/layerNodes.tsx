@@ -15,9 +15,13 @@ export interface Renaming {
   set(id: string | null): void;
 }
 
-/** The tree `LayerList` draws for `items`: a node per layer, its toggles as the row's controls. */
+/**
+ * The tree `LayerList` draws for `items`: a node per layer, its toggles as the row's controls. A list that renames
+ * is a treegrid from the start, even with no toggles, since its rename field is interactive content a treeitem may
+ * not hold; switching only while a field is open would remount every row.
+ */
 export function layerNodes(items: readonly LayerListItem[], props: LayerListProps, renaming: Renaming): TreeNode[] {
-  const withControls = !!(props.onVisibilityChange || props.onLockChange || props.onRemove);
+  const withControls = !!(props.onVisibilityChange || props.onLockChange || props.onRemove || props.onRename);
   const node = (item: LayerListItem, inLocked: boolean): TreeNode => {
     const locked = inLocked || item.locked === true;
     return {

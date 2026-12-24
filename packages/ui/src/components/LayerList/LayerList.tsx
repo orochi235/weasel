@@ -16,8 +16,9 @@ export { moveLayers } from './layerTree';
  * An ordered, drag-reorderable tree of layers — a document's objects, a lab's
  * canvases. A `Tree` whose rows carry a layer's toggles: selection,
  * visibility, locking, renaming, removal and an add palette are each on when
- * their handler is given, and with any toggle the tree is a treegrid, its
- * toggles reached from a row with Right (see `Tree`).
+ * their handler is given. With any toggle, or with renaming, the tree is a
+ * treegrid, its toggles reached from a row with Right (see `Tree`), and a
+ * rename field sits in a gridcell rather than inside a treeitem.
  */
 export function LayerList(props: LayerListProps) {
   return holdScope(props, <HeldLayerList {...props} />);
