@@ -9,6 +9,7 @@
   "packages/renderer/src/shaders/gradFill.ts",
   "packages/renderer/src/shaders/hullCoverage.ts",
   "packages/renderer/src/shaders/idOutput.ts",
+  "packages/renderer/src/shaders/kitColor.ts",
   "packages/renderer/src/shaders/pathFill.ts",
   "packages/renderer/src/shaders/patternFill.ts",
   "packages/renderer/src/shaders/registerProgram.ts",
@@ -90,6 +91,73 @@
    "at": "2026-12-03T05:29:35.587Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1471362,
+   "minutes": 0.08063333333333333,
+   "at": "2026-12-22T16:55:15.000Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3396627,
+   "minutes": 1.3428833333333332,
+   "at": "2026-12-22T16:56:36.355Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.26096,
+   "minutes": 0.9998499999999999,
+   "at": "2026-12-22T16:57:39.498Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.31121560000000004,
+   "minutes": 1.2434333333333332,
+   "at": "2026-12-22T16:58:56.095Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3417502,
+   "minutes": 1.6636,
+   "at": "2026-12-22T17:00:38.292Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4069302,
+   "minutes": 1.8013166666666667,
+   "at": "2026-12-22T17:02:28.610Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -217,11 +285,404 @@
    "confidence": "likely",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    8
    ],
    "sources": {
     "claude": [
      6
+    ],
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The picking ID rewrite's collision check omits weasel_main, so a shader already declaring a no-argument helper of that name can fail compilation after the rewrite",
+   "where": "packages/renderer/src/shaders/idOutput.ts:50",
+   "severity": "",
+   "scenario": "A shader that already declares a no-argument helper named weasel_main is rewritten for picking IDs; the entry point is renamed to the same name and compilation fails",
+   "recurs": "D1",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "stripComments does not end a line comment at a lone CR, so a CR-only line comment swallows the rest of a valid shader",
+   "where": "packages/renderer/src/shaders/glslSource.ts:7 (stripComments)",
+   "severity": "low",
+   "scenario": "Register a GLSL fragment shader loaded from a file with CR line endings, with its only output declaration before main and a line comment immediately inside main. The comment stripper consumes the remaining statements and closing brace through EOF. The wrapper still finds the output declaration and main signature, then sends malformed GLSL to WebGL instead of drawing the shader.",
+   "size": "function",
+   "cause": "line comment scanning recognizes LF only",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/shaders/glslSource.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "A forward declaration of main makes wrappableFrag refuse the shader, disabling picking and group color",
+   "where": "packages/renderer/src/shaders/idOutput.ts:59 (wrappableFrag)",
+   "severity": "low",
+   "scenario": "A registered shader with one ordinary vec4 color output uses a legal fragment entry point prototype `void main();` followed by its definition. MAIN matches both, so the program still paints but claims no pixels in renderIds and skips the group fade and color matrix on the custom shader path. The single entry point definition should receive both wrappers.",
+   "size": "function",
+   "cause": "entry point signatures counted without checking for a body",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Group color wrapping can make fragment shaders with explicit qualifiers fail to compile",
+   "where": "packages/renderer/src/shaders/kitColor.ts:36 (withKitColor)",
+   "severity": "medium",
+   "scenario": "Register a GLSL fragment with `out highp vec4 outColor;` and a main that assigns a constant premultiplied color. That shader needs no default float precision because its only floating-point declaration is explicitly qualified. The wrapper emits a local vec4 without a precision qualifier, which requires a default float precision in a fragment shader. The custom program fails to compile even in a group with identity color and full opacity.",
+   "size": "line",
+   "cause": "injected local inherits the consumer's default float precision",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Declarations in alternate GLSL preprocessor branches are all counted, which can disable picking and group color on the active shader",
+   "where": "packages/renderer/src/shaders/idOutput.ts:59 (wrappableFrag)",
+   "severity": "medium",
+   "scenario": "Register a shader that uses `#if DEBUG` to select a diagnostic main and `#else` to select its production main, with one shared color output. WebGL compiles exactly one entry point, but the wrapper counts both before preprocessing. The shader draws and silently ignores custom group fading and picking in both modes.",
+   "size": "design",
+   "cause": "wrapper inspects inactive preprocessor branches",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/shaders/kitColor.ts",
+    "packages/renderer/src/shaders/idOutput.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Rewriting multiline GLSL declarations changes the line count, so compile errors point to the wrong source line",
+   "where": "packages/renderer/src/shaders/idOutput.ts:62 (wrappableFrag)",
+   "severity": "low",
+   "scenario": "Format a fragment output qualifier and declaration on separate lines, then put a typo later in the shader. The replacement collapses the output declaration to one line, so WebGL's diagnostic names an earlier line than the typo. Splitting the main signature across lines has the same effect during entry-point renaming.",
+   "size": "function",
+   "cause": "declaration and signature replacements remove line endings",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/shaders/idOutput.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "An identifier in the custom vertex stage can collide with a kit uniform injected by withKitColor",
+   "where": "packages/renderer/src/shaders/kitColor.ts:23 (withKitColor)",
+   "severity": "low",
+   "scenario": "Register both shader stages with a vertex shader that uses `uniform float weasel_colorBias;` for displacement and an ordinary fragment shader. The kit wraps the fragment alone and adds a vec4 uniform with the same name. WebGL rejects the link because the two stages declare incompatible types for one uniform. Both stages should participate in allocating the injected names.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/draw/customShader.ts"
+   ],
+   "size": "design",
+   "cause": "fixed injected uniform names ignore the other shader stage",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A small radial gradient fails to reach its final stop at its radius",
+   "where": "packages/renderer/src/shaders/gradFill.ts:56 (shadePaint)",
+   "severity": "low",
+   "scenario": "Zoom in on a radial gradient with a positive radius of 0.00005 scene units. The bind path sends that radius unchanged, but the shader samples the middle of the ramp at the specified outer radius and reaches the final stop at twice that distance.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgsl/gradFill.ts"
+   ],
+   "size": "line",
+   "cause": "fixed minimum denominator in paint coordinates",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A color output whose location 0 is given by a macro is not recognized, so the shader is not wrapped",
+   "where": "packages/renderer/src/shaders/idOutput.ts:41 (COLOR_OUT)",
+   "severity": "low",
+   "scenario": "Register a single-output GLSL shader using a constant macro for location 0, such as #define COLOR_SLOT 0 followed by layout(location = COLOR_SLOT) out vec4 color;. The declaration is valid after preprocessing, but the recognizer requires a literal 0. The shader draws without inherited fade or color mapping and contributes no picking ID.",
+   "fix": [
+    "packages/renderer/src/shaders/kitColor.ts"
+   ],
+   "size": "design",
+   "cause": "literal layout-location matching",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A custom variable whose name contains the fade uniform's name disables group color",
+   "where": "packages/renderer/src/shaders/kitColor.ts:25 (withKitColor)",
+   "severity": "low",
+   "scenario": "Register a single-output shader with a local float named weasel_fadeAmount to control its own procedural fade, then draw it in a group at half opacity. The substring check skips the wrapper and the group opacity and color matrix never apply.",
+   "size": "line",
+   "cause": "substring-based uniform collision detection",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A user shader name that merely resembles a kit picking name, without actually colliding, makes withIdOutput skip the rewrite and suppresses picking",
+   "where": "packages/renderer/src/shaders/idOutput.ts:91 (withIdOutput)",
+   "severity": "low",
+   "scenario": "A tagged custom shader uses a local named u_weaselIdPreview for its own visualization. The wrapper skips ID output because the name contains u_weaselId, even though GLSL treats them as distinct identifiers.",
+   "size": "function",
+   "cause": "substring check for a reserved uniform name",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "stripComments ends a line comment at a backslash-continued newline, so the comment's continuation is exposed as code in the rewritten shader",
+   "where": "packages/renderer/src/shaders/glslSource.ts:6 (stripComments)",
+   "severity": "low",
+   "scenario": "A custom GLSL ES 3.00 fragment has a two-line comment whose first line ends in a backslash immediately followed by a newline. GLSL splices that newline before recognizing comments. The stripper removes the backslash and stops at the physical newline, exposing the second line in the shader submitted for compilation. A prose continuation before the output declaration can make the registered shader fail to draw.",
+   "size": "function",
+   "cause": "physical line scanning ignores GLSL line splicing",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Editing a registered shader source in place defeats replacement, so re-registering the mutated program is not seen as a change",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:168 (registerProgram)",
+   "severity": "medium",
+   "scenario": "Keep a typed `ShaderSource` for a live shader editor, register it and draw once. Assign the edited fragment string to its `frag` and register the source again with `{ replace: true }`. The registered value and the renderer's compiled-source record still reference that same object, so equality sees the edited string on both sides and the live draw keeps the previous program. Replacement should compare against the source captured at registration.",
+   "size": "design",
+   "cause": "mutable shader stages aliased by the registry and compiled-source cache",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/shaders/registerProgram.ts",
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Unpremultiplication darkens translucent texture edges before an alpha-raising color matrix",
+   "where": "packages/renderer/src/shaders/straightRgb.ts:8 (straightRgb)",
+   "severity": "low",
+   "scenario": "Draw a white pattern tile with a transparent texel beside an opaque white texel and a matrix that preserves RGB while raising alpha. On the transparent side of the filtered edge, a bilinear sample can have RGB and alpha both 0.00005. Its straight color is white, but the divisor floor produces gray. The matrix makes that gray visible as a fringe. Positive alpha must be removed even below the floor.",
+   "size": "line",
+   "cause": "positive alpha floored during unpremultiplication",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A fragment shader that declares its own color-bias uniform collides with the one withKitColor injects, so the custom program fails to compile",
+   "where": "packages/renderer/src/shaders/kitColor.ts:25 (withKitColor)",
+   "severity": "low",
+   "scenario": "Register a GLSL fragment with one ordinary vec4 output and a vec4 uniform named weasel_colorBias which the draw command supplies for its own color adjustment. The wrapper checks for weasel_fade alone and appends a duplicate declaration of weasel_colorBias. WebGL rejects the resulting fragment even outside a group.",
+   "fix": [
+    "packages/renderer/src/shaders/kitColor.ts",
+    "packages/renderer/src/gpu/webgl/GlProgram.ts"
+   ],
+   "size": "design",
+   "cause": "injected uniform names are fixed and only the fade name is checked",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A uniform in the custom vertex stage can collide with the picking uniform withIdOutput generates in the fragment stage",
+   "where": "packages/renderer/src/shaders/idOutput.ts:91 (withIdOutput)",
+   "severity": "low",
+   "scenario": "Register a GLSL program with a custom vertex stage using a float u_weaselId as an instance or animation input, and an ordinary fragment stage with no reference to it. The collision check reads only the fragment. The generated highp vec4 of the same uniform name in the fragment conflicts at link time, leaving even normal color draws blank.",
+   "fix": [
+    "packages/renderer/src/shaders/idOutput.ts",
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/draw/idFrame.ts"
+   ],
+   "size": "design",
+   "cause": "generated uniform uniqueness is checked on only one stage",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The WGSL registration contract overstates which fragment entry points are accepted",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:71 (ProgramSource)",
+   "severity": "medium",
+   "scenario": "Supply a WGSL fragment with its own @fragment entry point and leave vert unset, following the documented default-vertex behavior and own-entry-point allowance. wgslModuleOf recognizes whole modules only by @vertex in frag. It therefore appends a generated fragment entry point calling fragment(in), which this source never defined, and the command draws nothing. A whole module with both entry points in frag is the supported raw form.",
+   "fix": [
+    "packages/renderer/src/shaders/registerProgram.ts"
+   ],
+   "size": "line",
+   "cause": "documentation omits the whole-module vertex entry point requirement",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
     ]
    }
   }
@@ -242,8 +703,28 @@
     "at": "2026-11-26T05:22:42.807Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2068
  },
  "lines": 914,
- "firstArea": "renderer.shaders_2"
+ "firstArea": "renderer.shaders_2",
+ "reviewAt": "a23eac7745b9839f2cef1e397b58c43074594553",
+ "fixMoves": [
+  {
+   "run": 716,
+   "after": 7,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "to": "a23eac7745b9839f2cef1e397b58c43074594553",
+   "kept": 0.969,
+   "gained": 1
+  }
+ ]
 }
