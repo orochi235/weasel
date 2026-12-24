@@ -1,0 +1,424 @@
+{
+ "area": "apps.guide-stoat.src.steps.46-chart_2",
+ "commit": "966edb3074ed0d93ccdcf8fa6a4ebb3797093e7a",
+ "files": [
+  "apps/guide-stoat/src/steps/46-chart/connect.ts",
+  "apps/guide-stoat/src/steps/46-chart/cursors.ts",
+  "apps/guide-stoat/src/steps/46-chart/document.ts",
+  "apps/guide-stoat/src/steps/46-chart/drawBox.ts",
+  "apps/guide-stoat/src/steps/46-chart/edits.ts",
+  "apps/guide-stoat/src/steps/46-chart/exporting.ts",
+  "apps/guide-stoat/src/steps/46-chart/file.ts",
+  "apps/guide-stoat/src/steps/46-chart/fonts.ts",
+  "apps/guide-stoat/src/steps/46-chart/handle.ts",
+  "apps/guide-stoat/src/steps/46-chart/icons.ts",
+  "apps/guide-stoat/src/steps/46-chart/label.ts",
+  "apps/guide-stoat/src/steps/46-chart/lane.ts",
+  "apps/guide-stoat/src/steps/46-chart/large.ts",
+  "apps/guide-stoat/src/steps/46-chart/link.ts",
+  "apps/guide-stoat/src/steps/46-chart/menus.ts",
+  "apps/guide-stoat/src/steps/46-chart/paint.ts",
+  "apps/guide-stoat/src/steps/46-chart/prefs.ts",
+  "apps/guide-stoat/src/steps/46-chart/preset.ts",
+  "apps/guide-stoat/src/steps/46-chart/properties.ts",
+  "apps/guide-stoat/src/steps/46-chart/rulers.ts",
+  "apps/guide-stoat/src/steps/46-chart/shell.ts",
+  "apps/guide-stoat/src/steps/46-chart/stencilDrop.ts",
+  "apps/guide-stoat/src/steps/46-chart/stencilHandler.ts",
+  "apps/guide-stoat/src/steps/46-chart/stencils.ts",
+  "apps/guide-stoat/src/steps/46-chart/theme.ts",
+  "apps/guide-stoat/src/steps/46-chart/toolbars.tsx",
+  "apps/guide-stoat/src/steps/46-chart/tools.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.30699940000000003,
+   "minutes": 1.8700333333333334,
+   "at": "2026-12-24T10:21:14.436Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3742185,
+   "minutes": 1.6713333333333333,
+   "at": "2026-12-24T10:22:59.460Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.38408529999999996,
+   "minutes": 1.5726666666666667,
+   "at": "2026-12-24T10:24:37.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4195022,
+   "minutes": 1.5148833333333334,
+   "at": "2026-12-24T10:26:09.871Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.37724040000000003,
+   "minutes": 1.5073,
+   "at": "2026-12-24T10:27:41.628Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Links reverse direction when two boxes overlap without covering each other's centers",
+   "where": "apps/guide-stoat/src/steps/46-chart/link.ts:30 (endsOf)",
+   "severity": "medium",
+   "scenario": "Draw two 120×80 boxes on the same row with their left edges 80 units apart, then connect left to right. Both centers are outside the opposite box, but the source edge is 40 units to the right of the destination edge. The path travels left and puts the arrowhead on the destination's left edge pointing out of it. The link should be suppressed while there is no gap along its route.",
+   "size": "function",
+   "cause": "independent edge intersections without checking their order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Add box stays enabled for a locked lane and throws when invoked",
+   "where": "apps/guide-stoat/src/steps/46-chart/edits.ts:32 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Lock the opening lane in Paint order while it still has room, then press B. The command's enabled check checks only capacity. Its first scene.add attempts to insert under the locked lane and throws. The command should refuse with a reason before starting the edit.",
+   "size": "function",
+   "cause": "capacity check omits the destination lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Duplicate can put a fifth box into a four-slot lane",
+   "where": "apps/guide-stoat/src/steps/46-chart/lane.ts:18 (LaneDrops)",
+   "severity": "medium",
+   "scenario": "Fill the lane using Add box, then select one of its children and run Duplicate. The duplicate action's copyOps retains the original parent and inserts directly, so the slot layout arranges five children even though dragging a fifth box in gives “The lane is full.” The same capacity rule should govern both ways of adding children.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/edits.ts",
+    "packages/editing/src/actions/edit/duplicate.ts"
+   ],
+   "size": "design",
+   "cause": "capacity policy lives only in drag and Add box checks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Recolor fails for every box when a single box is locked",
+   "where": "apps/guide-stoat/src/steps/46-chart/edits.ts:59 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work using Paint order, then choose Recolor in the Edit menu. The enabled command queues a setData for Work along with the other boxes. The scene throws on the locked write and rolls back the batch. Recolor should account for locks before attempting any writes and report when the requested rotation cannot run.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/commands.ts"
+   ],
+   "size": "function",
+   "cause": "unfiltered write set and no command preflight",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Start's color slider still accepts input when its edit cannot run",
+   "where": "apps/guide-stoat/src/steps/46-chart/toolbars.tsx:89 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Open the 50,000-box document or delete Start. The slider still announces the first swatch as Start's color and accepts input even though setBoxColor returns immediately. If Start is locked in Paint order, moving the enabled slider instead throws from scene.update. The control should be unavailable in both states.",
+   "size": "function",
+   "cause": "the slider derives a fallback value without checking target availability",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/edits.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The color slider reports blue for a Start box filled with a different paint",
+   "where": "apps/guide-stoat/src/steps/46-chart/toolbars.tsx:90 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Paint Start an off-palette color using the Paint toolbar, or give Start the opening gradient using Recolor. colorIndexOf returns -1, but the slider presents its first swatch and announces that swatch as the actual value. An off-palette fill needs a distinct displayed state.",
+   "size": "function",
+   "cause": "unrecognized fill is clamped to the first swatch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A pending Open can overwrite a newer document",
+   "where": "apps/guide-stoat/src/steps/46-chart/file.ts:30 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a large saved Stoat file, then invoke New while the file's asynchronous text read is pending. The picker has closed and New loads immediately. When the older read finishes, Open unconditionally replaces the new document and reports success. Document replacement should honor the later command.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/commands.ts"
+   ],
+   "size": "design",
+   "cause": "asynchronous document load has no supersession check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A click with a snap modifier leaves the connection handle's exclusive claim unhandled",
+   "where": "apps/guide-stoat/src/steps/46-chart/connect.ts:120 (connectContribution)",
+   "severity": "low",
+   "scenario": "Hold Shift before pressing a selected box's connection handle, then release without moving far enough to start a drag. The handle claims primary clicks, but the only click binding matches an unmodified press. The dispatcher drops the claimed click and issues its dead-claim warning in development. The same no-op action that absorbs an unmodified click should absorb this click.",
+   "size": "line",
+   "cause": "click binding omits the modifiers accepted at drag start",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Zooming out brings a disabled box outline back as a solid block",
+   "where": "apps/guide-stoat/src/steps/46-chart/drawBox.ts:113 (BOX_PAINTER)",
+   "severity": "low",
+   "scenario": "Use the box inspector to set Stroke width to zero, leaving the box's original stroke color stored. Zoom out until the block rung takes over. It fills the entire box with the disabled stroke's color. Its visible paint at full detail is the fill.",
+   "size": "line",
+   "cause": "block paint tests for a stroke paint without checking stroke width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Deleting an earlier added box makes the next added box reuse an existing label",
+   "where": "apps/guide-stoat/src/steps/46-chart/edits.ts:43 (addBox)",
+   "severity": "low",
+   "scenario": "Run Add box twice, delete Box 1, then run Add box again. The count of surviving non-opening boxes is one, so the new box also gets the label Box 2. The two boxes should get distinct generated labels.",
+   "size": "function",
+   "cause": "live box count used as a sequence number",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The Paint command drops the fill's alpha when changing its color",
+   "where": "apps/guide-stoat/src/steps/46-chart/paint.ts:47 (paintAction)",
+   "severity": "low",
+   "scenario": "Set a box's solid fill to partial opacity in the Style panel, choose an RGB paint color in the toolbar, then run Paint. The whole fill is replaced with an opaque one. The kit's color-only Set fill operation carries forward the existing alpha when given a six-digit color.",
+   "size": "line",
+   "cause": "replaces fill with a fresh paint record on a color-only edit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Canceling a color drag replaces a custom fill with the first swatch instead of restoring the original fill",
+   "where": "apps/guide-stoat/src/steps/46-chart/toolbars.tsx:103 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Paint Start with a color outside the six swatches, drag its color slider, then press Escape. The slider restores its starting index through onInput. The starting index was forced to zero, so the box becomes blue instead of recovering its custom fill. The same issue affects the gradient Recolor can move onto Start.",
+   "size": "function",
+   "cause": "slider rollback stores a fallback index instead of the original fill",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/edits.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A link aimed at a rounded corner stops outside the box",
+   "where": "apps/guide-stoat/src/steps/46-chart/link.ts:24 (edgeToward)",
+   "severity": "low",
+   "scenario": "Connect two default 120-by-80 boxes whose centers are offset by 180 horizontally and 120 vertically. The ray meets each rectangular corner, where the box painter has cut away a radius-10 corner. The arrow ends in the blank area outside the destination instead of touching its outline.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/drawBox.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint geometry uses square corners for rounded boxes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Open accepts a generic snapshot with invalid Stoat box data",
+   "where": "apps/guide-stoat/src/steps/46-chart/file.ts:35 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Save a Stoat document, remove one box's stroke field in the JSON, then reopen it. The generic scene decoder checks the envelope and snapshot structure without checking Stoat's BoxData. Open can replace the document and report success even though the box painter reads stroke.width during bounds calculation and throws. Open should reject the malformed box before replacing the current document.",
+   "size": "function",
+   "cause": "generic decode is treated as validation of app-specific data",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/document.ts"
+   ]
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.guide-stoat.src.steps.46-chart",
+ "lines": 1629
+}
