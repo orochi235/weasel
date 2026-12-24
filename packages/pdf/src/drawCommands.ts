@@ -1,11 +1,13 @@
 import { type GlMat3, mat3, type Path } from '@weasel-js/geom';
 import { type CommandPaint, isGradientPaint, isSolidPaint } from '@weasel-js/paint';
-import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand, GroupDrawCommand, ImageDrawCommand, PathDrawCommand, SpritesDrawCommand } from '@weasel-js/renderer';
 import { solidColor } from './color';
 import type { ContentStream } from './content';
 import type { DocumentFonts } from './fonts/embedFont';
-import { rasterFill, writeGroup, writeShader } from './groupOps';
-import { forgetImagesPast, type TextureFill, texturePattern, writeImage } from './images';
+import { rasterCommand, rasterFill, writeGroup, writeShader } from './groupOps';
+import {
+  forgetImagesPast, imageBlendsWrong, MATRIX_BEFORE_SAMPLING, textureBlendsWrong, type TextureFill, texturePattern, writeImage,
+} from './images';
 import type { PdfObjects } from './objects';
 import { NonFiniteNumber } from './num';
 import { fillPathOps, fillsAnything } from './pathOps';
@@ -109,11 +111,15 @@ async function writeFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): 
     return true;
   }
   if (paint.kind === 'texture') {
+    if (textureBlendsWrong(ctx, paint, state)) {
+      if (ctx.opts.rasterize) return rasterFill(ctx, cmd, state, 'texture color matrix');
+      skip(ctx, MATRIX_BEFORE_SAMPLING);
+    }
     approximated('the texture');
     return writeTextureFill(ctx, cmd, state, paint);
   }
   // A registered paint kind, which the paint union does not name, is rasterized vertex colors and all.
-  if (!isSolidPaint(paint)) return rasterFill(ctx, cmd, state, (paint as { kind: string }).kind);
+  if (!isSolidPaint(paint)) return rasterFill(ctx, cmd, state, `paint kind ${(paint as { kind: string }).kind}`);
   approximated('the solid fill');
   const { rgb, alpha } = solidColor(paint, state);
   const { out } = ctx;
@@ -135,10 +141,19 @@ async function writePath(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState): 
 
 type Leaf = Extract<DrawCommand, { kind: 'path' | 'image' | 'sprites' | 'text' }>;
 
+/** Draws an image or sprites. Answers whether it did. */
+async function writeBitmaps(ctx: PageCtx, cmd: ImageDrawCommand | SpritesDrawCommand, state: DrawState): Promise<boolean> {
+  if (imageBlendsWrong(cmd, state)) {
+    if (ctx.opts.rasterize) return rasterCommand(ctx, cmd, state, 'image color matrix');
+    skip(ctx, MATRIX_BEFORE_SAMPLING);
+  }
+  return writeImage(ctx, cmd, state);
+}
+
 async function writeLeaf(ctx: PageCtx, cmd: Leaf, state: DrawState): Promise<void> {
   if (cmd.kind === 'path') await writePath(ctx, cmd, state);
   else if (cmd.kind === 'text') await writeText(ctx, cmd, state);
-  else if (!writeImage(ctx, cmd, state)) drop(ctx);
+  else if (!await writeBitmaps(ctx, cmd, state)) drop(ctx);
 }
 
 async function writeCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promise<void> {

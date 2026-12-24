@@ -2,7 +2,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import {
   adoptBitmapSrc, registerTexture, releaseImage, resolvePaintPattern, unregisterTexture,
 } from '@weasel-js/renderer';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { latin1 } from './latin1';
 import { checkPdf } from './pdfCheck.fixture';
 import { type Dict, isDict } from './pdfReader.fixture';
@@ -122,6 +122,44 @@ describe('images', () => {
       expect(s).not.toContain('/SMask');
       expect(s).toContain('/ca 0.5');
     }
+  });
+});
+
+describe('an image under a color matrix that clips between its texels', () => {
+  const texture = registerTexture(fakeImage(2, 1));
+  afterAll(() => unregisterTexture(texture));
+  const double = [2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0];
+  const half = [0.5, 0, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 1, 0];
+  const img = fakeImage(2, 1);
+  const tiled = (width: number): DrawCommand => ({
+    kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 50, height: 50 },
+    fill: { paint: { kind: 'texture', texture, units: 'local', width, height: width / 2 } },
+  });
+  const sprites = (size: number): DrawCommand => ({ kind: 'sprites', image: img, sprites: new Float32Array([0, 0, size, size, 0, 0, 2, 1, 1]) });
+
+  const draw = async (cmd: DrawCommand, colorMatrix: number[], hooked = true) => {
+    const rasterize = vi.fn(async () => pixels(1, 1));
+    const { bytes, skipped } = await writePdf([{ width: 200, height: 100, commands: [{ kind: 'group', colorMatrix, children: [cmd] }] }], {
+      fonts: NO_FONTS, compress: false, readPixels: (i) => pixels(i.width, i.height), ...(hooked ? { rasterize } : {}),
+    });
+    return { s: latin1(bytes), skipped: skipped.map((k) => k.detail), rasters: rasterize.mock.calls.length };
+  };
+
+  it('is drawn by the renderer where a texel is larger than a raster pixel', async () => {
+    for (const cmd of [image(img), sprites(30), tiled(20)]) {
+      expect(await draw(cmd, double)).toMatchObject({ rasters: 1, skipped: [] });
+      const plain = await draw(cmd, double, false);
+      expect(plain.skipped).toEqual(['image color matrix applied before its pixels are blended']);
+      expect(plain.s).toContain('/Interpolate true');
+    }
+  });
+
+  it('keeps its own pixels where they are finer, not smoothed, or the matrix clips nothing', async () => {
+    const own = { rasters: 0, skipped: [] };
+    for (const cmd of [image(img, { width: 0.5, height: 0.25 }), sprites(0.4), tiled(0.5), image(img, { sampling: 'nearest' })]) {
+      expect(await draw(cmd, double)).toMatchObject(own);
+    }
+    for (const cmd of [image(img), sprites(30), tiled(20)]) expect(await draw(cmd, half)).toMatchObject(own);
   });
 });
 

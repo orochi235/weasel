@@ -56,12 +56,14 @@ answers the `Blob`. It returns the disposer.
 Written natively, as vectors: paths, solid fills, gradient shadings (with soft
 masks for transparency), strokes (native, or outlined where PDF cannot express
 them) with their markers, images, sprites, tiling patterns, text as Type0 fonts
-with a ToUnicode map, color matrices, and isolated groups.
+with a ToUnicode map, color matrices, and isolated groups. A color matrix applies to an isolated group's finished
+surface and to an image as sampled, so where it clips, reads alpha, or changes alpha other than by fading an
+isolated group, that group, or an image drawn larger than its pixels, goes to the hook below.
 
 Handed to the `rasterize` hook: effects groups, shader commands, fills in a
-registered paint kind, and groups with a Porter-Duff `composite` other than
-`source-over`, which PDF has no operator for. Without a hook the first three are
-skipped and a composite is drawn source-over.
+registered paint kind, what a color matrix cannot be drawn on natively (above), and groups
+with a Porter-Duff `composite` other than `source-over`, which PDF has no operator for. Without a hook the first three are
+skipped, a color matrix is approximated, and a composite is drawn source-over.
 
 ```ts
 rasterize(commands, rect, scale, view) => Promise<{ width, height, data }>
@@ -70,7 +72,8 @@ rasterize(commands, rect, scale, view) => Promise<{ width, height, data }>
 `rect` is the region in page points, `scale` the pixels per point, and `view`
 the page's `view`, which `world`-unit paint in `commands` resolves through.
 `data` is straight RGBA, top-down. The hook draws `commands` in order onto a
-clear raster.
+clear raster, and the pixels are placed as they come: `commands` hold what is drawn inside a group
+carrying the transform, alpha, and color matrix of every group around it.
 
 For a composite group, `commands` are the page up to and including that group,
 so the raster is the group composited onto what it was drawn over. It is placed
@@ -100,4 +103,6 @@ Each entry is `{ kind: 'glyph' | 'command' | 'font', detail }`. It reports:
 - A `{ px }` stroke width under an anisotropic view uses the mean scale.
 - A `vertexColors` stroke uses a single paint, and a `vertexColors` fill its solid fill, gradient, or texture; a
   fill in a registered paint kind is rasterized with its vertex colors.
-- An isolated group's color matrix alpha offset is not drawn.
+- With no `rasterize` hook, a color matrix an isolated group cannot carry applies to its children one by one, and
+  one that clips between an enlarged image's pixels applies to the pixels before they are smoothed. A bitmap drawn
+  smaller than its pixels has them put through its matrix first, hook or none.

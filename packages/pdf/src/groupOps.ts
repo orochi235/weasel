@@ -10,19 +10,16 @@ import {
   type ShaderDrawCommand,
   type TextDrawCommand,
 } from '@weasel-js/renderer';
-import { composeMatrix } from './color';
+import { composeMatrix, splitFade } from './color';
 import { ContentStream } from './content';
 import { type DrawState, fromFrame, type PageCtx, pageFlip, skip, writeCommands } from './drawCommands';
-import { fitsPixels, writeRaster } from './images';
+import { fitsPixels, RASTER_SCALE, writeRaster } from './images';
 import { num } from './num';
 import { name } from './objects';
 import { fillPathOps } from './pathOps';
 import { drop, pageThrough } from './replay';
 import { PageResources } from './resources';
 import type { RasterPixels } from './writePdf';
-
-/** Rasters are made at twice the page's point scale. */
-const RASTER_SCALE = 2;
 
 /** The renderer clips through the fill mesh, so a clip covers what a fill of its path would. */
 function setClip(ctx: PageCtx, clip: NonNullable<GroupDrawCommand['clip']>): void {
@@ -90,7 +87,7 @@ function underGroups(cmd: DrawCommand, state: DrawState): GroupDrawCommand {
 }
 
 /** Draws `cmd` through the raster hook, over all it can paint. Answers whether it did. */
-function rasterCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState, reason: string, unhooked = reason): Promise<boolean> {
+export function rasterCommand(ctx: PageCtx, cmd: DrawCommand, state: DrawState, reason: string, unhooked = reason): Promise<boolean> {
   const whole = underGroups(cmd, state);
   return drawRaster(ctx, [whole], commandsBounds([whole], mat3.identity(), ctx, RASTER_SCALE), state, reason, unhooked);
 }
@@ -99,9 +96,9 @@ export async function writeShader(ctx: PageCtx, cmd: ShaderDrawCommand, state: D
   if (!await rasterCommand(ctx, cmd, state, 'shader')) drop(ctx);
 }
 
-/** A fill in a paint kind only the renderer can draw, rasterized on its own. */
-export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, kind: string): Promise<boolean> {
-  return rasterCommand(ctx, { ...cmd, stroke: undefined }, state, `paint kind ${kind}`, `paint kind ${kind} needs a raster`);
+/** A fill only the renderer can draw, rasterized on its own. */
+export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, reason: string): Promise<boolean> {
+  return rasterCommand(ctx, { ...cmd, stroke: undefined }, state, reason, `${reason} needs a raster`);
 }
 
 /** A text command, drawn by the renderer and placed as an image: cut to `clip`, in the command's own frame,
@@ -134,7 +131,6 @@ async function compositeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawSt
  * drawn from the page's default space, which is what a tiling pattern's matrix inside it is relative to.
  */
 async function isolatedGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: DrawState, inner: DrawState): Promise<void> {
-  if (cmd.colorMatrix?.[19]) skip(ctx, 'group color matrix alpha offset is not drawn');
   const flip = pageFlip(ctx);
   const toPage = mat3.multiply(flip, state.frame);
   const fromPage = mat3.invert(toPage);
@@ -187,6 +183,15 @@ export async function writeGroup(ctx: PageCtx, cmd: GroupDrawCommand, state: Dra
   // A form has no paper to put a raster on, so the whole isolated surface is drawn by the renderer.
   if (cmd.isolate && hooked && readsBackdrop(cmd.children)) return rasterGroup(ctx, cmd, state, 'composite');
   const inner = stateInside(cmd, state);
+  if (cmd.isolate) {
+    // The renderer puts the finished surface through the matrix, and a form can only fade its own.
+    const fade = splitFade(inner.colorMatrix);
+    if (fade) {
+      inner.colorMatrix = fade.colorMatrix;
+      inner.alpha *= fade.alpha;
+    } else if (hooked) return rasterGroup(ctx, cmd, state, 'color matrix');
+    else skip(ctx, 'isolated group color matrix applied to its children, not to what they draw together');
+  }
   // A clip flattened to no area leaves nothing to draw.
   if (cmd.clip && !mat3.invert(inner.transform)) return;
   if (cmd.isolate) return isolatedGroup(ctx, cmd, state, inner);

@@ -26,6 +26,30 @@ export function composeMatrix(outer: readonly number[] | null, inner: readonly n
 }
 
 /**
+ * Whether `m` gives the same color applied to several that are then blended as applied to their blend, so the
+ * writer may put it through what PDF blends: overlapping shapes, neighboring texels. Colors blend weighted by
+ * their alpha, so it must leave alpha alone and not read it, and no color may reach a clamp.
+ */
+export function foldsBeforeBlend(m: readonly number[] | null): boolean {
+  if (!m) return true;
+  if (m[15] !== 0 || m[16] !== 0 || m[17] !== 0 || m[18] !== 1 || m[19] !== 0) return false;
+  // Rows meant to sum to 1 can pass it by rounding.
+  const slack = 1e-6;
+  return [0, 5, 10].every((r) => {
+    const [least, most] = [m[r], m[r + 1], m[r + 2]].reduce(([lo, hi], k) => [lo + Math.min(k, 0), hi + Math.max(k, 0)], [m[r + 4], m[r + 4]]);
+    return m[r + 3] === 0 && least >= -slack && most <= 1 + slack;
+  });
+}
+
+/** `m` as an alpha to fade a finished surface by and a matrix `foldsBeforeBlend` passes, or `null` where it is not that. */
+export function splitFade(m: readonly number[] | null): { alpha: number; colorMatrix: number[] | null } | null {
+  if (!m) return { alpha: 1, colorMatrix: null };
+  const alpha = m[18];
+  const colorMatrix = m.with(18, 1);
+  return alpha >= 0 && alpha <= 1 && foldsBeforeBlend(colorMatrix) ? { alpha, colorMatrix } : null;
+}
+
+/**
  * Every color the writer emits comes through here, so a color matrix has one place to apply. A paint's
  * `opacity` scales the alpha the matrix reads, as the renderer's paint color carries it.
  */

@@ -253,10 +253,32 @@ describe('writeGroup', () => {
     expect(short.s).not.toContain('/Subtype /Image');
   });
 
-  it('reports the alpha offset an isolated group cannot carry', async () => {
-    const bias = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.2];
-    const { skipped } = await render([{ kind: 'group', isolate: true, colorMatrix: bias, children: [red] }]);
-    expect(skipped.map((k) => k.detail)).toEqual(['group color matrix alpha offset is not drawn']);
+  describe('an isolated group under a color matrix', () => {
+    const identity = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+    const iso = (colorMatrix: number[]): DrawCommand => ({ kind: 'group', isolate: true, colorMatrix, children: [red, red] });
+
+    it('stays a form where the matrix gives the same surface through its children, a fade on the form', async () => {
+      const rasterize = vi.fn(async () => pixels());
+      for (const matrix of [GRAY, identity.with(18, 0.5)]) {
+        const { s, skipped } = await render([iso(matrix)], { rasterize });
+        expect(skipped).toEqual([]);
+        expect(s).toContain('/S /Transparency');
+        if (matrix !== GRAY) expect(s.match(/\/ca 0\.5/g)).toHaveLength(1);
+      }
+      expect(rasterize).not.toHaveBeenCalled();
+    });
+
+    it('is rasterized whole where it would not, and approximated and reported with no hook', async () => {
+      for (const matrix of [identity.with(19, 0.2), identity.with(0, 2), identity.with(3, 0.5), identity.with(18, 2)]) {
+        const rasterize = vi.fn(async () => pixels());
+        const cmd = iso(matrix);
+        expect((await render([cmd], { rasterize })).skipped).toEqual([]);
+        expect((rasterize.mock.calls[0] as unknown[])[0]).toMatchObject([{ kind: 'group', children: [cmd] }]);
+        const { s, skipped } = await render([cmd]);
+        expect(s).toContain('/S /Transparency');
+        expect(skipped.map((k) => k.detail)).toEqual(['isolated group color matrix applied to its children, not to what they draw together']);
+      }
+    });
   });
 
   it('skips and reports what needs a raster when no hook is given', async () => {
