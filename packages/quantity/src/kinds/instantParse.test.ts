@@ -55,6 +55,14 @@ describe('instant text read back', () => {
     expect(parseAs('14:32', d)).toBe(14 * 3600 + 32 * 60);
   });
 
+  it('refuses an offset, or a named date, that does not exist', () => {
+    const d = instant({ timeZone: 'UTC' });
+    for (const text of [
+      '2026-11-26T14:32+01:60', '2026-11-26T14:32+24:00', 'Thu Nov 26 2026 09:32:00 GMT-0560',
+      'Tue Nov 31 2026 09:32:00 GMT-0500', 'Fri Nov 26 2026 09:32:00 GMT-0500',
+    ]) expect(parseAs(text, d), text).toBeNaN();
+  });
+
   it('refuses a date that does not exist', () => {
     expect(parseAs('2026-11-31 10:00', instant({ iso: 'minute', timeZone: 'UTC' }))).toBeNaN();
     expect(parseAs('2026-11-26 25:00', instant({ iso: 'minute', timeZone: 'UTC' }))).toBeNaN();
