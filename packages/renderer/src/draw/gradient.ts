@@ -89,8 +89,7 @@ function linearRampUV(
   const dx = fill.to.x - fill.from.x;
   const dy = fill.to.y - fill.from.y;
   const len = Math.hypot(dx, dy) || 1;
-  // The shader normalizes the direction and floors its length divisor.
-  const k = RAMP_U_SCALE / (len * Math.max(len, 1e-4));
+  const k = RAMP_U_SCALE / (len * len);
   return {
     ux: (g[0] * dx + g[1] * dy) * k,
     uy: (g[3] * dx + g[4] * dy) * k,
@@ -104,8 +103,7 @@ function linearRampUV(
 function radialRampUV(
   g: GlMat3, fill: Extract<Paint, { kind: 'radial-gradient' }>,
 ): GradientUV {
-  // The floor is `gradFill`'s own `max(u_gradRadius, 0.0001)`.
-  const k = 1 / Math.max(fill.radius, 1e-4);
+  const k = 1 / (fill.radius > 0 ? fill.radius : 1e-4);
   return {
     ux: g[0] * k, uy: g[3] * k, u0: (g[6] - fill.center.x) * k,
     vx: g[1] * k, vy: g[4] * k, v0: (g[7] - fill.center.y) * k,
