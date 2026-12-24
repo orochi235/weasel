@@ -72,7 +72,8 @@ export interface LayerListProps extends HoldProps {
   /** Adds a remove button to every layer that is neither fixed nor locked, nor inside a locked layer. */
   onRemove?: (id: string) => void;
   /** A right-click on a row. Select the row here if it should be; the
-   *  handler decides whether the browser menu is blocked. */
+   *  handler decides whether the browser menu is blocked. Not called while the list is disabled; called while
+   *  read-only, where rows still select. */
   onRowContextMenu?: (id: string, e: MouseEvent) => void;
   /** Ids whose children are folded away. Giving it makes folding
    *  controlled; `onCollapsedChange` fires either way. */

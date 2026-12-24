@@ -96,7 +96,8 @@ function HeldLayerList(props: LayerListProps) {
         selectedIds={props.selectedIds ?? []}
         onSelectionChange={(ids) => onSelectionChange?.([...ids])}
         onRowKeyDown={onRowKeyDown}
-        onRowContextMenu={onRowContextMenu}
+        // Disabled, nothing responds but focus; read-only rows still select, so the menu still opens.
+        onRowContextMenu={access.state === 'disabled' ? undefined : onRowContextMenu}
         {...(props.onReorder ? { onMove, canDrop } : {})}
       />
     </div>
