@@ -25,8 +25,8 @@ function span(v: GridLength, read: (v: GridLength) => number): number {
 }
 
 /**
- * A grid's lines in world units: read in `chain` (the root alone by default)
- * when `scopes` is given, else against `unitSystem`. What every grid reader
+ * A grid's lines in world units: read in `chain` (the root alone where it is
+ * absent or empty) when `scopes` is given, else against `unitSystem`. What every grid reader
  * that takes both asks.
  */
 export function gridLines(
@@ -36,12 +36,15 @@ export function gridLines(
   chain?: readonly UnitScope[],
 ): GridLines {
   if (!scopes) return resolveGridLines(spacing, (v, axis) => span(v, (u) => resolveUnit(u, axisUnits(unitSystem, axis))));
-  return linesInChain(spacing, chain ?? [scopes.root], false);
+  return linesInChain(spacing, scopes, chain, false);
 }
 
-/** `spacing`'s lines read in `chain`'s innermost scope, then scaled out with no scope's offset, as a spacing is a
- *  length. `outward` reads a tag the innermost system does not name in the innermost scope that does. */
-function linesInChain(spacing: GridSpacing, chain: readonly UnitScope[], outward: boolean): GridLines {
+/** `spacing`'s lines read in `given`'s innermost scope, or the root's where it holds none, then scaled out with no
+ *  scope's offset, as a spacing is a length. `outward` reads a tag the innermost system does not name in the innermost scope that does. */
+function linesInChain(
+  spacing: GridSpacing, { root }: GridScopes, given: readonly UnitScope[] | undefined, outward: boolean,
+): GridLines {
+  const chain = given?.length ? given : [root];
   return resolveGridLines(spacing, (v) => {
     const at = outward && typeof v !== 'number' && v.unit !== undefined ? namingScope(chain, v.unit) : chain.length;
     const scopes = chain.slice(0, at);
@@ -81,5 +84,5 @@ export function containerLines(
   if (own !== undefined) return gridLines(own, unitSystem, scopes, chain);
   const inner = chain && chain.length > 1 ? chain[chain.length - 1]! : null;
   if (inner && scopes?.spacing) return gridLines(scopes.spacing(inner), unitSystem, scopes, chain);
-  return scopes ? linesInChain(spacing, chain ?? [scopes.root], true) : gridLines(spacing, unitSystem, undefined);
+  return scopes ? linesInChain(spacing, scopes, chain, true) : gridLines(spacing, unitSystem, undefined);
 }

@@ -123,7 +123,7 @@ A **cell** is the gap between two adjacent lines on each axis, numbered from the
 
 | Name | Shape | Meaning |
 |---|---|---|
-| `GridCell` | `{ col, row, box, frame? }` | `box` is in the grid's space: world, or `frame`'s, cut to the region's box. |
+| `GridCell` | `{ col, row, box, frame?, outline?, holes? }` | `box` is in the grid's space: world, or `frame`'s, cut to the region's box. `outline` is its region's and `holes` those of the regions painting over part of it, all in world units: the cell shows inside the one and outside the others. |
 | `pointToGridCell(point, spacing, unitSystem?, origin?, scoped?)` | `GridCell | null` | The cell holding `point` on the lattice of the innermost region holding it, else the root's through `origin` (default `(0, 0)`). `scoped` is `GridScoping`, `{ scopes?, regions? }`. `null` outside the lines (past `from`..`to`, past the explicit lines), in a region with no grid, or where a pitch is too fine to count out to the point. |
 | `createCellHighlightLayer(opts)` | `RenderLayer` | Fills one cell (id `'cell-highlight'`). `getCell` is read every paint and may answer `null`; `fill` defaults to a soft green (`rgba(127,176,105,0.15)`). A root cell without end is filled where the canvas shows it. |
 | `roundToCell(value, cellSize)` | `number` | `value` rounded to the nearest multiple of `cellSize`, never `-0`. A non-finite value, a cell size that is not positive and finite, or an overflowing result returns `value`. |
@@ -133,7 +133,9 @@ A **cell** is the gap between two adjacent lines on each axis, numbered from the
 
 `useGridCellHover(opts)` tracks the cell under the pointer and answers `{ cell, getCell }`. `getCell` is stable and
 goes straight into `createCellHighlightLayer({ getCell })`; each call reads the cell again from the pointer's last
-point, so a pan or zoom under a still pointer moves it. State changes only when the cell does.
+point, so a pan or zoom under a still pointer moves it, and
+`cell` is `null` while that point is off the element. With several pointers over it, the latest to move counts. State
+changes only when the cell does.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -416,7 +418,7 @@ options and behavior are [§3.9](../03-the-scene/09-layout.md#strategies-in-guid
 ## Read from
 
 `packages/guides/package.json`, `README.md`, and `src/index.ts`; `packages/guides/src/grid/`: `README.md`,
-`index.ts`, `preset.ts`, `axes.ts`, `lattice.ts`, `layer.ts`, `reading.ts`, `regions.ts`, `cellHighlight.ts`,
+`index.ts`, `preset.ts`, `axes.ts`, `clip.ts`, `lattice.ts`, `layer.ts`, `reading.ts`, `regions.ts`, `cellHighlight.ts`,
 `pointToGridCell.ts`, `useGridCellHover.ts`, `roundToCell.ts`, and `fit.ts`; `src/rulers/`: `index.ts`,
 `createRulers.ts`, `actions.ts`, `hit.ts`, `layout.ts`, `ticks.ts`, `reading.ts`, and `settings.ts`;
 `src/guides/`: `README.md`, `index.ts`, `types.ts`, `ops.ts`, `sameGuide.ts`, `useGuides.ts`, and `layer.ts`;

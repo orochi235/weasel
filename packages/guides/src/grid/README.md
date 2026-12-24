@@ -37,13 +37,15 @@ accents alone and then to nothing.
 spacing without one is a configuration error, not a silent fallback.
 
 Given `scopes` (a `GridScopes`), every grid reader takes its pitch from the
-unit scope it sits in, through `gridPitch`. The grid layer and
+unit scope it sits in, through `gridLines`. The grid layer and
 `useGridCellHover` also take `regions`: the containers declaring a scope, each
 a world outline and its scope chain, nested as the containers are.
-`sceneGridRegions` builds them from a scene. The layer draws each region's
-lattice clipped to its outline and cuts it out of the lattice around it, and a
-hovered cell carries the `pitch` of the lattice it is on, which
-`createCellHighlightLayer` draws it at. A region's `frame` is the container's
+`sceneGridRegions` builds them from a scene. Each point is on one
+lattice, `regionAt`'s: the last region to paint there, a region's own regions
+painting over it and a later sibling over an earlier one. The layer draws each
+region's lattice clipped to its outline and cuts it out of every lattice it
+paints over, and a hovered cell carries the same cut (`outline` and `holes`),
+which `createCellHighlightLayer` clips its fill to. A region's `frame` is the container's
 box frame (`sceneBoxFrames`): its lattice runs from the container's corner
 along its axes, and turns with it, and a cell in it is counted and drawn in
 that frame. `gridSnapSource` rounds in the same frame, read through

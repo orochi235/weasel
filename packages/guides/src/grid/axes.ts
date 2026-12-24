@@ -121,9 +121,11 @@ export function nearestLine(a: AxisLines, v: number): number | null {
 }
 
 /** Every line from `lo` to `hi`, in order; none of a pitch where their
- *  indices are past a safe integer, so lines a pitch apart are one number.
- *  The caller bounds how many a pitch gives over the span. */
+ *  indices are past a safe integer, so lines a pitch apart are one number,
+ *  and none where `lo` is past `hi`. The caller bounds how many a pitch gives over the span. */
 export function linesIn(a: AxisLines, lo: number, hi: number): number[] {
+  // The tolerances below would let a line into an interval reversed by less than them.
+  if (lo > hi) return [];
   if ('at' in a) return a.at.filter((l) => l >= lo - EPS && l <= hi + EPS);
   const [k0, k1] = indexRange({ ...a, from: Math.max(a.from, lo), to: Math.min(a.to, hi) });
   const out: number[] = [];
