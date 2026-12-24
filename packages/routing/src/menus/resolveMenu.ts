@@ -87,7 +87,7 @@ function settingsOf(
   const settings = it.action.settings!;
   const ongoing = it.action.invoker?.timing === 'ongoing';
   const read = () => readActionSettings(it.action, ctx.src.depsFor(it.action));
-  const state = off ? null : read();
+  const state = off || ctx.forms.has(it.action.id) ? null : read();
   // Read again after each change, so a later edit to a compound value builds on the earlier one.
   let now = state;
   let mixed = new Set(now?.mixed ?? []);
@@ -105,6 +105,8 @@ function settingsOf(
   const form: Ctx = {
     ...ctx,
     entry: undefined,
+    inside: new Set(),
+    forms: new Set([...ctx.forms, it.action.id]),
     src: { ...ctx.src, values, onChange, over: settings.schema },
     roots: [settings.schema],
     read: (path, from) => (from === 'item' ? undefined : values(path)),
@@ -160,7 +162,7 @@ function leafRows(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: Pr
 }
 
 function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: PrefOwner, off: boolean): MenuEntry[] {
-  const compound = (rows: (draw: MenuDraw) => MenuEntry[]) => (ctx.src.values ? rows(drawIn(ctx, ctx.src.values, leaf, path, owner)) : []);
+  const compound = (rows: (draw: MenuDraw) => MenuEntry[]) => (ctx.src.values ? rows(drawIn({ ...ctx, inside: new Set([...ctx.inside, path]) }, ctx.src.values, leaf, path, owner)) : []);
   const lacks = prefLeafLacks(leaf);
   if (lacks !== undefined) {
     if (isDev()) console.warn(`weasel: menu row "${key}" is a leaf of kind "${leaf.kind}" with no "${lacks}", so it does nothing`);
@@ -195,6 +197,8 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: Pref
         const over = holding(p);
         return over && prefLeafAt(over, p);
       });
+      // One that leads back to a leaf it sits in shows nothing, as a loop of aliases does.
+      if (target && ctx.inside.has(target.path)) return [];
       // The target's own conditions, and those of the groups it sits in, hold its alias too.
       const shown = target && prefOwnerAt(holding(target.path)!, target.path, holdsIn(ctx));
       if (!target || !shown!.status.shown) return [];
@@ -330,6 +334,8 @@ function partsRows(roots: readonly PrefGroup[], src: MenuSources, at?: Point, pa
     read: values ? (path, from) => (from === 'item' ? undefined : values(path)) : undefined,
     at,
     params,
+    inside: new Set(),
+    forms: new Set(),
   };
   const seps = partSeparators(roots);
   return tidy(roots.flatMap((root, i) => (i === 0 ? rootRows(ctx, root) : [sep(seps[i - 1]!), ...rootRows(ctx, root)])));

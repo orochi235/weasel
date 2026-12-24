@@ -120,3 +120,10 @@ describe('resolveSchemaMenu: an action carrying settings', () => {
     expect(trigger).not.toHaveBeenCalled();
   });
 });
+
+it('ends at an action drawn again inside its own settings', () => {
+  const action = resize(true);
+  action.settings!.schema = { name: 'Size', children: { again: pref.action('resize') } };
+  const [entry] = resolve(action);
+  expect(rows(entry)).toMatchObject([{ kind: 'submenu', disabled: true, entries: [] }]);
+});

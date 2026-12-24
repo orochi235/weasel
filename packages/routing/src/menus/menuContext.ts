@@ -56,6 +56,10 @@ export interface Ctx {
   entry?: string;
   /** The rows sit in a leaf that is a readout, which leaves every one of them disabled whatever a condition reads. */
   readout?: boolean;
+  /** The paths of the compound leaves the rows sit in, by which an alias back to one of them ends. */
+  inside: ReadonlySet<string>;
+  /** The ids of the actions whose settings the rows sit in, by which an action in its own form ends. */
+  forms: ReadonlySet<string>;
 }
 
 /** `ctx` reading and writing through `access`, inside the list or map entry at `entry`. */
