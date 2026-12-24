@@ -29,6 +29,7 @@ function mount() {
     /** Moves the slider's thumb to one end, as the Home and End keys do. */
     slideTo: (key: 'Home' | 'End') => fireEvent.keyDown(within(bar).getByRole('slider', { name: 'Zoom' }), { key }),
     toggle: () => fireEvent.click(title()),
+    spring: (name: string) => fireEvent.click(within(side).getByText(name)),
     stop: () => fireEvent.click(within(bar).getByRole('button', { name: 'Stop' })),
     slowMotion: () => fireEvent.click(within(side).getByRole('button', { name: 'Slow motion' })),
   };
@@ -117,6 +118,19 @@ it('stops the shown value where it stands, and commits it there', async () => {
   expect(stopped).toBeLessThan(before + 20);
   expect(stopped).toBeGreaterThan(before - 20);
   expect(app.figure('Committed')).toBe(stopped);
+});
+
+it('commits the slider\'s end when a stop catches the spring past it', async () => {
+  const app = mount();
+  await slowed(app);
+  app.spring('Wobbly');
+  for (const [key, end, past] of [['End', 400, 1], ['Home', 25, -1]] as const) {
+    app.slideTo(key);
+    await expect.poll(() => (app.figure('Shown') - end) * past, { interval: 10, timeout: 10000 }).toBeGreaterThan(5);
+    app.stop();
+    await expect.poll(() => app.figure('Shown')).toBe(end);
+    expect(app.figure('Committed')).toBe(end);
+  }
 });
 
 it('keeps the readout and the panel inside a narrow frame, wherever the seam goes', async () => {

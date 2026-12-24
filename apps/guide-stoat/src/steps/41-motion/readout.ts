@@ -1,9 +1,16 @@
 import { useState } from 'react';
 import { createTarget, type Animator } from '@weasel-js/animator';
-import type { SpringPresetName } from '@weasel-js/geom';
+import { clamp, type SpringPresetName } from '@weasel-js/geom';
 
 /** The key every spring on the readout holds: a new one interrupts the last, and Stop cancels whichever runs. */
 const READOUT_KEY = 'readout';
+
+/** Where a readout opens, and the least and most it may be committed to. */
+export interface ReadoutRange {
+  start: number;
+  min: number;
+  max: number;
+}
 
 /** A number moved by a spring: the value it is committed to, the value on screen, and the calls that move it. */
 export interface Readout {
@@ -11,21 +18,22 @@ export interface Readout {
   shown: number;
   /** Springs the value toward `to`, from where it stands and at the speed it has. */
   set(to: number): void;
-  /** Stops it where it stands. */
+  /** Stops it where it stands, or at the end of the range it had sprung past. */
   stop(): void;
 }
 
 /**
  * A readout whose value is a target the example owns. `set` writes the committed value, as each animation's
  * destination is written the moment it starts and where a canceled one stopped; `show` hands over the value to draw,
- * once a frame while anything moves it.
+ * once a frame while anything moves it. A spring may overshoot the range on screen, but a stop never commits a value
+ * outside it, which the slider could not hold.
  */
 // --8<-- [start:use-readout]
-export function useReadout(animator: Animator, start: number, preset: SpringPresetName): Readout {
-  const [committed, setCommitted] = useState(start);
-  const [shown, setShown] = useState(start);
+export function useReadout(animator: Animator, range: ReadoutRange, preset: SpringPresetName): Readout {
+  const [committed, setCommitted] = useState(range.start);
+  const [shown, setShown] = useState(range.start);
   const [target] = useState(() => {
-    let value = start;
+    let value = range.start;
     return createTarget<number>({
       get: () => value,
       set: (next) => {
@@ -41,7 +49,12 @@ export function useReadout(animator: Animator, start: number, preset: SpringPres
     set: (to) => {
       animator.spring({ target, to, preset, cancelKey: READOUT_KEY });
     },
-    stop: () => animator.cancelKey(READOUT_KEY),
+    stop: () => {
+      animator.cancelKey(READOUT_KEY);
+      const stopped = target.committed();
+      const held = clamp(stopped, range.min, range.max);
+      if (held !== stopped) target.commit(held);
+    },
   };
 }
 // --8<-- [end:use-readout]

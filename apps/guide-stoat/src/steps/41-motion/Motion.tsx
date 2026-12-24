@@ -54,7 +54,7 @@ function MotionApp() {
   const [slow, setSlow] = useState(false);
   const [dragged, setDragged] = useState(PANEL.value);
   const { row, width, seam } = useSplit(PANEL, dragged);
-  const zoom = useReadout(animator, ZOOM.start, preset);
+  const zoom = useReadout(animator, ZOOM, preset);
   const slowMotion = () => {
     animator.setTimeScale(slow ? 1 : SLOW);
     setSlow(!slow);
