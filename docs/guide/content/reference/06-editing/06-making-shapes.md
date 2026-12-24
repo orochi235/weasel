@@ -88,7 +88,8 @@ thunk or a tool option changed mid-drag reaches both.
    never snapped. For `kind: 'line'`, `snap.constrain` (Shift) holds the end to the 15° line through the
    snapped start nearest the pointer (`SNAP_ANGLE_STEP`).
 5. **Behaviors run after the snap.** `opts.behaviors` (`InsertBehavior[]`) see `{ start, current, bounds, pose }`
-   in turn, and each `onMove` may answer a new `start` or `current` (`InsertMoveResult`). An end a snap target
+   in turn, `bounds` and `pose` being the box of the shape those points make, as the commit would store it, and each
+   `onMove` may answer a new `start` or `current` (`InsertMoveResult`). An end a snap target
    holds is not moved by a behavior. Their `onStart` runs at the press, and may move the start unless a snap
    target holds it. `ctx.origin` holds the start before the `onMove` answers on every move, and at the release the
    start the shape is drawn from, those answers included. Behaviors are [§5.8](../05-input/08-behaviors.md).

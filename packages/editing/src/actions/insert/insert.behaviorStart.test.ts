@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { InvocationCtx } from '@weasel-js/routing';
 import type { InsertBehavior, InsertDep, InsertExtras, InsertLive, InsertPoint } from '@weasel-js/core/engine';
+import { insertPreviewExtent, type InsertPreviewLike } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
+import type { InsertLiveGesture } from './live';
 import { insertAction } from './action';
 import { insertRepositionAction } from './repositionAction';
 import { GESTURE_KEY } from './session';
@@ -112,6 +114,26 @@ describe('insert: the bounds a behavior is handed', () => {
     h.onEnd?.(s.ctx(12, 12), 'commit');
     expect(seen.at(-1)).toEqual(s.committed[0]?.bounds);
     expect(seen.at(-1)).toEqual({ x: 10, y: 10, width: 20, height: 20 });
+  });
+});
+
+describe('insert: the bounds a behavior is handed for a radial shape', () => {
+  it('is the extent of the shape as turned, which a flat from-center drag box is not', () => {
+    const s = scope();
+    const seen: Bounds[] = [];
+    const watch: InsertBehavior<unknown> = { onMove: (_g, p) => { seen.push({ ...p.bounds }); return undefined; } };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const h = insertAction.invoker.start(s.ctx(0, 0), { params: { kind: 'polygon', sides: 6, originMode: 'center' }, behaviors: [watch] });
+    h.onMove?.(s.ctx(40, 0));
+    expect(seen.at(-1)!.height).toBeCloseTo(40 * Math.sqrt(3), 4);
+    const live = s.ctx(0, 0).deps.insertLive!.gesture as InsertLiveGesture;
+    live.userRotation = 0.3;
+    h.onMove?.(s.ctx(41, 0));
+    const preview = h.overlay!() as InsertPreviewLike;
+    expect(seen.at(-1)).toEqual(insertPreviewExtent(preview).bounds);
+    h.onEnd?.(s.ctx(41, 0), 'commit');
+    const { bounds, extras } = s.committed[0]!;
+    expect(seen.at(-1)).toEqual(insertPreviewExtent({ shape: 'polygon', bounds, extras }).bounds);
   });
 });
 

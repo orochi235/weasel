@@ -1,9 +1,10 @@
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf } from '@weasel-js/core';
 import { resolveParams } from '@weasel-js/routing';
-import { snapMods } from '@weasel-js/core/engine';
+import { insertPreviewExtent, snapMods } from '@weasel-js/core/engine';
 import type { GestureReaders } from '@weasel-js/core';
 import type { InsertPoint } from '@weasel-js/core/engine';
+import type { InsertLiveGesture } from './live';
 import { insertShape } from './shape';
 import { GESTURE_KEY, type InsertFrame, type InsertSession } from './session';
 
@@ -20,8 +21,9 @@ const samePoint = (a: InsertPoint, b: InsertPoint): boolean => a.x === b.x && a.
 function shapeEndpoints(
   session: Pick<InsertSession, 'opts' | 'snap' | 'behaviors' | 'gestureCtx'>,
   readers: GestureReaders,
-  raw: Pick<InsertFrame, 'pointer' | 'altHeld'>,
+  raw: Pick<InsertFrame, 'pointer' | 'altHeld' | 'points'>,
   moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
+  { userRotation }: Pick<InsertLiveGesture, 'userRotation'>,
 ): { start: InsertPoint; current: InsertPoint } {
   const gctx = session.gestureCtx;
   const origin = gctx.origin.get(GESTURE_KEY) as InsertPoint;
@@ -39,7 +41,9 @@ function shapeEndpoints(
     gctx.current = new Map<string, unknown>([[GESTURE_KEY, current]]);
     let shapedEnd = false;
     for (const b of session.behaviors) {
-      const { bounds } = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld }, null, 0);
+      // The extent the preview draws and the commit stores, which a radial shape's drag box is not.
+      const { bounds: box, extras } = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld }, raw.points, userRotation);
+      const { bounds } = insertPreviewExtent({ shape: extras.kind, bounds: box, extras });
       const r = b.onMove?.(gctx, { start, current, bounds, pose: bounds });
       if (!r) continue;
       if (r.start && !startHeld) start = r.start;
@@ -86,6 +90,7 @@ export function nextFrame(
   readers: GestureReaders,
   prev: Pick<InsertFrame, 'points'>,
   moveCtx: InvocationCtx,
+  live: Pick<InsertLiveGesture, 'userRotation'>,
 ): InsertFrame {
   const raw = {
     pointer: { x: moveCtx.world.x, y: moveCtx.world.y },
@@ -93,13 +98,10 @@ export function nextFrame(
     // releasing / pressing a key mid-drag takes effect on the next move tick
     // (true modifier-only events don't fire without a cursor change).
     altHeld: moveCtx.modifiers.alt,
-  };
-  return {
-    ...raw,
     // The dispatcher mutates its own per-gesture trail in place but
     // attaches the array reference to each InvocationCtx.drag — keep
     // the latest reference in case the dispatcher swaps it.
     points: moveCtx.drag?.points ? moveCtx.drag.points : prev.points,
-    shaped: shapeEndpoints(session, readers, raw, moveCtx),
   };
+  return { ...raw, shaped: shapeEndpoints(session, readers, raw, moveCtx, live) };
 }

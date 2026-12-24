@@ -75,7 +75,7 @@ export const insertAction: Action = inPlane(defineAction({
             carryStart(session, frame.pointer, moveCtx.world, moveCtx);
             carried.to = { x: moveCtx.world.x, y: moveCtx.world.y };
           }
-          return nextFrame(session, readers, frame, moveCtx);
+          return nextFrame(session, readers, frame, moveCtx, gesture);
         }, (f) => f.shaped);
         // The carry has moved the start even when the frame is dropped, so the pointer it carried to stands.
         frame = next === frame && carried.to ? { ...frame, pointer: carried.to } : next;
