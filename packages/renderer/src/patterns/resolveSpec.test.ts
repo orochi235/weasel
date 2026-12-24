@@ -79,6 +79,13 @@ describe('resolvePatternSpec', () => {
     expect(b).toBe(a);
   });
 
+  it('returns the same handle for specs that draw one tile, however they say so', () => {
+    const size = (n: number) => resolvePatternSpec({ ...HATCH, size: n });
+    expect(size(2100)).toBe(size(2048));
+    expect(size(12.2)).toBe(size(12));
+    expect(resolvePatternSpec({ ...HATCH, size: 5, lineWidth: 1 })).toBe(resolvePatternSpec(HATCH));
+  });
+
   it('builds a distinct texture per differing spec', () => {
     const a = resolvePatternSpec(HATCH);
     const b = resolvePatternSpec({ ...HATCH, color: '#ff0000' });

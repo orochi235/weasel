@@ -38,6 +38,23 @@ export function tileSize(spec: TilePatternSpec): number {
   }
 }
 
+type Drawn<S> = S extends { bg?: string } ? Required<Omit<S, 'bg'>> & { bg?: string } : Required<S>;
+
+/** `spec` with every field it leaves out but `bg` filled in and its size as drawn, so two specs that draw one tile
+ *  agree. */
+export function drawnTileSpec(spec: TilePatternSpec): Drawn<TilePatternSpec> {
+  const size = tileSize(spec);
+  switch (spec.kind) {
+    case 'hatch': return { ...spec, size, lineWidth: spec.lineWidth ?? 1 };
+    case 'crosshatch': return { ...spec, size, lineWidth: spec.lineWidth ?? 0.8 };
+    case 'dots': return { ...spec, size, radius: spec.radius ?? 1 };
+    case 'chunks': return {
+      ...spec, size, density: spec.density ?? 0.35, chunkSize: spec.chunkSize ?? 3, seed: spec.seed ?? 42,
+    };
+    default: return spec;
+  }
+}
+
 /** The most chunks one tile scatters, or translucent copies of a line or dot it stacks, whatever its fields. */
 export const MAX_CHUNKS = 1 << 18;
 
@@ -56,30 +73,28 @@ function mulberry32(seed: number): () => number {
 /** Resolve a pattern spec to the shapes that make up one tile. Consumers that
  *  want to draw a pattern swatch themselves — a picker, an SVG export — read
  *  this rather than rasterizing a texture. A size holding no whole pixel, or an infinite one, has no shapes. */
-export function tileGeometry(spec: TilePatternSpec): TileGeometry {
-  const s = tileSize(spec);
+export function tileGeometry(given: TilePatternSpec): TileGeometry {
+  const s = tileSize(given);
+  const spec = drawnTileSpec(given);
   const { color } = spec;
   if (!(s >= 1 && s < Infinity)) return { size: s, shapes: [] };
 
   switch (spec.kind) {
-    case 'hatch': {
-      const width = spec.lineWidth ?? 1;
-      return { size: s, shapes: diagonals(s, width, color, false) };
-    }
+    case 'hatch':
+      return { size: s, shapes: diagonals(s, spec.lineWidth, color, false) };
     case 'crosshatch': {
-      const width = spec.lineWidth ?? 0.8;
+      const width = spec.lineWidth;
       return {
         size: s,
         shapes: [...diagonals(s, width, color, false), ...diagonals(s, width, color, true)],
       };
     }
     case 'dots':
-      return { size: s, shapes: dots(s, spec.radius ?? 1, color) };
+      return { size: s, shapes: dots(s, spec.radius, color) };
     case 'chunks': {
-      const density = spec.density ?? 0.35;
-      const chunkSize = spec.chunkSize ?? 3;
-      const rand = mulberry32(spec.seed ?? 42);
-      const wanted = Math.round((s * s * density) / (chunkSize * chunkSize));
+      const chunkSize = spec.chunkSize;
+      const rand = mulberry32(spec.seed);
+      const wanted = Math.round((s * s * spec.density) / (chunkSize * chunkSize));
       // No more chunks than the tile has pixels, nor than MAX_CHUNKS: past that a scatter covers nothing more,
       // and only hangs.
       const count = chunkSize > 0 && Number.isFinite(wanted) ? Math.min(wanted, s * s, MAX_CHUNKS) : 0;

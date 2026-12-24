@@ -20,7 +20,7 @@ import {
 } from '../textures/registerTexture';
 import { tryRasterizeTile } from './rasterizeTile';
 import { resolveImagePattern } from './resolveImage';
-import { drawTileShapes, tileGeometry, tileSize } from './tileGeometry';
+import { drawTileShapes, drawnTileSpec, tileGeometry, tileSize } from './tileGeometry';
 
 /** How many built-in tiles stay rasterized at once. A scene drawing more
  *  distinct specs than this in one frame rebuilds the overflow every frame. */
@@ -44,11 +44,11 @@ function canvasNow(): unknown {
 /** Where a spec's id holds a number JSON cannot: the id is what an evicted tile is rebuilt from. */
 const NON_FINITE = '$number';
 
-/** Made of only the fields that decide how the tile draws, in a fixed order: specs arriving from JSON have no
+/** Made of only the fields that decide how the tile draws, each as it draws, in a fixed order: specs arriving from JSON have no
  *  guaranteed field order, and an application's own fields beside them (a back-reference, a `toJSON`) must
  *  neither split one tile in two, merge two, nor fail the key. */
 function specId(spec: TilePatternSpec): string {
-  const bag = spec as unknown as Record<string, unknown>;
+  const bag = drawnTileSpec(spec) as unknown as Record<string, unknown>;
   const key: Record<string, unknown> = { kind: spec.kind, color: spec.color };
   const fields = isTileKind(spec.kind) ? Object.keys(TILE_SPEC_FIELDS[spec.kind]).sort() : [];
   for (const k of fields) {

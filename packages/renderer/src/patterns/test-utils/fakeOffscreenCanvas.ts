@@ -97,7 +97,7 @@ export function installFakeOffscreenCanvas(): FakeOffscreenState {
 
   const g = globalThis as Record<string, unknown>;
   const fakes: Record<string, unknown> = { OffscreenCanvas: FakeOffscreenCanvas, Path2D: FakePath2D };
-  displaced.push(Object.keys(fakes).map((name) => ({ name, had: name in g, value: g[name] })));
+  displaced.push(Object.keys(fakes).map((name) => ({ name, had: Object.hasOwn(g, name), value: g[name] })));
   Object.assign(g, fakes);
   return state;
 }
