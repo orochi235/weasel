@@ -8,7 +8,7 @@ import type { Hud } from './hud';
 import type { HudDrawCtx, Widget, WidgetBounds } from './widget';
 import type { HudStyle } from './attach';
 
-/** The HUD layer's `draw`: each widget's content, then every frame, then the focus ring, in `defaultFont` and
+/** The HUD layer's `draw`: each widget's layout, then its content, then every frame, then the focus ring, in `defaultFont` and
  *  the theme and colors `style` holds when it draws; the canvas size comes with each draw. */
 export function createLayerDraw(
   hud: Hud, defaultFont: string, style: { get(): HudStyle },
@@ -20,6 +20,8 @@ export function createLayerDraw(
     const { tokens: theme, color, direction = 'ltr' } = style.get();
     const ctx = { dims, defaultFont, tokens: theme, color, direction, focusVisible: hud.focusVisible };
     const out: DrawCommand[] = [];
+    // Pass 0: geometry, settled for this canvas before anything is painted, so a widget's content and frame agree.
+    for (const w of hud.widgets()) if (!w.hidden) w.layout?.(dims);
     // Pass 1: interiors. All content precedes all frames so one window's
     // content can never paint over another window's border.
     for (const w of hud.widgets()) {

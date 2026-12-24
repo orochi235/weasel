@@ -12,7 +12,8 @@ Content is drawn in the *same* registered layer as the frames, not a second
 one. Registration order is draw order and the last-registered layer wins, so a
 separately-registered content layer created after `attachHud` would paint over
 its own frame. Sharing the layer also makes frame/content desync impossible
-during a drag.
+during a drag, and the layer calls the window's `layout` before either pass,
+so a canvas resize that pulls the window back moves both in the same frame.
 
 Painter commands are in **absolute canvas coordinates**. The group they land in
 carries a clip but no transform, so a painter that treats `rect`'s origin as

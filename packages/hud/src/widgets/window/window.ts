@@ -123,12 +123,23 @@ export function createWindow(opts: WindowOptions): WindowWidget {
     try { (zone === 'title' ? opts.onMove : opts.onResize)?.(bounds); } finally { reporting = false; }
   };
 
+  // A host that changed size pulls the window back onto it, as a move would, so a canvas narrowed past the window
+  // never leaves its titlebar out of reach.
+  const holdOnHost = (dims: { width: number; height: number }): void => {
+    if (!host.resize(dims)) return;
+    const held = clampOnHost(bounds);
+    if (held.x === bounds.x && held.y === bounds.y) return;
+    bounds = held;
+    report('title');
+    rev.changed();
+  };
+
   const drag = createWindowDrag({
     bounds: () => bounds,
     zoneAt: zoneOf,
     dragZone: asDrag,
     ...(layout.fit ? { fit: layout.fit } : {}),
-    minW, minH, clampOnHost, hostTop: host.top,
+    minW, minH, clampOnHost, hostTop: host.top, hostGeneration: host.generation,
     place(b, zone) {
       bounds = b;
       report(zone);
@@ -172,17 +183,10 @@ export function createWindow(opts: WindowOptions): WindowWidget {
     setEmphasis(e) { assertNotDisposed(); appearance.emphasis = e; rev.changed(); },
     setTint(t) { assertNotDisposed(); appearance.tint = t; rev.changed(); },
 
-    // A host that changed size pulls the window back onto it, as a move would, so a canvas narrowed past the window
-    // never leaves its titlebar out of reach.
+    layout: holdOnHost,
+    // Drawn without the layer, the window still holds itself; after the layer's layout this is a no-op.
     draw(ctx: HudDrawCtx): DrawCommand[] {
-      if (host.resize(ctx.dims)) {
-        const held = clampOnHost(bounds);
-        if (held.x !== bounds.x || held.y !== bounds.y) {
-          bounds = held;
-          report('title');
-          rev.changed();
-        }
-      }
+      holdOnHost(ctx.dims);
       return drawWindowFrame(ctx, bounds, shape, appearance);
     },
 

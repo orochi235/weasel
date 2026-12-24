@@ -445,6 +445,41 @@ describe('window widget stays on the host', () => {
     expect(win.bounds).toEqual({ x: 75, y: 0, width: 250, height: 250 });
   });
 
+  it('puts a canceled move back onto a canvas that narrowed under the drag', () => {
+    const onMove = vi.fn();
+    const win = createWindow({ ...opts, x: 400, width: 100, onMove });
+    win.draw({ ...ctx, dims: { width: 500, height: 600 } });
+    win.onPointer({ type: 'down', x: 450, y: 100 + M.titleH / 2, native: null });
+    win.onPointer({ type: 'move', x: 440, y: 100 + M.titleH / 2, native: null });
+    win.draw({ ...ctx, dims: { width: 350, height: 600 } });
+    win.onPointer({ type: 'cancel', native: null });
+    expect(win.bounds).toEqual({ x: 250, y: 100, width: 100, height: 150 });
+    expect(onMove).toHaveBeenLastCalledWith({ x: 250, y: 100, width: 100, height: 150 });
+  });
+
+  it('puts a canceled edge resize back onto a canvas that narrowed under the drag', () => {
+    const win = createWindow({ ...opts, x: 400, width: 100 });
+    win.draw({ ...ctx, dims: { width: 500, height: 600 } });
+    win.onPointer({ type: 'down', x: 401, y: 175, native: null });
+    win.onPointer({ type: 'move', x: 381, y: 175, native: null });
+    win.draw({ ...ctx, dims: { width: 350, height: 600 } });
+    win.onPointer({ type: 'cancel', native: null });
+    expect(win.bounds).toEqual({ x: 250, y: 100, width: 100, height: 150 });
+  });
+
+  it('puts a canceled drag back exactly where it began on an unchanged canvas, overhang and all', () => {
+    const win = drawn();
+    win.onPointer({ type: 'down', x: 299, y: 175, native: null });
+    win.onPointer({ type: 'move', x: 1000, y: 175, native: null });
+    win.onPointer({ type: 'up', x: 1000, y: 175, native: null });
+    const overhanging = win.bounds;
+    expect(overhanging.x + overhanging.width).toBeGreaterThan(800);
+    win.onPointer({ type: 'down', x: 150, y: 100 + M.titleH / 2, native: null });
+    win.onPointer({ type: 'move', x: 160, y: 100 + M.titleH / 2, native: null });
+    win.onPointer({ type: 'cancel', native: null });
+    expect(win.bounds).toEqual(overhanging);
+  });
+
   it('does not fight a resize drag that crosses the host edge', () => {
     const win = drawn();
     win.onPointer({ type: 'down', x: 299, y: 175, native: null });

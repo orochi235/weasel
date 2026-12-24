@@ -31,6 +31,8 @@ export interface WindowDragHost {
   clampOnHost(b: WidgetBounds): WidgetBounds;
   /** The host's top edge, or null while its size is unknown. */
   hostTop(): number | null;
+  /** Moves whenever the host's size changes, so a drag can tell whether it changed since the press. */
+  hostGeneration(): number;
   /** Puts the window at `b`, moved through `zone`: `'title'` is a move, any other a resize. */
   place(b: WidgetBounds, zone: WindowZone): void;
   /** The close box was pressed and released. */
@@ -58,6 +60,8 @@ interface WindowPress {
   edit: Edit<WidgetBounds> | null;
   /** Where the window was last dragged to: null for a press that has not moved, whose release is a click. */
   at: Point | null;
+  /** The host's generation at the press. */
+  host: number;
 }
 
 const finite = (evt: Point): boolean => Number.isFinite(evt.x) && Number.isFinite(evt.y);
@@ -74,7 +78,11 @@ export function createWindowDrag(host: WindowDragHost): WindowDrag {
     value: host.bounds, callbacks: () => callbacks, refuses: () => false, redraw: () => {},
   });
 
+  // On a host whose size changed under the drag, where it began may now be off the host: put it back pulled onto it.
+  // On an unchanged host, exactly where it began, which may overhang after an earlier resize.
   const cancel = (): void => {
+    const edit = press?.edit;
+    if (edit?.open && press!.host !== host.hostGeneration()) edit.cancel(host.clampOnHost(edit.from));
     edits.end();
     press = null;
   };
@@ -132,7 +140,7 @@ export function createWindowDrag(host: WindowDragHost): WindowDrag {
           const drags = host.dragZone(zone);
           held = true;
           const moves = drags !== null && drags !== 'close' && drags !== 'content';
-          press = { zone, drags, origin: { x: evt.x, y: evt.y }, edit: moves ? edits.begin(part, { same: sameBounds }) : null, at: null };
+          press = { zone, drags, origin: { x: evt.x, y: evt.y }, edit: moves ? edits.begin(part, { same: sameBounds }) : null, at: null, host: host.hostGeneration() };
           break;
         }
         case 'move': {
@@ -165,6 +173,8 @@ export interface HostHold {
   clamp(b: WidgetBounds): WidgetBounds;
   /** The host's top edge, 0; null before any draw has given a size with area. */
   top(): number | null;
+  /** Moves each time `resize` records a new size. */
+  generation(): number;
   /** Records the host's size from a draw; true when it changed to one with area, so the window should be held again. */
   resize(dims: { width: number; height: number }): boolean;
 }
@@ -173,6 +183,7 @@ export interface HostHold {
  *  draw at a new size with area holds it again. A draw at no area (before layout, collapsed) is ignored. */
 export function createHostHold(): HostHold {
   let dims: { width: number; height: number } | null = null;
+  let generation = 0;
   return {
     clamp(b) {
       if (!dims) return b;
@@ -180,11 +191,14 @@ export function createHostHold(): HostHold {
       return { ...b, x: r.x, y: r.y };
     },
     top: () => (dims ? 0 : null),
+    generation: () => generation,
     resize(next) {
       if (!(next.width > 0 && next.height > 0)) return false;
       const was = dims;
       dims = next;
-      return !was || was.width !== next.width || was.height !== next.height;
+      const changed = !was || was.width !== next.width || was.height !== next.height;
+      if (changed) generation++;
+      return changed;
     },
   };
 }

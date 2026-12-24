@@ -62,6 +62,9 @@ interface Model {
   /** Where the press was last dragged to, from its first move on. */
   at: { x: number; y: number } | null;
   dims: { width: number; height: number } | null;
+  /** How many times the canvas size has changed, and how many it had at the press. */
+  gen: number;
+  pressGen: number;
   heard: string[];
 }
 
@@ -94,7 +97,7 @@ function modelOf(c: Config) {
 
   const init = (): Model => {
     const b = sized(c.start);
-    return { b, drag: null, press: null, start: b, origin: { x: 0, y: 0 }, at: null, dims: null, heard: [] };
+    return { b, drag: null, press: null, start: b, origin: { x: 0, y: 0 }, at: null, dims: null, gen: 0, pressGen: 0, heard: [] };
   };
 
   /** A north pull stops at the canvas top, or at the top it began above it, its bottom held, short of the minimum. */
@@ -119,10 +122,12 @@ function modelOf(c: Config) {
     s.b = next; report(s);
     return true;
   };
-  /** A cancel puts back where the drag began, and reports it only when that is somewhere else. */
+  /** A cancel puts back where the drag began — pulled onto the canvas if its size changed since the press — and reports
+   *  it only when that is somewhere else. */
   const putBack = (s: Model): boolean => {
-    const back = moves(s.drag) && s.at !== null && !same(s.b, s.start);
-    if (back) { s.b = s.start; report(s); }
+    const to = s.gen !== s.pressGen ? clamp(s, s.start) : s.start;
+    const back = moves(s.drag) && s.at !== null && !same(s.b, to);
+    if (back) { s.b = to; report(s); }
     s.drag = null; s.press = null; s.at = null;
     return back;
   };
@@ -134,7 +139,7 @@ function modelOf(c: Config) {
         // A press while one is held says that one's release was lost.
         const back = putBack(s);
         s.press = zoneAt(s.b, m, cmd.x, cmd.y, c.titlebar);
-        s.drag = asDrag(s.press); s.start = s.b; s.origin = { x: cmd.x, y: cmd.y };
+        s.drag = asDrag(s.press); s.start = s.b; s.origin = { x: cmd.x, y: cmd.y }; s.pressGen = s.gen;
         return back;
       }
       case 'move':
@@ -157,6 +162,7 @@ function modelOf(c: Config) {
         const was = s.dims;
         s.dims = { width: cmd.width, height: cmd.height };
         if (was && was.width === cmd.width && was.height === cmd.height) return false;
+        s.gen++;
         const held = clamp(s, s.b);
         if (same(held, s.b)) return false;
         s.b = held;

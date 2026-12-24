@@ -88,8 +88,10 @@ Give every HUD the same `font`, or register the other atlas under its own family
 
 ### Drawing
 
-The layer `attachHud` registers has id `'weasel-hud'`, label `'HUD'`, and `space: 'screen'`. Its `draw` makes three
-passes:
+The layer `attachHud` registers has id `'weasel-hud'`, label `'HUD'`, and `space: 'screen'`. Its `draw` first calls
+every showing widget's optional `layout(dims)`, which settles its geometry for this canvas size (a window pulls itself
+back onto a canvas narrowed past it there), so its content and its frame are drawn at the same bounds. Then it makes
+three passes:
 
 1. Every showing widget's `content`, each in a group clipped to its `contentRect` (to the inscribed circle for
    `shape: 'round'`), so no window's interior paints over another's frame.

@@ -152,6 +152,13 @@ export interface Widget {
   readonly hidden: boolean;
   draw(ctx: HudDrawCtx): DrawCommand[];
   /**
+   * Settles the widget's geometry for a canvas of `dims`, before anything of it is painted: the HUD layer calls it on
+   * every showing widget ahead of the content pass, so `contentRect` and `bounds` already answer for this frame's
+   * canvas when the content and the frame are drawn. A widget that holds itself on the canvas (a window pulled back
+   * onto a narrowed one) does it here. Optional; a widget whose geometry ignores the canvas has none.
+   */
+  layout?(dims: { width: number; height: number }): void;
+  /**
    * What `draw` reads besides `ctx`, `bounds`, focus and text measurement
    * (the loaded faces and the installed shaper and bidi engine), which the
    * HUD already watches. Declared, the HUD reuses the widget's previous commands
