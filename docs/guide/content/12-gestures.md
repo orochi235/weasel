@@ -9,7 +9,7 @@ as a **route**, a one-line string that names it, newest first. Hovering a row sh
 ```weasel-embed
 chapter: 12
 width: 832
-height: 620
+height: 720
 ```
 
 The log sits under the canvas, in `Stoat.tsx`:
@@ -157,7 +157,9 @@ nothing, and it passes on the moves and releases that only drive a gesture under
 through `after`, from `@weasel-js/registry`, which waits out any delay `setTimeout` cannot hold.
 
 Not every gesture needs recognizing. A wheel turn and a keydown are already whole, so the host builds their
-events itself, as `watchGestures` does. Hovers come from the dispatcher, which knows what the pointer is over,
+events itself, as `watchGestures` does. So is the context menu the keyboard opens, with the menu key or Shift+F10,
+which arrives as the browser's own `contextmenu` with no press behind it. The browser sends one for a right-click or a
+long-press too, and there the recognizer has already sent the menu, so `watchGestures` leaves those out. Hovers come from the dispatcher, which knows what the pointer is over,
 so the log has none.
 
 The panel turns on the watch once the canvas has mounted, converting points with Chapter 3's
@@ -227,7 +229,7 @@ when they change, for chrome that shows them.
 ## The example
 
 This step is Chapter 11's app with a gesture log under the canvas. `watchGestures` feeds the canvas element's
-pointer events to a recognizer of its own and builds wheel and key events itself. `inputRouteOf` writes each event as
+pointer events to a recognizer of its own and builds wheel, key, and keyboard-menu events itself. `inputRouteOf` writes each event as
 the narrowest route the log can know, with `[*:*]` for the phase and no target. `GestureLog` lists them newest
 first, counts a repeated route on one row, and shows each as a sentence on hover. Its "Match route" field is the
 kit's `Input`, which calls `onChange` with the text and draws itself as invalid while the route does not parse.
@@ -245,5 +247,6 @@ chapter's subject and nothing in it is a control. A new `.stoat-main` column hol
 The tests dispatch pointer and wheel events on the canvas and read the log. A press released in place logs
 `pointerDown` and then `click`; one that travels logs `pointerDown` and then `drag`, and no click. Two wheel turns
 share a row, and a held Shift is written into the route. Typed routes mark rows by the strict modifier rule, and
-a route without its phase slot shows the parser's error. They run in a real browser because the canvas needs
+a route without its phase slot shows the parser's error. The last ones shrink the window and pan the caption past the
+canvas's edge, and find the whole page, the log, and the panels still in reach. They run in a real browser because the canvas needs
 WebGL, and because the log measures real pointer events against the canvas's real rect.

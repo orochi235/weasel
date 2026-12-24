@@ -1,0 +1,335 @@
+{
+ "run": 1684,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.46-chart_2",
+   "ledgerCommit": "966edb3074ed0d93ccdcf8fa6a4ebb3797093e7a",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7d54b8b8fc80a93d2dca80f4701407809ceb48e9",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/edits.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/edits.ts",
+        "packages/editing/src/actions/edit/duplicate.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/edits.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/edits.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/connect.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/commands.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/link.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/paint.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/toolbars.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] Add box reuses a surviving label (scour): fixed 2add579516",
+       "sha": "2add579516"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] Duplicate puts a fifth box in a four-slot lane (scour): fixed bdb1fc6f3f. The layout offers at most four slots, rather than none past four as the ruling put it, so a saved five-box lane keeps its order when a box leaves, except that its last two can swap. 10fdaa890f corrects that test's types. I added no test that a fifth box dragged over still shows the reason, or that a full lane still reorders; `LaneDrops` is unchanged.",
+       "sha": "bdb1fc6f3f"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] Start's color slider takes input when its edit cannot run (scour): fixed 91ae1a7199",
+       "sha": "91ae1a7199"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Canceling a color drag replaces a custom fill (scour): fixed 91ae1a7199",
+       "sha": "91ae1a7199"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] A disabled outline comes back as a solid block when zoomed out (scour): fixed e8e01c8bdc",
+       "sha": "e8e01c8bdc"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] A link at a rounded corner stops outside the box (scour): fixed ea458e7ab6",
+       "sha": "ea458e7ab6"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "- [D8] A modified click on the connection handle is claimed and dropped (scour): fixed ca75f51219. Its only test is a browser test, not yet run.",
+       "sha": "ca75f51219"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] A pending Open overwrites a newer document (scour): fixed 6303dc67fe",
+       "sha": "6303dc67fe"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "- [D1] Links reverse between overlapping boxes (scour): fixed ea458e7ab6",
+       "sha": "ea458e7ab6"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] Paint drops the fill's alpha (scour): fixed c1491027dc. The color slider keeps it too.",
+       "sha": "c1491027dc"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] The slider reports blue for a fill outside the palette (scour): fixed 91ae1a7199",
+       "sha": "91ae1a7199"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1684-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 15,
+       "total": 15
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.63224072,
+     "minutes": 10.376510833333333
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.12-gestures",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7d54b8b8fc80a93d2dca80f4701407809ceb48e9",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/file.ts",
+        "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx",
+        "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.css"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/Stoat.css",
+        "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] An earlier file read overwrites a later Open (scour): fixed f132fcd845",
+       "sha": "f132fcd845"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] The history readout keeps the previous document's step (scour): fixed ad21296dbd",
+       "sha": "ad21296dbd"
+      },
+      {
+       "id": "D22",
+       "verdict": "not a defect",
+       "line": "- [D22] Clicking a locked or hidden row clears the selection (scour): not a defect (no longer applies). 00af6a6dfb already made this step's list decline and disable any row that `scene.selectable` refuses.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] The caption extends the stage's scrollable area (scour): fixed f252833c9d. Its test is a browser test, not yet run.",
+       "sha": "f252833c9d"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] A short frame hides the gesture log (scour): fixed 93ed7ea17a. Its tests are browser tests, not yet run. The chapter's embedded figure is now 720 tall, up from 620, to fit the log's least height.",
+       "sha": "93ed7ea17a"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] The color slider changes scale during a drag (scour): fixed 8cd3fd15c1",
+       "sha": "8cd3fd15c1"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] Fit page ignores the visible canvas size (scour): fixed f252833c9d. Its test is a browser test, not yet run.",
+       "sha": "f252833c9d"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] The gesture watcher keeps a press after the window loses focus (scour): fixed 8aa1c7cbd8. It calls the recognizer's `reset()` rather than canceling each pointer, because canceling one of three or more fingers would log an extra multitouch row.",
+       "sha": "8aa1c7cbd8"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Keyboard context menus are missing from the log (scour): fixed df8638e495. It uses the dispatcher's own test for which press a menu belongs to, so a Ctrl-click's native menu on a Mac is logged as well.",
+       "sha": "df8638e495"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1684-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 15,
+       "total": 15
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.33546968,
+     "minutes": 8.4898725
+    }
+   ]
+  }
+ ],
+ "commit": "7d54b8b8fc80a93d2dca80f4701407809ceb48e9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-24T18:48:06.860Z"
+}
