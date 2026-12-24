@@ -8,7 +8,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { ActionsProvider, DepRegistryProvider, SelectionContextProvider } from '@weasel-js/core';
 import '@weasel-js/theme/tokens.css';
 import { App } from './App';
-import { DOC_KEY } from './docPersistence';
+import { FILENAME_KEY } from './docPersistence';
 import { LS_KEY } from './sceneLoading';
 import { withIcons as WithIcons } from './testIcons';
 
@@ -160,7 +160,7 @@ describe('WeaselDraw', () => {
     await mountApp();
     await expect.poll(() => localStorage.getItem(LS_KEY)).toContain('starter-1');
     await expect.poll(() => localStorage.getItem(LS_KEY)).toContain('"pageRun"');
-    await expect.poll(() => localStorage.getItem(DOC_KEY)).toContain('untitled.svg');
+    await expect.poll(() => localStorage.getItem(FILENAME_KEY)).toContain('untitled.svg');
   });
 
   it('selects the starter rect on a click', async () => {

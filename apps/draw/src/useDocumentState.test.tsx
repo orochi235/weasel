@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { layoutPages } from '@weasel-js/core';
 import type { DocPages } from '@weasel-js/editor';
-import { DOC_KEY } from './docPersistence';
+import { DOC_KEY, FILENAME_KEY, loadDoc, retireLegacyDoc } from './docPersistence';
 import { drawScene } from './testScenes';
 import { useDocumentState } from './useDocumentState';
 
@@ -28,17 +28,25 @@ describe('useDocumentState', () => {
     expect(result.current.backgroundColor).toBe('#ffffff');
     expect(result.current.filename).toBe('poster.svg');
     act(() => { vi.advanceTimersByTime(300); });
-    expect(JSON.parse(localStorage.getItem(DOC_KEY)!)).toEqual({ filename: 'poster.svg' });
+    expect(JSON.parse(localStorage.getItem(FILENAME_KEY)!)).toEqual({ filename: 'poster.svg' });
     vi.useRealTimers();
   });
 
-  it('keeps the paper size and background an older drawing kept beside it, which the scene has yet to take in', () => {
+  it('saves the filename under its own record, never rewriting the fields an older drawing kept', () => {
     vi.useFakeTimers();
-    localStorage.setItem(DOC_KEY, JSON.stringify({ filename: 'a.svg', paperSize: 'a4', backgroundColor: '#ff0000' }));
+    const legacy = { filename: 'a.svg', paperSize: 'a4', backgroundColor: '#ff0000' };
+    localStorage.setItem(DOC_KEY, JSON.stringify(legacy));
     const { result } = renderHook(() => useDocumentState(drawScene(), pagesShowing(0), false));
+    expect(result.current.filename).toBe('a.svg');
     act(() => result.current.setFilename('b.svg'));
     act(() => { vi.advanceTimersByTime(300); });
-    expect(JSON.parse(localStorage.getItem(DOC_KEY)!)).toEqual({ filename: 'b.svg', paperSize: 'a4', backgroundColor: '#ff0000' });
+    expect(JSON.parse(localStorage.getItem(DOC_KEY)!)).toEqual(legacy);
+    expect(JSON.parse(localStorage.getItem(FILENAME_KEY)!)).toEqual({ filename: 'b.svg' });
+    // A filename save still pending when a scene save retires the legacy fields brings none of them back.
+    act(() => result.current.setFilename('c.svg'));
+    retireLegacyDoc();
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(loadDoc()).toEqual({ filename: 'c.svg', paperSize: 'letter', backgroundColor: '#ffffff' });
     vi.useRealTimers();
   });
 
