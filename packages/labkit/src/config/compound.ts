@@ -118,9 +118,12 @@ function itemLeaf(
   return leaf;
 }
 
-/** `key`, after throwing where it holds a `.`: prefs reads a dotted key as a path, so its control would read and
- *  write a value the object never holds. */
+/** `key`, after throwing where it holds a `.` or is empty: prefs reads a dotted key as a path, and an empty one as
+ *  the object itself, so its control would read and write a value the field never holds. */
 function plainKey(key: string): string {
+  if (key === '') {
+    throw new Error(`[labkit] f.object field "" is empty; a field is one path segment`);
+  }
   if (key.includes('.')) {
     throw new Error(
       `[labkit] f.object field "${key}" holds a "."; a path reads it as nested fields, so nest an f.object instead`,
