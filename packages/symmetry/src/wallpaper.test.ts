@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { transformPoint, multiply, type Affine } from '@weasel-js/geom';
 import { DEFAULT_SYMMETRY, SYMMETRY_KINDS, symmetryTransforms, type SymmetryKind, type SymmetrySpec } from './kinds';
-import { MAX_WALLPAPER_COPIES, WALLPAPER_GROUPS, latticePoints, wallpaperSpec, type WallpaperGroup } from './wallpaper';
+import { MAX_WALLPAPER_COPIES, WALLPAPER_GROUPS, latticePoints, wallpaperGroupOf, wallpaperSpec, type WallpaperGroup } from './wallpaper';
 
 const C = { x: 40, y: -25 };
 const ID: Affine = [1, 0, 0, 1, 0, 0];
@@ -219,3 +219,20 @@ describe('latticePoints, past the index search', () => {
     expect(kept.every((p) => Math.abs(p.i) <= Math.ceil(far))).toBe(true);
   });
 });
+
+describe('wallpaperGroupOf', () => {
+  it('names every group back from the spec it makes, at any spacing and whatever else the spec holds', () => {
+    for (const name of Object.keys(WALLPAPER_GROUPS) as WallpaperGroup[]) {
+      for (const spacing of [10, 120, 333.3]) {
+        expect(wallpaperGroupOf(square({ count: 7, angle: 0.4, ...wallpaperSpec(name, spacing) })), `${name} at ${spacing}`).toBe(name);
+      }
+    }
+  });
+
+  it('names no group for an edited preset or a kind that is not a wallpaper', () => {
+    expect(wallpaperGroupOf(square({ ...wallpaperSpec('p4m', 120), rowSpacing: 121 }))).toBeNull();
+    expect(wallpaperGroupOf(square({ ...wallpaperSpec('p6m', 120), count: 5 }))).toBeNull();
+    expect(wallpaperGroupOf({ ...square(wallpaperSpec('p4m', 120)), kind: 'repeat' })).toBeNull();
+  });
+});
+

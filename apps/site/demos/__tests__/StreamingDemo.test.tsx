@@ -27,6 +27,13 @@ describe('StreamingDemo', () => {
     expect(container.textContent).toContain('undo 0');
   });
 
+  it('reads out the cells and the nodes of the same settled load', async () => {
+    const root = await renderAt(640, 400);
+    const nodes = Number(/(\d+) nodes/.exec(root.textContent ?? '')?.[1]);
+    expect(cells(root)).toBeGreaterThan(0);
+    expect(nodes).toBe(cells(root) * 36);
+  });
+
   it('asks for the cells of the whole canvas once the reader enlarges the stage', async () => {
     const small = cells(await renderAt(640, 400));
     cleanup();

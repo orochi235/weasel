@@ -31,6 +31,14 @@ describe('setStrokeWidthAction', () => {
     expect(strokeAfter(cleared)).not.toHaveProperty('vertexWidths');
   });
 
+  it('writes only the nodes its ids name, not the rest of the selection', () => {
+    const scene = makeScene({ a: { stroke: solidStroke('#000000ff', 2) }, b: { stroke: solidStroke('#000000ff', 2) } });
+    const params = { vertexWidths: [4, 9, 4], ids: ['b'] };
+    const ctx = makeCtx({ selectionIds: ['a', 'b'], scene, params });
+    getInvoker().start(ctx, { params }).onEnd?.(ctx, 'commit');
+    expect(scene.updates.map((u) => u.id)).toEqual(['b']);
+  });
+
   it('previews each tick of a drag and commits the last', () => {
     const scene = makeScene({ a: { stroke: solidStroke('#000000ff', 1) } });
     const ctx = makeCtx({ selectionIds: ['a'], scene, params: { width: 2 } });

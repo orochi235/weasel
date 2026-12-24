@@ -23,7 +23,7 @@ export type PlaceParams = InsertParams & { size?: { width: number; height: numbe
 /** The params of an action stepping a tool's count option: a key binding's `delta`, or a wheel's `deltaY`. */
 export type CountStepParams = { delta?: number } & Pick<ImmediateParams, 'deltaY'>;
 /** `setFillOpacity`'s and `setStrokeOpacity`'s params: the paint's opacity, 0..1. */
-export type OpacityParams = { alpha01?: number };
+export type OpacityParams = { alpha01?: number; ids?: readonly string[] };
 /** `viewport.zoom`'s params: the zoom a binding asks for, and the wheel or pinch it read. */
 export type ViewportZoomParams = { kind?: 'wheel' | 'pinch' | 'in' | 'out' | 'reset' | 'fit' } &
   Pick<ImmediateParams, 'clientX' | 'clientY' | 'deltaY' | 'scale'>;
@@ -95,8 +95,9 @@ declare module '@weasel-js/routing' {
     setStroke: PaintParams;
     setFillOpacity: OpacityParams;
     setStrokeOpacity: OpacityParams;
-    setStrokeWidth: { width?: number; vertexWidths?: readonly VertexWidth[] | null };
-    setVertexColor: { index?: number; rgba?: readonly [number, number, number, number] | null };
+    /** `ids`, as for every paint action, names the nodes to edit in place of the selection. */
+    setStrokeWidth: { width?: number; vertexWidths?: readonly VertexWidth[] | null; ids?: readonly string[] };
+    setVertexColor: { index?: number; rgba?: readonly [number, number, number, number] | null; ids?: readonly string[] };
     editAnchors: EditAnchorsParams;
     setAnchorField: SetAnchorFieldParams;
   }

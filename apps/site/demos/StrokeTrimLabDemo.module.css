@@ -1,6 +1,6 @@
 .trial {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(22rem, 50%));
   width: 100%;
   height: 100%;
 }
@@ -34,6 +34,7 @@
 
 .buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--wzl-space-3);
 }

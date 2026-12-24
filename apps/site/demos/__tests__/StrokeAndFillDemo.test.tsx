@@ -152,4 +152,29 @@ describe('StrokeAndFillDemo', () => {
 
     expect(data('ribbon').stroke!.vertexWidths).toEqual([4, 32, 32, 32, 4]);
   });
+
+  it('tapers every inner anchor of the ribbon after an anchor is inserted', () => {
+    const { container } = renderWithIcons(<StrokeAndFillDemo />);
+    const canvas = container.querySelector('canvas')!;
+    const press = (type: string, init: PointerEventInit = {}) =>
+      canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: 365, clientY: 335, pointerId: 1, ...init }));
+    act(() => {
+      for (let i = 0; i < 2; i++) { press('pointerdown'); press('pointerup'); }
+    });
+    act(() => { press('pointerdown', { altKey: true }); press('pointerup', { altKey: true }); });
+    expect(data('ribbon').stroke!.vertexWidths).toHaveLength(6);
+    act(() => {
+      fireEvent.change(screen.getByLabelText('Taper'), { target: { value: '32' } });
+    });
+    expect(data('ribbon').stroke!.vertexWidths).toEqual([4, 32, 32, 32, 32, 4]);
+  });
+
+  it('offers Width only for a stroke whose anchors follow it', () => {
+    const { container } = renderWithIcons(<StrokeAndFillDemo />);
+    const canvas = container.querySelector('canvas')!;
+    expect(screen.queryByLabelText('Width')).not.toBeNull();
+    click(canvas, 300, 380);
+    expect(screen.queryByLabelText('Width')).toBeNull();
+    expect(screen.queryByLabelText('Taper')).not.toBeNull();
+  });
 });

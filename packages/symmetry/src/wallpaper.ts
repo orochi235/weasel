@@ -1,5 +1,6 @@
 import type { SymmetrySpec, WallpaperCell } from './kinds';
 import { maxOf, minOf } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 
 /** The most copies a wallpaper draws. Past it, the lattice points nearest the
  *  center are kept, so a lattice finer than its extent warrants still draws.
@@ -223,3 +224,24 @@ export function wallpaperSpec(name: WallpaperGroup, spacing: number): Partial<Sy
     rowSpacing: spacing * p.rowRatio,
   };
 }
+
+/** How far apart two of a spec's numbers may be and still read as one, against rounding in a round trip. */
+const SAME_WITHIN = 1e-9;
+
+const same = (a: unknown, b: unknown): boolean =>
+  typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= SAME_WITHIN * Math.max(1, Math.abs(a), Math.abs(b)) : a === b;
+
+/**
+ * The wallpaper group `spec` is, the inverse of {@link wallpaperSpec}: the group whose fields at
+ * `spec.spacing` all match it, comparing only the fields that group sets. Null for a spec that is not a
+ * wallpaper or that no group's fields match, one edited after it was picked, say.
+ */
+export function wallpaperGroupOf(spec: SymmetrySpec): WallpaperGroup | null {
+  if (spec.kind !== 'wallpaper') return null;
+  const have: Readonly<Record<string, unknown>> = { ...spec, glideRows: spec.glideRows ?? false };
+  for (const name of Object.keys(WALLPAPER_GROUPS) as WallpaperGroup[]) {
+    if (Object.entries(wallpaperSpec(name, spec.spacing)).every(([k, v]) => same(getOwn(have, k), v))) return name;
+  }
+  return null;
+}
+

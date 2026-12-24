@@ -1,5 +1,5 @@
 import { solid } from '@weasel-js/paint';
-import { boundsOfPath, createScene, useLatest, type Path, PathBuilder, pathInWorld, type RectPose, type RenderLayer, type Scene, type Stroke } from '@weasel-js/core';
+import { boundsOfPath, createScene, nodeAsShown, shownNodeOf, useLatest, type Path, PathBuilder, pathInWorld, type RectPose, type RenderLayer, type Scene, type Stroke } from '@weasel-js/core';
 import { useGirthTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import { strokeToPath } from '@weasel-js/stroke';
@@ -75,17 +75,20 @@ function seed(): Scene<Data, 'default', RectPose> {
 }
 
 /** Every stroke's region as `strokeToPath` answers it, outlined in a
- *  hairline over the drawn ribbon. */
-function outlineLayer(scene: Scene<Data, 'default', RectPose>): RenderLayer<unknown> {
+ *  hairline over the drawn ribbon: each read as the canvas draws it, with a gesture's preview and in world. */
+export function outlineLayer(scene: Scene<Data, 'default', RectPose>): RenderLayer<unknown> {
   return {
     id: 'stroke-outline',
     label: 'strokeToPath outline',
-    draw: () => scene.renderOrderNodes().flatMap((node) => {
-      const { path, stroke } = node.data ?? {};
-      if (node.kind !== 'mark' || !path || !stroke) return [];
+    draw: () => scene.renderOrderNodes().flatMap((stored) => {
+      if (stored.kind !== 'mark') return [];
+      const shown = nodeAsShown(scene.overrides, stored);
+      const { path, stroke } = shown.data ?? {};
+      const pose = shownNodeOf(scene, stored.id)?.pose as RectPose | undefined;
+      if (shown.hidden || !path || !stroke || !pose) return [];
       return [{
         kind: 'path' as const,
-        path: strokeToPath(pathInWorld(path, node.pose), stroke),
+        path: strokeToPath(pathInWorld(path, pose), stroke),
         stroke: { paint: { color: '#e0218a' }, width: { px: 1 } },
       }];
     }),

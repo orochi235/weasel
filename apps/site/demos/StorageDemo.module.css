@@ -33,6 +33,8 @@
   padding: var(--wzl-space-2) var(--wzl-space-4);
   text-align: start;
   border-block-end: 1px solid var(--wzl-border);
+  /* A long unbroken note wraps inside the demo rather than widening the table past it. */
+  overflow-wrap: anywhere;
 }
 
 .table thead th {

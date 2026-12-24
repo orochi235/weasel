@@ -4,7 +4,7 @@ import { usePathEditMode, useTugTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf, defineInstrument, f, Lab, type RenderContext, type SceneTrialState,
-  TrialSceneCanvas, useTrialScene,
+  TrialSceneCanvas, useTrialScene, useTrialSceneReset,
 } from '@weasel-js/labkit';
 import { useMemo } from 'react';
 import '@weasel-js/labkit/styles.css';
@@ -51,6 +51,11 @@ const NO_MODE_JOURNAL = (): boolean => false;
 function TugTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
   const { modes, pathEdit } = usePathEditMode(scene, { id: SEEDED_PATH_ID, journalSoftModes: NO_MODE_JOURNAL });
+  // The mode opens on the path only as it mounts; a Reset reopens it here, on the fresh scene's selection.
+  useTrialSceneReset(scene, () => {
+    pathEdit.setEditingId(SEEDED_PATH_ID);
+    pathEdit.setSelectedAnchors(new Set());
+  });
   const tug = useTugTool();
   const tools = useMemo(() => ({ tug }), [tug]);
   const live = useLatest(ctx.config);

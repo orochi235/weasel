@@ -3,7 +3,7 @@ export {
   type SymmetryExtent, type SymmetryKind, type SymmetryKindDef, type SymmetrySpec, type WallpaperCell,
 } from './kinds';
 export {
-  MAX_WALLPAPER_COPIES, WALLPAPER_GROUPS, latticePoints, wallpaperSpec,
+  MAX_WALLPAPER_COPIES, WALLPAPER_GROUPS, latticePoints, wallpaperGroupOf, wallpaperSpec,
   type LatticePoint, type WallpaperGroup, type WallpaperPreset,
 } from './wallpaper';
 export {

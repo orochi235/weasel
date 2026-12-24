@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { RIGID_POSE_COMPOSITION, SceneCanvas, WeaselProvider, useScene } from '@weasel-js/core';
 import {
+  type CanvasSize, fitViewToBounds, HOME_VIEW, type RectPose, SceneCanvas, WeaselProvider, useScene, ZOOM_FLOOR,
+} from '@weasel-js/core';
+import type { Rect } from '@weasel-js/geom';
+import {
+  addSvgDrafts,
+  documentSvgNodes,
   parseSvg,
+  SCENE_META_NAMESPACES,
   serializeSvg,
-  svgDraftSpecs,
-  svgNodesFromKit,
   svgNodesToKitDrafts,
   warmSvg,
   type SvgKitLeafData,
-  type SvgKitPose,
 } from '@weasel-js/svg';
 import { createTextPreset } from '@weasel-js/text-tools';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
@@ -77,11 +80,20 @@ const PRESETS: { name: string; svg: string }[] = [
 
 const PRESET_ITEMS = PRESETS.map((p) => ({ value: p.name, label: p.name }));
 
-/** Lower a parsed source to the node specs a scene adds, parent before child. */
-function lower(parsed: ReturnType<typeof parseSvg>) {
+type Parsed = ReturnType<typeof parseSvg>;
+
+/**
+ * The source's viewport: its `viewBox`, else the box its root's `width` and `height` state from the
+ * origin, a side neither states taking the demo's own.
+ */
+export function sourceViewport(parsed: Parsed): Rect {
+  return parsed.viewBox ?? { x: 0, y: 0, width: parsed.width ?? VIEW.width, height: parsed.height ?? VIEW.height };
+}
+
+/** Lower a parsed source to the drafts a scene adds, with the viewport it is seen through. */
+function lower(parsed: Parsed) {
   let seq = 0;
-  const drafts = svgNodesToKitDrafts(parsed, () => `svg-${seq++}`);
-  return { parsed, specs: svgDraftSpecs(drafts, { layer: 'default' as LayerId, composition: RIGID_POSE_COMPOSITION }) };
+  return { parsed, viewport: sourceViewport(parsed), drafts: svgNodesToKitDrafts(parsed, () => `svg-${seq++}`) };
 }
 
 type Imported = ReturnType<typeof lower>;
@@ -95,10 +107,12 @@ function sceneFromSvg(source: string): Imported | { error: string } {
 /**
  * SVG in, scene nodes, SVG out.
  *
- * The source is parsed with `parseSvg` and lowered by `svgNodesToKitDrafts`
- * into leaves the kit's own painters draw, loaded into an ordinary scene. The
- * select tool edits that scene, and the output is `serializeSvg` over
- * `svgNodesFromKit(scene)` — so a drag shows up as changed coordinates.
+ * The source is parsed with `parseSvg`, lowered by `svgNodesToKitDrafts` into
+ * leaves the kit's own painters draw, and added to an ordinary scene with
+ * `addSvgDrafts`. The canvas frames the source's viewport, the select tool
+ * edits the scene, and the output is `serializeSvg` over
+ * `documentSvgNodes(scene)` in that viewport — so a drag shows up as changed
+ * coordinates.
  */
 export function SvgDemo() {
   return <WeaselProvider><SvgRoundTrip /></WeaselProvider>;
@@ -106,7 +120,8 @@ export function SvgDemo() {
 
 function SvgRoundTrip() {
   const [source, setSource] = useState(PRESETS[0].svg);
-  const scene = useScene<SvgKitLeafData, LayerId, SvgKitPose>({ systemLayers: [{ id: 'default' }] });
+  const scene = useScene<SvgKitLeafData, LayerId, RectPose>({ systemLayers: [{ id: 'default' }] });
+  const [size, setSize] = useState<CanvasSize>({ width: W, height: H });
   const selection = useSelection({ scene, mode: 'multiple' });
 
   const imported = useMemo(() => {
@@ -117,24 +132,29 @@ function SvgRoundTrip() {
     }
   }, [source]);
 
-  // The scene holds the last source that parsed, so the export keeps that source's viewBox through a failed parse.
+  // The scene holds the last source that parsed, so the preview and export keep its viewport through a failed parse.
   const [loaded, setLoaded] = useState<Imported | null>(null);
-  if ('specs' in imported && imported !== loaded) setLoaded(imported);
+  if ('drafts' in imported && imported !== loaded) setLoaded(imported);
+  const viewport = loaded?.viewport ?? VIEW;
+  const view = useMemo(
+    () => fitViewToBounds(viewport, size, HOME_VIEW, { padding: 0, minScale: ZOOM_FLOOR, maxScale: 1 / ZOOM_FLOOR }) ?? HOME_VIEW,
+    [viewport, size],
+  );
 
   useEffect(() => {
     if (!loaded) return;
     selection.set([]);
     scene.loadState({ version: 3, systemLayers: [{ id: 'default' }], nodes: [] });
     // Loading a source is not an edit: undo stays within the edits made to it.
-    scene.untracked(() => { for (const spec of loaded.specs) scene.add(spec); });
+    scene.untracked(() => { addSvgDrafts(scene, loaded.drafts, { layer: 'default' }); });
   }, [scene, selection, loaded]);
 
   const version = useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   const [exported, setExported] = useState<{ text: string; warnings: string[] }>({ text: '', warnings: [] });
   useEffect(() => {
-    const nodes = svgNodesFromKit(scene);
-    const viewBox = loaded?.parsed.viewBox ?? VIEW;
     const warnings: string[] = [];
+    const nodes = documentSvgNodes(scene, { onWarn: (m) => warnings.push(m) });
+    const { width, height } = loaded?.parsed ?? {};
     let current = true;
     // `serializeSvg` is synchronous, so a paint kind that loads on demand has
     // to be loaded before it runs, or its def is left out.
@@ -142,12 +162,15 @@ function SvgRoundTrip() {
       .catch((err: unknown) => { warnings.push(String(err)); })
       .then(() => {
         if (!current) return;
-        const text = serializeSvg(nodes, { viewBox, pretty: true, onWarn: (m) => warnings.push(m) });
+        const text = serializeSvg(nodes, {
+          viewBox: viewport, ...(width !== undefined ? { width } : {}), ...(height !== undefined ? { height } : {}),
+          namespaces: SCENE_META_NAMESPACES, pretty: true, onWarn: (m) => warnings.push(m),
+        });
         setExported({ text, warnings });
       });
     return () => { current = false; };
     // `version` is the scene's change signal; the scene object itself is stable.
-  }, [scene, loaded, version]);
+  }, [scene, loaded, viewport, version]);
 
   const importWarnings = 'parsed' in imported ? imported.parsed.warnings : [imported.error];
 
@@ -179,6 +202,8 @@ function SvgRoundTrip() {
               backgroundFill={{ color: '#ffffff' }}
               scene={scene}
               selection={selection}
+              view={view}
+              onResize={setSize}
             />
           </DemoStage>
         </div>

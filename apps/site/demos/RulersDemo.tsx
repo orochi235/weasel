@@ -10,10 +10,11 @@ import { move, select, view } from '@weasel-js/editing/presets';
 interface Data extends GroupBoxData { fill?: Fill; stroke?: Stroke }
 
 const W = 520, H = 340;
-/** The document is measured in points, 72 to the inch. */
-const ROOT: UnitScope = { system: { base: 'pt', units: { pt: 1, in: 72 } } };
+/** The document is measured in points, 72 to the inch, and its rulers read inches alone: offered points, they would
+ *  label any step a round number of points spans better. */
+export const ROOT: UnitScope = { system: { base: 'pt', units: { in: 72 } } };
 /** A millimeter part, drawn at half size. */
-const PART: UnitScope = { system: METRIC_MM, scale: 72 / 25.4, drawnAt: 0.5 };
+export const PART: UnitScope = { system: METRIC_MM, scale: 72 / 25.4, drawnAt: 0.5 };
 
 const START = { x: -40, y: -40, scale: { x: 1, y: 1 } };
 

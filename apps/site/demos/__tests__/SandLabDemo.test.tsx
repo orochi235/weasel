@@ -125,6 +125,17 @@ describe('SandLabDemo', () => {
     expect(scribble().length).toBeLessThan(atDefault);
   });
 
+  it('reopens the scribble in path edit on Reset, after path edit was left', async () => {
+    const canvas = await mount();
+    const escape = () => act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    escape();
+    escape();
+    await userEvent.click(screen.getByRole('button', { name: /^Reset/ }));
+    const before = scribble().length;
+    dragThrough(canvas, alongScribble());
+    expect(scribble().length).toBeLessThan(before - 60);
+  });
+
   it('edits anchors as usual once Anchors is picked in the palette', async () => {
     const canvas = await mount();
     const before = scribble().length;
