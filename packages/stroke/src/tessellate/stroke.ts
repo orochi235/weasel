@@ -52,9 +52,10 @@ const EMPTY_MESH: Mesh = {
  * Supports:
  *   - cap: 'butt' | 'round' | 'square'
  *   - join: 'miter' | 'round' | 'bevel'
- *   - center alignment directly; RectPath inner/outer alignment via a
- *     pre-shifted rect; any other inner/outer alignment (`ribbonAligns` says
- *     which) as a centered ribbon the caller cuts to its side
+ *   - center alignment directly; RectPath inner/outer alignment with mitered
+ *     corners (a miter limit of at least √2) via a pre-shifted rect; any other
+ *     inner/outer alignment (`ribbonAligns` says which) as a centered ribbon
+ *     the caller cuts to its side
  *   - dash splitting
  */
 export function tessellateStroke(
