@@ -22,9 +22,8 @@ const LINE_WIDTH = 2;
 type Place = (along: number, across: number) => readonly [number, number];
 type BinEdges = (i: number) => readonly [number, number];
 
-/** The outline of steps from `low` to `high`, joining adjacent bins into one region. */
-function stepsPath(count: number, edges: BinEdges, low: (i: number) => number, high: (i: number) => number, at: Place): Path {
-  const b = new PathBuilder();
+/** The outline of steps from `low` to `high`, written into `b`, joining adjacent bins into one region. */
+function steps(b: PathBuilder, count: number, edges: BinEdges, low: (i: number) => number, high: (i: number) => number, at: Place): void {
   let from = 0;
   while (from < count) {
     let to = from + 1;
@@ -46,11 +45,10 @@ function stepsPath(count: number, edges: BinEdges, low: (i: number) => number, h
     b.close();
     from = to;
   }
-  return b.build();
 }
 
-function meanPath(bins: XyBins, edges: BinEdges, at: Place): Path {
-  const b = new PathBuilder();
+/** The line through each bin's mean, written into `b`: across a lone bin, else from one bin's middle to the next. */
+function means(b: PathBuilder, bins: XyBins, edges: BinEdges, at: Place): void {
   let from = 0;
   while (from < bins.start.length) {
     let to = from + 1;
@@ -69,34 +67,39 @@ function meanPath(bins: XyBins, edges: BinEdges, at: Place): Path {
     }
     from = to;
   }
-  return b.build();
 }
 
 /** The bars' summary: solid from the baseline to each bin's mean, and fainter over everything its bars cover. */
 function barSummary(bins: XyBins, edges: BinEdges, base: number, color: string, at: Place): DrawCommand[] {
   const [lo, hi] = [(i: number) => bins.min[i]!, (i: number) => bins.max[i]!];
-  const steps = (low: (i: number) => number, high: (i: number) => number) => stepsPath(bins.start.length, edges, low, high, at);
+  const path = (low: (i: number) => number, high: (i: number) => number) => {
+    const b = new PathBuilder();
+    steps(b, bins.start.length, edges, low, high, at);
+    return b.build();
+  };
   return [
-    { kind: 'path', path: steps((i) => Math.min(base, lo(i), hi(i)), (i) => Math.max(base, lo(i), hi(i))), fill: solid(color, REACH_OPACITY) },
-    { kind: 'path', path: steps(() => base, (i) => bins.mean[i]!), fill: solid(color) },
+    { kind: 'path', path: path((i) => Math.min(base, lo(i), hi(i)), (i) => Math.max(base, lo(i), hi(i))), fill: solid(color, REACH_OPACITY) },
+    { kind: 'path', path: path(() => base, (i) => bins.mean[i]!), fill: solid(color) },
   ];
 }
 
 /** A line's summary: a band over its values' reach in each bin, and a line through their means. */
-function lineSummary(bins: XyBins, edges: BinEdges, color: string, at: Place): DrawCommand[] {
+function lineSummary(reach: Path, mean: Path, color: string): DrawCommand[] {
   return [
-    { kind: 'path', path: stepsPath(bins.start.length, edges, (i) => bins.min[i]!, (i) => bins.max[i]!, at), fill: solid(color, REACH_OPACITY) },
-    { kind: 'path', path: meanPath(bins, edges, at), stroke: { paint: { kind: 'solid', color }, width: LINE_WIDTH, join: 'round', cap: 'round' } },
+    { kind: 'path', path: reach, fill: solid(color, REACH_OPACITY) },
+    { kind: 'path', path: mean, stroke: { paint: { kind: 'solid', color }, width: LINE_WIDTH, join: 'round', cap: 'round' } },
   ];
 }
 
 const solid = (color: string, opacity?: number) => ({ paint: { kind: 'solid' as const, color, ...(opacity === undefined ? {} : { opacity }) } });
 
-function categoryEdges(layout: XyLayout, bins: XyBins, slice = 0, slices = 1): BinEdges {
+/** Each bin's edges along the category axis: its share `slice` of `slices` across the bin, held to the plot and, where
+ *  given, to `extent`, the reach of the piece of line it was binned from. */
+function categoryEdges(layout: XyLayout, bins: XyBins, slice = 0, slices = 1, extent?: readonly [number, number]): BinEdges {
   const { plot } = layout;
   const vertical = layout.orientation === 'vertical';
-  const min = vertical ? plot.x : plot.y;
-  const max = min + (vertical ? plot.width : plot.height);
+  const min = Math.max(vertical ? plot.x : plot.y, extent?.[0] ?? Number.NEGATIVE_INFINITY);
+  const max = Math.min((vertical ? plot.x + plot.width : plot.y + plot.height), extent?.[1] ?? Number.POSITIVE_INFINITY);
   return (i) => {
     const left = Math.max(min, bins.start[i]!);
     const right = Math.min(max, bins.start[i]! + bins.size);
@@ -107,35 +110,66 @@ function categoryEdges(layout: XyLayout, bins: XyBins, slice = 0, slices = 1): B
   };
 }
 
-function binClippedLine(run: readonly PlotPoint[], layout: XyLayout, size: number): XyBins {
+/** One piece of a line left inside the plot, binned on its own, and how far it reaches along the category axis. */
+interface LinePiece { bins: XyBins; extent?: readonly [number, number] }
+
+/**
+ * The pieces of a line run the plot leaves, each binned `size` apart on its own, so no mean joins two of them. Only the
+ * run's own samples count toward a bin's mean and count; where the line crosses a bin's edge, and the ends the plot's
+ * edge cuts it at, only reach. A piece that is one point keeps its whole bin.
+ */
+function binClippedLine(run: readonly PlotPoint[], layout: XyLayout, size: number): LinePiece[] {
   const vertical = layout.orientation === 'vertical';
   const along = (p: PlotPoint) => vertical ? p.x : p.y;
   const across = (p: PlotPoint) => vertical ? p.y : p.x;
-  const slots: number[] = [];
-  const values: number[] = [];
+  const forward = run.length < 2 || along(run[run.length - 1]!) >= along(run[0]!);
+  const pieces: LinePiece[] = [];
+  // The pieces come in the run's order, so one cursor walks the run's samples once across all of them.
+  let k = 0;
   for (const points of clippedXyLine(run, layout)) {
+    let lo = Number.POSITIVE_INFINITY;
+    let hi = Number.NEGATIVE_INFINITY;
+    for (const point of points) {
+      const x = along(point);
+      if (x < lo) lo = x;
+      if (x > hi) hi = x;
+    }
+    // A sample on the plot's edge comes back from the clipper a rounding away from where it was.
+    const slack = 1e-9 * Math.max(1, Math.abs(lo), Math.abs(hi));
+    const before = (x: number) => (forward ? x < lo - slack : x > hi + slack);
+    const within = (x: number) => x >= lo - slack && x <= hi + slack;
+    while (k < run.length && before(along(run[k]!))) k++;
+    const values: number[] = [];
+    const slots: number[] = [];
+    while (k < run.length && within(along(run[k]!))) {
+      slots.push(along(run[k]!));
+      values.push(across(run[k]!));
+      k++;
+    }
+    const reach = { slots: [] as number[], values: [] as number[] };
     let previous: PlotPoint | undefined;
     for (const point of points) {
       const x = along(point);
       const y = across(point);
       if (previous !== undefined) {
         const start = along(previous);
-        // A crossing contributes to the reach on both sides of the bin edge.
+        // A crossing reaches into the bins on both sides of the edge.
         const from = Math.floor(Math.min(start, x) / size) + 1;
         const to = Math.floor(Math.max(start, x) / size);
         for (let b = from; b <= to; b++) {
-          const edge = (b * size - start) / (x - start);
-          const crossed = lerp(across(previous), y, edge);
-          slots.push((b - 0.5) * size, (b + 0.5) * size);
-          values.push(crossed, crossed);
+          const crossed = lerp(across(previous), y, (b * size - start) / (x - start));
+          reach.slots.push((b - 0.5) * size, (b + 0.5) * size);
+          reach.values.push(crossed, crossed);
         }
       }
-      slots.push(x);
-      values.push(y);
+      reach.slots.push(x);
+      reach.values.push(y);
       previous = point;
     }
+    const bins = binXySeries(values, slots, size, reach);
+    if (bins.start.length > 0) pieces.push(hi > lo ? { bins, extent: [lo, hi] } : { bins });
   }
-  return binXySeries(values, slots, size);
+  return pieces;
 }
 
 /** `data` in a box of `size` as its series' summaries, binned `bin` apart, in the plot's own coordinates: where its marks
@@ -155,12 +189,18 @@ export function xySummary(
       const bins = binXySeries(ends, slots, bin);
       return barSummary(bins, categoryEdges(layout, bins, bar++, bars), value.position(xyBaseline(value)), color, at);
     }
-    const commands: DrawCommand[] = [];
+    // Every piece of the line goes into one reach path and one mean path, so the translucent reach never adds up.
+    const reach = new PathBuilder();
+    const mean = new PathBuilder();
+    let drawn = false;
     for (const run of xyLineRuns(series.values, layout)) {
-      const bins = binClippedLine(run, layout, bin);
-      if (bins.start.length === 0) continue;
-      for (const command of lineSummary(bins, categoryEdges(layout, bins), color, at)) commands.push(command);
+      for (const { bins, extent } of binClippedLine(run, layout, bin)) {
+        const edges = categoryEdges(layout, bins, 0, 1, extent);
+        steps(reach, bins.start.length, edges, (i) => bins.min[i]!, (i) => bins.max[i]!, at);
+        means(mean, bins, edges, at);
+        drawn = true;
+      }
     }
-    return commands;
+    return drawn ? lineSummary(reach.build(), mean.build(), color) : [];
   });
 }

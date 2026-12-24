@@ -177,6 +177,19 @@ describe('binXySeries', () => {
     }
   });
 
+  it('lets reach widen a bin, or make one of its own, without counting it toward the mean', () => {
+    const bins = binXySeries([0, 10], [1, 5], 4, { values: [5, 5, -3, 7], slots: [3, 5, 9, 10] });
+    expect([...bins.start]).toEqual([0, 4, 8]);
+    expect([...bins.count]).toEqual([1, 1, 0]);
+    expect([...bins.mean]).toEqual([0, 10, 2]);
+    expect([...bins.min]).toEqual([0, 5, -3]);
+    expect([...bins.max]).toEqual([5, 10, 7]);
+    // Without reach, the samples bin as they always have.
+    const plain = binXySeries([0, 10], [1, 5], 4);
+    expect([...plain.mean]).toEqual([0, 10]);
+    expect([...plain.max]).toEqual([0, 10]);
+  });
+
   it('bins a chart laid out backward, and an empty one', () => {
     expect([...binXySeries([1, 2, 3], [9, 5, 1], 4).start]).toEqual([0, 4, 8]);
     expect(binXySeries([], [], 4).start).toHaveLength(0);

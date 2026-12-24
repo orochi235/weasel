@@ -7863,3 +7863,10 @@ Calls the lanes made without a ruling:
   node name and value are set smaller until each fits between its anchor and the chart's padding on the side it grows
   toward, before the overlap pass. Both are written whole, as a chart title is (2026-12-23 above), through one shared
   `fittedFont` (plot.xychart D22, D23).
+- 2026-12-24 (the ruling's direction): a summarized line bins each piece the plot leaves of it on its own, holds the
+  first and last bin of a piece to the piece's own reach along the category axis, and draws all of a series' pieces as
+  one reach path and one mean path. Only the line's own samples inside the plot count toward a bin's mean and count;
+  where it crosses a bin's edge and where the plot's edge cuts it only widen the bin's least and greatest. A bin the line
+  only crosses takes as its mean the mean of those crossings, so the line stays connected. A piece that is a single
+  sample keeps its whole bin. `binXySeries` takes those crossings as an optional `reach`, whose bins count 0
+  (plot.xychart D24, D31).

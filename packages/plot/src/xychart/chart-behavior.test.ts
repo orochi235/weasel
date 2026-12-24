@@ -1,4 +1,6 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import type { DrawCommand } from '@weasel-js/core';
+import { PATH_L, PATH_M } from '@weasel-js/geom';
 import { PLOT_THEME } from '../theme';
 import { compileTimeline } from '../timeline/compile';
 import { timelineSchema } from '../timeline/schema';
@@ -145,3 +147,69 @@ it('includes clipped line segments whose samples lie outside the plot', () => {
   const data = { kind: 'xychart' as const, y: { min: 0, max: 10 }, series: [{ kind: 'line' as const, values: [-5, 15, -5] }] };
   expect(xySummary(data, size, PLOT_THEME, measure, 1000).length).toBeGreaterThan(0);
 });
+
+/** Each subpath of a summary path, as its points in the plot's coordinates. */
+function subpaths(command: DrawCommand | undefined): [number, number][][] {
+  if (command?.kind !== 'path' || command.path.kind !== 'polygon') throw new Error('Missing summary path');
+  const { commands, coords, origin } = command.path;
+  const out: [number, number][][] = [];
+  let c = 0;
+  for (const cmd of commands) {
+    if (cmd === PATH_M) out.push([]);
+    if (cmd === PATH_M || cmd === PATH_L) {
+      out.at(-1)!.push([coords[c]! + (origin?.x ?? 0), coords[c + 1]! + (origin?.y ?? 0)]);
+      c += 2;
+    }
+  }
+  return out;
+}
+
+describe('a summarized line clipped to its plot', () => {
+  const data: XyChartData = { kind: 'xychart', y: { min: 0, max: 10 }, series: [{ kind: 'line', values: [2, 20, 2] }] };
+  const { layout } = compileXyChart(data, size, PLOT_THEME, measure);
+  const [s0, s1, s2] = layout.slots as [number, number, number];
+  // Where the full line leaves the plot going up, and comes back down into it.
+  const gap = [s0 + (s1 - s0) * (8 / 18), s1 + (s2 - s1) * (10 / 18)] as const;
+
+  it.each([
+    ['in one bin', 1000],
+    ['across adjacent bins', (s0 + s2) / 2],
+  ])('draws %s nothing over the stretch where the line is outside it, and never joins its pieces', (_, bin) => {
+    const [reach, mean, ...rest] = xySummary(data, size, PLOT_THEME, measure, bin);
+    expect(rest).toEqual([]);
+    for (const command of [reach, mean]) {
+      const pieces = subpaths(command);
+      expect(pieces).toHaveLength(2);
+      for (const piece of pieces) {
+        const xs = piece.map(([x]) => x);
+        expect(Math.max(...xs) <= gap[0] + 1e-6 || Math.min(...xs) >= gap[1] - 1e-6).toBe(true);
+      }
+    }
+    // Each piece's mean is its one sample's, not pulled up by where the plot's edge cuts it.
+    for (const piece of subpaths(mean)) for (const [, y] of piece) expect(y).toBeCloseTo(layout.value.position(2));
+  });
+
+  it('averages only the samples in each bin, not where the line crosses between them', () => {
+    const two: XyChartData = { kind: 'xychart', y: { min: -5, max: 15 }, series: [{ kind: 'line', values: [0, 10] }] };
+    const placed = compileXyChart(two, size, PLOT_THEME, measure).layout;
+    const [a, b] = placed.slots as [number, number];
+    const [, mean] = xySummary(two, size, PLOT_THEME, measure, (a + b) / 2);
+    const [piece, ...more] = subpaths(mean);
+    expect(more).toEqual([]);
+    expect(piece!.map(([, y]) => y)).toEqual([placed.value.position(0), placed.value.position(10)].map((y) => expect.closeTo(y, 6)));
+  });
+
+  it('keeps a bin a segment only crosses on the line, its mean from the line there', () => {
+    const steep: XyChartData = { kind: 'xychart', y: { min: -1, max: 11 }, series: [{ kind: 'line', values: [0, 10] }] };
+    const placed = compileXyChart(steep, size, PLOT_THEME, measure).layout;
+    const [a, b] = placed.slots as [number, number];
+    // Bins a tenth of the way apart: most hold no sample, only the line passing through.
+    const [, mean] = xySummary(steep, size, PLOT_THEME, measure, (b - a) / 10);
+    const [piece, ...more] = subpaths(mean);
+    expect(more).toEqual([]);
+    expect(piece!.length).toBeGreaterThan(8);
+    // The end bins hold a sample each; every bin between holds only the line crossing it, so its mean sits on the line.
+    for (const [x, y] of piece!.slice(1, -1)) expect(y).toBeCloseTo(placed.value.position(10 * (x - a) / (b - a)), 3);
+  });
+});
+
