@@ -5,7 +5,7 @@ import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '.
 import { arrowHead } from '../common/styles';
 import { ACC_WORDS, titleLines } from '../common/lines';
 import { mermaidEscaped, mermaidIds, oneLine } from '../common/text';
-import { ARCHITECTURE_COVERAGE } from './coverage';
+import { ARCHITECTURE_COVERAGE, isJunction } from './coverage';
 import type { ArchSide } from './parse';
 import { ICON_OUTLINES, SIDE_PORTS } from './read';
 
@@ -62,7 +62,7 @@ class ArchWriter {
 
   node(n: DataNode): void {
     const text = nodeLines(n, this.out.warnings, 'Mermaid');
-    if (n.outline === 'start' && text.every((t) => t === '')) {
+    if (isJunction(n)) {
       this.lines.push(`  junction ${this.id(n.id)}${this.in(n.id)}`);
       return;
     }
