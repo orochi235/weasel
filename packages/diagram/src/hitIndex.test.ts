@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { createScene, documentPose, type AffordanceRegion, type ChromeState, type Scene, type View } from '@weasel-js/core';
 import { EDGE_DERIVE_PATH } from './edge';
 import { edgeLabelSpec } from './edgeLabel';
-import { createLabelDragLayer, labelUnder } from './labelDragLayer';
+import { createLabelDragLayer, labelUnder, shownLabelAt } from './labelDragLayer';
 import { createPortLayer, sceneParticipants } from './portLayer';
 import { createPortAffordance, type ParticipantSource } from './portAffordance';
 
@@ -192,4 +192,37 @@ describe('createLabelDragLayer through its index', () => {
       expect(hits).toBeGreaterThan(20);
     });
   }
+
+  for (const seed of [1, 2, 3]) {
+    it(`gives a press on a locked label drawn over an editable one to neither (seed ${seed})`, () => {
+      const scene = diagram(seed);
+      const labels = scene.renderOrderNodes().filter((n) => n.id.endsWith('/label'));
+      labels.forEach((n, i) => { if (i % 3 === 0) scene.setLocked(n.id as never, true); });
+      const linearScene = Object.assign(Object.create(scene) as Sc, { getVersion: undefined });
+      const linear = createLabelDragLayer(linearScene as never) as ReturnType<typeof createPortLayer>;
+      const indexed = createLabelDragLayer(scene as never) as ReturnType<typeof createPortLayer>;
+      const s = state([], () => true);
+      const r = rng(seed);
+      const aimed = labels.map((n) => {
+        const b = documentPose(scene as never, scene.get(n.id) as never) as Rect;
+        return [b.x + r() * b.width, b.y + r() * b.height] as [number, number];
+      });
+      let refused = 0;
+      for (const [x, y] of [...points(scene, seed * 11), ...aimed]) {
+        const want = linear.hitTest(x, y, s, VIEWS[0]!, DIMS);
+        expect(indexed.hitTest(x, y, s, VIEWS[0]!, DIMS), `(${x}, ${y})`).toEqual(want);
+        const under = labelUnder(scene as never, { x, y });
+        expect(under).toEqual(labelUnder(linearScene as never, { x, y }));
+        // The label drawn on top decides: a locked one there gives no press to one beneath it.
+        const top = shownLabelAt(scene as never, { x, y });
+        expect(under?.labelId ?? null).toBe(top?.editable === true ? top.labelId : null);
+        if (top !== null && !top.editable) {
+          refused++;
+          expect(want).toBeNull();
+        }
+      }
+      expect(refused).toBeGreaterThan(0);
+    });
+  }
 });
+

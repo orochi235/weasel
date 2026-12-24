@@ -141,8 +141,6 @@ function labelsAt(scene: AnyScene, at: Vec2): Iterable<ShownLabel> {
   return near.map((i) => built.labels[i]!);
 }
 
-/** The draggable labels among them. */
-const draggableAt = (scene: AnyScene, at: Vec2): DraggableLabel[] => [...labelsAt(scene, at)].filter((l) => l.editable);
 
 /** Whether the label drawn at `box` covers world point `at`. */
 function holds(box: Bounds, at: Vec2): boolean {
@@ -161,15 +159,24 @@ function topmost<L extends DraggableLabel>(labels: Iterable<L>, at: Vec2): L | n
   return found;
 }
 
-/** The topmost draggable label whose box holds `at`, as its press scratch. */
-export function labelUnder(scene: AnyScene, at: Vec2): LabelScratch | null {
-  const found = topmost(draggableAt(scene, at), at);
-  return found && { targetId: found.labelId, labelId: found.labelId, edgeId: found.edgeId };
-}
-
 /** The label drawn topmost at `at`, `editable` or not. */
 export const shownLabelAt = (scene: AnyScene, at: Vec2): { labelId: string; edgeId: string; editable: boolean } | null =>
   topmost(labelsAt(scene, at), at);
+
+/** The label a press at `at` picks up: the one drawn topmost there, and only if an edit may touch it. A locked label
+ *  drawn over an editable one takes the press and gives nothing, as it does for a double-click (`edgeUnder`). */
+function draggableAt(scene: AnyScene, at: Vec2): DraggableLabel | null {
+  const top = topmost(labelsAt(scene, at), at);
+  if (top === null || !top.editable) return null;
+  const { editable: _e, ...label } = top;
+  return label;
+}
+
+/** The label a press at `at` picks up ({@link draggableAt}), as its press scratch. */
+export function labelUnder(scene: AnyScene, at: Vec2): LabelScratch | null {
+  const found = draggableAt(scene, at);
+  return found && { targetId: found.labelId, labelId: found.labelId, edgeId: found.edgeId };
+}
 
 function createLabelDragAffordance(scene: AnyScene, cursor: CursorSpec): Affordance {
   const regionsOf = (labels: Iterable<DraggableLabel>): readonly AffordanceRegion[] => {
@@ -191,7 +198,10 @@ function createLabelDragAffordance(scene: AnyScene, cursor: CursorSpec): Afforda
   return {
     id: LABEL_DRAG_LAYER_ID,
     regions: () => regionsOf(draggableLabels(scene)),
-    regionsAt: (_state, wx, wy) => regionsOf(draggableAt(scene, { x: wx, y: wy })),
+    regionsAt: (_state, wx, wy) => {
+      const found = draggableAt(scene, { x: wx, y: wy });
+      return regionsOf(found === null ? [] : [found]);
+    },
   };
 }
 
