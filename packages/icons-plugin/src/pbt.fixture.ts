@@ -40,6 +40,8 @@ export const templated = (s: string): string =>
   `\`${[...s].map((c) => {
     const code = c.codePointAt(0)!;
     if (c === '`' || c === '\\' || c === '$') return `\\${c}`;
+    // Bare, a template reads a carriage return, or one with its line feed, as a line feed.
+    if (c === '\r') return '\\r';
     if (code >= 0xd800 && code <= 0xdfff) return `\\u${code.toString(16)}`;
     return c;
   }).join('')}\``;
