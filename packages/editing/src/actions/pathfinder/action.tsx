@@ -1,5 +1,5 @@
 import type { IconRef } from '@weasel-js/icons';
-import { warnOutlines } from '@weasel-js/core';
+import { reachesLocked, warnOutlines } from '@weasel-js/core';
 import type { NodeId, Scene } from '@weasel-js/core';
 import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
@@ -7,7 +7,6 @@ import { icon } from '../../icons.gen';
 import { applyBooleanOp, previewBooleanOp, type BooleanOp, type BooleanOpOptions, type BooleanStrokes, type BooleansAdapter } from '../../booleans';
 import { resolveEntries } from '../../booleans/booleans';
 import { PATHFINDER_GROUP } from '../../actionGroups';
-import { anyLocked } from '../lockedWrites';
 
 const ID_FOR: Record<BooleanOp, string> = {
   union: 'pathfinder.union',
@@ -55,12 +54,13 @@ function opOptions(deps: ActionDeps): BooleanOpOptions {
   return { strokes: PATHFINDER_STROKES, ...(scale ? { scale } : {}) };
 }
 
-/** Whether `op` would rewrite a locked node: every operand it resolves is deleted for its result. */
+/** Whether `op` would remove a locked node: every operand it resolves is deleted for its result, and with it
+ *  whatever the scene removes alongside, as Delete counts it. */
 function operandLocked(deps: ActionDeps, adapter: BooleansAdapter, op: BooleanOp): boolean {
   const scene = deps.scene as Scene<unknown, string, unknown> | undefined;
   if (!scene) return false;
   const entries = resolveEntries(adapter, [...adapter.getSelection()] as NodeId[], op, opOptions(deps));
-  return Array.isArray(entries) && anyLocked(scene, entries.map((e) => e.id));
+  return Array.isArray(entries) && reachesLocked(scene, entries.map((e) => e.id));
 }
 
 /** What `enabled` answers, asking the question `run` answers (ruled 2026-11-09 and 2026-11-10): not applicable
