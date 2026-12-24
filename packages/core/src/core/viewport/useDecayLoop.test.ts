@@ -423,13 +423,14 @@ describe('useDecayLoop: a coast started from the onEnd of a canceled one', () =>
 
   it('does not start once the hook has unmounted', () => {
     const { result, unmount } = renderHook(() => useDecayLoop());
-    const next = coast();
+    const next = { ...coast(), position: vi.fn(() => ({ x: 0, y: 0 })) };
     const first = restarting(result.current, next);
     act(() => { result.current.start(first); });
     unmount();
     frames();
     expect(first.onEnd).toHaveBeenCalledExactlyOnceWith('cancel');
-    expect(next.onTick).not.toHaveBeenCalled();
+    // A start reads the position first, and no frame comes after an unmount to show the coast itself.
+    expect(next.position).not.toHaveBeenCalled();
     expect(next.onEnd).not.toHaveBeenCalled();
   });
 
