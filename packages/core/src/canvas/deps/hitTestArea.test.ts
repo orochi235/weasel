@@ -474,6 +474,22 @@ describe('intersect reads a closed outline by whether it is filled', () => {
     expect(hitTestLassoPolygon(scene, insideLasso, 'intersect')).toEqual([]);
   });
 
+  it('a two-vertex lasso takes what its line crosses and encloses nothing', () => {
+    const filled = sceneOf(box, { path: square, fill: { paint: { kind: 'solid', color: '#ff0000' } }, stroke });
+    const hollow = sceneOf(box, { path: square, fill: null, stroke });
+    const across = [{ x: -10, y: 50 }, { x: 110, y: 50 }];
+    const diagonal = [{ x: -10, y: -20 }, { x: 60, y: 50 }];
+    const within = [{ x: 40, y: 50 }, { x: 60, y: 50 }];
+    for (const line of [across, diagonal]) {
+      expect(hitTestLassoPolygon(filled, line, 'intersect')).toEqual(['sq']);
+      expect(hitTestLassoPolygon(hollow, line, 'intersect')).toEqual(['sq']);
+      expect(hitTestLassoPolygon(filled, line, 'enclosed')).toEqual([]);
+    }
+    expect(hitTestLassoPolygon(filled, within, 'intersect')).toEqual(['sq']);
+    expect(hitTestLassoPolygon(hollow, within, 'intersect')).toEqual([]);
+    expect(hitTestLassoPolygon(filled, [{ x: 50, y: 50 }, { x: 50, y: 50 }], 'intersect')).toEqual([]);
+  });
+
   it('a marquee across the outline of an unfilled square takes it', () => {
     const scene = sceneOf(box, { path: square, fill: null, stroke });
     expect(hitTestRect(scene, acrossEdge)).toEqual(['sq']);
