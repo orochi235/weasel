@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -18,6 +19,7 @@ const EXTEND = { metaKey: true, ctrlKey: true };
 
 /** Stoat at 100%, where a world unit is a CSS pixel, once the canvas has registered its actions. */
 async function atHome() {
+  await page.viewport(1280, 800);
   const view = render(<Stoat />);
   const canvas = view.container.querySelector('canvas')!;
   const button = (name: string) => view.getByRole('button', { name });
@@ -108,4 +110,31 @@ it('extends selection with Shift+Arrow in the Boxes list', async () => {
   fireEvent.click(start);
   fireEvent.keyDown(start, { key: 'ArrowDown', shiftKey: true });
   expect(selected()).toEqual(['Start', 'Group (Work, Done)']);
+});
+
+it('stops the seam where the panels reach the edge of the frame, and gives the width back when it widens', async () => {
+  await page.viewport(1280, 700);
+  const view = render(<div style={{ width: 1200, height: 560 }}><Stoat /></div>);
+  const frame = view.container.firstElementChild as HTMLElement;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const seam = view.getByRole('separator', { name: 'Resize panels' });
+  const width = () => panels.getBoundingClientRect().width;
+  fireEvent.keyDown(seam, { key: 'End' });
+  await expect.poll(width).toBe(480);
+
+  frame.style.width = '832px';
+  await expect.poll(width).toBeLessThan(480);
+  fireEvent.keyDown(seam, { key: 'End' });
+  const edge = () => panels.getBoundingClientRect().right - frame.getBoundingClientRect().right;
+  expect(edge()).toBeLessThanOrEqual(0);
+  expect(view.container.querySelector('.stoat-stage')!.clientWidth).toBe(560);
+
+  frame.style.width = '1200px';
+  await expect.poll(width).toBe(480);
+});
+
+it('keeps the panels as tall as the canvas in a short, narrow frame', async () => {
+  await page.viewport(1280, 700);
+  const view = render(<div style={{ width: 400, height: 260, overflow: 'auto' }}><Stoat /></div>);
+  expect(view.getByRole('complementary', { name: 'Panels' }).clientHeight).toBeGreaterThanOrEqual(320);
 });
