@@ -5,11 +5,15 @@
   "packages/quantity/src/bands.ts",
   "packages/quantity/src/catalog.ts",
   "packages/quantity/src/composite.ts",
+  "packages/quantity/src/cssUnits.ts",
   "packages/quantity/src/endless.ts",
   "packages/quantity/src/fieldLocale.ts",
   "packages/quantity/src/index.ts",
   "packages/quantity/src/infinity.ts",
-  "packages/quantity/src/kind.ts"
+  "packages/quantity/src/kind.ts",
+  "packages/quantity/src/kinds/instantLocalized.ts",
+  "packages/quantity/src/kinds/instantParse.ts",
+  "packages/quantity/src/kinds/instantZone.ts"
  ],
  "occasions": [
   {
@@ -67,6 +71,61 @@
    "at": "2026-12-05T23:29:30.866Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.318773,
+   "minutes": 1.5649,
+   "at": "2026-12-24T01:16:58.597Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.45322679999999993,
+   "minutes": 2.6395999999999997,
+   "at": "2026-12-24T01:19:45.887Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.34405299999999994,
+   "minutes": 1.6541333333333332,
+   "at": "2026-12-24T01:21:31.412Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.329194,
+   "minutes": 1.4654,
+   "at": "2026-12-24T01:23:02.722Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.31397659999999994,
+   "minutes": 1.2606,
+   "at": "2026-12-24T01:24:22.705Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -558,6 +617,592 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "bands.ts is an empty leftover module",
+   "where": "packages/ui/src/components/BandEditor/bands.ts:1",
+   "severity": "low",
+   "scenario": "Commit 6c931432ae moved the band model into `@weasel-js/quantity` and deleted all 184 lines, but left the file in place at 0 bytes. Nothing imports it (no match for `BandEditor/bands` or `./bands` under packages/ui). Under the root tsconfig's `isolatedModules: true`, a file with no import or export is a global script. Depending on the compiler, that can raise TS1208. Either way, it reads as if the band model still lives here.",
+   "fix": [
+    "packages/ui/src/components/BandEditor/bands.ts"
+   ],
+   "size": "line",
+   "cause": "file emptied instead of deleted in a move",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.BandEditor",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D23",
+    "sightings": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Released unit names accumulate in the catalog",
+   "where": "packages/quantity/src/catalog.ts:135 (registerUnit)",
+   "severity": "low",
+   "scenario": "A document editor registers document-specific units when opening a file and calls every release callback when closing it. Each distinct canonical name stays in listOrder for the lifetime of the page, so repeatedly opening documents with different names grows retained state despite teardown.",
+   "fix": [
+    "packages/quantity/src/catalog.ts"
+   ],
+   "size": "design",
+   "cause": "permanent order map for transient names",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Edge reach permits moves beyond the requested limit",
+   "where": "packages/quantity/src/bands.ts:112 (edgeReach)",
+   "severity": "low",
+   "scenario": "With edges [0, 10, 20], locks [false, true], and limits [12, 30], requesting a minimum of 12 yields 10. The locked span caps the minimum at 10, so the constraints conflict, but the returned reach silently permits travel below 12 instead of exposing the conflict.",
+   "fix": [
+    "packages/quantity/src/bands.ts"
+   ],
+   "size": "design",
+   "cause": "conflicting limits collapsed outside the allowed interval",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Scientific exponents retain an ASCII minus in formatted parts",
+   "where": "packages/quantity/src/kind.ts:88 (intlParts)",
+   "severity": "low",
+   "scenario": "Calling the public intlParts helper with 0.001, en-US, and scientific notation produces a number part containing 1E-3. The helper normalizes a leading minus to U+2212 but leaves the exponent's exponentMinusSign part as ASCII despite merging it into the same number run.",
+   "fix": [
+    "packages/quantity/src/kind.ts"
+   ],
+   "size": "line",
+   "cause": "exponentMinusSign omitted from sign normalization",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A nonexistent spring-forward time silently becomes an earlier time",
+   "where": "packages/quantity/src/kinds/instantZone.ts:55 (msInZone)",
+   "severity": "medium",
+   "scenario": "Parsing 2026-03-08 02:30 in America/New_York returns 06:30 UTC, which formats as 01:30 in New York. The two offset samples land on different sides of the transition, and the returned instant does not match the typed wall time. The instant parser promises NaN for text that does not name an instant.",
+   "fix": [
+    "packages/quantity/src/kinds/instantZone.ts"
+   ],
+   "size": "function",
+   "cause": "resolved instant is never checked against the requested wall clock",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "ISO offset components accept out-of-range hours and minutes",
+   "where": "packages/quantity/src/kinds/instantParse.ts:23 (isoMs)",
+   "severity": "medium",
+   "scenario": "Editing an ISO timestamp and typing 2026-11-26T14:32+01:60 commits the same instant as +02:00. Typing +24:00 likewise shifts the instant by a day. Invalid offset components should produce NaN just as invalid clock components do.",
+   "fix": [
+    "packages/quantity/src/kinds/instantParse.ts"
+   ],
+   "size": "line",
+   "cause": "unchecked offset components",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Flexible day periods reject text the same display writes",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:110 (wordsOf)",
+   "severity": "medium",
+   "scenario": "An en-US instant with 12-hour hours, minutes, and dayPeriod long can show 9:30 in the morning. The reader samples only 03:00 and 15:00, yielding at night and in the afternoon, so its regex cannot read the morning text.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts"
+   ],
+   "size": "design",
+   "cause": "assumes all day periods can be represented by two samples",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Narrow month names silently commit a different month",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:110 (wordsOf)",
+   "severity": "low",
+   "scenario": "An en-US date with month narrow displays March 15, 2026 with the month token M. The month lookup stores May over March for M, and committing the displayed text changes March to May. An ambiguous token needs a disambiguation rule or rejection.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts"
+   ],
+   "size": "design",
+   "cause": "later colliding month abbreviations overwrite earlier ones",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A shown time-zone abbreviation cannot disambiguate the repeated fall-back hour",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:28 (localizedWall)",
+   "severity": "medium",
+   "scenario": "An America/New_York display with timeZoneName short writes 01:30 EST for the second 01:30 on November 1, 2026. The parser discards EST and the offset solver selects the first 01:30, in EDT, moving the instant an hour earlier.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts",
+    "packages/quantity/src/kinds/instantZone.ts",
+    "packages/quantity/src/kinds/instantParse.ts"
+   ],
+   "size": "design",
+   "cause": "time-zone parts are matched but discarded",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Typed 24-hour times wrap to midnight on the same date",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:48 (wallFrom)",
+   "severity": "low",
+   "scenario": "A field configured with hourCycle h23 accepts an edited time of 24:30 as 00:30. Only a display using h24 writes midnight with hour 24, but the parser rewrites 24 for every display before validating the hour.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional 24-to-0 normalization",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Two CSS absolute length units have no catalog metadata",
+   "where": "packages/quantity/src/catalog.ts:67 (BUILTIN)",
+   "severity": "low",
+   "scenario": "CSS_LENGTH_UNITS accepts pc and q, yet a caller resolving a parsed 2pc or 8q to its catalog CSS metadata gets undefined. The absolute lengths in, cm, mm, pt, and px have metadata through the same lookup.",
+   "fix": [
+    "packages/quantity/src/catalog.ts"
+   ],
+   "size": "line",
+   "cause": "CSS catalog omits picas and quarter-millimeters",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An origin on the 31st prevents a month-and-year display from reading shorter months",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:48 (wallFrom)",
+   "severity": "medium",
+   "scenario": "An instant with origin Date.UTC(2026, 0, 31), UTC, and fields { month: 'long', year: 'numeric' } writes February 2026 for any instant in February. On commit the reader fills in day 31 from the origin and rejects its own text. A missing day needs a valid representative inside the shown month.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts"
+   ],
+   "size": "function",
+   "cause": "origin day copied into a different month without validation or adjustment",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Raising the minimum past an existing seam creates a reversed band",
+   "where": "packages/quantity/src/bands.ts:24 (normalizeBands)",
+   "severity": "medium",
+   "scenario": "A controlled BandEditor has bands starting at 0, 25 and 75 over 0–100. Raise its minimum to 50 while retaining the bands → normalization produces starts 50, 25 and 75. bandBounds now returns [50, 25] for the first band, violating the partition invariant and leaving a seam outside the new range.",
+   "fix": [
+    "packages/quantity/src/bands.ts"
+   ],
+   "size": "design",
+   "cause": "only the first start is reconciled with the new minimum",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Range suffix elision can hide that the ends use different units",
+   "where": "packages/quantity/src/composite.ts:40 (sameMeasure)",
+   "severity": "low",
+   "scenario": "Register a custom `survey-foot` with symbol `ft`, then call `presentRange(tag(2, unit('foot')), tag(5, unit('survey-foot')))` → both quantity tags have no unit and both displays have kind `unit`, so the result is `2–5ft`. The explicit display units differ, so each end should retain its own suffix as the spoken output does.",
+   "fix": [
+    "packages/quantity/src/composite.ts"
+   ],
+   "size": "function",
+   "cause": "comparison ignores the display's explicit unit",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Thai instant displays cannot parse their own dates",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:76 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Format a date using `instant({ timeZone: 'UTC' })` and `th-TH` → Intl writes the date in the locale's default Buddhist calendar, then parsing that same string returns NaN because the parser refuses the calendar. The documented localized format should read back, or the display should consistently use a calendar its reader supports.",
+   "fix": [
+    "packages/quantity/src/kinds/time.ts"
+   ],
+   "size": "design",
+   "cause": "formatter and parser support different calendars",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Changing the viewer's time zone leaves cached instant conversions in the old zone",
+   "where": "packages/quantity/src/kinds/instantZone.ts:34 (zoneFormat)",
+   "severity": "low",
+   "scenario": "Format an ISO instant without a timeZone while the viewer's zone is New York, then change the system zone to Los Angeles without reloading the app → the same cached Intl.DateTimeFormat keeps using New York. A localized instant uses a fresh formatter and can now display Los Angeles time while its parser still converts in New York.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts"
+   ],
+   "size": "function",
+   "cause": "cache keys omit the resolved default time zone",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A catalog collision makes a unit format with another unit's symbol",
+   "where": "packages/quantity/src/catalog.ts:181 (unitSymbol)",
+   "severity": "medium",
+   "scenario": "Register a custom unit with symbol `rod`, then another unit with symbol `rd` and alias `rod`. Looking up the first unit by its canonical name still succeeds, but formatting it emits `rod`, which the same catalog now resolves to the second unit. A conversion table containing both canonical names can then parse the formatted value with the second unit's scale.",
+   "size": "design",
+   "cause": "formatting chooses forms without checking current ownership of their text",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Equivalent unit spellings prevent a range from sharing its suffix",
+   "where": "packages/quantity/src/composite.ts:40 (sameMeasure)",
+   "severity": "low",
+   "scenario": "Format a range with endpoints `tag(2, unit(), 'foot')` and `tag(5, unit(), 'ft')`. Both endpoints use the same catalog unit and display `ft`, but the range writes `2ft–5ft` instead of the documented shared suffix `2–5ft`.",
+   "size": "function",
+   "cause": "comparison of raw tag spellings",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An explicit numbering system can make the parser reject the digits it displays",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:35 (localizedWall)",
+   "severity": "low",
+   "scenario": "Use en-US and `fields: { year: 'numeric', month: 'numeric', day: 'numeric', numberingSystem: 'arab' }`. The formatter writes Arabic-Indic digits. The parser normalizes digits using the base locale instead of the formatter's numbering system, so the numeric fields do not match as numbers.",
+   "size": "function",
+   "cause": "digit normalization ignores DateTimeFormat field options",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A weekday that contradicts the date is silently ignored",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:48 (wallFrom)",
+   "severity": "low",
+   "scenario": "Edit the weekday of an en-US full date from `Thursday, November 26, 2026` to `Friday, November 26, 2026`. The parser recognizes Friday but still commits Thursday, despite the entered fields naming no consistent date.",
+   "size": "function",
+   "cause": "parsed weekday never checked against the resolved date",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Twelve-hour parsing normalizes invalid hours into valid times instead of rejecting them",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:55 (wallFrom)",
+   "severity": "medium",
+   "scenario": "Type `Nov 26, 2026, 25:32 PM` into an en-US default instant display → the modulo maps 25 to 1 and the input commits as 13:32 instead of failing validation.",
+   "size": "line",
+   "cause": "modulo applied before validating the hour cycle",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Moving seams can reverse a band or put it outside the partition",
+   "where": "packages/quantity/src/bands.ts:53 (withSeams)",
+   "severity": "medium",
+   "scenario": "Call the documented seam edit on bands starting at 0, 30 and 60 in a 0–100 range with replacement seams [70, 60] → the middle band gets bounds [70, 60] despite the module's guarantee that its operations preserve the partition.",
+   "size": "design",
+   "cause": "unconstrained replacement seams are copied directly",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A weekday-only display parses every weekday as the origin's date",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:58 (wallFrom)",
+   "severity": "low",
+   "scenario": "With UTC, Monday as origin, and `fields: { weekday: 'long' }`, type `Tuesday` → the parser recognizes Tuesday but returns Monday at midnight. A successful parse should display the named weekday.",
+   "size": "design",
+   "cause": "the recognized weekday is ignored when constructing the date",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A short seam list creates bands with undefined starts",
+   "where": "packages/quantity/src/bands.ts:53 (withSeams)",
+   "severity": "low",
+   "scenario": "An editor derives one seam for a two-band layout, then applies that edit to the current three-band layout after another split. Applying [12] to band starts [0, 10, 20] returns starts [0, 12, undefined], so the result no longer partitions the range and bandBounds returns an undefined endpoint.",
+   "size": "function",
+   "cause": "unchecked seam count",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Locale probes accept a parser that consistently returns the wrong number",
+   "where": "packages/quantity/src/fieldLocale.ts:50 (roundTrips)",
+   "severity": "low",
+   "scenario": "A registered decimal replacement for whole-number editing accidentally rounds every parsed value to an integer while retaining decimal formatting. Both de-DE and en-US parse their displayed 0.5 probe as the same integer, so the locale check passes instead of detecting that the field cannot read back what it shows.",
+   "size": "function",
+   "cause": "parser output used as its own reference",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -576,8 +1221,28 @@
     "at": "2026-11-26T05:20:03.529Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 3048
  },
  "lines": 912,
- "firstArea": "quantity_1"
+ "firstArea": "quantity_1",
+ "reviewAt": "8d433233b5ebd425e3d6543d1b9a53fa9266be0d",
+ "fixMoves": [
+  {
+   "run": 356,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "6aebf52e5bd55c1dc50bd166e3f5928d67d95be5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "6aebf52e5bd55c1dc50bd166e3f5928d67d95be5",
+   "to": "8d433233b5ebd425e3d6543d1b9a53fa9266be0d",
+   "kept": 0.982,
+   "gained": 4
+  }
+ ]
 }

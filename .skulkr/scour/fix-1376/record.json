@@ -1,0 +1,351 @@
+{
+ "run": 1376,
+ "areas": [
+  {
+   "area": "quantity.catalog",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1ae5be6fdb82e697a1849070c3774ede14d8b8c8",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts",
+        "packages/quantity/src/kinds/instantZone.ts",
+        "packages/quantity/src/kinds/instantParse.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/quantity/src/kinds/instantParse.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/quantity/src/kinds/instantZone.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/bands.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/bands.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/bands.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/bands.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] a shown zone abbreviation cannot pick the repeated hour (scour): fixed 87968104ca",
+       "sha": "87968104ca"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] an explicit numbering system's digits are rejected (scour): fixed f529bef8a1",
+       "sha": "f529bef8a1"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] 24:30 wraps to 00:30 on an h23 display (scour): fixed 87968104ca",
+       "sha": "87968104ca"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] an origin on the 31st blocks shorter months (scour): fixed 87968104ca",
+       "sha": "87968104ca"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] a contradictory weekday is ignored (scour): fixed 87968104ca",
+       "sha": "87968104ca"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] `25:32 PM` reads as 13:32 (scour): fixed 87968104ca",
+       "sha": "87968104ca"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] a weekday-only display always reads the origin's date (scour): fixed 87968104ca",
+       "sha": "87968104ca"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] flexible day periods are rejected (scour): fixed 87968104ca",
+       "sha": "87968104ca"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] narrow month names commit another month (scour): fixed 87968104ca",
+       "sha": "87968104ca"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] ISO offsets accept `+01:60` and `+24:00` (scour): fixed c496823f6e",
+       "sha": "c496823f6e"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] cached conversions keep the viewer's old time zone (scour): fixed 41099ceb16",
+       "sha": "41099ceb16"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a skipped spring-forward time reads as an earlier one (scour): fixed f4d8b42471",
+       "sha": "f4d8b42471"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] raising the minimum past a seam reverses a band (scour): fixed 194ffe9007",
+       "sha": "194ffe9007"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] `withSeams` can reverse a band or leave the range (scour): fixed 194ffe9007",
+       "sha": "194ffe9007"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] a short seam list gives undefined starts (scour): fixed 194ffe9007",
+       "sha": "194ffe9007"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] `edgeReach` goes past its limit (scour): fixed 726e1ced0c. The `minSpan` case now keeps the limit. The ledger's locked-band example still returns 10, as the ruling directs, and the doc comment says so.",
+       "sha": "726e1ced0c"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1376-quantity.catalog-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4646,
+       "total": 4646
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.3823624,
+     "minutes": 19.1802
+    },
+    {
+     "n": 2,
+     "on": "ff0fa7f6e5c5d7725cd4259fe4a9f794f11f8f86",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/quantity/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/composite.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/composite.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kind.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] CSS picas and quarter-millimeters have no catalog metadata (scour): fixed 336ff60f4c",
+       "sha": "336ff60f4c"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] released unit names accumulate in the catalog (scour): fixed 9457964158. Names are now held through `createHolds`. The re-registration order is recorded in `docs/unruled.md`.",
+       "sha": "9457964158"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a catalog collision formats a unit with another unit's symbol (scour): fixed a9327ee2f4. The fallback order is recorded in `docs/unruled.md`. When every form of a unit is taken, `unitSpellings` returns the one text `unitSymbol` writes.",
+       "sha": "a9327ee2f4"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] range suffix elision hides that the ends use different units (scour): fixed ab078e8d98. This is the same rule as D16, so the comparison now uses the unit each end shows instead of adding another case. With D39 also in, the reported example reads `2′–5ft`.",
+       "sha": "ab078e8d98"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] equivalent unit spellings stop a range sharing its suffix (scour): fixed ab078e8d98, the same commit as D36",
+       "sha": "ab078e8d98"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] scientific exponents keep an ASCII minus in formatted parts (scour): fixed a990de13f1. One helper in `number.ts` now serves both `intlParts` and `numberTextIn`.",
+       "sha": "a990de13f1"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1376-quantity.catalog-b2",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4646,
+       "total": 4646
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.4413305999999997,
+     "minutes": 16.998083333333334
+    }
+   ]
+  }
+ ],
+ "commit": "1ae5be6fdb82e697a1849070c3774ede14d8b8c8",
+ "on": "main",
+ "started": "2026-12-24T04:26:35.253Z"
+}
