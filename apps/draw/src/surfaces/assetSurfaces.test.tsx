@@ -192,6 +192,15 @@ describe('the Simplify and Offset and Fillet assets', () => {
     expect(screen.queryByRole('menuitem', { name: 'Show as panel' })).toBeNull();
   });
 
+  it('hand focus to a command-row asset\'s panel when it moves there from the row', () => {
+    renderWithIcons(<App />);
+    const simplify = strip().getByRole('button', { name: 'Simplify' });
+    act(() => simplify.focus());
+    act(() => { fireEvent.contextMenu(simplify); });
+    click(screen.getByRole('menuitem', { name: 'Show as panel' }));
+    expect(document.activeElement).toBe(sidebar().getByRole('button', { name: /Show Simplify and Offset as/ }));
+  });
+
   it('draw Fillet in a panel', () => {
     surfaces({ fillets: { surface: 'panel' } });
     renderWithIcons(<App />);

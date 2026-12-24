@@ -107,6 +107,34 @@ describe('surface assets', () => {
     expect(drawPrefs().get('ui.surfaces').path).toEqual({ surface: 'bar', hidden: false });
   });
 
+  it('hand focus to the surface they move to when switched from where focus was', () => {
+    renderWithIcons(<App />);
+    const join = within(strip().getByRole('toolbar', { name: 'Path' })).getByRole('button', { name: 'Join' });
+    act(() => join.focus());
+    act(() => { fireEvent.contextMenu(join); });
+    click(screen.getByRole('menuitem', { name: 'Show as panel' }));
+    expect(document.activeElement).toBe(sidebar().getByRole('button', { name: /Show Path as/ }));
+
+    click(sidebar().getByRole('button', { name: /Show Path as/ }));
+    click(screen.getByRole('menuitem', { name: 'Show as menu' }));
+    expect(document.activeElement).toBe(strip().getByRole('button', { name: 'Path' }));
+
+    click(strip().getByRole('button', { name: 'Path' }));
+    click(screen.getByRole('menuitem', { name: 'Show as toolbar' }));
+    expect(strip().getByRole('toolbar', { name: 'Path' })).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('leave focus where it is when Preferences move a surface', () => {
+    renderWithIcons(<><button type="button">Elsewhere</button><App /></>);
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    act(() => elsewhere.focus());
+    act(() => {
+      const all = drawPrefs().get('ui.surfaces');
+      drawPrefs().set('ui.surfaces', { ...all, path: { ...all.path, surface: 'panel' } });
+    });
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
   const ORDER = { '': ['anchors', 'path', 'pathEffects'] };
   const setPath = (state: object) => act(() => {
     const all = drawPrefs().get('ui.surfaces');

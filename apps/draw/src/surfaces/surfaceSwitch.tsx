@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { defineAction, useAction, useMenus, type Action, type MenuDef } from '@weasel-js/core';
 import { pref, type PrefAction, type PrefGroup } from '@weasel-js/prefs';
 import { MenuButton } from '@weasel-js/ui/components/MenuButton';
 import { usePref } from '../prefs';
 import { SURFACE_ASSETS } from './assets';
+import { requestSurfaceFocus } from './surfaceFocus';
 import { surfaceOf, useSetSurface } from './surfaceState';
 import type { SurfaceAsset, SurfaceKind } from './types';
 import { getOwn } from '@weasel-js/registry';
@@ -60,6 +61,15 @@ function SwitchAction({ action }: { action: Action }) {
   return null;
 }
 
+/** `useSetSurface` for the switch commands: the asset's new surface also takes the focus its old one took away. */
+function useSwitchSurface(): (id: string, surface: SurfaceKind) => void {
+  const setSurface = useSetSurface();
+  return useCallback((id: string, surface: SurfaceKind) => {
+    requestSurfaceFocus(id);
+    setSurface(id, surface);
+  }, [setSurface]);
+}
+
 /** The assets that can move: those allowing more than one surface. */
 const SWITCHABLE = SURFACE_ASSETS.filter((a) => a.surfaces.length > 1);
 
@@ -67,7 +77,7 @@ const SWITCHABLE = SURFACE_ASSETS.filter((a) => a.surfaces.length > 1);
  *  context menu on its bar or menu button. */
 export function SwitchMenus() {
   const [value] = usePref('ui.surfaces');
-  const setSurface = useSetSurface();
+  const setSurface = useSwitchSurface();
   const actions = useMemo(() => SWITCHABLE.map((asset) => switchAction(asset, setSurface)), [setSurface]);
   const defs = useMemo(
     (): MenuDef[] => SWITCHABLE.map((asset) => ({
@@ -82,7 +92,7 @@ export function SwitchMenus() {
 
 /** A panel header's switch: the surface it is on, opening the others. */
 export function SurfaceSwitchButton({ asset, current }: { asset: SurfaceAsset; current: SurfaceKind }) {
-  const setSurface = useSetSurface();
+  const setSurface = useSwitchSurface();
   const choices = switchChoices(asset, current);
   if (choices.length === 0) return null;
   return (
