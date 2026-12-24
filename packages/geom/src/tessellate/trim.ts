@@ -16,6 +16,8 @@ interface Sample {
   a: number; b: number; t: number;
   w: number;
   o: number;
+  /** The `bevels` flag: a vertex's own, 0 at a point between two, where there is no join. */
+  v: number;
   /** Index of the first original point at or after this sample. */
   next: number;
 }
@@ -42,7 +44,7 @@ function sampleAt(
 
   const w = W ? lerp(W[i - 1], W[i], f) : 0;
   const o = O ? lerp(O[i - 1], O[i], f) : 0;
-  return { x: lerp(px, qx, f), y: lerp(py, qy, f), a, b, t, w, o, next: i };
+  return { x: lerp(px, qx, f), y: lerp(py, qy, f), a, b, t, w, o, v: 0, next: i };
 }
 
 /** Point `i` of `pl` as a sample, less where it falls among the points. */
@@ -50,7 +52,10 @@ function vertexSample(
   pl: Polyline, A: Uint32Array, B: Uint32Array, T: Float32Array, W: Float32Array | undefined, O: Float32Array | undefined,
   i: number,
 ): Omit<Sample, 'next'> {
-  return { x: pl.points[i * 2], y: pl.points[i * 2 + 1], a: A[i], b: B[i], t: T[i], w: W ? W[i] : 0, o: O ? O[i] : 0 };
+  return {
+    x: pl.points[i * 2], y: pl.points[i * 2 + 1], a: A[i], b: B[i], t: T[i], w: W ? W[i] : 0, o: O ? O[i] : 0,
+    v: pl.bevels ? pl.bevels[i] : 0,
+  };
 }
 
 /** Float32 rounding relative to a length, with headroom: what an inset measured in
@@ -155,13 +160,16 @@ function cutBetween(
   const aOut: number[] = [];
   const bOut: number[] = [];
   const tOut: number[] = [];
+  const V = pl.bevels;
   const wOut: number[] | undefined = W ? [] : undefined;
   const oOut: number[] | undefined = O ? [] : undefined;
+  const vOut: number[] | undefined = V ? [] : undefined;
   const push = (s: Sample) => {
     points.push(s.x, s.y);
     aOut.push(s.a); bOut.push(s.b); tOut.push(s.t);
     if (wOut) wOut.push(s.w);
     if (oOut) oOut.push(s.o);
+    if (vOut) vOut.push(s.v);
   };
 
   if (!headOnVertex) push(head);
@@ -170,6 +178,7 @@ function cutBetween(
     aOut.push(A[i]); bOut.push(B[i]); tOut.push(T[i]);
     if (wOut) wOut.push(W![i]);
     if (oOut) oOut.push(O![i]);
+    if (vOut) vOut.push(V![i]);
   }
   if (!tailOnVertex) push(tail);
 
@@ -182,6 +191,7 @@ function cutBetween(
     anchorT: new Float32Array(tOut),
     ...(wOut ? { widths: new Float32Array(wOut) } : {}),
     ...(oOut ? { offsets: new Float32Array(oOut) } : {}),
+    ...(vOut ? { bevels: new Uint8Array(vOut) } : {}),
   };
   return { polyline, start: headOnVertex ? cum[head.next] : from };
 }

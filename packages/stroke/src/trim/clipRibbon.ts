@@ -117,7 +117,10 @@ export function clipRibbon(
     for (let v = from; v < out.verts.length / 2; v++) trim.push(out.lengths![v] ?? 0, length, kind);
   };
 
-  for (const pl of polylines) {
+  for (const line of polylines) {
+    // Which joins bevel for their taper is read on the whole line, which every piece cut from it keeps.
+    const bevels = joinBevels(line, style);
+    const pl = bevels ? { ...line, bevels } : line;
     const length = polylinesLength([pl]);
     const pieces: MeasuredPolyline[] = [];
     const firstIndex = out.idx.length;
@@ -172,9 +175,7 @@ function cumulative(pl: Polyline): Float64Array {
 function expandPieces(pieces: MeasuredPolyline[], style: RibbonStyle, out: RibbonOut, into: MeasuredPolyline[]): void {
   for (const piece of pieces) {
     expandPolyline(piece, style, out, piece.lengths);
-    // A cut end rebuilds a join from a slice of its segments, which tapers less than the whole.
-    const bevels = joinBevels(piece, style);
-    into.push(bevels ? { ...piece, bevels } : piece);
+    into.push(piece);
   }
 }
 

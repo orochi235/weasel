@@ -303,6 +303,14 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     expect(disagreements(pathFromD('M0 0 L100 0 L100 100'), stroke, { end: 101 / 200 })).toEqual([]);
   });
 
+  it('keeps a corner that bevels for its taper beveled under a dash that cuts its segments', () => {
+    const stroke: Stroke = { ...BASE, width: 1, join: 'miter', vertexWidths: [2, 6, 6], dash: [20, 75] };
+    const path = pathFromD('M0 0 L100 0 L100 100');
+    for (const trim of [{}, { start: 0.4 }, { start: 0.45, end: 0.6 }]) {
+      expect(disagreements(path, stroke, trim), JSON.stringify(trim)).toEqual([]);
+    }
+  });
+
   it('draws nothing for an empty window', () => {
     expect(clipWindow(clipRibbon(ZIGZAG, BASE), ZIGZAG, { start: 0.6, end: 0.4 })).toBeNull();
   });

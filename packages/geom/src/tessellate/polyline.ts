@@ -52,6 +52,11 @@ export interface Polyline {
    *  distance less the left's. Set alongside `widths` only when the two sides
    *  differ somewhere; undefined means centered. */
   offsets?: Float32Array;
+  /** Per point, 1 where a stroke's join there bevels for the taper of the segments meeting at it, 0 where it does
+   *  not: decided once on the whole line, so a piece cut from it, whose segments taper less, keeps each join's
+   *  shape. Carried through every cut, a new cut end taking 0, as it has no join. Undefined where no join bevels for
+   *  its taper. */
+  bevels?: Uint8Array;
 }
 
 /** A polyline's three anchor arrays. */

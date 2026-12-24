@@ -18,6 +18,7 @@ interface Run {
   w: number[] | null;
   o: number[] | null;
   l: number[] | null;
+  v: number[] | null;
   origin: Polyline['origin'];
 }
 
@@ -28,15 +29,17 @@ interface At {
   w: number;
   o: number;
   l: number;
+  /** The `bevels` flag, 0 at a point between two. */
+  v: number;
 }
 
 /** Which optional channels a run carries, and the origin its points are measured from. */
-interface Channels { w: boolean; o: boolean; l: boolean; origin: Polyline['origin'] }
+interface Channels { w: boolean; o: boolean; l: boolean; v: boolean; origin: Polyline['origin'] }
 
 function runFrom(p: At, has: Channels): Run {
   return {
     pts: [p.x, p.y], a: [p.a], b: [p.b], t: [p.t],
-    w: has.w ? [p.w] : null, o: has.o ? [p.o] : null, l: has.l ? [p.l] : null,
+    w: has.w ? [p.w] : null, o: has.o ? [p.o] : null, l: has.l ? [p.l] : null, v: has.v ? [p.v] : null,
     origin: has.origin,
   };
 }
@@ -46,6 +49,7 @@ function extend(run: Run, p: At): void {
   run.w?.push(p.w);
   run.o?.push(p.o);
   run.l?.push(p.l);
+  run.v?.push(p.v);
 }
 
 function toPolyline(run: Run, closed = false): MeasuredPolyline {
@@ -60,6 +64,7 @@ function toPolyline(run: Run, closed = false): MeasuredPolyline {
   if (run.w) pl.widths = new Float32Array(run.w);
   if (run.o) pl.offsets = new Float32Array(run.o);
   if (run.l) pl.lengths = new Float64Array(run.l);
+  if (run.v) pl.bevels = new Uint8Array(run.v);
   return pl;
 }
 
@@ -137,10 +142,11 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
   const W = pl.widths;
   const O = pl.offsets;
   const L = pl.lengths;
-  const has: Channels = { w: !!W, o: !!O, l: !!L, origin: pl.origin };
+  const V = pl.bevels;
+  const has: Channels = { w: !!W, o: !!O, l: !!L, v: !!V, origin: pl.origin };
   const pointAt = (i: number): At => ({
     x: pl.points[i * 2], y: pl.points[i * 2 + 1], a: plA[i], b: plB[i], t: plT[i],
-    w: W ? W[i] : 0, o: O ? O[i] : 0, l: L ? L[i] : 0,
+    w: W ? W[i] : 0, o: O ? O[i] : 0, l: L ? L[i] : 0, v: V ? V[i] : 0,
   });
 
   const tol = noiseFloor(pl, length, phase);
@@ -209,7 +215,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
         const mid: At = {
           x: lerp(start.x, end.x, frac), y: lerp(start.y, end.y, frac),
           a, b, t, w: lerp(start.w, end.w, frac), o: lerp(start.o, end.o, frac),
-          l: lerp(start.l, end.l, frac),
+          l: lerp(start.l, end.l, frac), v: 0,
         };
         if (onPhase && cur) extend(cur, mid);
         prevX = mid.x; prevY = mid.y;
@@ -226,7 +232,7 @@ export function splitForDash(pl: MeasuredPolyline, pattern: readonly number[], p
     const twice = <T>(xs: T[] | null): T[] | null => (xs ? [...xs, ...xs] : null);
     const dot: Run = {
       pts: twice(tail.pts)!, a: twice(tail.a)!, b: twice(tail.b)!, t: twice(tail.t)!,
-      w: twice(tail.w), o: twice(tail.o), l: twice(tail.l), origin: tail.origin,
+      w: twice(tail.w), o: twice(tail.o), l: twice(tail.l), v: twice(tail.v), origin: tail.origin,
     };
     out.push({ ...toPolyline(dot), tangent });
     return out;
@@ -264,7 +270,7 @@ function closeOut(pl: Polyline, tail: Run, out: MeasuredPolyline[], tol: number)
     out.push(toPolyline({
       pts: tail.pts.slice(0, -2), a: tail.a.slice(0, -1), b: tail.b.slice(0, -1), t: tail.t.slice(0, -1),
       w: tail.w ? tail.w.slice(0, -1) : null, o: tail.o ? tail.o.slice(0, -1) : null,
-      l: tail.l ? tail.l.slice(0, -1) : null, origin: tail.origin,
+      l: tail.l ? tail.l.slice(0, -1) : null, v: tail.v ? tail.v.slice(0, -1) : null, origin: tail.origin,
     }, true));
   } else {
     out.push(toPolyline(tail));
@@ -272,7 +278,7 @@ function closeOut(pl: Polyline, tail: Run, out: MeasuredPolyline[], tol: number)
 }
 
 /** `tail` continued by `head`, which starts where `tail` ends — the shared
- *  vertex is carried once. */
+ *  vertex is carried once, as `tail` has it. */
 function joinAtSeam(tail: MeasuredPolyline, head: MeasuredPolyline): MeasuredPolyline {
   const pl: MeasuredPolyline = {
     points: [...tail.points, ...head.points.slice(2)],
@@ -285,5 +291,6 @@ function joinAtSeam(tail: MeasuredPolyline, head: MeasuredPolyline): MeasuredPol
   if (tail.widths && head.widths) pl.widths = Float32Array.from([...tail.widths, ...head.widths.subarray(1)]);
   if (tail.offsets && head.offsets) pl.offsets = Float32Array.from([...tail.offsets, ...head.offsets.subarray(1)]);
   if (tail.lengths && head.lengths) pl.lengths = Float64Array.from([...tail.lengths, ...head.lengths.subarray(1)]);
+  if (tail.bevels && head.bevels) pl.bevels = Uint8Array.from([...tail.bevels, ...head.bevels.subarray(1)]);
   return pl;
 }

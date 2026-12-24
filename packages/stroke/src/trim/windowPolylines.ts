@@ -138,7 +138,7 @@ export function shortStretch(
   if (!drawn) return null;
   const from = chordAt(line, a.length), to = chordAt(line, b.length);
   const ends = <T>(read: (at: ChordPlace) => T): [T, T] => [read(from), read(to)];
-  const { widths: W, offsets: O } = line;
+  const { widths: W, offsets: O, bevels: V } = line;
   const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(line);
   const params = ends(({ i, f }) => anchorParamsBetween(A[i], B[i], T[i], A[i + 1], B[i + 1], T[i + 1], f));
   const along = (xs: Float32Array) => Float32Array.from(ends(({ i, f }) => lerp(xs[i], xs[i + 1], f)));
@@ -151,6 +151,8 @@ export function shortStretch(
     anchorT: Float32Array.from(params, (v) => v[2]),
     ...(W ? { widths: along(W) } : {}),
     ...(O ? { offsets: along(O) } : {}),
+    // Two cut ends, and no join between them.
+    ...(V ? { bevels: new Uint8Array(2) } : {}),
   };
 }
 
@@ -174,11 +176,11 @@ function chordAt(pl: Polyline, length: number): ChordPlace {
  *  there (`endsOnClose`), which carries that anchor's own width. */
 export function opened(pl: Polyline): Polyline {
   const n = pl.points.length / 2;
-  const { widths: W, offsets: O } = pl;
+  const { widths: W, offsets: O, bevels: V } = pl;
   const { anchorA: A, anchorB: B, anchorT: T } = polylineAnchors(pl);
   const end = closingAnchor(pl) ?? A[0] ?? 0;
   const ends = endsOnClose(pl);
-  const grow = <F extends Uint32Array | Float32Array>(a: F, v: number): F => {
+  const grow = <F extends Uint32Array | Float32Array | Uint8Array>(a: F, v: number): F => {
     if (ends) return a.slice() as F;
     const g = new (a.constructor as new (len: number) => F)(n + 1);
     g.set(a);
@@ -194,5 +196,7 @@ export function opened(pl: Polyline): Polyline {
     anchorT: grow(T, 0),
     ...(W ? { widths: grow(W, W[0]) } : {}),
     ...(O ? { offsets: grow(O, O[0]) } : {}),
+    // The seam's join, repeated at the end, is point 0's.
+    ...(V ? { bevels: grow(V, V[0]) } : {}),
   };
 }

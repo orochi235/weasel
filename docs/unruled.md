@@ -7817,3 +7817,7 @@ Calls the lanes made without a ruling:
   Adding the nudge to the drag was the alternative (D13).
 - 2026-12-24 (the fixer's call): two boxes dragged at once by two pointers make one undo step, settled when the last
   pointer lets go. A step per pointer was the alternative, and would leave an undo stopping at a half-dragged box (D3).
+- 2026-12-24 (the ruling's direction): whether a join bevels for its segments' taper is read once on each whole line,
+  before any inset, trim window, or dash cuts it, and carried as `Polyline.bevels`, so a cut that shortens a segment
+  never turns a forced bevel back into a miter. Reading the taper of each piece, as cut, was the alternative
+  (`stroke.ribbon` D12).

@@ -34,9 +34,6 @@ export interface RibbonOut {
 export type RibbonPolyline = Polyline & {
   /** The direction a zero-length dash was cut from, which its square cap faces. */
   tangent?: readonly [number, number];
-  /** Per point, 1 where the join there bevels for its segments' taper, 0 where it does not: decided on
-   *  the line a piece was cut from (`joinBevels`), so cutting a segment shorter keeps the join's shape. */
-  bevels?: ArrayLike<number>;
 };
 
 /**
@@ -173,7 +170,8 @@ function segsOf(pl: Polyline, half: number): { segs: Seg[]; segSrcIdx: number[];
 /**
  * Per point of `pl`, 1 where its join bevels for the taper of the segments
  * meeting there, as {@link expandPolyline} draws `pl` under `style`; undefined
- * for a polyline of uniform width, whose joins never do.
+ * for a polyline of uniform width, whose joins never do. Read once on a whole
+ * line, before any inset, trim or dash cuts it, and carried as `pl.bevels`.
  */
 export function joinBevels(pl: Polyline, style: RibbonStyle): Uint8Array | undefined {
   if (!pl.widths && !pl.offsets) return undefined;
