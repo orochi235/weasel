@@ -51,8 +51,7 @@ describe('a rule that supplies a list’s item', () => {
       ctx.leaf.kind === 'list' && !ctx.leaf.item
         ? { item: { kind: 'list', name: '', description: '', default: [] } }
         : null;
-    const { children } = resolveConfigSchema(f.schema({ grid: f.value([] as string[]) }), [lists])
-      .group;
+    const { children } = resolveConfigSchema(f.schema({ grid: f.list([]) }), [lists]).group;
     expect(itemOf(children.grid)).toMatchObject({ kind: 'list' });
     expect(itemOf(itemOf(children.grid))).toMatchObject({ kind: 'string', default: '' });
   });
@@ -66,6 +65,6 @@ describe('a rule that supplies a list’s item', () => {
     ]).group;
     expect(itemOf(children.tags)).toMatchObject({ kind: 'string' });
     expect(itemOf(itemOf(children.tags))).toMatchObject({ kind: 'number' });
-    expect(itemOf(itemOf(itemOf(children.tags))).item).toBeUndefined();
+    expect(itemOf(itemOf(children.tags)).item).toBeUndefined();
   });
 });
