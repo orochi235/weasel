@@ -62,8 +62,7 @@ export const rotateAction: Action = inPlane(defineAction({
               const commit = commitRotate(session, frame);
               committed = commit.committed;
               if (commit.own) {
-                const pivot = session.ids.length > 1 && !session.turn.useUnionPivot ? 'each' : 'union';
-                recordTransform(session.scene, { kind: 'rotate', angle: frame.delta, pivot }, subject);
+                recordTransform(session.scene, { kind: 'rotate', angle: frame.delta, pivot: session.pivot }, subject);
               } else if (committed) forgetTransform(session.scene);
             } else runBehaviorCancel(session.behaviors, session.gestureCtx);
           } catch (err) {

@@ -35,6 +35,8 @@ export interface RotateSession {
   readonly scene: Scene<unknown, string, unknown>;
   readonly ids: readonly NodeId[];
   readonly turn: Turn;
+  /** The pivot the binding asked for, which Transform Again replays whatever the selection. */
+  readonly pivot: 'union' | 'each';
   /** World reads and local writes over the scene's composition strategy. */
   readonly poseFrame: PoseFrame<unknown>;
   readonly view: unknown;
@@ -205,8 +207,9 @@ export function beginRotate(
   const ids = shapeSources(scene, selected) as NodeId[];
   if (ids.length === 0) return null;
 
+  const pivotMode = params?.pivot === 'each' ? 'each' : 'union';
   const captured = captureTurn(
-    scene, selected, ids, ctx.deps, params?.pivot === 'each' ? 'each' : 'union', 'refuse',
+    scene, selected, ids, ctx.deps, pivotMode, 'refuse',
     poseDescriptorForGesture(poseDescriptorOf(ctx.deps.poseDescriptor)),
   );
   if (!captured) return null;
@@ -229,6 +232,7 @@ export function beginRotate(
     scene,
     ids,
     turn,
+    pivot: pivotMode,
     poseFrame,
     view: ctx.deps.view,
     originPoses,
