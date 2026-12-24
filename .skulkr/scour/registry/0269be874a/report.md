@@ -1,11 +1,11 @@
 # registry: saturation
 
-Repeated blind reviews of the area `registry` (34 files, 1390 lines) at the frozen commit
+Repeated blind reviews of the area `registry` (36 files, 1390 lines) at the frozen commit
 `0269be874a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D33 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report registry` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
+Stopped: D41 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.10. `skulkr scour report registry` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,6 +30,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  13 | codex  |       10 |   4 |       50 |  26 |   9 |       84.7 |   34.7 |    25.1% | $0.33 |    $0.13 |     1.3 |
 |  14 | codex  |       16 |   5 |       55 |  27 |  10 |       88.8 |   33.8 |    22.4% | $0.36 |    $0.13 |     2.4 |
 |  15 | codex  |       10 |   1 |       56 |  26 |  10 |       87.5 |   31.5 |    19.9% | $0.32 |    $0.13 |     1.3 |
+|  16 | codex  |        6 |   5 |       61 |  30 |  11 |       99.4 |   38.4 |    22.0% | $0.39 |    $0.13 |     1.7 |
+|  17 | codex  |        6 |   4 |       65 |  33 |  12 |      107.7 |   42.7 |    23.2% | $0.37 |    $0.12 |     1.7 |
+|  18 | codex  |        6 |   4 |       69 |  37 |  11 |      127.8 |   58.8 |    25.2% | $0.35 |    $0.12 |     1.5 |
 
 ## Estimates
 
@@ -38,9 +41,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       26 |       34.2 |    8.2 |    16.6% |       – |
-| all sources    | Chao2     |        15 |       56 |       15.0 |   37.5 |    40.1% |       – |
-| codex × claude | Chapman   |         – |       56 |       93.5 |   37.5 |        – |       3 |
+| codex          | Chao2     |         3 |       15 |       31.0 |   16.0 |    53.3% |       – |
+| all sources    | Chao2     |        18 |       69 |       18.0 |   58.8 |    25.2% |       – |
+| codex × claude | Chapman   |         – |       69 |      116.3 |   47.3 |        – |       3 |
 
 ## Defects
 
@@ -88,7 +91,7 @@ Each source's column counts the occasions that found the defect.
 | D38 | Numeric probes can narrow to impossible literal key types                                                                                                        | packages/registry/src/getOwn.ts:10 (hasOwnKey)                                                  |    11 |     2 |      0 | medium   |
 | D39 | Equivalent child registrations can change the value when the parent releases                                                                                     | packages/registry/src/extensionRegistry.ts:359 (register)                                       |    11 |     2 |      0 | medium   |
 | D40 | Coverage ignores symbol fields even when their rules say to warn                                                                                                 | packages/registry/src/coverage.ts:50 (lostRulesOf)                                              |    11 |     4 |      0 | low      |
-| D41 | A loss sweep can credit a warning already present on the baseline                                                                                                | packages/registry/src/testing/sweepCoverage.ts:58 (probe)                                       |    11 |     3 |      0 | medium   |
+| D41 | A loss sweep can credit a warning already present on the baseline                                                                                                | packages/registry/src/testing/sweepCoverage.ts:58 (probe)                                       |    11 |     5 |      0 | medium   |
 | D42 | Vocabulary sweeps let inherited properties satisfy loss exemptions                                                                                               | packages/registry/src/testing/sweepCoverage.ts:123 (sweepVocabulary)                            |    11 |     1 |      0 | low      |
 | D43 | A list warning replaces a standalone warning with the same lead                                                                                                  | packages/registry/src/warnings.ts:19 (all)                                                      |    11 |     3 |      0 | low      |
 | D44 | A parent and child disagree on registration order after a queued re-registration                                                                                 | packages/registry/src/extensionRegistry.ts:318 (createRelease)                                  |    12 |     1 |      0 | medium   |
@@ -96,7 +99,7 @@ Each source's column counts the occasions that found the defect.
 | D46 | A codec loss rule can report an inherited field omitted by the writer                                                                                            | packages/registry/src/coverage.ts:60 (lossesOf)                                                 |    12 |     1 |      0 | low      |
 | D47 | A registration made in a parent change listener can attach to a displaced hold                                                                                   | packages/registry/src/extensionRegistry.ts:353 (register)                                       |    13 |     2 |      0 | medium   |
 | D48 | Canonically equivalent Greek text can fold to different search keys                                                                                              | packages/registry/src/match.ts:34 (foldText)                                                    |    13 |     2 |      0 | low      |
-| D49 | The coverage sweep accepts a field declared lost that the codec actually writes                                                                                  | packages/registry/src/testing/sweepCoverage.ts:56 (probe)                                       |    13 |     1 |      0 | medium   |
+| D49 | The coverage sweep accepts a field declared lost that the codec actually writes                                                                                  | packages/registry/src/testing/sweepCoverage.ts:56 (probe)                                       |    13 |     3 |      0 | medium   |
 | D50 | The vocabulary sweep can flag configured unknown-key filtering as a fault                                                                                        | packages/registry/src/testing/sweepCoverage.ts:129 (sweepVocabulary)                            |    13 |     2 |      0 | low      |
 | D51 | A reader's loss predicate cannot see a present key whose value is undefined                                                                                      | packages/registry/src/coverage.ts:144 (bagOf)                                                   |    14 |     1 |      0 | low      |
 | D52 | The finite-number type guard excludes every number on its false branch, though NaN and infinities reach it                                                       | packages/registry/src/isFiniteNumber.ts:3 (isFiniteNumber)                                      |    14 |     1 |      0 | medium   |
@@ -104,3 +107,16 @@ Each source's column counts the occasions that found the defect.
 | D54 | The vocabulary sweep can use a declared key as its supposedly unknown probe key                                                                                  | packages/registry/src/testing/sweepCoverage.ts:129 (sweepVocabulary)                            |    14 |     1 |      0 | low      |
 | D55 | Comparing an array with itself bypasses the caller's element comparator                                                                                          | packages/registry/src/sameList.ts:12 (sameList)                                                 |    14 |     1 |      0 | low      |
 | D56 | An empty stack changes identity without a registry change                                                                                                        | packages/registry/src/reflectable.ts:251 (release)                                              |    15 |     1 |      0 | low      |
+| D57 | A batched announcement can replace the operation's error                                                                                                         | packages/registry/src/changeBatch.ts:25 (createChangeBatch)                                     |    16 |     1 |      0 | low      |
+| D58 | A nested parent notification can bring back a displaced child hold                                                                                               | packages/registry/src/extensionRegistry.ts:110 (createLeans)                                    |    16 |     1 |      0 | medium   |
+| D59 | A child subscriber can miss a snapshot change at an already announced version                                                                                    | packages/registry/src/extensionRegistry.ts:110 (createLeans)                                    |    16 |     1 |      0 | medium   |
+| D60 | An inherited id can sort after a later local registration                                                                                                        | packages/registry/src/extensionRegistry.ts:298 (createExtensionRegistry)                        |    16 |     2 |      0 | low      |
+| D61 | Numeric vocabulary declarations produce unreadable bag keys                                                                                                      | packages/registry/src/coverage.ts:125 (ReadKey)                                                 |    16 |     1 |      0 | low      |
+| D62 | A coverage rule's type lets a field be declared both inert and lost, which contradict each other                                                                 | packages/registry/src/coverage.ts:19 (FieldRule)                                                |    17 |     1 |      0 | low      |
+| D63 | CSS string tokens silently lose embedded NUL characters                                                                                                          | packages/registry/src/cssString.ts:7 (cssString)                                                |    17 |     1 |      0 | low      |
+| D64 | Replacing a parent's registration within one tick leaves the child's old value live until the microtask runs                                                     | packages/registry/src/extensionRegistry.ts:129 (relean)                                         |    17 |     1 |      0 | medium   |
+| D65 | Updating an existing configurable own property through setOwn changes its descriptor                                                                             | packages/registry/src/setOwn.ts:6 (setOwn)                                                      |    17 |     1 |      0 | low      |
+| D66 | Child registries retain removed inherited entries after the last read                                                                                            | packages/registry/src/extensionRegistry.ts:240 (createEntryReader)                              |    18 |     1 |      0 | medium   |
+| D67 | The mutation fixture's clone changes undefined fields the mutation did not touch                                                                                 | packages/registry/src/testing/hostile.fixture.ts:69 (clone)                                     |    18 |     1 |      0 | low      |
+| D68 | Own-key narrowing can give a field the wrong value type                                                                                                          | packages/registry/src/getOwn.ts:21 (hasOwnKey)                                                  |    18 |     1 |      0 | medium   |
+| D69 | A coverage sweep misses a dropped-detail warning when the output changes                                                                                         | packages/registry/src/testing/sweepCoverage.ts:51 (probe)                                       |    18 |     1 |      0 | medium   |

@@ -12,6 +12,7 @@
   "packages/registry/src/cssString.ts",
   "packages/registry/src/deepEqual.ts",
   "packages/registry/src/emitter.ts",
+  "packages/registry/src/extensionChanges.ts",
   "packages/registry/src/extensionRegistry.ts",
   "packages/registry/src/finiteOr.ts",
   "packages/registry/src/freshId.ts",
@@ -30,6 +31,7 @@
   "packages/registry/src/reflectable.ts",
   "packages/registry/src/sameList.ts",
   "packages/registry/src/setOwn.ts",
+  "packages/registry/src/snapshotValues.ts",
   "packages/registry/src/testing/hostile.fixture.ts",
   "packages/registry/src/testing/sweepCoverage.ts",
   "packages/registry/src/valueStore.ts",
@@ -202,6 +204,39 @@
    "at": "2026-12-22T16:21:43.404Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.388181,
+   "minutes": 1.7387666666666668,
+   "at": "2026-12-23T04:07:05.366Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3692113,
+   "minutes": 1.6666333333333334,
+   "at": "2026-12-23T04:09:10.299Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3458654,
+   "minutes": 1.4973,
+   "at": "2026-12-23T04:10:45.388Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1132,15 +1167,22 @@
    "sightings": [
     11,
     12,
-    14
+    14,
+    17,
+    18
    ],
    "sources": {
     "codex": [
      11,
      12,
-     14
+     14,
+     17,
+     18
     ]
-   }
+   },
+   "fix": [
+    "packages/registry/src/testing/sweepCoverage.ts"
+   ]
   },
   {
    "id": "D42",
@@ -1292,16 +1334,20 @@
    "where": "packages/registry/src/testing/sweepCoverage.ts:56 (probe)",
    "severity": "medium",
    "scenario": "A field marked lost is added to the codec output while the writer still emits the old loss warning. The sweep accepts the expected warning without comparing the output, so it misses the stale loss declaration.",
-   "size": "line",
+   "size": "function",
    "cause": "lost branch checks warning presence alone",
    "confidence": "sure",
    "firstOccasion": 13,
    "sightings": [
-    13
+    13,
+    16,
+    18
    ],
    "sources": {
     "codex": [
-     13
+     13,
+     16,
+     18
     ]
    }
   },
@@ -1441,6 +1487,277 @@
      15
     ]
    }
+  },
+  {
+   "id": "D57",
+   "claim": "A batched announcement can replace the operation's error",
+   "where": "packages/registry/src/changeBatch.ts:25 (createChangeBatch)",
+   "severity": "low",
+   "scenario": "A store batches an edit, calls changed after the first write, and then throws a validation error. If its announce callback also throws while delivering the partial edit, the batch caller receives the callback error and loses the original validation error. The batch contract calls for announcing the partial change while preserving the operation's outcome.",
+   "size": "function",
+   "cause": "a throwing callback runs in finally during exception unwinding",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A nested parent notification can bring back a displaced child hold",
+   "where": "packages/registry/src/extensionRegistry.ts:110 (createLeans)",
+   "severity": "medium",
+   "scenario": "Parent holds x=old. An earlier parent listener clears the parent if it sees x=new. The child then registers x=old through the parent. When the parent replaces x with new, the earlier listener clears the parent before the child's settlement listener runs. In the nested clear notification the child copies old into its own store. The hold displaced by the replacement should have ended, leaving the child with no x after clear.",
+   "fix": [
+    "packages/registry/src/extensionChanges.ts"
+   ],
+   "size": "design",
+   "cause": "settlement sees only the latest snapshot and misses the intervening replacement",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A child subscriber can miss a snapshot change at an already announced version",
+   "where": "packages/registry/src/extensionRegistry.ts:110 (createLeans)",
+   "severity": "medium",
+   "scenario": "The child releases its own x and registers the same x through its parent in the same tick, preserving its earlier position before y. An earlier parent listener reads child.entries() when the parent replaces x with a different value. The read caches x before y for the new parent version. Settlement deletes the obsolete lean without invalidating the cache or advancing the version. Child subscribers see that stale order, even though x should now use the parent's later position.",
+   "size": "function",
+   "cause": "dropping a lean during settlement can change ordering without changing the cache key",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "An inherited id can sort after a later local registration",
+   "where": "packages/registry/src/extensionRegistry.ts:298 (createExtensionRegistry)",
+   "severity": "low",
+   "scenario": "Wrap a root registry in a forwarding ExtensionRegistry as in the foreign-parent test. Register a in the root, then create a child of the wrapper and a grandchild of that child. Register b locally on the grandchild before any entries read. The grandchild gives b an order immediately and assigns a its later order when its first entries read pulls the child's entries. The result is [b, a], although a was registered first.",
+   "size": "design",
+   "cause": "foreign-parent ordering is sampled lazily and loses relative registration time",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/registry/src/extensionRegistry.ts"
+   ]
+  },
+  {
+   "id": "D61",
+   "claim": "Numeric vocabulary declarations produce unreadable bag keys",
+   "where": "packages/registry/src/coverage.ts:125 (ReadKey)",
+   "severity": "low",
+   "scenario": "vocabulary({ 1: 'read' }) is accepted and recognizes the file key '1' at runtime. Its Bag exposes no readable key because the schema key is the numeric literal 1 and ReadKey intersects it with string. readsKey(v, '1') likewise returns true while its predicate narrows the key to never. The runtime string spelling should also be available to typed readers.",
+   "size": "line",
+   "cause": "the key type drops numbers instead of mapping them to their string spellings",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A coverage rule's type lets a field be declared both inert and lost, which contradict each other",
+   "where": "packages/registry/src/coverage.ts:19 (FieldRule)",
+   "severity": "low",
+   "scenario": "Declare a field rule as `{ inert: 'format ignores it', lost: 'Field dropped' }` in a table checked with `satisfies Coverage<T>`. The union accepts both properties, so lossesOf reports the field while sweepCoverage treats the same rule as inert and flags the warning. The table should reject the contradictory declaration.",
+   "fix": [
+    "packages/registry/src/coverage.ts"
+   ],
+   "size": "design",
+   "cause": "overlapping rule variants",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "CSS string tokens silently lose embedded NUL characters",
+   "where": "packages/registry/src/cssString.ts:7 (cssString)",
+   "severity": "low",
+   "scenario": "Serialize a text label containing an embedded NUL, such as a label imported from JSON with a Unicode escape. The generated token contains a raw NUL, which CSS preprocessing replaces with U+FFFD, despite the helper's round-trip contract. CSS cannot represent NUL in a string token, so the API needs an explicit loss policy.",
+   "fix": [
+    "packages/registry/src/cssString.ts"
+   ],
+   "size": "design",
+   "cause": "round-trip contract includes unrepresentable text",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Replacing a parent's registration within one tick leaves the child's old value live until the microtask runs",
+   "where": "packages/registry/src/extensionRegistry.ts:129 (relean)",
+   "severity": "medium",
+   "scenario": "Register x as \"old\" in the parent and hold the same value in the child. Release the parent's registration and immediately register x as \"new\" there. The child has taken over \"old\" and keeps returning it, including during the notification of the new parent registration. A child registration of \"new\" in that notification throws a conflict. The documented same-tick replacement should retire the old hold and resolve the new parent value when the replacement arrives.",
+   "fix": [
+    "packages/registry/src/extensionRegistry.ts"
+   ],
+   "size": "design",
+   "cause": "takeover reconciles only in a queued microtask",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Updating an existing configurable own property through setOwn changes its descriptor",
+   "where": "packages/registry/src/setOwn.ts:6 (setOwn)",
+   "severity": "low",
+   "scenario": "Use setOwn to update a writable, configurable, non-enumerable own property on a record. Ordinary assignment preserves its visibility. This helper makes it enumerable, so subsequent Object.keys or JSON serialization includes the property.",
+   "fix": [
+    "packages/registry/src/setOwn.ts"
+   ],
+   "size": "line",
+   "cause": "existing configurable keys receive new-property attributes",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Child registries retain removed inherited entries after the last read",
+   "where": "packages/registry/src/extensionRegistry.ts:240 (createEntryReader)",
+   "severity": "medium",
+   "scenario": "A long-lived child reads its entries while a parent plugin is loaded, then the parent removes that plugin. With no subsequent child mutation or entries read, the child keeps the frozen array and its removed plugin values alive indefinitely. A later reader gets the right result, but teardown should release the stale snapshot even when nobody reads again.",
+   "fix": [
+    "packages/registry/src/extensionChanges.ts"
+   ],
+   "size": "design",
+   "cause": "parent snapshot invalidation is lazy and cache holds entries strongly",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The mutation fixture's clone changes undefined fields the mutation did not touch",
+   "where": "packages/registry/src/testing/hostile.fixture.ts:69 (clone)",
+   "severity": "low",
+   "scenario": "Extend the existing fixture case with an explicit undefined field, then retype its sibling: mutate({ a: undefined, b: 1 }, ['b'], { op: 'retype', to: 'one' }). The result loses the own key a as well as changing b. The fixture promises one change and already exercises explicitly undefined fields.",
+   "size": "function",
+   "cause": "JSON round-trip drops undefined fields",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Own-key narrowing can give a field the wrong value type",
+   "where": "packages/registry/src/getOwn.ts:21 (hasOwnKey)",
+   "severity": "medium",
+   "scenario": "A reader accepts a table typed { count: number } and a string field name. Pass a variable initialized to { count: 1, label: 'shape' } and request label. The guard passes, so table[key].toFixed() typechecks as a read of count, then throws on the string. The guard needs to account for extra own properties on structurally typed objects.",
+   "size": "design",
+   "cause": "own properties are treated as declared keys of an open object type",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A coverage sweep misses a dropped-detail warning when the output changes",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:51 (probe)",
+   "severity": "medium",
+   "scenario": "A field declared warned contains two details and the writer approximates it by writing one. If the writer forgets the warning for the discarded detail, the changed output alone passes the probe. A warned rule explicitly delegates the loss warning to the codec and the sweep should check that it is emitted.",
+   "size": "function",
+   "cause": "warned rules share the success condition for kept and read rules",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "lines": 1390,
@@ -1453,9 +1770,45 @@
    "from": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
    "to": "621026d0f0a27ff3169cc87ec91a04d4b5840022",
    "changed": true
+  },
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "to": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "changed": false
+  },
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "to": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "changed": false
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "to": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "changed": false
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "to": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "changed": false
   }
  ],
- "reviewAt": "807cd06803f896593ec8b841a561dc002e43c49f",
+ "reviewAt": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
  "fixMoves": [
   {
    "run": 380,
@@ -1470,6 +1823,13 @@
    "from": "c81126ac8b92a7121b969fac49ace570cfbab0f7",
    "to": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
    "changed": true
+  },
+  {
+   "run": 1048,
+   "after": 15,
+   "from": "807cd06803f896593ec8b841a561dc002e43c49f",
+   "to": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1479,6 +1839,12 @@
    "to": "807cd06803f896593ec8b841a561dc002e43c49f",
    "kept": 0.693,
    "gained": 9
+  },
+  {
+   "after": 15,
+   "from": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
+   "to": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+   "kept": 1
   }
  ]
 }

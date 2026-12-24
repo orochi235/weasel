@@ -1,0 +1,225 @@
+{
+ "run": 1240,
+ "areas": [
+  {
+   "area": "registry",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+     "defects": [
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/coverage.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/coverage.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionChanges.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionChanges.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/changeBatch.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/cssString.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/setOwn.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/hostile.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] child misses a snapshot change when a displaced hold is dropped (scour): fixed 4d49653ecb",
+       "sha": "4d49653ecb"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- [D64] child keeps the old value until the microtask when the parent replaces an id within one tick (scour): fixed 4d49653ecb. The handback is now synchronous, recorded in `docs/unruled.md`.",
+       "sha": "4d49653ecb"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] inherited id sorts after a later local registration, under a custom registry further up (scour): fixed 34bff7869f",
+       "sha": "34bff7869f"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "- [D69] sweep misses a dropped-detail warning when the output changes (scour): fixed 524b188f45. It faults a `'warned'` field when none of its values warns, not each value that changes the output. Mermaid C4's connector `style` and `colors` are now `'kept'`.",
+       "sha": "524b188f45"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] sweep accepts a `lost` field the codec writes (scour): fixed adacd51f43. DOT and flowchart now call a container's `role` `'warned'`, so their pool warning comes later in the list, and one test's expected order changed to match.",
+       "sha": "adacd51f43"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] sweep credits a warning already on the baseline (scour): fixed adacd51f43. The faulted fixtures were isolated, not exempted. A pool's `axis` is now inert, since its role already reports that loss.",
+       "sha": "adacd51f43"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] a coverage rule can be both inert and lost (scour): fixed 3959b6e91e. This is a breaking type change, so its changeset is `major`.",
+       "sha": "3959b6e91e"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "- [D61] numeric vocabulary keys are unreadable (scour): fixed c0553c1143",
+       "sha": "c0553c1143"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] nested parent notification brings back a displaced hold (scour): fixed 4d49653ecb. With a parent registry another module made, a value replaced and put back between two looks still goes unseen; this is recorded in `docs/unruled.md`.",
+       "sha": "4d49653ecb"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- [D66] child keeps entries its parent removed (scour): fixed e0bc966051. It recurs from D16. The cache now holds the merged array weakly, so no write path has to clear it.",
+       "sha": "e0bc966051"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] a batched announcement replaces the operation's error (scour): fixed 6f74ee2131. The announcement's own error goes to `console.error`, as the emitter does.",
+       "sha": "6f74ee2131"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- [D63] CSS strings lose NUL (scour): fixed 53eae639bb. It is now written as U+FFFD, and the open line in `docs/unruled.md` is replaced with this choice.",
+       "sha": "53eae639bb"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "- [D65] `setOwn` changes an existing key's descriptor (scour): fixed 74c0a9b07e",
+       "sha": "74c0a9b07e"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "- [D67] the mutation fixture's clone changes fields it was not asked to (scour): fixed 12fc2ff76a. Test-only, so no changeset.",
+       "sha": "12fc2ff76a"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1240-registry-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6405,
+       "total": 6405
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 5.474846400000002,
+     "minutes": 50.810233333333336
+    }
+   ]
+  }
+ ],
+ "commit": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+ "on": "main",
+ "started": "2026-12-23T22:37:25.473Z",
+ "ready": "scour1240-registry-b1",
+ "finished": "2026-12-24T00:09:34.272Z",
+ "landing": "main merged 7892a537e1 by hand",
+ "landedAt": "2026-12-24T00:09:33.000Z"
+}

@@ -1,0 +1,295 @@
+{
+ "run": 1247,
+ "areas": [
+  {
+   "area": "ui.components.Slider.hooks",
+   "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d8e58a549b7f3b68b4cd146227f5a4296dda9ccf",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/useSliderInput.ts",
+        "packages/ui/src/components/Slider/sliderDrags.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/useSliderInput.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/useSliderInput.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbKeys.ts",
+        "packages/ui-input/src/slider.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbKeys.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui-input/src/slider.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/useDetents.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/useDetents.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/SliderBody.tsx",
+        "packages/ui/src/components/Slider/thumbDrags.ts",
+        "packages/ui/src/components/Slider/regionDrag.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbDrags.ts",
+        "packages/ui/src/components/Slider/thumbDragValues.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/useSpan.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/useSpan.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/sliderGeometry.ts",
+        "packages/ui/src/components/Slider/useSliderGeometry.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/useSliderEdits.ts",
+        "packages/ui-input/src/controlEdits.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Slider/useResizeWatch.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/paintGradientTrack.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- `[D37]` a slider with no edit callbacks takes presses and opens edits (scour): fixed 058428dd0b",
+       "sha": "058428dd0b"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- `[D34]` a nested thumb's context menu also removes the enclosing thumb (scour): fixed aae96c2dc0; keys from a nested slider had the same hole and are fixed too",
+       "sha": "aae96c2dc0"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- `[D43]` a context menu in a portal drawn by a custom thumb removes that thumb (scour): fixed aae96c2dc0",
+       "sha": "aae96c2dc0"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- `[D38]` Home and End commit values off a strict slider's stops (scour): fixed c4d5801083; choice recorded in `docs/unruled.md`",
+       "sha": "c4d5801083"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- `[D46]` a key pressed during a drag calls `keyStep` (scour): fixed c3ea49b0de",
+       "sha": "c3ea49b0de"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- `[D39]` Alt still lands on a magnetic stop when the pointer is exactly on it (scour): fixed aef92f6289",
+       "sha": "aef92f6289"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- `[D33]` a repeated detent value sends the thumb back to its first occurrence (scour): fixed 501708db30; choice recorded in `docs/unruled.md`",
+       "sha": "501708db30"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` a drag commits a detent that replaced the one it previewed (scour): fixed 501708db30; choice recorded in `docs/unruled.md`",
+       "sha": "501708db30"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- `[D41]` strict ordered thumbs are stranded by the step gap (scour): fixed c4d5801083",
+       "sha": "c4d5801083"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- `[D44]` a group drag reads a finite end as infinity (scour): fixed 1bf19d84a4; region drags had the same fault. I checked the `recurs` match to D20: the infinity stop could still pull a region drag, and one rule now decides thumb, shift-all, and region drags",
+       "sha": "1bf19d84a4"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- `[D42]` the clamped map pulls values back from beyond the rail (scour): fixed 26f06f7082",
+       "sha": "26f06f7082"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- `[D36]` a pointer on the finite maximum picks the previous step (scour): fixed 1bf19d84a4",
+       "sha": "1bf19d84a4"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- `[D48]` a fractional rail width moves the measured end off the drawn one (scour): fixed a932c8e697; its browser test has not been run",
+       "sha": "a932c8e697"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- `[D45]` canceling a detent drag replays the detents in between (scour): fixed 4336d399e3; adds an `onRollback` callback to `Slider` and to `createControlEdits`' host",
+       "sha": "4336d399e3"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- `[D40]` a border-only resize leaves label measurements stale (scour): fixed 232981d933; the `recurs` match to D7 holds, and `useBoxes` now watches through `useResizeWatch`, so one watcher is left",
+       "sha": "232981d933"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- `[D47]` a painter's CSS position runs backward in RTL (scour): fixed be50e60e43; choice recorded in `docs/unruled.md`. The painted result in RTL has not been seen in a browser",
+       "sha": "be50e60e43"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1247-ui.components.Slider.hooks-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.8262872000000003,
+     "minutes": 24.939833333333333
+    },
+    {
+     "n": 2,
+     "on": "7a7b04e76774c53e0e6e8e3c9e2c01b6cad1fdf6",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] the stop added for infinity turns a one-stop slider's linear track into an even-spaced one (scour): fixed 0f19b56fcf. `Slider` now passes `SliderBody` the spacing its own finite stops decided, so the added stop only extends the track. This covers `endless` at `min`, `max`, and `both`. One part of the claim is by design: arrow keys move from stop to stop with or without `endless`, so they still skip the values between stops. Dragging reaches those values again.",
+       "sha": "0f19b56fcf"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1247-ui.components.Slider.hooks-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.6922908,
+     "minutes": 13.342616666666666
+    }
+   ]
+  }
+ ],
+ "commit": "d8e58a549b7f3b68b4cd146227f5a4296dda9ccf",
+ "on": "main",
+ "started": "2026-12-23T22:56:20.074Z",
+ "ready": "scour1247-ui.components.Slider.hooks-b2-v",
+ "finished": "2026-12-24T00:06:05.937Z",
+ "landing": "main merged 680177a619 by hand",
+ "landedAt": "2026-12-24T00:06:05.000Z"
+}
