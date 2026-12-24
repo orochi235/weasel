@@ -6,8 +6,8 @@ const is = <T extends true>(): T | undefined => undefined;
 
 // @ts-expect-error a type argument promises an `auto` that no options carry
 pref.number<{ auto: { on: true } }>('Width', 10);
-const auto = pref.number('Width', 10, { auto: { on: true } });
-is<Same<PrefValueOf<typeof auto>, number | undefined>>();
+const _auto = pref.number('Width', 10, { auto: { on: true } });
+is<Same<PrefValueOf<typeof _auto>, number | undefined>>();
 is<Same<PrefValueOf<ReturnType<typeof pref.number>>, number>>();
 
 const clearable = { description: 'Line width', clearable: true } as const;
@@ -23,13 +23,13 @@ const write = (v: Style): 0 | 1 => (v === 'italic' ? 1 : 0);
 const encoding = { read: (): Style => 'normal', write };
 // @ts-expect-error with the option type given, what `write` stores cannot be read from the call
 pref.enum<Style>('Style', 'normal', ['normal', 'italic'], { encoding });
-const style = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding });
-is<Same<PrefValueOf<typeof style>, 0 | 1>>();
-const inline = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: (v) => (v === 'italic' ? 1 : 0) } });
-is<Same<PrefValueOf<typeof inline>, 0 | 1>>();
-const named = pref.enum<Style>('Style', 'normal', ['normal', 'italic'], { description: 'Slant' });
-is<Same<PrefValueOf<typeof named>, Style>>();
-const ramp = pref.ramp('Colors', 'warm', { warm: ['#f00', '#ff0'] }, { encoding: { read: () => 'warm', write: () => 7 } });
-is<Same<PrefValueOf<typeof ramp>, number>>();
-const plain = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: () => 7 } });
-is<Same<PrefValueOf<typeof plain>, number>>();
+const _style = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding });
+is<Same<PrefValueOf<typeof _style>, 0 | 1>>();
+const _inline = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: (v) => (v === 'italic' ? 1 : 0) } });
+is<Same<PrefValueOf<typeof _inline>, 0 | 1>>();
+const _named = pref.enum<Style>('Style', 'normal', ['normal', 'italic'], { description: 'Slant' });
+is<Same<PrefValueOf<typeof _named>, Style>>();
+const _ramp = pref.ramp('Colors', 'warm', { warm: ['#f00', '#ff0'] }, { encoding: { read: () => 'warm', write: () => 7 } });
+is<Same<PrefValueOf<typeof _ramp>, number>>();
+const _plain = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: () => 7 } });
+is<Same<PrefValueOf<typeof _plain>, number>>();

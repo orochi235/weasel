@@ -29,8 +29,6 @@ export interface PrefActionBase extends PrefBase<'action', undefined> {
   activeIf?: PrefCondition;
 }
 
-type PrefActionRun = (ctx: PrefActionContext) => void | Promise<void>;
-
 /**
  * A leaf that holds no value: a button among the rows or in a bar. A store
  * neither reads nor writes one, and its path is not a {@link PrefPath}.
@@ -49,12 +47,12 @@ export type PrefAction = PrefActionBase & (
      *  the button shows, over the registered action's own. */
     action: string;
     /** Never called while `action` is named. */
-    run?: PrefActionRun;
+    run?: (ctx: PrefActionContext) => void | Promise<void>;
   }
   | {
     action?: never;
     /** What to call when no `action` is named. */
-    run: PrefActionRun;
+    run: (ctx: PrefActionContext) => void | Promise<void>;
   }
 );
 
