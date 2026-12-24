@@ -97,7 +97,9 @@ export function resolveContacts(body: Body, prevBottom: number, enemies: Enemy[]
   });
   coins.forEach((c, index) => {
     if (c.taken) return;
-    if (overlaps(body.x, body.y, body.width, body.height, c.x, c.y, COIN_R * 2, COIN_R * 2)) {
+    const dx = Math.max(Math.abs(c.x - body.x) - body.width / 2, 0);
+    const dy = Math.max(Math.abs(c.y - body.y) - body.height / 2, 0);
+    if (Math.hypot(dx, dy) < COIN_R) {
       out.push({ kind: 'coin', index });
     }
   });

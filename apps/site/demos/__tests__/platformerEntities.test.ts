@@ -103,6 +103,15 @@ describe('resolveContacts', () => {
     expect(resolveContacts(at(100, 100), 111, [], coins, 0)).toEqual([]);
   });
 
+  it('takes a coin by its circle, not the square around it', () => {
+    const corner = { x: 100 + BODY_W / 2, y: 100 + BODY_H / 2 };
+    const takes = (dx: number, dy: number) =>
+      resolveContacts(at(100, 100), 111, [], createCoins([{ x: corner.x + dx, y: corner.y + dy }]), 0).length === 1;
+    expect(takes(5, 5)).toBe(false);
+    expect(takes(4, 4)).toBe(true);
+    expect(takes(5, -5)).toBe(true);
+  });
+
   it('reads a fall through an enemy\'s top as a stomp, however deep the step lands', () => {
     const enemies = [enemyAt(100, 100)];
     const top = 100 - ENEMY_H / 2;
