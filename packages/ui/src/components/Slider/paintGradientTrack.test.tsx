@@ -178,3 +178,12 @@ it('draws a jump at a break as a hard edge, straight and along a shape', () => {
   expect(ramps).toContainEqual(['#00f', '#00f']);
   expect(ramps).not.toContainEqual(['#f00', '#00f']);
 });
+
+it('carries the color at the very end over the band past the span, where it jumps there', () => {
+  const ends = (t: number) => (t === 0 ? '#f00' : t === 1 ? '#00f' : '#888');
+  const run = trackRun(lineShape({ x: 0, y: 12 }, { x: 200, y: 12 }));
+  const line: TrackCtx = { ...ctx, shape: { ...run, from: 0.1, to: 0.9 }, along: true };
+  const c = render(<svg>{paintGradientTrack({ gradient: ends, samples: 2, breaks: [0, 1] })(line)}</svg>).container;
+  const flat = [...c.querySelectorAll('path')].map((p) => p.getAttribute('stroke')).filter((v) => v?.startsWith('#'));
+  expect(flat).toEqual(['#f00', '#00f']);
+});

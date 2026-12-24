@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { sampleGradientStops } from './gradient';
 import { solid } from './paintDefaults';
 import { paintChipColor, paintPreviewCss, sampledCssStops } from './paintPreview';
-import type { Paint } from './paint';
+import type { GradStop, Paint } from './paint';
 
 const STOPS = [
   { offset: 0, color: '#ff0000ff' },
@@ -96,6 +96,24 @@ describe('paintPreviewCss', () => {
     expect(preview({ interpolate: 'rgb' }, { ease: { steps: 5 } })).toMatch(/#ff0000 20\.0%, #cc0033 20\.0%/);
   });
 
+  it('keeps a step hard at either end of the strip', () => {
+    const preview = (ease: GradStop['ease']) => paintPreviewCss({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds',
+      stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff', ease }],
+    })!;
+    expect(preview({ steps: 2 })).toMatch(/^linear-gradient\(90\.0deg, #000000 0\.0%, .*, #808080 95\.8%, #808080 100\.0%, #ffffff 100\.0%\)$/);
+    expect(preview({ steps: 2, jump: 'start' })).toMatch(/^linear-gradient\(90\.0deg, #000000 0\.0%, #808080 0\.0%, #808080 4\.2%, .*, #ffffff 100\.0%\)$/);
+  });
+
+  it('follows an easing with more corners than it takes even samples', () => {
+    const at = (css: string, place: string) => new RegExp(`#(\\w\\w)\\w{4} ${place}%`).exec(css)?.[1];
+    const css = paintPreviewCss({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, units: 'bounds',
+      stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff', ease: { linear: Array.from({ length: 51 }, (_, i) => i % 2) } }],
+    })!;
+    expect([at(css, '2\\.0'), at(css, '4\\.0'), at(css, '6\\.0'), at(css, '98\\.0')]).toEqual(['ff', '00', 'ff', 'ff']);
+  });
+
   it('bakes the blend space into the stops rather than leaving it to CSS', () => {
     const rgb = paintPreviewCss({
       kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
@@ -134,6 +152,11 @@ describe('sampledCssStops', () => {
 
   it('reads a break from both sides, so a jump between samples stays a hard edge', () => {
     expect(sampledCssStops(jump, 2, pos, [0.3])).toBe('red 0, red 0.3, blue 0.3, blue 0.5, blue 1');
+  });
+
+  it('keeps a jump at either end, and reads no place outside the ramp', () => {
+    const ends = (t: number) => (t < 0 || t > 1 ? 'outside' : t === 0 ? 'red' : t === 1 ? 'blue' : 'gray');
+    expect(sampledCssStops(ends, 2, pos, [0, 1])).toBe('red 0, gray 0, gray 0.5, gray 1, blue 1');
   });
 
   it('places one stop at a break the ramp is smooth through, and none for a break at an end', () => {

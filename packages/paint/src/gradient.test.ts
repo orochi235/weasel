@@ -8,7 +8,7 @@ import {
   resolveGradientStops,
   sampleResolvedStops,
 } from './gradient';
-import { srgbU8ToOklab, oklabToOklch } from './colorSpaces';
+import { srgbU8ToOklab, oklabToOklch, type ColorSpace } from './colorSpaces';
 import { parseColor } from './color';
 import { mixRgba } from './mix';
 import type { GradStop, GradientPaint } from './paint';
@@ -277,6 +277,14 @@ describe('interpolation space', () => {
       srgbU8ToOklab(c[0] * 255, c[1] * 255, c[2] * 255)[0];
     expect(lightnessOf(parseColor(sampleGradientStops(BW, 0.5, 'oklab')))).toBeCloseTo(0.5, 2);
     expect(lightnessOf(parseColor(sampleGradientStops(BW, 0.5, 'rgb')))).toBeGreaterThan(0.55);
+  });
+
+  it('blends an unknown space, as untyped data can name, through OKLab', () => {
+    const space = 'lab' as unknown as ColorSpace;
+    for (const t of [0, 0.3, 0.5, 1]) {
+      expect(sampleResolvedStops(resolveGradientStops(RB), t, space)).toEqual(sampleResolvedStops(resolveGradientStops(RB), t, 'oklab'));
+      expect(sampleGradientStops(RB, t, space)).toBe(sampleGradientStops(RB, t, 'oklab'));
+    }
   });
 
   it('interpolates alpha linearly whatever the space', () => {

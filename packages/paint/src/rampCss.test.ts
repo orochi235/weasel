@@ -45,6 +45,10 @@ describe('colorRampCss', () => {
       ['steps', { stops: ['#000', { offset: 0.5, color: '#f00', ease: { steps: 5 } }, { offset: 1, color: '#fff', ease: { steps: 3, jump: 'both' } }] }],
       ['an easing that starts past 0', { stops: ['#000', { offset: 0.5, color: '#f00', ease: { linear: [0.5, 1] } }, '#00f'], interpolate: 'oklab' }],
       ['an easing that overshoots', { stops: ['#4060a0', { offset: 1, color: '#80a040', ease: { bezier: [0.3, -0.6, 0.7, 1.6] } }], interpolate: 'srgb-linear' }],
+      ['a linear easing whose points have no places', { stops: ['#000', { offset: 1, color: '#fff', ease: { linear: Array.from({ length: 30 }, (_, i) => i % 2) } }] }],
+      ['a linear easing whose points have some', { stops: ['#000', { offset: 1, color: '#fff', ease: { linear: [0, 1, [0.2, 0.3], 0.9, 0, [1, 0.31], 0.5, [0, 0.1, 0.8], 1] } }] }],
+      ['a bounce', { stops: ['#000', { offset: 1, color: '#fff', ease: 'easeOutBounce' }] }],
+      ['an elastic', { stops: ['#203040', { offset: 1, color: '#c0b0a0', ease: 'easeOutElastic' }], interpolate: 'oklab' }],
       ['a hard break', { stops: ['#f00', { offset: 0.5, color: '#0f0', ease: 'ease-in' }, { offset: 0.5, color: '#00f' }, '#fff'] }],
       ['stops out of order', { stops: [{ offset: 0.9, color: '#00f', ease: 'ease-out' }, { offset: 0.1, color: '#f00' }] }],
       ['a hue that stays put under longer', { stops: ['#fff', '#f00', '#00f'], interpolate: 'oklch', hue: 'longer' }],
@@ -61,6 +65,12 @@ describe('colorRampCss', () => {
       }
       for (const { offset } of ramp.stops.filter((s) => typeof s !== 'string')) expect(maxDiff(got(offset), want(offset))).toBe(0);
       expect(maxDiff(got(0), want(0)) + maxDiff(got(1), want(1))).toBe(0);
+    });
+
+    it('runs a bounce through every corner it has', () => {
+      const ramp: ColorRamp = { stops: ['#000', { offset: 1, color: '#fff', ease: 'easeOutBounce' }] };
+      const [want, got] = [colorSampler(ramp), colorSampler(readBack(colorRampCss(ramp)!))];
+      for (let i = 0; i <= 1000; i++) expect(maxDiff(got(i / 1000), want(i / 1000)), `at ${i / 1000}`).toBeLessThan(1 / 255);
     });
 
     it('mixes in CSS what it cannot read', () => {
@@ -81,10 +91,18 @@ describe('colorRampCss', () => {
       expect(Math.max(...shares)).toBe(100);
     });
 
-    it('writes an easing of more steps than can be seen in a bounded list', () => {
-      const css = colorRampCss({ stops: ['#000', { offset: 1, color: '#fff', ease: { steps: 1e6 } }] })!;
-      expect(css.length).toBeLessThan(5000);
+    it('writes an easing of more steps or corners than can be seen in a bounded list', () => {
+      for (const ease of [{ steps: 1e6 }, { linear: Array.from({ length: 1e5 }, (_, i) => i % 2) }]) {
+        const css = colorRampCss({ stops: ['#000', { offset: 1, color: '#fff', ease }] })!;
+        expect(css.length).toBeLessThan(5000);
+      }
     });
+  });
+
+  it('names OKLab for a space that is not one, as colorSampler blends it', () => {
+    const ramp = { stops: ['#f00', '#00f'], interpolate: 'lab' } as unknown as ColorRamp;
+    expect(colorRampCss(ramp)).toBe('linear-gradient(in oklab to right, #f00, #00f)');
+    expect(colorSampler(ramp)(0.5)).toEqual(colorSampler({ ...ramp, interpolate: 'oklab' })(0.5));
   });
 
   it('reads back what the test above claims to', () => {

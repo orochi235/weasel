@@ -12,8 +12,12 @@ describe('isPaint', () => {
     for (const ease of ['ease-in', { steps: 3 }, { bezier: [0, 0, 1, 1] }, { linear: [0, 1] }]) expect(isPaint(ramp({}, { ease }))).toBe(true);
   });
 
-  it('refuses one naming a space, a hue direction, or an easing there is none of', () => {
-    for (const extra of [{ interpolate: 'srgb' }, { interpolate: 'toString' }, { hue: 'widest' }]) expect(isPaint(ramp(extra))).toBe(false);
+  it('takes one naming a space there is none of, which draws through OKLab', () => {
+    for (const interpolate of ['srgb', 'toString', 'lab']) expect(isPaint(ramp({ interpolate }))).toBe(true);
+  });
+
+  it('refuses one naming a hue direction or an easing there is none of', () => {
+    for (const extra of [{ hue: 'widest' }, { interpolate: 'hsl', hue: null }]) expect(isPaint(ramp(extra))).toBe(false);
     for (const ease of ['bouncy', null, 3, {}, { steps: 0 }, (u: number) => u]) expect(isPaint(ramp({}, { ease }))).toBe(false);
   });
 });

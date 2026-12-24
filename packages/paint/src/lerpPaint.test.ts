@@ -116,6 +116,8 @@ describe('lerpPaint', () => {
     it.each([
       ['hue', ramp(), ramp({ hue: 'longer' })],
       ['ease', ramp(), ramp({}, 'ease-in')],
+      ['ease that steps last at its end', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, { steps: 2 })],
+      ['bounce', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, 'easeOutBounce')],
       ['stepped ease', ramp({ interpolate: 'rgb' }), ramp({ interpolate: 'rgb' }, { steps: 5, jump: 'start' })],
     ] as const)('samples both sides where they differ in %s', (_, a, b) => {
       const mid = lerpPaint(a, b, 0.5) as GradientPaint;
@@ -144,6 +146,21 @@ describe('lerpPaint', () => {
       const rgb = { interpolate: 'rgb' } as const;
       expect((lerpPaint(ramp(rgb), ramp({ ...rgb, hue: 'longer' }), 0.5) as GradientPaint).stops).toHaveLength(2);
     });
+  });
+
+  it('spreads stops whose offset is not finite, as a ramp does, before pairing them', () => {
+    const at = (offsets: number[], interpolate?: GradientPaint['interpolate']): GradientPaint => ({
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, interpolate,
+      stops: ['#ff0000', '#00ff00', '#0000ff'].map((color, i) => ({ offset: offsets[i]!, color })),
+    });
+    const spread = at([0.8, Number.NaN, Number.NaN]), placed = at([0.8, 0.9, 1]), other = at([0, 0.5, 1]);
+    for (const t of [0, 0.25, 0.5, 1]) {
+      const got = lerpPaint(spread, other, t) as GradientPaint, want = lerpPaint(placed, other, t) as GradientPaint;
+      expect(got.stops.map((s) => s.color)).toEqual(want.stops.map((s) => s.color));
+      got.stops.forEach((s, i) => expect(s.offset).toBeCloseTo(want.stops[i]!.offset, 12));
+      const mixed = lerpPaint(spread, at([0, 0.5, 1], 'oklab'), t) as GradientPaint;
+      expect(mixed.stops.every((s) => Number.isFinite(s.offset))).toBe(true);
+    }
   });
 
   it('pairs stops by offset, whatever order each list holds them in', () => {
