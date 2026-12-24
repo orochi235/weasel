@@ -6,6 +6,9 @@ import { compileRadar } from '../radar/compile';
 import { radarValueAt } from '../radar/edit';
 import { compileSankey } from '../sankey/compile';
 import { compileXyChart } from './compile';
+import { xyRows } from './edit';
+import { xyLineRuns } from './geometry';
+import type { XyChartData } from './types';
 import { xySchema } from './schema';
 import { insertXyRow, setXyValueBound } from './structure';
 import { xySummary } from './summary';
@@ -45,6 +48,26 @@ it('shows absent and padded XY cells as blank and preserves zero', () => {
   const data = { kind: 'xychart' as const, series: [{ kind: 'line' as const, values: [0, NaN] }, { kind: 'bar' as const, values: [1, 2, 3] }] };
   const column = xySchema.tables[0]!.columns(data, [])[1]!;
   expect([0, 1, 2].map((row) => column.get(data, [], row))).toEqual([0, undefined, undefined]);
+});
+
+it('clears an XY cell back to missing, so a line breaks there again', () => {
+  const data = { kind: 'xychart' as const, series: [{ kind: 'line' as const, values: [1, NaN, 3] }, { kind: 'bar' as const, values: [1, 2, 3, 4] }] };
+  const column = xySchema.tables[0]!.columns(data, [])[1]!;
+  expect(column.optional).toBe(true);
+  const runs = (d: XyChartData) => [...xyLineRuns(d.series[0]!.values, compileXyChart(d, size, PLOT_THEME, measure).layout)].length;
+  const filled = column.set(data, [], 1, 2);
+  expect(runs(filled)).toBe(1);
+  const cleared = column.set(filled, [], 1, undefined);
+  expect(cleared.series[0]!.values).toEqual([1, NaN, 3]);
+  expect(runs(cleared)).toBe(2);
+  // The last cell clears without the row going away.
+  const last = column.set(data, [], 2, undefined);
+  expect(last.series[0]!.values).toEqual([1, NaN, NaN]);
+  expect(xyRows(last)).toBe(4);
+  // An already blank cell, inside the series or past its end, hands the data back as it was.
+  expect(column.set(data, [], 1, undefined)).toBe(data);
+  expect(column.set(data, [], 3, undefined)).toBe(data);
+  expect(column.set(data, [], 1, 'x')).toBe(data);
 });
 
 it('keeps the label of a row inserted into numbered categories', () => {
