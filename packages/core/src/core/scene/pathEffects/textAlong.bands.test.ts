@@ -94,4 +94,12 @@ describe('textAlongParts bands', () => {
     expect(lay({ overflow: 'fit' }, [sized(20), sized(2)], SHORT).map(box)).toEqual([near(0, 2, 20, 3)]);
     expect(lay({ overflow: 'fit' }, [sized(2), sized(20)], SHORT).map(box)).toEqual([near(-5, 2, 15, 3)]);
   });
+
+  it('a ribbon breaks at a pen lift rather than bridging the gap, read either way', () => {
+    const TWO = pathFromD('M0 0 L10 0 M20 0 L30 0');
+    const sorted = (ps: DerivedPart[]) => ps.map(box).sort((a, b) => a[0]! - b[0]!);
+    expect(sorted(lay({ side: 'path' }, items(2), TWO))).toEqual([near(0, 2, 10, 3), near(20, 2, 30, 3)]);
+    expect(sorted(lay({ side: 'flipped' }, items(2), TWO))).toEqual([near(0, -3, 10, -2), near(20, -3, 30, -2)]);
+  });
 });
+
