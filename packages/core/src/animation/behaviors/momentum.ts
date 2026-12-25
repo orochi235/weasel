@@ -1,7 +1,7 @@
 import type { Op } from 'core/ops/types';
-import type { MoveBehavior, GestureContext } from 'interactions/gestures/types';
+import type { MoveBehavior, MoveEnd, MovedNode, GestureContext } from 'interactions/gestures/types';
 import { scratchKey, getScratch, setScratch } from '@weasel-js/routing';
-import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
+import { translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { Target } from '@weasel-js/animator';
 import type { Animator } from '@weasel-js/animator';
@@ -61,6 +61,12 @@ const THROW = scratchKey<Throw>('momentum.throw');
  * released, at the velocity it was traveling, until friction brings it to
  * rest. A release slower than `threshold` does not coast at all.
  *
+ * The flick carries what the drag carried, along the direction it was thrown:
+ * a node in a turned frame coasts the way the pointer went, the descendants
+ * that follow a dragged root (an envelope's members) take its travel and stop
+ * with it at the bounds, and a node a moving frame carries is left to that
+ * frame. The move says which nodes those are through `MoveEnd.moved`.
+ *
  * The whole flick, coast included, records as one undoable transform, written
  * once it comes to rest. Over an adapter with `poseTarget`, which a
  * scene-backed one has, each node coasts on its own pose target, so anything
@@ -106,18 +112,30 @@ export function momentum<TPose>(opts: MomentumOptions): MoveBehavior<TPose> {
 
   const coasts = new Set<Coast>();
 
-  /** Every dragged node's pose target, or null where the adapter has none for one of them. */
-  const targetsOf = (ctx: GestureContext<TPose>): Map<string, Target<TPose>> | null => {
+  /** Every carried node's pose target, or null where the adapter has none for one of them. */
+  const targetsOf = (ctx: GestureContext<TPose>, moved: ReadonlyMap<string, MovedNode<TPose>>): Map<string, Target<TPose>> | null => {
     const { adapter } = ctx;
     if (!adapter.poseTarget) return null;
     const targets = new Map<string, Target<TPose>>();
-    for (const id of ctx.draggedIds) {
-      if (!ctx.current.has(id)) continue;
+    for (const id of moved.keys()) {
       const target = adapter.getNode(id) && adapter.poseTarget(id, d);
       if (!target) return null;
       targets.set(id, target);
     }
     return targets;
+  };
+  /** What the move says it carries, or, from an action that does not say, each dragged node with a
+   *  release pose as a root of its own, stored as it stands in world. */
+  const movedOf = (ctx: GestureContext<TPose>, end: MoveEnd): ReadonlyMap<string, MovedNode<TPose>> => {
+    if (end.moved) return end.moved as ReadonlyMap<string, MovedNode<TPose>>;
+    const moved = new Map<string, MovedNode<TPose>>();
+    for (const id of ctx.draggedIds) {
+      const release = ctx.current.get(id);
+      if (release === undefined) continue;
+      const stored = (dx: number, dy: number): TPose => translatePoseViaDescriptor(release, dx, dy, d);
+      moved.set(id, { root: id, origin: ctx.origin.get(id) ?? release, stored, world: stored });
+    }
+    return moved;
   };
 
   return {
@@ -141,12 +159,13 @@ export function momentum<TPose>(opts: MomentumOptions): MoveBehavior<TPose> {
       const speed = Math.hypot(vx, vy);
       if (!(speed > 0 && speed >= threshold)) return undefined;
 
-      if (!ctx.draggedIds.some((id) => ctx.current.has(id))) return undefined;
+      const moved = movedOf(ctx, end);
+      if (moved.size === 0) return undefined;
       const args: CoastArgs<TPose> = {
-        animator: opts.animator, ctx, vx, vy, friction, d, coasts,
+        animator: opts.animator, ctx, vx, vy, friction, d, coasts, moved,
         bounds: opts.bounds, boundary: opts.boundary ?? 'stop',
       };
-      const targets = targetsOf(ctx);
+      const targets = targetsOf(ctx, moved);
       if (targets) coastOnTargets(args, targets);
       else coastByWrite(args);
       // The coast commits the flick itself, so the move action's own commit is suppressed.

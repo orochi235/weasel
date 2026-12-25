@@ -1,4 +1,4 @@
-import type { GestureContext } from 'interactions/gestures/types';
+import type { GestureContext, MovedNode } from 'interactions/gestures/types';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Animator } from '@weasel-js/animator';
 import { lerp, type Rect } from '@weasel-js/geom';
@@ -23,6 +23,8 @@ export interface CoastArgs<TPose> {
   d: PoseDescriptor<TPose>;
   /** The behavior's running coasts. A coast adds itself and takes itself out as it ends. */
   coasts: Set<Coast>;
+  /** Every node the flick carries, the dragged root each follows, and its pose for a further world travel. */
+  moved: ReadonlyMap<string, MovedNode<TPose>>;
 }
 
 let nextCoast = 0;
