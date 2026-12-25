@@ -100,7 +100,10 @@ export function createViewMarkerRegistry(
       for (let i = drawn.length - 1; i >= 0; i--) {
         const { props, registered } = drawn[i]!;
         if (registered !== target) continue;
-        const grab = grabViewMarker(props, deps.host, space, at);
+        // The drag asks after its marker on each move: unregistered, retargeted or given up its id, it writes nothing.
+        const current = (): ViewMarkerProps | null =>
+          live().find((m) => m.props.id === props.id && m.registered === target)?.props ?? null;
+        const grab = grabViewMarker(props, deps.host, space, at, current);
         if (grab) return viewMarkerAffordance(grab);
       }
       return null;

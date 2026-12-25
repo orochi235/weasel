@@ -95,25 +95,37 @@ export const VIEW_MARKER_HIT_SLOP_PX = 4;
 /** The share of its frame a marker can cover and still grab its interior. */
 const INTERIOR_MAX_COVER = 0.75;
 
+/** The writer that moves the aim `props` names, or `null` while it may not be moved: not interactive, its own
+ *  target, or a source with no writer. */
+function markerWriter(props: ViewMarkerProps, host: ViewMarkerHost): ((aim: ViewAim) => void) | null {
+  const { source, target, interactive } = props;
+  if (interactive === false || source === target) return null;
+  if (source === null || typeof source === 'string') return (aim) => { host.setAim(source, aim); };
+  return source.setAim?.bind(source) ?? null;
+}
+
 /**
  * The grab for a press at frame px `at` in `space`, the marker's target, or
  * `null` when the marker is not interactive, its source has no writer or no
  * aim, or `at` is not on its outline or within {@link VIEW_MARKER_HIT_SLOP_PX} of it — of its rim alone, for a
  * marker covering most of its frame (see {@link ViewMarkerProps.interactive}). A surface with views
  * calls this itself; a canvas with none, such as a detached minimap, calls it to route a press to its marker.
+ *
+ * `current` reads the marker's props as they are now, by its id, or `null` once it is gone. Given, each move asks
+ * it first: a marker removed, or no longer interactive or writable, takes no more writes from the drag, and one
+ * handed a new source is moved through that source's writer. Without it the grab writes through the props it was
+ * pressed with for the whole drag.
  */
 export function grabViewMarker(
   props: ViewMarkerProps,
   host: ViewMarkerHost,
   space: AimSpace,
   at: { x: number; y: number },
+  current?: () => ViewMarkerProps | null,
 ): ViewMarkerGrab | null {
-  const { id, source, target, interactive } = props;
-  if (interactive === false || source === target) return null;
-  const write = source === null || typeof source === 'string'
-    ? (aim: ViewAim) => { host.setAim(source, aim); }
-    : source.setAim?.bind(source);
-  if (!write) return null;
+  const { id, source } = props;
+  const pressed = markerWriter(props, host);
+  if (!pressed) return null;
   const startAim = markerSourceAim(source, host);
   const outline = startAim?.outlineIn(space);
   if (!startAim || !outline) return null;
@@ -122,6 +134,12 @@ export function grabViewMarker(
   return {
     markerId: id,
     moveTo: (world) => {
+      let write: ((aim: ViewAim) => void) | null = pressed;
+      if (current) {
+        const now = current();
+        write = now && markerWriter(now, host);
+      }
+      if (!write) return;
       const to = space.project(world);
       const next = to && startAim.pannedIn(space, at, to);
       if (next) write(next);
