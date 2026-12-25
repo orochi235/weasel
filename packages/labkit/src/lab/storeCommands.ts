@@ -17,6 +17,7 @@ import { markTrialReset } from '../trial/trialResets';
 import type { LabCommands } from './LabContext';
 import { snapshotCommands, useLoadHolds } from './snapshotCommands';
 import type { TrialLayout } from './Workspace';
+import { trialLayoutKey } from './workspaceStore';
 
 /** What a lab's commands read besides its store. */
 export interface StoreCommandsOptions {
@@ -89,8 +90,8 @@ export function useStoreCommands(
         // Read before the swap, while `id` is still one of the trials.
         const focused = focusedNow() === id;
         // Written before the tile registers, which is when the grid reads it.
-        const { [id]: extent, ...layoutRest } = current.layout as TrialLayout;
-        if (extent) current.setLayout({ ...layoutRest, [record.id]: extent });
+        const { [trialLayoutKey(id)]: extent, ...layoutRest } = current.layout as TrialLayout;
+        if (extent) current.setLayout({ ...layoutRest, [trialLayoutKey(record.id)]: extent });
         replaceTrials(next);
         if (focused) focus(record.id);
         return record.id;
