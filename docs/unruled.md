@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1750 (2026-12-25): labkit config
+
+- 2026-12-25 (the ruling's direction, scour fix 1750): `f.union` honors a dotted tag as a path, as prefs reads it:
+  `f.union('paint.type', …)` writes its default's tag at `paint.type` through `prefTaggedAs`, keeping sibling fields
+  such as `paint.gloss`, and types the value with `PrefTagValue`. A variant that declares the tag's field, or a field
+  on its way that is not an `f.object`, throws. Refusing a dotted tag outright, as `f.object` refuses a dotted field,
+  was the alternative; it would refuse a form prefs supports on purpose.
+
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
 - 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
