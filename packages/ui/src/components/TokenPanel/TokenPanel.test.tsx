@@ -82,6 +82,17 @@ describe('TokenPanel', () => {
     expect(screen.getByRole('textbox', { name: '--wzl-gray-100 value' })).toHaveValue('#e6e7e9');
   });
 
+  it('forgets a picked swatch once its family is gone, and keeps the picks of families still drawn', () => {
+    const family = (group: string) => ['1', '2', '3'].map((step): TokenEntry => ({ name: `--${group}-${step}`, type: 'color', group, value: '#123456' }));
+    const { rerender } = renderWithIcons(<TokenPanel tokens={[...family('accent'), ...family('p')]} onChange={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: '--accent-1' }));
+    fireEvent.click(screen.getByRole('button', { name: '--p-1' }));
+    rerender(<TokenPanel tokens={[...family('accent'), ...family('q')]} onChange={() => {}} />);
+    rerender(<TokenPanel tokens={[...family('accent'), ...family('p')]} onChange={() => {}} />);
+    expect(screen.getByRole('button', { name: '--p-1' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '--accent-1' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('draws a size scale of three or more as one slider, a thumb per step labeled by what its name adds', () => {
     const onChange = vi.fn();
     const scale: TokenEntry[] = [

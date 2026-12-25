@@ -5,7 +5,7 @@ import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { Unheld } from '../Disabled/Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
-import { type ItemKind, itemsOf, resetTokens, rowRuns } from './items';
+import { type Item, type ItemKind, itemsOf, resetTokens, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
 import { Scale } from './Scale';
 import type { ScaleDragCallbacks } from './useScaleEdits';
@@ -173,6 +173,17 @@ function Family({
   );
 }
 
+/** `picked` less each swatch whose family `items` no longer draws, or no longer draws it in: the same map where none goes. */
+function livePicks(picked: ReadonlyMap<string, string>, items: readonly Item[]): ReadonlyMap<string, string> {
+  const live = new Map<string, string>();
+  for (const item of items) {
+    if (item.kind !== 'family') continue;
+    const name = picked.get(item.group);
+    if (name !== undefined && item.tokens.some((t) => t.name === name)) live.set(item.group, name);
+  }
+  return live.size === picked.size ? picked : live;
+}
+
 function Section({
   id,
   title,
@@ -207,6 +218,9 @@ function Section({
   const items = useMemo(() => itemsOf(tokens, familySize, scales, kept), [tokens, familySize, scales, kept]);
   const runs = useMemo(() => rowRuns(items, prefix), [items, prefix]);
   const [picked, setPicked] = useState<ReadonlyMap<string, string>>(new Map());
+  // Kept across folds, but only for families still drawn, so a family that comes back under a reused name opens closed.
+  const live = livePicks(picked, items);
+  if (live !== picked) setPicked(live);
   const pick = useCallback((group: string, name: string | null) => {
     setPicked((was) => {
       const next = new Map(was);
