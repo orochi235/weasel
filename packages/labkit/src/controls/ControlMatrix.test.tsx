@@ -243,6 +243,38 @@ describe('<ControlMatrix>', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it("reads the open cell's column, label and inheritance from the props as they change", () => {
+    const { rerender } = setup();
+    const props = { schema, config, setConfig: vi.fn(), rows };
+    fireEvent.click(cell('Window Glow'));
+    expect(screen.getByRole('button', { name: 'Inherit' })).toBeTruthy();
+    const [defaults, window, arrow] = columns as [
+      ControlMatrixColumn,
+      ControlMatrixColumn,
+      ControlMatrixColumn,
+    ];
+    rerender(<ControlMatrix {...props} columns={[window, defaults, arrow]} />);
+    expect(screen.getByRole('dialog', { name: 'Window Glow' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Inherit' })).toBeNull();
+    rerender(<ControlMatrix {...props} columns={columns} />);
+    expect(screen.getByRole('button', { name: 'Inherit' })).toBeTruthy();
+
+    const renamed = [defaults, { ...window, title: 'Pane' }, arrow];
+    rerender(
+      <ControlMatrix
+        {...props}
+        columns={renamed}
+        rows={rows.map((r) => (r.key === 'glow' ? { ...r, label: 'Halo' } : r))}
+      />,
+    );
+    expect(screen.getByRole('dialog', { name: 'Pane Halo' })).toBeTruthy();
+
+    rerender(<ControlMatrix {...props} columns={columns} inherit={false} />);
+    expect(screen.queryByRole('button', { name: 'Inherit' })).toBeNull();
+    rerender(<ControlMatrix {...props} columns={columns} />);
+    expect(screen.getByRole('button', { name: 'Inherit' })).toBeTruthy();
+  });
+
   it('has no Inherit for the fallback column', () => {
     setup();
     fireEvent.click(cell('Defaults Glow'));

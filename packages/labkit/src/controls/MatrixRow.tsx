@@ -7,7 +7,6 @@ import type { ResolvedConfig } from '../config/types';
 import { isRowEnabled } from '../config/visible';
 import type { ControlMatrixColumn, ControlMatrixRow } from './ControlMatrix';
 import { siblingsAt } from './fields';
-import type { OpenCell } from './MatrixEditor';
 import { columnNameOf } from './MatrixHeads';
 import { MatrixSlot } from './MatrixSlot';
 import { drawsOwnCell, type MatrixTarget } from './matrixTarget';
@@ -57,7 +56,13 @@ export interface MatrixRowScope {
   visible: (path: string) => boolean;
   hintFor: (column: ControlMatrixColumn) => string;
   /** A cell was pressed: open its editor, hung off `el`. */
-  onOpen: (el: HTMLElement, open: OpenCell) => void;
+  onOpen: (el: HTMLElement, at: OpenAt) => void;
+}
+
+/** Which cell is open: its column's key and its row's, the rest read from the props each render. */
+export interface OpenAt {
+  column: string;
+  row: string;
 }
 
 /** One setting across every column: its label, then a slot per column. */
@@ -89,7 +94,7 @@ export function MatrixRow({ spec, scope }: { spec: RowSpec; scope: MatrixRowScop
             disabled={!isRowEnabled(schema, path, config, over)}
             setConfig={scope.setConfig}
             onOpen={(el) => {
-              if (cell) scope.onOpen(el, { path, column, first, label, cell });
+              if (cell) scope.onOpen(el, { column: column.key, row: row.key });
             }}
           />
         );
