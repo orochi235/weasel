@@ -44,26 +44,24 @@ const TOKENS: readonly TokenEntry[] = [
   { name: '--shadow', type: 'shadow', group: 'shadow', value: '0 1px 3px rgba(0, 0, 0, 0.3)' },
 ];
 
-/** The panel over `tokens`, its edits kept as overrides and passed on to `onChange`. */
-function Editable({ tokens: given = TOKENS, onChange: report, ...args }: Partial<TokenPanelProps>) {
+/** The panel over `tokens`, its edits kept as overrides: a preview passed on to `onInput`, a commit to `onChange`. */
+function Editable({ tokens: given = TOKENS, onChange: report, onInput: previewed, ...args }: Partial<TokenPanelProps>) {
   const [values, setValues] = useState<Record<string, string>>({});
-  const onChange = useCallback<OnTokenChange>(
-    (changes) => {
-      setValues((was) => {
-        const changed = new Set(changes.map((change) => change.name));
-        const kept = Object.entries(was).filter(([name]) => !changed.has(name));
-        return Object.fromEntries([...kept, ...changes.flatMap(({ name, value }) => (value === null ? [] : [[name, value] as const]))]);
-      });
-      report?.(changes);
-    },
-    [report],
-  );
+  const apply = useCallback<OnTokenChange>((changes) => {
+    setValues((was) => {
+      const changed = new Set(changes.map((change) => change.name));
+      const kept = Object.entries(was).filter(([name]) => !changed.has(name));
+      return Object.fromEntries([...kept, ...changes.flatMap(({ name, value }) => (value === null ? [] : [[name, value] as const]))]);
+    });
+  }, []);
+  const onInput = useCallback<OnTokenChange>((changes) => { apply(changes); previewed?.(changes); }, [apply, previewed]);
+  const onChange = useCallback<OnTokenChange>((changes) => { apply(changes); report?.(changes); }, [apply, report]);
   const tokens = given.map((t) =>
     Object.hasOwn(values, t.name) ? { ...t, value: values[t.name] as string, overridden: true } : t,
   );
   return (
     <div className={st.column}>
-      <TokenPanel {...args} tokens={tokens} onInput={onChange} onChange={onChange} />
+      <TokenPanel {...args} tokens={tokens} onInput={onInput} onChange={onChange} />
     </div>
   );
 }

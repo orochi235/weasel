@@ -348,7 +348,7 @@ describe('createKeyframeLayer — segments', () => {
     move(hx + 10, 80);
     expect((onChange.mock.lastCall![0] as KeyframeLayerState).drag).toMatchObject({ kind: 'handle', segment: 2 });
     move(hx, 100);
-    expect((onChange.mock.lastCall![0] as KeyframeLayerState).drag).toEqual({ kind: 'handle', segment: 2, bezier: [0.4, 0, 0.2, 1] });
+    expect((onChange.mock.lastCall![0] as KeyframeLayerState).drag).toMatchObject({ kind: 'handle', segment: 2, bezier: [0.4, 0, 0.2, 1] });
   });
 
   it('commits nothing for a handle pressed and released without moving', () => {
@@ -479,5 +479,27 @@ describe('createKeyframeLayer — keyboard', () => {
     render(<div onKeyDown={(e) => outer(e.key, e.defaultPrevented)}><Harness /></div>);
     fireEvent.keyDown(document.querySelector('[data-keyframe-index="1"]')!, { key: 'Delete' });
     expect(outer).toHaveBeenCalledWith('Delete', false);
+  });
+});
+
+describe('createKeyframeLayer — a modifier over a still pointer', () => {
+  it('lets alt pressed and released mid-drag defeat and restore the snap without a move', () => {
+    const onCommit = vi.fn();
+    const onChange = vi.fn();
+    render(<Harness config={{ snapX: [600] }} onChange={onChange} onCommit={onCommit} />);
+    const dragT = (): number | undefined => {
+      const d = (onChange.mock.calls.at(-1)![0] as KeyframeLayerState).drag;
+      return d?.kind === 'key' ? d.t : undefined;
+    };
+    down(100, 0);
+    move(125, 0);
+    expect(dragT()).toBe(600);
+    fireEvent.keyDown(window, { key: 'Alt', altKey: true });
+    expect(dragT()).toBe(625);
+    fireEvent.keyUp(window, { key: 'Alt', altKey: false });
+    expect(dragT()).toBe(600);
+    fireEvent.keyDown(window, { key: 'Alt', altKey: true });
+    up(125, 0);
+    expect((onCommit.mock.calls[0][0] as KeyframeLayerState).keys[1].t).toBe(625);
   });
 });

@@ -62,7 +62,11 @@ export interface LayerHit {
  *  `onMove` is pure: it takes the layer's *current* state (which may
  *  have been updated by upstream re-renders since the gesture started)
  *  and returns the next state. The editor publishes that next state as a
- *  preview: the layer's `onInput`, or its draft. */
+ *  preview: the layer's `onInput`, or its draft.
+ *
+ *  The modifiers held are `ctx.modifiers`, which a modifier pressed or
+ *  released over a still pointer updates; `e` is only the last pointer
+ *  event, whose own modifier keys may be stale. */
 export interface LayerGesture<S> {
   onMove(state: S, model: ModelPoint, e: PointerEvent, ctx: LayerCtx): S;
   /** Pointerup. Return the final state. The editor uses this as the
@@ -114,6 +118,12 @@ export interface CurveLayer<S> {
     ctx: LayerCtx,
     extra: EmptyDownArgs<S>,
   ): boolean | void;
+
+  /** The hit for `el`, one of the elements this layer rendered, or null where it is no mark of the layer's. A keyboard
+   *  menu offers `onContextMenu` this hit for the focused mark, where a hit test at the mark's middle could answer
+   *  another mark lying over it. Without it, a keyboard menu hit-tests the focused mark's middle. Pointer menus always
+   *  hit-test. */
+  hitOf?(state: S, el: Element, ctx: LayerCtx): LayerHit | null;
 
   /** Pointerdown landed where no layer claimed a hit. Layers get a
    *  turn top-to-bottom; first non-void return wins. Either start a

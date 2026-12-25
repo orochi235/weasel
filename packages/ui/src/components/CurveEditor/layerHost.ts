@@ -8,18 +8,39 @@ export interface LayerEntry {
   layer: CurveLayer<unknown>;
   state: unknown;
   edits: ControlEdits<unknown>;
-  /** The edit {@link openLayer} last opened, and what to run as it commits. */
+  /** The edit {@link openLayer} opened, and what to run as it commits, while that edit is open. */
   opened?: { edit: Edit<unknown>; onCommit?: () => void };
   /** The group the layer draws into, whose place in the plot is its place in the stack. */
   el: SVGGElement | null;
 }
 
+/** Forgets `entry`'s opened edit once it has closed, so what its `onCommit` holds is not kept past it. */
+export function releaseOpened(entry: LayerEntry): void {
+  if (entry.opened && !entry.opened.edit.open) entry.opened = undefined;
+}
+
 /** Opens an edit of a layer's state, or null while one is open. `onCommit` runs as it commits, ahead of the layer's
- *  `onChange`. */
+ *  `onChange`. The entry holds the edit only while it is open, however it ends. */
 export function openLayer(entry: LayerEntry, onCommit?: () => void): Edit<unknown> | null {
   const edit = entry.edits.begin();
-  if (edit) entry.opened = { edit, onCommit };
-  return edit;
+  if (!edit) return null;
+  entry.opened = { edit, onCommit };
+  const closing = (end: () => void): void => {
+    try {
+      end();
+    } finally {
+      releaseOpened(entry);
+    }
+  };
+  return {
+    get from() { return edit.from; },
+    get open() { return edit.open; },
+    now: () => edit.now(),
+    input: (next) => edit.input(next),
+    draft: (next) => edit.draft(next),
+    commit: (...end) => closing(() => edit.commit(...end)),
+    cancel: (...to) => closing(() => edit.cancel(...to)),
+  };
 }
 
 /** What the editor hands each layer child: where to register, and what its render sees. */
@@ -28,6 +49,8 @@ export interface LayerHost {
   base: Omit<LayerCtx, 'modifiers'>;
   /** The layer whose gesture is in flight. */
   active: LayerEntry | null;
+  /** A layer has written the state it rendered with to its entry. */
+  arrived(): void;
 }
 
 export const LayerHostContext = createContext<LayerHost | null>(null);

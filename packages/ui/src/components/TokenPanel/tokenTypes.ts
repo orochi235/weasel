@@ -75,28 +75,58 @@ export function generatedAmounts(scale: TokenScale): (number | undefined)[] {
 export function standingAmounts(scale: TokenScale, tokens: readonly TokenEntry[]): number[] {
   const made = generatedAmounts(scale);
   const held = scale.tokens.map((name) => splitUnit(tokens.find((t) => t.name === name)?.value ?? ''));
-  const sized = held.map((h) => (h && !(h.amount === 0 && h.unit === '') ? h : null));
+  const sized = held.map((h) => (h && !isBareZero(h) ? h : null));
   const ruled = sized.find((h, i) => h && made[i] !== undefined && shownAlike(h.amount, made[i]));
   const unit = (ruled ?? sized.find((h) => h !== null))?.unit.toLowerCase();
-  return held.map((h, i) => (h && (sized[i] === null || h.unit.toLowerCase() === unit) ? h.amount : (made[i] ?? scale.base)));
+  return held.map((h, i) => (h && standsIn(h, unit) ? h.amount : (made[i] ?? scale.base)));
+}
+
+const isBareZero = ({ amount, unit }: { amount: number; unit: string }) => amount === 0 && unit === '';
+
+/** Whether an amount split from its unit stands in `unit`, lowercased: written in it, in any case, or a bare zero, which
+ *  is in every unit. */
+export function standsIn(held: { amount: number; unit: string }, unit: string | undefined): boolean {
+  return isBareZero(held) || held.unit.toLowerCase() === unit;
+}
+
+/** Rounds to `places` decimals as a number field does, from the shortest decimal that reads back as the number, so
+ *  0.00015 to four places is 0.0002. Make one per precision and keep it: each holds a formatter. */
+export function decimalRounder(places: number): (n: number) => number {
+  const format = new Intl.NumberFormat('en-US', { ...NUMBER_FORMAT, maximumFractionDigits: places });
+  return (n) => (Number.isFinite(n) ? Number(format.format(n)) : n);
 }
 
 /** A fitted multiplier, ratio or step, kept to the places a number field shows, so a refit regenerates the steps it
  *  was fitted to. */
-export const roundFit = (n: number) => (Number.isFinite(n) ? Number(SHOWN.format(n)) : n);
+export const roundFit = decimalRounder(NUMBER_FORMAT.maximumFractionDigits);
 
 /** The factor that makes `amount` of `base`: rounded as a field shows it, unless that would regenerate the step as
  *  another amount than it shows, or a nonzero one as zero, where the exact factor keeps the step. */
-function factorFor(amount: number, base: number): number {
+export function factorFor(amount: number, base: number): number {
   const exact = amount / base;
   const rounded = roundFit(exact);
   return shownAlike(base * rounded, amount) && (rounded !== 0 || amount === 0) ? rounded : exact;
 }
 
 /**
+ * A fitted ratio or step, `exact` to twelve places so a quotient's rounding error is not kept, and rounded as a field
+ * shows it where the rule `ruleOf` builds from the rounded one regenerates every step as the exact fit shows it: a
+ * rounded ratio or step errs more with each step it is applied over.
+ */
+function fitParam(exact: number, ruleOf: (param: number) => TokenScaleRule, scale: TokenScale): number {
+  if (!Number.isFinite(exact)) return exact;
+  const clean = Number(exact.toPrecision(12));
+  const rounded = roundFit(clean);
+  const want = generatedAmounts({ ...scale, rule: ruleOf(clean) });
+  const got = generatedAmounts({ ...scale, rule: ruleOf(rounded) });
+  return got.every((amount, i) => shownAlike(amount!, want[i]!)) ? rounded : clean;
+}
+
+/**
  * The same scale under another rule, fitted to the amounts its steps have now.
  * A ratio or step counts from the first step, so switching to one moves the
- * base there. Factors need a positive base, so from one that is not they move it to the first positive step.
+ * base there. Factors need a positive base, so from one that is not they move it to the first positive step, or with
+ * none to the size of the first step that is not zero, its factors signed; steps all zero take base 1 and factors of 0.
  */
 export function refitScale(scale: TokenScale, kind: TokenScaleRule['kind'], amounts: readonly number[]): TokenScale {
   const first = amounts[0] ?? scale.base;
@@ -104,17 +134,20 @@ export function refitScale(scale: TokenScale, kind: TokenScaleRule['kind'], amou
   const spans = Math.max(1, amounts.length - 1);
   switch (kind) {
     case 'factors': {
-      const base = scale.base > 0 ? scale.base : amounts.find((a) => a > 0);
-      if (base === undefined) return { ...scale, rule: { kind, factors: amounts.map(() => 1) } };
+      const size = Math.abs(amounts.find((a) => a !== 0) ?? 1);
+      const base = scale.base > 0 ? scale.base : (amounts.find((a) => a > 0) ?? size);
       return { ...scale, base, rule: { kind, factors: amounts.map((a) => factorFor(a, base)) } };
     }
     case 'ratio': {
       // Steps of one sign, negative ones too, grow by a positive ratio.
       const growth = first === 0 ? 0 : last / first;
-      return { ...scale, base: first, rule: { kind, ratio: growth > 0 ? roundFit(growth ** (1 / spans)) : 1 } };
+      const from = { ...scale, base: first };
+      return { ...from, rule: { kind, ratio: growth > 0 ? fitParam(growth ** (1 / spans), (ratio) => ({ kind, ratio }), from) : 1 } };
     }
-    case 'step':
-      return { ...scale, base: first, rule: { kind, step: roundFit((last - first) / spans) } };
+    case 'step': {
+      const from = { ...scale, base: first };
+      return { ...from, rule: { kind, step: fitParam((last - first) / spans, (step) => ({ kind, step }), from) } };
+    }
   }
 }
 
@@ -199,24 +232,74 @@ function isOneCall(value: string): boolean {
   return false;
 }
 
-type ShadowPart = 'inset' | 'length' | 'color';
+/** `CSS.supports(property, value)` where the page has it. Read off globalThis, as paint's color check does. */
+type Supports = (property: string, value: string) => boolean;
 
-function shadowPartOf(part: string): ShadowPart | null {
-  if (/^inset$/i.test(part)) return 'inset';
-  if (isLength(part)) return 'length';
-  return parsesAsColor(part) ? 'color' : null;
+function browserSupports(): Supports | null {
+  const css = (globalThis as { CSS?: { supports?: Supports } }).CSS;
+  const supports = css?.supports;
+  return typeof supports === 'function' ? (property, value) => supports.call(css, property, value) : null;
 }
 
-/** Whether every layer is `inset`, two to four lengths, and a color, each at most once and in any order, as CSS
- *  takes them: the lengths stand together, and `inset` may sit between them and the color. */
-function isShadow(value: string): boolean {
-  return splitOutside(value, (ch) => ch === ',').every((layer) => {
-    const parts = splitOutside(layer, (ch) => /\s/.test(ch)).filter(Boolean).map(shadowPartOf);
-    if (parts.includes(null)) return false;
-    const runs = parts.filter((part, i) => part !== parts[i - 1]);
-    const count = (kind: ShadowPart) => parts.filter((part) => part === kind).length;
-    return new Set(runs).size === runs.length && count('inset') <= 1 && count('color') <= 1 && count('length') >= 2 && count('length') <= 4;
+/** What `CSS.supports` accepts for any property: a CSS-wide keyword, or a value holding a function CSS substitutes
+ *  before it reads the value. */
+const ANY_PROPERTY = /^(?:inherit|initial|unset|revert|revert-layer)$|(?<![\w-])(?:var|env|attr|if|inherit|--[\w-]+)\(/i;
+
+/** The most parentheses a shadow nests: a relative color around `color-mix`, or `calc()` within `clamp()`. */
+const MAX_SHADOW_DEPTH = 16;
+
+/** A layer's parts, split at spaces outside parentheses. */
+const layerParts = (layer: string) => splitOutside(layer, (ch) => /\s/.test(ch)).filter(Boolean);
+
+/** Whether `v` is shaped like a shadow can be: no brackets, braces or semicolons, parentheses balanced and nested no
+ *  deeper than {@link MAX_SHADOW_DEPTH}, and each layer two to six parts (`inset`, a color, and up to four lengths).
+ *  jsdom's `CSS.supports` overflows the stack on long runs of brackets, and is slow on long text of any kind. */
+function couldBeShadow(v: string): boolean {
+  if (/[[\]{};]/.test(v)) return false;
+  let depth = 0;
+  for (const c of v) {
+    if (c === '(' && ++depth > MAX_SHADOW_DEPTH) return false;
+    if (c === ')' && --depth < 0) return false;
+  }
+  return depth === 0 && splitOutside(v, (ch) => ch === ',').every((layer) => {
+    const parts = layerParts(layer).length;
+    return parts >= 2 && parts <= 6;
   });
+}
+
+/** A length computed by a math function: one closed `calc()`, `min()`, `max()` or `clamp()`. */
+const isMathLength = (part: string) => /^(?:calc|min|max|clamp)\(/i.test(part) && isOneCall(part);
+
+type ShadowPart = { kind: 'inset' | 'color' } | { kind: 'length'; text: string };
+
+function shadowPartOf(part: string): ShadowPart | null {
+  if (/^inset$/i.test(part)) return { kind: 'inset' };
+  if (isLength(part) || isMathLength(part)) return { kind: 'length', text: part };
+  return parsesAsColor(part, null) ? { kind: 'color' } : null;
+}
+
+/** The parser's answer, for a browser's absence: every layer is `inset`, two to four lengths, and a color, each at most
+ *  once and in any order, as CSS takes them. The lengths stand together, in order, and the third, the blur, is not a
+ *  negative number; `inset` may sit between them and the color. */
+function parsesAsShadow(value: string): boolean {
+  return splitOutside(value, (ch) => ch === ',').every((layer) => {
+    const parts = layerParts(layer).map(shadowPartOf);
+    if (parts.includes(null)) return false;
+    const kinds = (parts as ShadowPart[]).map((part) => part.kind);
+    const runs = kinds.filter((kind, i) => kind !== kinds[i - 1]);
+    const count = (kind: ShadowPart['kind']) => kinds.filter((k) => k === kind).length;
+    const lengths = (parts as ShadowPart[]).flatMap((part) => (part.kind === 'length' ? [part.text] : []));
+    const blur = splitUnit(lengths[2] ?? '')?.amount ?? 0;
+    return new Set(runs).size === runs.length && count('inset') <= 1 && count('color') <= 1 && lengths.length >= 2 && lengths.length <= 4 && blur >= 0;
+  });
+}
+
+/** Whether `value` is a box shadow: the browser's answer where it has `CSS.supports`, a small parser's otherwise.
+ *  `none`, which draws no shadow, is not one, nor is anything `CSS.supports` accepts for any property. */
+export function isShadow(value: string, supports: Supports | null = browserSupports()): boolean {
+  const v = value.trim();
+  if (!v || /^none$/i.test(v) || ANY_PROPERTY.test(v) || !couldBeShadow(v)) return false;
+  return supports ? supports('box-shadow', v) : parsesAsShadow(v);
 }
 
 /** A DTCG type read off the shape of a value, for a token that arrives without one. `'string'` when nothing fits. */

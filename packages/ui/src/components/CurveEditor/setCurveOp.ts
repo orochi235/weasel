@@ -10,7 +10,8 @@ export interface SetCurveAdapter {
 
 /**
  * Arguments for {@link createSetCurveOp}. `coalesceKey` merges consecutive
- * edits sharing it into one history entry.
+ * edits of the same curve sharing it into one history entry; edits of two
+ * curves never merge, whatever their keys.
  */
 export interface CreateSetCurveOpArgs {
   /** Stable id the consumer uses for this curve. Used so a single
@@ -39,7 +40,9 @@ export function createSetCurveOp(args: CreateSetCurveOpArgs): Op {
     name: 'setCurve',
     args: { id, from, to, label, coalesceKey },
     label,
-    coalesceKey,
+    // History matches ops by this key alone, so the curve's id is part of it:
+    // two curves on one adapter folding into one entry would undo only the first.
+    ...(coalesceKey !== undefined && { coalesceKey: JSON.stringify([id, coalesceKey]) }),
     apply(adapter) {
       if (controlPointsEqual(from, to)) return false;
       (adapter as SetCurveAdapter).setValue(id, to);

@@ -217,6 +217,15 @@ describe('useVarsEdits previews', () => {
     expect(edits[0]!.history.canUndo).toBe(false);
   });
 
+  it('applies the steps a scale preview carries over the steps it regenerates, in that one preview', async () => {
+    const edits = await mount(1, { history: { coalesceMs: 0 } });
+    const [first, ...rest] = fontSteps;
+    act(() => edits[0]!.previewScale('font', fontScale, [{ name: first!, value: null }]));
+    expect(edits[0]!.overrides[first!]).toBeUndefined();
+    for (const name of rest) expect(edits[0]!.overrides[name]).toBeDefined();
+    expect(edits[0]!.history.canUndo).toBe(false);
+  });
+
   it('leaves no step for previews that are canceled', async () => {
     const edits = await mount(1, { history: { coalesceMs: 0 } });
     act(() => edits[0]!.write([{ name: '--wzl-a', value: 'red' }]));

@@ -61,3 +61,43 @@ describe('focus on a key an arrow moves past its neighbor', () => {
     expect(document.activeElement).toBe(mark(0));
   });
 });
+
+describe('focus on a key an owner normalizes as it moves past its neighbor', () => {
+  /** An owner that rounds each key's time to the nearest 30 as it takes an edit. */
+  function Rounding({ onCommit }: { onCommit: Commit }): ReactElement {
+    const [state, setState] = useState(() => keyframeLayerState([{ t: 400, value: 1 }, { t: 450, value: 2 }, { t: 1000, value: 3 }]));
+    const take = (next: KeyframeLayerState): void => setState({ ...next, keys: next.keys.map((k) => ({ ...k, t: Math.round(k.t / 30) * 30 })) });
+    return (
+      <LayeredCurveEditor width={200} height={100} xRange={[0, 1000]} yRange={[0, 10]} history={false}>
+        <KeyframeLayer label="x" step={{ x: 100 }} state={state} onInput={take} onChange={(next) => { take(next); onCommit(next); }} />
+      </LayeredCurveEditor>
+    );
+  }
+
+  it('follows the key it moved, so the next arrow moves the same key', () => {
+    const onCommit = vi.fn();
+    render(<Rounding onCommit={onCommit} />);
+    mark(0).focus();
+    // 400 + 100 = 500 passes 450 and is taken as 510.
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(mark(1));
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
+    const last = onCommit.mock.calls[1][0] as KeyframeLayerState;
+    expect(last.keys[1].value).toBeGreaterThan(1);
+    expect(last.keys[0].value).toBe(2);
+  });
+
+  it('stays on the key when a declining owner already had the new index selected', async () => {
+    const onCommit = vi.fn();
+    render(
+      <LayeredCurveEditor width={200} height={100} xRange={[0, 1000]} yRange={[0, 10]} history={false}>
+        <KeyframeLayer label="x" step={{ x: 200 }} state={{ ...keyframeLayerState([{ t: 400, value: 1 }, { t: 500, value: 2 }]), selectedKey: 1 }} onChange={onCommit} />
+      </LayeredCurveEditor>,
+    );
+    mark(0).focus();
+    fireEvent.keyDown(mark(0), { key: 'ArrowRight' });
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(document.activeElement).toBe(mark(0));
+  });
+});
