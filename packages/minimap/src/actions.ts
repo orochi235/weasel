@@ -8,6 +8,7 @@ import { bindAction, defineAction, resolveParams, type Action, type InvocationCt
 import {
   isViewMarkerHit, viewScreenToWorld, viewWorldToScreen, wheelZoomFactor, zoomAt, type TargetPredicate, type View, type ViewApi, type ZoomClampOptions,
 } from '@weasel-js/core';
+import { createPart } from '@weasel-js/registry';
 import type { MinimapTouchZoomParams } from './actionParamSchema';
 
 /** Action id for `createMinimapCenterAction`. */
@@ -34,13 +35,7 @@ function zoomedAbout(v: View, at: { x: number; y: number }, factor: number, clam
  *  opened a pan keeps it through a pinch, and the count is how the pan learns one moved the camera, even one in
  *  which its own finger never moved, and after it has ended. */
 interface PinchRecord { active: boolean; count: number }
-const pinches = new WeakMap<ViewApi, PinchRecord>();
-
-function pinchesOf(root: ViewApi): PinchRecord {
-  let record = pinches.get(root);
-  if (!record) pinches.set(root, record = { active: false, count: 0 });
-  return record;
-}
+const pinchesOf = createPart<ViewApi, PinchRecord>(() => ({ active: false, count: 0 }));
 
 /** Move `root` so world point (`x`, `y`) sits at the center of its host,
  *  keeping its scale. A no-op while the host is unmeasured. */
