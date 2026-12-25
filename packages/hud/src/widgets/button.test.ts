@@ -299,7 +299,8 @@ describe('button label', () => {
 describe('hudButton parts', () => {
   const icons = { get: (n: string) => (n === 'test:star' ? { body: '<path d="M0 0 L10 10"/>', group: 'test', tags: [] } : undefined) };
   const bounds = { x: 10, y: 20, width: 120, height: 28 };
-  const paths = (cmds: DrawCommand[]) => cmds.filter((c) => c.kind === 'path').length;
+  // Every path drawn, those inside a glyph's group included.
+  const paths = (cmds: DrawCommand[]): number => cmds.reduce((n, c) => n + (c.kind === 'path' ? 1 : c.kind === 'group' ? paths(c.children) : 0), 0);
 
   it('draws an icon-only button\'s glyph from its icons, in its part', () => {
     const cmds = hudButton.draw({ iconOnly: true, icon: 'test:star', press: IDLE_PRESS }, { bounds: { ...bounds, width: 28 }, ctx, icons });
