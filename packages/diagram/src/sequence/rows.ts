@@ -122,11 +122,15 @@ class RowWalk {
     const badge = n === undefined ? 0 : Math.max(16, this.m.text(String(n), { fontSize: Math.max(8, this.m.font.fontSize - 2) }).width + 6);
     const labelGap = Math.max(SEQ.textGap, badge / 2 + (badge > 0 ? SEQ.textGap : 0));
     const lineY = this.y + Math.max(badge / 2, text === null ? 0 : text.height + labelGap, 6);
-    if (s.activate !== undefined) this.open(s[s.activate], lineY, { message: s.id, flag: 'activate' });
     const self = s.from === s.to;
     const dir = self ? 1 : Math.sign(this.cx(s.to) - this.cx(s.from)) as 1 | -1;
+    // Each end meets the bar open when it arrives: a bar started at the `to` end takes the line's arrival, not its
+    // departure, so a self-message's loop leaves the bar it was on and returns to the new one.
+    const opener = { message: s.id, flag: 'activate' } as const;
+    if (s.activate === 'from') this.open(s.from, lineY, opener);
     const x1 = this.endX(s.from, dir);
-    const x2 = self ? x1 : this.endX(s.to, -dir as 1 | -1);
+    if (s.activate === 'to') this.open(s.to, lineY, opener);
+    const x2 = this.endX(s.to, self ? 1 : -dir as 1 | -1);
     const place: SeqMessagePlace = { id: s.id, y: lineY, x1, x2 };
     if (self) place.loopY = lineY + SEQ.loopHeight;
     if (text !== null) {

@@ -127,7 +127,7 @@ function headSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, t
 
 export function messagePaths(at: SequenceLayout['messages'][number], lost: boolean): { suffix: string; box: Rect; path: string }[] {
   const line = at.loopY !== undefined
-    ? { box: { x: at.x1, y: at.y, width: SEQ.loopWidth, height: at.loopY - at.y }, path: 'M0 0H1V1H0' }
+    ? { box: { x: at.x1, y: at.y, width: SEQ.loopWidth, height: at.loopY - at.y }, path: `M0 0H1V1H${(at.x2 - at.x1) / SEQ.loopWidth}` }
     : { box: { x: Math.min(at.x1, at.x2), y: at.y, width: Math.abs(at.x2 - at.x1), height: 0 },
       path: at.x2 >= at.x1 ? 'M0 0H1' : 'M1 0H0' };
   const parts = [{ suffix: '', ...line }];

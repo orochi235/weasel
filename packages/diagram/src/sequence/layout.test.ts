@@ -242,3 +242,14 @@ it('keeps a head at the top when its creation comes below a message to it', () =
   const life = l.lifelines.find((x) => x.id === 'b')!;
   expect(life.y0).toBeLessThan(l.messages.find((q) => q.id === 'm1')!.y);
 });
+
+it('sends a self-call that opens a nested bar from the outer bar and returns it to the new one', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [{ ...msg('m1', 'a', 'b'), activate: 'to' }, { ...msg('m2', 'b', 'b', 'self'), activate: 'to' }],
+  });
+  const b = l.columns.find((c) => c.id === 'b')!.x;
+  const self = l.messages.find((q) => q.id === 'm2')!;
+  expect(self.x1).toBeCloseTo(b + SEQ.barWidth / 2);
+  expect(self.x2).toBeCloseTo(b + SEQ.barWidth / 2 + SEQ.barStep);
+});
