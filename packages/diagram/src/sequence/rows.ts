@@ -5,7 +5,7 @@
  * lifelines destroyed — and collects what each fragment's box must take in.
  */
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
-import type { Columns } from './columns';
+import { createdHeads, type Columns } from './columns';
 import type {
   SeqActivationPlace, SeqFragmentPlace, SeqHeadPlace, SeqMessagePlace, SeqNotePlace, SeqSlot,
 } from './layout';
@@ -48,7 +48,7 @@ class RowWalk {
 
   constructor(readonly data: SequenceData, readonly m: SeqMeasure, readonly cols: Columns, top: number) {
     this.index = new Map(data.participants.map((p, i) => [p.id, i]));
-    this.created = new Set(flatMarks(data.steps, 'create'));
+    this.created = createdHeads(data.steps);
     this.number = data.autonumber;
     const shown = data.participants.filter((p) => !this.created.has(p.id));
     const tall = Math.max(SEQ.headMinHeight, maxOf(shown, (p) => cols.heads[this.index.get(p.id)!]!.height));
@@ -185,7 +185,7 @@ class RowWalk {
       this.destroying.set(s.participant, y);
       const line = this.lifeline.get(s.participant);
       if (line !== undefined) (line.destroyedBy ??= []).push(at);
-    } else if (this.out.heads.every((h) => h.id !== s.participant)) {
+    } else if (this.created.has(s.participant) && this.out.heads.every((h) => h.id !== s.participant)) {
       this.y = this.placeHead(s.participant, this.y + SEQ.rowGap, true);
       this.last = null;
     }
@@ -238,16 +238,6 @@ class RowWalk {
     this.out.fragments.push(place);
     this.touch({ x: box.x - SEQ.fragmentNest, y: top, width: box.width + SEQ.fragmentNest * 2, height: 0 });
   }
-}
-
-/** The participants every `kind` mark names, in order. */
-function flatMarks(steps: readonly SeqStep[], kind: SeqMark['kind']): string[] {
-  const out: string[] = [];
-  for (const s of steps) {
-    if (s.kind === kind) out.push((s as SeqMark).participant);
-    if (s.kind === 'fragment') for (const sec of s.sections) out.push(...flatMarks(sec.steps, kind));
-  }
-  return out;
 }
 
 /** Each step's row, from `top` down, under heads placed at `top`. */

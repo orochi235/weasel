@@ -230,3 +230,15 @@ it('ends a bar opened by the destroying message at the cross, however short', ()
   const bar = l.activations.find((a) => a.participant === 'b')!;
   expect(bar.box.y + bar.box.height).toBeCloseTo(line.y1);
 });
+
+it('keeps a head at the top when its creation comes below a message to it', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [msg('m1', 'a', 'b', 'early'), { kind: 'create', participant: 'b' }, msg('m2', 'a', 'b')],
+  });
+  const head = l.heads.find((h) => h.id === 'b')!;
+  expect(head.created).toBe(false);
+  expect(head.box.y).toBe(l.heads.find((h) => h.id === 'a')!.box.y);
+  const life = l.lifelines.find((x) => x.id === 'b')!;
+  expect(life.y0).toBeLessThan(l.messages.find((q) => q.id === 'm1')!.y);
+});

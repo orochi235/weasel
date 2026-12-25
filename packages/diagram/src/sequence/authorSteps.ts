@@ -6,7 +6,7 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import { freshSeqId, seqIdTaken, seqIdsOf } from './author';
-import { flatSteps } from './columns';
+import { createdHeads, flatSteps } from './columns';
 import { findStep, hasId, mapSteps, placeOf, pruneSteps, stepListOf, withList } from './edit';
 import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqStep, SequenceData, StepPlace } from './types';
 
@@ -129,12 +129,14 @@ export function insertNote(data: SequenceData, n: NewSeqNote): SequenceData {
 /**
  * A lifeline mark inserted at `at`: an activation starting or ending, its head
  * created there (it is then not drawn at the top), or its lifeline ended.
- * Nothing changes for an unknown participant, or a second `create` of one.
+ * Nothing changes for an unknown participant, a second `create` of one, or a
+ * `create` placed below a step that already names its participant.
  */
 export function insertMark(data: SequenceData, mark: SeqMark, at: StepPlace): SequenceData {
   if (!known(data, mark.participant)) return data;
   if (mark.kind === 'create' && hasMark(data.steps, 'create', mark.participant)) return data;
-  return insertStep(data, { kind: mark.kind, participant: mark.participant }, at);
+  const next = insertStep(data, { kind: mark.kind, participant: mark.participant }, at);
+  return mark.kind === 'create' && !createdHeads(next.steps).has(mark.participant) ? data : next;
 }
 
 function hasMark(steps: readonly SeqStep[], kind: SeqMark['kind'], participant: string): boolean {
