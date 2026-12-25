@@ -12,3 +12,18 @@
 .lk-shell-frame--phone {
   width: 320px;
 }
+
+// A size container, whose height the shell takes, and a plain block with none, where it keeps the viewport's.
+.lk-shell-sized {
+  container-type: size;
+  height: 300px;
+}
+
+.lk-shell-unsized {
+  display: block;
+}
+
+// vitest's tester page sets `body { margin: 0 }` itself, so the margin test gives the page one of its own.
+body:has(.lk-shell-margin-host) {
+  margin: var(--wzl-space-4);
+}

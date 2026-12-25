@@ -157,3 +157,50 @@ test('every action and menu stays inside the header at phone width', async () =>
     expect(box.bottom, control.textContent ?? '').toBeLessThanOrEqual(header.bottom + 0.5);
   }
 });
+
+/** The condition LabShell.less gives `height: 100cqb`, read from the loaded sheets. */
+function containerHeightCondition(): string {
+  for (const sheet of document.styleSheets) {
+    for (const rule of sheet.cssRules) {
+      if (!(rule instanceof CSSContainerRule)) continue;
+      for (const inner of rule.cssRules) {
+        if (
+          inner instanceof CSSStyleRule &&
+          inner.selectorText === '.lk-shell' &&
+          inner.style.height === '100cqb'
+        )
+          return rule.conditionText;
+      }
+    }
+  }
+  throw new Error('no container rule sizes .lk-shell');
+}
+
+test("takes a size container's height, and leaves the viewport's to a shell with none", () => {
+  const condition = containerHeightCondition();
+  const probe = document.createElement('style');
+  probe.textContent = `@container ${condition} { .lk-shell-probe { --lk-probe: on; } }`;
+  document.head.append(probe);
+  try {
+    const { container } = renderWithIcons(
+      <>
+        <div className="lk-shell-sized">
+          <LabShell title="in">x</LabShell>
+          <i className="lk-shell-probe" />
+        </div>
+        <div className="lk-shell-unsized">
+          <LabShell title="out">x</LabShell>
+          <i className="lk-shell-probe" />
+        </div>
+      </>,
+    );
+    const [inside, outside] = container.querySelectorAll<HTMLElement>('.lk-shell-probe');
+    const matched = (el: HTMLElement) => getComputedStyle(el).getPropertyValue('--lk-probe').trim();
+    expect(matched(inside!)).toBe('on');
+    expect(matched(outside!)).toBe('');
+    const shell = container.querySelector('.lk-shell-sized .lk-shell') as HTMLElement;
+    expect(shell.getBoundingClientRect().height).toBe(300);
+  } finally {
+    probe.remove();
+  }
+});
