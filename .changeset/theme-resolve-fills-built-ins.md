@@ -2,7 +2,7 @@
 '@weasel-js/theme': patch
 ---
 
-`resolveTheme` and `blendTheme` give every built-in token for a theme that extends `null`, taking the ones it leaves out from the built-in theme, as `ResolvedTheme` promises.
+`resolveTheme` and `blendTheme` fill the built-in tokens a theme extending `null` leaves out from the built-in theme.
 
 `applyTheme` still declares only the theme's own tokens.
 
