@@ -106,7 +106,8 @@ function parseComparator(token: string): Comparator[] | null {
     : v(M, mi, pa + 1);
 
   switch (op) {
-    case '>=': return [{ op: '>=', v: lower }];
+    // A wildcard names no floor, so `>=*` is `*`: `0.0.0` as a floor would turn away `0.0.0`'s prereleases.
+    case '>=': return nums.length === 0 ? [] : [{ op: '>=', v: lower }];
     case '<': return nums.length === 0 ? [{ op: '<', v: v(0, 0, 0) }] : [{ op: '<', v: lower }];
     case '>': return nums.length === 3 ? [{ op: '>', v: lower }] : upper ? [{ op: '>=', v: upper }] : [{ op: '<', v: v(0, 0, 0) }];
     case '<=': return nums.length === 3 ? [{ op: '<=', v: lower }] : upper ? [{ op: '<', v: upper }] : [];
