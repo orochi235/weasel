@@ -50,6 +50,10 @@ describe('bakeCursor', () => {
   it('falls back to default for a blank fallback, and refuses one that is not a cursor value', () => {
     expect(bakeCursor(PENCIL, { fallback: '' })).toMatch(/, default$/);
     expect(bakeCursor(PENCIL, { fallback: '  ' })).toMatch(/, default$/);
+    expect(bakeCursor(PENCIL, { fallback: '\t\r\n\f' })).toMatch(/, default$/);
+    // JavaScript's trim calls a nonbreaking space blank; CSS reads it as an identifier, which is no keyword.
+    expect(() => bakeCursor(PENCIL, { fallback: '\u00a0' })).toThrow(RangeError);
+    expect(() => bakeCursor(PENCIL, { fallback: '\u2003\ufeff' })).toThrow(RangeError);
     expect(() => bakeCursor(PENCIL, { fallback: 'pointer; color: red' })).toThrow(RangeError);
   });
 

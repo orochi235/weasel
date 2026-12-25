@@ -51,7 +51,8 @@ const CURSOR_KEYWORDS = new Set([
  *  URL-based image sets with hotspots. CSS comments may separate tokens. Blank values use 'default',
  *  and invalid lists throw a RangeError. */
 export function bakeFallback(fallback: string | undefined): string {
-  if (fallback === undefined || fallback.trim() === '') return 'default';
+  // Blank as CSS reads it, not as `trim` does: a nonbreaking space is an identifier, and no keyword.
+  if (fallback === undefined) return 'default';
   const keyword = fallbackKeyword(fallback);
   if (keyword === '') return 'default';
   if (keyword === undefined || !CURSOR_KEYWORDS.has(keyword)) {
