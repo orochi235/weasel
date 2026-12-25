@@ -128,6 +128,7 @@ function buildCache(
   const held = heldValues(values);
   if (options.initial) held.seed(options.initial);
   const changed = createEmitter<[RecordChange[]]>();
+  const emitChanges = inOrder(changed.emit);
   const overruledEmitter = createEmitter<[[string, unknown][]]>();
   // Two reasons writing is off. A read landing clears `unread`; nothing
   // clears `stopped`, which is the opener's choice.
@@ -186,7 +187,7 @@ function buildCache(
     sameNow,
     retryMs,
     retryMaxMs,
-    applied: changed.emit,
+    applied: emitChanges,
     overruled: overruledEmitter.emit,
   });
 
@@ -203,7 +204,7 @@ function buildCache(
     remote,
     unread: firstRead.unread,
     done: () => stopped || closing.began(),
-    emit: changed.emit,
+    emit: emitChanges,
   });
 
   const detach = (): void => {
@@ -240,6 +241,24 @@ function buildCache(
     detached: () => detachedCopy(options, held.entries(), firstRead.unread()),
   };
   return { cache, readNow: firstRead.readNow };
+}
+
+/** `emit`, a batch raised while a pass is running delivered once that pass ends, so every listener hears changes in
+ *  the order they were made and ends on the value the cache holds: a listener writing the record it is told of would
+ *  otherwise have the listeners after it hear its write, then the older change. */
+function inOrder(emit: (changes: RecordChange[]) => void): (changes: RecordChange[]) => void {
+  const waiting: RecordChange[][] = [];
+  let delivering = false;
+  return (changes) => {
+    waiting.push(changes);
+    if (delivering) return;
+    delivering = true;
+    try {
+      for (let next = waiting.shift(); next; next = waiting.shift()) emit(next);
+    } finally {
+      delivering = false;
+    }
+  };
 }
 
 function detachedCopy(options: CreateRecordCacheOptions, initial: [string, unknown][], unread: boolean): OwnedRecordCache {
