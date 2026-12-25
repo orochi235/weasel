@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { meta, story } from '../story/define';
 import type { IndexEntry } from '../story/types';
 import type { ShellConfig } from '../config';
+import { parseRoute } from '../route/url';
 import { installResizeObserver } from './labHarness';
 import { Workshop } from './Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
@@ -86,6 +87,28 @@ describe('knobs in the URL', () => {
     );
     await shows('size:undefined');
     await waitFor(() => expect(location.hash).toBe('#/x--a?size='));
+  });
+
+  it('opens a JSON knob with the own undefined field its link holds, and keeps it in the URL', async () => {
+    const jsonModule = {
+      default: meta({ title: 'X' }),
+      A: story({
+        config: f.schema({ options: f.custom('json', {} as Record<string, unknown>) }),
+        render: ({ config }) => <output data-testid="story">fields:{Object.keys(config.options).join(',')}</output>,
+      }),
+    };
+    const param = '~{"a":{"$type":"undefined","value":null}}';
+    history.replaceState(null, '', `/#/x--a?options=${encodeURIComponent(param)}`);
+    renderWithIcons(
+      <Workshop
+        index={[a]}
+        frameUrl="/frame.html"
+        importers={{ '/x.stories.tsx': vi.fn(() => Promise.resolve(jsonModule as unknown as Record<string, unknown>)) }}
+        storage={createMemoryAdapter()}
+      />,
+    );
+    await shows('fields:a');
+    await waitFor(() => expect(parseRoute(location.hash).params.options).toBe(param));
   });
 
   it('opens a story at the knob values its URL names, grouped ones by dotted path', async () => {

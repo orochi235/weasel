@@ -2,7 +2,7 @@ import { type InstrumentList, TrialIdContext, useLabContext, useTrialState } fro
 import { type ConfigSchema, configValueAt } from '@weasel-js/labkit/config';
 import { useWindowEvent } from '@weasel-js/react';
 import { useEffect, useRef, useState } from 'react';
-import { isClearedKnob, knobPaths, knobsToParams, paramsToKnobs, paramsToPins, reservedParams, sameKnob, withoutPins } from '../route/url';
+import { isClearedKnob, knobPaths, knobsToParams, paramsToKnobs, paramsToPins, reservedParams, sameLeafValue, withoutPins } from '../route/url';
 import { routedTrial } from './routedTrial';
 import { readRouteParams, replaceRouteParams, takeRouteFromTrial, useRoute, useRouteRewrite } from './useRoute';
 
@@ -51,7 +51,8 @@ function KnobSync({ trialId, schema, config }: KnobSyncProps) {
         const target = Object.hasOwn(knobs, path) ? knobs[path] : leaf.default;
         const current = configValueAt(config, path);
         const shown = current === undefined && !isClearedKnob(config, path, leaf) ? leaf.default : current;
-        if (sameKnob(shown, target)) continue;
+        // As the URL writer compares, so a read never skips a value the URL carries and the write back would keep.
+        if (sameLeafValue(leaf, shown, target)) continue;
         setConfig(path as never, target as never);
         wrote = true;
       }
