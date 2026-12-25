@@ -146,7 +146,8 @@ went from 1,177 files to 763, and `check:guide-step-copies` passes. `guide-share
 - The Start color slider in steps 19, 22, 23, 26, 27, and 28: a gradient reads as blue, and a locked Start is not refused (c4f1e9d0d5).
 - Step 6's tree panel writes one undo entry per row on an Alt-click (dd5ac064cd).
 - Then items 2, 4, and 5 below, on the new branch. Items 1 and 3 are done by the rebuild.
-Its fleet logs are `/private/tmp/claude-501/s/957010529273/scratchpad/base-{checks,jsdom,browser}.log`, at 321793cf27; `job.sh` there starts one.
+The moves alone are green on the fleet at 321793cf27: root typecheck, eslint, the 395 guide includes, the copy check, 511 jsdom tests, and 351 browser tests.
+`/private/tmp/claude-501/s/957010529273/scratchpad/job.sh <name> <node> <kind> <expect> <command>` runs one job on the branch.
 
 **Next on `guide-shared`, in order:**
 1. Step 40's `link.ts`: apply c115903025 by hand (`git apply --3way` conflicted; the diff is that commit's `link.ts` hunk, and
