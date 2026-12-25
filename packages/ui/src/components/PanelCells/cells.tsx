@@ -84,9 +84,10 @@ function selfHeld(cell: LeafCell, renderers?: Record<string, LeafRenderer>): boo
   return cell.leaf.kind === 'object' && leafRendererOf(renderers, cell.ctx, cell.leaf.kind) === undefined;
 }
 
-/** True for a leaf that can join a flag bar: a paired {@link isFlagLeaf}. */
+/** True for a leaf that can join a flag bar: a paired {@link isFlagLeaf}, read as its context draws it, so a field
+ *  of a readout object is a readout too. */
 export function isFlagCell(cell: LeafCell, renderers?: Record<string, LeafRenderer>): boolean {
-  return cell.pair !== undefined && isFlagLeaf(cell.leaf, cell.ctx, renderers);
+  return cell.pair !== undefined && isFlagLeaf(cell.ctx.pref, cell.ctx, renderers);
 }
 
 /**
@@ -142,7 +143,7 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
   // Each flag through the same field props a lone one gets, so an `encoding`
   // (Italic stored as `fontStyle`) reads and writes the same way in a bar.
   const flags = run.map((c) => {
-    const field = prefFieldProps(c.leaf, {
+    const field = prefFieldProps(c.ctx.pref, {
       value: c.ctx.value,
       mixed: c.ctx.mixed,
       unset: c.ctx.unset,

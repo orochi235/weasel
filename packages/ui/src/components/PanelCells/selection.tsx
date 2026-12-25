@@ -3,6 +3,7 @@ import { getOwn } from '@weasel-js/registry';
 import { isPrefLeaf, pairRuns, prefChildrenOf, prefVariantsOf, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf, type PrefObject, type PrefUnion } from '@weasel-js/prefs';
 import { GroupTabs, type GroupTab } from '../Prefs/GroupTabs';
 import { pathWithin, useHeldTab, type PrefMarks } from '../Prefs/selection';
+import { readoutUnder } from '../Prefs/readout';
 import { isFlagLeaf } from './cells';
 import type { LeafPlace } from '../PrefsSource/rendererOf';
 import { isPanelSection, panelLeafKey, panelLeafPlace, panelOwnRows, type PanelRow, type PanelSection } from './model';
@@ -27,12 +28,14 @@ export const PanelMarksContext = createContext<PanelMarks>({});
  *  hold different variants. */
 export type PanelVariantAt = (path: string, leaf: PrefUnion) => string | null;
 
-/** The fields `leaf` at `path` draws as rows: an object leaf's, or a union's drawn variant's. */
+/** The fields `leaf` at `path` draws as rows: an object leaf's, or a union's drawn variant's, a readout where `leaf`
+ *  is one. */
 function drawnFields(leaf: PrefLeaf, path: string, variantAt: PanelVariantAt | undefined): PrefObject | undefined {
   if (leaf.kind === 'object') return leaf as PrefObject;
   if (leaf.kind !== 'union' || variantAt === undefined) return undefined;
   const key = variantAt(path, leaf as PrefUnion);
-  return key === null ? undefined : getOwn(prefVariantsOf(leaf as PrefUnion), key);
+  const variant = key === null ? undefined : getOwn(prefVariantsOf(leaf as PrefUnion), key);
+  return variant && readoutUnder(leaf, variant);
 }
 
 /**
@@ -118,7 +121,8 @@ function sharedFields(
     };
     for (const [key, child] of Object.entries(members)) {
       if (isPrefLeaf(child)) {
-        run.push([`${base}.${key}`, child, `${held}.${key}`]);
+        // Drawn as `ObjectLeaf` draws it: a field of a readout object is a readout, and joins no flag bar.
+        run.push([`${base}.${key}`, readoutUnder(leaf, child), `${held}.${key}`]);
         continue;
       }
       flush();
