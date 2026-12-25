@@ -61,6 +61,62 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
    "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1625052,
+   "minutes": 0.14486666666666667,
+   "at": "2026-12-24T06:09:47.660Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.40775610000000007,
+   "minutes": 1.8783833333333333,
+   "at": "2026-12-24T06:11:43.021Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2953063,
+   "minutes": 1.1603333333333334,
+   "at": "2026-12-24T06:12:54.637Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3582041,
+   "minutes": 1.5663666666666667,
+   "at": "2026-12-24T06:14:29.811Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.41039460000000005,
+   "minutes": 1.95725,
+   "at": "2026-12-24T06:16:29.791Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -275,6 +331,477 @@
     "id": "D22",
     "sightings": [
      19
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A direct-write coast on an adapter without pose targets or preview support compares its pre-write snapshot against its own release-pose write, takes it for an outside edit, and drops the node on the first decay tick",
+   "where": "packages/core/src/animation/behaviors/coastByWrite.ts:28 (coastByWrite)",
+   "severity": "medium",
+   "scenario": "A drag adapter without pose targets or preview support reports a stored pose different from the release pose; the coast records the stored pose, writes the release pose through setPose, and at the first decay tick stillOurs compares the pre-write snapshot against the new stored pose and drops the node instead of coasting from its release pose.",
+   "recurs": "D1",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The data target cache keeps inactive targets, lenses and last values for nodes deleted after their animation came to rest, so entries accumulate in a long-lived scene",
+   "where": "packages/core/src/animation/dataTarget.ts:89 (sceneDataTarget)",
+   "severity": "medium",
+   "scenario": "In a long-lived scene, animate an opacity field to rest, delete its node, and repeat with new node IDs; the cache clears only on a later lookup for the deleted ID or when a shown field rests after deletion, so the cached target, lens and last value stay in the scene's table.",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "cause": "target eviction depends on subsequent target activity or lookup",
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/scene",
+    "packages/core/src/animation/dataTarget.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A flick inside a rotated group coasts along the wrong axis",
+   "where": "packages/core/src/animation/behaviors/momentum.ts:136 (onEnd)",
+   "severity": "medium",
+   "scenario": "Flick a child to the right inside a group whose child frame is rotated 90 degrees. The drag converts the pointer's world displacement to the child's stored frame, but both coast implementations add the raw world velocity to the stored pose, so the child turns 90 degrees on release. World bounds are likewise tested against its local corner.",
+   "fix": [
+    "packages/core/src/animation/behaviors/coast.ts",
+    "packages/core/src/animation/behaviors/coastByWrite.ts",
+    "packages/core/src/animation/behaviors/coastOnTargets.ts",
+    "packages/editing/src/actions/move/commit/index.ts"
+   ],
+   "size": "design",
+   "cause": "stored poses and world velocity share one coordinate calculation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Canceling a coast before its next frame can overwrite an undo",
+   "where": "packages/core/src/animation/behaviors/coastOnTargets.ts:175 (stop)",
+   "severity": "medium",
+   "scenario": "Flick a node, undo an earlier transform of it, then grab it or cancel its pose key before the next animator tick. Cancellation commits the remaining coast offset to the undone pose. Both stop and the external cancel watcher then adopt that committed pose as seen, allowing flickOps to record the node. The ordinary tick detects the changed stored pose and drops the rider instead.",
+   "size": "function",
+   "cause": "cancellation accepts the committed pose before checking ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Tweening a coasting node without history leaves the coast running",
+   "where": "packages/core/src/animation/behaviors/coastOnTargets.ts:117 (launch)",
+   "severity": "medium",
+   "scenario": "Call tweenPose with recordOp false on a scene-backed coasting node. The tween uses interrupt false, and without an op it does not change the committed destination before starting. The coast's watcher sees no interrupt and its ownership check sees no change, so it keeps adding travel even though momentum documents that tweenPose ends the coast.",
+   "fix": [
+    "packages/core/src/animation/poseHelpers.ts"
+   ],
+   "size": "design",
+   "cause": "coast takeover relies on a committed history write or a key interrupt",
+   "confidence": "likely",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Path anchors ignore the affine frame of poses wrapped by a descriptor",
+   "where": "packages/core/src/animation/pathMotion.ts:76 (at)",
+   "severity": "medium",
+   "scenario": "Use pathMotion with a descriptor that wraps a framed box and returns the inner box from getBounds, and set anchor to its top-left. A horizontal stretch about the center moves the drawn corner, but poseFrameOf receives the wrapper and falls back to a rotation-only calculation. The visible corner stays offset from the path by the stretch.",
+   "size": "line",
+   "cause": "frame is read from the raw pose instead of the descriptor's framed bounds",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A coast canceled by an animator start listener never settles through momentum",
+   "where": "packages/core/src/animation/behaviors/coastOnTargets.ts:113 (launch)",
+   "severity": "medium",
+   "scenario": "An animator watcher synchronously cancels a newly started decay, for example when unloading a canvas in response to its animation starting. The animator emits start inside register, before launch has assigned the handle. The nested cancel is missed by the handle comparison. The write-based coast subscribes only after decay returns, so it misses the same cancel and can leave the release preview installed. In both cases the gesture suppresses the ordinary commit and the canceled coast stays registered in the behavior.",
+   "fix": [
+    "packages/core/src/animation/behaviors/coastByWrite.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation bookkeeping is installed after synchronous start notification",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A diagonal coast under 'stop' travels too far along the second axis",
+   "where": "packages/core/src/animation/behaviors/coastByWrite.ts:72 (coastByWrite)",
+   "severity": "low",
+   "scenario": "Flick diagonally toward a vertical edge with boundary stop. If a frame samples the coast after it crossed the edge, its horizontal position is corrected to the edge while its vertical position is kept from the later sample. The target-based coast makes the same correction. The resting point should be the point of first contact, so its along-edge coordinate currently varies with frame cadence.",
+   "fix": [
+    "packages/core/src/animation/behaviors/coastOnTargets.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint clamping does not determine the first intersection of travel with the bounds",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A target-based coast can discard inward velocity at a boundary",
+   "where": "packages/core/src/animation/behaviors/coastOnTargets.ts:155 (tick)",
+   "severity": "low",
+   "scenario": "Release a box just outside the left bound while flicking it rightward, with boundary continue. If the first frame is still outside, the coast snaps to the edge and zeros the rightward velocity even though that component would take the box into the permitted area. The write-based coast keeps evaluating the rightward travel and eventually enters the area.",
+   "size": "function",
+   "cause": "a clamped coordinate is treated as outward motion regardless of velocity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Clip binding silently drops data lenses whose names contain dots",
+   "where": "packages/core/src/animation/clipTargets.ts:34 (sceneClipTargets)",
+   "severity": "low",
+   "scenario": "Register a lens named style.opacity and bind a data:card.style.opacity clip track. Binding looks for an opacity lens on card.style, so it silently resolves no target or animates a different field if those names also exist. The public lenses record accepts dotted field names and the naming syntax gives callers no way to disambiguate them.",
+   "size": "design",
+   "cause": "the target-name delimiter is accepted in both unescaped name components",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A fast move after a sparse pointer sample produces no coast",
+   "where": "packages/core/src/animation/behaviors/momentum.ts:128 (momentum)",
+   "severity": "low",
+   "scenario": "Release immediately after a fast pointer move delivered 90 ms after the preceding move under load. With the default 80 ms window, the search selects the newest sample as both endpoints and returns at zero elapsed time, even though two recent delivered positions establish a speed above the threshold.",
+   "size": "line",
+   "cause": "velocity window can select the last sample as its own predecessor",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Direct-write coasts record history after the document already holds the final pose",
+   "where": "packages/core/src/animation/behaviors/coastByWrite.ts:116 (commitFlick)",
+   "severity": "medium",
+   "scenario": "Use a document-backed move adapter with setPose and applyOps but no previewPoses or usable pose target. The coast writes its final pose with setPose, then sends a transform to that same pose. When applyOps records the observed document change, as the scene does, there is no transform back to the press pose. The target-based coast explicitly restores the origin before recording for this reason.",
+   "size": "function",
+   "cause": "history is recorded after the direct document writes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A non-rectangle path pose can omit its required descriptor",
+   "where": "packages/core/src/animation/pathMotion.ts:50 (pathMotion)",
+   "severity": "low",
+   "scenario": "A kernel3d consumer can call pathMotion<Pose3>(path) and pass a Pose3 to at. This typechecks and promises a Pose3 result, but rectangle placement reads x, y, width and height from the Pose3 and uses those missing fields in its translation. The rectangle overload should require a rectangle-compatible pose, with custom poses requiring a descriptor.",
+   "size": "design",
+   "cause": "generic default descriptor is cast to every pose type",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Canceling a direct-write (fallback) coast from its animator start event leaves its preview installed",
+   "where": "packages/core/src/animation/behaviors/coastByWrite.ts:95 (coastByWrite)",
+   "severity": "medium",
+   "scenario": "Use a preview-only adapter and cancel the decay from an animator start watcher, as demonstrated for animations in packages/core/src/animation/wrappers/animateLifecycle.test.ts. The start event fires before decay returns and the coast registers its cancel watcher afterward. The move suppresses its own commit, and the canceled decay never clears the release preview or records the flick.",
+   "size": "function",
+   "cause": "cancel subscription installed after synchronous start notification",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/core/src/animation/behaviors/coastOnTargets.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "The documented quarter-turn offset points the node's negative y axis along the path instead of the intended axis",
+   "where": "packages/core/src/animation/pathMotion.ts:74 (pathMotion)",
+   "severity": "low",
+   "scenario": "On a rightward horizontal path use orient: true and rotationOffset: Math.PI / 2, the documented setting for pointing +y along the path. Rotation is +π/2, mapping local +y to world −x. Local +y needs a −π/2 offset to point right.",
+   "size": "line",
+   "cause": "documentation reverses the offset sign",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Flicking an envelope coasts only the envelope and leaves its independently positioned descendants behind",
+   "where": "packages/core/src/animation/behaviors/momentum.ts:138 (momentum.onEnd)",
+   "severity": "medium",
+   "scenario": "Flick a group whose descendants the move action translates independently, as it does for descendants under an envelope. The drag previews the descendants and supplies their release poses in current. Momentum claims the commit but coasts and records only draggedIds, so those descendants snap back when the drag preview clears.",
+   "fix": [
+    "packages/core/src/animation/behaviors/coastByWrite.ts",
+    "packages/editing/src/actions/move/commit/index.ts"
+   ],
+   "size": "design",
+   "cause": "momentum claims the entire gesture but only accounts for dragged roots",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Stopping a group coast records an independent edit made to a rider that had already stopped as part of the flick",
+   "where": "packages/core/src/animation/behaviors/coastOnTargets.ts:174 (coastOnTargets, coast.stop)",
+   "severity": "medium",
+   "scenario": "Flick two selected nodes so A hits a boundary and B keeps traveling. Edit A's pose after it stops, then grab B before the next frame. The stop loop replaces A's ownership baseline with the edited pose although A has no remaining decay. The flick then records A's independent edit and undoing the flick returns A to its pre-drag pose. The coast should exclude A after losing ownership.",
+   "size": "function",
+   "cause": "unconditional ownership baseline refresh on stop",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Momentum's velocity samples omit the pointer displacement delivered on release",
+   "where": "packages/core/src/animation/behaviors/momentum.ts:125 (momentum, onEnd)",
+   "severity": "medium",
+   "scenario": "A fast drag delivers one move, then a pointer-up farther along within the sampling window. The coast starts at the release pose but computes velocity from the preceding move samples. A release that reverses direction can therefore coast in the old direction, and a fast last segment after a slow move can be ignored. The release coordinates and time should contribute to the estimate.",
+   "size": "function",
+   "cause": "velocity estimate ends at the last move event",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A delete followed by an animation frame can reinstall a removed node's data override",
+   "where": "packages/core/src/animation/dataTarget.ts:141 (sceneDataTarget, show)",
+   "severity": "medium",
+   "scenario": "Delete a node while a long opacity animation is running. The scene session clears its overrides, but the next frame sees replaced() as false for a missing node and reinstalls a ply for that ID. The node is absent and the override should stay cleared through the remaining animation.",
+   "size": "function",
+   "cause": "deletion bypasses the show callback's liveness check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Starting a new field animation after loading a scene can restore an old field override",
+   "where": "packages/core/src/animation/dataTarget.ts:65 (showDataField)",
+   "severity": "medium",
+   "scenario": "Animate color and opacity on one node, load a scene with a replacement at the same ID, and start animating opacity on the replacement before the next frame. Loading clears the override ply but leaves both fields in the table. Resolving the new opacity target drops only old opacity, and reshow reinstalls old color on the replacement until its old animation gets another chance to run. The replacement should immediately show its own stored color.",
+   "size": "design",
+   "cause": "shared field table is keyed by ID without incarnation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Clip binding offers no way to configure axes for data fields that need them",
+   "where": "packages/core/src/animation/clipTargets.ts:36 (sceneClipTargets)",
+   "severity": "medium",
+   "scenario": "Bind a clip to a lens that selects a nested numeric record, such as a style with separate fill and stroke records. The lens type accepts it, and sceneDataTarget supports an explicit axes mapping, but clip binding always calls it without axes. Binding throws unless the caller separately initializes the same cached target first.",
+   "size": "design",
+   "cause": "clip lens registration has no axes field",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A target-based diagonal coast stops farther along the edge when the frame that reaches the boundary is slow",
+   "where": "packages/core/src/animation/behaviors/coastOnTargets.ts:154 (coastOnTargets, tick)",
+   "severity": "medium",
+   "scenario": "Flick diagonally with boundary set to stop. If the corner travels from (90, 20) to (110, 40) in a frame and the right edge is x=100, the first contact is (100, 30). Both coast paths clamp only x and settle at (100, 40), using travel that occurred after contact on y. A faster frame cadence settles the same flick closer to (100, 30).",
+   "fix": [
+    "packages/core/src/animation/behaviors/coastByWrite.ts",
+    "packages/core/src/animation/behaviors/coast.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint clamping substitutes for first boundary contact",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
     ]
    }
   }
@@ -525,8 +1052,27 @@
     "at": "2026-11-25T07:50:36.622Z",
     "findings": 5
    }
-  ]
+  ],
+  "lines": 2953
  },
  "lines": 1006,
- "firstArea": "core.animation_1"
+ "firstArea": "core.animation_1",
+ "reviewAt": "cf9ba8c266c9b045217273fcbd69c8a1278416e1",
+ "fixMoves": [
+  {
+   "run": 562,
+   "after": 4,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 4,
+   "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "to": "cf9ba8c266c9b045217273fcbd69c8a1278416e1",
+   "kept": 0.954
+  }
+ ]
 }
