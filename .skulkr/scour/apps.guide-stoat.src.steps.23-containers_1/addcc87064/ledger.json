@@ -1,0 +1,432 @@
+{
+ "area": "apps.guide-stoat.src.steps.23-containers_1",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/23-containers/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/23-containers/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/23-containers/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/23-containers/GridField.tsx",
+  "apps/guide-stoat/src/steps/23-containers/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/23-containers/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/23-containers/Preferences.tsx",
+  "apps/guide-stoat/src/steps/23-containers/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/23-containers/Stoat.css",
+  "apps/guide-stoat/src/steps/23-containers/Stoat.tsx",
+  "apps/guide-stoat/src/steps/23-containers/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/23-containers/TreePanel.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2314521,
+   "minutes": 1.5193,
+   "at": "2026-12-24T09:10:29.804Z",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.39513360000000003,
+   "minutes": 1.6848999999999998,
+   "at": "2026-12-24T09:12:13.591Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3352179,
+   "minutes": 1.3229333333333333,
+   "at": "2026-12-24T09:13:34.225Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4097087,
+   "minutes": 1.8500333333333332,
+   "at": "2026-12-24T09:15:26.291Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.39045149999999995,
+   "minutes": 1.7101166666666667,
+   "at": "2026-12-24T09:17:12.183Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3798519,
+   "minutes": 1.5891166666666667,
+   "at": "2026-12-24T09:18:48.975Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Hiding a page leaves its paper and caption visible",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:114 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Toggle page-1 or the page run off in Paint order. Its scene content disappears but the white paper remains on both canvases and its caption remains on the main canvas. The visibility control should hide the whole page presentation.",
+   "size": "function",
+   "cause": "paper and captions use placed geometry without effective visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "The Start color slider reports blue when Start has a different fill",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:214 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Paint Start with the initial pale yellow after choosing a custom color outside the palette, or use Recolor to give it Done's gradient. The slider announces the first palette color and shows its thumb there even though Start has that other fill. Deleting Start also leaves the slider enabled and reporting blue, with its writes silently ignored.",
+   "size": "function",
+   "cause": "missing target and off-palette fill both mapped to palette index zero",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "The grid field promises CSS units it cannot read",
+   "where": "apps/guide-stoat/src/steps/23-containers/GridField.tsx:3 (SPACING_DISPLAY)",
+   "severity": "low",
+   "scenario": "Follow the comment and enter 2rem or 10vw. The field rejects the input because CSS_LENGTH_UNITS has only absolute units. The example should describe the absolute-unit restriction.",
+   "size": "line",
+   "cause": "documented unit set exceeds the configured parser table",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Canceling a Start color drag leaves its history entry open",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:215 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Drag Start's color slider, press Escape, then drag it again. Preview writes, including the slider's rollback, go through the same coalescing key. Escape bypasses the only callback that seals history, so the next drag can reuse the canceled drag's history entry. A canceled edit should leave no undo entry or open transaction.",
+   "size": "function",
+   "cause": "preview writes to history with sealing only on commit",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The sidebar can be resized narrower than its overview canvas",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:271 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Drag Resize panels to its 200 px minimum. The overview stays 240 px wide even before panel padding, so its right side is outside the sidebar viewport and requires horizontal scrolling. The overview should fit the supported sidebar widths.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx",
+    "apps/guide-stoat/src/steps/23-containers/prefs.ts"
+   ],
+   "size": "function",
+   "cause": "fixed overview width exceeds the allowed minimum sidebar width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The dispatch log can drop the input that switches canvases",
+   "where": "apps/guide-stoat/src/steps/23-containers/DispatchLog.tsx:79 (DispatchLog)",
+   "severity": "medium",
+   "scenario": "Start using the Overview after working in the main canvas. A matched dispatch in the new scope before the log's passive effect subscribes is lost. In a development build it is already in the new trace, but the initial cursor skips it. In a production build the trace may still have no watcher. The log should include the dispatch that activated the new canvas.",
+   "size": "design",
+   "cause": "watching only the active trace after render and skipping its backlog",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     6
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Resizing through Overview bypasses the main canvas's minimum box size",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:268 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select Start and drag a resize handle inward in Overview. Overview is an editable canvas sharing the scene, but only the main canvas receives the 60-by-40 clamp, so Overview can shrink the same box below the editor's minimum.",
+   "size": "line",
+   "cause": "shared resize configuration omitted from Overview",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The dispatch log collapses to zero height in a short window",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.css:93 (.stoat-dispatches)",
+   "severity": "medium",
+   "scenario": "Shorten the browser window until the step picker, wrapped toolbar, and fixed 320px stage consume the available height. The app remains at 100% height and the log takes only the leftover space with a zero minimum. Dispatches still accumulate, but the log has no visible scrollport even when the outer step can scroll.",
+   "size": "line",
+   "cause": "scrollport has no minimum height beneath fixed-height siblings",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Canceling a Start color drag can replace the original gradient with blue instead of restoring it",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:214 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Give Start a gradient in Style, drag its toolbar color slider to another stop, and cancel the drag → the slider restores its initial thumb value of zero through onInput, which writes solid blue. The full original fill should survive cancellation.",
+   "size": "function",
+   "cause": "slider rollback reconstructs paint from a lossy palette index",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Widening the sidebar can push its controls outside the editor frame",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.css:56 (.stoat-side)",
+   "severity": "medium",
+   "scenario": "Set Panels Width to 480 in a 900-pixel-wide editor → the 560-pixel stage, seam, fixed-width sidebar and app padding exceed the frame. The horizontal body provides no overflow scrolling, so the sidebar's right-side controls cannot be reached within a clipped host.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.css",
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed canvas and nonshrinking sidebar have no shared width constraint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Clicking an unavailable box in the selection list clears a valid selection",
+   "where": "apps/guide-stoat/src/steps/23-containers/SelectionList.tsx:72 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Hide or lock one box in Paint order, select a different box, then click the unavailable box's still-active Boxes row. The click replaces the selection with that ID, and scene normalization drops it, leaving nothing selected. An unavailable row should suppress activation and preserve the existing selection.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "list activation ignores effective visibility and locking",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The Start color slider remains actionable after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:211 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Delete Start with the toolbar, then drag its color slider or step it with the keyboard. The control still presents a blue value and accepts input, but setBoxColor returns without editing anything, and the thumb falls back to blue. The control should be unavailable when its target is absent.",
+   "size": "line",
+   "cause": "absent target shares the out-of-palette fallback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Dragging the color slider while Start is locked throws",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:215 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock Start or its page in Paint order and move Start's color slider. The slider calls setBoxColor, which calls scene.update on the locked box and hits the scene's throwing lock guard. The slider should refuse the edit while Start is effectively locked.",
+   "size": "function",
+   "cause": "direct slider write omits the effective lock check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx",
+    "apps/guide-stoat/src/steps/23-containers/edits.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A drawn box's label loses centering when the box is resized",
+   "where": "apps/guide-stoat/src/steps/23-containers/BoxInsert.tsx:48 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Draw a wide box, then shrink it with Select. The child label retains the original width and height, and the label painter centers text in that unchanged rectangle. Rect pose composition carries the box's frame but does not resize the child's rectangle, so a large enough shrink leaves the label outside the box instead of centered inside it.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/BoxInsert.tsx",
+    "apps/guide-stoat/src/steps/23-containers/drawBox.ts",
+    "apps/guide-stoat/src/steps/23-containers/document.ts"
+   ],
+   "size": "design",
+   "cause": "label bounds captured at insertion",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.23-containers",
+ "lines": 994
+}

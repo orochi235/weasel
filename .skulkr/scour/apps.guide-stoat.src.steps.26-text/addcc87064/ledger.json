@@ -1,0 +1,670 @@
+{
+ "area": "apps.guide-stoat.src.steps.26-text",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/26-text/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/26-text/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/26-text/DispatchLog.tsx",
+  "apps/guide-stoat/src/steps/26-text/GridField.tsx",
+  "apps/guide-stoat/src/steps/26-text/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/26-text/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/26-text/Preferences.tsx",
+  "apps/guide-stoat/src/steps/26-text/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/26-text/Stoat.css",
+  "apps/guide-stoat/src/steps/26-text/Stoat.tsx",
+  "apps/guide-stoat/src/steps/26-text/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/26-text/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/26-text/arrange.ts",
+  "apps/guide-stoat/src/steps/26-text/centers.ts",
+  "apps/guide-stoat/src/steps/26-text/commands.ts",
+  "apps/guide-stoat/src/steps/26-text/connect.ts",
+  "apps/guide-stoat/src/steps/26-text/document.ts",
+  "apps/guide-stoat/src/steps/26-text/drawBox.ts",
+  "apps/guide-stoat/src/steps/26-text/edits.ts",
+  "apps/guide-stoat/src/steps/26-text/file.ts",
+  "apps/guide-stoat/src/steps/26-text/fonts.ts",
+  "apps/guide-stoat/src/steps/26-text/handle.ts",
+  "apps/guide-stoat/src/steps/26-text/label.ts",
+  "apps/guide-stoat/src/steps/26-text/lane.ts",
+  "apps/guide-stoat/src/steps/26-text/link.ts",
+  "apps/guide-stoat/src/steps/26-text/menus.ts",
+  "apps/guide-stoat/src/steps/26-text/pages.ts",
+  "apps/guide-stoat/src/steps/26-text/paint.ts",
+  "apps/guide-stoat/src/steps/26-text/prefs.ts",
+  "apps/guide-stoat/src/steps/26-text/preset.ts",
+  "apps/guide-stoat/src/steps/26-text/properties.ts",
+  "apps/guide-stoat/src/steps/26-text/rulers.ts",
+  "apps/guide-stoat/src/steps/26-text/tools.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.21488010000000002,
+   "minutes": 1.2582333333333333,
+   "at": "2026-12-24T09:20:25.188Z",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4295666,
+   "minutes": 1.5704166666666668,
+   "at": "2026-12-24T09:22:02.387Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4032013,
+   "minutes": 1.6942833333333334,
+   "at": "2026-12-24T09:23:45.854Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4317084,
+   "minutes": 2.0082333333333335,
+   "at": "2026-12-24T09:25:48.004Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3898747,
+   "minutes": 1.4428166666666666,
+   "at": "2026-12-24T09:27:16.223Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Add box remains enabled when the lane is locked",
+   "where": "apps/guide-stoat/src/steps/26-text/edits.ts:32 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Lock the opening Lane in Paint order while it has free slots, then click Add box or press B. The action passes its enabled check and calls scene.add under a locked parent, which throws. The command should refuse before making the edit.",
+   "size": "function",
+   "cause": "missing lane lock check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/edits.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Start's color slider throws when Start is locked",
+   "where": "apps/guide-stoat/src/steps/26-text/edits.ts:79 (setBoxColor)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order and move the toolbar color slider. Its callback calls scene.update on the locked box and throws. The slider should be disabled or the edit should be refused without throwing.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/Stoat.tsx",
+    "apps/guide-stoat/src/steps/26-text/edits.ts"
+   ],
+   "size": "function",
+   "cause": "missing target lock check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Start's color slider announces blue for fills outside its palette",
+   "where": "apps/guide-stoat/src/steps/26-text/Stoat.tsx:213 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Set Start's fill to a gradient in Style. colorIndexOf returns -1, but the slider displays its first position and announces the exact blue hex value. The control should indicate that no palette color matches the fill.",
+   "size": "function",
+   "cause": "missing color mapped to first swatch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The 100% command jumps away from the current page",
+   "where": "apps/guide-stoat/src/steps/26-text/commands.ts:76 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Use Next page from the opening page, then choose View > 100%. The handler resets both translation coordinates to zero along with the scale, jumping back to the first page. A zoom command should keep the current subject in view, consistent with Zoom in and Zoom out.",
+   "size": "line",
+   "cause": "zoom uses full home-view reset",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Connection handles claim modified clicks without handling them",
+   "where": "apps/guide-stoat/src/steps/26-text/connect.ts:116 (connectContribution)",
+   "severity": "low",
+   "scenario": "Shift-click a selected box's connection handle without dragging. The exclusive handle claims the pointer press. Its drag binding supports Shift, but its click binding matches only unmodified input, so the claimed click is dropped with the development warning the grab action is meant to prevent.",
+   "size": "line",
+   "cause": "click and drag modifier coverage differ",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/connect.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Add page can throw when the page run is locked",
+   "where": "apps/guide-stoat/src/steps/26-text/commands.ts:89 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Lock the page run in Paint order, then invoke Add page. The command is still available and addPage tries to add a node under the locked run, which the scene rejects with an exception. The command should report why the page cannot be added.",
+   "size": "function",
+   "cause": "missing page-run lock check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Locking one box prevents Recolor from recoloring any box",
+   "where": "apps/guide-stoat/src/steps/26-text/edits.ts:61 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work and choose Edit > Recolor. The enabled command submits one batch that includes a data write to Work, which the scene rejects. The other boxes receive no recolor. The command should either rotate colors among editable boxes or report that the operation is unavailable.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/commands.ts",
+    "apps/guide-stoat/src/steps/26-text/edits.ts"
+   ],
+   "size": "function",
+   "cause": "recolor includes locked targets",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A connector arrow points backward when its boxes partly overlap",
+   "where": "apps/guide-stoat/src/steps/26-text/link.ts:30 (endsOf)",
+   "severity": "low",
+   "scenario": "Connect two 120-wide boxes, then move them onto the same horizontal line so their centers are 90 units apart. Both centers are outside the other box, so both edge intersections are returned, but the source's right edge is now to the right of the destination's left edge. The arrow reverses direction until the overlap grows enough to hide it. There is no exposed segment between those edges, so the connector should disappear through that overlap.",
+   "size": "function",
+   "cause": "unchecked ordering of edge intersections",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Drawn boxes affect the labels and colors assigned by Add box",
+   "where": "apps/guide-stoat/src/steps/26-text/edits.ts:43 (addBox)",
+   "severity": "low",
+   "scenario": "Draw a custom box with the Box tool before using Add box for the first time. The first box added to the lane is labeled Box 2 and starts with the second slot color, because addedBoxesOf counts the unrelated drawing. Add box should count the boxes it created, as the helper's contract says.",
+   "size": "design",
+   "cause": "creation origin inferred from non-seed ID",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Hiding a page leaves its paper and caption visible",
+   "where": "apps/guide-stoat/src/steps/26-text/Stoat.tsx:108 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Switch off page-1 in Paint order. Its contents disappear, while the white sheet remains in both canvases and the main canvas still names it. The page visibility toggle should hide the sheet and caption as well.",
+   "size": "function",
+   "cause": "Paper and captions use all placed pages without consulting visibility",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Open can accept incompatible box data and crash on render",
+   "where": "apps/guide-stoat/src/steps/26-text/file.ts:28 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Save a Stoat file, remove a box's fill field from its data in the JSON, and open it. The core decoder checks snapshot structure without validating the app's data. The box painter and Style panel subsequently dereference the missing fill. Open should reject incompatible data before replacing the document.",
+   "size": "function",
+   "cause": "Unchecked application data at the file boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Connection snapping offers hidden boxes",
+   "where": "apps/guide-stoat/src/steps/26-text/centers.ts:17 (collect)",
+   "severity": "medium",
+   "scenario": "Hide a box, then drag a connection within 24 screen pixels of its former center. The source walks structural render order, which includes hidden nodes, and can snap to the invisible center even though a drop there cannot pick that box. Hidden boxes should offer no target.",
+   "size": "function",
+   "cause": "Snap candidates omit effective visibility checks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Box labels retain their original layout when the box is resized",
+   "where": "apps/guide-stoat/src/steps/26-text/document.ts:44 (label)",
+   "severity": "medium",
+   "scenario": "Resize Start from 120 by 80 to a much wider box. Its label keeps a fixed 120 by 80 child pose and stays centered at the old position. A label that fills its box should follow the resized bounds. The same fixed child geometry is used for drawn and lane-added boxes.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/BoxInsert.tsx",
+    "apps/guide-stoat/src/steps/26-text/edits.ts",
+    "apps/guide-stoat/src/steps/26-text/label.ts"
+   ],
+   "size": "design",
+   "cause": "Child label dimensions are captured only at insertion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Overview resizing omits Stoat's minimum box size",
+   "where": "apps/guide-stoat/src/steps/26-text/Stoat.tsx:275 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select the same box in the main canvas and in the interactive overview and drag a resize handle inward. Only the main canvas supplies the 60 by 40 clamp. The overview can change the shared box to a size the main canvas refuses.",
+   "size": "function",
+   "cause": "Resize behavior is configured on only one canvas",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Canceling a color drag can replace a gradient fill with blue",
+   "where": "apps/guide-stoat/src/steps/26-text/Stoat.tsx:214 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Give Start a gradient, move the color slider, then press Escape. The slider's rollback reports its starting numeric value, which Stoat mapped to blue. The preview writes are already in history and the rollback writes blue instead of restoring the gradient. Cancellation should restore the original paint and leave no committed edit.",
+   "size": "function",
+   "cause": "Committed writes during preview with rollback represented as a palette index",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The page name disappears beside a long box label",
+   "where": "apps/guide-stoat/src/steps/26-text/Stoat.css:160 (stoat-list-row)",
+   "severity": "low",
+   "scenario": "Give a box a long sentence as a label, or group several named boxes at the default sidebar width. The nowrap name span keeps its intrinsic minimum width and pushes the page span outside the ItemList label's clipped area. The row loses the page name that distinguishes boxes on different pages.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/Stoat.css"
+   ],
+   "size": "line",
+   "cause": "flex label lacks a shrinkable minimum and local truncation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Opening an earlier Stoat file silently loses editable labels",
+   "where": "apps/guide-stoat/src/steps/26-text/file.ts:28 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a file saved by chapter 11, whose label nodes store only role and text. The shared scene decoder accepts the envelope and the list still reads those names, but the labels lack the fill and style supplied by chapter 26, and cannot round-trip through the text UI as equivalent editable labels. The status reports success without validating or migrating the chapter's data.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/file.ts",
+    "apps/guide-stoat/src/steps/26-text/label.ts"
+   ],
+   "size": "design",
+   "cause": "generic scene decoder assumed to validate application data",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Deleting an earlier box makes the next added box reuse a visible name",
+   "where": "apps/guide-stoat/src/steps/26-text/edits.ts:43 (addBox)",
+   "severity": "low",
+   "scenario": "Add Box 1 and Box 2, delete Box 1, and add another box. Both remaining rows are named Box 2 on the same page because the command uses the count of surviving boxes as the next suffix.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/edits.ts"
+   ],
+   "size": "function",
+   "cause": "live count used as a name allocator",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A slower earlier Open can overwrite the document loaded by a later Open",
+   "where": "apps/guide-stoat/src/steps/26-text/file.ts:28 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a large saved document and then open a small document while the first file's text is still being read. The storage picker's guard is released on file selection. If the small read finishes first, the first request can still replace its scene and history and overwrite the status after it completes.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/commands.ts"
+   ],
+   "size": "function",
+   "cause": "independent asynchronous opens commit in completion order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A narrow editor pushes the sidebar and its resize handle beyond the viewport",
+   "where": "apps/guide-stoat/src/steps/26-text/Stoat.css:49 (.stoat-body)",
+   "severity": "low",
+   "scenario": "Open the guide in a 600 CSS pixel wide window. The stage still contains a 560 pixel wide canvas and the nonshrinking sidebar starts at 260 pixels, before adding padding and the resize handle. The editor has no wrapping or contained horizontal overflow for these columns, so reaching the panels requires leaving the editor's visible area.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed canvas and sidebar widths in a single unwrapped row",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Start's color slider stays active after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/26-text/Stoat.tsx:210 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Delete Start and operate the slider → it presents a blue value and accepts interaction, but setBoxColor has no target and silently returns. The control should be unavailable while its target is absent.",
+   "size": "line",
+   "cause": "no target-existence check for slider availability",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A connect drag can snap to a different box and miss the visible drop target",
+   "where": "apps/guide-stoat/src/steps/26-text/connect.ts:83 (connectAction)",
+   "severity": "low",
+   "scenario": "Place boxes close together and release over the edge of one while the pointer remains within snap reach of the center of another → the final hit test runs at the snapped point, so it can link to the other box. The displayed snapped endpoint and drop acceptance should resolve the same eligible target, including when a grid-independent alignment snap pulls the endpoint off a box.",
+   "size": "function",
+   "cause": "generic point snapping precedes independent target hit test",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The history panel carries the previous document's last step into a newly opened file",
+   "where": "apps/guide-stoat/src/steps/26-text/HistoryPanel.tsx:14 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Undo Recolor, then open a saved Stoat document with no edits → the history list switches to the opened file while the last-step output still says undo: Recolor. Opening replaces the document in the same Scene instance, so the panel's local last-step state is retained.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/Stoat.tsx",
+    "apps/guide-stoat/src/steps/26-text/file.ts"
+   ],
+   "size": "function",
+   "cause": "last-step state keyed to scene instance rather than document replacement",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "lines": 2053,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3",
+   "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3",
+   "to": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3",
+   "to": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3",
+   "changed": false
+  }
+ ],
+ "reviewAt": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3"
+}

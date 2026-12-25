@@ -1,0 +1,604 @@
+{
+ "area": "apps.guide-stoat.src.steps.23-containers_2",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/23-containers/arrange.ts",
+  "apps/guide-stoat/src/steps/23-containers/centers.ts",
+  "apps/guide-stoat/src/steps/23-containers/commands.ts",
+  "apps/guide-stoat/src/steps/23-containers/connect.ts",
+  "apps/guide-stoat/src/steps/23-containers/document.ts",
+  "apps/guide-stoat/src/steps/23-containers/drawBox.ts",
+  "apps/guide-stoat/src/steps/23-containers/edits.ts",
+  "apps/guide-stoat/src/steps/23-containers/file.ts",
+  "apps/guide-stoat/src/steps/23-containers/handle.ts",
+  "apps/guide-stoat/src/steps/23-containers/lane.ts",
+  "apps/guide-stoat/src/steps/23-containers/menus.ts",
+  "apps/guide-stoat/src/steps/23-containers/pages.ts",
+  "apps/guide-stoat/src/steps/23-containers/paint.ts",
+  "apps/guide-stoat/src/steps/23-containers/prefs.ts",
+  "apps/guide-stoat/src/steps/23-containers/preset.ts",
+  "apps/guide-stoat/src/steps/23-containers/properties.ts",
+  "apps/guide-stoat/src/steps/23-containers/rulers.ts",
+  "apps/guide-stoat/src/steps/23-containers/tools.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1809314,
+   "minutes": 1.02435,
+   "at": "2026-12-24T09:11:40.694Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4038174,
+   "minutes": 1.8425666666666667,
+   "at": "2026-12-24T09:13:32.384Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.36422,
+   "minutes": 1.6363,
+   "at": "2026-12-24T09:15:11.561Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.39190210000000003,
+   "minutes": 1.8148833333333334,
+   "at": "2026-12-24T09:17:03.253Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3499561,
+   "minutes": 1.3523333333333332,
+   "at": "2026-12-24T09:18:26.466Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A non-box hit can prevent connecting to a box underneath it",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:51 (boxAt)",
+   "severity": "medium",
+   "scenario": "Put a link across the center of a destination box and bring a second connection onto the same center. If the link is above the box in paint order, the preview can snap to the center but releasing rejects the link hit and never looks for the box underneath. The target lookup should find the topmost box.",
+   "size": "function",
+   "cause": "role filter applied after single-hit picking",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A connection can commit after its source is deleted",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:77 (connectAction)",
+   "severity": "low",
+   "scenario": "Start a connection and delete the source through another editor control while keeping the drag active. Releasing over a destination can still add a link with a missing source ID. The action should abort when the source disappears.",
+   "size": "line",
+   "cause": "source existence checked only at drag start",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Add box stays enabled when the lane is locked",
+   "where": "apps/guide-stoat/src/steps/23-containers/edits.ts:31 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Lock the empty lane in Paint order, then click Add box. The availability check still allows the command and addBox attempts to insert into a locked parent. The command should be disabled with a lock reason.",
+   "size": "function",
+   "cause": "availability checks capacity alone",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Start’s color slider attempts to edit a locked box",
+   "where": "apps/guide-stoat/src/steps/23-containers/edits.ts:80 (setBoxColor)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order and move the Start’s color slider. The handler still enters a batch and calls scene.update on the locked node, which refuses the mutation. The slider should be disabled and the handler should also reject the edit before calling the mutator.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "direct color edit omits lock handling",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "One locked box can prevent Recolor from editing any box",
+   "where": "apps/guide-stoat/src/steps/23-containers/edits.ts:61 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order and invoke Recolor. Work is included in the change batch with the unlocked boxes and rejects its data write. Recolor should rotate the editable boxes or report why the action is unavailable.",
+   "size": "function",
+   "cause": "recolor operands ignore effective locks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/commands.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A slow earlier Open can replace the result of a later Open",
+   "where": "apps/guide-stoat/src/steps/23-containers/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Pick a large saved document, then pick a small document while the first file read is pending. If the first read finishes last, it replaces the second document and its history, and its status wins too. The latest Open should control the loaded document and status.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/commands.ts"
+   ],
+   "size": "function",
+   "cause": "overlapping asynchronous opens commit in completion order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Resizing an opening box leaves its label centered in the old rectangle",
+   "where": "apps/guide-stoat/src/steps/23-containers/document.ts:40 (label)",
+   "severity": "medium",
+   "scenario": "Resize Start from 120 to 240 world units wide using its right resize handle. Its label has a fixed 120-wide local pose and the painter centers text in that pose, so the label remains 60 units from the left edge instead of 120. Add box creates the same fixed child pose.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/edits.ts",
+    "apps/guide-stoat/src/steps/23-containers/drawBox.ts",
+    "apps/guide-stoat/src/steps/23-containers/document.ts",
+    "apps/guide-stoat/src/steps/23-containers/BoxInsert.tsx"
+   ],
+   "size": "design",
+   "cause": "child label has no sizing relationship to its parent",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Add box reuses the label of a surviving box",
+   "where": "apps/guide-stoat/src/steps/23-containers/edits.ts:43 (addBox)",
+   "severity": "low",
+   "scenario": "Add Box 1 and Box 2, delete Box 1, and add another box. The surviving count is one, so the new box is also labeled Box 2. The generated number should distinguish the new box from the surviving one.",
+   "size": "function",
+   "cause": "uses live count as next label number",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Connection drags snap to hidden boxes",
+   "where": "apps/guide-stoat/src/steps/23-containers/centers.ts:17 (BOX_CENTERS.collect)",
+   "severity": "medium",
+   "scenario": "Hide Work in the tree panel, select Start, and drag its connection handle near Work's former center. The source still offers the hidden box's center and can show a snap mark there, but the canvas picker cannot connect to the hidden box. Hidden boxes should supply no connection targets.",
+   "size": "line",
+   "cause": "render order includes hidden nodes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The guide's scene example starts inside an array with no opening declaration",
+   "where": "apps/guide-stoat/src/steps/23-containers/document.ts:61 (create-stoat-scene snippet)",
+   "severity": "low",
+   "scenario": "Read the scene example in Chapter 23. Its include starts at the lane element inside CONTENT, printing comma-terminated array elements and a closing bracket without the array opener, then uses CONTENT in the scene options. The TypeScript example should include the declaration or present the excerpt with its surrounding array made explicit.",
+   "fix": [
+    "docs/guide/content/23-containers-layout-and-pages.md"
+   ],
+   "size": "line",
+   "cause": "snippet starts between array elements",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Open accepts box data that the inspector cannot read",
+   "where": "apps/guide-stoat/src/steps/23-containers/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a structurally valid scene document with a node named start whose data is {\"role\":\"box\"}, for example after a manual JSON edit removes its fill. The decoder checks the scene envelope and treats node data as opaque. The load replaces the current document, and Stoat's next render calls colorIndexOf, which dereferences the missing fill. Open should reject incompatible node data before loading.",
+   "size": "function",
+   "cause": "generic decode type arguments substitute for runtime validation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Drawing a box advances the Add box label and palette",
+   "where": "apps/guide-stoat/src/steps/23-containers/edits.ts:21 (addedBoxesOf)",
+   "severity": "low",
+   "scenario": "Draw a box with the Box tool in a fresh document, then use Add box for the first time. The drawn box counts toward Add box, so the first lane box is numbered Box 2 and uses the second palette entry.",
+   "size": "design",
+   "cause": "origin inferred by excluding only opening ids",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Duplicating a lane child bypasses the four-box limit",
+   "where": "apps/guide-stoat/src/steps/23-containers/lane.ts:22 (LaneDrops)",
+   "severity": "medium",
+   "scenario": "Fill the lane with four boxes, select one inside it and use the toolbar's Duplicate action. The copy is inserted under the same parent without consulting canDropInto, and the layout makes room for a fifth box even though a fifth box is refused on drop.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/preset.ts",
+    "packages/core/src/interactions/actions/defaults/copySubtree.ts",
+    "packages/editing/src/actions/edit/duplicate.ts"
+   ],
+   "size": "design",
+   "cause": "container limit enforced only on drop and Add box",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A Shift-click on a connection handle has no handler",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:109 (connectContribution)",
+   "severity": "low",
+   "scenario": "Hold Shift to constrain a connection, press a handle, and release before crossing the drag threshold. The handle claims the press, the drag never starts, and the unmodified-only click binding fails to absorb the click. The dispatcher drops the claimed input and warns in development.",
+   "size": "line",
+   "cause": "click and drag bindings accept different modifiers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Move group and Turn group can target a non-group after opening a document",
+   "where": "apps/guide-stoat/src/steps/23-containers/commands.ts:44 (canPoseGroup)",
+   "severity": "low",
+   "scenario": "Open a valid scene document produced using the kit's document codec with an unlocked mark whose ID is group. The two Arrange commands enable and move or rotate that mark. They should require a group at that ID.",
+   "size": "line",
+   "cause": "existence check substitutes for node-kind check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Recolor attempts to edit locked boxes",
+   "where": "apps/guide-stoat/src/steps/20-schemas/edits.ts:48 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock the opening group in Paint order and choose Recolor. Its children are still in render order, so the batch attempts to update their data, which the scene rejects. The command should respect the lock and either operate on eligible boxes or disable itself.",
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/commands.ts",
+    "apps/guide-stoat/src/steps/20-schemas/edits.ts"
+   ],
+   "size": "function",
+   "cause": "render order used as edit eligibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.20-schemas_2",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The Start color slider attempts writes after Start is locked",
+   "where": "apps/guide-stoat/src/steps/20-schemas/edits.ts:68 (setBoxColor)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order and move the Start color slider. The setter checks the role and calls scene.update, which throws for a locked node. The slider should be disabled and the setter should refuse the write.",
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/Stoat.tsx",
+    "apps/guide-stoat/src/steps/20-schemas/edits.ts"
+   ],
+   "size": "function",
+   "cause": "missing effective lock check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.20-schemas_2",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Add box remains available on a locked boxes layer",
+   "where": "apps/guide-stoat/src/steps/20-schemas/edits.ts:30 (addBox)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer before filling the row, then press B. The enabled predicate sees a free slot and invokes scene.add on the locked layer, which throws. The action should report the layer lock and decline the insert.",
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/Stoat.tsx",
+    "apps/guide-stoat/src/steps/20-schemas/edits.ts"
+   ],
+   "size": "function",
+   "cause": "slot availability omits destination lock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.20-schemas_2",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Canceling the Start color drag can replace its gradient",
+   "where": "apps/guide-stoat/src/steps/20-schemas/edits.ts:68 (setBoxColor)",
+   "severity": "medium",
+   "scenario": "Recolor once to move Done's gradient to Start, then drag Start's color slider and press Escape. The slider's starting thumb is the fallback palette index zero. Its rollback sends that index through the setter, leaving a solid blue fill instead of restoring the gradient and canceling the history edit.",
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "rollback retains a palette index instead of the original fill",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.20-schemas_2",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D6",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Add box counts boxes made by unrelated tools and reuses surviving labels",
+   "where": "apps/guide-stoat/src/steps/30-kit/edits.ts:43 (addBox)",
+   "severity": "low",
+   "scenario": "Draw a box with the box tool, then use Add box for the first time. The first lane box is labeled Box 2 and uses the second slot paint because the unrelated drawn box counts as an Add box result. Even without drawing, add Box 1 and Box 2, delete Box 1, then add again. Two live boxes are now labeled Box 2. The sequence should identify the boxes made by Add box and avoid reusing a surviving ordinal.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/drawBox.ts"
+   ],
+   "size": "design",
+   "cause": "live count of every non-opening box used as an insertion ordinal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.30-kit_3",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D3",
+    "sightings": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Direct Add box calls can overfill a lane past its slot capacity",
+   "where": "apps/guide-stoat/src/steps/30-kit/edits.ts:42 (addBox)",
+   "severity": "low",
+   "scenario": "Call the exported Add box helper five times on the opening scene. The fifth call inserts a fifth child into the lane even though canAddBox returns The lane is full and the drop policy refuses a fifth box.",
+   "size": "line",
+   "cause": "insertion checks lane existence only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.30-kit_3",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.guide-stoat.src.steps.23-containers",
+ "lines": 1003,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  }
+ ]
+}
