@@ -208,7 +208,9 @@ export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
       };
       return {
         enter: ({ key: index }) => {
-          if (moved()) return;
+          // Every step passes here, the first one too, which the sweep enters from the press without asking `keyOf`:
+          // a segment, or the whole bar, held since the press is not changed.
+          if (moved() || !latest.current.sweepable(index)) return;
           if (edit && !begun) {
             begun = true;
             edit.begin();
