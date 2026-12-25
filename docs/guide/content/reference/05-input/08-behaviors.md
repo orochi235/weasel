@@ -126,8 +126,10 @@ A factory building several behaviors that each keep state should give each its o
 | `InsertBehavior<TPose>` | `insert` | `InsertProposed<TPose>` | `InsertMoveResult` | `BehaviorEnd` | The binding's `opts.behaviors`; a drag-to-insert tool's `InsertToolOptions.behaviors` (`<SceneCanvas toolOptions.insert>`, `insertBindingBehaviors`). |
 | `LassoSelectBehavior` | `lassoSelect` | `LassoSelectProposed` | nothing | `BehaviorEnd` | The binding's `opts.behaviors`; `UseLassoSelectOptions.behaviors` (`useLassoTool`). |
 
-`ResizeOptions.behaviors` is typed `never` for a `TPose` that is not `Bounds`, and `RotateOptions.behaviors` for one
-without a numeric `rotation` (`RotatedPose`).
+`ResizeOptions.behaviors`, the `resizePolicy` dep's `constraints` and `useResizePolicyDepSource`'s are
+`BoundsConstraint<Bounds>` whatever the pose: a resize hands each constraint the box it shapes, never a node's stored
+pose, which a group or a shared box does not have. `RotateOptions.behaviors` is typed `never` for a `TPose` without a
+numeric `rotation` (`RotatedPose`).
 
 ### Move
 

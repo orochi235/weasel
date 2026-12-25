@@ -28,7 +28,7 @@ function proposed(pose: P, anchor: ResizeAnchor): ResizeProposed<P> {
 }
 
 describe('clampMinSize', () => {
-  const b = clampMinSize<P>({ minWidth: 1, minHeight: 1 });
+  const b = clampMinSize({ minWidth: 1, minHeight: 1 });
 
   it('east edge drag: width below min stops dragged edge; x stays at anchor', () => {
     // anchor x = 'min' means the west edge is the anchor; east edge moves.
@@ -75,14 +75,14 @@ describe('clampMinSize', () => {
   });
 
   it('an axis with no minimum: flips through its anchor rather than collapsing', () => {
-    const r = clampMinSize<P>({ minWidth: 0, minHeight: 1 }).onMove!(ctx(), proposed({ x: 0, y: 0, width: -3, height: 5 }, { x: 'min', y: 'min' }));
+    const r = clampMinSize({ minWidth: 0, minHeight: 1 }).onMove!(ctx(), proposed({ x: 0, y: 0, width: -3, height: 5 }, { x: 'min', y: 'min' }));
     expect(r).toBeUndefined();
   });
 
   it('while the drag holds the aspect: grows both axes together', () => {
     const wide = ctx();
     wide.origin.set('a', { x: 0, y: 0, width: 100, height: 50 });
-    const r = clampMinSize<P>({ minWidth: 40, minHeight: 0 }).onMove!(
+    const r = clampMinSize({ minWidth: 40, minHeight: 0 }).onMove!(
       wide, { pose: { x: 0, y: 0, width: 20, height: 10 }, anchor: { x: 'min', y: 'min' }, aspect: true },
     );
     expect(r).toEqual({ pose: { x: 0, y: 0, width: 40, height: 20 } });

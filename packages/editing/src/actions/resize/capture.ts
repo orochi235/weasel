@@ -17,7 +17,7 @@ import {
 const IDENTITY_EXPAND = (ids: string[]) => ids;
 
 /** The `resizePolicy` dep's rules, or the defaults when it is unsourced. */
-export function resolvePolicy(dep: ResizePolicy<unknown> | undefined): {
+export function resolvePolicy(dep: ResizePolicy | undefined): {
   constraints: readonly BoundsConstraint<Bounds>[];
   expandIds: (ids: string[]) => string[];
 } {

@@ -83,10 +83,10 @@ function clampAxis(
  *  edge stays put, so clamping pushes the dragged edge back rather than moving
  *  the node. While the drag holds the aspect, both axes grow together, as
  *  {@link clampToMinSizeKeepingAspect} does. */
-export function clampMinSize<TPose extends Bounds>(args: {
+export function clampMinSize(args: {
   minWidth: number;
   minHeight: number;
-}): BoundsConstraint<TPose> {
+}): BoundsConstraint<Bounds> {
   const min = { width: args.minWidth, height: args.minHeight };
   return {
     onMove(ctx, { pose, anchor, aspect }) {

@@ -34,7 +34,7 @@ function loggedConstraint(log: string[]) {
   };
 }
 
-function rig(policy: Partial<ResizePolicy<unknown>>, snap: unknown) {
+function rig(policy: Partial<ResizePolicy>, snap: unknown) {
   const scene = createScene<{ kind: string }, 'main', Pose>({ systemLayers: [{ id: 'main', visible: true, locked: false }] });
   const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 100, height: 100 }, data: { kind: 'rect' } });
   const at = (x: number, y: number, shift = false) => ({

@@ -9,7 +9,7 @@ import * as coreOps from '@weasel-js/core/ops';
 
 type Pose = { x: number; y: number; width: number; height: number };
 
-function setup(policy: Partial<ResizePolicy<unknown>>) {
+function setup(policy: Partial<ResizePolicy>) {
   const scene = createScene<{ kind: string }, 'main', Pose>({
     systemLayers: [{ id: 'main', visible: true, locked: false }],
   });

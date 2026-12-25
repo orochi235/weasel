@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { SceneCanvas, type BoundsConstraint, type FeaturePreset } from '@weasel-js/core';
+import { SceneCanvas, type Bounds, type BoundsConstraint, type FeaturePreset } from '@weasel-js/core';
 import { asNodeId, createScene } from '@weasel-js/core/engine';
 import { clampMinSize } from '../../actions/resize/behaviors/clampMinSize';
 import { transformPreset } from '../../presets/composites';
@@ -22,9 +22,9 @@ const A = asNodeId('a');
 
 interface Given {
   presets?: readonly FeaturePreset[];
-  own?: readonly BoundsConstraint<P>[];
+  own?: readonly BoundsConstraint<Bounds>[];
   /** Constraints an ambient entry publishes in a `resizePolicy` dep of its own. */
-  published?: readonly BoundsConstraint<P>[];
+  published?: readonly BoundsConstraint<Bounds>[];
 }
 
 /** A canvas over one selected 50 by 50 box, and the box's size after its corner is dragged to 10, 10. */
@@ -59,7 +59,7 @@ function mount(first: Given) {
   };
 }
 
-const atLeast = (size: number) => clampMinSize<P>({ minWidth: size, minHeight: size });
+const atLeast = (size: number) => clampMinSize({ minWidth: size, minHeight: size });
 const heldTo = (id: string, size: number): FeaturePreset => ({ id, resizeBehaviors: [atLeast(size)] });
 
 describe("a preset's resizeBehaviors", () => {
@@ -74,7 +74,7 @@ describe("a preset's resizeBehaviors", () => {
 
   it("run after the canvas's own, in preset order", () => {
     const ran: string[] = [];
-    const saying = (name: string): BoundsConstraint<P> => ({ onStart: () => { ran.push(name); } });
+    const saying = (name: string): BoundsConstraint<Bounds> => ({ onStart: () => { ran.push(name); } });
     const { resize } = mount({
       own: [saying('canvas')],
       presets: [{ id: 'a', resizeBehaviors: [saying('a')] }, { id: 'b', resizeBehaviors: [saying('b')] }],
@@ -86,7 +86,7 @@ describe("a preset's resizeBehaviors", () => {
   it("join a policy an ambient entry publishes, which the canvas's own options cover", () => {
     const { resize, give } = mount({ published: [atLeast(20)] });
     expect(resize()).toEqual([20, 20]);
-    give({ published: [atLeast(20)], presets: [{ id: 'wide', resizeBehaviors: [clampMinSize<P>({ minWidth: 40, minHeight: 0 })] }] });
+    give({ published: [atLeast(20)], presets: [{ id: 'wide', resizeBehaviors: [clampMinSize({ minWidth: 40, minHeight: 0 })] }] });
     expect(resize()).toEqual([40, 20]);
     give({ published: [atLeast(20)], own: [atLeast(15)] });
     expect(resize()).toEqual([15, 15]);
